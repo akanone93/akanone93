@@ -38,6 +38,10 @@
     "scope": {
       "$ref": "#/$defs/experimentScope"
     },
+    "page": {
+      "$ref": "common.schema.json#/$defs/id",
+      "description": "The page a `page` experiment varies: the control shows it, and each other variant shows the page its `page` names, at this page's route. Variant pages have no route of their own, and keep this page's title, parameters, state, data sources and forms (build log row 329)."
+    },
     "props": {
       "type": "array",
       "description": "The props a `prop` experiment varies, read in PXL as `experiment.<key>.<name>`; every variant gives each a value.",
@@ -171,6 +175,10 @@
           "additionalProperties": {
             "$ref": "common.schema.json#/$defs/value"
           }
+        },
+        "page": {
+          "$ref": "common.schema.json#/$defs/id",
+          "description": "A `page` experiment's page for this variant: a page of the same plugin with no route, shown in place of the experiment's page to the devices of this variant. The control names none."
         },
         "description": {
           "$ref": "common.schema.json#/$defs/description"

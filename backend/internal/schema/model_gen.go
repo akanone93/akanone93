@@ -801,6 +801,11 @@ type ExperimentDocument struct {
 	// Scope: What varies: a whole page, a component subtree (a `Variant` node),
 	// a prop value, a flow, or the version of a plugin.
 	Scope ExperimentScope `json:"scope"`
+	// Page: The page a `page` experiment varies: the control shows it, and each
+	// other variant shows the page its `page` names, at this page's route.
+	// Variant pages have no route of their own, and keep this page's title,
+	// parameters, state, data sources and forms (build log row 329).
+	Page string `json:"page,omitempty"`
 	// Props: The props a `prop` experiment varies, read in PXL as
 	// `experiment.<key>.<name>`; every variant gives each a value.
 	Props []Field `json:"props,omitempty"`
@@ -895,6 +900,10 @@ type ExperimentVariant struct {
 	Weight float64 `json:"weight"`
 	// Props: The value of each declared prop for this variant.
 	Props map[string]json.RawMessage `json:"props,omitempty"`
+	// Page: A `page` experiment's page for this variant: a page of the same
+	// plugin with no route, shown in place of the experiment's page to the
+	// devices of this variant. The control names none.
+	Page string `json:"page,omitempty"`
 	// Description: Human-readable description.
 	Description string `json:"description,omitempty"`
 }

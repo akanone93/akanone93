@@ -156,6 +156,9 @@ type stage struct {
 
 // pipeline lists the stages after loading, in the order of CMP-003.
 var pipeline = []stage{
+	// A page experiment's variant pages are folded into its page before
+	// anything reads the pages (build log row 329).
+	{"pageExperiments", foldPageExperiments, true},
 	{"resolve", resolve, true},
 	{"typecheck", typecheck, true},
 	{"semantic", semantic, true},

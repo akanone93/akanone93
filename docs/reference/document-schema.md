@@ -456,6 +456,7 @@ An experiment: a control and variants with their allocation, audience, schedule 
 | `name` | string |  |  |
 | `description` | string |  | Human-readable description. |
 | `scope` | [ExperimentScope](#experimentscope) | yes | What varies: a whole page, a component subtree (a `Variant` node), a prop value, a flow, or the version of a plugin. |
+| `page` | string |  | The page a `page` experiment varies: the control shows it, and each other variant shows the page its `page` names, at this page's route. Variant pages have no route of their own, and keep this page's title, parameters, state, data sources and forms (build log row 329). |
 | `props` | list of [Field](#field) |  | The props a `prop` experiment varies, read in PXL as `experiment.<key>.<name>`; every variant gives each a value. |
 | `variants` | list of [ExperimentVariant](#experimentvariant) | yes | The control and the variants. Exactly one is the control and the weights sum to 100 (PLX-1702, PLX-1703). |
 | `layer` | string |  | Identifier used in PXL and generated code: lowerCamelCase. |
@@ -503,6 +504,7 @@ One of `page`, `subtree`, `prop`, `flow`, `pluginVersion`.
 | `control` | boolean |  | Marks the control. |
 | `weight` | number | yes | The share of subjects, in percent. |
 | `props` | map of JSON value |  | The value of each declared prop for this variant. |
+| `page` | string |  | A `page` experiment's page for this variant: a page of the same plugin with no route, shown in place of the experiment's page to the devices of this variant. The control names none. |
 | `description` | string |  | Human-readable description. |
 
 ### Expr

@@ -1439,7 +1439,7 @@ final class EventHandler {
 /// `experiment.<key>` and the `experiment` of a `Variant` node. File:
 /// `experiments/<key>.experiment.json`.
 final class ExperimentDocument {
-  const ExperimentDocument({required this.schemaVersion, required this.kind, required this.id, required this.key, this.name, this.description, required this.scope, this.props, required this.variants, this.layer, this.holdout, this.segment, this.segments, this.attributes, this.schedule, required this.primaryMetric, this.primaryMetrics, this.guardrailMetrics, this.minimumSampleSize, this.salt});
+  const ExperimentDocument({required this.schemaVersion, required this.kind, required this.id, required this.key, this.name, this.description, required this.scope, this.page, this.props, required this.variants, this.layer, this.holdout, this.segment, this.segments, this.attributes, this.schedule, required this.primaryMetric, this.primaryMetrics, this.guardrailMetrics, this.minimumSampleSize, this.salt});
 
   /// Decodes a JSON object.
   factory ExperimentDocument.fromJson(Object json) {
@@ -1452,6 +1452,7 @@ final class ExperimentDocument {
       name: m['name'] == null ? null : m['name']! as String,
       description: m['description'] == null ? null : m['description']! as String,
       scope: ExperimentScope.fromJson(m['scope']!),
+      page: m['page'] == null ? null : m['page']! as String,
       props: m['props'] == null ? null : [for (final e in m['props']! as List<Object?>) Field.fromJson(e!)],
       variants: [for (final e in m['variants']! as List<Object?>) ExperimentVariant.fromJson(e!)],
       layer: m['layer'] == null ? null : m['layer']! as String,
@@ -1482,6 +1483,11 @@ final class ExperimentDocument {
   /// What varies: a whole page, a component subtree (a `Variant` node), a prop
   /// value, a flow, or the version of a plugin.
   final ExperimentScope scope;
+  /// The page a `page` experiment varies: the control shows it, and each other
+  /// variant shows the page its `page` names, at this page's route. Variant
+  /// pages have no route of their own, and keep this page's title, parameters,
+  /// state, data sources and forms (build log row 329).
+  final String? page;
   /// The props a `prop` experiment varies, read in PXL as
   /// `experiment.<key>.<name>`; every variant gives each a value.
   final List<Field>? props;
@@ -1526,6 +1532,7 @@ final class ExperimentDocument {
         if (name != null) 'name': name!,
         if (description != null) 'description': description!,
         'scope': scope.toJson(),
+        if (page != null) 'page': page!,
         if (props != null) 'props': [for (final e in props!) e.toJson()],
         'variants': [for (final e in variants) e.toJson()],
         if (layer != null) 'layer': layer!,
@@ -1625,7 +1632,7 @@ enum ExperimentScope {
 }
 
 final class ExperimentVariant {
-  const ExperimentVariant({required this.name, this.control, required this.weight, this.props, this.description});
+  const ExperimentVariant({required this.name, this.control, required this.weight, this.props, this.page, this.description});
 
   /// Decodes a JSON object.
   factory ExperimentVariant.fromJson(Object json) {
@@ -1635,6 +1642,7 @@ final class ExperimentVariant {
       control: m['control'] == null ? null : m['control']! as bool,
       weight: (m['weight']! as num).toDouble(),
       props: m['props'] == null ? null : {for (final e in (m['props']! as Map<String, Object?>).entries) e.key: e.value},
+      page: m['page'] == null ? null : m['page']! as String,
       description: m['description'] == null ? null : m['description']! as String,
     );
   }
@@ -1647,6 +1655,10 @@ final class ExperimentVariant {
   final double weight;
   /// The value of each declared prop for this variant.
   final Map<String, Object?>? props;
+  /// A `page` experiment's page for this variant: a page of the same plugin
+  /// with no route, shown in place of the experiment's page to the devices of
+  /// this variant. The control names none.
+  final String? page;
   /// Human-readable description.
   final String? description;
 
@@ -1656,6 +1668,7 @@ final class ExperimentVariant {
         if (control != null) 'control': control!,
         'weight': weight,
         if (props != null) 'props': {for (final e in props!.entries) e.key: e.value},
+        if (page != null) 'page': page!,
         if (description != null) 'description': description!,
       };
 }

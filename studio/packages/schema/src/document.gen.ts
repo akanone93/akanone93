@@ -503,6 +503,8 @@ export interface ExperimentDocument {
   readonly description?: string;
   /** What varies: a whole page, a component subtree (a `Variant` node), a prop value, a flow, or the version of a plugin. */
   readonly scope: ExperimentScope;
+  /** The page a `page` experiment varies: the control shows it, and each other variant shows the page its `page` names, at this page's route. Variant pages have no route of their own, and keep this page's title, parameters, state, data sources and forms (build log row 329). */
+  readonly page?: string;
   /** The props a `prop` experiment varies, read in PXL as `experiment.<key>.<name>`; every variant gives each a value. */
   readonly props?: readonly Field[];
   /** The control and the variants. Exactly one is the control and the weights sum to 100 (PLX-1702, PLX-1703). */
@@ -567,6 +569,8 @@ export interface ExperimentVariant {
   readonly weight: number;
   /** The value of each declared prop for this variant. */
   readonly props?: { readonly [key: string]: JsonValue };
+  /** A `page` experiment's page for this variant: a page of the same plugin with no route, shown in place of the experiment's page to the devices of this variant. The control names none. */
+  readonly page?: string;
   /** Human-readable description. */
   readonly description?: string;
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */

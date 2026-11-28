@@ -141,6 +141,11 @@ func Recompile(m *Memo, p *schema.Project, opts Options, dirty []string) (res *R
 	if m == nil || p == nil || p.App.Doc == nil {
 		return nil, nil, false
 	}
+	// A page experiment folds pages across the documents an incremental
+	// compilation would keep; such a project is compiled whole.
+	if hasPageExperiments(p) {
+		return nil, nil, false
+	}
 	focus, ok := m.focusOf(p, dirty)
 	if !ok || !m.sameOutside(p, focus) {
 		return nil, nil, false
