@@ -4,6 +4,7 @@
 package approval
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -66,6 +67,9 @@ func Require(ctx context.Context, g Gate, tx pgx.Tx, arts ...Artifact) error {
 type spendable struct {
 	art Artifact
 	req Request
+	// coveredBy is the request whose decisions stood for the change
+	// (Artifact.CoveredBy); it is entered in the ledger and spent by nothing.
+	coveredBy string
 }
 
 // Require implements Gate. A change to a production environment is first held
@@ -132,7 +136,7 @@ func (s *Service) settleChange(ctx context.Context, tx pgx.Tx, sp spendable) err
 	err := prodchange.Record(ctx, tx, s.o.IDs, prodchange.Change{
 		OrganizationID: a.OrganizationID, AppID: a.AppID, EnvironmentID: a.Environment.ID, EnvironmentKey: a.Environment.Key,
 		Resource: string(a.Resource), Action: a.Action, Subject: a.Subject, ContentHash: a.Hash, Summary: a.Summary,
-		AuthorID: a.Author, By: a.Requester, At: s.now(), RequestID: sp.req.ID,
+		AuthorID: a.Author, By: a.Requester, At: s.now(), RequestID: cmp.Or(sp.req.ID, sp.coveredBy),
 	})
 	if err != nil {
 		return fmt.Errorf("approval: %w", err)
@@ -177,6 +181,12 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, a Artifact) (*spendable
 		return nil, nil
 	}
 	q := dbgen.New(tx)
+	// The request the change carries out stands for it when its decisions
+	// satisfy every matching policy; the change's own requests are then
+	// neither opened nor spent.
+	if ok, err := s.covered(ctx, q, a, matched); err != nil || ok {
+		return &spendable{art: a, coveredBy: a.CoveredBy}, err
+	}
 	row, err := q.FindLiveApprovalRequest(ctx, dbgen.FindLiveApprovalRequestParams{
 		OrganizationID: storage.MustUUID(a.OrganizationID), AppID: app, Resource: string(a.Resource), Action: a.Action, Subject: a.Subject, ContentHash: a.Hash,
 	})
@@ -187,6 +197,38 @@ func (s *Service) decide(ctx context.Context, tx pgx.Tx, a Artifact) (*spendable
 		return nil, fmt.Errorf("approval: find the request: %w", err)
 	}
 	return s.settle(ctx, tx, a, matched, row)
+}
+
+// covered reports whether the request a change names in CoveredBy stands
+// for it: a request of the same organisation, app, resource and
+// environment, approved (and spent by the release request it was for), whose
+// decisions satisfy every policy that matches the change now, counting no
+// one who makes, asked for or wrote the change or the request.
+func (s *Service) covered(ctx context.Context, q *dbgen.Queries, a Artifact, matched []Policy) (bool, error) {
+	if a.CoveredBy == "" {
+		return false, nil
+	}
+	id, err := storage.UUID(a.CoveredBy)
+	if err != nil {
+		return false, nil //nolint:nilerr // not a request: nothing covers the change
+	}
+	row, err := q.GetApprovalRequest(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("approval: read the covering request: %w", err)
+	}
+	if storage.ID(row.OrganizationID) != a.OrganizationID || storage.ID(row.AppID) != a.AppID ||
+		row.Resource != string(a.Resource) || storage.ID(row.EnvironmentID) != a.Environment.ID ||
+		(row.Status != StatusApproved && row.Status != StatusUsed) {
+		return false, nil
+	}
+	req, err := s.withDecisions(ctx, q, row)
+	if err != nil {
+		return false, err
+	}
+	return Evaluate(matched, facts(req.Decisions), excluded(a, req)...).Satisfied, nil
 }
 
 // refuse answers a change nothing was asked about: it opens the request and

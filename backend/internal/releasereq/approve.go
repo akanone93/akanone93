@@ -182,7 +182,7 @@ func (s *Service) Complete(ctx context.Context, p auth.Principal, appID, id stri
 		if r.State != StateRelease || r.ReleaseSequence == 0 {
 			return nil
 		}
-		if err := s.o.Releaser.Promote(ctx, p, r.AppID, r.ReleaseSequence, r.EnvironmentID, r.Channel); err != nil {
+		if err := s.o.Releaser.Promote(ctx, p, r.AppID, r.ReleaseSequence, r.EnvironmentID, r.Channel, r.ApprovalRequestID); err != nil {
 			return err //nolint:wrapcheck // a domain error
 		}
 		r.end(StateReleased)

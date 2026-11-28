@@ -132,7 +132,7 @@ func (r *fakeReleaser) Create(context.Context, auth.Principal, string, string, m
 	return 7, nil
 }
 
-func (r *fakeReleaser) Promote(context.Context, auth.Principal, string, int64, string, string) error {
+func (r *fakeReleaser) Promote(context.Context, auth.Principal, string, int64, string, string, string) error {
 	r.promoted++
 	return nil
 }

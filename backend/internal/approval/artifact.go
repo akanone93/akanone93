@@ -96,6 +96,13 @@ type Artifact struct {
 	// Profile is the security profile that decides the default policies, when
 	// the caller knows it; empty has the engine ask for the environment's.
 	Profile string
+	// CoveredBy names the approval request of a release request this change
+	// carries out (build log row 331): when no request of the change's own is
+	// approved, that request's decisions count for it if they satisfy every
+	// policy that matches the change, under the rules in force now and the
+	// same exclusions, so Publish asks once. Only the server sets it, never a
+	// caller's input.
+	CoveredBy string
 }
 
 // validate refuses an artifact the engine cannot bind an approval to.

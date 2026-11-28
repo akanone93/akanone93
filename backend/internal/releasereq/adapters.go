@@ -87,8 +87,8 @@ func (m ReleaseMaker) Check(ctx context.Context, p auth.Principal, appID, enviro
 }
 
 // Promote implements Releaser.
-func (m ReleaseMaker) Promote(ctx context.Context, p auth.Principal, appID string, sequence int64, environmentID, channel string) error {
-	_, err := m.Releases.PromoteRelease(ctx, p, appID, sequence, environmentID, channel)
+func (m ReleaseMaker) Promote(ctx context.Context, p auth.Principal, appID string, sequence int64, environmentID, channel, approvalRequestID string) error {
+	_, err := m.Releases.PromoteRelease(ctx, p, appID, sequence, environmentID, channel, release.CoveredBy(approvalRequestID))
 	return err //nolint:wrapcheck // a domain error
 }
 

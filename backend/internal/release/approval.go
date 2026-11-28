@@ -66,10 +66,11 @@ func releaseHash(row dbgen.Release, versions []dbgen.PluginVersion) string {
 }
 
 // requirePromotion asks the approval engine whether a release may be pointed
-// at a channel (GOV-020, REL-004). The permission and its step-up stay what
-// they were. It runs before the channel is locked and before the audit
-// entry (approval.Require).
-func (s *Service) requirePromotion(ctx context.Context, tx pgx.Tx, p auth.Principal, appID string, env dbgen.Environment, channelKey string, row dbgen.Release, versions []dbgen.PluginVersion) error {
+// at a channel (GOV-020, REL-004); coveredBy names the approval request of
+// the release request carrying it out, if any (CoveredBy). The permission
+// and its step-up stay what they were. It runs before the channel is locked
+// and before the audit entry (approval.Require).
+func (s *Service) requirePromotion(ctx context.Context, tx pgx.Tx, p auth.Principal, appID string, env dbgen.Environment, channelKey string, row dbgen.Release, versions []dbgen.PluginVersion, coveredBy string) error {
 	if s.o.Approvals == nil {
 		return nil
 	}
@@ -85,7 +86,8 @@ func (s *Service) requirePromotion(ctx context.Context, tx pgx.Tx, p auth.Princi
 		Environment: approval.Environment{ID: storage.ID(env.ID), Key: env.Key, Production: env.Production},
 		Action:      approval.ActionPromote, Subject: promotionSubject(row.Sequence, env.Key, channelKey),
 		Hash: releaseHash(row, versions), Risk: risk, Requester: p.Actor(), RequesterUser: p.UserID,
-		Summary: fmt.Sprintf("release %d is promoted to %s/%s", row.Sequence, env.Key, channelKey),
+		Summary:   fmt.Sprintf("release %d is promoted to %s/%s", row.Sequence, env.Key, channelKey),
+		CoveredBy: coveredBy,
 	}
 	if row.CreatedByKind == auth.KindUser {
 		art.Author = row.CreatedByID

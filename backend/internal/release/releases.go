@@ -577,7 +577,11 @@ func (*Service) pluginRow(ctx context.Context, q *dbgen.Queries, p auth.Principa
 // promoted to a production environment is kept for ever (REL-007). Every
 // function version the release pins must have been promoted to the
 // environment first (FN-006).
-func (s *Service) PromoteRelease(ctx context.Context, p auth.Principal, appID string, sequence int64, envID, channelKey string) (Release, error) {
+func (s *Service) PromoteRelease(ctx context.Context, p auth.Principal, appID string, sequence int64, envID, channelKey string, opts ...PromoteOption) (Release, error) {
+	var o promoteOptions
+	for _, opt := range opts {
+		opt(&o)
+	}
 	if err := authorizeSomeEnvironment(p, auth.ReleasePromote, appID); err != nil {
 		return Release{}, err
 	}
@@ -606,7 +610,7 @@ func (s *Service) PromoteRelease(ctx context.Context, p auth.Principal, appID st
 		// (PrepareRollout); like its revert of a failing rollout (gateRollback)
 		// it is not asked again.
 		if p.Kind != auth.KindSystem {
-			if err := s.requirePromotion(ctx, tx, p, appID, env, channelKey, row, vs); err != nil {
+			if err := s.requirePromotion(ctx, tx, p, appID, env, channelKey, row, vs, o.coveredBy); err != nil {
 				return err
 			}
 		}
@@ -617,6 +621,20 @@ func (s *Service) PromoteRelease(ctx context.Context, p auth.Principal, appID st
 		return withFunctions(ctx, q, &out, row.ID)
 	})
 	return out, err
+}
+
+// PromoteOption changes how PromoteRelease decides a promotion.
+type PromoteOption func(*promoteOptions)
+
+type promoteOptions struct{ coveredBy string }
+
+// CoveredBy has a promotion carried out by a release request count the
+// request's approval (build log row 331): the request was approved for the
+// builds, environment and channel the release is made of, so when its
+// decisions satisfy every policy that matches the promotion the engine does
+// not ask again. Any policy they do not satisfy is still asked.
+func CoveredBy(approvalRequestID string) PromoteOption {
+	return func(o *promoteOptions) { o.coveredBy = approvalRequestID }
 }
 
 // point sets a channel to a release.
@@ -745,7 +763,7 @@ func (s *Service) gateRollback(ctx context.Context, tx pgx.Tx, p auth.Principal,
 	if p.Kind == auth.KindSystem {
 		return nil, nil
 	}
-	return nil, s.requirePromotion(ctx, tx, p, appID, env, channelKey, earlier, vs)
+	return nil, s.requirePromotion(ctx, tx, p, appID, env, channelKey, earlier, vs, "")
 }
 
 // requireRollbackTarget checks that the release is promoted in the

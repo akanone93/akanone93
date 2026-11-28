@@ -220,7 +220,7 @@ func (s *Service) PrepareRollout(ctx context.Context, tx pgx.Tx, p auth.Principa
 	if ch.ReleaseSequence == 0 || candidate <= ch.ReleaseSequence {
 		return RolloutChannel{}, plxerr.New(plxerr.OutOfRange, "release %d is not newer than release %d, which the channel serves; a rollout replaces a release with a newer one", candidate, ch.ReleaseSequence)
 	}
-	if err := s.requirePromotion(ctx, tx, p, appID, env, channelKey, row, vs); err != nil {
+	if err := s.requirePromotion(ctx, tx, p, appID, env, channelKey, row, vs, ""); err != nil {
 		return RolloutChannel{}, err
 	}
 	return RolloutChannel{ChannelID: storage.ID(ch.ID), EnvironmentID: storage.ID(env.ID), EnvironmentKey: env.Key, Current: ch.ReleaseSequence}, nil
