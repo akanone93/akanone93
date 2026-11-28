@@ -17,6 +17,7 @@ import {
   type DraftVariant,
   declaredUserAttributes,
   initialDraft,
+  pageTarget,
   problems,
   propTarget,
   type Scope,
@@ -274,6 +275,10 @@ function targetOf(
   search: { readonly target?: string; readonly plugin?: string },
   scope: Scope,
 ): ExperimentTarget | undefined {
+  const page = pageTarget(search.target ?? "");
+  if (scope === "page") {
+    return search.plugin === undefined || page === undefined ? undefined : { pluginId: search.plugin, ids: [], page };
+  }
   const prop = propTarget(search.target ?? "");
   if (scope === "prop") {
     return search.plugin === undefined || prop === undefined
@@ -352,7 +357,12 @@ export function NewExperimentPage(): ReactElement {
   const submit = () => {
     setFailed(false);
     setAuthorError(undefined);
-    const bytes = buildDocument(draft, uuidv7());
+    // A page experiment's variant pages get their identifiers now: the experiment names them, and they are created after it.
+    const withPages =
+      draft.scope === "page"
+        ? { ...draft, variants: draft.variants.map((v) => (v.control ? v : { ...v, page: v.page ?? uuidv7() })) }
+        : draft;
+    const bytes = buildDocument(withPages, uuidv7());
     const doc = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>;
     actions.create(bytes).then(
       async (r) => {

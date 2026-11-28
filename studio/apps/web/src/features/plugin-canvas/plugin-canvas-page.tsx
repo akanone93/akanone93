@@ -175,6 +175,7 @@ import { useAppDocuments, usePluginDocuments } from "./use-plugin-documents.ts";
 import { type DesignEvaluation, usePreviewScene } from "./use-preview-scene.ts";
 import { useScreenPositions } from "./use-screen-positions.ts";
 import { useSizesView } from "./use-sizes-view.ts";
+import { pageVariantsOf } from "./variants.ts";
 
 /**
  * Screens placed: saved positions, else arranged by flow (STU-050, #241); the canvas worker lays them out. `saved` —
@@ -911,6 +912,8 @@ function PluginCanvasView({
     [drawnAppDocs, docs.data, look],
   );
   const screens = useMemo(() => titledScreens(placed, titleMessages), [placed, titleMessages]);
+  // A page experiment's variant pages keep their page's title; the picker names them by their experiment (row 329).
+  const pageVariants = useMemo(() => pageVariantsOf(appDocs.data), [appDocs.data]);
   // Each screen's header bar marks the plugin's entry (PC-11, MR-2).
   const entryId = useMemo(() => (docs.data === undefined ? undefined : readPlugin(docs.data).entryPage), [docs.data]);
   // The tool is the page's: with Interact the screens are live (PC-15), and their live values are drawn.
@@ -2316,7 +2319,20 @@ function PluginCanvasView({
                               editorSessionId={editorSessionId}
                               documents={docs.data}
                               appDocuments={appDocs.data}
-                              screens={screens.map((x) => ({ id: x.id, title: x.title }))}
+                              screens={screens.map((x) => {
+                                const v = pageVariants.get(x.id);
+                                return {
+                                  id: x.id,
+                                  title: v === undefined ? x.title : m.variantScreen(x.title, v.variant, v.experiment),
+                                };
+                              })}
+                              onPageExperiment={(pageId) =>
+                                void navigate({
+                                  to: "/o/$org/apps/$app/experiments/new",
+                                  params: { org: params.org ?? "", app: params.app ?? "" },
+                                  search: { target: `page:${pageId}`, plugin: params.plugin },
+                                } as never)
+                              }
                               selectedScreen={interaction.selectedScreen}
                               tool={interaction.tool}
                               onTool={interaction.setTool}

@@ -99,6 +99,8 @@ export interface ScreensControllerProps {
   /** Opens the publish flow (A1). */
   readonly onPublish: () => void;
   readonly onZoomReset?: (() => void) | undefined;
+  /** Opens the experiment wizard on a screen as a page experiment; without it the screen menu offers none. */
+  readonly onPageExperiment?: ((pageId: string) => void) | undefined;
   /** Brings a screen into view when it is picked in the bar. */
   readonly onShowScreen?: ((id: string) => void) | undefined;
   /** The start and the end of the top bar (who and where; what the editor reports). */
@@ -412,7 +414,14 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
         identity={props.identity}
         status={props.status}
         onNewScreen={() => open("new")}
-        onScreenAction={open}
+        onScreenAction={(action) => {
+          if (action !== "experiment") {
+            open(action);
+          } else if (current !== undefined) {
+            props.onPageExperiment?.(current);
+          }
+        }}
+        canExperiment={props.onPageExperiment !== undefined}
         onHistory={props.onHistory}
         preview={props.preview}
         canSend={props.canSend}

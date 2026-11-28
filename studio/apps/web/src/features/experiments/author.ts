@@ -6,9 +6,9 @@ import { DocumentService } from "@plux/api";
 import { useQuery } from "@tanstack/react-query";
 import { useApp } from "../../lib/use-app.tsx";
 import { lockTransport } from "../editor/lock-transport.ts";
-import { uuidv7 } from "../plugin-canvas/screens.ts";
+import { slug, uniqueName, uuidv7 } from "../plugin-canvas/screens.ts";
 import { findNode } from "../plugin-canvas/select/edits.ts";
-import { VARIANT_TYPE, variantOf } from "../plugin-canvas/variants.ts";
+import { freshCopy, VARIANT_TYPE, variantOf } from "../plugin-canvas/variants.ts";
 
 /**
  * What the compiler builds an experiment's variants from (ABT-001, STU-103, build log row 304): the project's
@@ -92,7 +92,23 @@ export interface ExperimentTarget {
   readonly ids: readonly string[];
   /** A prop experiment's widget and prop. */
   readonly prop?: { readonly node: string; readonly name: string };
+  /** A page experiment's page. */
+  readonly page?: string;
 }
+
+/**
+ * The page variant `variant` of a page experiment shows (build log row 329): the page itself — its title, parameters,
+ * state, data sources and forms, which the build requires it to keep — with its own identifier and key, no route, and
+ * its widgets copied with fresh identifiers, to be changed on the canvas like any page.
+ */
+export function variantPage(page: Obj, id: string, key: string, fresh: () => string): Obj {
+  const { route: _route, ...rest } = page;
+  return { ...structuredClone(rest), id, key, root: freshCopy(page.root, fresh) };
+}
+
+/** A page key for variant `variant` of the page keyed `key`, unique among `taken`. */
+export const variantPageKey = (key: string, variant: string, taken: ReadonlySet<string>) =>
+  uniqueName(`${key}-${slug(variant.replace(/([a-z0-9])([A-Z])/g, "$1 $2"))}`, taken);
 
 /** Writes an experiment's document and, for a subtree experiment, its Variant nodes, under the editing locks. */
 export function useAuthorExperiment(app: string) {
@@ -140,6 +156,61 @@ export function useAuthorExperiment(app: string) {
       }
     });
   };
+  const createPages = async (target: ExperimentTarget, doc: Obj) => {
+    const pageId = target.page;
+    if (pageId === undefined) {
+      return;
+    }
+    const variants = (Array.isArray(doc.variants) ? doc.variants : []).flatMap((v) =>
+      isObj(v) && v.control !== true && typeof v.name === "string" && typeof v["page"] === "string"
+        ? [{ name: v.name, page: v["page"] }]
+        : [],
+    );
+    await locked(target.pluginId, async (lock) => {
+      const pages = await pagesOf(target.pluginId);
+      const original = pages.find((p) => isObj(p.json) && p.json["id"] === pageId);
+      if (original === undefined || !isObj(original.json)) {
+        throw new Error(`no page ${pageId}`);
+      }
+      const taken = new Set(
+        pages.flatMap((p) => (isObj(p.json) && typeof p.json["key"] === "string" ? [p.json["key"]] : [])),
+      );
+      const dir = original.path.slice(0, original.path.lastIndexOf("/") + 1);
+      for (const v of variants) {
+        const key = variantPageKey(String(original.json["key"]), v.name, taken);
+        taken.add(key);
+        await documents.putDocument({
+          appId: app,
+          pluginId: target.pluginId,
+          session: lock,
+          path: `${dir}${key}.page.json`,
+          content: new TextEncoder().encode(
+            JSON.stringify(
+              variantPage(original.json, v.page, key, () => uuidv7()),
+              null,
+              2,
+            ),
+          ),
+          ifRevision: 0n,
+        });
+      }
+      const listing = await documents.listDocuments({ appId: app, pluginId: target.pluginId, contentIncluded: true });
+      const plugin = listing.documents.find((d) => d.kind === "plugin");
+      if (plugin !== undefined) {
+        const json = JSON.parse(new TextDecoder().decode(plugin.content)) as Obj;
+        const listed = Array.isArray(json["pages"]) ? json["pages"].map(String) : [];
+        json["pages"] = [...listed, ...variants.map((v) => v.page).filter((id) => !listed.includes(id))];
+        await documents.putDocument({
+          appId: app,
+          pluginId: target.pluginId,
+          session: lock,
+          path: plugin.path,
+          content: new TextEncoder().encode(JSON.stringify(json, null, 2)),
+          ifRevision: plugin.revision,
+        });
+      }
+    });
+  };
   return async (doc: Obj, target: ExperimentTarget | undefined): Promise<void> => {
     const key = String(doc.key);
     await locked("", (lock) =>
@@ -152,6 +223,11 @@ export function useAuthorExperiment(app: string) {
         ifRevision: 0n,
       }),
     );
+    if (target !== undefined && doc.scope === "page") {
+      await createPages(target, doc);
+      await session.queryClient.invalidateQueries();
+      return;
+    }
     if (target !== undefined && doc.scope === "prop") {
       await bind(target, key);
       await session.queryClient.invalidateQueries();

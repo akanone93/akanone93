@@ -81,6 +81,17 @@ describe("S2.6 right dock on the plugin canvas", () => {
     expect(await screen.findByDisplayValue("prop:t1/data")).toBeTruthy();
   });
 
+  test("the screen menu opens the experiment wizard on the screen as a page experiment (STU-103, build log row 329)", async () => {
+    renderApp(path, {
+      documents,
+      surface: surface({ current: [] }),
+      permissions: ["app.read", "plugin.read", "plugin.edit"],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Screen menu" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Create experiment on this screen" }));
+    expect(await screen.findByDisplayValue("page:home")).toBeTruthy();
+  });
+
   test("the Docs tab documents the widget", async () => {
     const hits = { current: ["t1"] };
     renderApp(path, { documents, surface: surface(hits) });

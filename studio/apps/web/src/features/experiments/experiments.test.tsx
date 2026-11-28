@@ -4,11 +4,13 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { orgA, renderApp, type Upstream } from "../../test-harness.tsx";
-import { bindProp, propIn, variantNames, wrapInVariants } from "./author.ts";
+import { pageVariantsOf } from "../plugin-canvas/variants.ts";
+import { bindProp, propIn, variantNames, variantPage, variantPageKey, wrapInVariants } from "./author.ts";
 import {
   buildDocument,
   declaredUserAttributes,
   initialDraft,
+  pageTarget,
   parseAttributes,
   problems,
   propTarget,
@@ -251,6 +253,96 @@ describe("[ABT-001] new experiment wizard (A7)", () => {
     expect(bindProp(page, "missing", "data", "cta")).toBe(false);
     expect(bindProp(page, "n1", "data", "cta")).toBe(true);
     expect(page.root.children[0]?.props as unknown).toEqual({ data: { $expr: "experiment.cta.data" }, maxLines: 2 });
+  });
+
+  test("writes a page experiment and creates its variant pages (STU-103, build log row 329)", async () => {
+    const HOME = "01a2a77e-9422-7878-b6a8-bb99d75482a1";
+    const putDocuments: { path: string; content: string; ifRevision: bigint }[] = [];
+    const home = {
+      kind: "page",
+      id: HOME,
+      key: "home",
+      route: "home",
+      title: "Home",
+      state: [{ id: "01a2a77e-9422-7878-b6a8-bb99d75482a2", name: "count", type: "int", default: 0 }],
+      root: { id: "01a2a77e-9422-7878-b6a8-bb99d75482a3", type: "Scaffold" },
+    };
+    const plugin = { kind: "plugin", id: "pl", key: "shop", pages: [HOME], entryPage: HOME };
+    open(`/new?target=page:${HOME}&plugin=shop`, {
+      experiments: { experiments: [] },
+      security: { putDocuments },
+      pluginDocuments: {
+        shop: [
+          { kind: "page", path: "plugins/shop/pages/home.page.json", json: home },
+          { kind: "plugin", path: "plugins/shop/plugin.json", json: plugin },
+        ],
+      },
+    });
+    type(await screen.findByLabelText("Experiment key").then(() => "Experiment key"), "homePage");
+    for (const step of ["Variants", "Allocation", "Targeting", "Metrics"]) {
+      click("Next");
+      await screen.findByRole("heading", { name: step });
+    }
+    type("Primary metric event", "purchase");
+    click("Next");
+    await screen.findByLabelText("Start");
+    click("Create experiment");
+    await waitFor(() => expect(putDocuments.map((d) => d.path)).toHaveLength(3));
+    const [experiment, page, pluginDoc] = putDocuments;
+    const exp = JSON.parse(experiment?.content ?? "{}");
+    expect(exp).toMatchObject({
+      scope: "page",
+      page: HOME,
+      variants: [{ name: "control", control: true }, { name: "variant" }],
+    });
+    const variantId = exp.variants[1].page;
+    expect(variantId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(exp.variants[0].page).toBeUndefined();
+    expect(page?.path).toBe("plugins/shop/pages/home-variant.page.json");
+    const created = JSON.parse(page?.content ?? "{}");
+    expect(created).toMatchObject({ id: variantId, key: "home-variant", title: "Home", state: home.state });
+    expect(created.route).toBeUndefined();
+    expect(created.root.id).not.toBe(home.root.id);
+    expect(pluginDoc?.path).toBe("plugins/shop/plugin.json");
+    expect(JSON.parse(pluginDoc?.content ?? "{}").pages).toEqual([HOME, variantId]);
+  });
+
+  test("reads a page target, writes each variant's page, and names variant pages and their keys (row 329)", () => {
+    const HOME = "01a2a77e-9422-7878-b6a8-bb99d75482a1";
+    expect(pageTarget(`page:${HOME}`)).toBe(HOME);
+    expect(pageTarget("page:home")).toBeUndefined();
+    const draft = {
+      ...initialDraft(`page:${HOME}`),
+      key: "homePage",
+      event: "purchase",
+      variants: [
+        { id: "a", name: "control", control: true, weight: 50, page: "ignored" },
+        { id: "b", name: "boldLayout", control: false, weight: 50, page: "01a2a77e-9422-7878-b6a8-bb99d75482b1" },
+      ],
+    };
+    expect(problems(draft)).toEqual([]);
+    expect(problems({ ...draft, target: "page:home" })).toContain("targeting");
+    const doc = JSON.parse(new TextDecoder().decode(buildDocument(draft, "id1")));
+    expect(doc).toMatchObject({ scope: "page", page: HOME });
+    expect(doc.variants.map((v: { page?: string }) => v.page)).toEqual([
+      undefined,
+      "01a2a77e-9422-7878-b6a8-bb99d75482b1",
+    ]);
+    expect(variantPageKey("home", "boldLayout", new Set(["home"]))).toBe("home-bold-layout");
+    expect(variantPageKey("home", "bold", new Set(["home-bold"]))).toBe("home-bold-2");
+    let n = 0;
+    const page = variantPage(
+      { id: HOME, key: "home", route: "home", title: "Home", root: { id: "r", type: "Scaffold" } },
+      "v1",
+      "home-bold",
+      () => `n${++n}`,
+    );
+    expect(page).toMatchObject({ id: "v1", key: "home-bold", title: "Home", root: { type: "Scaffold" } });
+    expect(page["route"]).toBeUndefined();
+    const exp = { kind: "experiment", content: new TextEncoder().encode(JSON.stringify({ ...doc, key: "homePage" })) };
+    expect([...pageVariantsOf([exp, { kind: "page", content: new Uint8Array() }])]).toEqual([
+      ["01a2a77e-9422-7878-b6a8-bb99d75482b1", { experiment: "homePage", variant: "boldLayout" }],
+    ]);
   });
 
   test("a Variant replaces a widget among its parent's children or in its slot, never a page's root", () => {

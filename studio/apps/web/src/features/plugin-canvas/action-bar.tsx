@@ -63,7 +63,9 @@ export interface ActionBarProps {
   readonly canPublish?: boolean | undefined;
   /** Opens the publish flow (A1). */
   readonly onPublish: () => void;
-  readonly onScreenAction?: ((action: "rename" | "move" | "delete") => void) | undefined;
+  readonly onScreenAction?: ((action: "rename" | "move" | "delete" | "experiment") => void) | undefined;
+  /** Whether the screen menu offers a page experiment on the current screen (STU-103, build log row 329). */
+  readonly canExperiment?: boolean | undefined;
   /** Sets the zoom back to 100 %; without it the bar zooms by the factor that gets there. */
   readonly onZoomReset?: (() => void) | undefined;
   /** The start of the bar: the way back, the app and the plugin. */
@@ -272,6 +274,16 @@ export function ActionBar(props: ActionBarProps) {
               entries={[
                 { kind: "item", id: "rename", label: m.renameScreen, onSelect: () => props.onScreenAction?.("rename") },
                 { kind: "item", id: "move", label: m.moveScreen, onSelect: () => props.onScreenAction?.("move") },
+                ...(props.canExperiment === true
+                  ? [
+                      {
+                        kind: "item" as const,
+                        id: "experiment",
+                        label: m.experimentOnScreen,
+                        onSelect: () => props.onScreenAction?.("experiment"),
+                      },
+                    ]
+                  : []),
                 { kind: "separator", id: "danger" },
                 { kind: "item", id: "delete", label: m.deleteScreen, onSelect: () => props.onScreenAction?.("delete") },
               ]}

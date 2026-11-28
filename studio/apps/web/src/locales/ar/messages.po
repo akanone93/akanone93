@@ -1420,6 +1420,12 @@ msgstr "{state}: غير معيّن، يستخدم الافتراضي"
 msgid "pageSettings.transitionName"
 msgstr "{t, select, platform {افتراضي المنصة} fade {تلاشٍ} slideLeft {انزلاق من النهاية} slideRight {انزلاق من البداية} slideUp {انزلاق للأعلى} slideDown {انزلاق للأسفل} scale {تكبير} sharedAxis {محور مشترك} custom {خط زمني مخصص} other {بلا}}"
 
+#. Name of a screen that is a page experiment's variant page in the screen picker: the screen it varies, the variant and the experiment.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
+msgid "pluginCanvas.variantScreen"
+msgstr "{title} · المتغير {variant} من {experiment}"
+
 #. A screen in the list of targets; title is the screen's title and scope says which plugin it is in.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/links.messages.ts
@@ -5291,6 +5297,12 @@ msgstr "إنشاء التجربة"
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.command.experiment"
 msgstr "إنشاء تجربة من التحديد"
+
+#. Screen menu item: opens the experiment wizard to show some devices full copies of this screen at its route (STU-103).
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
+msgid "pluginCanvas.experimentOnScreen"
+msgstr "إنشاء تجربة على هذه الشاشة"
 
 #. Button that creates a funnel.
 #. js-lingui-explicit-id

@@ -34,6 +34,8 @@ export interface DraftVariant {
   readonly weight: number;
   /** A prop experiment's value of the prop for this variant, as typed (build log row 329). */
   readonly value?: string;
+  /** A page experiment's page for this variant, given when the experiment is created (build log row 329). */
+  readonly page?: string;
 }
 
 export interface Draft {
@@ -67,6 +69,12 @@ export interface Draft {
 export function propTarget(target: string): { readonly node: string; readonly prop: string } | undefined {
   const m = /^prop:([^/]+)\/([a-z][a-zA-Z0-9]*)$/.exec(target);
   return m === null ? undefined : { node: m[1] ?? "", prop: m[2] ?? "" };
+}
+
+/** The page of a `page:<id>` target, or undefined for any other target. */
+export function pageTarget(target: string): string | undefined {
+  const m = /^page:([0-9a-f-]{36})$/.exec(target);
+  return m === null ? undefined : m[1];
 }
 
 /** The prop types a prop experiment varies, as the inspector offers them. */
@@ -233,6 +241,25 @@ export function undeclaredUserAttributes(text: string, declared: ReadonlySet<str
   return [...new Set(named.filter((a) => a.startsWith("user.") && !declared.has(a.slice("user.".length))))];
 }
 
+/** What keeps a prop or page experiment's target, values or layer from being written (build log row 329). */
+function scopeProblems(d: Draft): DraftProblem[] {
+  const found: DraftProblem[] = [];
+  const badValue = (v: DraftVariant) => propValue(d.propType, v.value ?? "") === undefined;
+  if (
+    d.scope === "prop" &&
+    (propTarget(d.target) === undefined || !propTypes.has(d.propType) || d.variants.some(badValue))
+  ) {
+    found.push("values");
+  }
+  if (d.scope === "page" && pageTarget(d.target) === undefined) {
+    found.push("targeting");
+  }
+  if (d.layer !== "" && !/^[a-z][a-zA-Z0-9]*$/.test(d.layer)) {
+    found.push("layer");
+  }
+  return found;
+}
+
 /**
  * What keeps a draft from being created (ABT-001: one control, weights summing to 100, targeting and metrics within the
  * limits); `declared` is the app's user attributes, when known.
@@ -264,17 +291,7 @@ export function problems(d: Draft, declared?: ReadonlySet<string>): readonly Dra
   if ([...lines(d.primaries), ...lines(d.guardrails)].some((e) => !eventName.test(e))) {
     found.push("metrics");
   }
-  if (
-    d.scope === "prop" &&
-    (propTarget(d.target) === undefined ||
-      !propTypes.has(d.propType) ||
-      d.variants.some((v) => propValue(d.propType, v.value ?? "") === undefined))
-  ) {
-    found.push("values");
-  }
-  if (d.layer !== "" && !/^[a-z][a-zA-Z0-9]*$/.test(d.layer)) {
-    found.push("layer");
-  }
+  found.push(...scopeProblems(d));
   if (
     keys.length > limitDefault("experiments.segmentsPerTargeting") ||
     (attributes?.length ?? 0) > limitDefault("experiments.attributesPerTargeting") ||
@@ -288,6 +305,26 @@ export function problems(d: Draft, declared?: ReadonlySet<string>): readonly Dra
 
 const dateTime = (value: string) => new Date(value).toISOString();
 
+/** One variant of the document: a prop experiment's value of `prop`, a page experiment's page. */
+function variantDoc(d: Draft, v: DraftVariant, prop: string | undefined, pages: boolean) {
+  return {
+    name: v.name,
+    weight: v.weight,
+    ...(v.control && { control: true }),
+    ...(prop !== undefined && { props: { [prop]: propValue(d.propType, v.value ?? "") } }),
+    ...(pages && !v.control && v.page !== undefined && { page: v.page }),
+  };
+}
+
+/** A prop or page experiment's own fields — its page, its props — and the layer, when given. */
+function scopeFields(d: Draft, prop: string | undefined, page: string | undefined) {
+  return {
+    ...(page !== undefined && { page }),
+    ...(prop !== undefined && { props: [{ name: prop, type: d.propType }] }),
+    ...(d.layer !== "" && { layer: d.layer }),
+  };
+}
+
 /** The experiment document (`experiment.schema.json`) of a draft; the server validates and assigns the id. */
 export function buildDocument(d: Draft, id: string): Uint8Array {
   const [segment, ...moreSegments] = segmentKeys(d.segments);
@@ -295,20 +332,15 @@ export function buildDocument(d: Draft, id: string): Uint8Array {
   const primaries = lines(d.primaries);
   const guardrails = lines(d.guardrails);
   const prop = d.scope === "prop" ? propTarget(d.target) : undefined;
+  const page = d.scope === "page" ? pageTarget(d.target) : undefined;
   const doc = {
     schemaVersion: "1.0.0",
     kind: "experiment",
     id,
     key: d.key,
     scope: d.scope,
-    variants: d.variants.map((v) => ({
-      name: v.name,
-      weight: v.weight,
-      ...(v.control && { control: true }),
-      ...(prop !== undefined && { props: { [prop.prop]: propValue(d.propType, v.value ?? "") } }),
-    })),
-    ...(prop !== undefined && { props: [{ name: prop.prop, type: d.propType }] }),
-    ...(d.layer !== "" && { layer: d.layer }),
+    variants: d.variants.map((v) => variantDoc(d, v, prop?.prop, page !== undefined)),
+    ...scopeFields(d, prop?.prop, page),
     holdout: d.holdout,
     ...(segment !== undefined && { segment }),
     ...(moreSegments.length > 0 && { segments: moreSegments }),

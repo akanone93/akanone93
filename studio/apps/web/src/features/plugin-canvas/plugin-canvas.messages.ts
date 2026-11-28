@@ -456,6 +456,20 @@ export function pluginCanvasMessages(i18n: I18n) {
       message: "Duplicate screen",
       comment: "Command that copies the current screen.",
     }),
+    experimentOnScreen: i18n._({
+      id: "pluginCanvas.experimentOnScreen",
+      message: "Create experiment on this screen",
+      comment:
+        "Screen menu item: opens the experiment wizard to show some devices full copies of this screen at its route (STU-103).",
+    }),
+    variantScreen: (title: string, variant: string, experiment: string) =>
+      i18n._({
+        id: "pluginCanvas.variantScreen",
+        message: "{title} · variant {variant} of {experiment}",
+        comment:
+          "Name of a screen that is a page experiment's variant page in the screen picker: the screen it varies, the variant and the experiment.",
+        values: { title, variant, experiment },
+      }),
     renameScreen: i18n._({
       id: "pluginCanvas.renameScreen",
       message: "Rename screen",
