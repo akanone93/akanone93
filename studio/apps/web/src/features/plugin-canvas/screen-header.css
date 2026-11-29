@@ -239,3 +239,19 @@
   pointer-events: none;
   cursor: default;
 }
+
+/* At rest the label takes the pointer only where it shows something: the free room after the frame that a long title
+   reads into, and the hidden ⋯ at its end, are the canvas's. Under the pointer the label becomes a chip as wide as the
+   frame, so the room and that ⋯ left the pointer, and the label flickered between the two for as long as it rested
+   there (build log row 337). Over its text it becomes the chip, which takes the pointer whole. A link target's name
+   takes none (above). */
+.pc-headers:not([data-busy]) .pc-header:not(:hover, :focus-within, [data-hovered], [data-selected], [data-target]) {
+  pointer-events: none;
+}
+
+.pc-headers:not([data-busy])
+  .pc-header:not(:hover, :focus-within, [data-hovered], [data-selected], [data-target])
+  > :not(.pc-header-space, .pc-header-button),
+.pc-headers:not([data-busy]) .pc-header-button[data-popup-open] {
+  pointer-events: auto;
+}

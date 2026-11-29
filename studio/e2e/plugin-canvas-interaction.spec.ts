@@ -416,6 +416,55 @@ async function menus(p: Page): Promise<void> {
   await p.keyboard.press("Escape");
 }
 
+/**
+ * At rest a screen's label reads into the free room after its frame (#215); that room stays the canvas's, and a click
+ * on ⋯ opens the screen's menu (build log row 337: under the pointer the label became a chip as wide as the frame, the
+ * room and the hidden ⋯ at its end left the pointer, and the label flickered between the two for as long as it rested
+ * there, so a press on that ⋯ fell to the canvas).
+ */
+async function restingLabels(p: Page): Promise<void> {
+  await p.keyboard.press("Escape");
+  await p.keyboard.press("Escape");
+  await p.mouse.move(1150, 900);
+  await p.waitForTimeout(300);
+  const bar = p.getByRole("toolbar", { name: "Screen Form" });
+  const rest = await bar.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return {
+      x: r.left,
+      y: r.top + r.height / 2,
+      width: r.width,
+      w: Number.parseFloat(el.style.getPropertyValue("--w")),
+    };
+  });
+  const room = rest.width - rest.w;
+  check("a resting label reads into the gap after its frame", room > 40, `${rest.width} ${rest.w}`);
+  await p.mouse.move(rest.x + rest.w + room / 2, rest.y);
+  const widths = await bar.evaluate(async (el) => {
+    const seen: number[] = [];
+    for (let i = 0; i < 12; i += 1) {
+      seen.push(Math.round(el.getBoundingClientRect().width));
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    return seen;
+  });
+  check("the label stays still while the pointer rests in that gap", new Set(widths).size === 1, widths.join(" "));
+  await p.mouse.down();
+  await p.mouse.up();
+  await p.waitForTimeout(500);
+  check("a click in that gap is the canvas's", (await selectedText(p)) === "Nothing selected", await selectedText(p));
+  await bar.getByText("Form", { exact: true }).hover();
+  await bar.getByRole("button", { name: "More actions for Form" }).click();
+  await p.waitForTimeout(400);
+  const items = await p.getByRole("menuitem").allTextContents();
+  check(
+    "a click on ⋯ opens the screen's menu",
+    items.some((t) => t.includes("Duplicate")),
+    items.join("|"),
+  );
+  await p.keyboard.press("Escape");
+}
+
 async function structure(p: Page): Promise<void> {
   await pickLayer(p, id(11));
   const field = centre(await overlayBox(p));
@@ -432,10 +481,10 @@ async function structure(p: Page): Promise<void> {
   await pickLayer(p, id(11));
   const again = centre(await overlayBox(p));
   await p.mouse.click(again.x, again.y, { button: "right" });
-  await p.getByRole("menuitem", { name: "Copy" }).click();
+  await p.getByRole("menuitem", { name: "Copy", exact: true }).click();
   await p.waitForTimeout(300);
   await p.mouse.click(again.x, again.y, { button: "right" });
-  await p.getByRole("menuitem", { name: "Paste" }).click();
+  await p.getByRole("menuitem", { name: "Paste", exact: true }).click();
   await p.waitForTimeout(1200);
   check("copy and paste add a widget", (await layerOrder(p)).length === rows + 1);
 }
@@ -507,6 +556,7 @@ test("[STU-067] hover, menus, nudge, wrap, copy and paste, screen actions, undo,
   const errors: string[] = [];
   await open(p, errors);
   await menus(p);
+  await restingLabels(p);
   await structure(p);
   await screenActions(p);
   await rightToLeft(p);
