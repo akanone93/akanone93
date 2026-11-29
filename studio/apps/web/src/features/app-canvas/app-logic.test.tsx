@@ -47,7 +47,7 @@ describe("the app's own logic on the app canvas (#284)", () => {
     renderApp(`/o/${orgA}/apps/app1`, {
       surface: () => surface(),
       summaries: [{ id: "loans", key: "loans", name: "Loans" }],
-      permissions: ["app.read", "app.manage", "plugin.read", "plugin.write"],
+      permissions: ["app.read", "app.manage", "plugin.read", "plugin.edit"],
       appDocuments: [
         { kind: "app", path: "app.json", json: { schemaVersion: "1.0.0", kind: "app", entryRoute: "home" } },
       ],

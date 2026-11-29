@@ -7,6 +7,8 @@ import { type Command, type CommandState, chordOf, isEditable, mergeScoped, type
 export interface CommandsValue {
   readonly registry: Registry;
   readonly states: readonly CommandState[];
+  /** The person's permissions, which a page-scoped command is checked against like a global one (GOV-002). */
+  readonly permissions?: readonly string[];
 }
 
 const Context = createContext<CommandsValue | null>(null);
@@ -36,14 +38,20 @@ export function CommandsProvider({ value: base, children }: { value: CommandsVal
       return base;
     }
     return {
+      ...base,
       registry: mergeScoped(base.registry, scoped),
       states: [
         ...base.states,
-        ...scoped.map((command) =>
-          command.disabledReason === undefined
-            ? { command, enabled: command.permission === null }
-            : { command, enabled: false, reason: command.disabledReason },
-        ),
+        // A scoped command naming a permission is enabled for whoever holds it, as a global one is (GOV-002); it was
+        // disabled for everyone, so editing commands named none (systematic audit AUD-SEC-03).
+        ...scoped.map((command): CommandState => {
+          if (command.disabledReason !== undefined) {
+            return { command, enabled: false, reason: command.disabledReason };
+          }
+          return command.permission === null || (base.permissions ?? []).includes(command.permission)
+            ? { command, enabled: true }
+            : { command, enabled: false, missing: command.permission };
+        }),
       ],
     };
   }, [base, scopes]);

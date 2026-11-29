@@ -61,7 +61,9 @@ function wrap(commands: Command[], permissions: string[], children: ReactNode) {
   const studio = createStudioI18n({ load: async () => loadSourceCatalogue(), pseudo: false });
   return (
     <I18nProvider studio={studio}>
-      <CommandsProvider value={{ registry, states: registry.stateFor(permissions) }}>{children}</CommandsProvider>
+      <CommandsProvider value={{ registry, states: registry.stateFor(permissions), permissions }}>
+        {children}
+      </CommandsProvider>
     </I18nProvider>
   );
 }
@@ -156,5 +158,32 @@ describe("[STU-013] page-scoped commands", () => {
       fireEvent.keyDown(document.body, { key: "g", code: "KeyG", altKey: true });
       expect(hits.at(-1)).toBe("go 1");
     });
+  });
+
+  /** Registers one page command that needs plugin.edit and shows its state. */
+  function Guarded(props: { readonly hits: string[] }): ReactNode {
+    const { states } = useCommands();
+    useScopedCommands("page", [
+      cmd("page.edit", "Edit", {
+        shortcut: "alt+e",
+        permission: "plugin.edit",
+        run: () => void props.hits.push("edit"),
+      }),
+    ]);
+    const state = states.find((s) => s.command.id === "page.edit");
+    return <span>{state === undefined ? "none" : state.enabled ? "enabled" : `needs ${state.missing ?? "?"}`}</span>;
+  }
+
+  test("[GOV-002] a page command that names a permission runs for whoever holds it, and says what is missing otherwise", async () => {
+    const hits: string[] = [];
+    render(wrap([], ["plugin.edit"], <Guarded hits={hits} />));
+    await screen.findByText("enabled");
+    fireEvent.keyDown(document.body, { key: "e", code: "KeyE", altKey: true });
+    expect(hits).toEqual(["edit"]);
+    cleanup();
+    render(wrap([], [], <Guarded hits={hits} />));
+    await screen.findByText("needs plugin.edit");
+    fireEvent.keyDown(document.body, { key: "e", code: "KeyE", altKey: true });
+    expect(hits).toEqual(["edit"]);
   });
 });

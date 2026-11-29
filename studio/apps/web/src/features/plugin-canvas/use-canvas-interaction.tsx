@@ -333,7 +333,7 @@ function useDeleteCommand(input: InteractionInput): () => void {
         title: m.deleteSelection,
         group: "edit",
         shortcut: "delete",
-        permission: null,
+        permission: "plugin.edit",
         ...(canEdit ? {} : { disabledReason: "read-only" }),
         run: remove,
       },

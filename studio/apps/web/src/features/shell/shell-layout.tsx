@@ -102,7 +102,7 @@ export function ShellLayout() {
     [i18n, i18n.locale, session, router, organisations],
   );
   const value = useMemo(
-    () => ({ registry: commands, states: commands.stateFor(permissions) }),
+    () => ({ registry: commands, states: commands.stateFor(permissions), permissions }),
     [commands, permissions],
   );
   const current = organisations.find((o) => o.id === currentId);

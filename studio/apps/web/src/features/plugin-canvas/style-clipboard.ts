@@ -130,7 +130,7 @@ export function styleCommands(input: StyleCommandInput): readonly Command[] {
       title: input.text.paste,
       group: "edit",
       shortcut: "mod+alt+v",
-      permission: null,
+      permission: "plugin.edit",
       run: paste,
     },
   ];

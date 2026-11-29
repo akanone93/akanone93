@@ -84,8 +84,20 @@ function useDeviceCommands(open: (d: Dialog) => void): void {
   const m = devicesMessages(useLingui().i18n);
   const list = useMemo<readonly Command[]>(
     () => [
-      { id: "device.pair", title: m.pairAction, group: "navigate", permission: null, run: () => open("pair") },
-      { id: "device.send", title: m.sendAction, group: "navigate", permission: null, run: () => open("send") },
+      {
+        id: "device.pair",
+        title: m.pairAction,
+        group: "navigate",
+        permission: "devsession.create",
+        run: () => open("pair"),
+      },
+      {
+        id: "device.send",
+        title: m.sendAction,
+        group: "navigate",
+        permission: "devsession.create",
+        run: () => open("send"),
+      },
     ],
     [m.pairAction, m.sendAction, open],
   );

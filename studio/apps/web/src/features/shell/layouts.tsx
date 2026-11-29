@@ -4,8 +4,9 @@
 import { useQuery } from "@connectrpc/connect-query";
 import { PreferencesService } from "@plux/api";
 import { Outlet } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { CommandsProvider, createRegistry } from "../../lib/commands/index.ts";
+import { useCurrentUser } from "../../lib/use-current-user.ts";
 import { useAppliedPreferences } from "../profile/use-applied-preferences.ts";
 import { useRememberAppInPath } from "./use-current-app.ts";
 
@@ -27,7 +28,8 @@ export function PublicColumn({ children }: { readonly children: ReactNode }) {
   );
 }
 
-const NO_COMMANDS = { registry: createRegistry([]), states: [] };
+const NO_COMMANDS = createRegistry([]);
+const NO_PERMISSIONS: readonly string[] = [];
 
 /**
  * Canvas layout: an empty shell until the first canvas page lands (L-7). It carries a command
@@ -39,8 +41,11 @@ export function CanvasLayout() {
   useAppliedPreferences(prefs.data?.preferences);
   // The canvas's app becomes the organisation's remembered app, so the sidebar shows it on the next shell page (#202).
   useRememberAppInPath();
+  // The page's commands are checked against the person's permissions in the canvas's organisation (GOV-002).
+  const permissions = useCurrentUser().data?.permissions ?? NO_PERMISSIONS;
+  const commands = useMemo(() => ({ registry: NO_COMMANDS, states: [], permissions }), [permissions]);
   return (
-    <CommandsProvider value={NO_COMMANDS}>
+    <CommandsProvider value={commands}>
       <main className="h-screen w-screen">
         <Outlet />
       </main>

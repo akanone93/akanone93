@@ -801,7 +801,7 @@ export function PluginCanvasPage() {
       editorSessionId={editorSessionId}
     >
       {observeEditor !== undefined && <ObserveEditor observe={observeEditor} />}
-      <UndoCommands undo={undo} stack={stack} canEdit={canEdit} scope="plugin-undo" />
+      <UndoCommands undo={undo} stack={stack} canEdit={canEdit} scope="plugin-undo" permission="plugin.edit" />
       <L10nSessionsProvider appId={params.app ?? ""} documents={appDocs.data}>
         <PluginCanvasView docs={docs} editorSessionId={editorSessionId} />
       </L10nSessionsProvider>
@@ -1290,7 +1290,7 @@ function PluginCanvasView({
         id: "canvas.arrangeFlow",
         title: navText.arrange,
         group: "screens" as const,
-        permission: null,
+        permission: "plugin.edit" as const,
         run: arrangeFlow,
       },
     ],

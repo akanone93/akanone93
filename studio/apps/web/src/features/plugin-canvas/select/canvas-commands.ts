@@ -26,13 +26,19 @@ export function canvasCommands(
     title,
     group: "edit",
     shortcut,
-    permission: null,
+    permission: "plugin.edit",
     run: () => run(kind),
   });
   return [
     command("canvas.wrap", text.wrap, "mod+alt+g", "wrap"),
     command("canvas.unwrap", text.unwrap, "mod+alt+shift+g", "unwrap"),
     command("canvas.duplicate", text.duplicate, "mod+alt+j", "duplicate"),
-    { id: "canvas.experiment", title: text.experiment, group: "edit", permission: null, run: experiment },
+    {
+      id: "canvas.experiment",
+      title: text.experiment,
+      group: "edit",
+      permission: "experiments.manage",
+      run: experiment,
+    },
   ];
 }

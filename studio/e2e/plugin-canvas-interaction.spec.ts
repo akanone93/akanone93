@@ -181,7 +181,7 @@ async function open(p: Page, errors: string[]): Promise<void> {
   p.on("pageerror", (e) => errors.push(e.message));
   await p.addInitScript(() => localStorage.setItem("plux.dock.end.folded", ""));
   await mockUpstream(p, {
-    permissions: ["app.read", "app.manage", "plugin.read", "plugin.write", "release.publish"],
+    permissions: ["app.read", "app.manage", "plugin.read", "plugin.edit", "release.publish"],
     summaries: [
       {
         id: "01c0c450-6c00-7000-8000-000000000010",

@@ -79,7 +79,14 @@ describe("[STU-069] undo on the plugin canvas", () => {
   test("an edit, then Ctrl+Z, sends the inverse patch through the pipeline", async () => {
     let edit: EditSession | undefined;
     const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
-    renderApp(path, { documents, surface: stub().factory, sent, editor: (e) => (edit = e) });
+    // Undo writes the plugin's documents, so it needs plugin.edit (GOV-002).
+    renderApp(path, {
+      documents,
+      surface: stub().factory,
+      sent,
+      editor: (e) => (edit = e),
+      permissions: ["plugin.read", "plugin.edit"],
+    });
     const entry = () =>
       (edit?.store.getState().docs["plugin.json"]?.content as { entryPage?: string } | undefined)?.entryPage;
     await waitFor(() => expect(entry()).toBe("home"));
@@ -100,7 +107,14 @@ describe("[STU-069] undo on the plugin canvas", () => {
 
   test("read-only: undo and redo are disabled with the reason and send nothing", async () => {
     const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
-    renderApp(path, { documents, surface: stub().factory, sent, lockHeldElsewhere: true });
+    // The person may edit; the lock held elsewhere is what makes the canvas read-only.
+    renderApp(path, {
+      documents,
+      surface: stub().factory,
+      sent,
+      lockHeldElsewhere: true,
+      permissions: ["plugin.read", "plugin.edit"],
+    });
     const button = await screen.findByRole("button", { name: "Undo" });
     await waitFor(() => expect(button.matches(":disabled, [aria-disabled=true]")).toBe(true));
     fireEvent.keyDown(screen.getByRole("application"), { key: "z", code: "KeyZ", ctrlKey: true });

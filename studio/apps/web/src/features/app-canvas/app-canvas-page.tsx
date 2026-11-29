@@ -150,7 +150,7 @@ export function AppCanvasPage(): ReactNode {
   return (
     <DevLinkProvider appId={appId} enabled={canStart}>
       <EditorProvider appId={appId} pluginId="" documents={docs.data} undo={undo}>
-        <UndoCommands undo={undo} stack="" canEdit={canEdit} scope="app-undo" />
+        <UndoCommands undo={undo} stack="" canEdit={canEdit} scope="app-undo" permission="app.manage" />
         <AppCanvasView appId={appId} documents={docs.data} />
       </EditorProvider>
     </DevLinkProvider>

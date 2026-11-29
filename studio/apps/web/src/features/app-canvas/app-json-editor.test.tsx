@@ -47,7 +47,7 @@ describe("the app's own documents from the app canvas (#260, #285)", () => {
     renderApp(`/o/${orgA}/apps/app1`, {
       surface: () => surface(),
       summaries: [{ id: "loans", key: "loans", name: "Loans" }],
-      permissions: ["app.read", "app.manage", "plugin.read", "plugin.write"],
+      permissions: ["app.read", "app.manage", "plugin.read", "plugin.edit"],
       appDocuments: [app],
       sent,
       validator,
@@ -89,7 +89,7 @@ describe("the app's own documents from the app canvas (#260, #285)", () => {
     renderApp(`/o/${orgA}/apps/app1`, {
       surface: () => surface(),
       summaries: [{ id: "loans", key: "loans", name: "Loans" }],
-      permissions: ["app.read", "app.manage", "plugin.read", "plugin.write"],
+      permissions: ["app.read", "app.manage", "plugin.read", "plugin.edit"],
       appDocuments: [app],
       sent,
       validator,

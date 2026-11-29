@@ -287,7 +287,8 @@ export function useClipboard(input: ClipboardInput): ReactElement | null {
       title,
       group: "edit",
       shortcut,
-      permission: null,
+      // Cut and paste write the plugin's documents; copy only reads them (GOV-002, AUD-SEC-03).
+      permission: edits ? "plugin.edit" : null,
       ...(edits && reason !== undefined ? { disabledReason: reason } : {}),
       run,
     });

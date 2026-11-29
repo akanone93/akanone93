@@ -115,6 +115,8 @@ describe("[STU-069] history overlay V9", () => {
       sent,
       surface,
       editor: (e) => (edit = e),
+      // Undo and redo write the plugin's documents, so they need plugin.edit (GOV-002).
+      permissions: ["plugin.read", "plugin.edit"],
     });
     const route = () =>
       (edit?.store.getState().docs["pages/home.page.json"]?.content as { route?: string } | undefined)?.route;

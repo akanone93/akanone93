@@ -295,11 +295,23 @@ export function ScreensController(props: ScreensControllerProps): ReactNode {
 
   const commands = useMemo<readonly Command[]>(
     () => [
-      { id: "screen.new", title: m.newScreen, group: "screens", permission: null, run: () => open("new") },
-      { id: "screen.duplicate", title: m.duplicateScreen, group: "screens", permission: null, run: duplicate },
-      { id: "screen.rename", title: m.renameScreen, group: "screens", permission: null, run: () => open("rename") },
-      { id: "screen.move", title: m.moveScreen, group: "screens", permission: null, run: () => open("move") },
-      { id: "screen.delete", title: m.deleteScreen, group: "screens", permission: null, run: () => open("delete") },
+      { id: "screen.new", title: m.newScreen, group: "screens", permission: "plugin.edit", run: () => open("new") },
+      { id: "screen.duplicate", title: m.duplicateScreen, group: "screens", permission: "plugin.edit", run: duplicate },
+      {
+        id: "screen.rename",
+        title: m.renameScreen,
+        group: "screens",
+        permission: "plugin.edit",
+        run: () => open("rename"),
+      },
+      { id: "screen.move", title: m.moveScreen, group: "screens", permission: "plugin.edit", run: () => open("move") },
+      {
+        id: "screen.delete",
+        title: m.deleteScreen,
+        group: "screens",
+        permission: "plugin.edit",
+        run: () => open("delete"),
+      },
     ],
     [m.newScreen, m.duplicateScreen, m.renameScreen, m.moveScreen, m.deleteScreen, open, duplicate],
   );

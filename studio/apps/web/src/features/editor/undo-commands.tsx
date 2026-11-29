@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
+import type { PermissionName } from "@plux/schema";
 import { useMemo } from "react";
 import { createUndoFocus, undoCommands, useScopedCommands } from "../../lib/commands/index.ts";
 import { useCanEdit } from "./editor-provider.tsx";
@@ -18,6 +19,8 @@ export function UndoCommands(props: {
   readonly canEdit: { current: boolean };
   /** The command scope: one per page. */
   readonly scope: string;
+  /** What writing the stack's documents needs: plugin.edit for a plugin's, app.manage for the app's (GOV-002). */
+  readonly permission: PermissionName;
 }): null {
   const { i18n } = useLingui();
   const canEdit = useCanEdit();
@@ -26,8 +29,8 @@ export function UndoCommands(props: {
   const list = useMemo(() => {
     const focus = createUndoFocus();
     focus.set({ undo: () => undo.undo(stack), redo: () => undo.redo(stack) });
-    return undoCommands(i18n, focus, !canEdit);
-  }, [i18n, undo, stack, canEdit]);
+    return undoCommands(i18n, focus, !canEdit, props.permission);
+  }, [i18n, undo, stack, canEdit, props.permission]);
   useScopedCommands(props.scope, list);
   return null;
 }
