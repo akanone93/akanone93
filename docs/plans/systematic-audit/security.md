@@ -5,12 +5,52 @@ SPDX-License-Identifier: Apache-2.0
 
 # C2 — Security
 
-Category C2 of the [systematic audit](README.md). State: **next**, after [C1](api-calls.md).
+Category C2 of the [systematic audit](README.md). State: **in progress** (2026-11-29). The bar is the README's; a
+change to a security control or default waits for the maintainer (`AGENTS.md` §7), and so does a dependency upgrade
+beyond a patch release.
 
-**Next:** start from the questions under C2 in the README. Two existing tests already answer two of them and are the
-baseline, not repeated here: every RPC has an authorisation entry and is called with and without its permission
-(`backend/internal/api/authz_matrix_integration_test.go`, `TestEveryRPCHasAnAuthorisationEntry`,
-`TestAuthorisationMatrix_QA_008`), and every tenant table has forced row-level security with its policy
-(`backend/internal/storage/db_integration_test.go`, `TestEveryTenantTableIsProtected`). Known on 2026-11-29:
-GO-2026-6859 (Go 1.27.3's `net/http`, fixed in 1.27.4) and the scheduled secret scan's fixtures under the squash
-commit `5dbc83a7`, both left to the maintainer with CI; AUD-API-01 (the address limit counts signed-in calls).
+**Next:** the maintainer's choices on AUD-SEC-01 to AUD-SEC-04 (asked 2026-11-29); then the Dart and Go advisories
+the Dependabot alerts name, and a second pass on the audit log's coverage beyond the packages the first pass flagged.
+
+## What already holds, and how it is checked
+
+These questions of the README's list are answered by tests or by the code's single path, so they are the baseline
+and not findings:
+
+| Question | Answered by |
+|---|---|
+| Every RPC checks a permission, deny by default | `authz_matrix_integration_test.go`: `TestEveryRPCHasAnAuthorisationEntry` fails for an RPC without an entry, `TestAuthorisationMatrix_QA_008` calls each with and without its permission |
+| Every tenant table has forced row-level security | `storage/db_integration_test.go`, `TestEveryTenantTableIsProtected` |
+| Step-up where `SEC-103` asks for it | the permission catalogue marks 26 permissions `StepUp` (`auth/catalogue_gen.go`), and every category `SEC-103` names maps to one: approvals (`approvals.decide`), publishing and promotion (`release.publish`, `release.promote`), keys (`keys.manage`), roles (`members.manage`, `roles.manage`), secrets (`secrets.manage`), gateway upstreams, trusted identity providers and configuration values (`gateway.manage`), break-glass (`breakglass.invoke`) |
+| Outbound requests go through the SSRF guard or egress | every `http.Client` of the server uses `httpx.NewTransport` or the egress transport (function runner, gateway, push, audit export); the Vault client reaches the operator's own address |
+| Nothing secret is logged | no logging call takes a request, header or token; the logger redacts secret attributes (`TestLoggerRedactsSecrets`); sensitive values are sealed and never shown (`TestSensitiveValuesAreSealed`, `TestSensitiveValuesAreNotDisplayed`, the compiler's sensitive-field tests) |
+| Studio: HTML injection, messages, windows | no `dangerouslySetInnerHTML`, `innerHTML` or `document.write`; the only message listeners are a same-origin broadcast channel and a private message port; `window.open` opens Studio's own sign-in or a help page with `noopener` |
+| Sessions and CSRF | the session cookie is `__Host-`, `Secure`, `HttpOnly`, `SameSite=Strict`; a call with it needs the matching `X-CSRF-Token`, except `GetCurrentUser`, which reads and returns that token; the BFF's state cookie is `HttpOnly`, `SameSite=Lax`, `Secure` over HTTPS |
+| Notification links | built by the server from identifiers (no injection); but see row 341: they lead to Studio's not-found page |
+
+## Findings
+
+| # | Finding | Bar | State |
+|---|---|---|---|
+| AUD-SEC-01 | **Release requests are not in the audit log.** `releasereq` writes no audit entry: creating a request, advancing its steps, refreezing it, cancelling it, asking for its approval and completing it leave no record (`SEC-140`: every state-changing operation). The release, the promotion and the approval it leads to are recorded by their own services. Seen on the local stack: five release requests, and the audit log has `release.created`, `release.promoted`, `approval.requested`, `approval.approved` but no entry for a request. | breaks a stated rule (`SEC-140`), in the publish flow regulated teams are audited on | decision (a security control) |
+| AUD-SEC-02 | **The BFF's Hono has four moderate advisories, fixed in a patch release.** `hono` 4.13.13 (`studio/apps/bff`): RegExpRouter skips wildcard middleware for some route sets and for paths with an encoded line terminator (GHSA-h7mg-cq63-vhpq) — the BFF builds `new Hono()`, whose default router picks the RegExpRouter, and its security headers and CSP are wildcard middleware; three others concern `mount()`, `csrf()` and `validator('form')`, which the BFF does not use. Fixed in 4.13.16. `bun audit` also names five low advisories of `dompurify` 3.4.15, which `monaco-editor` 0.57.0 brings. | fails someone now if a crafted path skips the BFF's headers | decision (a patch upgrade, recorded here because it is security) |
+| AUD-SEC-03 | **Editing commands name no permission.** Of Studio's 24 commands with `permission: null`, the interface-only ones are right (navigation, theme, palette, sign-out), but the screen commands (new, duplicate, rename, move, delete), arrange, wrap, unwrap, duplicate, paste style, delete, undo and redo write documents, *Create experiment* writes an experiment, and *Pair a device* and *Send to device* act on dev sessions. `GOV-002`: every Studio command maps to the server permission that guards its RPC. The server refuses them without the permission, so nothing leaks; but the command palette offers them enabled to a viewer, where they do nothing or are refused. | breaks a stated rule (`GOV-002`) | decision |
+| AUD-SEC-04 | **The gateway's caps on what a device sends are written in the code.** `gateway/usertoken.go` `maxUserTokenSize` (8 KiB), `gateway/exchange.go` `maxSubjectToken` (8 KiB) and `maxForwardedBytes` (2 KiB). `LIM-001`: no size or count limit is hard-coded. An identity provider's token with many group claims can pass 8 KiB, and an installation cannot raise the cap. The other constants the scan found are caps on answers from Vault, OIDC and JWKS endpoints and on internal envelopes, which no one using Plux meets. | breaks a stated rule (`LIM-001`); can fail an enterprise identity provider's large tokens | decision |
+| AUD-SEC-05 | **Go 1.27.3's `net/http` has GO-2026-6859** (an HTTP/1 server crash, fixed in 1.27.4), found by main's scheduled `govulncheck`. | — | left to the maintainer with CI (2026-11-29) |
+| AUD-SEC-06 | **The scheduled secret scan reports the test fixtures again** under the squash commit `5dbc83a7` of #45 (the four fingerprints `.gitleaksignore` already allows for the pull request's own commits). | — | left to the maintainer with CI (2026-11-29) |
+| AUD-SEC-07 | **GitHub reports 9 Dependabot alerts on main** (2 high, 5 moderate, 2 low). This session cannot list them; `bun audit` covers Studio's (AUD-SEC-02), and `govulncheck` says the Go code calls none of its three module advisories. | — | open: the maintainer reads the alerts; the Dart packages are not yet checked |
+| AUD-SEC-08 | **Preferences are not audited.** `preferences.Update` writes a person's own display settings without an audit entry. | — | not needed: a person's own theme, language and density, nobody else's data |
+| — | Address limit and trusted proxies | — | see [AUD-API-01 and AUD-API-12](api-calls.md), fixed (ADR-0114) |
+
+## How the scans were made
+
+- Audit coverage: packages under `backend/internal` that export state-changing methods (`Create…`, `Update…`,
+  `Delete…`, `Set…`, `Revoke…`, `Cancel…` and the like) but never write an `audit.Entry`; each flagged package read
+  (`releasereq`, `localisation`, `preferences`; the rest are infrastructure: cache, function host and runner, push,
+  load generator). Localisation saves through the document service, which records them.
+- Outbound requests: `http.Client{`, `http.Get(`, `net.Dial(` outside `httpx` and `egress`.
+- Secrets in logs: `slog` attributes named token, secret, password, key, authorisation, cookie, proof, request,
+  header or body.
+- Hard-coded sizes: `<< 10`, `<< 20`, `* 1024 * 1024` outside the generated registry.
+- Studio: raw HTML insertion, message listeners, `window.open`, links built from data; the commands' permissions.
+- Dependencies: `bun audit` in `studio/`; main's scheduled `govulncheck` and secret scan.
