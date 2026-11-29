@@ -11,6 +11,7 @@
 import { STEP_NAME, stepName } from "./links.ts";
 import { COPY_MARK } from "./list-preview.ts";
 import { findNode } from "./select/edits.ts";
+import { variantArms } from "./variants.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -201,6 +202,8 @@ export function handlersOf(node: unknown): HandlerStep[] {
 const kidsOf = (n: Obj): unknown[] => [
   ...(Array.isArray(n["children"]) ? n["children"] : []),
   ...(isObj(n["slots"]) ? Object.values(n["slots"]).flatMap((v) => (Array.isArray(v) ? v : [v])) : []),
+  // A Variant's arms sit outside slots and children (build log row 335).
+  ...variantArms(n).map((a) => a.node),
 ];
 
 /** The handler steps of every widget of `roots` that has any, by node id (PC-27). */

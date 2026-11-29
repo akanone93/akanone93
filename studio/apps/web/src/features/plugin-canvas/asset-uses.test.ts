@@ -31,6 +31,19 @@ describe("PC-36 where assets are used and what they weigh [AST-001] [AST-003]", 
     expect(uses.has("z")).toBe(false);
   });
 
+  test("an asset used only in a Variant's arm is in use (build log row 335)", () => {
+    const root = {
+      id: "v",
+      type: "Variant",
+      experiment: "hero",
+      control: image("c", "a"),
+      variants: { photo: image("p", "b") },
+    };
+    const uses = assetUses([{ id: "pg", root }]);
+    expect(uses.get("a")).toEqual([{ node: "c", page: "pg" }]);
+    expect(uses.get("b")).toEqual([{ node: "p", page: "pg" }]);
+  });
+
   test("a replacement moves every reference to the old asset and leaves the others", () => {
     const root = {
       id: "c",

@@ -11,6 +11,7 @@ import type { PaintTheme, Rgba } from "@plux/layout";
 import { putToken, setMode } from "../design/design-model.ts";
 import { tokenFamilyOf } from "../panels/state-editors.tsx";
 import { findNode } from "./select/edits.ts";
+import { variantArms } from "./variants.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -90,6 +91,8 @@ export function styleValuesOf(node: unknown): StyleValue[] {
 const kidsOf = (n: Obj): unknown[] => [
   ...(isObj(n["slots"]) ? Object.values(n["slots"]).flatMap((v) => (Array.isArray(v) ? v : [v])) : []),
   ...(Array.isArray(n["children"]) ? n["children"] : []),
+  // A Variant's arms sit outside slots and children (build log row 335).
+  ...variantArms(n).map((a) => a.node),
 ];
 
 /** Whether a value names the token anywhere inside it. */

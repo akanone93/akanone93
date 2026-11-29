@@ -108,6 +108,21 @@ describe("PC-37 component instances drawn as their components [STU-084] [STU-085
       i3: { component: "gone", name: "gone", version: 1, latest: 1, overrides: 0, known: false },
     });
   });
+  test("an instance in a Variant's arm is named after its component, as Layers shows it (build log row 335)", () => {
+    const components = new Map([["c1", { id: "c1", name: "Hero", version: 1 }]]);
+    const roots = [
+      {
+        id: "v",
+        type: "Variant",
+        experiment: "homeHero",
+        control: { id: "h0", component: { id: "c1", version: 1 } },
+        variants: { copy: { id: "h1", component: { id: "c1", version: 1 } } },
+      },
+    ];
+    const marks = instanceMarks(roots, components);
+    expect([marks.get("h0")?.name, marks.get("h1")?.name]).toEqual(["Hero", "Hero"]);
+  });
+
   test("ADR-0112 an instance inside a component expands, and each drawn root names its component and props (row 138)", () => {
     const shell = {
       kind: "component",

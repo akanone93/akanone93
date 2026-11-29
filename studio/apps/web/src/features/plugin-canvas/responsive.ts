@@ -13,6 +13,7 @@ import { ACTIVE_LAYERS, type SizeClass, sizeClassOf } from "@plux/layout";
 import { widget } from "@plux/schema";
 import type { PreviewRender } from "../preview/switches.ts";
 import type { Box } from "./select/geometry.ts";
+import { variantArms } from "./variants.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -20,6 +21,8 @@ const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !
 const kidsOf = (n: Obj): unknown[] => [
   ...(isObj(n["slots"]) ? Object.values(n["slots"]).flatMap((v) => (Array.isArray(v) ? v : [v])) : []),
   ...(Array.isArray(n["children"]) ? n["children"] : []),
+  // A Variant's arms sit outside slots and children (build log row 335).
+  ...variantArms(n).map((a) => a.node),
 ];
 
 /** PXL's `device` root at design time (Appendix E.2): the frame's size class and the preview's switches. */

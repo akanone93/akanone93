@@ -13,6 +13,7 @@
 import { COPY_MARK } from "./list-preview.ts";
 import { type DocLike, jsonOf } from "./look.ts";
 import { INSTANCE_MARK, type InstanceOf, OUTER_MARK } from "./mock-bindings.ts";
+import { variantArms } from "./variants.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -170,6 +171,8 @@ export interface InstanceMark {
 const kidsOf = (n: Obj): unknown[] => [
   ...(isObj(n["slots"]) ? Object.values(n["slots"]).flatMap((v) => (Array.isArray(v) ? v : [v])) : []),
   ...(Array.isArray(n["children"]) ? n["children"] : []),
+  // A Variant's arms sit outside slots and children (build log row 335).
+  ...variantArms(n).map((a) => a.node),
 ];
 
 /** What the canvas says of one instance. */

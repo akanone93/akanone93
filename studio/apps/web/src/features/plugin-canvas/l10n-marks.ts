@@ -10,6 +10,7 @@
 
 import { readKeys, readLocales, readMessages } from "../localisation/l10n-model.ts";
 import { type DocLike, jsonOf, localeChain, TEXT_PROPS } from "./look.ts";
+import { variantArms } from "./variants.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -47,6 +48,8 @@ export function multilingual(documents: readonly DocLike[]): boolean {
 const kidsOf = (n: Obj): unknown[] => [
   ...(isObj(n["slots"]) ? Object.values(n["slots"]).flatMap((v) => (Array.isArray(v) ? v : [v])) : []),
   ...(Array.isArray(n["children"]) ? n["children"] : []),
+  // A Variant's arms sit outside slots and children (build log row 335).
+  ...variantArms(n).map((a) => a.node),
 ];
 
 /** What the view says of node `n`'s texts: a key missing in the locale wins over a literal. */

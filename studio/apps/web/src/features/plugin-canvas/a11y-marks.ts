@@ -11,6 +11,7 @@
 
 import { type PaintTheme, type Rgba, resolveColor, roleColor } from "@plux/layout";
 import { widget } from "@plux/schema";
+import { variantArms } from "./variants.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -19,6 +20,8 @@ const num = (v: unknown): number | undefined => (typeof v === "number" && Number
 const kidsOf = (n: Obj): unknown[] => [
   ...(isObj(n["slots"]) ? Object.values(n["slots"]).flatMap((v) => (Array.isArray(v) ? v : [v])) : []),
   ...(Array.isArray(n["children"]) ? n["children"] : []),
+  // A Variant's arms sit outside slots and children (build log row 335).
+  ...variantArms(n).map((a) => a.node),
 ];
 
 /** Whether a widget of `type` takes focus and taps (its descriptor's `accessibility.interactive`). */
