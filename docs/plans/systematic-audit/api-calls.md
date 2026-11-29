@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 Category C1 of the [systematic audit](README.md). State: **in progress** (2026-11-29). The bar for a finding is the
 README's: it fails someone now, it grows with the project, or it breaks a stated rule.
 
-**Next:** fill *Measured* from the census, judge each page's idle calls, then decide which findings to fix.
+**Next:** the maintainer's choice on AUD-API-01, and on fixing AUD-API-03/08 and AUD-API-09 (asked 2026-11-29); then C2.
 
 ## The budget the calls spend
 
@@ -44,9 +44,13 @@ calls; an RPC that appears under more than one literal key is cached more than o
 
 | # | Finding | Bar | State |
 |---|---|---|---|
-| AUD-API-01 | **The address limit counts signed-in calls.** Every call counts against its client address's 300 a minute, so a team behind one office address (one NAT) shares 300 calls a minute between all its members; the per-person limit (600) never comes into play for them. Measured on Apply Register: the app canvas alone makes 31 calls when it opens and 36 a minute idle, so about eight people with an app canvas open, or a few people opening plugin canvases, reach the shared limit and every one of them is refused. | fails someone now (a team of a few people) | decision — a limit and a security control (`AGENTS.md` §7) |
-| AUD-API-02 | **Studio idles at tens of calls a minute per open canvas.** *(Measured: see below.)* | grows with the number of people | open |
-| AUD-API-03 | **One list cached under several keys.** `listAssets` is read under `["assets", app]` (five sites, shared), `["l10n-context-assets", app]`, `["shell-icon-assets", app]`, `["app-visual", app]` and by four sites outside the query cache (`assets-tab.tsx`, `device-fonts.ts`, `host-fonts.ts`, `use-ghost-layer.ts:312`); `listDocuments` under `["plugin-documents", app, plugin]`, `["project-documents", app]` and `["segments", app]`; `listEnvironments` from ten files; `listApps` under `["nav-apps", org]`, `["apps"]`, `["apps", org, "first"]` and three admin pages; `listLibraryComponents`, `listPluginSummaries` and `listPlugins` under two keys each. Row 336 measured 32 calls for opening one plugin canvas. | grows with the number of features open at once | open: judged per page from *Measured* |
+| AUD-API-01 | **The address limit counts signed-in calls.** Every call counts against its client address's 300 a minute, so a team behind one office address (one NAT) shares 300 calls a minute between all its members; the per-person limit (600) never comes into play for them. Measured on Apply Register with row 336: an idle canvas makes 10–12 calls a minute and a full load of one 28–29, so about thirty idle canvases, or ten canvases opened in new tabs within a minute by a few people, reach the shared limit, and then every one of them is refused (PLX-8040) until the minute passes. | fails someone now (a team of a few people) | decision — a limit and a security control (`AGENTS.md` §7) |
+| AUD-API-02 | **Idle canvases polled the dev session every few seconds.** Before row 336 an open app or plugin canvas made 36–38 calls a minute idle (`ListJoinRequests` every 3 s, `ListDevices` every 5 s, `GetLock`). Measured again on a Studio image with row 336: 10–12 a minute (join requests every 15 s and devices every 30 s while the event stream is live, and one lock heartbeat per lock). | grows with the number of people | fixed (row 336, commit `534ca1dc`) |
+| AUD-API-03 | **One list cached under several keys, or read outside the cache.** `listAssets` is read under `["assets", app]` (five sites, shared), `["l10n-context-assets", app]`, `["shell-icon-assets", app]`, `["app-visual", app]` and by four sites outside the query cache (`assets-tab.tsx`, `device-fonts.ts`, `host-fonts.ts`, `use-ghost-layer.ts:312`); `listHostBuilds` by three queries (`native-actions`, `native-routes`, `native-widgets`), each taking the newest build itself; `listEnvironments` inside three composite queries (`studioSessionKey`, `validator-functions`, `production-release`) besides `["environments", app]`; `getApp` once outside `["app", app]` (`plugin-canvas/host-fonts.ts`); `listDocuments`, `listApps`, `listLibraryComponents`, `listPluginSummaries` and `listPlugins` under two or three keys. The measured cost is AUD-API-08. | grows with the features on a page (the same concept done several times, C3) | open — recommended, small (see AUD-API-08) |
+| AUD-API-08 | **A full load of a canvas makes 28–29 calls, about a third of them repeats.** Plugin canvas: `ListDocuments` ×4 (the plugin's documents, then the whole project's in three pages of 100, read again on every full load), `ListAssets` ×4, `ListEnvironments` ×3, `ListHostBuilds` ×3, `GetLock` ×3 (three different locks: the plugin's, the app's, the locale's), `GetApp` ×2, `GetCurrentUser` ×2 (one per organisation scope, by design). Five canvases opened by full loads 6 s apart made 145 calls in 30 s, about 290 a minute against the address's 300: row 336's refusals came from full loads. **Switching canvases inside Studio costs 2–3 calls each** (the plugin's documents and its editor-session entries), because the app-wide lists stay cached while the canvas page stays mounted. | fails someone who opens many canvases in new tabs or reloads; otherwise grows with features (C3) | open — recommended: one shared query each for assets, host builds, environments and the app (from 29 calls to about 21 on a full load) |
+| AUD-API-09 | **Studio ignores the events its stream already carries.** `StudioEventsService/Watch` delivers `DocumentChanged` and `LockChanged`, but Studio handles only `InboxChanged` (`use-studio-events.ts`). So each open lock is polled every 30 s while it is free (`GetLock`), and the project's documents (used by the validator and for references between plugins) show another person's saved change only when the tab is focused again or reloaded. | the documents half fails someone in a team (a teammate's change missing from validation until refocus); the lock half is a poll where an event exists | open — recommended: invalidate the project documents on `DocumentChanged`; the lock poll is not needed (6 calls a minute) |
+| AUD-API-10 | **The publish start page writes when opened.** Opening `/publish` resumes the open release request or creates one, and asks for a step-up. | — | not needed: it is the Publish action's own page (step A1 of `STU-100`), it resumes rather than duplicates, and the step-up is the request's confirmation |
+| AUD-API-11 | **The organisation home reads assets per app card.** `card-visual.tsx` calls `ListAssets` for each app card. | — | not needed: only for cards on screen, cached 5 minutes |
 | AUD-API-04 | **Two list endpoints read the database once per row.** `document.ListPlugins` reads each plugin's draft (`GetDraft` per row) and `release.ListReleases` each release's versions (`ListReleaseVersions` per row); `analytics.Overview` reads alert states per app. Each is bounded by its page size. | — | not needed: a page is at most `api.pageSize` rows of indexed reads, and none of them is called in a loop or on a timer by Studio |
 | AUD-API-05 | **Whole-cache invalidations.** After sign-in (`shell-layout.tsx`, right: a new session) and after creating an experiment (`experiments/author.ts`, three places). | — | not needed: one-off actions; only active queries refetch |
 | AUD-API-06 | **RPCs in loops in Studio.** Paging loops (`listApps`, `listAppSummaries`, `getProjectJob` until done), one write per changed page when an experiment wraps nodes, one read per restored document in History. | — | not needed: none runs per screen or on a timer |
@@ -58,12 +62,33 @@ calls; an RPC that appears under more than one literal key is cached more than o
 |---|---|---|---|
 | `devices/dev-link.tsx` join requests | 15 s live, 3 s while the stream is down | yes (row 336) | fixed by row 336 |
 | `devices/dev-link.tsx` devices | 30 s live, 5 s while down | yes | fixed by row 336 |
-| `devices/device-drawer.tsx` devices (when the drawer is not on the canvas's dev link) | 5 s | its own `useDeviceEvents` | to judge (AUD-API-02) |
-| `app-canvas/app-lock.ts` the app lock | 30 s | no | to judge |
-| `editor/lock-controller.ts` heartbeat, per editor | 30 s (renew while held, `GetLock` while free) | no | to judge: one per open editor |
+| `devices/device-drawer.tsx` devices (when the drawer is not on the canvas's dev link) | 5 s | its own `useDeviceEvents` | not needed: only while that drawer is open outside a canvas |
+| `app-canvas/app-lock.ts` the app lock | 30 s | `LockChanged` exists, unused (AUD-API-09) | not needed: 2 a minute |
+| `editor/lock-controller.ts` heartbeat, per lock | 30 s (renew while held, `GetLock` while free) | `LockChanged` exists, unused (AUD-API-09) | not needed: the plugin canvas holds three locks, 6 a minute |
 | `publish/use-publish.ts` publish jobs | 2 s until every job ends | no | right: bounded by the job |
 | `profile/phones.tsx` | while a phone pairs | no | right: bounded |
 
 ## Measured (local stack, Apply Register, 2026-11-29)
 
-*(Filled from the census.)*
+Chromium on the local stack, signed in as the walk's owner; 17 plugins, about 250 documents. Calls per page: over the
+first 8 s after a full load, then idle. The canvases were measured twice: on the Studio image built at 02:06 (before
+row 336) and on one built at 07:05 (with it).
+
+| Page | Opening | Idle | Repeats at opening |
+|---|---|---|---|
+| Organisation home | 13 | 0 / 30 s | `ListAssets` ×3 (one per app card on screen), `GetCurrentUser` ×2 |
+| App canvas (before → after row 336) | 31 → 28 | 36 → 10 / min | `ListDocuments` ×4, `ListEnvironments` ×3, `ListAssets` ×3, `GetApp` ×2, `GetLock` ×2 |
+| Plugin canvas, Partner (before → after) | 32 → 29 | 38 → 12 / min | `ListDocuments` ×4, `ListAssets` ×4, `ListEnvironments` ×3, `ListHostBuilds` ×3, `GetLock` ×3, `GetApp` ×2 |
+| App settings | 13 | 0 | `GetCurrentUser` ×2 |
+| Assets | 16 | 1 / 30 s | `ListDocuments` ×4, `ListAssets` ×2 |
+| Publish (start) | 15 | 0 | `ListPluginSummaries` ×2 (two keys) |
+| Releases (staging) | 12 | 0 | — |
+| Flags | 12 | 0 | — |
+| Segments | 11 | 0 | — |
+| Approvals | 14 | 0 | `ListApprovals` ×4 (one per app), `ListApps` ×3 |
+| Admin › Members | 10 | 0 | — |
+| Five plugin canvases, full loads 6 s apart | 145 in 30 s | — | everything above, five times |
+| Five plugin canvases, switched inside Studio | 2–3 each | — | none |
+
+Every page makes `GetCurrentUser` twice on a full load: once without an organisation (signed in?) and once for the
+organisation's permissions (`lib/guards.ts`, one cache entry per organisation) — by design, and cached afterwards.
