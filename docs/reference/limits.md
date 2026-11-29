@@ -152,10 +152,13 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `function.sourceCrates` | count | 512 | 80% | 4096 | installation, organization, app | P11 | FN-003, FN-016 | Number of published crate archives one function source may depend on, and that one request may ask about. |
 | `function.testCases` | count | 100 | 80% | 1000 | installation, organization, app | P7 | FN-031 | Stored test cases of one function. |
 | `function.timeout` | milliseconds | 2000 | 80% | 30000 | installation, organization, app | P7 | FN-011 | Wall-clock time one server function invocation may run. |
+| `gateway.forwardedClaimBytes` | bytes | 2048 | 80% | 16384 | installation | P6 | SEC-031, LIM-001 | Bytes of the identity provider's claims the token exchange copies into the user token it issues (names and values together). |
 | `gateway.requestBytes` | bytes | 1048576 | 80% | 33554432 | installation, organization, app | P6 | SEC-031, LIM-004 | Bytes of request body the gateway forwards to an upstream. |
 | `gateway.requestsPerMinutePerDevice` | count | 600 | 80% | 10000 | installation, organization, app | P6 | SEC-031, LIM-004 | Gateway requests one device may send per minute. |
 | `gateway.responseBytes` | bytes | 8388608 | 80% | 67108864 | installation, organization, app | P6 | SEC-031, LIM-004 | Bytes of upstream response body the gateway returns to a device. |
+| `gateway.subjectTokenBytes` | bytes | 8192 | 80% | 65536 | installation | P6 | SEC-031, LIM-001 | Size of the identity provider's token a device presents to the token exchange; a provider that puts many group claims in its tokens may need more. |
 | `gateway.timeout` | milliseconds | 10000 | 80% | 60000 | installation, organization, app | P6 | SEC-031, LIM-004 | Milliseconds the gateway waits for an upstream to answer. |
+| `gateway.userTokenBytes` | bytes | 8192 | 80% | 65536 | installation | P6 | SEC-031, LIM-001 | Size of a gateway user token the server accepts back from a device; it holds the forwarded claims, so it is at least gateway.forwardedClaimBytes larger than a token without them. |
 | `golden.baselineBytesPerPlugin` | bytes | 268435456 | 80% | 4294967296 | installation, organization, app | P8 | TST-003 | Golden baseline images one plugin may store. |
 | `golden.casesPerRun` | count | 500 | 80% | 10000 | installation, organization, app | P8 | TST-003 | Golden cases one run may contain. |
 | `golden.imageBytes` | bytes | 2097152 | 80% | 16777216 | installation, organization, app | P8 | TST-003 | Size of one golden image. |

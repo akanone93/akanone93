@@ -17,17 +17,18 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/devtoken"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/signing"
 )
-
-// maxUserTokenSize bounds the token the verifier looks at.
-const maxUserTokenSize = 8 << 10
 
 // UserTokens issues and verifies the Plux user token that
 // ExchangeUserToken returns and the gateway turns into the verified user
 // of an assertion (SEC-026). The token is bound to one device, one app
 // and environment and one upstream, so it is of no use anywhere else.
 type UserTokens struct {
+	// MaxToken bounds a user token a device sends back, in bytes
+	// (gateway.userTokenBytes, LIM-001); zero takes the registry's default.
+	MaxToken int64
 	// Signer signs through the signing package (L-3).
 	Signer signing.TokenSigner
 	// Keys lists the public token keys to verify with; the gateway caches
@@ -106,7 +107,7 @@ func (t *UserTokens) Verify(ctx context.Context, token string, b BoundTo) (User,
 	if t.Keys == nil || t.Issuer == "" {
 		return User{}, errors.New("gateway: the user token verifier needs keys and an issuer")
 	}
-	if len(token) > maxUserTokenSize {
+	if int64(len(token)) > orDefault(t.MaxToken, limits.GatewayUserTokenBytes) {
 		return User{}, userInvalid("size")
 	}
 	jws, err := jose.ParseSignedCompact(token, []jose.SignatureAlgorithm{jose.ES256})

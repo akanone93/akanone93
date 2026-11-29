@@ -380,14 +380,25 @@ enum PluxLimit {
   functionTestCases('function.testCases', PluxLimitUnit.count, 100, 0, 1000),
   /// Wall-clock time one server function invocation may run.
   functionTimeout('function.timeout', PluxLimitUnit.milliseconds, 2000, 0, 30000),
+  /// Bytes of the identity provider's claims the token exchange copies into the
+  /// user token it issues (names and values together).
+  gatewayForwardedClaimBytes('gateway.forwardedClaimBytes', PluxLimitUnit.bytes, 2048, 0, 16384),
   /// Bytes of request body the gateway forwards to an upstream.
   gatewayRequestBytes('gateway.requestBytes', PluxLimitUnit.bytes, 1048576, 0, 33554432),
   /// Gateway requests one device may send per minute.
   gatewayRequestsPerMinutePerDevice('gateway.requestsPerMinutePerDevice', PluxLimitUnit.count, 600, 0, 10000),
   /// Bytes of upstream response body the gateway returns to a device.
   gatewayResponseBytes('gateway.responseBytes', PluxLimitUnit.bytes, 8388608, 0, 67108864),
+  /// Size of the identity provider's token a device presents to the token
+  /// exchange; a provider that puts many group claims in its tokens may need
+  /// more.
+  gatewaySubjectTokenBytes('gateway.subjectTokenBytes', PluxLimitUnit.bytes, 8192, 0, 65536),
   /// Milliseconds the gateway waits for an upstream to answer.
   gatewayTimeout('gateway.timeout', PluxLimitUnit.milliseconds, 10000, 0, 60000),
+  /// Size of a gateway user token the server accepts back from a device; it
+  /// holds the forwarded claims, so it is at least gateway.forwardedClaimBytes
+  /// larger than a token without them.
+  gatewayUserTokenBytes('gateway.userTokenBytes', PluxLimitUnit.bytes, 8192, 0, 65536),
   /// Golden baseline images one plugin may store.
   goldenBaselineBytesPerPlugin('golden.baselineBytesPerPlugin', PluxLimitUnit.bytes, 268435456, 0, 4294967296),
   /// Golden cases one run may contain.

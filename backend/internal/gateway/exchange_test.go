@@ -10,6 +10,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -21,6 +22,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/device"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 )
 
 // idp is a test identity provider: a key set and a way to mint tokens.
@@ -405,5 +407,37 @@ func TestExchangeForFunctionAudienceRefusals(t *testing.T) {
 	}
 	if lookups != 1 {
 		t.Errorf("functions looked up %d times, want once, for the audience that named one", lookups)
+	}
+}
+
+// Verifies: LIM-001, SEC-031.
+// The size of the identity provider's token the exchange accepts is the
+// registry's gateway.subjectTokenBytes, 8 KiB unless an installation raises
+// it: a provider that puts many groups in its tokens can then be used
+// (systematic audit AUD-SEC-04). The defaults are the sizes that were
+// written in the code before.
+func TestExchangeSizesComeFromTheRegistry(t *testing.T) {
+	t.Parallel()
+	d := limits.Defaults()
+	if d.Get(limits.GatewaySubjectTokenBytes) != 8<<10 || d.Get(limits.GatewayUserTokenBytes) != 8<<10 || d.Get(limits.GatewayForwardedClaimBytes) != 2<<10 {
+		t.Fatal("the registry's gateway token sizes are not the ones the code used")
+	}
+	f := newFixture(t)
+	p := newIdP(t)
+	groups := make([]string, 900)
+	for i := range groups {
+		groups[i] = fmt.Sprintf("group-%04d", i)
+	}
+	big := p.token("ec1", jose.ES256, f.clock.Now(), func(c map[string]any) { c["groups"] = groups })
+	if len(big) <= 8<<10 {
+		t.Fatalf("the test token is %d bytes; it must pass 8 KiB", len(big))
+	}
+	x := f.exchanger(p)
+	if _, err := x.Exchange(t.Context(), f.dev, big, TokenTypeJWT, "bank"); code(err) != plxerr.UserTokenInvalid {
+		t.Errorf("a token over the default size: %v, want user token invalid", err)
+	}
+	x.MaxSubjectToken = 64 << 10
+	if _, err := x.Exchange(t.Context(), f.dev, big, TokenTypeJWT, "bank"); err != nil {
+		t.Errorf("the same token under a raised gateway.subjectTokenBytes: %v", err)
 	}
 }

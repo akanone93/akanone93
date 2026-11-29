@@ -448,6 +448,10 @@ const (
 	// FunctionTimeout: Wall-clock time one server function invocation may run.
 	// (FN-011)
 	FunctionTimeout Key = "function.timeout"
+	// GatewayForwardedClaimBytes: Bytes of the identity provider's claims the
+	// token exchange copies into the user token it issues (names and values
+	// together). (SEC-031, LIM-001)
+	GatewayForwardedClaimBytes Key = "gateway.forwardedClaimBytes"
 	// GatewayRequestBytes: Bytes of request body the gateway forwards to an
 	// upstream. (SEC-031, LIM-004)
 	GatewayRequestBytes Key = "gateway.requestBytes"
@@ -457,9 +461,18 @@ const (
 	// GatewayResponseBytes: Bytes of upstream response body the gateway returns
 	// to a device. (SEC-031, LIM-004)
 	GatewayResponseBytes Key = "gateway.responseBytes"
+	// GatewaySubjectTokenBytes: Size of the identity provider's token a device
+	// presents to the token exchange; a provider that puts many group claims in
+	// its tokens may need more. (SEC-031, LIM-001)
+	GatewaySubjectTokenBytes Key = "gateway.subjectTokenBytes"
 	// GatewayTimeout: Milliseconds the gateway waits for an upstream to answer.
 	// (SEC-031, LIM-004)
 	GatewayTimeout Key = "gateway.timeout"
+	// GatewayUserTokenBytes: Size of a gateway user token the server accepts
+	// back from a device; it holds the forwarded claims, so it is at least
+	// gateway.forwardedClaimBytes larger than a token without them. (SEC-031,
+	// LIM-001)
+	GatewayUserTokenBytes Key = "gateway.userTokenBytes"
 	// GoldenBaselineBytesPerPlugin: Golden baseline images one plugin may store.
 	// (TST-003)
 	GoldenBaselineBytesPerPlugin Key = "golden.baselineBytesPerPlugin"
@@ -880,10 +893,13 @@ var registry = [...]Definition{
 	{Key: FunctionSourceCrates, Unit: UnitCount, Default: 512, Warning: 0, Max: 4096, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Number of published crate archives one function source may depend on, and that one request may ask about."},
 	{Key: FunctionTestCases, Unit: UnitCount, Default: 100, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P7", Description: "Stored test cases of one function."},
 	{Key: FunctionTimeout, Unit: UnitMilliseconds, Default: 2000, Warning: 0, Max: 30000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P7", Description: "Wall-clock time one server function invocation may run."},
+	{Key: GatewayForwardedClaimBytes, Unit: UnitBytes, Default: 2048, Warning: 0, Max: 16384, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Bytes of the identity provider's claims the token exchange copies into the user token it issues (names and values together)."},
 	{Key: GatewayRequestBytes, Unit: UnitBytes, Default: 1048576, Warning: 0, Max: 33554432, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Bytes of request body the gateway forwards to an upstream."},
 	{Key: GatewayRequestsPerMinutePerDevice, Unit: UnitCount, Default: 600, Warning: 0, Max: 10000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Gateway requests one device may send per minute."},
 	{Key: GatewayResponseBytes, Unit: UnitBytes, Default: 8388608, Warning: 0, Max: 67108864, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Bytes of upstream response body the gateway returns to a device."},
+	{Key: GatewaySubjectTokenBytes, Unit: UnitBytes, Default: 8192, Warning: 0, Max: 65536, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Size of the identity provider's token a device presents to the token exchange; a provider that puts many group claims in its tokens may need more."},
 	{Key: GatewayTimeout, Unit: UnitMilliseconds, Default: 10000, Warning: 0, Max: 60000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Milliseconds the gateway waits for an upstream to answer."},
+	{Key: GatewayUserTokenBytes, Unit: UnitBytes, Default: 8192, Warning: 0, Max: 65536, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P6", Description: "Size of a gateway user token the server accepts back from a device; it holds the forwarded claims, so it is at least gateway.forwardedClaimBytes larger than a token without them."},
 	{Key: GoldenBaselineBytesPerPlugin, Unit: UnitBytes, Default: 268435456, Warning: 0, Max: 4294967296, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P8", Description: "Golden baseline images one plugin may store."},
 	{Key: GoldenCasesPerRun, Unit: UnitCount, Default: 500, Warning: 0, Max: 10000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer | EnforcerCli, Phase: "P8", Description: "Golden cases one run may contain."},
 	{Key: GoldenImageBytes, Unit: UnitBytes, Default: 2097152, Warning: 0, Max: 16777216, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer | EnforcerCli, Phase: "P8", Description: "Size of one golden image."},

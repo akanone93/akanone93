@@ -111,7 +111,7 @@ func buildGateway(d gatewayDeps) (*GatewayParts, error) {
 		return nil, fmt.Errorf("server: %w", err)
 	}
 	resolver := &gateway.ConfigResolver{Source: configs, Cache: d.cache}
-	users := &gateway.UserTokens{Signer: d.signer, Keys: keys, Issuer: base}
+	users := &gateway.UserTokens{Signer: d.signer, Keys: keys, Issuer: base, MaxToken: d.set.Get(limits.GatewayUserTokenBytes)}
 	sca := &gateway.SCA{Cache: d.cache, Keys: d.devices}
 	gw, err := gateway.New(gateway.Options{
 		Upstreams:  registry,
@@ -136,6 +136,7 @@ func buildGateway(d gatewayDeps) (*GatewayParts, error) {
 		}
 	}
 	exchange := &gateway.Exchanger{
+		MaxSubjectToken: d.set.Get(limits.GatewaySubjectTokenBytes), MaxForwarded: d.set.Get(limits.GatewayForwardedClaimBytes),
 		Providers: registry.ProviderFor, Upstreams: registry.Resolve, Production: d.devices.EnvironmentIsProduction,
 		Lifetime: tokenLifetimeOf(d.configs, d.cfg), Tokens: users,
 		HTTP: identityHTTP,

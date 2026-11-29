@@ -158,6 +158,6 @@ Failures with no log line or one without the context to act on it (row 270); met
 | Category | State | File |
 |---|---|---|
 | C1 API calls | done (2026-11-29): AUD-API-01, 02, 03/08, 09 and 12 fixed; the rest not needed | [api-calls.md](api-calls.md) |
-| C2 Security | in progress (2026-11-29) | [security.md](security.md) |
-| Studio use cases and flows | after C2 | [studio-use-cases.md](studio-use-cases.md) |
+| C2 Security | done for this pass (2026-11-29): AUD-SEC-01 to 04 fixed; 05, 06 with the maintainer; 07 open | [security.md](security.md) |
+| Studio use cases and flows | in progress (2026-11-29) | [studio-use-cases.md](studio-use-cases.md) |
 | C3–C12 | not started; C5 has one finding from C2's scans (row 341) | — |

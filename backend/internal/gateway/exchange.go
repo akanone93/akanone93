@@ -19,6 +19,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/device"
 	"github.com/nightCode42/plux3/backend/internal/httpx"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 )
 
 // The RFC 8693 token types the exchange accepts and returns.
@@ -38,8 +39,6 @@ const FunctionAudiencePrefix = "function:"
 func FunctionAudience(name string) string { return FunctionAudiencePrefix + name }
 
 const (
-	// maxSubjectToken bounds the host's token.
-	maxSubjectToken = 8 << 10
 	// maxJWKS bounds a key set an identity provider publishes.
 	maxJWKS = 256 << 10
 	// jwksTTL is how long a replica reuses a key set it read.
@@ -51,8 +50,6 @@ const (
 	// idpLeeway is the clock skew tolerated between the provider and this
 	// server.
 	idpLeeway = time.Minute
-	// maxForwardedClaims bounds the claims one exchange forwards.
-	maxForwardedBytes = 2 << 10
 )
 
 // idpAlgorithms are the signature algorithms an identity provider's token
@@ -64,6 +61,11 @@ var idpAlgorithms = []jose.SignatureAlgorithm{jose.RS256, jose.PS256, jose.ES256
 // 8693, SEC-026). It verifies the host's token against the customer's
 // identity provider and nothing of the device's request.
 type Exchanger struct {
+	// MaxSubjectToken bounds the identity provider's token a device presents
+	// and MaxForwarded the claims an exchange copies into the user token, in
+	// bytes (gateway.subjectTokenBytes and gateway.forwardedClaimBytes,
+	// LIM-001); zero takes the registry's default.
+	MaxSubjectToken, MaxForwarded int64
 	// Providers returns an environment's identity provider.
 	Providers func(ctx context.Context, organizationID, environmentID string) (IdentityProvider, error)
 	// Upstreams checks that the audience names a registered upstream.
@@ -139,7 +141,7 @@ func (x *Exchanger) Exchange(ctx context.Context, d device.Identity, subjectToke
 		expires = until
 	}
 	sub, _ := claims["sub"].(string)
-	user := User{Subject: sub, Issuer: idp.Issuer, Claims: forwarded(claims, idp.ForwardClaims)}
+	user := User{Subject: sub, Issuer: idp.Issuer, Claims: forwarded(claims, idp.ForwardClaims, orDefault(x.MaxForwarded, limits.GatewayForwardedClaimBytes))}
 	production, err := x.Production(ctx, d.EnvironmentID)
 	if err != nil {
 		return Exchanged{}, err
@@ -173,7 +175,7 @@ func (x *Exchanger) checkAudience(ctx context.Context, d device.Identity, audien
 // verify checks the host's token against the provider and returns its
 // claims and expiry.
 func (x *Exchanger) verify(ctx context.Context, idp IdentityProvider, token string) (map[string]any, time.Time, error) {
-	if len(token) > maxSubjectToken {
+	if int64(len(token)) > orDefault(x.MaxSubjectToken, limits.GatewaySubjectTokenBytes) {
 		return nil, time.Time{}, userInvalid("size")
 	}
 	jws, err := jose.ParseSigned(token, idpAlgorithms)
@@ -258,7 +260,7 @@ func audienceMatches(claim any, accepted []string) bool {
 
 // forwarded picks the claims an environment forwards: scalars and lists of
 // strings, within a size bound.
-func forwarded(claims map[string]any, names []string) map[string]any {
+func forwarded(claims map[string]any, names []string, maxBytes int64) map[string]any {
 	out := map[string]any{}
 	size := 0
 	for _, name := range names {
@@ -270,7 +272,7 @@ func forwarded(claims map[string]any, names []string) map[string]any {
 			continue
 		}
 		raw, err := json.Marshal(v)
-		if err != nil || size+len(raw)+len(name) > maxForwardedBytes {
+		if err != nil || int64(size+len(raw)+len(name)) > maxBytes {
 			continue
 		}
 		size += len(raw) + len(name)
@@ -402,4 +404,13 @@ func (x *Exchanger) fetch(ctx context.Context, url string) (*keySet, error) {
 		return nil, plxerr.New(plxerr.UpstreamUnavailable, "the identity provider published no usable public keys")
 	}
 	return &keySet{keys: public}, nil
+}
+
+// orDefault is a limit set on a component, or the registry's default when it
+// is not set.
+func orDefault(set int64, key limits.Key) int64 {
+	if set > 0 {
+		return set
+	}
+	return limits.Defaults().Get(key)
 }
