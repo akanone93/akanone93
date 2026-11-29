@@ -33,6 +33,12 @@ checksum annotations so a configuration change rolls the pods. Secrets come from
 Kubernetes Secrets or an external secret store. A `values.schema.json` rejects an invalid value at
 install time.
 
+Studio's BFF talks to the api role for every person using Studio. List the BFF pods' range (your cluster's pod
+CIDR, or a narrower one) and the ingress in front of the api role in `server.trustedProxies`: otherwise the api role
+sees one address for everyone who comes through them, so their sign-ins and other calls without a session share
+one address's rate limit and the audit log records the proxy as the source of what they do. The chart's install
+notes and the server's start-up log warn while it is empty (ADR-0114, build log row 194).
+
 Install with your values file, then run the chart's tests:
 
 - `helm upgrade --install plux <chart> --namespace plux --create-namespace -f values.yaml`

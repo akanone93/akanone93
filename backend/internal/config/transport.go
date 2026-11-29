@@ -96,6 +96,11 @@ func (c *Config) Warnings() []string {
 		if s.HSTS.MaxAge == 0 {
 			w = append(w, "server.hsts.maxAge is 0: Strict-Transport-Security is disabled and browsers may downgrade to HTTP")
 		}
+		if s.BehindTLSProxy && len(s.TrustedProxies) == 0 {
+			w = append(w, "server.behindTLSProxy is true but server.trustedProxies is empty: the server sees the proxy's address instead of each client's, "+
+				"so the calls without a credential that come through it share one address's limit and the audit log records the proxy as their source; "+
+				"list the proxy, and Studio's BFF, in server.trustedProxies (ADR-0114, build log row 194)")
+		}
 	}
 	if s.TLS.Enabled() && s.TLS.AllowTLS12 {
 		w = append(w, "server.tls.allowTLS12 is set: TLS 1.2 clients are accepted (AEAD ECDHE suites only); the default is TLS 1.3 only")

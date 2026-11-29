@@ -13,6 +13,15 @@ WARNING: signing.backend is "file". The keys sit on a volume, production
 environments refuse them, and several replicas must not create keys at once.
 Use Vault Transit for a real installation.
 {{- end }}
+{{- if and .Values.studio.enabled (empty .Values.server.trustedProxies) }}
+
+WARNING: Studio is enabled but server.trustedProxies is empty, so the api role
+sees every Studio user as a BFF pod: sign-ins and other calls without a
+session share one address's rate limit, and the audit log records the pod's
+address as the source of every Studio action. List the BFF pods' range (your
+cluster's pod CIDR, or a narrower one) and the ingress in front of the api role
+in server.trustedProxies (ADR-0114, build log row 194).
+{{- end }}
 {{- if not .Values.server.production }}
 
 WARNING: server.production is false: PostgreSQL and Valkey may use a plain
