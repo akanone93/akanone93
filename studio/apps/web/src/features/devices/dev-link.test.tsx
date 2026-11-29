@@ -13,7 +13,7 @@ import { createSession } from "../../lib/session.ts";
 import { AppContextProvider } from "../../lib/use-app.tsx";
 import { loadSourceCatalogue } from "../../test-harness.tsx";
 import { createUpstream, type UpstreamData } from "../../test-upstream.ts";
-import { DevLinkBar, DevLinkProvider } from "./dev-link.tsx";
+import { DevLinkBar, DevLinkProvider, refreshEvery } from "./dev-link.tsx";
 import { DeviceBay } from "./device-bay.tsx";
 
 afterEach(cleanup);
@@ -133,5 +133,12 @@ describe("a Studio session that ended (#269)", () => {
     );
     expect(await screen.findByText("Live · 1 device")).toBeTruthy();
     expect(created).toEqual(["s1", "s2"]);
+  });
+});
+
+describe("[DEV-002] the link reads devices and join requests slowly while events arrive (build log row 336)", () => {
+  test("fast while the stream is down, slow while it is live", () => {
+    expect([refreshEvery("devices", false), refreshEvery("joins", false)]).toEqual([5000, 3000]);
+    expect([refreshEvery("devices", true), refreshEvery("joins", true)]).toEqual([30_000, 15_000]);
   });
 });

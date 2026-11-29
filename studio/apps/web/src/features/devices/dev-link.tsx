@@ -25,6 +25,19 @@ export const devicesRefresh = 5000;
 /** How often Studio reads the open requests of phones to join, in milliseconds. */
 export const joinRefresh = 3000;
 
+/**
+ * The same while the session's event stream is live, which brings connections and join requests as they happen: the
+ * reads then only catch an event that was lost. An idle canvas made 38 calls a minute at the fast rates, of an
+ * address's 300 (PLX-8040), and a few open plugins or quick switching between them reached the limit (build log row
+ * 336).
+ */
+export const devicesRefreshLive = 30_000;
+export const joinRefreshLive = 15_000;
+
+/** How often to read the devices or the join requests again, by whether the event stream is live. */
+export const refreshEvery = (what: "devices" | "joins", live: boolean): number =>
+  what === "devices" ? (live ? devicesRefreshLive : devicesRefresh) : live ? joinRefreshLive : joinRefresh;
+
 /** What the link's state says: where the event stream is and how many devices have their connection open. */
 export type ConsoleStatus =
   | { readonly kind: "idle" | "connecting" | "reconnecting" | "ended" | "noDevice" }
@@ -82,7 +95,7 @@ export function useDevLinkEvents(listener: (event: DevEvent) => void): void {
 }
 
 /** The phones asking to join, read every few seconds while the session is open, merged with their events. */
-function useJoins(sessionId: string | undefined) {
+function useJoins(sessionId: string | undefined, live: { readonly current: boolean }) {
   const { session } = useApp();
   const phones = useMemo(() => createClient(DevPhoneService, session.transport), [session.transport]);
   const [joins, setJoins] = useState<JoinRequests>(() => new Map());
@@ -93,7 +106,7 @@ function useJoins(sessionId: string | undefined) {
   const open = useQuery({
     queryKey: ["dev-join-requests", sessionId],
     enabled: sessionId !== undefined,
-    refetchInterval: joinRefresh,
+    refetchInterval: () => refreshEvery("joins", live.current),
     queryFn: async () => (await phones.listJoinRequests({ sessionId: sessionId ?? "" })).requests,
   });
   useEffect(() => {
@@ -138,13 +151,15 @@ export function DevLinkProvider({
   const sessionId = useStudioDevSession(appId, enabled);
   const client = useDevClient();
   const queryClient = useQueryClient();
+  // Whether the session's event stream is live: the reads below slow down while events arrive on their own.
+  const live = useRef(false);
   const devices = useQuery({
     queryKey: ["dev-devices", sessionId],
     enabled: sessionId !== undefined,
     queryFn: async () => (await client.listDevices({ sessionId: sessionId ?? "" })).devices,
-    refetchInterval: devicesRefresh,
+    refetchInterval: () => refreshEvery("devices", live.current),
   });
-  const { joins, joinDone, onJoinEvent } = useJoins(sessionId);
+  const { joins, joinDone, onJoinEvent } = useJoins(sessionId, live);
   const listeners = useRef(new Set<(event: DevEvent) => void>());
   const onEvent = useCallback(
     (event: DevEvent) => {
@@ -164,6 +179,9 @@ export function DevLinkProvider({
   const onStreamState = useCallback((state: StreamState, session: string) => setStreamOf({ session, state }), []);
   const events = useDeviceEvents(sessionId, [], onEvent, onStreamState);
   const stream = streamOf !== undefined && streamOf.session === sessionId ? streamOf.state : undefined;
+  useEffect(() => {
+    live.current = stream === "live";
+  }, [stream]);
   // A session that ended (idle, or ended by the server) stays ended: Studio opens the app's session again, which the
   // server answers with a new one, so phones have a live session to join without a reload (#269). Once per session.
   const reopened = useRef<string | undefined>(undefined);
