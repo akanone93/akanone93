@@ -26,9 +26,9 @@ export function SaveStateChip(): ReactElement {
   const m = editorMessages(useLingui().i18n);
   const state = useEditor((st) => saveStateOf(st.docs));
   return (
-    <span className="save-state" data-state={state} role="status">
+    <span className="save-state" data-state={state} role="status" title={m.saveState(state)}>
       <span className="save-state-dot" aria-hidden="true" />
-      {m.saveState(state)}
+      <span className="save-state-text">{m.saveState(state)}</span>
     </span>
   );
 }

@@ -846,6 +846,33 @@
   inline-size: 9rem;
 }
 
+/*
+ * The tools need about 990px with their labels and 840px without, between the identity and the status (build log row
+ * 332): below 1760px the selection line, which the inspector's header repeats, leaves the bar for screen readers only,
+ * and below 1360px so does the save state's wording, its dot and tooltip staying, so Publish is never cut off.
+ */
+@container plugin-topbar (max-width: 1760px) {
+  .plugin-topbar .canvas-status-text {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@container plugin-topbar (max-width: 1360px) {
+  .plugin-topbar .save-state-text {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 @container plugin-topbar (max-width: 1560px) {
   .plugin-topbar-tools .bar-label {
     display: none;
@@ -857,10 +884,6 @@
 }
 
 @container plugin-topbar (max-width: 1280px) {
-  .plugin-topbar .canvas-status-text {
-    display: none;
-  }
-
   .plugin-topbar-tools .screen-picker {
     max-inline-size: 6.5rem;
   }

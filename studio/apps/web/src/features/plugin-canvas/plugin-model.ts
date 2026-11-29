@@ -135,7 +135,9 @@ export function firstText(node: Node | undefined): string | undefined {
   if (node.type === "Text" && typeof node.props?.data === "string") {
     return node.props.data;
   }
-  for (const child of [...(node.children ?? []), ...Object.values(node.slots ?? {})]) {
+  // A list-valued slot (a SliverAppBar among `slivers`) holds several widgets (build log row 333).
+  const slotted = Object.values(node.slots ?? {}) as readonly (Node | readonly Node[])[];
+  for (const child of [...(node.children ?? []), ...slotted.flatMap((v) => (Array.isArray(v) ? v : [v as Node]))]) {
     const t = firstText(child);
     if (t !== undefined) {
       return t;

@@ -93,7 +93,13 @@ export function unitOf(prop: PropDescriptor): string {
 /** The reusable view of the selected nodes: each node's type and plain object. */
 export function nodesById(roots: readonly unknown[]): Map<string, Obj> {
   const out = new Map<string, Obj>();
+  // A slot holds one widget or a list of them (`slivers`, `actions`), and a Variant's arms sit outside slots and
+  // children: every one of them is a widget the inspector reads (build log row 333).
   const visit = (n: unknown): void => {
+    if (Array.isArray(n)) {
+      n.forEach(visit);
+      return;
+    }
     if (!isObj(n) || typeof n.id !== "string") {
       return;
     }
@@ -103,6 +109,9 @@ export function nodesById(roots: readonly unknown[]): Map<string, Obj> {
     }
     if (Array.isArray(n.children)) {
       n.children.forEach(visit);
+    }
+    for (const arm of variantArms(n)) {
+      visit(arm.node);
     }
   };
   roots.forEach(visit);
@@ -232,7 +241,12 @@ export function bindingOf(value: unknown): { kind: "expr" | "token" | "t"; text:
 
 /** Child nodes of `n` with the pointer segment that reaches each. */
 function childPointers(n: Obj): [string, unknown][] {
-  const slots = isObj(n.slots) ? Object.entries(n.slots).map(([k, v]): [string, unknown] => [`/slots/${k}`, v]) : [];
+  // A list-valued slot (`slivers`, `actions`) holds its widgets at `/slots/<name>/<index>` (build log row 333).
+  const slots = isObj(n.slots)
+    ? Object.entries(n.slots).flatMap(([k, v]): [string, unknown][] =>
+        Array.isArray(v) ? v.map((c, i): [string, unknown] => [`/slots/${k}/${i}`, c]) : [[`/slots/${k}`, v]],
+      )
+    : [];
   const kids = Array.isArray(n.children) ? n.children.map((v, i): [string, unknown] => [`/children/${i}`, v]) : [];
   // A Variant's arms sit outside slots and children: `/control` and `/variants/<name>` (build log row 304).
   const arms = variantArms(n).map((a): [string, unknown] => [a.pointer, a.node]);
