@@ -5,10 +5,10 @@ SPDX-License-Identifier: Apache-2.0
 
 # C1 — API calls and data fetching
 
-Category C1 of the [systematic audit](README.md). State: **in progress** (2026-11-29). The bar for a finding is the
+Category C1 of the [systematic audit](README.md). State: **done** (2026-11-29): every finding fixed or judged not needed. The bar for a finding is the
 README's: it fails someone now, it grows with the project, or it breaks a stated rule.
 
-**Next:** the maintainer's choice on AUD-API-01, and on fixing AUD-API-03/08 and AUD-API-09 (asked 2026-11-29); then C2.
+**Next:** nothing in C1; the audit continues with [C2](security.md). Row 340 (a telemetry call answered `internal` once under the full server suite) is open.
 
 ## The budget the calls spend
 
@@ -90,6 +90,14 @@ row 336) and on one built at 07:05 (with it).
 | Admin › Members | 10 | 0 | — |
 | Five plugin canvases, full loads 6 s apart | 145 in 30 s | — | everything above, five times |
 | Five plugin canvases, switched inside Studio | 2–3 each | — | none |
+
+After the fixes (Studio image built at 09:33 with AUD-API-03/08 and 09; the same pages and order):
+
+| Page | Opening | Idle | Repeats left at opening |
+|---|---|---|---|
+| App canvas | 28 → 25 | 10 / min | `ListDocuments` ×4 (the plugin's documents and the project's three pages), `GetCurrentUser` ×2, `GetLock` ×2 (two locks), `ListDevices` ×2, `ListJoinRequests` ×2 |
+| Plugin canvas, Partner | 29 → 21 | 12 / min | `ListDocuments` ×4, `GetLock` ×3 (three locks), `GetCurrentUser` ×2 |
+| Five plugin canvases, full loads 6 s apart | 145 → 105 in 30 s (about 210 a minute) | — | as above, five times |
 
 Every page makes `GetCurrentUser` twice on a full load: once without an organisation (signed in?) and once for the
 organisation's permissions (`lib/guards.ts`, one cache entry per organisation) — by design, and cached afterwards.
