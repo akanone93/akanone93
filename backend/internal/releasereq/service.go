@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nightCode42/plux3/backend/internal/approval"
+	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/compiler"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -84,7 +85,10 @@ type Functions interface {
 // where an installation lacks them: no policy is asked, a request cannot be
 // completed, and no diff can be queued.
 type Options struct {
-	DB      *storage.DB
+	DB *storage.DB
+	// Audit records each change of a request (SEC-140); nil records nothing,
+	// for tests that need no log.
+	Audit   *audit.Log
 	IDs     IDs
 	Builds  Builds
 	Jobs    RenderQueue
@@ -303,10 +307,68 @@ func (s *Service) write(ctx context.Context, p auth.Principal, appID, id string,
 		case err != nil:
 			return failure(err, "release request")
 		}
-		out, err = requestOf(stored)
-		return err
+		if out, err = requestOf(stored); err != nil {
+			return err
+		}
+		action, detail := change(before, out, always)
+		return s.record(ctx, tx, p, action, out, before.ContentHash, detail)
 	})
 	return out, err
+}
+
+// record writes the audit entry of a stored change of a request, in the
+// transaction that stores it (SEC-140, systematic audit AUD-SEC-01): who
+// did it, to which request, and the content hash before and after.
+func (s *Service) record(ctx context.Context, tx pgx.Tx, p auth.Principal, action audit.Action, r Request, beforeHash, detail string) error {
+	if s.o.Audit == nil {
+		return nil
+	}
+	if _, err := s.o.Audit.Append(ctx, tx, audit.Entry{
+		OrganizationID: p.OrganizationID, Actor: p.Actor(), Action: action,
+		TargetKind: "release_request", TargetID: r.ID,
+		BeforeHash: beforeHash, AfterHash: r.ContentHash, Detail: detail,
+	}); err != nil {
+		return fmt.Errorf("releasereq: %w", err)
+	}
+	return nil
+}
+
+// change names the audit action of a stored change of a request, read from
+// the request before and after it, so every path that changes a request is
+// recorded the same way.
+func change(before, after Request, refreeze bool) (audit.Action, string) {
+	moved := fmt.Sprintf("from %s to %s", before.State, after.State)
+	switch {
+	case refreeze:
+		return audit.ReleaseRequestRefrozen, ""
+	case after.ApprovalRequestID != "" && after.ApprovalRequestID != before.ApprovalRequestID:
+		detail := "approval request " + after.ApprovalRequestID
+		if after.State != before.State {
+			detail += ", " + moved
+		}
+		return audit.ReleaseRequestApprovalRequested, detail
+	case after.State == before.State:
+		return audit.ReleaseRequestUpdated, heldOrRelease(after)
+	case after.State == StateCancelled:
+		return audit.ReleaseRequestCancelled, moved
+	case after.State == StateReleased:
+		return audit.ReleaseRequestReleased, fmt.Sprintf("release %d", after.ReleaseSequence)
+	case !after.State.Open():
+		return audit.ReleaseRequestEnded, moved
+	}
+	return audit.ReleaseRequestAdvanced, moved
+}
+
+// heldOrRelease describes a change that kept the request at its step: the
+// hold it now has, or the release it made.
+func heldOrRelease(r Request) string {
+	switch {
+	case r.Hold != HoldNone:
+		return fmt.Sprintf("held: %s", r.Hold)
+	case r.ReleaseSequence != 0:
+		return fmt.Sprintf("release %d", r.ReleaseSequence)
+	}
+	return ""
 }
 
 // sameStored reports whether two states of a request store identically, so a

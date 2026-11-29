@@ -94,6 +94,18 @@ const (
 	ReleaseCreated    Action = "release.created"
 	ReleasePromoted   Action = "release.promoted"
 	ReleaseRolledBack Action = "release.rolled_back"
+	// The release request of the publish flow (F11, SEC-140): opened, moved
+	// to another step, refrozen, put to the approval engine, released,
+	// cancelled, ended by a rejection or by expiry, or otherwise changed
+	// (a hold set or cleared, the release it made recorded).
+	ReleaseRequestCreated           Action = "release_request.created"
+	ReleaseRequestAdvanced          Action = "release_request.advanced"
+	ReleaseRequestRefrozen          Action = "release_request.refrozen"
+	ReleaseRequestApprovalRequested Action = "release_request.approval_requested"
+	ReleaseRequestReleased          Action = "release_request.released"
+	ReleaseRequestCancelled         Action = "release_request.cancelled"
+	ReleaseRequestEnded             Action = "release_request.ended"
+	ReleaseRequestUpdated           Action = "release_request.updated"
 	// NativeCatalogueUploaded: a host build's native catalogue was stored
 	// (ADR-0041).
 	NativeCatalogueUploaded Action = "native_catalogue.uploaded"
@@ -494,7 +506,9 @@ var actions = sorted(
 	VariableSet, SecretSet, SecretDeleted, LimitSet, TrashRestored, TrashPurged,
 	PluginCreated, PluginUpdated, PluginDeleted, PluginRestored, PluginPurged,
 	DocumentWritten, DocumentDeleted, DocumentRestored, DocumentPurged, DraftImported, AssetUploaded, AssetDeleted,
-	VersionPublished, PublishCancelled, ReleaseCreated, ReleasePromoted, ReleaseRolledBack, ReleasesPurged, ControlChanged, NativeCatalogueUploaded, A11yWaiverChanged, GoldensApproved,
+	VersionPublished, PublishCancelled, ReleaseCreated, ReleasePromoted, ReleaseRolledBack, ReleasesPurged,
+	ReleaseRequestCreated, ReleaseRequestAdvanced, ReleaseRequestRefrozen, ReleaseRequestApprovalRequested,
+	ReleaseRequestReleased, ReleaseRequestCancelled, ReleaseRequestEnded, ReleaseRequestUpdated, ControlChanged, NativeCatalogueUploaded, A11yWaiverChanged, GoldensApproved,
 	RetentionSet, RetentionScheduled, RetentionCancelled, RetentionApplied, AnalyticsExportSet, AnalyticsExportDeleted, AnalyticsFileExportSet, AlertRuleSet, AlertRuleDeleted, FunnelSet, FunnelDeleted,
 	SnapshotRestored, TemplateInstantiated, LockAcquired, LockTakenOver, LockReleased, LockRequested,
 	DeviceRevoked, SecurityConfigSet, UpdateMetadataRootUploaded,

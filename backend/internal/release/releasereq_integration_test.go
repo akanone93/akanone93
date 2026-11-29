@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"io/fs"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -19,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/nightCode42/plux3/backend/internal/approval"
+	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/compiler"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -191,7 +193,7 @@ func (f *fixture) requestsWith(t *testing.T, limit int64, engine approval.Gate) 
 		gate = engine
 	}
 	k.svc = releasereq.New(releasereq.Options{
-		DB: f.db, IDs: gen, Builds: k.builds, Jobs: k.queue, Objects: f.store, Releaser: k.releaser, Approvals: gate, Renderer: k.renderer, Sources: k.sources, Functions: k.functions,
+		DB: f.db, Audit: audit.NewLog(gen, nil), IDs: gen, Builds: k.builds, Jobs: k.queue, Objects: f.store, Releaser: k.releaser, Approvals: gate, Renderer: k.renderer, Sources: k.sources, Functions: k.functions,
 		Limits: func(context.Context, pgx.Tx, string) (limits.Set, error) { return set, nil },
 	})
 	// The app was released before and only its plugins changed: a release holds
@@ -865,5 +867,73 @@ func TestTargetChecksTheRelease_STU_100(t *testing.T) {
 	}
 	if k.releaser.checked != 2 || k.releaser.created != 0 {
 		t.Errorf("checked %d, created %d; want 2 checks and no release", k.releaser.checked, k.releaser.created)
+	}
+}
+
+// requestAudit lists the audit entries of one release request, oldest first,
+// as "action: detail".
+func (f *fixture) requestAudit(t *testing.T, id string) []string {
+	t.Helper()
+	var out []string
+	err := f.db.InTx(context.Background(), storage.Tenant{OrganizationID: f.org}, func(ctx context.Context, tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `SELECT action, detail FROM audit_log
+			WHERE target_kind = 'release_request' AND target_id = $1 ORDER BY sequence`, id)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var action, detail string
+			if err := rows.Scan(&action, &detail); err != nil {
+				return err
+			}
+			out = append(out, action+": "+detail)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// Verifies: SEC-140, STU-100.
+// Every change of a release request is in the audit log, written in the
+// transaction that stores it: opening it, each step it moves on, a refreeze
+// and a cancellation; a repeated call that changes nothing writes nothing
+// (systematic audit AUD-SEC-01).
+func TestReleaseRequestChangesAreAudited_SEC_140(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	k := f.requests(t, 2)
+	ctx := context.Background()
+	sel := []releasereq.Selected{{PluginKey: "loans", Reason: "changed"}}
+	r, _, err := k.svc.Create(ctx, f.owner, releasereq.CreateInput{AppID: f.app, EnvironmentID: f.envs["development"].ID, Plugins: sel})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = k.svc.Advance(ctx, f.owner, f.app, r.ID, releasereq.Step{Kind: releasereq.StateSelect, Selection: sel}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = k.svc.Advance(ctx, f.owner, f.app, r.ID, releasereq.Step{Kind: releasereq.StateSelect, Selection: sel}); err != nil {
+		t.Fatalf("a repeated step: %v", err)
+	}
+	if _, err = k.svc.Refreeze(ctx, f.owner, f.app, r.ID); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if _, err = k.svc.Cancel(ctx, f.owner, f.app, r.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := f.requestAudit(t, r.ID)
+	want := []string{
+		"release_request.created: channel production, 1 plugins",
+		"release_request.advanced: from select to build",
+		"release_request.refrozen: ",
+		"release_request.cancelled: from build to cancelled",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("the request's audit entries =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }

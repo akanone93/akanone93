@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nightCode42/plux3/backend/internal/approval"
+	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/document"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -122,10 +123,20 @@ func (s *Service) Create(ctx context.Context, p auth.Principal, in CreateInput) 
 		if err != nil {
 			return failure(err, "release request")
 		}
-		r, err = requestOf(row)
+		r, err = s.opened(ctx, tx, p, row, len(plugins))
 		return err
 	})
 	return r, existing, err
+}
+
+// opened reads the request a Create inserted and records its opening in the
+// audit log, in the same transaction (SEC-140).
+func (s *Service) opened(ctx context.Context, tx pgx.Tx, p auth.Principal, row dbgen.ReleaseRequest, plugins int) (Request, error) {
+	r, err := requestOf(row)
+	if err != nil {
+		return Request{}, err
+	}
+	return r, s.record(ctx, tx, p, audit.ReleaseRequestCreated, r, "", fmt.Sprintf("channel %s, %d plugins", r.Channel, plugins))
 }
 
 // openKey names the slot a request holds: one open request per app,

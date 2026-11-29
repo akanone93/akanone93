@@ -87,7 +87,7 @@ func (k *serviceKit) buildReleaseRequests(svc *Services) *releasereq.Service {
 	}
 	return releasereq.New(releasereq.Options{
 		Functions: functions,
-		DB:        k.db, IDs: k.gen, Builds: releasereq.ReleaseBuilds{Releases: svc.Releases}, Jobs: queue,
+		DB:        k.db, Audit: k.log, IDs: k.gen, Builds: releasereq.ReleaseBuilds{Releases: svc.Releases}, Jobs: queue,
 		Objects: k.work.Objects, Sources: releasereq.ReleaseSources{Releases: svc.Releases}, Releaser: releasereq.ReleaseMaker{Releases: svc.Releases}, Approvals: k.approvals, Renderer: k.work.Renderer,
 		Limits: func(ctx context.Context, tx pgx.Tx, organizationID string) (limits.Set, error) {
 			return svc.Tenancy.Effective(ctx, tx, organizationID, "", "") //nolint:wrapcheck // a domain error
