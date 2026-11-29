@@ -5,6 +5,7 @@ import { createClient } from "@connectrpc/connect";
 import { AppService, PluginService } from "@plux/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
+import { environmentsQuery } from "../../lib/app-queries.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import type { EditSession } from "../editor/edit-session.ts";
 import { flushed } from "../editor/editor-provider.tsx";
@@ -23,7 +24,9 @@ export function useProductionRelease(appId: string): boolean {
     enabled: appId !== "",
     queryFn: async () => {
       const apps = createClient(AppService, session.transport);
-      const envs = (await apps.listEnvironments({ appId })).environments.filter((e) => e.production);
+      const envs = (await session.queryClient.fetchQuery(environmentsQuery(session, appId))).environments.filter(
+        (e) => e.production,
+      );
       const lists = await Promise.all(envs.map((e) => apps.listChannels({ environmentId: e.id })));
       return lists.some((l) => l.channels.some((c) => c.releaseSequence > 0n));
     },

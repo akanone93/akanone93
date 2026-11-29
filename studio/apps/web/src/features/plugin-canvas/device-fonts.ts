@@ -1,11 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { createClient } from "@connectrpc/connect";
-import { AssetService } from "@plux/api";
 import type { FontSource } from "@plux/canvas";
 import { limitDefault } from "@plux/schema";
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useRef } from "react";
+import { appAssetsQuery } from "../../lib/app-queries.ts";
 import { objectUrl } from "../../lib/object-url.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { fontFamilyName } from "./font-family.ts";
@@ -53,17 +52,17 @@ export async function deviceFontSources(
  */
 export function useDeviceFonts(appId: string | undefined): () => Promise<readonly FontSource[]> {
   const { session } = useApp();
-  const assets = useMemo(() => createClient(AssetService, session.transport), [session.transport]);
-  const ref = useRef({ id: appId ?? "", assets });
-  ref.current = { id: appId ?? "", assets };
+  const ref = useRef({ id: appId ?? "", session });
+  ref.current = { id: appId ?? "", session };
   // Stable for the same reason as useHostFonts: a new identity would remake the canvas surface.
   return useCallback(async () => {
-    const { id, assets } = ref.current;
+    const { id, session } = ref.current;
     if (id === "") {
       return [];
     }
     try {
-      const listed = (await assets.listAssets({ appId: id })).assets;
+      // The app's one asset list, which the rest of the canvas reads too (AUD-API-08).
+      const listed = await session.queryClient.fetchQuery(appAssetsQuery(session, id));
       return await deviceFontSources(listed, async (url) => {
         const response = await fetch(url);
         if (!response.ok) {

@@ -4,7 +4,7 @@
 import { createClient } from "@connectrpc/connect";
 import { useLingui } from "@lingui/react";
 import { AppService, AssetService } from "@plux/api";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { type ReactElement, useMemo } from "react";
 import { useApp } from "../../lib/use-app.tsx";
 import { useLock } from "../editor/editor-provider.tsx";
@@ -27,7 +27,6 @@ export function AppAssets({
   const { i18n } = useLingui();
   const { session } = useApp();
   const lock = useLock();
-  const queries = useQueryClient();
   const appRecord = useQuery({
     queryKey: ["app", appId],
     enabled: appId !== "",
@@ -51,13 +50,5 @@ export function AppAssets({
       ...[...new Set(docs.filter((d) => d.text.includes(id)).map((d) => d.path))],
     ];
   }, [project.data, documents, appRecord.data, i18n]);
-  return (
-    <AssetsTab
-      client={client}
-      appId={appId}
-      session=""
-      elsewhere={elsewhere}
-      onChanged={() => void queries.invalidateQueries({ queryKey: ["assets", appId] })}
-    />
-  );
+  return <AssetsTab client={client} appId={appId} session="" elsewhere={elsewhere} />;
 }

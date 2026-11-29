@@ -1,14 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { createClient } from "@connectrpc/connect";
 import { useLingui } from "@lingui/react";
-import { AppService } from "@plux/api";
 import { Button, Dialog, Field, Select, Tooltip } from "@plux/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 import { AreaTabs, PageFrame } from "../../components/page.tsx";
+import { environmentsQuery } from "../../lib/app-queries.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { useEnvironment, usePermissions, useScope } from "../security/use-security.ts";
 import { type GatewayMessages, gatewayMessages } from "./gateway.messages.ts";
@@ -44,8 +43,7 @@ function EnvironmentChoice({ app, env }: { readonly app: string; readonly env: s
   const { session } = useApp();
   const navigate = useNavigate();
   const list = useQuery({
-    queryKey: ["environments", app],
-    queryFn: () => createClient(AppService, session.transport).listEnvironments({ appId: app }),
+    ...environmentsQuery(session, app),
   });
   return (
     <Field label={m.environment}>

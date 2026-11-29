@@ -2,17 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { createClient } from "@connectrpc/connect";
-import {
-  AppService,
-  DeviceService,
-  DocumentService,
-  IdentityService,
-  ManifestService,
-  SecurityAdminService,
-} from "@plux/api";
+import { DeviceService, DocumentService, IdentityService, ManifestService, SecurityAdminService } from "@plux/api";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useSearch } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { environmentsQuery } from "../../lib/app-queries.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { useCurrentUser } from "../../lib/use-current-user.ts";
 import { lockTransport } from "../editor/lock-transport.ts";
@@ -38,8 +32,7 @@ export function usePermissions(): ReadonlySet<string> {
 export function useEnvironment(app: string, env: string) {
   const { session } = useApp();
   const list = useQuery({
-    queryKey: ["environments", app],
-    queryFn: () => createClient(AppService, session.transport).listEnvironments({ appId: app }),
+    ...environmentsQuery(session, app),
   });
   const found = list.data?.environments.find((e) => e.key === env);
   return {

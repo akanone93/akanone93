@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { createClient } from "@connectrpc/connect";
-import { AppService, FunctionAdminService } from "@plux/api";
+import { FunctionAdminService } from "@plux/api";
 import {
   type Problem,
   type ProjectFile,
@@ -14,6 +14,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { environmentsQuery } from "../../lib/app-queries.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { projectFiles } from "./project-files.ts";
 import type { ValidatorClient, ValidatorFactory } from "./validator-client.ts";
@@ -120,7 +121,7 @@ export function useFunctionList(): ProjectFile | null | "pending" {
     retry: false,
     staleTime: 60_000,
     queryFn: async (): Promise<ProjectFile | null> => {
-      const { environments } = await createClient(AppService, session.transport).listEnvironments({ appId: app });
+      const { environments } = await session.queryClient.fetchQuery(environmentsQuery(session, app));
       const dev = environments.find((e) => e.key === "development") ?? environments.find((e) => !e.production);
       if (dev === undefined) {
         return null;

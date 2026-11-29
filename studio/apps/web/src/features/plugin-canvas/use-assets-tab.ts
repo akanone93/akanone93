@@ -3,7 +3,6 @@
 
 import { type Client, createClient } from "@connectrpc/connect";
 import { AssetService } from "@plux/api";
-import { useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useMemo, useRef } from "react";
 import { useApp } from "../../lib/use-app.tsx";
@@ -37,7 +36,6 @@ export function underAppLock(client: AssetClient, lock: () => LockController | u
 export function useAssetsTab(editorSessionId: string) {
   const { session } = useApp();
   const { app } = useParams({ strict: false }) as { app?: string };
-  const queries = useQueryClient();
   // The app session arrives after the canvas; the client reads the latest one at each write.
   const appLock = useRef<LockController | undefined>(undefined);
   appLock.current = useAppSession()?.lock;
@@ -46,9 +44,7 @@ export function useAssetsTab(editorSessionId: string) {
       client: underAppLock(createClient(AssetService, session.transport), () => appLock.current),
       appId: app ?? "",
       session: editorSessionId,
-      // The canvas's images and the image picker read the same list.
-      onChanged: () => void queries.invalidateQueries({ queryKey: ["assets", app ?? ""] }),
     }),
-    [session, app, editorSessionId, queries],
+    [session, app, editorSessionId],
   );
 }

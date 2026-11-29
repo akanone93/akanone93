@@ -4,12 +4,13 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { createClient } from "@connectrpc/connect";
 import { useLingui } from "@lingui/react";
-import { AppService, type Release, ReleaseService } from "@plux/api";
+import { type Release, ReleaseService } from "@plux/api";
 import { Icon } from "@plux/ui";
 import { buttonVariants } from "@plux/ui/components/button";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { environmentsQuery } from "../../lib/app-queries.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { usePermissions } from "../security/use-security.ts";
 import { appCanvasMessages } from "./app-canvas.messages.ts";
@@ -41,9 +42,8 @@ function useEnvironmentReleases(appId: string): {
 } {
   const { session } = useApp();
   const environments = useQuery({
-    queryKey: ["environments", appId],
+    ...environmentsQuery(session, appId),
     enabled: appId !== "",
-    queryFn: () => createClient(AppService, session.transport).listEnvironments({ appId }),
   });
   const list = environments.data?.environments ?? [];
   const releases = useQueries({

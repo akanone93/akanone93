@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { createClient } from "@connectrpc/connect";
 import { useLingui } from "@lingui/react";
-import { type App, type Asset, AssetService } from "@plux/api";
+import type { App, Asset } from "@plux/api";
 import { cx } from "@plux/ui";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactElement, useCallback, useState } from "react";
@@ -11,6 +10,7 @@ import { useApp } from "../../lib/use-app.tsx";
 import { appsMessages } from "./apps.messages.ts";
 import { monogramOf, toneOf } from "./apps-model.ts";
 import "./apps.css";
+import { appAssetsQuery } from "../../lib/app-queries.ts";
 import { objectUrl } from "../../lib/object-url.ts";
 
 /** The name prefix of the screen thumbnails the plugin canvas uploads as app assets (STU-052). */
@@ -66,10 +66,9 @@ export function CardVisual({ app, compact = false }: { readonly app: App; readon
   const { session } = useApp();
   const [ref, seen] = useOnScreen();
   const assets = useQuery({
-    queryKey: ["app-visual", app.id],
+    ...appAssetsQuery(session, app.id),
     enabled: seen,
     staleTime: 5 * 60_000,
-    queryFn: async () => (await createClient(AssetService, session.transport).listAssets({ appId: app.id })).assets,
   });
   const visual = assets.data === undefined ? undefined : pickVisual(app, assets.data);
   const alt = visual?.kind === "screenshot" ? m.cardVisual(app.name) : m.cardIcon(app.name);

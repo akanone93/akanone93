@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { createClient } from "@connectrpc/connect";
-import { AppService, DevSessionKind, DevSessionService, DevThemeMode, type Environment } from "@plux/api";
+import { DevSessionKind, DevSessionService, DevThemeMode, type Environment } from "@plux/api";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { environmentsQuery } from "../../lib/app-queries.ts";
 import { useApp } from "../../lib/use-app.tsx";
 
 export const themes = {
@@ -45,7 +46,6 @@ export function studioSessionKey(appId: string): readonly unknown[] {
 export function useStudioDevSession(appId: string, enabled: boolean): string | undefined {
   const client = useDevClient();
   const { session } = useApp();
-  const apps = useMemo(() => createClient(AppService, session.transport), [session.transport]);
   const created = useQuery({
     queryKey: studioSessionKey(appId),
     enabled: enabled && appId !== "",
@@ -54,7 +54,9 @@ export function useStudioDevSession(appId: string, enabled: boolean): string | u
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     queryFn: async () => {
-      const env = devEnvironment((await apps.listEnvironments({ appId })).environments);
+      const env = devEnvironment(
+        (await session.queryClient.fetchQuery(environmentsQuery(session, appId))).environments,
+      );
       if (env === undefined) {
         return "";
       }

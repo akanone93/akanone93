@@ -8,6 +8,7 @@ import { FileDrop } from "@plux/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactElement, useId, useState } from "react";
 import { withReason } from "../../components/refusal.tsx";
+import { appAssetsKey, appAssetsQuery } from "../../lib/app-queries.ts";
 import { previewUrlOf } from "../../lib/asset-forms.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { Choice } from "../new-app/choice.tsx";
@@ -35,8 +36,7 @@ export function IconPicker({
   const { session } = useApp();
   const name = useId();
   const assets = useQuery({
-    queryKey: ["shell-icon-assets", appId],
-    queryFn: async () => (await createClient(AssetService, session.transport).listAssets({ appId })).assets,
+    ...appAssetsQuery(session, appId),
   });
   const images = (assets.data ?? []).filter((a) => a.mediaType === "image/png");
   const queryClient = useQueryClient();
@@ -54,8 +54,7 @@ export function IconPicker({
       };
       await uploadUnderAppLock(client, appId, name, file);
       const list = (await createClient(AssetService, session.transport).listAssets({ appId })).assets;
-      queryClient.setQueryData(["shell-icon-assets", appId], list);
-      void queryClient.invalidateQueries({ queryKey: ["assets", appId] });
+      queryClient.setQueryData(appAssetsKey(appId), list);
       const made = list.find((a) => a.name === name);
       if (made !== undefined) {
         onChange(made.id);

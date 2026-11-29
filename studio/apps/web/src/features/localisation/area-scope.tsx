@@ -1,15 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { createClient } from "@connectrpc/connect";
 import { useLingui } from "@lingui/react";
-import { AssetService } from "@plux/api";
+
 import { Spinner } from "@plux/ui/components/spinner";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useSearch } from "@tanstack/react-router";
 import { createContext, type ReactElement, type ReactNode, useContext, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import { PageEmpty } from "../../components/page.tsx";
+import { appAssetsQuery } from "../../lib/app-queries.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import type { JsonValue } from "../editor/index.ts";
 import { uuidv7 } from "../plugin-canvas/screens.ts";
@@ -67,8 +67,7 @@ function parse(content: Uint8Array): unknown {
 function useContextScreens(app: string): ReadonlySet<string> {
   const { session } = useApp();
   const assets = useQuery({
-    queryKey: ["l10n-context-assets", app],
-    queryFn: async () => (await createClient(AssetService, session.transport).listAssets({ appId: app })).assets,
+    ...appAssetsQuery(session, app),
   });
   return useMemo(() => {
     const out = new Set<string>();

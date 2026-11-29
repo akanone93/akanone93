@@ -7,8 +7,10 @@ import type { Asset, AssetService } from "@plux/api";
 import { AlertDialog, Button, FileDrop, Icon, type IconName, Meter } from "@plux/ui";
 import { Button as IconButton } from "@plux/ui/components/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@plux/ui/components/input-group";
+import { useQueryClient } from "@tanstack/react-query";
 import { type ReactElement, useCallback, useEffect, useRef, useState } from "react";
 import { withReason } from "../../components/refusal.tsx";
+import { appAssetsKey } from "../../lib/app-queries.ts";
 import { previewUrlOf } from "../../lib/asset-forms.ts";
 import { type AssetUse, assetBudget, assetFileLimit } from "../plugin-canvas/asset-uses.ts";
 import { AssetDetails } from "./asset-details.tsx";
@@ -205,15 +207,31 @@ export function AssetsTab({
   const [note, setNote] = useState<string | undefined>();
   const keys = useRef(0);
 
-  const refresh = useCallback(async () => {
-    try {
-      setAssets((await client.listAssets({ appId })).assets);
-      setLoadFailed(null);
-      onChanged?.();
-    } catch (error) {
-      setLoadFailed(error);
-    }
-  }, [client, appId, onChanged]);
+  const queries = useQueryClient();
+  // The app's one asset list (AUD-API-08): the canvas's images, the image picker and the validator read the same
+  // entry, so opening the tab reads no list of its own, and a change made here refreshes the entry for all of them.
+  const refresh = useCallback(
+    async (changed = false) => {
+      try {
+        if (changed) {
+          await queries.invalidateQueries({ queryKey: appAssetsKey(appId) });
+        }
+        setAssets(
+          await queries.fetchQuery({
+            queryKey: appAssetsKey(appId),
+            queryFn: async () => (await client.listAssets({ appId })).assets,
+          }),
+        );
+        setLoadFailed(null);
+        if (changed) {
+          onChanged?.();
+        }
+      } catch (error) {
+        setLoadFailed(error);
+      }
+    },
+    [queries, client, appId, onChanged],
+  );
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -228,7 +246,7 @@ export function AssetsTab({
         patch(p.key, { received }),
       );
       setPending((list) => list.filter((x) => x.key !== p.key));
-      await refresh();
+      await refresh(true);
     } catch (err) {
       const failure = uploadFailure(err);
       // These failures end the server's upload session: a resume must begin afresh.
@@ -267,7 +285,7 @@ export function AssetsTab({
       return;
     }
     setOpen((o) => (o?.id === a.id ? null : o));
-    await refresh();
+    await refresh(true);
   };
 
   // Replace (PC-36): the new file is uploaded, then the plugin's uses of the old one point at it; the old file stays.
@@ -288,7 +306,7 @@ export function AssetsTab({
         onReplaceUses?.(old.id, made.id);
         setNote(m.replaced(made.name));
       }
-      await refresh();
+      await refresh(true);
     } catch (err) {
       const failure = uploadFailure(err);
       setNote(failure === null ? m.failed(file.name) : m.failure(failure));

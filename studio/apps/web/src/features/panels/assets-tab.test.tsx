@@ -6,6 +6,7 @@ import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, createClient, createRouterTransport } from "@connectrpc/connect";
 import { AssetSchema, AssetService } from "@plux/api";
 import { createStudioI18n } from "@plux/i18n";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { I18nProvider } from "../../i18n-provider.tsx";
 import { loadSourceCatalogue } from "../../test-harness.tsx";
@@ -73,9 +74,11 @@ function stub(server: Server) {
 function renderTab(server: Server) {
   const studio = createStudioI18n({ load: async () => loadSourceCatalogue(), pseudo: false });
   return render(
-    <I18nProvider studio={studio}>
-      <AssetsTab client={stub(server)} appId="app1" session="tab-1" />
-    </I18nProvider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <I18nProvider studio={studio}>
+        <AssetsTab client={stub(server)} appId="app1" session="tab-1" />
+      </I18nProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -178,16 +181,18 @@ describe("PC-36 an asset's uses, details, replacement and limits [AST-001] [AST-
     const replaced: [string, string][] = [];
     const studio = createStudioI18n({ load: async () => loadSourceCatalogue(), pseudo: false });
     render(
-      <I18nProvider studio={studio}>
-        <AssetsTab
-          client={stub(server)}
-          appId="app1"
-          session="tab-1"
-          uses={uses}
-          onSelectUses={(ids) => selected.push(ids)}
-          onReplaceUses={(from, to) => replaced.push([from, to])}
-        />
-      </I18nProvider>,
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider studio={studio}>
+          <AssetsTab
+            client={stub(server)}
+            appId="app1"
+            session="tab-1"
+            uses={uses}
+            onSelectUses={(ids) => selected.push(ids)}
+            onReplaceUses={(from, to) => replaced.push([from, to])}
+          />
+        </I18nProvider>
+      </QueryClientProvider>,
     );
     return { selected, replaced };
   }
