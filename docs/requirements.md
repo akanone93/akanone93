@@ -1,9 +1,9 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.26.1
+**Version:** 1.27.0
 **Status:** Draft — living document, revised as implementation proceeds
-**Date:** 2026-11-26
+**Date:** 2026-11-29
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
 
 > **Plux — Plugin Experience.** Build native Flutter screens visually, compile them into signed binary plugins, and ship them to every device in seconds — with high-assurance security, zero parse cost, and full control over who changes what.
@@ -914,7 +914,7 @@ Branching is deliberately **not** part of the model (ADR-0015). Each plugin has 
 | `SRV-062` | P9 | MUST | The server **MUST** send notifications (approval requested, release published, rollout paused, lock requested, function failing) via in-app inbox, email (SMTP), and webhooks to Slack, Microsoft Teams and Telegram. | DONE |
 | `SRV-063` | P9 | MUST | Outbound webhooks **MUST** follow the Standard Webhooks specification (signed with HMAC, timestamped, with IDs for deduplication) and retry with backoff. | DONE |
 | `SRV-064` | P2 | MUST | A public API **MUST** be available to personal access tokens (scoped, expiring, revocable) and to CI via OIDC workload identity federation (e.g. GitHub Actions) without long-lived secrets. | DONE |
-| `SRV-065` | P2 | MUST | Rate limits **MUST** apply per principal, per device and per IP, returning `RESOURCE_EXHAUSTED` with retry information. | DONE |
+| `SRV-065` | P2 | MUST | Rate limits **MUST** apply per principal, per device and per IP, returning `RESOURCE_EXHAUSTED` with retry information. The per-IP limit **MUST** count every call made without a verified credential — a public call, and a call refused for its credential — and **MUST NOT** count a call whose credential is verified, which counts against its principal or device instead, so that callers behind one address do not share one allowance (ADR-0114). | DONE |
 
 ---
 
@@ -3141,6 +3141,7 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Status | Draft (living document) |
 | Date | 2026-11-26 |
 | Supersedes | 1.26.0 |
+| 1.27.0 | 2026-11-29 | `SRV-065`: the per-IP limit counts only calls made without a verified credential, public calls and calls refused for their credential; a call whose credential is verified counts against its principal or device and not its address, so the people behind one address do not share one allowance (maintainer decision of 2026-11-29, systematic audit finding AUD-API-01; ADR-0114). |
 | 1.26.1 | 2026-11-26 | `GOV-023` is `WIP` again: the visual diff of the publish flow is parked (maintainer, 2026-11-26, build log row 300; ADR-0113) — the diffs step and approval no longer wait for a render, Studio says the visual diff is coming soon, and approvers see the JSON diff of the changed documents. `STU-100` stays `WIP`. |
 | 1.26.0 | 2026-11-25 | Appendix C.2 adds `PositionedDirectional` (P11): a child of a `Stack` placed by its start and end edges, which follow the reading direction, as Flutter's widget of that name (build log row 148). |
 | 1.25.0 | 2026-11-25 | `STU-024`: an app export names the app's server-side setup in its manifest without any value, and an import or a duplicate lists what the new app lacks as still to do (maintainer decision of 2026-11-24, build log row 178; ADR-0102, Revision 2026-11-25). |

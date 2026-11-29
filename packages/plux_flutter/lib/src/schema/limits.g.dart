@@ -67,7 +67,9 @@ enum PluxLimit {
   /// API calls one authenticated principal (a user or a token) may make per
   /// minute.
   apiRequestsPerMinute('api.requestsPerMinute', PluxLimitUnit.count, 600, 0, 100000),
-  /// API calls one client address may make per minute, whoever is calling.
+  /// API calls one client address may make per minute without a verified
+  /// credential: public calls and calls refused for their credential. A
+  /// signed-in caller counts against api.requestsPerMinute instead (ADR-0114).
   apiRequestsPerMinutePerAddress('api.requestsPerMinutePerAddress', PluxLimitUnit.count, 300, 0, 100000),
   /// API calls one registered device may make per minute.
   apiRequestsPerMinutePerDevice('api.requestsPerMinutePerDevice', PluxLimitUnit.count, 120, 0, 10000),

@@ -186,8 +186,13 @@ variable is treated as unset:
 
 Every request body is bounded by the registry limit `api.requestSize`
 before a handler sees it (`SEC-104`), and every call — unary or
-streaming — is counted against its client's address
-(`api.requestsPerMinutePerAddress`, `SRV-065`). The client address is the
+streaming — made without a verified credential is counted against its
+client's address (`api.requestsPerMinutePerAddress`, `SRV-065`): public
+calls, and calls refused for their credential, so an address can neither
+flood the API nor guess credentials. A call whose credential is verified
+counts against its principal (`api.requestsPerMinute`), device or phone
+(`api.requestsPerMinutePerDevice`) instead, so the people behind one
+address do not share its allowance (ADR-0114). The client address is the
 immediate peer, unless that peer is listed in `server.trustedProxies`, in
 which case `X-Forwarded-For` is read from the right, skipping trusted
 hops; a client therefore cannot choose its own address by sending the

@@ -201,7 +201,7 @@ export const limits = [
     max: 100000,
     scopes: ["installation"],
     phase: "P2",
-    description: "API calls one client address may make per minute, whoever is calling.",
+    description: "API calls one client address may make per minute without a verified credential: public calls and calls refused for their credential. A signed-in caller counts against api.requestsPerMinute instead (ADR-0114).",
   },
   {
     key: "api.requestsPerMinutePerDevice",

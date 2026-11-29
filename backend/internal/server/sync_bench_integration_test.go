@@ -138,9 +138,9 @@ func (b *syncBench) write(revision int) error {
 // publish publishes the project and promotes it to staging; the CLI
 // returns once the release's manifest is signed. A publish of all fifty
 // plugins costs about 110 API calls, so publishing a revision every few
-// seconds reaches the per-address limit (api.requestsPerMinutePerAddress,
-// which an installation may lower, never raise); a refused call waits and
-// runs again. A publish refused after it created the release — while
+// seconds can reach the token's limit (api.requestsPerMinute; the CLI's
+// calls are signed in, so they do not count against its address,
+// ADR-0114); a refused call waits and runs again. A publish refused after it created the release — while
 // promoting it or waiting for its manifest — is not run again, which would
 // create a second release: the release it made is promoted instead.
 func (b *syncBench) publish() (int64, error) {

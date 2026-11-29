@@ -78,17 +78,18 @@ func Authentication(a Authenticator, public map[string]bool, trusted []netip.Pre
 		if err != nil {
 			// A public procedure needs no credential, so a session that has ended does not stop it: a person whose
 			// session went idle can sign in again without clearing cookies (build log #193). It is not used: the
-			// call runs as no one, as without the cookie. Every other failure, and every other procedure, is refused.
+			// call runs as no one, as without the cookie, and counts against its address. Every other failure, and
+			// every other procedure, is refused, and the refusal counts against the address too (ADR-0114).
 			if public[c.Procedure] && sessionEnded(err) {
 				return next(ctx)
 			}
-			return err
+			return refusedFor(ctx, err)
 		}
 		if !found {
 			if public[c.Procedure] {
 				return next(ctx)
 			}
-			return plxerr.New(plxerr.AuthenticationRequired, "this call needs a session or an access token")
+			return refusedFor(ctx, plxerr.New(plxerr.AuthenticationRequired, "this call needs a session or an access token"))
 		}
 		if limiter.Count != nil {
 			retry, err := limiter.Allow(ctx, "rate:principal:"+id.Kind+":"+id.ID, perPrincipal)
@@ -99,6 +100,8 @@ func Authentication(a Authenticator, public map[string]bool, trusted []netip.Pre
 				return err
 			}
 		}
+		// A verified caller is counted against its own allowance, not its address's (ADR-0114).
+		markVerified(ctx)
 		return next(WithIdentity(ctx, id))
 	}
 }

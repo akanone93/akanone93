@@ -204,18 +204,22 @@ func (s *Server) Interceptors(before ...api.Around) []connect.Interceptor {
 		d.Before = append(d.Before, s.addressLimit())
 	}
 	d.Before = append(d.Before, before...)
+	if s.cache != nil {
+		d.Before = append(d.Before, api.SettleAddress())
+	}
 	return api.Interceptors(d)
 }
 
-// addressLimit counts every call against the client's address, so no
-// single client — authenticated or not — can exhaust the API (SRV-065).
-// The allowance is a registry limit (LIM-001).
+// addressLimit counts against the client's address every call made without
+// a verified credential — public calls, and calls refused for their
+// credential — so no address can flood the API or guess credentials; a call
+// whose credential is verified counts against its principal, device or
+// phone instead (SRV-065, ADR-0114). The allowance is a registry limit
+// (LIM-001).
 func (s *Server) addressLimit() api.Around {
 	limiter := api.RateLimiter{Count: s.cache.Increment, Window: time.Minute}
-	limit := s.limits.Get(limits.APIRequestsPerMinutePerAddress)
-	return api.RateLimit(func(ctx context.Context, c api.Call) (time.Duration, error) {
-		addr := api.ClientAddress(c.PeerAddress, c.Header, s.trusted)
-		return limiter.Allow(ctx, "rate:address:"+addr, limit)
+	return api.AddressAllowance(limiter, s.limits.Get(limits.APIRequestsPerMinutePerAddress), func(c api.Call) string {
+		return api.ClientAddress(c.PeerAddress, c.Header, s.trusted)
 	})
 }
 

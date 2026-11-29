@@ -53,7 +53,9 @@ const (
 	// token) may make per minute. (SRV-065)
 	APIRequestsPerMinute Key = "api.requestsPerMinute"
 	// APIRequestsPerMinutePerAddress: API calls one client address may make per
-	// minute, whoever is calling. (SRV-065)
+	// minute without a verified credential: public calls and calls refused for
+	// their credential. A signed-in caller counts against api.requestsPerMinute
+	// instead (ADR-0114). (SRV-065)
 	APIRequestsPerMinutePerAddress Key = "api.requestsPerMinutePerAddress"
 	// APIRequestsPerMinutePerDevice: API calls one registered device may make
 	// per minute. (SRV-065)
@@ -749,7 +751,7 @@ var registry = [...]Definition{
 	{Key: APIPageSize, Unit: UnitCount, Default: 100, Warning: 0, Max: 1000, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P2", Description: "Items one page of a list call returns; a call asking for more gets this many, and one asking for none gets this many too."},
 	{Key: APIRequestSize, Unit: UnitBytes, Default: 8388608, Warning: 0, Max: 268435456, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P2", Description: "Size of one API request body, refused before a handler reads it, and of one request message once decompressed."},
 	{Key: APIRequestsPerMinute, Unit: UnitCount, Default: 600, Warning: 0, Max: 100000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P2", Description: "API calls one authenticated principal (a user or a token) may make per minute."},
-	{Key: APIRequestsPerMinutePerAddress, Unit: UnitCount, Default: 300, Warning: 0, Max: 100000, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P2", Description: "API calls one client address may make per minute, whoever is calling."},
+	{Key: APIRequestsPerMinutePerAddress, Unit: UnitCount, Default: 300, Warning: 0, Max: 100000, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P2", Description: "API calls one client address may make per minute without a verified credential: public calls and calls refused for their credential. A signed-in caller counts against api.requestsPerMinute instead (ADR-0114)."},
 	{Key: APIRequestsPerMinutePerDevice, Unit: UnitCount, Default: 120, Warning: 0, Max: 10000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P2", Description: "API calls one registered device may make per minute."},
 	{Key: AppFunctions, Unit: UnitCount, Default: 100, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P7", Description: "Functions per app."},
 	{Key: AppHostFonts, Unit: UnitCount, Default: 32, Warning: 0, Max: 256, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Font files of the host app that one app lists for Studio's canvas."},

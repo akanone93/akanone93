@@ -245,13 +245,13 @@ func DeviceAuthentication(a DeviceAuth) Around {
 		case DeviceProofOnly[c.Procedure]:
 			ctx, err := a.authenticateProof(ctx, c)
 			if err != nil {
-				return a.refuse(c, err)
+				return a.refuse(ctx, c, err)
 			}
 			return next(ctx)
 		case DeviceProcedures[c.Procedure] && (c.Procedure != pluxv1connect.ManifestServiceGetRootKeysProcedure || usesDPoP(c.Header)):
 			return a.deviceCall(ctx, c, next)
 		case usesDPoP(c.Header):
-			return plxerr.New(plxerr.PermissionDenied, "a device token cannot call %s", c.Procedure)
+			return refusedFor(ctx, plxerr.New(plxerr.PermissionDenied, "a device token cannot call %s", c.Procedure))
 		default:
 			return a.People(ctx, c, next)
 		}
@@ -262,7 +262,7 @@ func DeviceAuthentication(a DeviceAuth) Around {
 func (a DeviceAuth) deviceCall(ctx context.Context, c Call, next func(context.Context) error) error {
 	d, proof, err := a.authenticate(ctx, c)
 	if err != nil {
-		return a.refuse(c, err)
+		return a.refuse(ctx, c, err)
 	}
 	if a.Limiter.Count != nil {
 		retry, err := a.Limiter.Allow(ctx, "rate:device:"+d.DeviceID, a.PerDevice)
@@ -273,6 +273,8 @@ func (a DeviceAuth) deviceCall(ctx context.Context, c Call, next func(context.Co
 			return err
 		}
 	}
+	// A verified device is counted against its own allowance, not its address's (ADR-0114).
+	markVerified(ctx)
 	ctx = context.WithValue(ctx, proofIDKey{}, proof.JTI)
 	ctx = context.WithValue(ctx, proofKeyKey{}, proof.JKT)
 	return next(context.WithValue(ctx, deviceKey{}, d))
@@ -284,7 +286,7 @@ func (a DeviceAuth) deviceCall(ctx context.Context, c Call, next func(context.Co
 // rate limited on its own allowance, as a device is.
 func (a DeviceAuth) phoneCall(ctx context.Context, c Call, next func(context.Context) error) error {
 	if a.Phones == nil {
-		return a.refuse(c, plxerr.New(plxerr.AuthenticationRequired, "this server signs no phones in"))
+		return a.refuse(ctx, c, plxerr.New(plxerr.AuthenticationRequired, "this server signs no phones in"))
 	}
 	ctx = audit.WithRequest(ctx, audit.Request{
 		SourceIP:  ClientAddress(c.PeerAddress, c.Header, a.Trusted),
@@ -293,22 +295,22 @@ func (a DeviceAuth) phoneCall(ctx context.Context, c Call, next func(context.Con
 	})
 	token, err := dpopToken(c.Header)
 	if err != nil {
-		return a.refuse(c, err)
+		return a.refuse(ctx, c, err)
 	}
 	rawProof, err := proofOf(c.Header)
 	if err != nil {
-		return a.refuse(c, err)
+		return a.refuse(ctx, c, err)
 	}
 	id, key, err := a.Phones.AuthenticatePhoneToken(ctx, token)
 	if err != nil {
-		return a.refuse(c, err)
+		return a.refuse(ctx, c, err)
 	}
 	proof, err := a.Proofs.Verify(rawProof, dpop.Expect{Method: proofMethod, URL: a.url(c.Procedure), AccessToken: token, JKT: key.JKT, Window: a.Window})
 	if err != nil {
-		return a.refuse(c, err)
+		return a.refuse(ctx, c, err)
 	}
 	if err := a.checkReplay(ctx, a.Replay.Policy(), proof, a.Window, a.FallbackWindow); err != nil {
-		return a.refuse(c, err)
+		return a.refuse(ctx, c, err)
 	}
 	if a.Limiter.Count != nil {
 		retry, err := a.Limiter.Allow(ctx, "rate:phone:"+id.ID, a.PerDevice)
@@ -319,6 +321,8 @@ func (a DeviceAuth) phoneCall(ctx context.Context, c Call, next func(context.Con
 			return err
 		}
 	}
+	// A verified phone is counted against its own allowance, not its address's (ADR-0114).
+	markVerified(ctx)
 	ctx = context.WithValue(ctx, proofKeyKey{}, proof.JKT)
 	ctx = context.WithValue(ctx, phoneCallerKey{}, PhoneCaller{Name: key.Name})
 	return next(WithIdentity(ctx, id))
@@ -345,7 +349,7 @@ func (a DeviceAuth) AuthenticateRequest(ctx context.Context, w http.ResponseWrit
 	w.Header().Set(nonceHeader, a.Nonces.Current())
 	d, _, err := a.authenticateWith(ctx, r.Header, r.Method, a.url(r.URL.EscapedPath()))
 	if err != nil {
-		return device.Identity{}, a.refuse(Call{ResponseHeader: w.Header()}, err)
+		return device.Identity{}, a.refuse(ctx, Call{ResponseHeader: w.Header()}, err)
 	}
 	return d, nil
 }
@@ -362,14 +366,14 @@ func (a DeviceAuth) AuthenticateProofRequest(ctx context.Context, w http.Respons
 	c := Call{Header: r.Header, ResponseHeader: w.Header(), Procedure: r.URL.EscapedPath()}
 	rawProof, err := proofOf(r.Header)
 	if err != nil {
-		return "", a.refuse(c, err)
+		return "", a.refuse(ctx, c, err)
 	}
 	proof, err := a.Proofs.Verify(rawProof, dpop.Expect{Method: r.Method, URL: a.url(r.URL.EscapedPath()), Window: a.Window})
 	if err != nil {
-		return "", a.refuse(c, err)
+		return "", a.refuse(ctx, c, err)
 	}
 	if err := a.checkReplay(ctx, a.Replay.Policy(), proof, a.Window, a.FallbackWindow); err != nil {
-		return "", a.refuse(c, err)
+		return "", a.refuse(ctx, c, err)
 	}
 	if a.Limiter.Count != nil {
 		if _, err := a.Limiter.Allow(ctx, "rate:device:"+proof.JKT, a.PerDevice); err != nil {
@@ -542,7 +546,7 @@ var dpopRejection = map[plxerr.Code]string{
 
 // refuse sets the challenge that names why a device call was refused and
 // returns the error.
-func (a DeviceAuth) refuse(c Call, err error) error {
+func (a DeviceAuth) refuse(ctx context.Context, c Call, err error) error {
 	code, _ := plxerr.CodeOf(err)
 	if reason, ok := dpopRejection[code]; ok && a.Rejected != nil {
 		a.Rejected(reason)
@@ -557,7 +561,7 @@ func (a DeviceAuth) refuse(c Call, err error) error {
 	case plxerr.AuthenticationRequired:
 		c.ResponseHeader.Set(challengeHeader, "DPoP")
 	}
-	return err
+	return refusedFor(ctx, err)
 }
 
 // deviceOf returns the authenticated device.
