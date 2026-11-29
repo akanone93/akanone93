@@ -15,14 +15,25 @@ import { parseDocument } from "./plugin-model.ts";
 function withParsed<D extends { readonly content: Uint8Array }>(
   documents: readonly D[],
 ): (D & { readonly parsed: unknown })[] {
-  return documents.map((d) => ({ ...d, parsed: parseDocument(d.content) }));
+  return documents.map(withParsedDocument);
 }
+
+/** One document as the document lists cache it: with its content parsed once. */
+export function withParsedDocument<D extends { readonly content: Uint8Array }>(d: D): D & { readonly parsed: unknown } {
+  return { ...d, parsed: parseDocument(d.content) };
+}
+
+/** The cache key of one plugin's documents. */
+export const pluginDocumentsKey = (appId: string, pluginId: string) => ["plugin-documents", appId, pluginId] as const;
+
+/** The cache key of the whole project's documents. */
+export const projectDocumentsKey = (appId: string) => ["project-documents", appId] as const;
 
 /** ListDocuments of one plugin with content (read-only), through the shared query cache. */
 export function usePluginDocuments(appId: string, pluginId: string) {
   const { session } = useApp();
   return useQuery({
-    queryKey: ["plugin-documents", appId, pluginId],
+    queryKey: pluginDocumentsKey(appId, pluginId),
     queryFn: async () => {
       const res = await createClient(DocumentService, session.transport).listDocuments({
         appId,
@@ -56,7 +67,7 @@ async function allPages<T>(
 export function useAppDocuments(appId: string) {
   const { session } = useApp();
   return useQuery({
-    queryKey: ["project-documents", appId],
+    queryKey: projectDocumentsKey(appId),
     queryFn: async () => {
       const documents = createClient(DocumentService, session.transport);
       return withParsed(
