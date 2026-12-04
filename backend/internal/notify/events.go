@@ -100,9 +100,9 @@ func Known(t EventType) bool {
 
 // Bounds on what an event carries; chat services and mail clients truncate
 // beyond these anyway.
+// The title and body come from the registry (notifications.titleBytes,
+// notifications.bodyBytes); the rest are format rules.
 const (
-	maxTitle      = 200
-	maxBody       = 2000
 	maxLink       = 2000
 	maxAttributes = 32
 	maxAttribute  = 512
@@ -161,8 +161,8 @@ func (e Event) validate() error {
 	if e.OrganizationID == "" {
 		return plxerr.New(plxerr.MissingProperty, "an event names its organisation")
 	}
-	if e.Title == "" || len(e.Title) > maxTitle || len(e.Body) > maxBody || len(e.Link) > maxLink {
-		return plxerr.New(plxerr.LimitExceeded, "an event has a title of up to %d bytes, a body of up to %d and a link of up to %d", maxTitle, maxBody, maxLink)
+	if e.Title == "" || len(e.Link) > maxLink {
+		return plxerr.New(plxerr.LimitExceeded, "an event has a title and a link of up to %d bytes", maxLink)
 	}
 	if e.Link != "" && !strings.HasPrefix(e.Link, "https://") && !strings.HasPrefix(e.Link, "/") {
 		return plxerr.New(plxerr.InvalidFormat, "an event link is an https URL or a path")
@@ -174,6 +174,14 @@ func (e Event) validate() error {
 		if k == "" || len(k) > maxName || len(v) > maxAttribute {
 			return plxerr.New(plxerr.LimitExceeded, "an attribute name is 1 to 64 bytes and its value at most %d", maxAttribute)
 		}
+	}
+	return nil
+}
+
+// validateText checks the title and body against their limits.
+func (e Event) validateText(titleBytes, bodyBytes int64) error {
+	if int64(len(e.Title)) > titleBytes || int64(len(e.Body)) > bodyBytes {
+		return plxerr.New(plxerr.LimitExceeded, "an event has a title of up to %d bytes and a body of up to %d", titleBytes, bodyBytes)
 	}
 	return nil
 }

@@ -529,6 +529,9 @@ const (
 	MetadataTagLength Key = "metadata.tagLength"
 	// MetadataTagsPerItem: Tags one app or one plugin may carry. (STU-034)
 	MetadataTagsPerItem Key = "metadata.tagsPerItem"
+	// NotificationsBodyBytes: Largest body of one notification event; an event
+	// with a longer body is refused. (SRV-062)
+	NotificationsBodyBytes Key = "notifications.bodyBytes"
 	// NotificationsParamBytes: Largest value of one display parameter of a
 	// notification; an event with a larger one is refused. (SRV-062)
 	NotificationsParamBytes Key = "notifications.paramBytes"
@@ -541,6 +544,9 @@ const (
 	// NotificationsRetentionDays: Days an inbox notification is kept before it
 	// is deleted. (SRV-062)
 	NotificationsRetentionDays Key = "notifications.retentionDays"
+	// NotificationsTitleBytes: Largest title of one notification event; an event
+	// with a longer title is refused. (SRV-062)
+	NotificationsTitleBytes Key = "notifications.titleBytes"
 	// PageAnimations: Animations that can run at the same time on one page.
 	// (CMP-040)
 	PageAnimations Key = "page.animations"
@@ -730,6 +736,12 @@ const (
 	// TelemetryExportFileRows: Rows one Parquet file of the enterprise analytics
 	// export holds; a longer window is written as several files. (ANL-011)
 	TelemetryExportFileRows Key = "telemetry.exportFileRows"
+	// TelemetryFieldBytes: Bytes the encoded fields of one runtime event may
+	// take; an event with more is refused. (ANL-010)
+	TelemetryFieldBytes Key = "telemetry.fieldBytes"
+	// TelemetryFieldsPerEvent: Fields one runtime event may carry; an event with
+	// more is refused. (ANL-010)
+	TelemetryFieldsPerEvent Key = "telemetry.fieldsPerEvent"
 	// TestStepsPerRun: Scenarios and steps one reported Plux Test run may
 	// contain. (TST-002)
 	TestStepsPerRun Key = "test.stepsPerRun"
@@ -919,10 +931,12 @@ var registry = [...]Definition{
 	{Key: MetadataIconIDLength, Unit: UnitCodepoints, Default: 200, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Length of the asset identifier an app or a plugin uses as its icon."},
 	{Key: MetadataTagLength, Unit: UnitCodepoints, Default: 40, Warning: 0, Max: 200, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Length of one tag on an app or a plugin."},
 	{Key: MetadataTagsPerItem, Unit: UnitCount, Default: 20, Warning: 0, Max: 100, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Tags one app or one plugin may carry."},
+	{Key: NotificationsBodyBytes, Unit: UnitBytes, Default: 2000, Warning: 0, Max: 16384, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Largest body of one notification event; an event with a longer body is refused."},
 	{Key: NotificationsParamBytes, Unit: UnitBytes, Default: 1024, Warning: 0, Max: 8192, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Largest value of one display parameter of a notification; an event with a larger one is refused."},
 	{Key: NotificationsParamsPerEvent, Unit: UnitCount, Default: 16, Warning: 0, Max: 64, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Display parameters one notification event may carry; an event with more is refused."},
 	{Key: NotificationsPerHour, Unit: UnitCount, Default: 600, Warning: 0, Max: 100000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Notifications one organisation may send in an hour across all channels; the excess is dropped and audited."},
 	{Key: NotificationsRetentionDays, Unit: UnitCount, Default: 90, Warning: 0, Max: 3650, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Days an inbox notification is kept before it is deleted."},
+	{Key: NotificationsTitleBytes, Unit: UnitBytes, Default: 200, Warning: 0, Max: 1024, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Largest title of one notification event; an event with a longer title is refused."},
 	{Key: PageAnimations, Unit: UnitCount, Default: 30, Warning: 10, Max: 200, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp | ScopePlugin, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P1", Description: "Animations that can run at the same time on one page."},
 	{Key: PageBuildCost, Unit: UnitMicroseconds, Default: 16000, Warning: 8000, Max: 100000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp | ScopePlugin, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P1", Description: "Estimated build time of a page on the mid-tier reference device, the sum of its widgets' cost hints."},
 	{Key: PageDepth, Unit: UnitCount, Default: 64, Warning: 32, Max: 128, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp | ScopePlugin, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P1", Description: "Depth of a page's node tree."},
@@ -984,6 +998,8 @@ var registry = [...]Definition{
 	{Key: TelemetryEventsPerRequest, Unit: UnitCount, Default: 500, Warning: 0, Max: 5000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P2", Description: "Runtime events one telemetry request may carry."},
 	{Key: TelemetryExportBatchEvents, Unit: UnitCount, Default: 500, Warning: 0, Max: 5000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Events one signed-webhook message of the enterprise analytics export carries."},
 	{Key: TelemetryExportFileRows, Unit: UnitCount, Default: 100000, Warning: 0, Max: 1000000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Rows one Parquet file of the enterprise analytics export holds; a longer window is written as several files."},
+	{Key: TelemetryFieldBytes, Unit: UnitBytes, Default: 4096, Warning: 0, Max: 65536, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Bytes the encoded fields of one runtime event may take; an event with more is refused."},
+	{Key: TelemetryFieldsPerEvent, Unit: UnitCount, Default: 32, Warning: 0, Max: 256, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P9", Description: "Fields one runtime event may carry; an event with more is refused."},
 	{Key: TestStepsPerRun, Unit: UnitCount, Default: 5000, Warning: 0, Max: 100000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P11", Description: "Scenarios and steps one reported Plux Test run may contain."},
 	{Key: TranslationImportSize, Unit: UnitBytes, Default: 16777216, Warning: 0, Max: 134217728, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer | EnforcerCli, Phase: "P8", Description: "Size of one translation import file."},
 	{Key: TranslationMessageSize, Unit: UnitBytes, Default: 4096, Warning: 0, Max: 65536, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P8", Description: "Size of one translation message."},

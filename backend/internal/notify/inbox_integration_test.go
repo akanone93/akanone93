@@ -277,3 +277,31 @@ func TestInboxPageFollowsTheRegistry_SRV_004_LIM_001(t *testing.T) {
 		}
 	}
 }
+
+// SRV-062, LIM-001: an event's title and body are bounded by
+// notifications.titleBytes and notifications.bodyBytes from the registry.
+func TestEventTextFollowsTheRegistry_SRV_062_LIM_001(t *testing.T) {
+	w := subscribed(t)
+	ctx := context.Background()
+	set, err := limits.Defaults().Tighten(limits.NotificationsTitleBytes, limits.ScopeInstallation, 10)
+	if err == nil {
+		set, err = set.Tighten(limits.NotificationsBodyBytes, limits.ScopeInstallation, 10)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.limits.Store(&set)
+	long := w.event(notify.ReleasePublished, "eleven char")
+	if err := w.svc.Publish(ctx, long); code(err) != plxerr.LimitExceeded {
+		t.Fatalf("an 11-byte title: %v", err)
+	}
+	body := w.event(notify.ReleasePublished, "ten chars!")
+	body.Body = "eleven char"
+	if err := w.svc.Publish(ctx, body); code(err) != plxerr.LimitExceeded {
+		t.Fatalf("an 11-byte body: %v", err)
+	}
+	body.Body = "ten chars!"
+	if err := w.svc.Publish(ctx, body); err != nil {
+		t.Fatalf("at the limits: %v", err)
+	}
+}

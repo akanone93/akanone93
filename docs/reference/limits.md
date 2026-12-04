@@ -178,10 +178,12 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `metadata.iconIdLength` | codepoints | 200 | 80% | 1000 | installation, organization | P11 | STU-034 | Length of the asset identifier an app or a plugin uses as its icon. |
 | `metadata.tagLength` | codepoints | 40 | 80% | 200 | installation, organization | P11 | STU-034 | Length of one tag on an app or a plugin. |
 | `metadata.tagsPerItem` | count | 20 | 80% | 100 | installation, organization | P11 | STU-034 | Tags one app or one plugin may carry. |
+| `notifications.bodyBytes` | bytes | 2000 | 80% | 16384 | installation | P9 | SRV-062 | Largest body of one notification event; an event with a longer body is refused. |
 | `notifications.paramBytes` | bytes | 1024 | 80% | 8192 | installation | P11 | SRV-062 | Largest value of one display parameter of a notification; an event with a larger one is refused. |
 | `notifications.paramsPerEvent` | count | 16 | 80% | 64 | installation | P11 | SRV-062 | Display parameters one notification event may carry; an event with more is refused. |
 | `notifications.perHour` | count | 600 | 80% | 100000 | installation, organization, app | P9 | SRV-062 | Notifications one organisation may send in an hour across all channels; the excess is dropped and audited. |
 | `notifications.retentionDays` | count | 90 | 80% | 3650 | installation, organization | P11 | SRV-062 | Days an inbox notification is kept before it is deleted. |
+| `notifications.titleBytes` | bytes | 200 | 80% | 1024 | installation | P9 | SRV-062 | Largest title of one notification event; an event with a longer title is refused. |
 | `page.animations` | count | 30 | 10 | 200 | installation, organization, app, plugin | P1 | CMP-040 | Animations that can run at the same time on one page. |
 | `page.buildCost` | microseconds | 16000 | 8000 | 100000 | installation, organization, app, plugin | P1 | CMP-040 | Estimated build time of a page on the mid-tier reference device, the sum of its widgets' cost hints. |
 | `page.depth` | count | 64 | 32 | 128 | installation, organization, app, plugin | P1 | SCH-005, CMP-040 | Depth of a page's node tree. |
@@ -243,6 +245,8 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `telemetry.eventsPerRequest` | count | 500 | 80% | 5000 | installation, organization, app | P2 | SEC-104 | Runtime events one telemetry request may carry. |
 | `telemetry.exportBatchEvents` | count | 500 | 80% | 5000 | installation, organization | P9 | ANL-011 | Events one signed-webhook message of the enterprise analytics export carries. |
 | `telemetry.exportFileRows` | count | 100000 | 80% | 1000000 | installation, organization | P9 | ANL-011 | Rows one Parquet file of the enterprise analytics export holds; a longer window is written as several files. |
+| `telemetry.fieldBytes` | bytes | 4096 | 80% | 65536 | installation | P9 | ANL-010 | Bytes the encoded fields of one runtime event may take; an event with more is refused. |
+| `telemetry.fieldsPerEvent` | count | 32 | 80% | 256 | installation | P9 | ANL-010 | Fields one runtime event may carry; an event with more is refused. |
 | `test.stepsPerRun` | count | 5000 | 80% | 100000 | installation, organization, app | P11 | TST-002 | Scenarios and steps one reported Plux Test run may contain. |
 | `translation.importSize` | bytes | 16777216 | 80% | 134217728 | installation, organization, app | P8 | I18N-009 | Size of one translation import file. |
 | `translation.messageSize` | bytes | 4096 | 80% | 65536 | installation, organization, app | P8 | I18N-001 | Size of one translation message. |

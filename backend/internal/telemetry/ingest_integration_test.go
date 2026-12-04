@@ -439,3 +439,30 @@ func TestWriteIsIdempotentPerEvent_ANL_010(t *testing.T) {
 		t.Errorf("%d events stored for one batch delivered four times, want 3", got)
 	}
 }
+
+// An event's fields are bounded by telemetry.fieldsPerEvent and
+// telemetry.fieldBytes from the registry (ANL-010, LIM-001): one past either
+// is refused, one at the limit is stored.
+func TestIngestFieldLimits_ANL_010_LIM_001(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	for _, c := range []struct {
+		key      limits.Key
+		v        int64
+		over, at string
+	}{
+		{limits.TelemetryFieldsPerEvent, 1, `{"duration_ms": 12, "x": 1}`, `{"duration_ms": 12}`},
+		{limits.TelemetryFieldBytes, 20, `{"duration_ms": 123456}`, `{"duration_ms": 12}`},
+	} {
+		f := analyticstest.New(t, analyticstest.Options{Limits: tightened(t, c.key, c.v)})
+		src := f.Source(f.Device)
+		over, at := views(f, 1), views(f, 1)
+		over[0].Fields, at[0].Fields = []byte(c.over), []byte(c.at)
+		if n, _, _ := f.Telemetry.Ingest(ctx, src, over); n != 0 {
+			t.Errorf("%s: an event past the limit was stored", c.key)
+		}
+		if n, _, err := f.Telemetry.Ingest(ctx, src, at); err != nil || n != 1 {
+			t.Errorf("%s: an event at the limit: %d %v", c.key, n, err)
+		}
+	}
+}

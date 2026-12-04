@@ -445,6 +445,9 @@ enum PluxLimit {
   metadataTagLength('metadata.tagLength', PluxLimitUnit.codepoints, 40, 0, 200),
   /// Tags one app or one plugin may carry.
   metadataTagsPerItem('metadata.tagsPerItem', PluxLimitUnit.count, 20, 0, 100),
+  /// Largest body of one notification event; an event with a longer body is
+  /// refused.
+  notificationsBodyBytes('notifications.bodyBytes', PluxLimitUnit.bytes, 2000, 0, 16384),
   /// Largest value of one display parameter of a notification; an event with a
   /// larger one is refused.
   notificationsParamBytes('notifications.paramBytes', PluxLimitUnit.bytes, 1024, 0, 8192),
@@ -456,6 +459,9 @@ enum PluxLimit {
   notificationsPerHour('notifications.perHour', PluxLimitUnit.count, 600, 0, 100000),
   /// Days an inbox notification is kept before it is deleted.
   notificationsRetentionDays('notifications.retentionDays', PluxLimitUnit.count, 90, 0, 3650),
+  /// Largest title of one notification event; an event with a longer title is
+  /// refused.
+  notificationsTitleBytes('notifications.titleBytes', PluxLimitUnit.bytes, 200, 0, 1024),
   /// Animations that can run at the same time on one page.
   pageAnimations('page.animations', PluxLimitUnit.count, 30, 10, 200),
   /// Estimated build time of a page on the mid-tier reference device, the sum
@@ -614,6 +620,11 @@ enum PluxLimit {
   /// Rows one Parquet file of the enterprise analytics export holds; a longer
   /// window is written as several files.
   telemetryExportFileRows('telemetry.exportFileRows', PluxLimitUnit.count, 100000, 0, 1000000),
+  /// Bytes the encoded fields of one runtime event may take; an event with more
+  /// is refused.
+  telemetryFieldBytes('telemetry.fieldBytes', PluxLimitUnit.bytes, 4096, 0, 65536),
+  /// Fields one runtime event may carry; an event with more is refused.
+  telemetryFieldsPerEvent('telemetry.fieldsPerEvent', PluxLimitUnit.count, 32, 0, 256),
   /// Scenarios and steps one reported Plux Test run may contain.
   testStepsPerRun('test.stepsPerRun', PluxLimitUnit.count, 5000, 0, 100000),
   /// Size of one translation import file.

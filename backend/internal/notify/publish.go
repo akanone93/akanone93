@@ -136,6 +136,9 @@ func (s *Service) prepareEvent(ctx context.Context, e *Event) (preparedEvent, er
 	if err != nil {
 		return preparedEvent{}, err
 	}
+	if err := e.validateText(lim.Get(limits.NotificationsTitleBytes), lim.Get(limits.NotificationsBodyBytes)); err != nil {
+		return preparedEvent{}, err
+	}
 	if err := e.validateParams(lim.Get(limits.NotificationsParamsPerEvent), lim.Get(limits.NotificationsParamBytes)); err != nil {
 		return preparedEvent{}, err
 	}

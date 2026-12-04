@@ -1,7 +1,7 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.28.0
+**Version:** 1.29.0
 **Status:** Draft — living document, revised as implementation proceeds
 **Date:** 2026-12-04
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
@@ -2068,7 +2068,7 @@ Every size and resource in Plux is governed by one limits framework. Limits are 
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `LIM-001` | P2 | MUST | All limits **MUST** be defined in one registry with a key, unit, default, hard maximum and the scopes at which it can be set; the compiler, server, runtime and Studio **MUST** read limits from this registry rather than hard-coding values. | DONE |
+| `LIM-001` | P2 | MUST | All limits **MUST** be defined in one registry with a key, unit, default, hard maximum and the scopes at which it can be set; the compiler, server, runtime and Studio **MUST** read limits from this registry rather than hard-coding values. A format rule — a bound the form of a value defines, such as the length of a key, name, label, password or link, rather than a quota on size, count or rate — is not a limit and **MAY** stay in code beside its check (ADR-0116). | DONE |
 | `LIM-002` | P2 | MUST | Limits **MUST** be configurable at installation, organisation, app and plugin level, and a lower level **MUST NOT** be able to raise a limit set above it. | DONE |
 | `LIM-003` | P2 | MUST | Publication **MUST** fail with a clear diagnostic when a release would exceed a limit, and **MUST** warn at 80% of any limit. | DONE |
 | `LIM-004` | P3 | MUST | Device-side limits **MUST** be delivered in the signed app bundle and enforced by the runtime, which **MUST** degrade gracefully (evict caches, pause telemetry, refuse new outbox entries with a typed error) rather than fail. | DONE |
@@ -3138,10 +3138,11 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.28.0 |
+| Version | 1.29.0 |
 | Status | Draft (living document) |
 | Date | 2026-12-04 |
-| Supersedes | 1.27.0 |
+| Supersedes | 1.28.0 |
+| 1.29.0 | 2026-12-04 | `LIM-001`: a format rule (the length of a key, name, label, password or link) is not a limit and may stay in code; quotas stay in the registry, which gains `notifications.titleBytes`, `notifications.bodyBytes`, `telemetry.fieldBytes` and `telemetry.fieldsPerEvent` (maintainer decision, systematic audit finding AUD-DUP-03; ADR-0116). |
 | 1.28.0 | 2026-12-04 | `SYN-016` (new): a channel with no release yet is answered `no_release` and is a sync state, not a failed sync; a device holding a release keeps it (maintainer decision, build log row 272; ADR-0115). |
 | 1.27.0 | 2026-11-29 | `SRV-065`: the per-IP limit counts only calls made without a verified credential, public calls and calls refused for their credential; a call whose credential is verified counts against its principal or device and not its address, so the people behind one address do not share one allowance (maintainer decision of 2026-11-29, systematic audit finding AUD-API-01; ADR-0114). |
 | 1.26.1 | 2026-11-26 | `GOV-023` is `WIP` again: the visual diff of the publish flow is parked (maintainer, 2026-11-26, build log row 300; ADR-0113) — the diffs step and approval no longer wait for a render, Studio says the visual diff is coming soon, and approvers see the JSON diff of the changed documents. `STU-100` stays `WIP`. |

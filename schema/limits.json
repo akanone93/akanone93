@@ -3266,6 +3266,23 @@
       "description": "Tags one app or one plugin may carry."
     },
     {
+      "key": "notifications.bodyBytes",
+      "unit": "bytes",
+      "default": 2000,
+      "max": 16384,
+      "scopes": [
+        "installation"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P9",
+      "requirements": [
+        "SRV-062"
+      ],
+      "description": "Largest body of one notification event; an event with a longer body is refused."
+    },
+    {
       "key": "notifications.paramBytes",
       "unit": "bytes",
       "default": 1024,
@@ -3335,6 +3352,23 @@
         "SRV-062"
       ],
       "description": "Days an inbox notification is kept before it is deleted."
+    },
+    {
+      "key": "notifications.titleBytes",
+      "unit": "bytes",
+      "default": 200,
+      "max": 1024,
+      "scopes": [
+        "installation"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P9",
+      "requirements": [
+        "SRV-062"
+      ],
+      "description": "Largest title of one notification event; an event with a longer title is refused."
     },
     {
       "key": "page.animations",
@@ -4538,6 +4572,40 @@
         "ANL-011"
       ],
       "description": "Rows one Parquet file of the enterprise analytics export holds; a longer window is written as several files."
+    },
+    {
+      "key": "telemetry.fieldBytes",
+      "unit": "bytes",
+      "default": 4096,
+      "max": 65536,
+      "scopes": [
+        "installation"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P9",
+      "requirements": [
+        "ANL-010"
+      ],
+      "description": "Bytes the encoded fields of one runtime event may take; an event with more is refused."
+    },
+    {
+      "key": "telemetry.fieldsPerEvent",
+      "unit": "count",
+      "default": 32,
+      "max": 256,
+      "scopes": [
+        "installation"
+      ],
+      "enforcedBy": [
+        "server"
+      ],
+      "phase": "P9",
+      "requirements": [
+        "ANL-010"
+      ],
+      "description": "Fields one runtime event may carry; an event with more is refused."
     },
     {
       "key": "test.stepsPerRun",
