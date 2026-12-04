@@ -177,7 +177,12 @@ export function LicenceNote({ text }: { readonly text: string }): ReactElement {
   return (
     <p role="note" className="text-body text-muted-foreground">
       {text}{" "}
-      <Link to="/o/$org/admin/license" params={{ org }} className="text-primary underline-offset-4 hover:underline">
+      {/* A link in running text is underlined, not told apart by colour alone, and takes the link colour of the theme. */}
+      <Link
+        to="/o/$org/admin/license"
+        params={{ org }}
+        className="font-medium text-(--link) underline underline-offset-4"
+      >
         {m.licenceLink}
       </Link>
     </p>

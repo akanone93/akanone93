@@ -79,7 +79,8 @@ async function signIn(page: Page) {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Sign in|Sīgn/i })).toBeVisible();
   await page.getByLabel(/Email|Ēmāīl/i).fill("ada@example.org");
-  await page.getByLabel(/Password|Pāśśẃōŕď/i).fill("correct horse battery");
+  // Anchored: the field's "Show password" button is labelled with the word too.
+  await page.getByLabel(/^(Password|Pāśśẃōŕď)/i).fill("correct horse battery");
   await page.getByRole("button", { name: /^Sign in|^Sīgn/i }).click();
   await expect(page).toHaveURL(new RegExp(`/o/${org}`));
 }

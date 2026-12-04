@@ -160,4 +160,4 @@ Failures with no log line or one without the context to act on it (row 270); met
 | C1 API calls | done (2026-11-29): AUD-API-01, 02, 03/08, 09 and 12 fixed; the rest not needed | [api-calls.md](api-calls.md) |
 | C2 Security | done for this pass (2026-11-29): AUD-SEC-01 to 04 fixed; 05, 06 with the maintainer; 07 open | [security.md](security.md) |
 | Studio use cases and flows | map done (2026-11-29); the gaps' walks wait for the maintainer's order | [studio-use-cases.md](studio-use-cases.md) |
-| C3–C12 | not started; C5's one finding from C2's scans fixed (row 341), C4's StrictMode lifecycle defect fixed (row 339), C8's red e2e walks green again (rows 338, 342) and C4's permission gap logged (row 343), 2026-12-04 | — |
+| C3–C12 | not started; C5's one finding from C2's scans fixed (row 341), C4's StrictMode lifecycle defect fixed (row 339), C8's red e2e walks green again (rows 338, 342), C4's permission gap logged (row 343), C10's contrast defects fixed (rows 345, 346) and two axe findings logged for the maintainer (rows 347, 348), 2026-12-04 | — |
