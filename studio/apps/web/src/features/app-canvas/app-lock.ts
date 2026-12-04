@@ -19,7 +19,9 @@ export function useAppLockHolder(appId: string): string {
     queryKey: ["app-lock", appId],
     enabled: appId !== "",
     refetchInterval: APP_LOCK_REFRESH_MS,
-    queryFn: async () => (await createClient(PluginService, session.transport).getLock({ appId, pluginId: "" })).lock,
+    // Nobody holding it reads as null: a query that answers undefined fails and keeps showing the last holder.
+    queryFn: async () =>
+      (await createClient(PluginService, session.transport).getLock({ appId, pluginId: "" })).lock ?? null,
   });
   const holder = lock.data?.holder;
   return holder === undefined ? "" : holder.display === "" ? holder.id : holder.display;
