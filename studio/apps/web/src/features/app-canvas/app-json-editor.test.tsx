@@ -107,3 +107,25 @@ describe("the app's own documents from the app canvas (#260, #285)", () => {
     );
   });
 });
+
+describe("[GOV-002] the app's documents without app.manage", () => {
+  test("the JSON editor is read-only and nothing is sent (build log row 343)", async () => {
+    const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
+    renderApp(`/o/${orgA}/apps/app1`, {
+      surface: () => surface(),
+      summaries: [{ id: "loans", key: "loans", name: "Loans" }],
+      permissions: ["app.read", "plugin.read", "plugin.edit"],
+      appDocuments: [app],
+      sent,
+      validator,
+    });
+    fireEvent.click(await screen.findByRole("tab", { name: /Overview/ }, { timeout: 5000 }));
+    const open = screen.queryByRole("button", { name: "Edit the app's documents (JSON)…" });
+    if (open !== null) {
+      fireEvent.click(open);
+      const text = (await screen.findByLabelText("JSON of the document")) as HTMLTextAreaElement;
+      await waitFor(() => expect(text.readOnly).toBe(true));
+    }
+    expect(sent).toEqual([]);
+  });
+});

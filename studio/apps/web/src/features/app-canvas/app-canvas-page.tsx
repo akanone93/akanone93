@@ -14,6 +14,7 @@ import { useNavigate, useParams, useRouteContext } from "@tanstack/react-router"
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { canvasViewKey, rememberedView, rememberView } from "../../lib/canvas-view-memory.ts";
 import { useApp } from "../../lib/use-app.tsx";
+import { useCurrentUser } from "../../lib/use-current-user.ts";
 import type { RouterContext } from "../../router.tsx";
 import { DevLinkBar, DevLinkProvider } from "../devices/dev-link.tsx";
 import { tabEditorSession } from "../editor/document-transport.ts";
@@ -147,9 +148,13 @@ export function AppCanvasPage(): ReactNode {
         blocked: () => (canEdit.current ? undefined : "read-only"),
       }),
   );
+  // The app's documents are written with app.manage (GOV-002): without it the editor is read-only, as the plugin
+  // canvas is without plugin.edit. While the user loads, nothing is withheld; the server checks every write.
+  const user = useCurrentUser();
+  const mayEdit = user.data === undefined || user.data.permissions.includes("app.manage");
   return (
     <DevLinkProvider appId={appId} enabled={canStart}>
-      <EditorProvider appId={appId} pluginId="" documents={docs.data} undo={undo}>
+      <EditorProvider appId={appId} pluginId="" documents={docs.data} undo={undo} canEdit={mayEdit}>
         <UndoCommands undo={undo} stack="" canEdit={canEdit} scope="app-undo" permission="app.manage" />
         <AppCanvasView appId={appId} documents={docs.data} />
       </EditorProvider>
