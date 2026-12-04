@@ -785,6 +785,14 @@ export function createUpstream(state: UpstreamData) {
           unread: BigInt(items.filter((i) => !i.read).length),
         };
       },
+      markRead: (req) => {
+        for (const item of state.inbox ?? []) {
+          if (req.ids.includes(item.id)) {
+            item.read = true;
+          }
+        }
+        return {};
+      },
     });
     service(AppService, {
       getApp: (req) =>
@@ -977,6 +985,16 @@ export function createUpstream(state: UpstreamData) {
         }),
       }),
       releaseLock: () => ({}),
+      // "Request edit" while someone else holds the lock: the holder is asked on their next heartbeat (SRV-041).
+      requestLock: (req) => ({
+        lock: create(LockSchema, {
+          appId: req.appId,
+          pluginId: req.pluginId,
+          session: "another-tab",
+          holder: { kind: "user", id: "someone-else", display: "Ana" },
+          expiresAt: { seconds: BigInt(Math.floor(Date.now() / 1000) + 3600), nanos: 0 },
+        }),
+      }),
     });
     if (state.release !== undefined) {
       const jobView = (id: string) => ({

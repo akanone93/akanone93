@@ -119,6 +119,20 @@ describe("[STU-075] O14 inbox filter", () => {
     expect((screen.getByRole("button", { name: "Mark all as read" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  test("mark all read sends the unread items and the list follows", async () => {
+    const state = { inbox: inbox.map((i) => ({ ...i })) };
+    renderApp(`/o/${orgA}/notifications`, state);
+    const button = (await screen.findByRole("button", { name: "Mark all as read" })) as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    await waitFor(() => expect(state.inbox.every((i) => i.read)).toBe(true));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Mark all as read" }).matches(":disabled, [aria-disabled=true]")).toBe(
+        true,
+      ),
+    );
+  });
+
   test("E9 the bell shows the latest with the unread count and leads to all of them", async () => {
     const r = renderApp(`/o/${orgA}`, { inbox });
     const bell = await screen.findByRole("button", { name: "Notifications" });

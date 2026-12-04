@@ -122,6 +122,19 @@ describe("[STU-069] undo on the plugin canvas", () => {
   });
 });
 
+describe("[SRV-041] request edit from the read-only canvas", () => {
+  test("Request edit asks the holder and says so", async () => {
+    renderApp(path, {
+      documents,
+      surface: stub().factory,
+      lockHeldElsewhere: true,
+      permissions: ["plugin.read", "plugin.edit"],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Request edit" }, { timeout: 5000 }));
+    expect(await screen.findByText("Ana was asked to hand over the plugin.")).toBeTruthy();
+  });
+});
+
 describe("[GOV-002] plugin canvas without plugin.edit", () => {
   test("the inspector's fields are read-only and nothing is sent (build log row 343)", async () => {
     const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
