@@ -186,4 +186,35 @@ describe("[STU-013] page-scoped commands", () => {
     fireEvent.keyDown(document.body, { key: "e", code: "KeyE", altKey: true });
     expect(hits).toEqual(["edit"]);
   });
+  /** A canvas page that registers its own Undo under its own key, as the app and plugin canvases do. */
+  function Canvas(props: { readonly name: string; readonly hits: string[] }): ReactNode {
+    const { states } = useCommands();
+    useScopedCommands(props.name, [
+      cmd("edit.undo", "Undo", { shortcut: "mod+z", run: () => void props.hits.push(`undo on ${props.name}`) }),
+    ]);
+    return <span>{`${props.name}: ${states.filter((st) => st.command.id === "edit.undo").length} undo`}</span>;
+  }
+
+  function Pages(props: { readonly hits: string[] }): ReactNode {
+    const [page, setPage] = useState("app");
+    return (
+      <>
+        <button type="button" onClick={() => setPage("plugin")}>
+          Open the plugin
+        </button>
+        <Canvas key={page} name={page} hits={props.hits} />
+      </>
+    );
+  }
+
+  test("going from one page to another that registers the same command id swaps them in one step (row 342)", async () => {
+    const hits: string[] = [];
+    render(wrap([], [], <Pages hits={hits} />));
+    await screen.findByText("app: 1 undo");
+    // The app canvas leaves and the plugin canvas arrives in one commit: its Undo replaces the app canvas's.
+    fireEvent.click(screen.getByRole("button", { name: "Open the plugin" }));
+    await screen.findByText("plugin: 1 undo");
+    fireEvent.keyDown(document.body, { key: "z", code: "KeyZ", ctrlKey: true });
+    expect(hits).toEqual(["undo on plugin"]);
+  });
 });

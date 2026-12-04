@@ -18,19 +18,28 @@ const RegisterContext = createContext<Register | null>(null);
 /** Provides the registry and installs the global shortcut handler (no events from inputs or contenteditable). */
 export function CommandsProvider({ value: base, children }: { value: CommandsValue; children: ReactNode }) {
   const [scopes, setScopes] = useState<ReadonlyMap<string, readonly Command[]>>(new Map());
-  const latest = useRef({ scopes, registry: base.registry });
-  latest.current = { scopes, registry: base.registry };
+  const registry = useRef(base.registry);
+  registry.current = base.registry;
+  // What is registered now, changed at once by each registration and its removal. A page that leaves and one that
+  // arrives in the same commit remove and register before the next render (React runs the leaving page's cleanups
+  // first), so checking against the rendered `scopes` saw both pages and refused the id they share (build log row 342).
+  const registered = useRef<ReadonlyMap<string, readonly Command[]>>(new Map());
   const register = useCallback<Register>((key, commands) => {
     // Throws on a duplicate id or a shortcut collision with the global or another scoped command.
-    const next = new Map(latest.current.scopes).set(key, commands);
-    mergeScoped(latest.current.registry, [...next.values()].flat());
-    setScopes((old) => new Map(old).set(key, commands));
-    return () =>
-      setScopes((old) => {
-        const rest = new Map(old);
-        rest.delete(key);
-        return rest;
-      });
+    const next = new Map(registered.current).set(key, commands);
+    mergeScoped(registry.current, [...next.values()].flat());
+    registered.current = next;
+    setScopes(next);
+    return () => {
+      // A later registration under the same key has replaced this one: it stays.
+      if (registered.current.get(key) !== commands) {
+        return;
+      }
+      const rest = new Map(registered.current);
+      rest.delete(key);
+      registered.current = rest;
+      setScopes(rest);
+    };
   }, []);
   const value = useMemo<CommandsValue>(() => {
     const scoped = [...scopes.values()].flat();
