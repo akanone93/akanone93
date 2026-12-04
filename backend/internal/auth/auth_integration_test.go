@@ -4,9 +4,11 @@
 package auth_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"errors"
+	"log/slog"
 	"strings"
 	"sync"
 	"testing"
@@ -733,5 +735,39 @@ func TestSeedToken(t *testing.T) {
 		if got := code(tp.Authorize(auth.ReleasePublish)); got != tc.want {
 			t.Errorf("%s: publish = %v, want %v", tc.name, got, tc.want)
 		}
+	}
+}
+
+// brokenCache answers every call with an error, as a cache that is down.
+type brokenCache struct{ cache.Cache }
+
+func (brokenCache) Get(context.Context, string) ([]byte, bool, error) {
+	return nil, false, errors.New("cache down")
+}
+
+func (brokenCache) Increment(context.Context, string, time.Duration) (int64, error) {
+	return 0, errors.New("cache down")
+}
+
+// Verifies: SEC-100.
+// The throttle fails open when its cache is down (ADR-0007), and says so in
+// the log, without naming the account, so an operator can see that the
+// protection is off.
+func TestThrottleFailingOpenIsLogged_SEC_100(t *testing.T) {
+	t.Parallel()
+	var logged bytes.Buffer
+	f := newFixtureWith(t, nil, failedSignIns, func(o *auth.Options) {
+		o.Cache = brokenCache{o.Cache}
+		o.Log = slog.New(slog.NewTextHandler(&logged, nil))
+	})
+	ctx := context.Background()
+	f.person(t, "ada@example.com")
+	_, _, _ = f.svc.StartPasswordLogin(ctx, "ada@example.com", "incorrect password")
+	out := logged.String()
+	if !strings.Contains(out, "throttle") || strings.Count(out, "level=WARN") < 2 {
+		t.Fatalf("log = %q; want warnings for the unread and the uncounted failure", out)
+	}
+	if strings.Contains(out, "ada@example.com") {
+		t.Fatal("the log names the account")
 	}
 }

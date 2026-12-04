@@ -335,8 +335,14 @@ func throttleKey(account string) string {
 // everyone out: the limit is a protection, not a correctness property.
 func (s *Service) throttled(ctx context.Context, account string) error {
 	v, ok, err := s.o.Cache.Get(ctx, throttleKey(account))
-	if err != nil || !ok {
-		return nil //nolint:nilerr // failing open is the decision (ADR-0007)
+	if err != nil {
+		// Failing open is the decision (ADR-0007); the log tells an operator
+		// that SEC-100's protection is off. The account is not named.
+		s.log.WarnContext(ctx, "auth: the sign-in throttle cannot read its counter; sign-in is not throttled", slog.Any("error", err))
+		return nil
+	}
+	if !ok {
+		return nil
 	}
 	n, err := strconv.ParseInt(string(v), 10, 64)
 	if err != nil {
@@ -351,7 +357,9 @@ func (s *Service) throttled(ctx context.Context, account string) error {
 
 // failed counts a failed attempt against an account.
 func (s *Service) failed(ctx context.Context, account string) {
-	_, _ = s.o.Cache.Increment(ctx, throttleKey(account), failureWindow)
+	if _, err := s.o.Cache.Increment(ctx, throttleKey(account), failureWindow); err != nil {
+		s.log.WarnContext(ctx, "auth: the sign-in throttle cannot count a failed attempt; sign-in is not throttled", slog.Any("error", err))
+	}
 }
 
 // succeeded clears an account's failures.
