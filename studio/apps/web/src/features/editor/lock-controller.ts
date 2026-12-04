@@ -149,7 +149,6 @@ export class LockController {
   private idleTimer: unknown;
   private lastRenewed = 0;
   private dismissed = new Set<string>();
-  private readonly unlisten: () => void;
 
   /** This tab's editing session, which a change set names as holder of this lock. */
   get session(): string {
@@ -160,8 +159,6 @@ export class LockController {
     this.heartbeatMs = options.heartbeatMs ?? LOCK_HEARTBEAT_MS;
     this.now = options.now ?? Date.now;
     this.store = createStore<LockState>(() => initial);
-    this.unlisten = options.channel?.listen((m) => this.onTab(m)) ?? (() => undefined);
-    options.channel?.post({ type: "query" });
   }
 
   /** Reads who holds the lock, for the read-only banner of a plugin opened while someone edits it. */
@@ -323,16 +320,26 @@ export class LockController {
     }
   }
 
-  /** Releases on tab close; returns the detach function. */
+  /**
+   * Joins this plugin's other tabs and releases on tab close while the editor is mounted; returns the detach function.
+   * The constructor starts nothing, so a controller made and thrown away leaves nothing listening, and an editor
+   * mounted, detached and attached again (React's StrictMode in a development build, build log row 339) listens again.
+   */
   attach(target: EventTarget): () => void {
     const onHide = () => void this.release(true);
     target.addEventListener("pagehide", onHide);
-    return () => target.removeEventListener("pagehide", onHide);
+    const unlisten = this.options.channel?.listen((m) => this.onTab(m));
+    // A tab opened later learns of the holder by asking.
+    this.options.channel?.post({ type: "query" });
+    return () => {
+      target.removeEventListener("pagehide", onHide);
+      unlisten?.();
+    };
   }
 
+  /** Stops the heartbeat and the idle timer; a later edit or `attach` starts again. */
   dispose(): void {
     this.stop();
-    this.unlisten();
   }
 
   private async acquire(force: boolean): Promise<void> {

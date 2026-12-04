@@ -60,20 +60,40 @@ export function lockTransport(
   };
 }
 
-/** One BroadcastChannel per plugin, so one person's tabs share one lock (F1.3). */
+/**
+ * One BroadcastChannel name per plugin, so one person's tabs share one lock (F1.3). Each `listen` opens its own
+ * channel and its stop closes it, so listening again after a stop works; a message posted while nothing listens goes
+ * out on a channel opened for it (posting on a closed channel throws, which undid every edit of a remounted editor,
+ * build log row 339).
+ */
 export function tabChannel(appId: string, pluginId: string, scope = ""): TabChannel | undefined {
   if (typeof BroadcastChannel === "undefined") {
     return undefined;
   }
-  const channel = new BroadcastChannel(`plux-lock:${appId}/${pluginId}${scope === "" ? "" : `#${scope}`}`);
+  const name = `plux-lock:${appId}/${pluginId}${scope === "" ? "" : `#${scope}`}`;
+  // The channel this tab listens on: a BroadcastChannel does not deliver its own messages back to itself.
+  let open: BroadcastChannel | null = null;
   return {
-    post: (m) => channel.postMessage(m),
+    post(m) {
+      if (open !== null) {
+        open.postMessage(m);
+        return;
+      }
+      const once = new BroadcastChannel(name);
+      once.postMessage(m);
+      once.close();
+    },
     listen(fn) {
+      const channel = new BroadcastChannel(name);
       const on = (e: MessageEvent<TabMessage>) => fn(e.data);
       channel.addEventListener("message", on);
+      open = channel;
       return () => {
         channel.removeEventListener("message", on);
         channel.close();
+        if (open === channel) {
+          open = null;
+        }
       };
     },
   };

@@ -7,6 +7,7 @@ import { createStudioI18n } from "@plux/i18n";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
+import { StrictMode } from "react";
 import { App } from "./app.tsx";
 import type { EditSession } from "./features/editor/edit-session.ts";
 import type { SurfaceFactory } from "./features/plugin-canvas/surface.ts";
@@ -28,6 +29,8 @@ export interface Upstream extends UpstreamData {
   validator?: ValidatorFactory;
   /** Receives the plugin canvas's edit pipeline. */
   editor?: (edit: EditSession) => void;
+  /** Renders under React's StrictMode, as `main.tsx` does: a development build mounts every effect twice. */
+  strict?: boolean;
 }
 
 /** Renders the whole app at `path` against the in-memory upstream. */
@@ -46,11 +49,12 @@ export function renderApp(path: string, state: Upstream = {}) {
     },
     history,
   );
-  const utils = render(
+  const app = (
     <I18nProvider studio={studio}>
       <App session={session} router={router} />
-    </I18nProvider>,
+    </I18nProvider>
   );
+  const utils = render(state.strict === true ? <StrictMode>{app}</StrictMode> : app);
   return { ...utils, router, session };
 }
 

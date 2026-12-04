@@ -250,15 +250,21 @@ describe("LockController (F1, [SRV-040]–[SRV-042], [STU-075])", () => {
     const clock = fakeClock();
     const server = stubServer(clock);
     const hub = channelHub();
-    const one = controller(clock, server.as("ana"), "tab-1", { channel: hub() });
-    const two = controller(clock, server.as("ana"), "tab-2", { channel: hub() });
+    // A tab joins the others when its editor mounts (attach).
+    const open = (session: string) => {
+      const tab = controller(clock, server.as("ana"), session, { channel: hub() });
+      tab.attach(new EventTarget());
+      return tab;
+    };
+    const one = open("tab-1");
+    const two = open("tab-2");
     await one.ensure();
     expect(two.store.getState().status).toBe("other-tab");
     await expect(two.whenHeld()).rejects.toBeInstanceOf(LockUnavailable);
     await clock.advance(LOCK_HEARTBEAT_MS);
     expect(server.calls.filter((c) => c.startsWith("renew"))).toHaveLength(1);
     // A tab opened later learns of the holder by asking.
-    const three = controller(clock, server.as("ana"), "tab-3", { channel: hub() });
+    const three = open("tab-3");
     expect(three.store.getState().status).toBe("other-tab");
     await one.release();
     expect(two.store.getState().status).toBe("free");
@@ -375,6 +381,26 @@ describe("LockController (F1, [SRV-040]–[SRV-042], [STU-075])", () => {
     expect(ana.store.getState().status).toBe("free");
     await ben.ensure();
     expect(ben.store.getState().status).toBe("held");
+  });
+
+  test("an editor detached and attached again, as StrictMode does, keeps sharing the lock with the other tabs (#339)", async () => {
+    const clock = fakeClock();
+    const server = stubServer(clock);
+    const hub = channelHub();
+    const one = controller(clock, server.as("ana"), "tab-1", { channel: hub() });
+    one.attach(new EventTarget())();
+    one.dispose();
+    one.attach(new EventTarget());
+    await one.ensure();
+    expect(one.store.getState().status).toBe("held");
+    // A tab opened later still learns of the holder by asking.
+    const two = controller(clock, server.as("ana"), "tab-2", { channel: hub() });
+    two.attach(new EventTarget());
+    expect(two.store.getState().status).toBe("other-tab");
+    // A controller made and never attached (React keeps one of two) listens to nothing.
+    controller(clock, server.as("ana"), "thrown-away", { channel: hub() });
+    await two.ensure().catch(() => undefined);
+    expect(one.store.getState().status).toBe("held");
   });
 
   test("tab close releases with keepalive", async () => {
