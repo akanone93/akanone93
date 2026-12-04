@@ -122,6 +122,26 @@ describe("[STU-069] undo on the plugin canvas", () => {
   });
 });
 
+describe("[GOV-002] plugin canvas without plugin.edit", () => {
+  test("the inspector's fields are read-only and nothing is sent (build log row 343)", async () => {
+    const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
+    renderApp(path, { documents, surface: stub().factory, sent, permissions: ["plugin.read"] });
+    fireEvent.click(await screen.findByRole("tab", { name: "Layers" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Expand all" }));
+    const item = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[role="treeitem"][data-item-id="b1-l"]');
+      expect(found === null).toBe(false);
+      return found as HTMLElement;
+    });
+    fireEvent.click(item);
+    const data = (await screen.findByRole("textbox", { name: "data" })) as HTMLInputElement;
+    await waitFor(() =>
+      expect(data.disabled || data.readOnly || data.getAttribute("aria-disabled") === "true").toBe(true),
+    );
+    expect(sent).toEqual([]);
+  }, 30_000);
+});
+
 describe("[STU-050] plugin canvas C2", () => {
   test("draws every screen as a device frame, auto-laid-out in flow order", async () => {
     const s = stub();

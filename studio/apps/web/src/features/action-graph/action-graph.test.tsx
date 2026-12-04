@@ -74,6 +74,7 @@ const validator = (): (() => ValidatorClient) => () => ({
 async function openEditor(handler: unknown, extra: Parameters<typeof renderApp>[1] = {}) {
   let edit: EditSession | undefined;
   renderApp(path, {
+    permissions: ["plugin.edit"],
     documents: [plugin, page(handler)],
     surface: surface(),
     validator: validator(),

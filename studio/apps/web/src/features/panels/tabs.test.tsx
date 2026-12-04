@@ -91,7 +91,7 @@ const pick = (canvas: HTMLElement) => {
 
 describe("S5.6 panel tabs [STU-061] [STU-062]", () => {
   test("[STU-061] the left Data tab summarises the state and the data sources and opens the designers", async () => {
-    renderApp(path, { documents, surface: surface("b1") });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface("b1") });
     fireEvent.click(await screen.findByRole("tab", { name: "Data" }, { timeout: 5000 }));
     expect(await screen.findByText("2 state entries, 1 computed value")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Open the state designer" })).toBeTruthy();
@@ -108,7 +108,7 @@ describe("S5.6 panel tabs [STU-061] [STU-062]", () => {
 
   test("[STU-061] the State tab adds, renames and sets the initial value of an entry through the edit pipeline", async () => {
     let edit: EditSession | undefined;
-    renderApp(path, { documents, surface: surface("b1"), editor: (e) => (edit = e) });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface("b1"), editor: (e) => (edit = e) });
     fireEvent.click(await screen.findByRole("tab", { name: "Data" }, { timeout: 5000 }));
     const state = () =>
       ((edit?.store.getState().docs["plugin.json"]?.content ?? {}) as { state?: Record<string, unknown>[] }).state ??
@@ -130,7 +130,7 @@ describe("S5.6 panel tabs [STU-061] [STU-062]", () => {
   });
 
   test("[STU-062] with nothing selected the JSON tab says so and opens the JSON editor (#73)", async () => {
-    renderApp(path, { documents, surface: surface("b1") });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface("b1") });
     fireEvent.click(await screen.findByRole("tab", { name: "JSON" }, { timeout: 5000 }));
     expect(await screen.findByText(/Nothing is selected/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Open in the JSON editor" }));
@@ -139,6 +139,7 @@ describe("S5.6 panel tabs [STU-061] [STU-062]", () => {
 
   test("[STU-062] the right JSON, Code, Localisation and Performance tabs describe the selection", async () => {
     renderApp(path, {
+      permissions: ["plugin.edit"],
       documents,
       surface: surface("b1"),
       summaries: [
@@ -194,7 +195,7 @@ describe("tab model", () => {
 
 describe("Code tab functions [FN-033] [FN-034]", () => {
   test("a listed function opens the Rust editor on its source and offers its tests", async () => {
-    renderApp(path, { documents, surface: surface("b1") });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface("b1") });
     pick(await screen.findByLabelText("Plugin canvas", undefined, { timeout: 5000 }));
     fireEvent.click(await screen.findByRole("tab", { name: "Code" }));
     const used = await screen.findByRole("list", { name: "Functions used by the selection" });

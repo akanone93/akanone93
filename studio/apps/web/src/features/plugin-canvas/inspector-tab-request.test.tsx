@@ -65,7 +65,7 @@ const selected = (name: RegExp) => screen.getByRole("tab", { name }).getAttribut
 describe("[STU-063] the inspector's tabs after a quick action", () => {
   test("Add an action opens the Actions tab once; every other tab can be chosen afterwards", async () => {
     const s = surface();
-    renderApp(`/o/${orgA}/apps/app1/plugins/pl`, { documents, surface: () => s });
+    renderApp(`/o/${orgA}/apps/app1/plugins/pl`, { documents, surface: () => s, permissions: ["plugin.edit"] });
     const canvas = await screen.findByLabelText("Plugin canvas", undefined, { timeout: 20_000 });
     fireEvent.pointerDown(canvas, { clientX: 1, clientY: 1, ctrlKey: true });
     fireEvent.pointerUp(canvas, { clientX: 1, clientY: 1, ctrlKey: true });

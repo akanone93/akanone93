@@ -167,7 +167,7 @@ describe("PC-14 the Page pane [SCH-022] [SCH-025]", () => {
   test("the selected page's settings edit its document; a route rename updates the plugin's links", async () => {
     const hits = { current: ["loan-root"] };
     let edit: EditSession | undefined;
-    renderApp(path, { documents, surface: surface(hits), editor: (e) => (edit = e) });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface(hits), editor: (e) => (edit = e) });
     const canvas = await screen.findByLabelText("Plugin canvas");
     fireEvent.pointerDown(canvas, { clientX: 1, clientY: 1, ctrlKey: true });
     fireEvent.pointerUp(canvas, { clientX: 1, clientY: 1, ctrlKey: true });

@@ -116,7 +116,12 @@ describe("[STU-067] the plugin canvas's pointer on real canvas items", () => {
       path: "canvas.json",
       json: { schemaVersion: "1.0.0", kind: "canvas", id: "01c0c450-6c00-7000-8000-0000000000c1", positions: [] },
     };
-    renderApp(path, { documents: [...documents, canvasDoc], surface: s.factory, editor: (e) => (edit = e) });
+    renderApp(path, {
+      documents: [...documents, canvasDoc],
+      surface: s.factory,
+      editor: (e) => (edit = e),
+      permissions: ["plugin.edit"],
+    });
     const canvas = await screen.findByLabelText("Plugin canvas");
     await waitFor(() => expect(edit?.store.getState().docs["canvas.json"]).toBeDefined());
     await waitFor(() => expect(s.at.get("detail")).toBeDefined());

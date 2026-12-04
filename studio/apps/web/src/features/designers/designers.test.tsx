@@ -106,6 +106,7 @@ describe("[STU-063] V6 data source designer [DAT-080]", () => {
     let edit: EditSession | undefined;
     const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
     renderApp(path, {
+      permissions: ["plugin.edit"],
       documents,
       appDocuments,
       surface: surface(),
@@ -159,6 +160,7 @@ describe("[STU-063] V6 data source designer [DAT-080]", () => {
       diagnostics: [{ code: "PLX-1", message: "left out a callback" }],
     };
     renderApp(path, {
+      permissions: ["plugin.edit"],
       documents,
       appDocuments,
       surface: surface(),
@@ -186,6 +188,7 @@ describe("[STU-063] V6 data source designer [DAT-080]", () => {
 
   test("says so when the importer is missing", async () => {
     renderApp(path, {
+      permissions: ["plugin.edit"],
       documents,
       appDocuments,
       surface: surface(),
@@ -205,6 +208,7 @@ describe("[STU-063] V7 DB schema designer [DB-005]", () => {
     toolCalls.length = 0;
     let edit: EditSession | undefined;
     renderApp(path, {
+      permissions: ["plugin.edit"],
       documents,
       appDocuments,
       published: [{ path: "plugin.json", json: plugin }],
@@ -236,7 +240,13 @@ describe("[STU-063] V7 DB schema designer [DB-005]", () => {
   });
 
   test("without a published release there is nothing to compare with", async () => {
-    renderApp(path, { documents, appDocuments, surface: surface(), validator: validator(undefined) });
+    renderApp(path, {
+      permissions: ["plugin.edit"],
+      documents,
+      appDocuments,
+      surface: surface(),
+      validator: validator(undefined),
+    });
     await open("DB schema");
     expect(await screen.findByText(/has not been published yet/)).toBeTruthy();
   });
@@ -254,6 +264,7 @@ describe("[STU-063] V8 theme editor", () => {
   test("edits light and dark values and adds and removes tokens through the edit pipeline", async () => {
     const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
     renderApp(path, {
+      permissions: ["plugin.edit"],
       documents,
       appDocuments,
       surface: surface(),
@@ -290,6 +301,7 @@ describe("[STU-063] V8 theme editor", () => {
     const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
     const acquired: NonNullable<Parameters<typeof renderApp>[1]>["acquired"] = [];
     renderApp(path, {
+      permissions: ["plugin.edit"],
       documents,
       appDocuments,
       surface: surface(),

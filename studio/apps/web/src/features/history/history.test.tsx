@@ -63,7 +63,7 @@ const open = async () => fireEvent.click(await screen.findByRole("button", { nam
 
 describe("[STU-069] history overlay V9", () => {
   test("lists the snapshots with author and time, and compares any two", async () => {
-    renderApp(path, { documents, snapshots, surface });
+    renderApp(path, { permissions: ["plugin.edit"], documents, snapshots, surface });
     await open();
     const list = await screen.findByRole("list", { name: "Snapshots" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
@@ -85,6 +85,7 @@ describe("[STU-069] history overlay V9", () => {
     const restoredSnapshots: { id: string; paths: string[] }[] = [];
     const extra = { kind: "page", path: "pages/gone.page.json", json: { id: "gone", kind: "page" } };
     renderApp(path, {
+      permissions: ["plugin.edit"],
       documents,
       snapshots: [{ id: "s3", revision: 3, reason: "write", author: "Ada", documents: [plugin, page("home"), extra] }],
       restoredSnapshots,
@@ -151,6 +152,7 @@ describe("[STU-069] history overlay V9", () => {
 
   test("each snapshot shows the tag of its editor session", async () => {
     renderApp(path, {
+      permissions: ["plugin.edit"],
       documents,
       snapshots: [
         { ...(snapshots[0] as (typeof snapshots)[number]), editorSession: "abcdef12-3456" },
@@ -165,7 +167,7 @@ describe("[STU-069] history overlay V9", () => {
   test("restore asks for confirmation and writes the snapshot through the edit pipeline as one step", async () => {
     let edit: EditSession | undefined;
     const sent: NonNullable<Parameters<typeof renderApp>[1]>["sent"] = [];
-    renderApp(path, { documents, snapshots, surface, sent, editor: (e) => (edit = e) });
+    renderApp(path, { permissions: ["plugin.edit"], documents, snapshots, surface, sent, editor: (e) => (edit = e) });
     await open();
     await screen.findByRole("list", { name: "Snapshots" });
     const restore = screen.getAllByRole("button", { name: /^Restore the snapshot of/ });
@@ -181,7 +183,7 @@ describe("[STU-069] history overlay V9", () => {
   });
 
   test("an empty history says so", async () => {
-    renderApp(path, { documents, surface });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface });
     await open();
     expect(await screen.findByText("There are no snapshots yet.")).toBeTruthy();
   });

@@ -99,7 +99,12 @@ describe("[FN-033] Rust editor V3", () => {
   test("starts the language server on an uploaded source, shows its diagnostics and answers hovers", async () => {
     const received: string[] = [];
     const log: string[] = [];
-    renderApp(path, { documents, surface, rust: { reply: languageServer(received), received: log } });
+    renderApp(path, {
+      permissions: ["plugin.edit"],
+      documents,
+      surface,
+      rust: { reply: languageServer(received), received: log },
+    });
     await openOverlay();
     const area = (await screen.findByLabelText("Rust source of the function")) as HTMLTextAreaElement;
     expect(area.value).toContain("plux_fn");
@@ -135,7 +140,7 @@ describe("[FN-033] Rust editor V3", () => {
   });
 
   test("a starter template replaces the source", async () => {
-    renderApp(path, { documents, surface, rust: { reply: () => [] } });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface, rust: { reply: () => [] } });
     await openOverlay();
     const area = (await screen.findByLabelText("Rust source of the function")) as HTMLTextAreaElement;
     const before = area.value;
@@ -158,6 +163,7 @@ describe("[FN-033] Rust editor V3", () => {
 
   test("the test runner reports each case and the build output", async () => {
     renderApp(path, {
+      permissions: ["plugin.edit"],
       documents,
       surface,
       rust: {
@@ -186,7 +192,7 @@ describe("[FN-033] Rust editor V3", () => {
   });
 
   test("the dependency manager adds a valid crate, refuses an invalid one and removes it", async () => {
-    renderApp(path, { documents, surface, rust: { reply: () => [] } });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface, rust: { reply: () => [] } });
     await openOverlay();
     await screen.findByLabelText("Rust source of the function");
     fireEvent.click(screen.getByRole("tab", { name: "Dependencies" }));
@@ -206,7 +212,7 @@ describe("[FN-033] Rust editor V3", () => {
   });
 
   test("a server that cannot start the sandbox is reported, not hidden", async () => {
-    renderApp(path, { documents, surface });
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface });
     await openOverlay();
     await screen.findByLabelText("Rust source of the function");
     fireEvent.change(screen.getByLabelText("Uploaded source"), {

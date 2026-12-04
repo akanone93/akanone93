@@ -19,6 +19,7 @@ import { useSceneTheme } from "../app-canvas/scene-theme.ts";
 import { useScreenImages } from "./screen-images.ts";
 import "./plugin-editor.css";
 import { sizeClassOf } from "@plux/layout";
+import { useCurrentUser } from "../../lib/use-current-user.ts";
 import { appCanvasMessages } from "../app-canvas/app-canvas.messages.ts";
 import { CanvasStatus } from "../app-canvas/canvas-chrome.tsx";
 import { GestureTracker } from "../app-canvas/use-canvas-gestures.ts";
@@ -792,10 +793,15 @@ export function PluginCanvasPage() {
       }),
   );
   const [editorSessionId] = useState(() => tabEditorSession(tabStorage()));
+  // Without plugin.edit the editor is read-only, as its undo and screen commands are (GOV-002, build log row 343);
+  // while the person is read, the server's answer to a save decides.
+  const user = useCurrentUser();
+  const mayEdit = user.data === undefined || user.data.permissions.includes("plugin.edit");
   return (
     <EditorProvider
       appId={params.app ?? ""}
       pluginId={stack}
+      canEdit={mayEdit}
       documents={docs.data}
       undo={undo}
       editorSessionId={editorSessionId}
