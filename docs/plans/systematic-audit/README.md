@@ -161,4 +161,4 @@ Failures with no log line or one without the context to act on it (row 270); met
 | C2 Security | done for this pass (2026-11-29): AUD-SEC-01 to 04 fixed; 05, 06 with the maintainer; 07 open | [security.md](security.md) |
 | Studio use cases and flows | map done (2026-11-29); the gaps' walks wait for the maintainer's order | [studio-use-cases.md](studio-use-cases.md) |
 | C4 Lifecycle and concurrency | first pass done (2026-12-04): rows 339 and 342 fixed, nothing else found | [lifecycle.md](lifecycle.md) |
-| C3, C5–C12 | not started; C5's one finding from C2's scans fixed (row 341), C8's red e2e walks green again (rows 338, 342), C3's permission gap logged (row 343: undo and editing check plugin.edit in two places that disagree), C10's contrast defects fixed (rows 345, 346) and two axe findings logged for the maintainer (rows 347, 348), 2026-12-04 | — |
+| C3, C5–C12 | first pass done (2026-12-04): rows 343 and 349 fixed; AUD-DUP-02, 03, AUD-TST-02, AUD-DOC-01 and AUD-DEAD-01 with the maintainer; AUD-TST-01 and AUD-OBS-01 open | [first-pass-c3-c12.md](first-pass-c3-c12.md) |
