@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 	"unicode"
@@ -17,6 +18,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/signing"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
@@ -446,17 +448,19 @@ type InboxItem struct {
 	GroupCount int32
 }
 
-// maxInboxPage bounds a page of the inbox.
-const maxInboxPage = 200
-
 // Inbox lists the caller's notifications, newest first, one per group:
 // repeats of one event show as their newest, with the group's count.
 func (s *Service) Inbox(ctx context.Context, p auth.Principal, unreadOnly bool, limit int32) ([]InboxItem, int64, error) {
 	if p.UserID == "" {
 		return nil, 0, plxerr.New(plxerr.AuthenticationRequired, "an inbox belongs to a signed-in user")
 	}
-	if limit <= 0 || limit > maxInboxPage {
-		limit = 50
+	// A page is api.pageSize, as for every list (SRV-004, LIM-001).
+	lim, limErr := s.o.Limits(ctx, p.OrganizationID)
+	if limErr != nil {
+		return nil, 0, fmt.Errorf("notify: limits: %w", limErr)
+	}
+	if size := int32(min(lim.Get(limits.APIPageSize), math.MaxInt32)); limit <= 0 || limit > size { //nolint:gosec // bounded by min
+		limit = size
 	}
 	var (
 		out    []InboxItem

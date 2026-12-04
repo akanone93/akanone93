@@ -83,7 +83,7 @@ message InboxItem {
 
 message ListInboxRequest {
   bool unread_only = 1;
-  // limit is at most 200; zero is 50.
+  // limit is at most api.pageSize; zero is api.pageSize.
   int32 limit = 2;
 }
 message ListInboxResponse {

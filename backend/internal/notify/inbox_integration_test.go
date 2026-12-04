@@ -252,3 +252,28 @@ func TestInboxAnnouncesUnreadCount_STU_075_SRV_062(t *testing.T) {
 		t.Fatalf("after reading announced %v, want [1 2 0]", got)
 	}
 }
+
+// SRV-004, LIM-001: a page of the inbox follows api.pageSize, the size of
+// every list page, whether the caller asks for none or for more.
+func TestInboxPageFollowsTheRegistry_SRV_004_LIM_001(t *testing.T) {
+	w := subscribed(t)
+	ctx := context.Background()
+	for i := range 4 {
+		e := w.event(notify.ReleasePublished, "Release "+strconv.Itoa(i))
+		e.Subject = "release-" + strconv.Itoa(i)
+		if err := w.svc.Publish(ctx, e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set, err := limits.Defaults().Tighten(limits.APIPageSize, limits.ScopeInstallation, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.limits.Store(&set)
+	for _, asked := range []int32{0, 500} {
+		items, _, err := w.svc.Inbox(ctx, w.developer, false, asked)
+		if err != nil || len(items) != 3 {
+			t.Fatalf("asking for %d: %d items, %v", asked, len(items), err)
+		}
+	}
+}

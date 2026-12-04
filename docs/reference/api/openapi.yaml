@@ -29041,7 +29041,7 @@ components:
           type: integer
           title: limit
           format: int32
-          description: limit is at most 200; zero is 50.
+          description: limit is at most api.pageSize; zero is api.pageSize.
       title: ListInboxRequest
       additionalProperties: false
     plux.v1.ListInboxResponse:
