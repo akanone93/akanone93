@@ -28,6 +28,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/security/settings"
 	"github.com/nightCode42/plux3/backend/internal/storage"
+	"github.com/nightCode42/plux3/backend/internal/studiolink"
 )
 
 const auditKey = "audit"
@@ -227,13 +228,14 @@ func TestCreate_ReportContents_GOV_026(t *testing.T) {
 	for _, e := range p.Evidence {
 		kinds[e.Kind] = true
 	}
-	if !kinds["approvalRequest"] || !kinds["decisionRecord"] || !kinds["auditEntry"] || !strings.HasPrefix(p.Evidence[0].Link, "/apps/"+f.App+"/approvals/") {
+	if !kinds["approvalRequest"] || !kinds["decisionRecord"] || !kinds["auditEntry"] || p.Evidence[0].Link != studiolink.ApprovalRequest(f.Org, p.Evidence[0].Ref) {
 		t.Errorf("evidence = %+v", p.Evidence)
 	}
 
 	if b.Resource != "breakglass" || b.Action != "killSwitch" || b.ChangedBy != f.Manager.Actor().ID || b.BreakGlass == nil || len(b.Approvals) != 0 ||
 		b.BreakGlass.Justification != "loans crashes" || b.BreakGlass.ReviewStatus != "open" || !b.BreakGlass.ReviewDueAt.Equal(emergency.ReviewDueAt) ||
-		b.ContentHash != strings.Repeat("c3", 32) || len(b.Evidence) != 1 || b.Evidence[0].Kind != "breakGlass" || b.Evidence[0].Ref != emergency.ID {
+		b.ContentHash != strings.Repeat("c3", 32) || len(b.Evidence) != 1 || b.Evidence[0].Kind != "breakGlass" || b.Evidence[0].Ref != emergency.ID ||
+		b.Evidence[0].Link != studiolink.BreakGlass(f.Org) {
 		t.Errorf("the emergency = %+v", b)
 	}
 }

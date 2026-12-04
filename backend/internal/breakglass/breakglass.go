@@ -22,6 +22,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
+	"github.com/nightCode42/plux3/backend/internal/studiolink"
 )
 
 // Action is an emergency action.
@@ -227,7 +228,7 @@ func (s *Service) Alert(ctx context.Context, rec Record) {
 		Type: notify.BreakGlassUsed, OrganizationID: rec.OrganizationID, AppID: rec.AppID,
 		Title: fmt.Sprintf("Break-glass used: %s on %s", rec.Action, rec.Environment),
 		Body:  fmt.Sprintf("%s by %s: %s Review due %s.", rec.Subject, rec.InvokedBy.Display, rec.Justification, rec.ReviewDueAt.UTC().Format(time.RFC3339)),
-		Link:  "/breakglass/" + rec.ID,
+		Link:  studiolink.BreakGlass(rec.OrganizationID),
 		Attributes: map[string]string{
 			"invocation": rec.ID, "action": string(rec.Action), "environment": rec.Environment, "reviewDueAt": rec.ReviewDueAt.UTC().Format(time.RFC3339),
 		},

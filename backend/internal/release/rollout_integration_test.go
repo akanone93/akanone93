@@ -23,6 +23,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/schema/uuid7"
 	"github.com/nightCode42/plux3/backend/internal/storage"
+	"github.com/nightCode42/plux3/backend/internal/studiolink"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 )
 
@@ -571,6 +572,10 @@ func TestRolloutGatePauses_REL_053(t *testing.T) {
 	}
 	if o := w.notes.outcomes(); len(o) != 1 || o[0] != "paused" {
 		t.Errorf("notifications = %v", o)
+	}
+	// The release page in the rollout's environment holds its controls.
+	if link := w.notes.events[0].Link; link != studiolink.Release(w.org, w.app, w.second.Sequence, w.prod.Key) {
+		t.Errorf("the pause links to %q", link)
 	}
 	w.advance(2 * time.Hour)
 	w.tick(t, w.svc)

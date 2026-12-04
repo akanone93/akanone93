@@ -20,6 +20,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
+	"github.com/nightCode42/plux3/backend/internal/studiolink"
 )
 
 // build reads the production changes of a period, with their decisions and
@@ -98,15 +99,16 @@ func changeOf(r dbgen.ProductionChange, ev evidence) governance.Change {
 		Subject: r.Subject, ContentHash: r.ContentHash, Summary: r.Summary, Author: r.AuthorID, ChangedBy: r.ChangedByID,
 		ChangedAt: r.ChangedAt.Time.UTC(),
 	}
+	org := storage.ID(r.OrganizationID)
 	if request := storage.ID(r.RequestID); request != "" {
-		c.Evidence = append(c.Evidence, governance.Evidence{Kind: "approvalRequest", Ref: request, Link: approvalLink(c.AppID, request)})
+		c.Evidence = append(c.Evidence, governance.Evidence{Kind: "approvalRequest", Ref: request, Link: studiolink.ApprovalRequest(org, request)})
 		for _, d := range ev.decisions[request] {
 			c.Approvals = append(c.Approvals, approvalOf(d))
 			c.Evidence = append(c.Evidence, governance.Evidence{Kind: "decisionRecord", Ref: storage.ID(d.ID)}, governance.Evidence{Kind: "auditEntry", Ref: strconv.FormatInt(d.AuditSequence, 10)})
 		}
 	}
 	if id := storage.ID(r.BreakGlassID); id != "" {
-		c.Evidence = append(c.Evidence, governance.Evidence{Kind: "breakGlass", Ref: id, Link: "/breakglass/" + id})
+		c.Evidence = append(c.Evidence, governance.Evidence{Kind: "breakGlass", Ref: id, Link: studiolink.BreakGlass(org)})
 		if b, ok := ev.breakGlass[id]; ok {
 			c.BreakGlass = breakGlassOf(b)
 		}
@@ -137,12 +139,4 @@ func breakGlassOf(b dbgen.BreakGlassInvocation) *governance.BreakGlass {
 		bg.ReviewedAt = b.ReviewedAt.Time.UTC()
 	}
 	return bg
-}
-
-// approvalLink is where Studio shows an approval request: a path.
-func approvalLink(appID, requestID string) string {
-	if appID == "" {
-		return "/approvals/" + requestID
-	}
-	return "/apps/" + appID + "/approvals/" + requestID
 }

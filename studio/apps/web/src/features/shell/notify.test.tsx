@@ -130,6 +130,17 @@ describe("[STU-075] O14 inbox filter", () => {
     await waitFor(() => expect(r.router.state.location.pathname).toBe(`/o/${orgA}/notifications`));
   });
 
+  test("a notification in the bell opens its page, with the environment its link names", async () => {
+    const link = `/o/${orgA}/apps/app1/releases/7?env=production`;
+    const r = renderApp(`/o/${orgA}`, {
+      inbox: [{ id: "r1", eventType: "rollout.paused", title: "Paused", link, read: false }],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Notifications" }));
+    fireEvent.click(await screen.findByRole("link", { name: /Paused/ }));
+    await waitFor(() => expect(r.router.state.location.pathname).toBe(`/o/${orgA}/apps/app1/releases/7`));
+    expect(r.router.state.location.search).toEqual({ env: "production" });
+  });
+
   test("F16 approvals link to their audited record and sit under their own heading", async () => {
     const approvals = [{ id: "a1", eventType: "approval.requested", read: false, link: "/o/x/audit/1" }];
     renderApp(`/o/${orgA}/notifications`, { inbox: approvals });

@@ -21,6 +21,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/schema/uuid7"
 	"github.com/nightCode42/plux3/backend/internal/signing"
+	"github.com/nightCode42/plux3/backend/internal/studiolink"
 )
 
 // triggerClock is a clock the tests move.
@@ -237,7 +238,8 @@ func TestTriggerFailureNotifiesOnce_FN_025(t *testing.T) {
 		t.Fatalf("%d failure events, want 1", got)
 	}
 	e := tw.publisher.events[0]
-	if e.Type != notify.FunctionFailing || e.OrganizationID != tw.org || !strings.Contains(e.Body, "PLX-") {
+	if e.Type != notify.FunctionFailing || e.OrganizationID != tw.org || !strings.Contains(e.Body, "PLX-") ||
+		e.Link != studiolink.Function(tw.org, tw.app, fnName) {
 		t.Errorf("event = %+v", e)
 	}
 	tw.invoker.err = nil

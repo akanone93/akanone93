@@ -20,6 +20,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/prodchange"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
+	"github.com/nightCode42/plux3/backend/internal/studiolink"
 )
 
 // notices records the events the service publishes.
@@ -196,7 +197,8 @@ func TestAlert_ApproversAreNotified_GOV_024(t *testing.T) {
 	}
 	e := f.notices.events[0]
 	if e.Type != notify.BreakGlassUsed || e.OrganizationID != f.Org || !strings.Contains(e.Body, "the fleet is down") ||
-		e.Attributes["invocation"] != rec.ID || e.Attributes["action"] != "killSwitch" || e.Attributes["reviewDueAt"] == "" {
+		e.Attributes["invocation"] != rec.ID || e.Attributes["action"] != "killSwitch" || e.Attributes["reviewDueAt"] == "" ||
+		e.Link != studiolink.BreakGlass(f.Org) {
 		t.Errorf("event = %+v", e)
 	}
 	silent, err := breakglass.New(breakglass.Options{DB: f.DB, Audit: f.Log, IDs: f.Gen, Limits: f.Limits})
@@ -322,7 +324,8 @@ func TestEscalate_OverdueReview_GOV_024(t *testing.T) {
 		t.Fatalf("events = %+v", f.notices.events)
 	}
 	e := f.notices.events[0]
-	if e.Type != notify.BreakGlassOverdue || e.Attributes["code"] != "PLX-8006" || e.Attributes["invocation"] != overdue.ID {
+	if e.Type != notify.BreakGlassOverdue || e.Attributes["code"] != "PLX-8006" || e.Attributes["invocation"] != overdue.ID ||
+		e.Link != studiolink.BreakGlass(f.Org) {
 		t.Errorf("event = %+v", e)
 	}
 	if rows := f.Audit(t, audit.BreakGlassOverdue); len(rows) != 1 || !strings.Contains(rows[0].Detail, "PLX-8006") || rows[0].TargetID != overdue.ID {

@@ -26,7 +26,7 @@ and not findings:
 | Nothing secret is logged | no logging call takes a request, header or token; the logger redacts secret attributes (`TestLoggerRedactsSecrets`); sensitive values are sealed and never shown (`TestSensitiveValuesAreSealed`, `TestSensitiveValuesAreNotDisplayed`, the compiler's sensitive-field tests) |
 | Studio: HTML injection, messages, windows | no `dangerouslySetInnerHTML`, `innerHTML` or `document.write`; the only message listeners are a same-origin broadcast channel and a private message port; `window.open` opens Studio's own sign-in or a help page with `noopener` |
 | Sessions and CSRF | the session cookie is `__Host-`, `Secure`, `HttpOnly`, `SameSite=Strict`; a call with it needs the matching `X-CSRF-Token`, except `GetCurrentUser`, which reads and returns that token; the BFF's state cookie is `HttpOnly`, `SameSite=Lax`, `Secure` over HTTPS |
-| Notification links | built by the server from identifiers (no injection); but see row 341: they lead to Studio's not-found page |
+| Notification links | built by one server package from identifiers, path-escaped (`studiolink`); since row 341 they name the organisation and open a page Studio has, checked against Studio's router through `schema/testdata/studio-links/links.json` |
 
 ## Findings
 

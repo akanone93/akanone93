@@ -1,0 +1,49 @@
+{
+  "description": "Links to Studio's pages that the server builds for notifications and compliance evidence (backend/internal/studiolink). The Go test checks the server builds exactly `link` from the other fields; Studio's test checks `link` opens the route `route` of its router, with `search` as the page reads it.",
+  "cases": [
+    {
+      "kind": "approvalRequest",
+      "org": "0190f1d2-7a3b-7c4d-8e5f-6a7b8c9d0e1f",
+      "request": "0190f1d2-7a3b-7c4d-8e5f-000000000101",
+      "link": "/o/0190f1d2-7a3b-7c4d-8e5f-6a7b8c9d0e1f/approvals/0190f1d2-7a3b-7c4d-8e5f-000000000101",
+      "route": "/o/$org/approvals/$requestId",
+      "params": { "org": "0190f1d2-7a3b-7c4d-8e5f-6a7b8c9d0e1f", "requestId": "0190f1d2-7a3b-7c4d-8e5f-000000000101" }
+    },
+    {
+      "kind": "breakGlass",
+      "org": "0190f1d2-7a3b-7c4d-8e5f-6a7b8c9d0e1f",
+      "link": "/o/0190f1d2-7a3b-7c4d-8e5f-6a7b8c9d0e1f/approvals/break-glass",
+      "route": "/o/$org/approvals/break-glass",
+      "params": { "org": "0190f1d2-7a3b-7c4d-8e5f-6a7b8c9d0e1f" }
+    },
+    {
+      "kind": "release",
+      "org": "0190f1d2-7a3b-7c4d-8e5f-6a7b8c9d0e1f",
+      "app": "0190f1d2-7a3b-7c4d-8e5f-000000000201",
+      "sequence": 7,
+      "environment": "production",
+      "link": "/o/0190f1d2-7a3b-7c4d-8e5f-6a7b8c9d0e1f/apps/0190f1d2-7a3b-7c4d-8e5f-000000000201/releases/7?env=production",
+      "route": "/o/$org/apps/$app/releases/$releaseId",
+      "params": { "org": "0190f1d2-7a3b-7c4d-8e5f-6a7b8c9d0e1f", "app": "0190f1d2-7a3b-7c4d-8e5f-000000000201", "releaseId": "7" },
+      "search": { "env": "production" }
+    },
+    {
+      "kind": "release",
+      "org": "0190f1d2-7a3b-7c4d-8e5f-6a7b8c9d0e1f",
+      "app": "0190f1d2-7a3b-7c4d-8e5f-000000000201",
+      "sequence": 12,
+      "link": "/o/0190f1d2-7a3b-7c4d-8e5f-6a7b8c9d0e1f/apps/0190f1d2-7a3b-7c4d-8e5f-000000000201/releases/12",
+      "route": "/o/$org/apps/$app/releases/$releaseId",
+      "params": { "org": "0190f1d2-7a3b-7c4d-8e5f-6a7b8c9d0e1f", "app": "0190f1d2-7a3b-7c4d-8e5f-000000000201", "releaseId": "12" }
+    },
+    {
+      "kind": "function",
+      "org": "0190f1d2-7a3b-7c4d-8e5f-6a7b8c9d0e1f",
+      "app": "0190f1d2-7a3b-7c4d-8e5f-000000000201",
+      "function": "score_risk",
+      "link": "/o/0190f1d2-7a3b-7c4d-8e5f-6a7b8c9d0e1f/apps/0190f1d2-7a3b-7c4d-8e5f-000000000201/functions/score_risk",
+      "route": "/o/$org/apps/$app/functions/$fnId",
+      "params": { "org": "0190f1d2-7a3b-7c4d-8e5f-6a7b8c9d0e1f", "app": "0190f1d2-7a3b-7c4d-8e5f-000000000201", "fnId": "score_risk" }
+    }
+  ]
+}

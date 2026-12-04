@@ -53,7 +53,7 @@ edited an existing project, and the e2e walks edit a small fixture.
 | `/me/phones` | pair a phone for the Dev app | F (the Dev app run, rows 253–256) |
 | `/me/appearance`, `/me/notifications`, `/me/shortcuts` | theme, density, language; notification channels; the shortcut sheet | R |
 | `/o/$org` (home), `/` | the apps grid, onboarding, organisation switch | L (census) |
-| `/o/$org/notifications` | read, mark read, follow a link | R — and its links lead to "not found" (row 341) |
+| `/o/$org/notifications` | read, mark read, follow a link | R and U — the links reach Studio's pages since row 341 (checked against the router); never walked live |
 
 ### Apps
 
@@ -165,7 +165,7 @@ What has never been run end to end, most exposed first:
 5. **Devices and security** — the security profile, keys and rotation, pins, capabilities, one device's page.
 6. **Organisation administration** — SSO (OIDC, SAML, SCIM), teams, tokens, sessions, retention, licence, settings.
 7. **Installation administration** — health, organisations, storage, jobs, backups, issuers, audit.
-8. **Notifications** — the inbox and following a link (row 341 says the links are wrong).
+8. **Notifications** — the inbox and following a link (the links were fixed in row 341, not yet walked live: the local stack has no notification rows).
 9. **Smaller ones** — shell settings and the project download, typography, icons, the design library, a template's
    page, approvals history, the profile's appearance and notification settings, the signed-out and unsupported pages.
 

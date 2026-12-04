@@ -22,6 +22,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/prodchange"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
+	"github.com/nightCode42/plux3/backend/internal/studiolink"
 )
 
 // Gate is what a guarded service holds: the engine, or nothing where no
@@ -451,7 +452,7 @@ func (s *Service) announce(ctx context.Context, a Artifact, id string) {
 		Type: notify.ApprovalRequested, OrganizationID: a.OrganizationID, AppID: a.AppID,
 		Title: "Approval requested: " + a.Summary,
 		Body:  fmt.Sprintf("%s (%s) is waiting for an approver.", a.Subject, a.Resource),
-		Link:  studioLink(a.AppID, id),
+		Link:  studiolink.ApprovalRequest(a.OrganizationID, id),
 		Attributes: map[string]string{
 			"request": id, "resource": string(a.Resource), "subject": a.Subject, "environment": a.Environment.Key,
 		},
@@ -463,12 +464,4 @@ func (s *Service) announce(ctx context.Context, a Artifact, id string) {
 	if err != nil {
 		s.o.Log.WarnContext(ctx, "approval: the notification of a request could not be queued", slog.String("request", id), slog.Any("error", err))
 	}
-}
-
-// studioLink is where an approver decides a request in Studio.
-func studioLink(appID, requestID string) string {
-	if appID == "" {
-		return "/approvals/" + requestID
-	}
-	return "/apps/" + appID + "/approvals/" + requestID
 }

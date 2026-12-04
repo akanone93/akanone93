@@ -22,6 +22,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
+	"github.com/nightCode42/plux3/backend/internal/studiolink"
 )
 
 // HookSecrets keeps the signing secrets of inbound hooks; *notify.Service
@@ -359,7 +360,7 @@ func (s *Service) noteOutcome(ctx context.Context, t dbgen.FunctionTrigger, resu
 		Type: notify.FunctionFailing, OrganizationID: storage.ID(t.OrganizationID), AppID: storage.ID(t.AppID),
 		Title: fmt.Sprintf("Scheduled function %s is failing", t.FunctionName),
 		Body:  fmt.Sprintf("The schedule %q for %s@%s failed: %s.", t.Expression, t.FunctionName, t.Alias, result),
-		Link:  "/apps/" + storage.ID(t.AppID) + "/functions/" + t.FunctionName,
+		Link:  studiolink.Function(storage.ID(t.OrganizationID), storage.ID(t.AppID), t.FunctionName),
 		Attributes: map[string]string{
 			"function": t.FunctionName, "alias": t.Alias, "result": result, "trigger": storage.ID(t.ID),
 		},
