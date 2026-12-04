@@ -48,13 +48,13 @@ Studio lives entirely under `studio/`: its apps in `studio/apps/` and its TypeSc
 
 2.4. **Spec map.** Each area of spec §21 has exactly one home:
 
-| Spec | Area | Home in `studio/apps/web/src/areas/` |
+| Spec | Area | Home in `studio/apps/web/src/features/` |
 |---|---|---|
 | §21.2 | Shell, command palette, profile settings | `shell/` |
-| §21.3 | Apps grid | `apps-grid/` |
+| §21.3 | Apps grid | `apps/` |
 | §21.4–§21.5 | App canvas, bundled arrows | `app-canvas/` (scene in `packages/canvas`) |
 | §21.6 | Plugin canvas | `plugin-canvas/` |
-| §21.7 | Screen editor, panels, overlays, bottom drawer | `screen-editor/` |
+| §21.7 | Screen editor, panels, overlays, bottom drawer | `panels/`, `overlay/` |
 | §21.8 | Safety rules | `safety/` (used by the areas above) |
 | §21.9 | Components and templates | `library/` |
 | §21.10 | Releases, approvals, experiments | `releases/`, `approvals/`, `experiments/` |
@@ -246,8 +246,8 @@ Studio's own interface is localised and runs left-to-right and right-to-left (`S
 | Contract | Studio against the generated Connect-ES clients with an in-memory transport | next to the hook | `make studio-cover` |
 | Layout conformance | The canvas engine against headless Flutter (`STU-005`), CanvasKit headless under `bun test` | `test/layout-conformance/` | CI |
 | Locale sweep | Every catalogue component and feature root in `en`, `en-XA`, `ar-XB`: overflow, direction, missing strings (§12.4) | Playwright over the catalogue page | CI |
-| End-to-end | A user flow in a real browser against the Compose stack | `test/e2e/studio/` (Playwright) | CI |
-| Performance | The budgets of §10 | `test/bench/studio/` (Playwright traces) | CI |
+| End-to-end | A user flow in a real browser against the Compose stack | `studio/e2e/` (Playwright) | `make studio-e2e` at slice gates; CI from the merge to main (audit AUD-TST-02) |
+| Performance | The budgets of §10 | `studio/scripts/bench-*.ts` (`make studio-bench-canvas`, `studio-bench-overlay`, `studio-bench-lcp`) | CI |
 
 12.2. **Assert on meaning, not appearance.** Queries use roles and accessible names ("the button named *Publish*"), never CSS classes, test IDs on everything, or DOM structure. A test that would pass with the wrong label is wrong.
 

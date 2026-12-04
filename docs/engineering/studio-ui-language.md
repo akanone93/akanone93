@@ -449,18 +449,16 @@ The design reaches the code through parts an agent cannot route around, not thro
 2. **Components.** Every element of U9–U12 is a shared component in `studio/packages/ui` with a
    `CATALOGUE.md` entry and `*.cases.tsx` (rule book §5.2). Screens are assembled from them; a
    second component doing the same job is rejected in review (rule book §5.1).
-3. **Reference page.** [studio-ui-reference.html](studio-ui-reference.html) shows the approved
-   result; a new pattern is added to it, as markup, before it is built.
-4. **Agent skill.** Every Studio session loads the design skill
+3. **Agent skill.** Every Studio session loads the design skill
    ([p11-studio-design-skill.md](../plans/p11-studio-design-skill.md)), which routes the agent to the tokens,
    the catalogue and this file, and ends with its checklist.
-5. **Lint.** Raw colours, sizes and shadows, icons from any set but Phosphor, and font families not
+4. **Lint.** Raw colours, sizes and shadows, icons from any set but Phosphor, and font families not
    from the tokens fail `make studio-check` (with the first component).
-6. **Design gate.** At each P11 milestone exit gate (functional decisions F23), the automated
+5. **Design gate.** At each P11 milestone exit gate (functional decisions F23), the automated
    AI-pattern detector runs over the catalogue page and the milestone's routes (proposed: Impeccable's
    deterministic rules, Apache-2.0, run without a language model; allowlist and ADR first), and the
    maintainer reviews the milestone's screens locally.
-7. **Change here first.** A deviation from this file is proposed as a change to it (and to the
+6. **Change here first.** A deviation from this file is proposed as a change to it (and to the
    reference page) before the code changes (`AGENTS.md` §3).
 
 ## U19. Relationship to earlier text
