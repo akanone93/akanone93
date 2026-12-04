@@ -39,7 +39,12 @@ const page = (id: string, key: string, steps: object[] = []) => ({
     title: key,
     kind: "page",
     pageKind: "screen",
-    root: { id: `${id}-root`, type: "ElevatedButton", events: { onPressed: { steps } } },
+    // A screen's root is the screen itself; links start from the widgets on it (STU-047).
+    root: {
+      id: `${id}-root`,
+      type: "Column",
+      children: [{ id: `${id}-button`, type: "ElevatedButton", events: { onPressed: { steps } } }],
+    },
   },
 });
 const plugin = {
@@ -112,14 +117,15 @@ test("S3 flow: app canvas, plugin canvas, lane entry and blocked delete [STU-030
 
   // The link home -> detail is listed as text for the selected widget: the arrow's accessible entry.
   await p.getByRole("tab", { name: "Layers" }).click();
-  await p.locator('[role="treeitem"][data-item-id="home-root"]').click();
+  await p.getByRole("button", { name: "Expand all" }).click();
+  await p.locator('[role="treeitem"][data-item-id="home-button"]').click();
   await p.getByRole("tab", { name: "Actions" }).click();
   await expect(p.getByText("onPressed goes to detail")).toBeVisible();
   expect((await new AxeBuilder({ page: p }).withTags(axeTags).analyze()).violations).toEqual([]);
 
   // The target screen is now used by that link: deleting it is blocked and says why.
   await p.getByRole("tab", { name: "Layers" }).click();
-  await p.locator('[role="treeitem"][data-item-id="detail-root"]').click();
+  await p.locator('[role="treeitem"][data-item-id="detail-button"]').click();
   // The canvas draws the link handle for the selected widget: create a link detail -> home from the keyboard path.
   await p.getByRole("button", { name: "Link to screen" }).focus();
   await p.keyboard.press("Enter");

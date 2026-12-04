@@ -27,7 +27,7 @@ four sources:
 - **Findings**: a build-log row about a page shows someone used it, but not that its use cases were walked.
 - **e2e specs** in `studio/e2e/`: most render pages for the accessibility and CSP sweeps (`a11y-sweep.spec.ts`,
   `csp.spec.ts`); a few drive a flow (`plugin-canvas-interaction`, `keyboard`, `s3-flow`, the three editors' CSP
-  specs). The two plugin-canvas walks are red on this branch (rows 338, 339).
+  specs). The two plugin-canvas walks pass again since rows 338 and 339 (2026-12-04).
 - **Unit tests**: nearly every page has them, with a mocked server.
 
 The levels: **L** walked live end to end (with where); **F** a finding there was fixed, no recorded walk of its use
@@ -69,7 +69,7 @@ edited an existing project, and the e2e walks edit a small fixture.
 | Page | Use cases | Level |
 |---|---|---|
 | App canvas `/o/$org/apps/$app` | plugin graph, links and arrows, create, rename, archive, restore a plugin; Overview: JSON editor, app state, app logic; validation | L (census, §J walks) and E (`s3-flow`, `keyboard`) — creating plugins and drawing links: not walked |
-| Plugin canvas `/o/$org/apps/$app/plugins/$plugin` | screens (new, duplicate, rename, move, delete); select, drill, reorder, resize, move; insert from the palette; inspector properties, bindings, expressions; Layers; undo, redo, history; copy, paste, styles; experiments from a prop or a screen; localisation marks, accessibility marks; devices, pairing, send; console | L (bug hunt rows 332–337: inspector, Layers, screens menu, undo; rows 321–331: experiments) and E (two walks, red: rows 338, 339) — building a screen from nothing, extracting a component, saving a template: not walked |
+| Plugin canvas `/o/$org/apps/$app/plugins/$plugin` | screens (new, duplicate, rename, move, delete); select, drill, reorder, resize, move; insert from the palette; inspector properties, bindings, expressions; Layers; undo, redo, history; copy, paste, styles; experiments from a prop or a screen; localisation marks, accessibility marks; devices, pairing, send; console | L (bug hunt rows 332–337: inspector, Layers, screens menu, undo; rows 321–331: experiments) and E (two walks, green again: rows 338, 339) — building a screen from nothing, extracting a component, saving a template: not walked |
 | Full-screen editors | JSON, action graph, Rust, PXL, state designer | E (JSON, action graph, Rust open under the CSP); state designer U; PXL U |
 
 ### Library and design

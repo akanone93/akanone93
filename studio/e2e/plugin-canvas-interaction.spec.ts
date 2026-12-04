@@ -262,7 +262,15 @@ async function resizing(p: Page): Promise<void> {
     near(after.w, before.w + 30) && near(after.h, before.h + 20),
     `${before.w}x${before.h} -> ${after.w}x${after.h}`,
   );
-  check("the size label", (await p.locator(".pc-size").textContent()) === "150 × 80");
+  // The label reads document units and the canvas opens zoomed to fit: the box was 120 × 60 units before the drag.
+  const zoom = before.w / 120;
+  const label = (await p.locator(".pc-size").textContent()) ?? "";
+  const [w, h] = label.split(" × ").map(Number);
+  check(
+    "the size label",
+    near(w ?? 0, after.w / zoom, 1.5) && near(h ?? 0, after.h / zoom, 1.5),
+    `${label} at zoom ${zoom.toFixed(3)}`,
+  );
 }
 
 async function movingInStack(p: Page): Promise<void> {
@@ -309,19 +317,8 @@ async function deleting(p: Page): Promise<void> {
   await p.waitForTimeout(800);
 }
 
-/** Moves the second screen by its name; returns how far it moved. */
-async function movingScreens(p: Page): Promise<void> {
-  await pickLayer(p, id(31));
-  await p.mouse.move(800, 500);
-  await p.mouse.wheel(0, -200);
-  await p.waitForTimeout(600);
-  const before = await overlayBox(p, "screen");
-  await drag(p, { x: before.x + 60, y: before.y - 20 }, { x: before.x + 180, y: before.y + 70 });
-  const after = await overlayBox(p, "screen");
-  check("a screen moves by its name", near(after.x - before.x, 120, 8) && near(after.y - before.y, 90, 8));
-  await p.waitForTimeout(2500);
-  await p.reload();
-  await showLayers(p);
+/** The second screen's place relative to the first, in document units (both selected through Layers). */
+async function screenOffset(p: Page): Promise<{ x: number; y: number }> {
   await pickLayer(p, id(2));
   await p.keyboard.down("Shift");
   await pickLayer(p, id(31));
@@ -335,8 +332,29 @@ async function movingScreens(p: Page): Promise<void> {
   );
   const [a, b] = [...frames].sort((u, v) => u.x - v.x);
   const z = (a?.w ?? 390) / 390;
-  const off = { x: ((b?.x ?? 0) - (a?.x ?? 0)) / z, y: ((b?.y ?? 0) - (a?.y ?? 0)) / z };
-  check("its place survives a reload", near(off.x, 550 + 120, 4) && near(off.y, 90, 4), JSON.stringify(off));
+  return { x: ((b?.x ?? 0) - (a?.x ?? 0)) / z, y: ((b?.y ?? 0) - (a?.y ?? 0)) / z };
+}
+
+/** Moves the second screen by its name, then reloads. */
+async function movingScreens(p: Page): Promise<void> {
+  await pickLayer(p, id(31));
+  await p.mouse.move(800, 500);
+  await p.mouse.wheel(0, -200);
+  await p.waitForTimeout(600);
+  const before = await overlayBox(p, "screen");
+  await drag(p, { x: before.x + 60, y: before.y - 20 }, { x: before.x + 180, y: before.y + 70 });
+  const after = await overlayBox(p, "screen");
+  check("a screen moves by its name", near(after.x - before.x, 120, 8) && near(after.y - before.y, 90, 8));
+  const moved = await screenOffset(p);
+  await p.waitForTimeout(2500);
+  await p.reload();
+  await showLayers(p);
+  const reloaded = await screenOffset(p);
+  check(
+    "its place survives a reload",
+    near(reloaded.x, moved.x, 2) && near(reloaded.y, moved.y, 2),
+    `${JSON.stringify(moved)} -> ${JSON.stringify(reloaded)}`,
+  );
 }
 
 async function viewing(p: Page): Promise<void> {
@@ -366,6 +384,8 @@ async function inserting(p: Page): Promise<void> {
   const c = await canvas(p).boundingBox();
   const rows = (await layerOrder(p)).length;
   await p.getByRole("tab", { name: "Insert" }).click();
+  // The palette opens with its categories folded; a search shows the tiles.
+  await p.getByRole("textbox", { name: "Search widgets" }).fill("Text");
   await p
     .locator('[draggable="true"][aria-label="Insert Text"]')
     .first()
@@ -409,7 +429,9 @@ async function menus(p: Page): Promise<void> {
   await p.mouse.move(name.x + 30, name.y + 20);
   await p.waitForTimeout(300);
   check("hover outlines what a click selects", (await p.locator('.pc-outline[data-kind="hover"]').count()) === 1);
-  await p.mouse.click(1150, 900, { button: "right" });
+  // Just left of the second screen's frame, below its bar: the canvas between the screens.
+  const second = await p.getByRole("toolbar", { name: "Screen Second" }).boundingBox();
+  await p.mouse.click((second?.x ?? 0) - 24, (second?.y ?? 0) + 300, { button: "right" });
   await p.waitForTimeout(400);
   const items = await p.getByRole("menuitem").allTextContents();
   check("the empty canvas's menu", items.includes("New screen") && items.includes("Fit all screens"), items.join("|"));
@@ -497,11 +519,27 @@ async function screenActions(p: Page): Promise<void> {
   const items = await p.getByRole("menuitem").allTextContents();
   check("a screen's menu", items.some((t) => t.includes("Rename")) && items.some((t) => t.includes("Delete screen")));
   await p.keyboard.press("Escape");
-  await p.mouse.dblclick(s0.x + 40, s0.y - 20);
+  // Since #227 a screen is renamed from its ⋯ menu; a double-click on its name drills into it.
+  await p
+    .getByRole("toolbar", { name: "Screen Second" })
+    .getByRole("button", { name: "More actions for Second" })
+    .click();
+  await p.getByRole("menuitem", { name: "Rename", exact: true }).click();
   await p.waitForTimeout(500);
-  check("a double-click on a screen's name opens Rename", (await p.getByRole("dialog").count()) === 1);
+  const field = p.getByRole("textbox", { name: "Screen title" });
+  check(
+    "Rename in a screen's ⋯ menu edits its title in place",
+    (await field.count()) === 1 &&
+      (await field.inputValue()) === "Second" &&
+      (await field.evaluate((el) => el === document.activeElement)),
+  );
   await p.keyboard.press("Escape");
   await p.waitForTimeout(300);
+  check(
+    "Escape keeps the old title",
+    (await field.count()) === 0 && (await p.getByRole("toolbar", { name: "Screen Second" }).count()) === 1,
+  );
+  await pickLayer(p, id(31));
   await canvas(p).focus();
   await p.keyboard.press("Delete");
   await p.waitForTimeout(500);
