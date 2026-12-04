@@ -1099,7 +1099,13 @@ type GetManifestResponse struct {
 	// set when the manifest names confidential bundles (SEC-053). It is
 	// outside the signed part: the bundles' signed hashes cover ciphertext,
 	// and a key that does not open them is refused by the device.
-	ContentKey    *ContentKey `protobuf:"bytes,7,opt,name=content_key,json=contentKey,proto3" json:"content_key,omitempty"`
+	ContentKey *ContentKey `protobuf:"bytes,7,opt,name=content_key,json=contentKey,proto3" json:"content_key,omitempty"`
+	// no_release is true when the channel exists and nothing has been
+	// published to it yet: every other field is unset. A device holding
+	// no release is up to date; one holding a release keeps it and reports
+	// a failed sync, so this unsigned answer can never take a release away
+	// (SYN-016).
+	NoRelease     bool `protobuf:"varint,8,opt,name=no_release,json=noRelease,proto3" json:"no_release,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1181,6 +1187,13 @@ func (x *GetManifestResponse) GetContentKey() *ContentKey {
 		return x.ContentKey
 	}
 	return nil
+}
+
+func (x *GetManifestResponse) GetNoRelease() bool {
+	if x != nil {
+		return x.NoRelease
+	}
+	return false
 }
 
 // ContentKey is a confidential release's content key wrapped to one
@@ -1655,7 +1668,7 @@ const file_plux_v1_manifest_proto_rawDesc = "" +
 	"\x0fuser_attributes\x18\b \x03(\v2,.plux.v1.DeviceTargeting.UserAttributesEntryR\x0euserAttributes\x1aA\n" +
 	"\x13UserAttributesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xb5\x02\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xd4\x02\n" +
 	"\x13GetManifestResponse\x12!\n" +
 	"\fnot_modified\x18\x01 \x01(\bR\vnotModified\x12-\n" +
 	"\bmanifest\x18\x02 \x01(\v2\x11.plux.v1.ManifestR\bmanifest\x12\x12\n" +
@@ -1664,7 +1677,9 @@ const file_plux_v1_manifest_proto_rawDesc = "" +
 	"\fconfig_patch\x18\x05 \x01(\fR\vconfigPatch\x120\n" +
 	"\x14config_full_required\x18\x06 \x01(\bR\x12configFullRequired\x124\n" +
 	"\vcontent_key\x18\a \x01(\v2\x13.plux.v1.ContentKeyR\n" +
-	"contentKey\"_\n" +
+	"contentKey\x12\x1d\n" +
+	"\n" +
+	"no_release\x18\b \x01(\bR\tnoRelease\"_\n" +
 	"\n" +
 	"ContentKey\x120\n" +
 	"\x14ephemeral_public_key\x18\x01 \x01(\fR\x12ephemeralPublicKey\x12\x1f\n" +

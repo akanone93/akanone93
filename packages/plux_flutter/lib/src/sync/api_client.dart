@@ -332,6 +332,7 @@ final class ManifestResponse {
     required this.notModified,
     required this.etag,
     this.installedRequired = false,
+    this.noRelease = false,
     this.signed,
     this.signatures = const [],
     this.bundles = const [],
@@ -350,6 +351,10 @@ final class ManifestResponse {
   /// Whether the server asks for the installed bundles a request sent
   /// only the digest of: the manifest changed, and its plan needs them.
   final bool installedRequired;
+
+  /// Whether the channel exists and nothing has been published to it yet
+  /// (SYN-016). Unsigned: it can only ever say "nothing to install".
+  final bool noRelease;
 
   /// The signed document's canonical bytes.
   final Uint8List? signed;
@@ -649,6 +654,13 @@ final class PluxApiClient {
     final etag = r['etag'] as String? ?? '';
     if (r['notModified'] == true) {
       return ManifestResponse._(notModified: true, etag: etag);
+    }
+    if (r['noRelease'] == true) {
+      return ManifestResponse._(
+        notModified: false,
+        etag: etag,
+        noRelease: true,
+      );
     }
     if (r['installedRequired'] == true) {
       return ManifestResponse._(

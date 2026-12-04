@@ -25613,6 +25613,15 @@ components:
              set when the manifest names confidential bundles (SEC-053). It is
              outside the signed part: the bundles' signed hashes cover ciphertext,
              and a key that does not open them is refused by the device.
+        noRelease:
+          type: boolean
+          title: no_release
+          description: |-
+            no_release is true when the channel exists and nothing has been
+             published to it yet: every other field is unset. A device holding
+             no release is up to date; one holding a release keeps it and reports
+             a failed sync, so this unsigned answer can never take a release away
+             (SYN-016).
       title: GetManifestResponse
       additionalProperties: false
     plux.v1.GetMetricsRequest:

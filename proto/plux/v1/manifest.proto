@@ -226,6 +226,12 @@ message GetManifestResponse {
   // outside the signed part: the bundles' signed hashes cover ciphertext,
   // and a key that does not open them is refused by the device.
   ContentKey content_key = 7;
+  // no_release is true when the channel exists and nothing has been
+  // published to it yet: every other field is unset. A device holding
+  // no release is up to date; one holding a release keeps it and reports
+  // a failed sync, so this unsigned answer can never take a release away
+  // (SYN-016).
+  bool no_release = 8;
 }
 
 // ContentKey is a confidential release's content key wrapped to one

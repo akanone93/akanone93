@@ -462,6 +462,31 @@ void main() {
     );
   });
 
+  test('a channel with no release yet leaves a device holding nothing up to '
+      'date, not failed [SYN-016] [SYN-013]', () async {
+    server.noRelease = true;
+    final (r, events) = await sync();
+    expect(
+      r.outcome,
+      SyncOutcome.upToDate,
+      reason: '${r.error} ${r.error?.details}',
+    );
+    expect(r.sequence, isNull);
+    expect(events.whereType<SyncFailed>(), isEmpty);
+    expect((events.last as SyncUpToDate).sequence, isNull);
+  });
+
+  test('"no release" never takes a release away: a device holding one keeps '
+      'it and the sync fails [SYN-016] [SEC-055]', () async {
+    await firstRelease();
+    server.noRelease = true;
+    final (r, events) = await sync();
+    expect(r.outcome, SyncOutcome.failed);
+    expect(r.error!.code, PluxErrorCode.rollbackRejected);
+    expect(events.last, isA<SyncFailed>());
+    expect(ReleaseStore.open(root).pointer.active, 10);
+  });
+
   test('refuses a lower release sequence [SEC-055]', () async {
     await firstRelease();
     server.release = FakeRelease(9, demo, {'loans': loans});

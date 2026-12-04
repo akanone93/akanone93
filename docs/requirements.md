@@ -1,9 +1,9 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.27.0
+**Version:** 1.28.0
 **Status:** Draft — living document, revised as implementation proceeds
-**Date:** 2026-11-29
+**Date:** 2026-12-04
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
 
 > **Plux — Plugin Experience.** Build native Flutter screens visually, compile them into signed binary plugins, and ship them to every device in seconds — with high-assurance security, zero parse cost, and full control over who changes what.
@@ -848,6 +848,7 @@ sequenceDiagram
 | `SYN-013` | P3 | MUST | The runtime **MUST** publish typed sync events (`checking`, `upToDate`, `downloading(progress)`, `staged`, `activated`, `failed(error)`, `rolledBack`) on `Plux.syncEvents`. | DONE |
 | `SYN-014` | P10 | SHOULD | The runtime **SHOULD** offer opt-in background sync (Android WorkManager, iOS BGTaskScheduler) so updates are staged before the next app start. Deferred from P3 to P10 with the other host tooling (P3 closing decisions; P10 plan D-9); the background task verifies and stages a release and never activates it (ADR-0092). | WIP |
 | `SYN-015` | P3 | MUST | Sync **MUST** emit telemetry: duration, bytes transferred, delta ratio, number of plugins updated, failures by reason (`ANL-001`). | DONE |
+| `SYN-016` | P11 | MUST | A channel nothing has been published to **MUST** be answered as such (`GetManifestResponse.no_release`), not as a missing resource, while a missing app, environment or channel stays an error; the runtime **MUST** report it as `upToDate` when it holds no release, and a runtime that holds one **MUST** keep it and fail the sync with `PLX-3003`, since the answer is not signed (ADR-0115). | DONE |
 | `SYN-060` | P9 | MUST | The runtime **MUST** check a lightweight signed **control document** (kill switches, forced rollback, mandatory update) on app resume and at most every 5 minutes while in foreground, and **SHOULD** accept silent push notifications (FCM/APNs) that trigger an immediate check. Target propagation for online devices: ≤ 60 s p95. | DONE |
 
 ### 10.5 Compatibility gating
@@ -3137,10 +3138,11 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.26.1 |
+| Version | 1.28.0 |
 | Status | Draft (living document) |
-| Date | 2026-11-26 |
-| Supersedes | 1.26.0 |
+| Date | 2026-12-04 |
+| Supersedes | 1.27.0 |
+| 1.28.0 | 2026-12-04 | `SYN-016` (new): a channel with no release yet is answered `no_release` and is a sync state, not a failed sync; a device holding a release keeps it (maintainer decision, build log row 272; ADR-0115). |
 | 1.27.0 | 2026-11-29 | `SRV-065`: the per-IP limit counts only calls made without a verified credential, public calls and calls refused for their credential; a call whose credential is verified counts against its principal or device and not its address, so the people behind one address do not share one allowance (maintainer decision of 2026-11-29, systematic audit finding AUD-API-01; ADR-0114). |
 | 1.26.1 | 2026-11-26 | `GOV-023` is `WIP` again: the visual diff of the publish flow is parked (maintainer, 2026-11-26, build log row 300; ADR-0113) — the diffs step and approval no longer wait for a render, Studio says the visual diff is coming soon, and approvers see the JSON diff of the changed documents. `STU-100` stays `WIP`. |
 | 1.26.0 | 2026-11-25 | Appendix C.2 adds `PositionedDirectional` (P11): a child of a `Stack` placed by its start and end edges, which follow the reading direction, as Flutter's widget of that name (build log row 148). |

@@ -342,6 +342,24 @@ final class SyncEngine {
       if (res.installedRequired) {
         res = await ask(list: true);
       }
+      if (res.noRelease) {
+        // Nothing published yet (SYN-016): a device holding nothing is up to
+        // date. The answer is not signed, so it never takes a release away:
+        // a device holding one keeps it and the sync fails.
+        if (active != null) {
+          throw const PluxException(
+            PluxErrorCode.rollbackRejected,
+            'the server says the channel has no release, but this device holds one',
+            details: {'call': 'sync'},
+          );
+        }
+        emit(const SyncUpToDate(null));
+        return SyncResult(
+          outcome: SyncOutcome.upToDate,
+          duration: _clock().difference(started),
+          settings: settings,
+        );
+      }
       if (res.notModified) {
         // The timestamp is looked at on every sync (SEC-050): a server that
         // goes on answering "not modified" cannot hold the device on

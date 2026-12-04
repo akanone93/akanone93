@@ -102,6 +102,9 @@ type SyncStep struct {
 // ServedManifest is a manifest with the plan for one device.
 type ServedManifest struct {
 	NotModified bool
+	// NoRelease says the channel exists and nothing has been published to
+	// it yet (SYN-016); every other field is unset.
+	NoRelease bool
 	// InstalledRequired asks a device that sent only InstalledDigest for
 	// its installed bundles: the manifest changed, and its plan needs them.
 	InstalledRequired bool
@@ -151,6 +154,9 @@ func (s *Service) GetManifest(ctx context.Context, r ManifestRequest) (ServedMan
 	base, err := s.manifestFor(ctx, r)
 	if err != nil {
 		return ServedManifest{}, err
+	}
+	if base.none {
+		return ServedManifest{NoRelease: true}, nil
 	}
 	out := ServedManifest{Document: base.doc, Signatures: base.signatures, Signed: base.signed, Metadata: base.metadata}
 	targets := map[string]SignedBundle{"": out.Document.AppBundle}
@@ -222,7 +228,11 @@ type cachedManifest struct {
 	metadata   MetadataRef
 	// incompatible is set on a rollout's manifest, see manifestRead.
 	incompatible map[string]bool
-	until        time.Time
+	// none marks a channel nothing has been published to yet: cached like
+	// a manifest, so devices that start before the first publish do not
+	// each read the database (SYN-016).
+	none  bool
+	until time.Time
 }
 
 // manifestCache holds each channel's newest manifest for manifestTTL.
@@ -255,6 +265,16 @@ func (s *Service) latestManifest(ctx context.Context, org, env, channel, build s
 		} else {
 			row, err = q.LatestManifestForBuild(ctx, dbgen.LatestManifestForBuildParams{ChannelID: ch.ID, HostBuild: build})
 		}
+		if errors.Is(err, pgx.ErrNoRows) && build != "" {
+			// Releases for other host builds only: still "no such manifest", so a
+			// device on a build no release supports is not told it is up to date.
+			if _, latest := q.LatestManifest(ctx, ch.ID); !errors.Is(latest, pgx.ErrNoRows) {
+				return manifestRead{}, failure(err, "manifest")
+			}
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			return manifestRead{none: true}, nil
+		}
 		if err != nil {
 			return manifestRead{}, failure(err, "manifest")
 		}
@@ -271,6 +291,8 @@ type manifestRead struct {
 	// release; only a rollout's manifest has them, since the channel's own
 	// has a fallback manifest per such build (REL-080).
 	incompatible map[string]bool
+	// none: the channel exists and holds no manifest yet.
+	none bool
 }
 
 // metadataRef names the update-metadata versions current for an environment.
@@ -301,6 +323,11 @@ func (s *Service) cachedManifest(ctx context.Context, org, key string, read func
 	if err != nil {
 		return cachedManifest{}, fmt.Errorf("release: %w", err)
 	}
+	if got.none {
+		c = cachedManifest{none: true, until: now.Add(manifestTTL)}
+		s.storeManifest(key, c)
+		return c, nil
+	}
 	c = cachedManifest{id: got.row.ID.Bytes, signed: got.row.Signed, metadata: got.ref, incompatible: got.incompatible, until: now.Add(manifestTTL)}
 	if err := json.Unmarshal(got.row.Signed, &c.doc); err != nil {
 		return cachedManifest{}, fmt.Errorf("release: a stored manifest: %w", err)
@@ -308,12 +335,7 @@ func (s *Service) cachedManifest(ctx context.Context, org, key string, read func
 	if err := json.Unmarshal(got.row.Signatures, &c.signatures); err != nil {
 		return cachedManifest{}, fmt.Errorf("release: a stored manifest: %w", err)
 	}
-	s.manifests.mu.Lock()
-	if s.manifests.entries == nil || len(s.manifests.entries) >= maxCachedManifests {
-		s.manifests.entries = map[string]cachedManifest{}
-	}
-	s.manifests.entries[key] = c
-	s.manifests.mu.Unlock()
+	s.storeManifest(key, c)
 	return c, nil
 }
 
@@ -678,4 +700,15 @@ func (g *flightGroup) do(key string, f func() (dbgen.Delta, bool, error)) (dbgen
 	g.mu.Unlock()
 	close(c.done)
 	return c.row, c.found, c.err
+}
+
+// storeManifest keeps a channel's newest manifest, or its absence, for
+// manifestTTL.
+func (s *Service) storeManifest(key string, c cachedManifest) {
+	s.manifests.mu.Lock()
+	defer s.manifests.mu.Unlock()
+	if s.manifests.entries == nil || len(s.manifests.entries) >= maxCachedManifests {
+		s.manifests.entries = map[string]cachedManifest{}
+	}
+	s.manifests.entries[key] = c
 }

@@ -224,8 +224,12 @@ final class FakePluxServer {
       environment = 'production',
       channel = 'production';
 
-  /// The release it serves.
+  /// The release it serves; null answers 404, as for a wrong channel.
   FakeRelease? release;
+
+  /// Answers "no release", as the server does for a channel nothing was
+  /// published to (SYN-016).
+  bool noRelease = false;
 
   /// The update metadata it serves, when its environment has a root
   /// (SEC-050); the manifest then carries the targets version.
@@ -679,6 +683,9 @@ final class FakePluxServer {
                   'device has $assuranceLevel',
             },
           );
+        }
+        if (noRelease) {
+          return (200, {'noRelease': true});
         }
         if (release == null) {
           return (404, {'code': 'not_found', 'message': 'no release'});
