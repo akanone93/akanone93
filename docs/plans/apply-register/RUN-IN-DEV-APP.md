@@ -45,9 +45,12 @@ with the stack in WSL), and again after every reconnect of the cable.
 
 ## 4. Connect the phone, once
 
-In Studio: **Profile › Phones › Connect a phone** (your security key first). In the Dev app: scan the code,
-then tap the number Studio shows. The code also carries your organisation's development root, which the phone
-keeps. A phone connected with an older Studio asks to be connected again.
+In Studio, first open a page of the app's organisation (Apply Register's, not the seeded `acme`), then
+**Profile › Phones › Connect a phone** from the account menu (your security key first). The phone joins the
+organisation Studio has open: Profile loaded on its own, after a reload, uses your first organisation, and the
+phone then lists that one's apps (build log row 352). In the Dev app: scan the code, then tap the number Studio
+shows. The code also carries your organisation's development root, which the phone keeps. A phone connected with
+an older Studio asks to be connected again.
 
 ## 5. The live loop
 
@@ -68,4 +71,5 @@ keeps. A phone connected with an older Studio asks to be connected again.
 | A certificate error | `DEV_APP_CA` must be the stack's `ca.crt`; rebuild after `make dev` created a new one |
 | The app never goes Live | `adb reverse tcp:8080 tcp:8080` again; the phone must reach `https://localhost:8080` |
 | The app is not in the list | open one of its plugins in Studio first; the list shows apps open in Studio |
+| The list names another organisation (`Developer · acme`) | the phone joined the organisation Studio had open: More › Sign this phone out, then §4 again from a page of the app's organisation |
 | Data screens show errors | the local `ar-api` (`GOWORK=off go run .` in the kit's `ar-api`) must be running |
