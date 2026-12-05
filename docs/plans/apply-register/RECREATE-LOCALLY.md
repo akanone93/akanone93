@@ -40,20 +40,16 @@ Time: about an hour, most of it waiting for the first stack start and the functi
 
 1. `COMPOSE_PROFILES=functions make dev` — the server, Postgres, the object store, the function builder and runner,
    egress, the render worker of visual diffs and Studio. The first start builds the images (10–20 minutes).
-2. **One fix before Studio works** (build log #179, open): the development CA's IP name constraints make Studio's
-   backend refuse the server's certificate (every page shows "Studio can't reach the Plux Server"). Issue the server
-   a certificate for its names only, from the same CA, and restart the server:
-
-   ```bash
-   cd deploy/compose/.secrets
-   printf '[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=localhost\n[ext]\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:localhost,DNS:plux-server\n' > /tmp/leaf.cnf
-   openssl req -new -key tls/server.key -config /tmp/leaf.cnf -out /tmp/leaf.csr
-   openssl x509 -req -sha256 -days 30 -in /tmp/leaf.csr -CA ca/ca.crt -CAkey ca/ca.key -CAcreateserial -extfile /tmp/leaf.cnf -extensions ext -out tls/server.crt
-   cd ../../.. && docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.dev.yaml restart plux-server
-   ```
-
-   A phone or emulator then reaches the server as `localhost` through `adb reverse` (which `make dev` keeps on),
-   not as `10.0.2.2`.
+2. **Studio reaches the server as it is.** The certificate step this guide used to need is gone (build log #179,
+   fixed 2026-11-25): `make dev` issues the server a second certificate naming only `localhost` and `plux-server`,
+   served to Studio's backend, which refused the development CA's IP name constraints. If every page still shows
+   "Studio can't reach the Plux Server", the stack's secrets predate that fix: run `make compose-secrets` (it issues
+   `deploy/compose/.secrets/tls/server-names.crt` when it is missing) and restart `plux-server`. A phone reaches the
+   server as `localhost` through `adb reverse` (which `make dev` keeps on), not as `10.0.2.2`.
+   On a slow or dropping connection the first build of Studio's image can fail in `bun install` with "Integrity
+   check failed for tarball" (large downloads cut short while the other images download too); build it alone,
+   `docker compose -f deploy/compose/compose.yaml -f deploy/compose/compose.dev.yaml build studio`, then run
+   `make dev` again.
 3. **Let the server reach `ar-api` on your machine.** The server reaches it as `host.docker.internal`: Docker
    Desktop provides the name, and on Linux `deploy/compose/compose.dev.yaml` maps it (`extra_hosts`).
 4. Start the test service in a second terminal: `cd KIT/ar-api && go run .` (listens on `:8090`; demo sign-in
@@ -102,6 +98,9 @@ export SSL_CERT_FILE="$PWD/deploy/compose/.secrets/ca/ca.crt" PLUX_SDK="$PWD/sdk
 plux login --server https://localhost:8080      # approve the code in Studio with your security key
 ```
 
+On Studio's approval page, set **Organisation** to Apply Register's (it starts on your first organisation, the
+seeded `acme`, whose token cannot reach this app), tick that you started the sign-in, and **Approve**.
+
 Edit `KIT/project/plux.json`: `server` `https://localhost:8080`, `organization` and `app` the IDs in Studio's
 address bar (`/o/<organization>/apps/<app>`), `environment` `development`. Do not run `plux import` from the kit:
 its documents are older than the archive's and would replace them.
@@ -109,8 +108,9 @@ its documents are older than the archive's and would replace them.
 ## 6. What Studio has no page for yet
 
 **Configuration values** (CLI; they need a recent step-up, so run `plux login` again first — it lasts five
-minutes). From `KIT/project`, for `--env development`, then `staging` and `production` (the last two without the
-two sensitive values):
+minutes). From `KIT/project`, for `--env development`, then `staging` and `production`. The archive's setup list
+names all six values in all three environments; for staging and production local stand-ins are enough (the two
+sensitive ones too) unless the values' owners give you theirs:
 
 ```bash
 plux config set feeTable --tier live --value '{"standard":{"base":"2.50","perPage":"0.10"},"premium":{"base":"5.00","perPage":"0.05"}}' --env development
@@ -198,12 +198,19 @@ plux fn triggers create --function reminders.daily --alias stable --cron @daily 
 ```
 
 Each deploy builds in the sandboxed builder (8–20 s once Cargo's cache is warm) and runs the stored tests. The
-13 module hashes equal those in `db-inventory.md`.
+13 module hashes equal those in `db-inventory.md`. The development deploys are what the Dev app needs: until the
+functions exist, Studio cannot compile the app's draft (PLX-7031, "function … is unknown to the app's function
+catalogue", in the session's console) and sends the phone nothing. The archive's setup list also names the 13
+functions in staging and production: repeat the loop with `--env staging` and `--env production` (production asks
+for a fresh `plux login`) to leave nothing on it.
 
 ## 8. Check, then experiment
 
 - The app canvas: 17 plugins, all **Valid**; a plugin canvas opens with its screens; Problems shows notes only.
 - **Functions** lists 13 functions with alias `stable`; **Tests** › Run on one passes.
+- **Still to set up on this server:** Studio shows that list once, when the import finishes; it keeps no copy.
+  Tick its items off by hand: the secret (§4.2), the configuration values (§6), the upstreams, variables and
+  identity providers (§6's script prints 102, 3 and 2), the functions (§7).
 - **Administration › Tokens:** create a CI token if you script the CLI (shown once).
 - Publishing (§J1 of the sheet) works up to the release; see the open rows below first.
 
@@ -211,11 +218,11 @@ Each deploy builds in the sandboxed builder (8–20 s once Cargo's cache is warm
 
 | # | What you see | What to do |
 |---|---|---|
-| 179 | Studio can't reach the server | §2.2 above |
 | 194 | Pages fail with `PLX-8040` when you click through many pages quickly | Wait a minute: every Studio user shares the backend's address and one allowance of 300 calls a minute |
 | 190 | After a reload, the publish build step shows only **Freeze and build** | Press it: it re-attaches to the builds; **Freeze again** then rebuilds |
 | 197 | Reports: the app bundle's size is "not reported" | Harmless |
 | 178 | An imported `.plux` archive brings the documents only, not the settings of §3–§7 | Recreate them as here; Studio lists them as **Still to set up on this server** |
+| 352 | The Dev app lists another organisation's apps (`Developer · acme`) | Connect the phone from a page of Apply Register's organisation ([RUN-IN-DEV-APP.md](RUN-IN-DEV-APP.md) §4) |
 
 `partner.submit` and `reminders.daily` call `AR_BASE` (`api.dev.applyregister.app`), which does not exist locally:
 their calls fail on your machine by design, and their stored tests do not need it.
