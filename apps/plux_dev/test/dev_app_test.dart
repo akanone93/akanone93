@@ -47,6 +47,7 @@ final class FakePhone implements SignedInPhone {
 
   List<DevPhoneApp> list;
   bool needsNumber;
+  DateTime? joinExpiresAt;
   DevPhoneException? joinError;
   DevPhoneException? appsError;
   final List<String> calls = [];
@@ -75,7 +76,7 @@ final class FakePhone implements SignedInPhone {
       sessionId: 's1',
       environment: 'development',
       options: needsNumber ? const [12, 42, 77] : const [],
-      expiresAt: null,
+      expiresAt: joinExpiresAt,
       appId: appId,
       pairingLink: needsNumber ? null : _link,
       developmentKey: needsNumber ? null : _devKey,
@@ -366,6 +367,29 @@ void main() {
     await settle(tester);
     expect(phones.links, isEmpty);
     expect(find.textContaining("isn't a Plux Dev code"), findsOneWidget);
+  });
+
+  testWidgets('[DEV-001] a join whose number was not picked in time says so', (
+    tester,
+  ) async {
+    // Already past its expiry: the picker closes on its first tick, as it
+    // does when nobody picks in time (build log row 355).
+    final phone = FakePhone()..joinExpiresAt = DateTime.now();
+    await tester.pumpWidget(app(phones: FakeDirectory(stored: phone)));
+    await settle(tester);
+    await tester.tap(find.text('Shop'));
+    await settle(tester);
+    expect(find.text('Pick the number shown in Studio'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    expect(find.text('Pick the number shown in Studio'), findsNothing);
+    expect(
+      find.text(
+        'The request expired before a number was picked. Tap Shop to try again.',
+      ),
+      findsOneWidget,
+    );
+    expect(phone.calls, isNot(contains(startsWith('pick:'))));
   });
 
   testWidgets(

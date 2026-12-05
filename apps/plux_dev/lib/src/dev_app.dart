@@ -259,7 +259,21 @@ final class _DevAppState extends State<DevApp> {
           detail: 'Joining ${app.name} on this phone',
           expiresAt: join.expiresAt,
         );
-        if (number == null) return;
+        if (number == null) {
+          // A cancel needs no words; a sheet that closed because the request
+          // ran out does, as the server's own refusal of a late pick has
+          // (build log row 355).
+          final at = join.expiresAt;
+          if (at != null && !DateTime.now().isBefore(at)) {
+            _say(
+              joinFailure(
+                const DevPhoneException(DevPhoneFailure.closed, 'expired'),
+                app.name,
+              ),
+            );
+          }
+          return;
+        }
         picked = number;
       }
       // The pairing and the app's development key, checked against the
