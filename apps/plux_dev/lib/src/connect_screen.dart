@@ -104,33 +104,10 @@ final class _ConnectScreenState extends State<ConnectScreen> {
   }
 
   Future<void> _paste() async {
-    final controller = TextEditingController();
     final text = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Paste the link'),
-        content: TextField(
-          key: const Key('link-field'),
-          controller: controller,
-          autofocus: true,
-          autocorrect: false,
-          keyboardType: TextInputType.url,
-          decoration: const InputDecoration(hintText: 'plux-dev://signin?…'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            key: const Key('link-connect'),
-            onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('Connect'),
-          ),
-        ],
-      ),
+      builder: (context) => const _PasteLinkDialog(),
     );
-    controller.dispose();
     await _connect(text);
   }
 
@@ -214,6 +191,51 @@ final class _ConnectScreenState extends State<ConnectScreen> {
       ),
     );
   }
+}
+
+/// The dialog that takes a pasted sign-in link. It owns its field's
+/// controller, so the controller lives as long as the field: the route
+/// animates out after it pops, with the field still mounted, and a controller
+/// disposed when `showDialog` returns broke that teardown (build log row 350).
+final class _PasteLinkDialog extends StatefulWidget {
+  const _PasteLinkDialog();
+
+  @override
+  State<_PasteLinkDialog> createState() => _PasteLinkDialogState();
+}
+
+final class _PasteLinkDialogState extends State<_PasteLinkDialog> {
+  final TextEditingController _link = TextEditingController();
+
+  @override
+  void dispose() {
+    _link.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Paste the link'),
+    content: TextField(
+      key: const Key('link-field'),
+      controller: _link,
+      autofocus: true,
+      autocorrect: false,
+      keyboardType: TextInputType.url,
+      decoration: const InputDecoration(hintText: 'plux-dev://signin?…'),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      TextButton(
+        key: const Key('link-connect'),
+        onPressed: () => Navigator.of(context).pop(_link.text),
+        child: const Text('Connect'),
+      ),
+    ],
+  );
 }
 
 final class _Mark extends StatelessWidget {

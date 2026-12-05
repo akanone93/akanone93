@@ -307,6 +307,55 @@ void main() {
     },
   );
 
+  testWidgets(
+    '[DEV-002] cancelling the paste dialog leaves the connect screen working',
+    (tester) async {
+      final phones = FakeDirectory(claimed: FakeClaim(FakePhone()));
+      await tester.pumpWidget(app(phones: phones));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('paste')));
+      await settle(tester);
+      await tester.enterText(
+        find.byKey(const Key('link-field')),
+        'plux-dev://',
+      );
+      await tester.tap(find.text('Cancel'));
+      // The dialog animates out with its field still mounted: the field's
+      // controller must outlive the route, or tearing it down asserts.
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Paste the link'), findsNothing);
+      expect(phones.links, isEmpty);
+      expect(find.byKey(const Key('scan')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    '[DEV-002] connecting with a pasted link: Connect, pick the number, see the apps',
+    (tester) async {
+      final phone = FakePhone();
+      final claim = FakeClaim(phone);
+      final phones = FakeDirectory(claimed: claim);
+      await tester.pumpWidget(app(phones: phones));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('paste')));
+      await settle(tester);
+      await tester.enterText(
+        find.byKey(const Key('link-field')),
+        'plux-dev://signin?server=https%3A%2F%2Fplux.example.org&grant=g1'
+        '&root=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      );
+      await tester.tap(find.byKey(const Key('link-connect')));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(phones.links, ['g1']);
+      await tester.tap(find.byKey(const Key('number-42')));
+      await settle(tester);
+      expect(claim.picked, 42);
+      expect(find.text('Your apps'), findsWidgets);
+    },
+  );
+
   testWidgets('[DEV-002] a code that is not a sign-in code is refused', (
     tester,
   ) async {
