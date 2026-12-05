@@ -402,6 +402,14 @@ void main() {
       // soon as the release names one.
       expect(find.text('Opening Shop…'), findsOneWidget);
       expect(find.byKey(const Key('dev-button')), findsOneWidget);
+      // A screen reader frames the dev button itself, not the whole screen
+      // its label would otherwise merge into (build log row 353).
+      final dev = tester.getSemantics(find.byKey(const Key('dev-button')));
+      expect(dev.label, startsWith('Connection: '));
+      expect(
+        dev.rect.size,
+        tester.getSize(find.byKey(const Key('dev-button'))),
+      );
       // The runtime starts its sync worker with these on another isolate: a
       // factory that closes over the app's state fails there.
       final http = started!.httpClient!;

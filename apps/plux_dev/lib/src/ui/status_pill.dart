@@ -89,9 +89,15 @@ final class _StatusPillState extends State<StatusPill>
   @override
   Widget build(BuildContext context) {
     final (label, colour) = statusOf(widget.state);
+    // A node of its own, the pill's size: without `container` the label merged
+    // into the screen's node and a screen reader framed the whole screen; the
+    // tap is passed on because `excludeSemantics` drops the InkWell's (build
+    // log row 353).
     return Semantics(
+      container: true,
       label: 'Connection: $label',
       button: widget.onTap != null,
+      onTap: widget.onTap,
       liveRegion: true,
       excludeSemantics: true,
       child: _frosted(
