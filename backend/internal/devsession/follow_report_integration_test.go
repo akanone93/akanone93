@@ -62,17 +62,20 @@ func (b *syncBuffer) String() string {
 // Verifies: DEV-010, STU-130.
 // A Studio session whose draft cannot reach its devices says why: a device
 // that connects is sent nothing, and the session's console receives the
-// failure as an error event, the server's log a warning that names the
-// codes and not the messages, which may quote the draft.
+// failure as an error event — for a draft that does not compile, the
+// compiler's own errors, naming the file — the server's log a warning that
+// names the codes and not the messages, which may quote the draft.
 func TestWelcome_UnpushedDraftIsReported_DEV_010_STU_130(t *testing.T) {
 	cases := []struct {
 		name   string
 		drafts devsession.DraftSource
 		signer devsession.ManifestSigner
 		code   string
+		// names is a file one of the console's errors must name: where the draft fails.
+		names string
 	}{
-		{"unsigned", drafts{t}, refusingSigner{}, plxerr.PreconditionFailed.String()},
-		{"does not compile", brokenDrafts{drafts{t}}, nil, ""},
+		{"unsigned", drafts{t}, refusingSigner{}, plxerr.PreconditionFailed.String(), ""},
+		{"does not compile", brokenDrafts{drafts{t}}, nil, "", calculator},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -114,6 +117,15 @@ func TestWelcome_UnpushedDraftIsReported_DEV_010_STU_130(t *testing.T) {
 			}
 			if tc.code != "" && errs[0].GetError().GetCode() != tc.code {
 				t.Errorf("console error code %q, want %q", errs[0].GetError().GetCode(), tc.code)
+			}
+			if tc.names != "" {
+				named := false
+				for _, e := range errs {
+					named = named || strings.Contains(e.GetError().GetMessage(), tc.names)
+				}
+				if !named {
+					t.Errorf("no console error names %s, where the draft fails: %v", tc.names, errs)
+				}
 			}
 			if n := len(r.Audit(t, "devsession.patched")); n != 0 {
 				t.Errorf("%d pushes were audited for a draft that was not pushed", n)

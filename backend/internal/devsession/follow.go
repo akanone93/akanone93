@@ -104,12 +104,12 @@ func (s *Service) followDraft(ctx context.Context, p auth.Principal, plan pushPl
 const maxReportedDiagnostics = 20
 
 // reportDraft tells the session, as error events in its console, and the server's log why its draft was not pushed:
-// the compiler's errors, or the failure to compile, sign or deliver it. A pushed draft reports nothing.
+// the compiler's errors, or the failure to compile, sign or deliver it. A pushed draft reports nothing. A draft
+// that does not compile comes with both the diagnostics and an error that only sums them up, so the diagnostics
+// are looked at first: they say where the draft fails (build log row 351).
 func (s *Service) reportDraft(plan pushPlan, out PushResult, err error) {
 	var errs []*pluxv1.DevError
 	switch {
-	case err != nil:
-		errs = append(errs, devErrorOf(err))
 	case out.Diagnostics.HasErrors():
 		for _, d := range out.Diagnostics {
 			if d.Severity < plxerr.SeverityError {
@@ -124,6 +124,8 @@ func (s *Service) reportDraft(plan pushPlan, out PushResult, err error) {
 			}
 			errs = append(errs, &pluxv1.DevError{Code: d.Code.String(), Reason: string(d.Reason), Message: msg})
 		}
+	case err != nil:
+		errs = append(errs, devErrorOf(err))
 	default:
 		return
 	}
