@@ -5,9 +5,10 @@ SPDX-License-Identifier: Apache-2.0
 
 # Apply Register — recreate the built app on your machine
 
-This brings the **finished** Apply Register (17 plugins, 207 documents, 13 functions) onto a local Plux stack, so
+This brings the **finished** Apply Register (17 plugins, 212 documents, 13 functions) onto a local Plux stack, so
 you can open every plugin in Studio and experiment. Everything a person does in Studio is done in Studio; the
-project itself is imported, not rebuilt. Commands are only used where Studio has no page (noted each time).
+project itself is imported from a `.plux` archive, not rebuilt. Commands are only used where Studio has no page
+(noted each time).
 To build the app from nothing instead, follow the build sheet, [README.md](README.md).
 
 Time: about an hour, most of it waiting for the first stack start and the function builds.
@@ -28,6 +29,12 @@ Time: about an hour, most of it waiting for the first stack start and the functi
   You now have `../ar-kit/handoff/apply-register/` with `project/`, `assets/`, `fonts/`, `ar-api/` and
   `db-inventory.md` (every setting of the original installation, secrets by name only). Below, `KIT` means that
   folder.
+- The archive `apply-register.plux`: 4.8 MB, too large for the repository, so the maintainer hands it over as a
+  file. Exported on 2026-12-05 from the original installation; SHA-256
+  `d5b710a81d93ec44b0d06c2e2902f984d59e20882607913978a5478f9803af17`; 212 documents (`project/` of SCH-006 and
+  `plux-archive.json` with the server-side setup the app needs). Its documents are newer than the kit's
+  `project/` (experiments, the compact welcome page), so the documents come from the archive. The kit still
+  provides what an archive does not carry: the functions' Rust sources, the assets, the fonts and `ar-api`.
 
 ## 2. Start the stack
 
@@ -69,9 +76,12 @@ Time: about an hour, most of it waiting for the first stack start and the functi
 
 ## 4. In Studio: the app and its settings
 
-1. **Apps › Create app › Blank:** name `Apply Register`, key `apply-register`, description "Find an organisation,
-   register, follow your registration.", locales `en` (default), `de-DE`, `ar`, `am-ET` (search "Amharic" or
-   "Ethiopia"). Studio creates the environments `development`, `staging` and `production`.
+1. **Apps › New app › From a .plux archive:** pick `apply-register.plux`; keep the name `Apply Register` and the
+   key `apply-register`. Studio writes the 212 documents (locales, description and plugins come with them),
+   creates the environments `development`, `staging` and `production`, and lists what is **Still to set up on this
+   server**: the secrets, configuration values, upstreams, variables, functions and identity providers that the
+   rest of this guide creates. The app canvas then shows 17 plugins and the native screens `licenses` and
+   `sign-in`, all **Valid**.
 2. **Administration › Environments and secrets**, for each environment: `AR_GATEWAY_KEY` (any value; `ar-api`
    does not check it), the key the gateway upstreams of §6 send. `AR_PARTNER_KEY` does not go here — nothing reads
    it from this page: the functions read their `secrets` from the sensitive server-bound configuration values of §6.
@@ -81,7 +91,10 @@ Time: about an hour, most of it waiting for the first stack start and the functi
    fonts:** Inter (`fonts/inter-variable.ttf`), Noto Naskh Arabic, Noto Sans
    Ethiopic, IBM Plex Sans, Source Serif 4, JetBrains Mono — each with its uploaded file.
 
-## 5. Import the project (CLI; Studio's import takes a `.plux` archive, the kit holds the project folder)
+## 5. The CLI, for §6 and §7
+
+The documents are already imported (§4.1). §6 and §7 need the CLI, run from `KIT/project` (the folder with the
+functions' sources):
 
 ```bash
 cd backend && go build -o ~/bin/plux ./cmd/plux && cd ..
@@ -90,13 +103,8 @@ plux login --server https://localhost:8080      # approve the code in Studio wit
 ```
 
 Edit `KIT/project/plux.json`: `server` `https://localhost:8080`, `organization` and `app` the IDs in Studio's
-address bar (`/o/<organization>/apps/<app>`), `environment` `development`. Then:
-
-```bash
-plux import -C KIT/project        # replaces the app's drafts with the 207 files of the project
-```
-
-Open the app canvas: 17 plugins and the native screens `licenses` and `sign-in`, all **Valid**.
+address bar (`/o/<organization>/apps/<app>`), `environment` `development`. Do not run `plux import` from the kit:
+its documents are older than the archive's and would replace them.
 
 ## 6. What Studio has no page for yet
 
@@ -207,7 +215,7 @@ Each deploy builds in the sandboxed builder (8–20 s once Cargo's cache is warm
 | 194 | Pages fail with `PLX-8040` when you click through many pages quickly | Wait a minute: every Studio user shares the backend's address and one allowance of 300 calls a minute |
 | 190 | After a reload, the publish build step shows only **Freeze and build** | Press it: it re-attaches to the builds; **Freeze again** then rebuilds |
 | 197 | Reports: the app bundle's size is "not reported" | Harmless |
-| 178 | An exported `.plux` archive lacks the settings of §3–§7 | Recreate them as here |
+| 178 | An imported `.plux` archive brings the documents only, not the settings of §3–§7 | Recreate them as here; Studio lists them as **Still to set up on this server** |
 
 `partner.submit` and `reminders.daily` call `AR_BASE` (`api.dev.applyregister.app`), which does not exist locally:
 their calls fail on your machine by design, and their stored tests do not need it.
