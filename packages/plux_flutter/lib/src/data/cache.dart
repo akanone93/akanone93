@@ -316,7 +316,9 @@ final class ResponseCache {
   Future<void>? _loaded;
 
   Future<void> _load() => _loaded ??= () async {
-    final all = await store.entries()
+    // Sorted in a copy: a store may answer with an unmodifiable list, as
+    // the file store does while its directory does not exist yet.
+    final all = [...await store.entries()]
       ..sort((a, b) => a.storedAtMs.compareTo(b.storedAtMs));
     for (final e in all) {
       _sizes[e.key] = e.bytes;

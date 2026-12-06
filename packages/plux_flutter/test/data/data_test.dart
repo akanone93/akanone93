@@ -626,6 +626,26 @@ void main() {
     expect((await plain.read(k))!.json, [1]);
   });
 
+  test('the cache starts on a file store whose directory does not exist yet [DAT-010]', () async {
+    final dir = Directory.systemTemp.createTempSync('plux_cache');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final cache = ResponseCache(
+      FileCacheStore('${dir.path}/plain'),
+      maxBytes: 1 << 20,
+      maxEntries: 8,
+      now: () => 1,
+    );
+    final k = cacheKey('orgs');
+    const ttl = Duration(minutes: 10);
+    expect(await cache.read(k, ttl), isNull);
+    await cache.write(k, {
+      'items': [1],
+    });
+    expect((await cache.read(k, ttl))!.json, {
+      'items': [1],
+    });
+  });
+
   test('the data isolate sends requests and keeps the cache off the UI isolate [DAT-001] [DAT-010]', () async {
     final dir = Directory.systemTemp.createTempSync('plux_worker');
     addTearDown(() => dir.deleteSync(recursive: true));
