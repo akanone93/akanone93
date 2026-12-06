@@ -13,8 +13,8 @@ void main() {
     (tester) async {
       final semantics = tester.ensureSemantics();
       var taps = 0;
-      // Placed as the run screen places it: over a full-screen stack, at the
-      // top end.
+      // Placed as the run screen places it at first: over a full-screen
+      // stack, at the bottom end.
       await tester.pumpWidget(
         MaterialApp(
           home: Stack(
@@ -22,7 +22,7 @@ void main() {
               const Positioned.fill(child: ColoredBox(color: Colors.white)),
               PositionedDirectional(
                 end: 12,
-                top: 8,
+                bottom: 12,
                 child: StatusPill(
                   key: const Key('dev-button'),
                   state: DevLinkState.live,
@@ -49,6 +49,116 @@ void main() {
       await tester.pump();
       expect(taps, 1);
       semantics.dispose();
+    },
+  );
+
+  group(
+    '[DEV-020] the floating pill over a running app (build log row 367)',
+    () {
+      late DevTooling tooling;
+      late int searches;
+      final pill = find.byKey(const Key('dev-button'));
+
+      // A 1080 x 2340 phone with a status bar and a gesture bar, running an
+      // app whose app bar has an action at its end.
+      Future<void> run(WidgetTester tester) async {
+        tester.view
+          ..physicalSize = const Size(1080, 2340)
+          ..devicePixelRatio = 2.625
+          ..padding = const FakeViewPadding(top: 63, bottom: 63)
+          ..viewPadding = const FakeViewPadding(top: 63, bottom: 63);
+        addTearDown(tester.view.reset);
+        searches = 0;
+        tooling = DevTooling(
+          rootKeys: const [],
+          navigatorKey: GlobalKey<NavigatorState>(),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: DevRunOverlay(
+              tooling: tooling,
+              appName: 'Shop',
+              onLeave: () {},
+              child: Scaffold(
+                appBar: AppBar(
+                  title: const Text('Shop'),
+                  actions: [
+                    IconButton(
+                      key: const Key('app-search'),
+                      icon: const Icon(Icons.search),
+                      onPressed: () => searches++,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      Future<void> stop(WidgetTester tester) async {
+        await tester.pumpWidget(const SizedBox());
+        await tooling.dispose();
+      }
+
+      EdgeInsets padding(WidgetTester tester) =>
+          MediaQuery.paddingOf(tester.element(find.byType(DevRunOverlay)));
+
+      Rect safeArea(WidgetTester tester) => padding(
+        tester,
+      ).deflateRect(Offset.zero & tester.getSize(find.byType(DevRunOverlay)));
+
+      void expectInside(Rect rect, Rect area) {
+        expect(rect.left, greaterThanOrEqualTo(area.left));
+        expect(rect.top, greaterThanOrEqualTo(area.top));
+        expect(rect.right, lessThanOrEqualTo(area.right));
+        expect(rect.bottom, lessThanOrEqualTo(area.bottom));
+      }
+
+      testWidgets(
+        'sits at the bottom end of the safe area, clear of the app bar and its actions',
+        (tester) async {
+          await run(tester);
+          final safe = safeArea(tester);
+          final at = tester.getRect(pill);
+          expectInside(at, safe);
+          expect(at.center.dx, greaterThan(safe.center.dx));
+          expect(at.center.dy, greaterThan(safe.center.dy));
+          expect(at.top, greaterThan(padding(tester).top + kToolbarHeight));
+          // A tap on the app's own action reaches it, not the Dev sheet.
+          await tester.tap(find.byKey(const Key('app-search')));
+          await tester.pump();
+          expect(searches, 1);
+          expect(find.byKey(const Key('dev-panel')), findsNothing);
+          await stop(tester);
+        },
+      );
+
+      testWidgets('dragged to the top start, it snaps to that corner', (
+        tester,
+      ) async {
+        await run(tester);
+        final safe = safeArea(tester);
+        // Dropped inside the top-start quarter, away from its corner.
+        final drop = safe.topLeft + Offset(safe.width / 3, safe.height / 3);
+        await tester.drag(pill, drop - tester.getCenter(pill));
+        await tester.pumpAndSettle();
+        final at = tester.getRect(pill);
+        expectInside(at, safe);
+        expect(at.left, lessThanOrEqualTo(safe.left + 24));
+        expect(at.top, lessThanOrEqualTo(safe.top + 24));
+        // A drag is not a tap: the sheet stays closed.
+        expect(find.byKey(const Key('dev-panel')), findsNothing);
+        await stop(tester);
+      });
+
+      testWidgets('a tap opens the Dev sheet', (tester) async {
+        await run(tester);
+        await tester.tap(pill);
+        await tester.pump();
+        expect(find.byKey(const Key('dev-panel')), findsOneWidget);
+        await stop(tester);
+      });
     },
   );
 }

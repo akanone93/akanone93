@@ -9,6 +9,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -313,19 +314,18 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
               ),
             ),
           ),
-          // Over everything, debug panel included, at the top where the
-          // app's own buttons and the panel are not; see-through, so the
-          // screen shows beneath it.
-          PositionedDirectional(
-            end: 12,
-            top: media.padding.top + 8,
-            child: ValueListenableBuilder<DevLinkState?>(
-              valueListenable: widget.tooling.session.link,
-              builder: (context, state, _) => StatusPill(
-                key: const Key('dev-button'),
-                state: state,
-                translucent: true,
-                onTap: _open ? _hide : _show,
+          // Over everything, debug panel included, in a corner of the safe
+          // area; see-through, so the screen shows beneath it.
+          Positioned.fill(
+            child: _CornerPill(
+              child: ValueListenableBuilder<DevLinkState?>(
+                valueListenable: widget.tooling.session.link,
+                builder: (context, state, _) => StatusPill(
+                  key: const Key('dev-button'),
+                  state: state,
+                  translucent: true,
+                  onTap: _open ? _hide : _show,
+                ),
               ),
             ),
           ),
@@ -395,6 +395,76 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
       ],
     ),
   );
+}
+
+/// The status pill in a corner of the safe area: the bottom end at first,
+/// clear of the app bar's actions, and wherever it is dragged, the nearest
+/// corner on release (build log row 367). It moves only while dragged.
+final class _CornerPill extends StatefulWidget {
+  const _CornerPill({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_CornerPill> createState() => _CornerPillState();
+}
+
+final class _CornerPillState extends State<_CornerPill> {
+  /// The gap between the pill and the edges of the safe area.
+  static const double _gap = 12;
+
+  final GlobalKey _pill = GlobalKey();
+  bool _top = false;
+  bool _end = true;
+  Offset _dragged = Offset.zero;
+
+  bool get _rtl => Directionality.of(context) == TextDirection.rtl;
+
+  /// Snaps to the corner nearest where the pill was let go: its place at
+  /// rest, which a drag leaves alone, moved by the drag, so a release in the
+  /// frame of the last move counts that move too.
+  void _snap() {
+    final area = context.findRenderObject()! as RenderBox;
+    final rest = _pill.currentContext!.findRenderObject()! as RenderBox;
+    final centre =
+        rest.localToGlobal(rest.size.center(Offset.zero), ancestor: area) +
+        _dragged;
+    final safe = MediaQuery.paddingOf(context)
+        .deflateRect(Offset.zero & area.size)
+        .center;
+    setState(() {
+      _top = centre.dy < safe.dy;
+      _end = (centre.dx >= safe.dx) != _rtl;
+      _dragged = Offset.zero;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final safe = MediaQuery.paddingOf(context);
+    final right = _end != _rtl;
+    return Stack(
+      children: [
+        Positioned(
+          left: right ? null : safe.left + _gap,
+          right: right ? safe.right + _gap : null,
+          top: _top ? safe.top + _gap : null,
+          bottom: _top ? null : safe.bottom + _gap,
+          child: GestureDetector(
+            key: _pill,
+            // The pill's own node says what it is and does; a drag is for
+            // the hand only.
+            excludeFromSemantics: true,
+            // From where the finger went down, so the pill stays under it.
+            dragStartBehavior: DragStartBehavior.down,
+            onPanUpdate: (d) => setState(() => _dragged += d.delta),
+            onPanEnd: (_) => _snap(),
+            child: Transform.translate(offset: _dragged, child: widget.child),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 final ValueNotifier<String?> _quiet = ValueNotifier(null);
