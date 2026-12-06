@@ -646,6 +646,37 @@ void main() {
     });
   });
 
+  test(
+    'a failed load of the cache index is retried on the next use [DAT-010]',
+    () async {
+      final store = _FlakyIndexStore();
+      final k = cacheKey('orgs');
+      await store.write(k, {'n': 1}, 1);
+      final cache = ResponseCache(
+        store,
+        maxBytes: 1 << 20,
+        maxEntries: 8,
+        now: () => 2,
+      );
+      const ttl = Duration(minutes: 10);
+      await expectLater(
+        cache.read(k, ttl),
+        throwsA(
+          isA<DataFailure>().having(
+            (f) => f.code,
+            'code',
+            PluxErrorCode.dataCacheUnavailable,
+          ),
+        ),
+      );
+      expect(store.indexReads, 1);
+      expect((await cache.read(k, ttl))!.json, {'n': 1});
+      await cache.write(cacheKey('teams'), [2]);
+      expect(await cache.read(cacheKey('teams'), ttl), isNotNull);
+      expect(store.indexReads, 2);
+    },
+  );
+
   test('the data isolate sends requests and keeps the cache off the UI isolate [DAT-001] [DAT-010]', () async {
     final dir = Directory.systemTemp.createTempSync('plux_worker');
     addTearDown(() => dir.deleteSync(recursive: true));
@@ -872,4 +903,30 @@ final class _Secrets implements SecretStore {
 
   @override
   Future<void> delete(String name) async => values.remove(name);
+}
+
+/// A store whose first listing of its entries fails, as a transient I/O
+/// error would.
+final class _FlakyIndexStore implements CacheStore {
+  final MemoryCacheStore _inner = MemoryCacheStore();
+  int indexReads = 0;
+
+  @override
+  Future<CachedEntry?> read(String key) => _inner.read(key);
+
+  @override
+  Future<int> write(String key, Object? json, int storedAtMs) =>
+      _inner.write(key, json, storedAtMs);
+
+  @override
+  Future<void> remove(String key) => _inner.remove(key);
+
+  @override
+  Future<void> clear() => _inner.clear();
+
+  @override
+  Future<List<CacheIndexEntry>> entries() async {
+    if (++indexReads == 1) throw const FileSystemException('busy');
+    return _inner.entries();
+  }
 }

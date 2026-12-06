@@ -9,6 +9,7 @@
 /// recently used entries; a store that fails degrades to no cache.
 library;
 
+import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
@@ -315,17 +316,42 @@ final class ResponseCache {
   int _bytes = 0;
   Future<void>? _loaded;
 
-  Future<void> _load() => _loaded ??= () async {
-    // Sorted in a copy: a store may answer with an unmodifiable list, as
-    // the file store does while its directory does not exist yet.
-    final all = [...await store.entries()]
-      ..sort((a, b) => a.storedAtMs.compareTo(b.storedAtMs));
-    for (final e in all) {
-      _sizes[e.key] = e.bytes;
-      _bytes += e.bytes;
+  /// Reads the index once; a load that fails is not kept, so the next use
+  /// of the cache reads it again instead of one transient error disabling
+  /// the cache for the rest of the session.
+  Future<void> _load() {
+    if (_loaded case final pending?) return pending;
+    final load = _readIndex();
+    _loaded = load;
+    unawaited(
+      load.then<void>(
+        (_) {},
+        onError: (Object _) {
+          if (identical(_loaded, load)) _loaded = null;
+        },
+      ),
+    );
+    return load;
+  }
+
+  Future<void> _readIndex() async {
+    try {
+      // Sorted in a copy: a store may answer with an unmodifiable list, as
+      // the file store does while its directory does not exist yet.
+      final all = [...await store.entries()]
+        ..sort((a, b) => a.storedAtMs.compareTo(b.storedAtMs));
+      for (final e in all) {
+        _sizes[e.key] = e.bytes;
+        _bytes += e.bytes;
+      }
+      await _evict();
+    } on Object {
+      // Nothing half-read is counted twice when the next use reads again.
+      _sizes.clear();
+      _bytes = 0;
+      rethrow;
     }
-    await _evict();
-  }();
+  }
 
   /// The entry at [key] stored less than [ttl] ago, or null; a stale entry
   /// is kept for [read] with a longer TTL. Fails with a [DataFailure] when
