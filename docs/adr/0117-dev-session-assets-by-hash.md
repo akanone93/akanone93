@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # 0117. A dev session's assets come from the session, by hash, as a release's do
 
-- **Status:** Proposed (option A chosen by the maintainer, 2026-12-06; the route of its downloads, §Decision, awaits confirmation)
+- **Status:** Accepted (maintainer, 2026-12-06: option A; who may download, §Decision, is decided and parked as build log row 368)
 - **Date:** 2026-12-06
 - **Requirements:** `DEV-010`, `AST-001`, `SEC-052`, `SEC-056`, `DEP-041`, `LIM-001`
 - **Revises:** [ADR-0089](0089-incremental-compilation-and-hot-apply.md) (what a hot-applied dev bundle brings with it), [ADR-0091](0091-devtools-in-host-apps-and-release-absence.md) (the overlay's assets)
@@ -65,12 +65,18 @@ Chosen option: **A** (the maintainer, 2026-12-06).
   hashing and writing run off the UI isolate (L-6). The overlay release lists exactly these files;
   the production release's other assets are no longer copied into it.
 - **Contracts.** Nothing changes in the manifest, the bundle format or `proto/`.
-- **Route of the downloads (to confirm).** A1, the recommendation: the server's existing
-  content-addressed object route, which releases use. The SHA-256 is the capability: an object is
-  served to whoever names its hash, immutable and cacheable, behind a CDN if one is configured
-  (`DEP-041`); the device verifies what it receives. A2: a route of the dev session, served only to a
-  device paired with the session, with its token and DPoP proof, and only for files the session's
-  current draft names.
+- **Route of the downloads.** For now the server's existing content-addressed object route, which
+  releases use (A1): an object is served to whoever names its hash — no sign-in, no permission
+  check, no expiry or revocation — immutable and cacheable behind a CDN (`DEP-041`); the device
+  verifies what it receives. A hash cannot be guessed, but it works like a key that is never
+  revoked, and the route serves every stored asset alike: a draft's uploads and a confidential
+  release's assets too (`SEC-053` encrypts the bundles of a confidential release, not its assets).
+- **Who may download (the maintainer, 2026-12-06; parked, build log row 368).** Assets are served
+  only to whom may have them, by the smallest change that gets there: a dev session's to a device
+  paired with the session, with its token and DPoP proof, and only the files the session's current
+  draft names (A2); the public route only the assets of a published, non-confidential release; a
+  confidential release's assets through the authenticated device path its bundles take. Until that
+  lands, A1 stands.
 
 ## Consequences
 
@@ -78,11 +84,11 @@ Chosen option: **A** (the maintainer, 2026-12-06).
   added upload or icon reaches the device with the edit; the verification is the release path's;
   no contract changes.
 - **Negative:** a frame that adds an asset waits for its download before it applies (a new icon
-  costs one small subset font). With A1, whoever holds an asset's hash can fetch it, as for a
-  release: a dev session sends the hashes of draft assets only to its paired devices, and the
-  uploads were already stored under that address; A2 closes that for devices that left the session,
-  at the cost of a new authenticated route and its own limits.
-- **Follow-up:** the build log row 359; `RUN-IN-DEV-APP.md` needs no step for assets.
+  costs one small subset font). Until row 368 lands, whoever holds an asset's hash can fetch it: a
+  dev session sends the hashes of draft assets only to its paired devices, but a device that left
+  the session, or anyone who reads a hash in a log or on a screen, keeps that access.
+- **Follow-up:** build log row 368 (who may download); `RUN-IN-DEV-APP.md` needs no step for
+  assets.
 
 ## Options in detail
 

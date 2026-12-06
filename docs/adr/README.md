@@ -125,6 +125,6 @@ Files are named `NNNN-short-title.md` with a four-digit, never-reused number. Th
 | [0114](0114-signed-in-calls-are-limited-per-principal.md) | Signed-in calls are limited per principal, not per address | P11 | Accepted |
 | [0115](0115-no-release-yet-is-a-sync-state.md) | "No release yet" is a sync state, not a failed sync | P11 | Accepted |
 | [0116](0116-format-rules-are-not-registry-limits.md) | Format rules are not registry limits | P11 | Accepted |
-| [0117](0117-dev-session-assets-by-hash.md) | A dev session's assets come from the session, by hash, as a release's do | P11 | Proposed |
+| [0117](0117-dev-session-assets-by-hash.md) | A dev session's assets come from the session, by hash, as a release's do | P11 | Accepted |
 
 The decisions for planned ADRs are summarised in spec §32 and §34.1. Each is written in full before or alongside the first implementation that depends on it, and its status is updated here.
