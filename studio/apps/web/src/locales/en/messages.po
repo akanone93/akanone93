@@ -13817,6 +13817,12 @@ msgstr "Phones"
 msgid "profile.nav.phones"
 msgstr "Phones"
 
+#. Above the phones list: the organisation the phones are signed in to and a new phone joins; organisation is its name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/profile/phones.messages.ts
+msgid "profile.phones.inOrganisation"
+msgstr "Phones in {organisation}"
+
 #. Description of the phones card.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/phones.messages.ts
@@ -20673,6 +20679,12 @@ msgstr "This page is part of the enterprise edition. Ask an installation adminis
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.removeMemberDesc"
 msgstr "This person loses access to the organisation."
+
+#. In the Connect a phone dialog, before the phone scans: which organisation receives the phone; organisation is its name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/profile/phones.messages.ts
+msgid "profile.phones.joins"
+msgstr "This phone will join {organisation}. For another organisation, open one of its pages first."
 
 #. Marks screens of the plugin being edited in the list of navigation targets.
 #. js-lingui-explicit-id

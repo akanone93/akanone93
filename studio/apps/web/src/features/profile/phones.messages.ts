@@ -32,6 +32,22 @@ export function phonesMessages(i18n: I18n) {
       message: "The phone could not be connected. Confirm with your security key and try again.",
       comment: "Shown when starting to connect a phone failed, usually because the security key step was cancelled.",
     }),
+    inOrganisation: (organisation: string) =>
+      i18n._({
+        id: "profile.phones.inOrganisation",
+        message: "Phones in {organisation}",
+        values: { organisation },
+        comment:
+          "Above the phones list: the organisation the phones are signed in to and a new phone joins; organisation is its name.",
+      }),
+    joins: (organisation: string) =>
+      i18n._({
+        id: "profile.phones.joins",
+        message: "This phone will join {organisation}. For another organisation, open one of its pages first.",
+        values: { organisation },
+        comment:
+          "In the Connect a phone dialog, before the phone scans: which organisation receives the phone; organisation is its name.",
+      }),
     lastUsed: (when: string) =>
       i18n._({
         id: "profile.phones.lastUsed",

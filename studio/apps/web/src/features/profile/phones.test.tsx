@@ -5,6 +5,7 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import { PhoneSignInState } from "@plux/api";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderApp } from "../../test-harness.tsx";
+import { orgA, orgB } from "../../test-upstream.ts";
 
 afterEach(cleanup);
 
@@ -80,6 +81,25 @@ describe("[DEV-002] phones on the profile (ADR-0104)", () => {
     await screen.findByLabelText("QR code that connects a phone to the Plux Dev app");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(phones.calls).toEqual(["create", "cancel:si1"]));
+  });
+
+  test("the list and the dialog name the organisation a phone joins: the home organisation (build log row 352)", async () => {
+    stubAssertion();
+    const phones = {
+      phones: [{ id: "p1", name: "Pixel 8", platform: "android" }],
+      calls: [] as string[],
+      signIn: [{ state: PhoneSignInState.WAITING }],
+    };
+    // After a reload on a profile page the home organisation is the person's first: Beta Org, not the first listed.
+    renderApp("/me/phones", { phones, memberships: [orgB, orgA], security: { stepUps: [] } });
+    await screen.findByText("Phones in Beta Org");
+    await screen.findByRole("list", { name: "Phones" });
+    fireEvent.click(await screen.findByRole("button", { name: "Connect a phone" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
+    const dialog = await screen.findByRole("dialog", { name: "Connect a phone" });
+    await within(dialog).findByLabelText("QR code that connects a phone to the Plux Dev app");
+    within(dialog).getByText(/^This phone will join Beta Org\./);
+    expect(within(dialog).queryByText(/Alpha Org/)).toBeNull();
   });
 
   test("a phone is signed out only after the confirmation", async () => {

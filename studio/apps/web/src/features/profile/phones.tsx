@@ -4,7 +4,7 @@
 import { timestampDate, timestampMs } from "@bufbuild/protobuf/wkt";
 import { createClient } from "@connectrpc/connect";
 import { useLingui } from "@lingui/react";
-import { type DevPhone, DevPhoneService, PhoneSignInState } from "@plux/api";
+import { type DevPhone, DevPhoneService, OrgService, PhoneSignInState } from "@plux/api";
 import { AlertDialog, Dialog, Icon } from "@plux/ui";
 import { Button } from "@plux/ui/components/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@plux/ui/components/card";
@@ -29,6 +29,21 @@ function usePhonesClient() {
   return useMemo(() => createClient(DevPhoneService, session.transport), [session.transport]);
 }
 
+/**
+ * The name of the organisation a phone joins (build log row 352): the phone calls are the person's own, so they name
+ * the page's organisation or, on a page outside any, the home one (`session.ts`). Read from the organisations the
+ * shell lists, in the same cache; undefined until they are loaded.
+ */
+function useJoinedOrganisation(): string | undefined {
+  const { session } = useApp();
+  const id = session.organization() ?? session.home();
+  const orgs = useQuery({
+    queryKey: ["organisations"],
+    queryFn: () => createClient(OrgService, session.transport).listOrganizations({}),
+  });
+  return id === undefined ? undefined : orgs.data?.organizations.find((o) => o.id === id)?.name;
+}
+
 function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -47,6 +62,7 @@ export function PhonesCard(): ReactElement {
   const m = phonesMessages(i18n);
   const client = usePhonesClient();
   const queryClient = useQueryClient();
+  const organisation = useJoinedOrganisation();
   const phones = useQuery({ queryKey: ["dev-phones"], queryFn: async () => (await client.listPhones({})).phones });
   const [shown, setShown] = useState<Shown | null>(null);
   const [signingOut, setSigningOut] = useState<DevPhone | null>(null);
@@ -69,6 +85,7 @@ export function PhonesCard(): ReactElement {
         <CardDescription>{m.caption}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
+        {organisation !== undefined && <p className="text-sm font-medium">{m.inOrganisation(organisation)}</p>}
         {phones.isSuccess && list.length === 0 && <p className="text-sm text-muted-foreground">{m.empty}</p>}
         {list.length > 0 && (
           <ul aria-label={m.title} className="flex flex-col gap-2">
@@ -94,6 +111,7 @@ export function PhonesCard(): ReactElement {
         <ConnectPhoneDialog
           shown={shown}
           m={m}
+          organisation={organisation}
           onAgain={() => {
             setShown(null);
             start();
@@ -166,6 +184,8 @@ function PhoneRow(p: {
 function ConnectPhoneDialog(p: {
   readonly shown: Shown;
   readonly m: Messages;
+  /** The organisation the phone joins, named before it scans; undefined while unknown. */
+  readonly organisation: string | undefined;
   readonly onAgain: () => void;
   readonly onClose: () => void;
   readonly onConnected: () => void;
@@ -214,6 +234,7 @@ function ConnectPhoneDialog(p: {
         {state === PhoneSignInState.WAITING && left > 0 && (
           <>
             <QrCode text={shown.link} label={m.qrLabel} />
+            {p.organisation !== undefined && <p className="text-sm font-medium">{m.joins(p.organisation)}</p>}
             <p className="text-sm">{m.scan}</p>
             <p className="text-xs text-muted-foreground">{m.expiresIn(left)}</p>
           </>
