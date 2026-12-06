@@ -1,0 +1,1090 @@
+[
+{
+"plugin": "account",
+"key": "ac-about",
+"route": "ac-about",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "account",
+"key": "ac-delete",
+"route": "ac-delete",
+"kind": "dialog",
+"params": []
+},
+{
+"plugin": "account",
+"key": "ac-edit",
+"route": "ac-edit",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "account",
+"key": "ac-offline",
+"route": "ac-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "account",
+"key": "ac-preferences",
+"route": "ac-preferences",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "account",
+"key": "ac-privacy",
+"route": "ac-privacy",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "account",
+"key": "ac-security",
+"route": "ac-security",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "account",
+"key": "ac-sign-in",
+"route": "ac-sign-in",
+"kind": "screen",
+"params": [
+"reason"
+]
+},
+{
+"plugin": "account",
+"key": "profile",
+"route": "profile",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "arena",
+"key": "ar-join",
+"route": "ar-join",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "arena",
+"key": "ar-offline",
+"route": "ar-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "arena",
+"key": "ar-welcome",
+"route": "ar-welcome",
+"kind": "dialog",
+"params": [
+"code"
+]
+},
+{
+"plugin": "bank",
+"key": "nb-deposit",
+"route": "nb-deposit",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "bank",
+"key": "nb-details",
+"route": "nb-details",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "bank",
+"key": "nb-done",
+"route": "nb-done",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "bank",
+"key": "nb-eligibility",
+"route": "nb-eligibility",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "bank",
+"key": "nb-identity",
+"route": "nb-identity",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "bank",
+"key": "nb-offline",
+"route": "nb-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "bank",
+"key": "nb-pin",
+"route": "nb-pin",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "bank",
+"key": "nb-terms",
+"route": "nb-terms",
+"kind": "fullscreenDialog",
+"params": []
+},
+{
+"plugin": "bank",
+"key": "nb-welcome-compact",
+"route": null,
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "bank",
+"key": "nb-welcome",
+"route": "nb-welcome",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "campus",
+"key": "cp-documents",
+"route": "cp-documents",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "campus",
+"key": "cp-education",
+"route": "cp-education",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "campus",
+"key": "cp-essay",
+"route": "cp-essay",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "campus",
+"key": "cp-home",
+"route": "cp-home",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "campus",
+"key": "cp-offline",
+"route": "cp-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "campus",
+"key": "cp-personal",
+"route": "cp-personal",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "campus",
+"key": "cp-programme",
+"route": "cp-programme",
+"kind": "screen",
+"params": [
+"id",
+"level"
+]
+},
+{
+"plugin": "campus",
+"key": "cp-review",
+"route": "cp-review",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "campus",
+"key": "cp-saved",
+"route": "cp-saved",
+"kind": "dialog",
+"params": []
+},
+{
+"plugin": "cityrun",
+"key": "cr-bib",
+"route": "cr-bib",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "cityrun",
+"key": "cr-live",
+"route": "cr-live",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "cityrun",
+"key": "cr-offline",
+"route": "cr-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "cityrun",
+"key": "cr-race",
+"route": "cr-race",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "cityrun",
+"key": "cr-register",
+"route": "cr-register",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "cityrun",
+"key": "cr-route",
+"route": "cr-route",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "cityrun",
+"key": "cr-wave",
+"route": "cr-wave",
+"kind": "bottomSheet",
+"params": [
+"current"
+]
+},
+{
+"plugin": "clinic",
+"key": "cl-confirm",
+"route": "cl-confirm",
+"kind": "dialog",
+"params": []
+},
+{
+"plugin": "clinic",
+"key": "cl-offline",
+"route": "cl-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "clinic",
+"key": "cl-patient",
+"route": "cl-patient",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "clinic",
+"key": "cl-queue",
+"route": "cl-queue",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "clinic",
+"key": "cl-slot",
+"route": "cl-slot",
+"kind": "bottomSheet",
+"params": []
+},
+{
+"plugin": "clinic",
+"key": "cl-symptoms",
+"route": "cl-symptoms",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "clinic",
+"key": "cl-welcome",
+"route": "cl-welcome",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "console",
+"key": "cs-checkin",
+"route": "cs-checkin",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "console",
+"key": "cs-dashboard",
+"route": "cs-dashboard",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "console",
+"key": "cs-offline",
+"route": "cs-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "console",
+"key": "cs-submission",
+"route": "cs-submission",
+"kind": "screen",
+"params": [
+"id"
+]
+},
+{
+"plugin": "console",
+"key": "cs-submissions",
+"route": "cs-submissions",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "devconf",
+"key": "dc-agenda",
+"route": "dc-agenda",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "devconf",
+"key": "dc-badge",
+"route": "dc-badge",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "devconf",
+"key": "dc-cart",
+"route": "dc-cart",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "devconf",
+"key": "dc-checkout",
+"route": "dc-checkout",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "devconf",
+"key": "dc-home",
+"route": "dc-home",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "devconf",
+"key": "dc-merch",
+"route": "dc-merch",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "devconf",
+"key": "dc-offline",
+"route": "dc-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "devconf",
+"key": "dc-tickets",
+"route": "dc-tickets",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "devconf",
+"key": "dc-workshops",
+"route": "dc-workshops",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "explore",
+"key": "ex-category",
+"route": "ex-category",
+"kind": "screen",
+"params": [
+"key"
+]
+},
+{
+"plugin": "explore",
+"key": "ex-filters",
+"route": "ex-filters",
+"kind": "fullscreenDialog",
+"params": [
+"current"
+]
+},
+{
+"plugin": "explore",
+"key": "ex-map",
+"route": "ex-map",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "explore",
+"key": "ex-offline",
+"route": "ex-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "explore",
+"key": "ex-org",
+"route": "ex-org",
+"kind": "screen",
+"params": [
+"slug"
+]
+},
+{
+"plugin": "explore",
+"key": "ex-peek",
+"route": "ex-peek",
+"kind": "bottomSheet",
+"params": [
+"slug"
+]
+},
+{
+"plugin": "explore",
+"key": "ex-scan",
+"route": "ex-scan",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "explore",
+"key": "explore",
+"route": "explore",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "homes",
+"key": "hm-apply",
+"route": "hm-apply",
+"kind": "screen",
+"params": [
+"id"
+]
+},
+{
+"plugin": "homes",
+"key": "hm-lease",
+"route": "hm-lease",
+"kind": "screen",
+"params": [
+"id"
+]
+},
+{
+"plugin": "homes",
+"key": "hm-listing",
+"route": "hm-listing",
+"kind": "screen",
+"params": [
+"id"
+]
+},
+{
+"plugin": "homes",
+"key": "hm-listings",
+"route": "hm-listings",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "homes",
+"key": "hm-offline",
+"route": "hm-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "homes",
+"key": "hm-viewing",
+"route": "hm-viewing",
+"kind": "dialog",
+"params": []
+},
+{
+"plugin": "launch",
+"key": "home",
+"route": "home",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "launch",
+"key": "inbox",
+"route": "inbox",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "launch",
+"key": "ln-interests",
+"route": "ln-interests",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "launch",
+"key": "ln-language",
+"route": "ln-language",
+"kind": "bottomSheet",
+"params": []
+},
+{
+"plugin": "launch",
+"key": "ln-offline",
+"route": "ln-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "launch",
+"key": "ln-welcome",
+"route": "ln-welcome",
+"kind": "fullscreenDialog",
+"params": []
+},
+{
+"plugin": "launch",
+"key": "ln-whats-new",
+"route": "ln-whats-new",
+"kind": "dialog",
+"params": []
+},
+{
+"plugin": "launch",
+"key": "not-found",
+"route": "not-found",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-a11y",
+"route": "mt-a11y",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-actions",
+"route": "mt-actions",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-buttons",
+"route": "mt-buttons",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-data",
+"route": "mt-data",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-g-allow",
+"route": "mt-g-allow",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-g-fallback",
+"route": "mt-g-fallback",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-g-redirect",
+"route": "mt-g-redirect",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-gestures",
+"route": "mt-gestures",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-home",
+"route": "mt-home",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-inputs",
+"route": "mt-inputs",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-k-dialog",
+"route": "mt-k-dialog",
+"kind": "dialog",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-k-full",
+"route": "mt-k-full",
+"kind": "fullscreenDialog",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-k-sheet",
+"route": "mt-k-sheet",
+"kind": "bottomSheet",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-keyboards",
+"route": "mt-keyboards",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-l10n",
+"route": "mt-l10n",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-l2",
+"route": "mt-l2",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-layout",
+"route": "mt-layout",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-library",
+"route": "mt-library",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-motion",
+"route": "mt-motion",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-nav",
+"route": "mt-nav",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-offline",
+"route": "mt-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-pages",
+"route": "mt-pages",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-paint",
+"route": "mt-paint",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-pxl",
+"route": "mt-pxl",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-scroll",
+"route": "mt-scroll",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-secure",
+"route": "mt-secure",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-selection",
+"route": "mt-selection",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-state",
+"route": "mt-state",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-t-custom",
+"route": "mt-t-custom",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-t-fade",
+"route": "mt-t-fade",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-t-none",
+"route": "mt-t-none",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-t-platform",
+"route": "mt-t-platform",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-t-scale",
+"route": "mt-t-scale",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-t-sharedaxis",
+"route": "mt-t-sharedaxis",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-t-slidedown",
+"route": "mt-t-slidedown",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-t-slideleft",
+"route": "mt-t-slideleft",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-t-slideright",
+"route": "mt-t-slideright",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-t-slideup",
+"route": "mt-t-slideup",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-text",
+"route": "mt-text",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "maintainers",
+"key": "mt-transitions",
+"route": "mt-transitions",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "partner",
+"key": "pt-offline",
+"route": "pt-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "partner",
+"key": "pt-pitch",
+"route": "pt-pitch",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "partner",
+"key": "pt-request",
+"route": "pt-request",
+"kind": "screen",
+"params": [
+"plan"
+]
+},
+{
+"plugin": "partner",
+"key": "pt-sent",
+"route": "pt-sent",
+"kind": "dialog",
+"params": [
+"reference"
+]
+},
+{
+"plugin": "passes",
+"key": "pass",
+"route": "pass",
+"kind": "screen",
+"params": [
+"id"
+]
+},
+{
+"plugin": "passes",
+"key": "passes",
+"route": "passes",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "passes",
+"key": "ps-confirm",
+"route": "ps-confirm",
+"kind": "dialog",
+"params": [
+"title",
+"message",
+"destructive"
+]
+},
+{
+"plugin": "passes",
+"key": "ps-draft",
+"route": "ps-draft",
+"kind": "dialog",
+"params": [
+"id"
+]
+},
+{
+"plugin": "passes",
+"key": "ps-feedback",
+"route": "ps-feedback",
+"kind": "bottomSheet",
+"params": [
+"id"
+]
+},
+{
+"plugin": "passes",
+"key": "ps-live",
+"route": "ps-live",
+"kind": "screen",
+"params": [
+"id"
+]
+},
+{
+"plugin": "passes",
+"key": "ps-offline",
+"route": "ps-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "passes",
+"key": "ps-receipt",
+"route": "ps-receipt",
+"kind": "screen",
+"params": [
+"id"
+]
+},
+{
+"plugin": "pay",
+"key": "pay-offline",
+"route": "pay-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "pay",
+"key": "pay",
+"route": "pay",
+"kind": "fullscreenDialog",
+"params": [
+"amount",
+"payee",
+"reference",
+"purpose"
+]
+},
+{
+"plugin": "relief",
+"key": "rl-campaign",
+"route": "rl-campaign",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "relief",
+"key": "rl-donate",
+"route": "rl-donate",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "relief",
+"key": "rl-history",
+"route": "rl-history",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "relief",
+"key": "rl-offline",
+"route": "rl-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "relief",
+"key": "rl-thanks",
+"route": "rl-thanks",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "relief",
+"key": "rl-volunteer",
+"route": "rl-volunteer",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "verify",
+"key": "vf-address",
+"route": "vf-address",
+"kind": "fullscreenDialog",
+"params": []
+},
+{
+"plugin": "verify",
+"key": "vf-id",
+"route": "vf-id",
+"kind": "fullscreenDialog",
+"params": []
+},
+{
+"plugin": "verify",
+"key": "vf-offline",
+"route": "vf-offline",
+"kind": "screen",
+"params": []
+},
+{
+"plugin": "verify",
+"key": "vf-otp",
+"route": "vf-otp",
+"kind": "bottomSheet",
+"params": [
+"phone"
+]
+},
+{
+"plugin": "verify",
+"key": "vf-selfie",
+"route": "vf-selfie",
+"kind": "fullscreenDialog",
+"params": []
+},
+{
+"plugin": "verify",
+"key": "vf-signature",
+"route": "vf-signature",
+"kind": "bottomSheet",
+"params": []
+},
+{
+"plugin": "verify",
+"key": "vf-step-up",
+"route": "vf-step-up",
+"kind": "dialog",
+"params": [
+"reason"
+]
+}
+]
