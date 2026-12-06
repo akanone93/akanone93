@@ -150,7 +150,8 @@ func (s *Service) load(ctx context.Context, tx pgx.Tx, st *draftState, plan push
 }
 
 // reload replaces the cache's draft with the stored one, keeping the
-// compiler's cache, for a session that follows the stored draft.
+// compiler's cache (compileAndPush starts a new one when the compiler's
+// options changed), for a session that follows the stored draft.
 func (s *Service) reload(ctx context.Context, tx pgx.Tx, st *draftState, plan pushPlan) (fstest.MapFS, error) {
 	if !st.loaded {
 		if err := s.load(ctx, tx, st, plan); err != nil {

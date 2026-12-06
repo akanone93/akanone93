@@ -201,11 +201,13 @@ func (s *Service) welcome(b DeviceBinding) {
 }
 
 // welcomeDraft sends a device that connected afresh the stored draft. While
-// the draft is what this replica last signed, the device is sent that signed
-// bundle again, whole: a device that reconnects in a loop, by fault or on
-// purpose, costs a read of the draft, not a compile, a signature, an audit
-// entry and a push to every device of the session each time (#275). A draft
-// that changed since is compiled and pushed as an edit is.
+// the draft and the compiler's options (optionsKey) are what this replica
+// last signed, the device is sent that signed bundle again, whole: a device
+// that reconnects in a loop, by fault or on purpose, costs a read of the
+// draft, not a compile, a signature, an audit entry and a push to every
+// device of the session each time (#275). A draft that changed since, or
+// one whose function catalogue changed (build log row 358), is compiled and
+// pushed as an edit is.
 func (s *Service) welcomeDraft(ctx context.Context, p auth.Principal, plan pushPlan, deviceID string) {
 	st := s.enter(plan)
 	defer st.mu.Unlock()
@@ -219,7 +221,7 @@ func (s *Service) welcomeDraft(ctx context.Context, p auth.Principal, plan pushP
 		s.reportDraft(plan, PushResult{}, fmt.Errorf("devsession: read the draft: %w", err))
 		return
 	}
-	if last := st.last; last != nil && sameFiles(last.files, files) {
+	if last := st.last; last != nil && sameFiles(last.files, files) && last.optsKey == optionsKey(plan.opts) {
 		held := map[string]bool{}
 		st.sent[deviceID] = held
 		whole := func(string) *pluxv1.DevBundleFrame {

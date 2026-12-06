@@ -133,6 +133,8 @@ type draftState struct {
 	// revs counts the patches applied to each document, from one.
 	revs  map[string]int64
 	cache *incremental.Cache
+	// optsKey is optionsKey of the options cache was made with.
+	optsKey [sha256.Size]byte
 	// applied is the sequence number of the last entry of the patch log
 	// that files hold.
 	applied int64
@@ -147,9 +149,11 @@ type draftState struct {
 }
 
 // signedPush is a signed development bundle as pushed: the files it was
-// compiled from, its frame without sections, and every bundle by reference.
+// compiled from and the key of the options it was compiled with, its frame
+// without sections, and every bundle by reference.
 type signedPush struct {
 	files   fstest.MapFS
+	optsKey [sha256.Size]byte
 	frame   *pluxv1.DevBundleFrame
 	bundles map[string][]byte
 }
@@ -269,6 +273,9 @@ func (s *Service) compileAndPush(ctx context.Context, p auth.Principal, plan pus
 	then func(context.Context, *dbgen.Queries) error,
 ) (PushResult, error) {
 	started := time.Now()
+	if key := optionsKey(plan.opts); key != st.optsKey {
+		st.cache, st.optsKey = incremental.NewCache(plan.opts), key
+	}
 	res, err := incremental.Compile(ctx, st.cache, incremental.Input{FS: files})
 	if err != nil {
 		return PushResult{}, fmt.Errorf("devsession: compile: %w", err)
@@ -318,7 +325,7 @@ func (s *Service) compileAndPush(ctx context.Context, p auth.Principal, plan pus
 	started = time.Now()
 	out.Results = s.deliver(plan.session.ID, devices, frameFor, frame.GetIncompatibleScopes(), pages)
 	out.Timings.Deliver = time.Since(started)
-	last := &signedPush{files: files, frame: frame, bundles: make(map[string][]byte, len(bundles))}
+	last := &signedPush{files: files, optsKey: st.optsKey, frame: frame, bundles: make(map[string][]byte, len(bundles))}
 	for ref, b := range bundles {
 		last.bundles[ref] = b.Data
 	}
@@ -417,6 +424,33 @@ func (s *Service) planOf(ctx context.Context, tx pgx.Tx, p auth.Principal, sessi
 	}
 	out.opts.Mode = compiler.Development
 	return out, nil
+}
+
+// optionsKey identifies what a compilation reads besides its files that can
+// change while a session lives: the effective limits, and the app's function
+// catalogue, which a deploy or an alias change moves (FN-004, FN-006). An
+// incremental cache is bound to the options it was made with, so a session
+// whose key changed starts a new cache rather than compiling against the
+// catalogue of its first compilation (build log row 358). A catalogue that
+// cannot list its answers adds only whether device functions are enabled.
+func optionsKey(opts compiler.Options) [sha256.Size]byte {
+	h := sha256.New()
+	if !opts.Limits.IsZero() {
+		for _, d := range limits.Definitions() {
+			_, _ = fmt.Fprintf(h, "limit %s %d\n", d.Key, opts.Limits.Get(d.Key))
+		}
+	}
+	if cat := opts.Functions; cat != nil {
+		_, _ = fmt.Fprintf(h, "deviceFunctions %t\n", cat.DeviceFunctionsEnabled())
+		if lister, ok := cat.(compiler.FunctionLister); ok {
+			for _, e := range lister.FunctionEntries() {
+				_, _ = fmt.Fprintf(h, "function %q %q %d %s\n", e.Name, e.Alias, e.Info.Version, e.Info.Placement)
+			}
+		}
+	}
+	var key [sha256.Size]byte
+	h.Sum(key[:0])
+	return key
 }
 
 // checkSize refuses patches above devSession.patchBytes.
