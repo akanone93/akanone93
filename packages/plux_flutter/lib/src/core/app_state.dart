@@ -40,11 +40,20 @@ final class AppStateNotifier extends Notifier<Map<String, Object?>>
       _model = null;
       return const {};
     }
+    // Computed entries read the roots every other expression reads: `user`
+    // follows the host, so an entry reading it is evaluated again when the
+    // user context changes; flags and experiments are read at the moment
+    // of use, as pages read them.
     final m = renderer.scopeModel(
       release,
       '',
       StateScopeKind.app,
       renderer.view(release, '').stateEntries,
+      parents: {'user': appUserRootProvider},
+      extraRoots: () => {
+        'flags': renderer.flagsRoot(release),
+        'experiment': renderer.experimentRoot(release),
+      },
     );
     _model = m;
     return initialValues(keep: _kept(m));
@@ -68,8 +77,30 @@ final class AppStateNotifier extends Notifier<Map<String, Object?>>
 final appStateProvider =
     NotifierProvider<AppStateNotifier, Map<String, Object?>>(
       AppStateNotifier.new,
-      dependencies: [activeReleaseProvider, pluxRuntimeProvider],
+      dependencies: [
+        activeReleaseProvider,
+        pluxRuntimeProvider,
+        appUserRootProvider,
+      ],
     );
+
+/// PXL's `user` root of the active release as the app scope's computed
+/// entries read it (HST-011): it changes with the host's user context and
+/// auth delegate.
+final appUserRootProvider = Provider<Map<String, Object?>>(
+  (ref) {
+    final release = ref.watch(activeReleaseProvider);
+    final renderer = ref.watch(pluxRuntimeProvider)?.renderer;
+    ref.watch(environmentProvider.select((e) => (e.user, e.authDelegate)));
+    if (release == null || renderer is! PluxRenderer) return const {};
+    return renderer.userRoot(release, ref.read(environmentProvider));
+  },
+  dependencies: [
+    activeReleaseProvider,
+    pluxRuntimeProvider,
+    environmentProvider,
+  ],
+);
 
 /// The state of one plugin in the active release (STA-001); it lives as
 /// long as the runtime and keeps its values across releases while an

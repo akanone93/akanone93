@@ -217,7 +217,8 @@ final class ScopeModel {
   /// Reports problems.
   final void Function(PluxException error)? report;
 
-  /// The other scopes computed entries may read, by root.
+  /// The other scopes, and other roots that change, computed entries may
+  /// read, by root; a change evaluates again the entries that read it.
   final Map<String, ProviderListenable<Map<String, Object?>>> parents;
 
   /// Further roots computed entries may read (`params`, `props`, …).
