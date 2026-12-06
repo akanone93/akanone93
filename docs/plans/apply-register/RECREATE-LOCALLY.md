@@ -107,10 +107,14 @@ its documents are older than the archive's and would replace them.
 
 ## 6. What Studio has no page for yet
 
-**Configuration values** (CLI; they need a recent step-up, so run `plux login` again first — it lasts five
-minutes). From `KIT/project`, for `--env development`, then `staging` and `production`. The archive's setup list
-names all six values in all three environments; for staging and production local stand-ins are enough (the two
-sensitive ones too) unless the values' owners give you theirs:
+**Configuration values** (CLI). Each command asks for its own step-up: `plux login` does not count as one, and
+the grant belongs to the one command that asked for it, so the six values are six confirmations per environment.
+The command prints `This action needs a step-up. Open https://localhost:8080/stepup?request=…`; open that link in
+the browser where Studio is signed in — the browser must trust the development CA
+([deploy/compose/README.md](../../../deploy/compose/README.md), "Trusting the CA") — and press **Use my security key**;
+the command goes on by itself. From `KIT/project`, for `--env development`, then `staging` and `production`. The
+archive's setup list names all six values in all three environments; for staging and production local stand-ins
+are enough (the two sensitive ones too) unless the values' owners give you theirs:
 
 ```bash
 plux config set feeTable --tier live --value '{"standard":{"base":"2.50","perPage":"0.10"},"premium":{"base":"5.00","perPage":"0.05"}}' --env development

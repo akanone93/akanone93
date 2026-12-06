@@ -213,6 +213,9 @@ honours on Linux; on macOS and Windows trust the CA as below first. Browsers and
 in the operating system's store:
 
 - **macOS:** `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain deploy/compose/.secrets/tls/ca.crt`
+- **Windows:** `certutil -user -addstore Root deploy\compose\.secrets\tls\ca.crt` (the current user's store,
+  which Chrome and Edge read; `certutil -user -delstore Root "Plux development CA"` removes it). WSL is Linux
+  and uses `SSL_CERT_FILE` as above.
 - **Debian, Ubuntu:** `sudo cp deploy/compose/.secrets/tls/ca.crt /usr/local/share/ca-certificates/plux-dev-ca.crt && sudo update-ca-certificates`
 - **Fedora, RHEL:** copy it to `/etc/pki/ca-trust/source/anchors/` and run `sudo update-ca-trust`
 - **iOS simulator:** `xcrun simctl keychain booted add-root-cert deploy/compose/.secrets/tls/ca.crt`
