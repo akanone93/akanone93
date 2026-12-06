@@ -78,6 +78,21 @@ export function devicesMessages(i18n: I18n) {
       message: "Screen route",
       comment: "Label of the route to open on the device.",
     }),
+    params: i18n._({
+      id: "devices.params",
+      message: "Parameters",
+      comment: 'Label of the page parameters to open the screen with, a JSON object such as {"id": "42"}.',
+    }),
+    paramsHint: i18n._({
+      id: "devices.paramsHint",
+      message: 'A JSON object, such as {"id": "42"}. Leave it empty for a page without parameters.',
+      comment: "Help under the Parameters field. Keep the JSON example as it is.",
+    }),
+    paramsInvalid: i18n._({
+      id: "devices.paramsInvalid",
+      message: "Enter the parameters as a JSON object, or leave them empty.",
+      comment: "Error under the Parameters field when it is not a JSON object; nothing was sent.",
+    }),
     locale: i18n._({
       id: "devices.locale",
       message: "Language",

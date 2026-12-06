@@ -1522,6 +1522,12 @@ msgstr "A custom icon is an SVG asset, shown with an Image: drag it from the Ass
 msgid "jsonEditor.notObject"
 msgstr "A document must be a JSON object."
 
+#. Help under the Parameters field. Keep the JSON example as it is.
+#. js-lingui-explicit-id
+#: apps/web/src/features/devices/devices.messages.ts
+msgid "devices.paramsHint"
+msgstr "A JSON object, such as {\"id\": \"42\"}. Leave it empty for a page without parameters."
+
 #. Error under the key name field when the name is in use.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/localisation.messages.ts
@@ -7042,6 +7048,12 @@ msgstr "Enter text"
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.error.code"
 msgstr "Enter the 6-digit code."
+
+#. Error under the Parameters field when it is not a JSON object; nothing was sent.
+#. js-lingui-explicit-id
+#: apps/web/src/features/devices/devices.messages.ts
+msgid "devices.paramsInvalid"
+msgstr "Enter the parameters as a JSON object, or leave them empty."
 
 #. Placeholder of the value field when a sensitive value is edited.
 #. js-lingui-explicit-id
@@ -13594,6 +13606,12 @@ msgstr "Pair a device"
 #: apps/web/src/features/devices/devices.messages.ts
 msgid "devices.link"
 msgstr "Pairing link"
+
+#. Label of the page parameters to open the screen with, a JSON object such as {"id": "42"}.
+#. js-lingui-explicit-id
+#: apps/web/src/features/devices/devices.messages.ts
+msgid "devices.params"
+msgstr "Parameters"
 
 #. Heading of what a link passes to the page it opens.
 #. js-lingui-explicit-id

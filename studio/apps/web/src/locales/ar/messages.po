@@ -1522,6 +1522,12 @@ msgstr "الأيقونة المخصصة أصل SVG يُعرض باستخدام I
 msgid "jsonEditor.notObject"
 msgstr "يجب أن يكون المستند كائن JSON."
 
+#. Help under the Parameters field. Keep the JSON example as it is.
+#. js-lingui-explicit-id
+#: apps/web/src/features/devices/devices.messages.ts
+msgid "devices.paramsHint"
+msgstr "كائن JSON، مثل {\"id\": \"42\"}. اتركه فارغًا لصفحة بلا معلمات."
+
 #. Error under the key name field when the name is in use.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/localisation.messages.ts
@@ -7042,6 +7048,12 @@ msgstr "إدخال نص"
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.error.code"
 msgstr "أدخل الرمز المكوّن من 6 أرقام."
+
+#. Error under the Parameters field when it is not a JSON object; nothing was sent.
+#. js-lingui-explicit-id
+#: apps/web/src/features/devices/devices.messages.ts
+msgid "devices.paramsInvalid"
+msgstr "أدخل المعلمات ككائن JSON، أو اتركها فارغة."
 
 #. Placeholder of the value field when a sensitive value is edited.
 #. js-lingui-explicit-id
@@ -13594,6 +13606,12 @@ msgstr "إقران جهاز"
 #: apps/web/src/features/devices/devices.messages.ts
 msgid "devices.link"
 msgstr "رابط الإقران"
+
+#. Label of the page parameters to open the screen with, a JSON object such as {"id": "42"}.
+#. js-lingui-explicit-id
+#: apps/web/src/features/devices/devices.messages.ts
+msgid "devices.params"
+msgstr "المعلمات"
 
 #. Heading of what a link passes to the page it opens.
 #. js-lingui-explicit-id

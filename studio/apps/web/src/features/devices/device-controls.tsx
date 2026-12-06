@@ -6,11 +6,13 @@ import { Button, Field, Input, Select } from "@plux/ui";
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { devicesMessages } from "./devices.messages.ts";
+import { screenParams } from "./screen-params.ts";
 import { themes, useDevClient } from "./use-dev-session.ts";
 
 /**
  * The commands a paired device understands for its look and place (STU-132, DEV-011): reload the screen, the
- * locale, the text scale, the theme and the route. All of them are one OpenScreen command.
+ * locale, the text scale, the theme, the route and its parameters. All of them are one OpenScreen command; Parameters
+ * that are not a JSON object send nothing (build log row 373).
  */
 export function DeviceControls({
   sessionId,
@@ -28,21 +30,33 @@ export function DeviceControls({
   const [locale, setLocale] = useState("");
   const [theme, setTheme] = useState<keyof typeof themes>("system");
   const [scale, setScale] = useState("1");
+  const [paramsText, setParamsText] = useState("");
+  const [paramsInvalid, setParamsInvalid] = useState(false);
   const open = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (params: Record<string, string>) =>
       client.sendCommand({
         sessionId,
         deviceId,
         command: {
           case: "openScreen",
-          value: { route, locale, theme: themes[theme], textScale: Number(scale) || 1, params: {}, mocks: [] },
+          value: { route, locale, theme: themes[theme], textScale: Number(scale) || 1, params, mocks: [] },
         },
       }),
   });
+  const submit = () => {
+    const params = screenParams(paramsText);
+    setParamsInvalid(params === null);
+    if (params !== null) {
+      open.mutate(params);
+    }
+  };
   return (
     <fieldset aria-label={m.controlsTitle} className="flex flex-wrap items-end gap-2">
       <Field label={m.route}>
         <Input value={route} onChange={(e) => setRoute(e.target.value)} />
+      </Field>
+      <Field label={m.params} error={paramsInvalid ? m.paramsInvalid : undefined}>
+        <Input value={paramsText} spellCheck={false} onChange={(e) => setParamsText(e.target.value)} />
       </Field>
       <Field label={m.locale}>
         <Input value={locale} onChange={(e) => setLocale(e.target.value)} />
@@ -60,10 +74,10 @@ export function DeviceControls({
       <Field label={m.textScale}>
         <Input inputMode="decimal" value={scale} onChange={(e) => setScale(e.target.value)} />
       </Field>
-      <Button size="sm" loading={open.isPending} onClick={() => open.mutate()}>
+      <Button size="sm" loading={open.isPending} onClick={submit}>
         {m.apply}
       </Button>
-      <Button size="sm" variant="secondary" loading={open.isPending} onClick={() => open.mutate()}>
+      <Button size="sm" variant="secondary" loading={open.isPending} onClick={submit}>
         {m.reload}
       </Button>
       {open.isError && (

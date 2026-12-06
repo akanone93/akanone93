@@ -13,6 +13,7 @@ import { createSession } from "../../lib/session.ts";
 import { AppContextProvider } from "../../lib/use-app.tsx";
 import { loadSourceCatalogue } from "../../test-harness.tsx";
 import { createUpstream, type UpstreamData } from "../../test-upstream.ts";
+import { DeviceControls } from "./device-controls.tsx";
 import { DeviceDrawer } from "./device-drawer.tsx";
 import { clock, PairingDialog, secondsLeft } from "./pairing-dialog.tsx";
 import { runsOf } from "./qr-code.tsx";
@@ -114,9 +115,81 @@ describe("S6.4 send to device (D38, [STU-130])", () => {
     }
   });
 
+  test("passes the Parameters field to the screen as its params (build log row 373) [DEV-011]", async () => {
+    const commands: NonNullable<UpstreamData["devSession"]>["commands"] = [];
+    renderHost(
+      { devSession: { devices, commands } },
+      <SendToDeviceDialog sessionId="s1" initialRoute="/order" onClose={() => undefined} />,
+    );
+    fireEvent.change(await screen.findByLabelText("Parameters"), {
+      target: { value: '{"orderId": "42", "count": 3}' },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByText("Sent to the device.");
+    const sent = commands?.[0];
+    expect(sent?.command.case).toBe("openScreen");
+    if (sent?.command.case === "openScreen") {
+      expect(sent.command.value.params).toEqual({ orderId: "42", count: "3" });
+    }
+  });
+
+  test("Parameters that are not a JSON object show an error and send nothing (build log row 373) [DEV-011]", async () => {
+    const commands: NonNullable<UpstreamData["devSession"]>["commands"] = [];
+    renderHost({ devSession: { devices, commands } }, <SendToDeviceDialog sessionId="s1" onClose={() => undefined} />);
+    const params = await screen.findByLabelText("Parameters");
+    for (const value of ['{"orderId": ', '["42"]']) {
+      fireEvent.change(params, { target: { value } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      expect(await screen.findByText("Enter the parameters as a JSON object, or leave them empty.")).toBeTruthy();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(commands).toEqual([]);
+    expect(screen.queryByText("Sent to the device.")).toBeNull();
+  });
+
   test("says so when no device is paired", async () => {
     renderHost({ devSession: { devices: [] } }, <SendToDeviceDialog sessionId="s1" onClose={() => undefined} />);
     expect(await screen.findByText("No device is paired yet.")).toBeTruthy();
+  });
+});
+
+describe("S6.4 device controls of the console's Device tab [STU-132] [DEV-011]", () => {
+  test("Apply opens the route with the Parameters field as its params (build log row 373)", async () => {
+    const commands: NonNullable<UpstreamData["devSession"]>["commands"] = [];
+    renderHost(
+      { devSession: { devices, commands } },
+      <DeviceControls sessionId="s1" deviceId="" initialRoute="/order" />,
+    );
+    fireEvent.change(await screen.findByLabelText("Parameters"), { target: { value: '{"orderId": "42"}' } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(commands?.length).toBe(1));
+    const sent = commands?.[0];
+    expect(sent?.command.case).toBe("openScreen");
+    if (sent?.command.case === "openScreen") {
+      expect(sent.command.value.route).toBe("/order");
+      expect(sent.command.value.params).toEqual({ orderId: "42" });
+    }
+  });
+
+  test("an empty Parameters field sends no params, and one that is not a JSON object sends nothing (build log row 373)", async () => {
+    const commands: NonNullable<UpstreamData["devSession"]>["commands"] = [];
+    renderHost(
+      { devSession: { devices, commands } },
+      <DeviceControls sessionId="s1" deviceId="" initialRoute="/home" />,
+    );
+    const params = await screen.findByLabelText("Parameters");
+    fireEvent.change(params, { target: { value: "not json" } });
+    fireEvent.click(screen.getByRole("button", { name: "Reload screen" }));
+    expect(await screen.findByText("Enter the parameters as a JSON object, or leave them empty.")).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(commands).toEqual([]);
+    fireEvent.change(params, { target: { value: "  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Reload screen" }));
+    await waitFor(() => expect(commands?.length).toBe(1));
+    const sent = commands?.[0];
+    if (sent?.command.case === "openScreen") {
+      expect(sent.command.value.params).toEqual({});
+    }
   });
 });
 

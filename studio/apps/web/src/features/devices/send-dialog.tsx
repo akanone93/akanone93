@@ -9,11 +9,13 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useMemo, useState } from "react";
 import { useApp } from "../../lib/use-app.tsx";
 import { devicesMessages } from "./devices.messages.ts";
+import { screenParams } from "./screen-params.ts";
 import { themes } from "./use-dev-session.ts";
 
 /**
  * D38: sends a screen of the stored draft to a paired device (STU-060, STU-130, DEV-011). The session
- * follows the draft (contract #17), so this sends only the command that opens the route with the parameters.
+ * follows the draft (contract #17), so this sends only the command that opens the route with the parameters, a JSON
+ * object in the Parameters field; one that is not sends nothing (build log row 373).
  */
 export function SendToDeviceDialog({
   sessionId,
@@ -36,14 +38,16 @@ export function SendToDeviceDialog({
   const [locale, setLocale] = useState("");
   const [theme, setTheme] = useState<keyof typeof themes>("system");
   const [scale, setScale] = useState("1");
+  const [paramsText, setParamsText] = useState("");
+  const [paramsInvalid, setParamsInvalid] = useState(false);
   const send = useMutation({
-    mutationFn: async () =>
+    mutationFn: async (params: Record<string, string>) =>
       client.sendCommand({
         sessionId,
         deviceId,
         command: {
           case: "openScreen",
-          value: { route, locale, theme: themes[theme], textScale: Number(scale) || 1, params: {}, mocks: [] },
+          value: { route, locale, theme: themes[theme], textScale: Number(scale) || 1, params, mocks: [] },
         },
       }),
   });
@@ -58,7 +62,11 @@ export function SendToDeviceDialog({
           onSubmit={(e) => {
             e.preventDefault();
             setDeviceId(chosen);
-            send.mutate();
+            const params = screenParams(paramsText);
+            setParamsInvalid(params === null);
+            if (params !== null) {
+              send.mutate(params);
+            }
           }}
         >
           <Select
@@ -69,6 +77,9 @@ export function SendToDeviceDialog({
           />
           <Field label={m.route}>
             <Input value={route} onChange={(e) => setRoute(e.target.value)} />
+          </Field>
+          <Field label={m.params} description={m.paramsHint} error={paramsInvalid ? m.paramsInvalid : undefined}>
+            <Input value={paramsText} spellCheck={false} onChange={(e) => setParamsText(e.target.value)} />
           </Field>
           <Field label={m.locale}>
             <Input value={locale} onChange={(e) => setLocale(e.target.value)} />
