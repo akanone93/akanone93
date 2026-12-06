@@ -9,12 +9,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_flutter/plux_flutter.dart';
 import 'package:plux_flutter/src/actions/action_error.dart';
 import 'package:plux_flutter/src/actions/handlers.dart';
+import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/device/guard.dart';
 import 'package:plux_flutter/src/l10n/calendar/calendar.dart';
 import 'package:plux_flutter/src/l10n/locale_controller.dart';
 import 'package:plux_flutter/src/l10n/locale_host.dart';
 import 'package:plux_flutter/src/render/builders/calendar.dart';
+import 'package:plux_flutter/src/render/renderer.dart';
 import 'package:plux_flutter/src/render/scope.dart';
+import 'package:plux_flutter/src/render/values.dart';
 
 import '../actions/engine_test.dart' show FakeNavigator;
 import '../support/harness.dart';
@@ -322,5 +325,42 @@ void main() {
     );
     expect(find.text('Seite nicht gefunden'), findsOneWidget);
     expect(find.bySemanticsLabel('Inhalt nicht verfügbar'), findsOneWidget);
+  });
+
+  // Verifies: I18N-006, ACT-020.
+  testWidgets("a run of the app's or a plugin's triggers resolves a "
+      'translation in the current locale, along its chain to the default '
+      'locale [I18N-006] [ACT-020]', (tester) async {
+    await open(tester, 'text');
+    final release = h.runtime.active.value!;
+    final renderer = h.runtime.renderer! as PluxRenderer;
+    Object? message(String owner, String key) {
+      final (hi, lo) = uuidKeyOf(key)!;
+      final resolve = renderer.resolverIn(
+        release,
+        renderer.view(release, owner),
+        locale: () => Plux.container.read(localeControllerProvider),
+      );
+      return resolve(
+        fbs.Value(
+          fbs.ValueObjectBuilder(
+            kind: fbs.ValueKind.Translation,
+            uuid: fbs.UuidObjectBuilder(hi: hi, lo: lo),
+          ).toBytes(),
+        ),
+        const {},
+      );
+    }
+
+    expect(message('', _title), 'Gallery');
+    expect(message('gallery', _title), 'Gallery', reason: "the app's message");
+    await switchTo(tester, const Locale('ar'));
+    expect(message('', _title), 'المعرض');
+    expect(message('gallery', _title), 'المعرض');
+    // German has no title: the default locale's text stands in for it.
+    await switchTo(tester, const Locale('de'));
+    expect(message('', _title), 'Gallery');
+    // A key no locale has is still missing.
+    expect(() => message('', _ok), throwsA(isA<BindingError>()));
   });
 }

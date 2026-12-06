@@ -336,19 +336,53 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     ),
   );
 
-  /// An input resolver over [bundle] of [release], without tokens or
-  /// translations: for the runs of the app's and the plugins' triggers.
-  Resolve resolverIn(ActiveRelease release, BundleView bundle) {
+  /// An input resolver over [bundle] of [release], without tokens: for the
+  /// runs of the app's and the plugins' triggers. A translation is looked
+  /// up as a page looks it up (I18N-006): along the chain of the locale
+  /// [locale] gives when the input is resolved, then the release's default
+  /// locale, in [bundle]'s messages before the app's.
+  Resolve resolverIn(
+    ActiveRelease release,
+    BundleView bundle, {
+    PluxLocaleState Function()? locale,
+  }) {
     final limits = _pxlLimits(release.limits);
-    return (v, roots) => toPxl(
-      ValueResolver(
-        plugin: bundle,
-        roots: () => roots,
-        token: (_) => null,
-        translation: (_) => null,
-        limits: limits,
-      ).resolve(v, bundle.string),
-    );
+    final app = view(release, '');
+    return (v, roots) {
+      final locales = locale?.call();
+      final tags = [
+        ...?locales?.chain,
+        release.meta('').defaultLocale ?? '',
+      ].where((t) => t.isNotEmpty);
+      ({BundleView from, String tag})? find(UuidKey key) {
+        for (final tag in tags) {
+          for (final b in [bundle, app]) {
+            if (b.message(tag, key) != null) return (from: b, tag: tag);
+          }
+        }
+        return null;
+      }
+
+      return toPxl(
+        ValueResolver(
+          plugin: bundle,
+          roots: () => roots,
+          token: (_) => null,
+          translation: (key) => switch (find(key)) {
+            (:final from, :final tag) => from.message(tag, key),
+            null => null,
+          },
+          translationAst: (key) => switch (find(key)) {
+            (:final from, :final tag) => from.messageAst(tag, key),
+            null => null,
+          },
+          localeContext: locales?.pxl ?? localeContext,
+          onMessageError: (problem) =>
+              report(PluxException(PluxErrorCode.messageFormatFailed, problem)),
+          limits: limits,
+        ).resolve(v, bundle.string),
+      );
+    };
   }
 
   /// The state model of a scope instance of plugin [plugin] ('' for the
