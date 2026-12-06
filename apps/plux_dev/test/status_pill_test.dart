@@ -42,10 +42,11 @@ void main() {
       expect(node.flagsCollection.isButton, isTrue);
       // And activating it does what a tap does.
       expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-      tester.binding.pipelineOwner.semanticsOwner!.performAction(
-        node.id,
-        SemanticsAction.tap,
-      );
+      tester
+          .renderObject(pill)
+          .owner!
+          .semanticsOwner!
+          .performAction(node.id, SemanticsAction.tap);
       await tester.pump();
       expect(taps, 1);
       semantics.dispose();
