@@ -27,7 +27,13 @@
 ///   already holds: that is what makes the overlay one over the active
 ///   release.
 ///
-/// The hashing and writing run on a background isolate (layering rule L-6).
+/// The overlay release brings its own asset files (ADR-0117): those the
+/// verified bundles index, downloaded by hash from the server's object route
+/// and checked against the size and SHA-256 the signed bundles list, as a
+/// release's sync does; a dev session needs no published release.
+///
+/// The hashing, writing and downloading run on a background isolate
+/// (layering rule L-6).
 /// Everything here sits behind [kPluxDevtools].
 library;
 
@@ -36,7 +42,12 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart'
+    show BackgroundIsolateBinaryMessenger, RootIsolateToken;
+import 'package:http/http.dart' as http;
+import 'package:plux_flutter/src/assets/assets.dart';
 import 'package:plux_flutter/src/bundle/container.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/control/live_control.dart';
@@ -45,8 +56,11 @@ import 'package:plux_flutter/src/devtools_api/dev_session.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/experiments/targeting.dart';
 import 'package:plux_flutter/src/render/values.dart' show uuidString;
+import 'package:plux_flutter/src/schema/limits.g.dart';
 import 'package:plux_flutter/src/store/release_record.dart';
 import 'package:plux_flutter/src/store/release_store.dart';
+import 'package:plux_flutter/src/sync/api_client.dart' show ApiError;
+import 'package:plux_flutter/src/sync/downloader.dart';
 import 'package:plux_flutter/src/verify/bundle_verifier.dart';
 import 'package:plux_flutter/src/verify/jcs.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
@@ -81,10 +95,16 @@ final class DevOverlayApplier implements DevBundleApplier {
     required this.channel,
     required this.devRootKeys,
     required this.limits,
+    required this.httpClient,
+    required this.endpoint,
     required this.supportsFeature,
     required this.runtimeVersion,
     required this.reloadProduction,
     required this.resetScopes,
+    this.assets = AssetDevice.plain,
+    this.downloadParallelism = 4,
+    this.diskQuota,
+    this.rootIsolateToken,
     this.report,
     this.live,
     this.facts,
@@ -115,6 +135,28 @@ final class DevOverlayApplier implements DevBundleApplier {
 
   /// The verifier's limits from the registry (LIM-001).
   final VerifierLimits limits;
+
+  /// Makes the client asset files are downloaded with, on the background
+  /// isolate: the runtime's, as for a release's sync (ADR-0117).
+  final http.Client Function() httpClient;
+
+  /// The Plux server, whose content-addressed object route serves the asset
+  /// files the dev bundles index (ADR-0117).
+  final Uri endpoint;
+
+  /// Which file of each asset this device uses, as for a release.
+  final AssetDevice assets;
+
+  /// How many asset files download at once.
+  final int downloadParallelism;
+
+  /// The host's cap on the store's size (`PluxConfig.diskQuota`); the
+  /// quota in effect is the dev app bundle's `device.diskQuota` within it.
+  final int? diskQuota;
+
+  /// Lets the background isolate reach platform channels, which a platform
+  /// HTTP client may use; null when there is no platform (tests).
+  final RootIsolateToken? rootIsolateToken;
 
   /// Whether this runtime supports a required feature (BND-008).
   final bool Function(String feature) supportsFeature;
@@ -175,12 +217,22 @@ final class DevOverlayApplier implements DevBundleApplier {
       limits: limits,
       sourceRoot: _started ? _overlayRoot : storeRoot,
       overlayRoot: _overlayRoot,
+      productionRoot: storeRoot,
       fresh: !_started,
+      fetch: _AssetFetch(
+        httpClient: httpClient,
+        endpoint: endpoint,
+        device: assets,
+        parallelism: downloadParallelism,
+        diskQuota: diskQuota ?? PluxLimit.deviceDiskQuota.max,
+        rootIsolateToken: rootIsolateToken,
+      ),
     );
     final _Staged staged;
     try {
       staged = await Isolate.run(() => _verifyAndWrite(job));
     } on PluxException catch (e) {
+      _discardUnreferenced();
       return DevApplyResult(error: _refusal(e));
     }
     for (final f in staged.features) {
@@ -260,10 +312,13 @@ final class DevOverlayApplier implements DevBundleApplier {
   }
 
   /// A verification failure is `PLX-9230`; a lack of storage or of a
-  /// feature keeps its own code.
+  /// feature, and an asset file that did not arrive or did not match its
+  /// hash, keep their own codes.
   static PluxException _refusal(PluxException e) =>
       e.code == PluxErrorCode.diskQuotaExceeded ||
-          e.code == PluxErrorCode.unsupportedRequiredFeature
+          e.code == PluxErrorCode.unsupportedRequiredFeature ||
+          e.code == PluxErrorCode.assetHashMismatch ||
+          e.code == PluxErrorCode.syncFailed
       ? e
       : PluxException(
           PluxErrorCode.devBundleSignatureInvalid,
@@ -288,7 +343,9 @@ final class _Job {
     required this.limits,
     required this.sourceRoot,
     required this.overlayRoot,
+    required this.productionRoot,
     required this.fresh,
+    required this.fetch,
   });
 
   final Uint8List manifest;
@@ -304,7 +361,28 @@ final class _Job {
   final VerifierLimits limits;
   final String sourceRoot;
   final String overlayRoot;
+  final String productionRoot;
   final bool fresh;
+  final _AssetFetch fetch;
+}
+
+/// How the background isolate obtains asset files; every field can be sent.
+final class _AssetFetch {
+  const _AssetFetch({
+    required this.httpClient,
+    required this.endpoint,
+    required this.device,
+    required this.parallelism,
+    required this.diskQuota,
+    required this.rootIsolateToken,
+  });
+
+  final http.Client Function() httpClient;
+  final Uri endpoint;
+  final AssetDevice device;
+  final int parallelism;
+  final int diskQuota;
+  final RootIsolateToken? rootIsolateToken;
 }
 
 /// What the isolate verified and stored.
@@ -450,16 +528,11 @@ Future<_Staged> _verifyAndWrite(_Job job) async {
       overlay.writeObject(ObjectKind.bundles, hash, data);
     }
   }
-  final assets = sourceRecord?.assets ?? const <String>[];
-  if (job.sourceRoot != job.overlayRoot) {
-    for (final a in assets) {
-      if (overlay.hasObject(ObjectKind.assets, a)) continue;
-      final from = File(source.objectPath(ObjectKind.assets, a));
-      if (from.existsSync()) {
-        overlay.writeObject(ObjectKind.assets, a, from.readAsBytesSync());
-      }
-    }
-  }
+  final appHash = [
+    for (final (key, _, b) in named.values)
+      if (key == '') hexEncode(b.hash),
+  ].single;
+  final assets = await _obtainAssets(job, overlay, contents, appHash);
   return _Staged(
     ReleaseRecord(
       sequence: job.sequence,
@@ -482,6 +555,130 @@ Future<_Staged> _verifyAndWrite(_Job job) async {
     features,
     pages,
   );
+}
+
+/// Obtains the asset files the verified [bundles] index (ADR-0117), as a
+/// release's sync does: per asset the file this device prefers, and every
+/// per-locale file (I18N-012). A file the overlay holds is kept; one the
+/// production store holds is copied once its size and SHA-256 are checked
+/// again; the rest are downloaded from the server's content-addressed
+/// object route and committed only when their size and SHA-256 match what
+/// the signed bundle lists (SEC-052). A file that does not arrive or does
+/// not match, or a total over the quota, refuses the frame. Returns the
+/// files the overlay release uses, sorted.
+Future<List<String>> _obtainAssets(
+  _Job job,
+  ReleaseStore overlay,
+  Map<String, Uint8List> bundles,
+  String appHash,
+) async {
+  final sizes = <String, int>{};
+  for (final data in bundles.values) {
+    for (final a in assetsOf(BundleContainer.parse(data))) {
+      final files = preferredFiles(a, job.fetch.device);
+      if (files.isNotEmpty) sizes[files.first] = fileSize(a, files.first);
+      for (final f in a.localeFiles ?? const <fbs.AssetLocaleFile>[]) {
+        final h = hexEncode(f.hash ?? const []);
+        if (h.isNotEmpty) sizes[h] = f.size;
+      }
+    }
+  }
+  final production = ReleaseStore.open(job.productionRoot);
+  final missing = <String>[];
+  for (final MapEntry(key: h, value: size) in sizes.entries) {
+    if (overlay.hasObject(ObjectKind.assets, h)) continue;
+    if (production.hasObject(ObjectKind.assets, h)) {
+      final data = File(production.objectPath(ObjectKind.assets, h))
+          .readAsBytesSync();
+      if (data.length == size && sha256.convert(data).toString() == h) {
+        overlay.writeObject(ObjectKind.assets, h, data);
+        continue;
+      }
+    }
+    missing.add(h);
+  }
+  missing.sort();
+  final needed = missing.fold<int>(0, (n, h) => n + sizes[h]!);
+  final frame = bundles.values.fold<int>(0, (n, b) => n + b.length);
+  final quota = _quotaOf(bundles[appHash]!, job.fetch.diskQuota);
+  if (overlay.keptUsage() + frame + needed > quota) {
+    throw PluxException(
+      PluxErrorCode.diskQuotaExceeded,
+      'the dev bundle and its assets need '
+      '${overlay.keptUsage() + frame + needed} bytes, over the quota of $quota',
+    );
+  }
+  if (missing.isNotEmpty) await _download(job.fetch, overlay, missing, sizes);
+  return sizes.keys.toList()..sort();
+}
+
+/// The quota in effect: the app bundle's `device.diskQuota` (its default
+/// when the bundle sets none) within the host's [cap] (SYN-012, LIM-004).
+int _quotaOf(Uint8List app, int cap) {
+  var quota = PluxLimit.deviceDiskQuota.defaultValue;
+  final meta = fbs.Meta(
+    BundleContainer.parse(app).ofKind(SectionKind.meta).single.data,
+  );
+  for (final l in meta.limits ?? const <fbs.Limit>[]) {
+    if (l.key == PluxLimit.deviceDiskQuota.key) quota = l.value;
+  }
+  return quota < cap ? quota : cap;
+}
+
+/// Downloads [missing] from the object route into [overlay], each checked
+/// against the size and SHA-256 its bundle lists before it is committed.
+Future<void> _download(
+  _AssetFetch fetch,
+  ReleaseStore overlay,
+  List<String> missing,
+  Map<String, int> sizes,
+) async {
+  final token = fetch.rootIsolateToken;
+  if (token != null) BackgroundIsolateBinaryMessenger.ensureInitialized(token);
+  final client = fetch.httpClient();
+  final downloader = Downloader(client, parallelism: fetch.parallelism);
+  final queue = [...missing];
+  Future<void> worker() async {
+    while (queue.isNotEmpty) {
+      final h = queue.removeAt(0);
+      final part = overlay.partPath('asset-$h');
+      final url = fetch.endpoint.resolve(
+        'v1/objects/assets/${h.substring(0, 2)}/$h',
+      );
+      try {
+        await downloader.fetch(Download(url, part, expectedSize: sizes[h]));
+      } on DownloadFailed catch (e) {
+        throw PluxException(
+          PluxErrorCode.syncFailed,
+          'asset file $h of the dev bundle did not arrive: ${e.cause}',
+        );
+      } on ApiError catch (e) {
+        throw PluxException(
+          PluxErrorCode.syncFailed,
+          'asset file $h of the dev bundle did not arrive: $e',
+        );
+      }
+      final file = File(part);
+      final got = (await sha256.bind(file.openRead()).first).toString();
+      if (file.lengthSync() != sizes[h] || got != h) {
+        file.deleteSync();
+        throw PluxException(
+          PluxErrorCode.assetHashMismatch,
+          'asset file $h of the dev bundle arrived as $got',
+        );
+      }
+      overlay.commitObject(ObjectKind.assets, h, part);
+    }
+  }
+
+  try {
+    await Future.wait([
+      for (var i = 0; i < fetch.parallelism && i < missing.length; i++)
+        worker(),
+    ]);
+  } finally {
+    client.close();
+  }
 }
 
 String _pageId(Section s) {

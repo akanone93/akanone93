@@ -4,10 +4,13 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:cryptography/cryptography.dart' show SimpleKeyPair;
 import 'package:cryptography/dart.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:plux_flutter/src/assets/assets.dart';
 import 'package:plux_flutter/src/bundle/container.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/core/active_release.dart';
@@ -20,6 +23,8 @@ import 'package:plux_flutter/src/store/release_store.dart';
 import 'package:plux_flutter/src/verify/bundle_verifier.dart';
 import 'package:plux_flutter/src/verify/jcs.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
+
+import '../sync/fake_server.dart';
 
 const _limits = VerifierLimits(maxDepth: 64, maxVisits: 1000000);
 const _bundles = '../../schema/testdata/bundles';
@@ -139,6 +144,7 @@ void main() {
   late SimpleKeyPair devPair;
   late Uint8List app;
   late Uint8List loans;
+  late FakePluxServer server;
 
   ActiveRelease openProduction() {
     final store = ReleaseStore.open(dir.path);
@@ -157,6 +163,8 @@ void main() {
     channel: 'main',
     devRootKeys: keys ?? [devKey],
     limits: _limits,
+    httpClient: http.Client.new,
+    endpoint: server.endpoint,
     supportsFeature: (_) => true,
     runtimeVersion: '99.0.0',
     reloadProduction: () async {
@@ -168,6 +176,7 @@ void main() {
   );
 
   setUp(() async {
+    server = await FakePluxServer.start();
     dir = Directory.systemTemp.createTempSync('plux_dev_overlay');
     resets = [];
     (devKey, devPair) = await _key('dev-1');
@@ -203,8 +212,88 @@ void main() {
     active = ValueNotifier(openProduction());
   });
 
-  tearDown(() {
+  tearDown(() async {
+    await server.close();
     dir.deleteSync(recursive: true);
+  });
+
+  /// The asset files [bundles] index that a plain device uses, by SHA-256.
+  Set<String> filesOf(List<Uint8List> bundles) => {
+    for (final b in bundles)
+      for (final a in assetsOf(BundleContainer.parse(b))) ...[
+        ?preferredFiles(a, AssetDevice.plain).firstOrNull,
+        for (final f in a.localeFiles ?? const <fbs.AssetLocaleFile>[])
+          hexEncode(f.hash ?? const []),
+      ],
+  };
+
+  String objectPath(String h) => '/v1/objects/assets/${h.substring(0, 2)}/$h';
+
+  test('a dev bundle brings the asset files its bundles index, downloaded by hash and verified, with no release [DEV-010] [AST-001] [SEC-052]', () async {
+    final (changed, _) = _changedLoans();
+    final files = filesOf([app, changed]);
+    expect(files, isNotEmpty, reason: 'the fixture indexes assets');
+    final overlay = applier();
+    final result = await overlay.apply(
+      await _bundle(
+        signer: devPair,
+        keyId: 'dev-1',
+        sequence: 7,
+        app: app,
+        plugin: changed,
+        supply: {changed},
+      ),
+    );
+    expect(result.error, isNull);
+    for (final h in files) {
+      final path = active.value!.assetPath(h);
+      expect(path, isNotNull, reason: 'asset file $h is in the overlay');
+      expect(sha256.convert(File(path!).readAsBytesSync()).toString(), h);
+      expect(server.requests, contains(objectPath(h)));
+    }
+    expect(active.value!.record.assets.toSet(), files);
+
+    // The next frame names the same files: none is downloaded again.
+    final before = server.requests.length;
+    final again = await overlay.apply(
+      await _bundle(
+        signer: devPair,
+        keyId: 'dev-1',
+        sequence: 8,
+        app: app,
+        plugin: changed,
+      ),
+    );
+    expect(again.error, isNull);
+    expect(
+      server.requests.skip(before).where((p) => p.startsWith('/v1/objects/')),
+      isEmpty,
+    );
+  });
+
+  test('an asset file that does not match its signed hash refuses the frame and changes nothing [SEC-052]', () async {
+    final (changed, _) = _changedLoans();
+    final victim = filesOf([app, changed]).first;
+    server.serveObject('assets', Uint8List.fromList([1, 2, 3]), name: victim);
+    final production = active.value;
+    final result = await applier().apply(
+      await _bundle(
+        signer: devPair,
+        keyId: 'dev-1',
+        sequence: 7,
+        app: app,
+        plugin: changed,
+        supply: {changed},
+      ),
+    );
+    expect(result.error, _code(PluxErrorCode.assetHashMismatch));
+    expect(result.refused, isTrue);
+    expect(active.value, same(production));
+    expect(
+      ReleaseStore.open('${dir.path}/dev-session')
+          .hasObject(ObjectKind.assets, victim),
+      isFalse,
+    );
   });
 
   test('a valid dev bundle is applied and switches the active release [DEV-010] [SEC-052]', () async {

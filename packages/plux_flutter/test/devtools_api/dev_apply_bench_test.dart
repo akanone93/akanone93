@@ -8,6 +8,7 @@ import 'package:cryptography/cryptography.dart' show SimpleKeyPair;
 import 'package:cryptography/dart.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:plux_flutter/src/bundle/container.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/core/active_release.dart';
@@ -19,6 +20,8 @@ import 'package:plux_flutter/src/store/release_store.dart';
 import 'package:plux_flutter/src/verify/bundle_verifier.dart';
 import 'package:plux_flutter/src/verify/jcs.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
+
+import '../sync/fake_server.dart';
 
 /// The device's share of the edit-to-device latency (NFR-030, DEV-010):
 /// [DevOverlayApplier.apply] of a signed dev bundle that changes one page,
@@ -140,6 +143,10 @@ void main() {
     () async {
       final dir = Directory.systemTemp.createTempSync('plux_dev_apply_bench');
       addTearDown(() => dir.deleteSync(recursive: true));
+      // Serves the asset files the bundles index; the warm-up downloads
+      // them once, and no measured edit adds one (ADR-0117).
+      final server = await FakePluxServer.start();
+      addTearDown(server.close);
       final (devKey, devPair) = await _key('dev-1');
       final app = _read('loan-calculator/demo.pxb');
       final loans = _read('loan-calculator/loans.pxb');
@@ -186,6 +193,8 @@ void main() {
         channel: 'main',
         devRootKeys: [devKey],
         limits: _limits,
+        httpClient: http.Client.new,
+        endpoint: server.endpoint,
         supportsFeature: (_) => true,
         runtimeVersion: '99.0.0',
         reloadProduction: () async {
