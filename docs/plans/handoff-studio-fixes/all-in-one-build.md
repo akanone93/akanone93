@@ -401,7 +401,7 @@ on Windows, the stack runs in WSL. Every page is walked on the phone: navigation
 functions, the four locales (en, de-DE, ar right-to-left, am-ET), dark mode and offline, and the Dev app's own tools.
 Defects are rows 350 onwards above. This checklist survives a lost session: tick a page once walked.
 
-Progress: 0 of 150 pages (148 plugin pages, 2 native screens). Held at RECREATE-LOCALLY §7: until the 13 functions are deployed Studio cannot compile the draft (PLX-7031) and sends the phone nothing; the deploys need the CLI, whose sign-in approval is the maintainer's (2026-12-06).
+Progress: 0 of 150 pages walked (148 plugin pages, 2 native screens). The functions are deployed to development and the six development configuration values set (2026-12-06); with row 358 fixed Apply Register reaches the phone (Launch's welcome and home render), but without icons, images or fonts (row 359): the walk waits for a development release, whose step-up is the maintainer's, so the phone holds the app's assets.
 
 - Dev app itself: [x] connect screen (row 350) · [x] apps list (row 352) · [x] status button and its sheet: Connection, Sync, Release, Problems, Reconnect, Leave (row 353) · [ ] inspector (needs a rendered app) · [x] Studio's console for the session (row 351)
 - Native screens: [ ] licenses · [ ] sign-in
