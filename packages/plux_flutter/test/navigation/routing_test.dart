@@ -86,6 +86,7 @@ void main() {
     PluxAuthDelegate? auth,
     bool loanCalculator = false,
     PluxConsent consent = PluxConsent.necessaryOnly,
+    PluxThemeSource themeSource = PluxThemeSource.host,
   }) async {
     tester.view
       ..physicalSize = const Size(800, 1400)
@@ -103,6 +104,7 @@ void main() {
               notFoundBuilder: notFound,
               authDelegate: auth,
               consent: consent,
+              themeSource: themeSource,
             ),
     );
     final sub = Plux.events.listen(events.add);
@@ -214,6 +216,57 @@ void main() {
         [for (final e in events) '${e.name} ${e.payload}'],
         ['confirmed {answer: true}', 'confirmed {answer: false}'],
       );
+    },
+  );
+
+  testWidgets(
+    "a sheet and a dialog page paint the app's surface, not the host's, under the app's theme [THM-002] [NAV-005]",
+    (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await start(tester, themeSource: PluxThemeSource.plux);
+      final host = Theme.of(ctx()).colorScheme;
+
+      // The colour the outermost opaque surface behind [label] paints.
+      Color? surfaceBehind(String label) {
+        Color? outermost;
+        for (final m in tester.widgetList<Material>(
+          find.ancestor(of: find.text(label), matching: find.byType(Material)),
+        )) {
+          final c = m.color;
+          if (m.type == MaterialType.transparency || c == null || c.a == 0) {
+            continue;
+          }
+          outermost = c;
+        }
+        return outermost;
+      }
+
+      await tap(tester, 'Choose');
+      final sheetTheme = Theme.of(tester.element(find.text('Pick')));
+      final sheet =
+          sheetTheme.bottomSheetTheme.modalBackgroundColor ??
+          sheetTheme.bottomSheetTheme.backgroundColor ??
+          sheetTheme.colorScheme.surfaceContainerLow;
+      expect(
+        sheet,
+        isNot(host.surfaceContainerLow),
+        reason: 'the fixture tells the themes apart',
+      );
+      expect(surfaceBehind('Pick'), sheet);
+      await tap(tester, 'Pick');
+
+      await tap(tester, 'Ask');
+      final dialogTheme = Theme.of(tester.element(find.text('Yes')));
+      final dialog =
+          dialogTheme.dialogTheme.backgroundColor ??
+          dialogTheme.colorScheme.surfaceContainerHigh;
+      expect(
+        dialog,
+        isNot(host.surfaceContainerHigh),
+        reason: 'the fixture tells the themes apart',
+      );
+      expect(surfaceBehind('Yes'), dialog);
     },
   );
 

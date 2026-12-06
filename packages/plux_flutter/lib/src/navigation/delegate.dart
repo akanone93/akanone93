@@ -76,6 +76,7 @@ final class PluxRouteSpec {
     this.timeline,
     this.dismissible = true,
     this.arguments,
+    this.ownSurface = false,
   });
 
   /// The app-wide route name, the route's `RouteSettings.name`.
@@ -99,6 +100,11 @@ final class PluxRouteSpec {
   /// The route's parameters, as `RouteSettings.arguments`.
   final Object? arguments;
 
+  /// Whether the content paints its own surface: a Plux page does, in its
+  /// app's theme (THM-002), so a dialog or sheet route draws none of the
+  /// host's beneath it. A native screen or a fallback keeps the host's.
+  final bool ownSurface;
+
   /// The Flutter route that shows this spec, with [settings] when a
   /// `Page` owns it.
   Route<T> toRoute<T>(BuildContext context, {RouteSettings? settings}) {
@@ -109,7 +115,13 @@ final class PluxRouteSpec {
           context: context,
           settings: settings,
           barrierDismissible: dismissible,
-          builder: (c) => Dialog(child: builder(c)),
+          builder: (c) => ownSurface
+              ? Dialog(
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                  child: builder(c),
+                )
+              : Dialog(child: builder(c)),
         );
       case PluxPresentation.bottomSheet:
         return ModalBottomSheetRoute<T>(
@@ -117,6 +129,8 @@ final class PluxRouteSpec {
           isDismissible: dismissible,
           enableDrag: dismissible,
           isScrollControlled: true,
+          backgroundColor: ownSurface ? Colors.transparent : null,
+          elevation: ownSurface ? 0 : null,
           builder: builder,
         );
       case PluxPresentation.fullscreenDialog:

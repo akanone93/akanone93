@@ -1749,6 +1749,24 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
         child: page,
       );
     }
+    // A page shown as a sheet or a dialog paints the surface of its app's
+    // theme there, whose route draws none of the host's (THM-002,
+    // PluxRouteSpec.ownSurface); a component is part of its page.
+    if (!_component) {
+      if (_routeSurface(ModalRoute.of(context), theme.material) case (
+        final color,
+        final shape,
+        final elevation,
+      )) {
+        page = Material(
+          color: color,
+          shape: shape,
+          elevation: elevation,
+          clipBehavior: Clip.antiAlias,
+          child: page,
+        );
+      }
+    }
     if (theme.cupertino case final cupertino?) {
       page = CupertinoTheme(data: cupertino, child: page);
     }
@@ -1838,6 +1856,39 @@ TextDirection directionOfLocale(Locale locale) =>
     }.contains(locale.languageCode)
     ? TextDirection.rtl
     : TextDirection.ltr;
+
+/// The surface a page paints in [route] when it is a sheet's or a dialog's,
+/// from its app's theme [m] with Material 3's defaults; null elsewhere.
+(Color, ShapeBorder, double)? _routeSurface(
+  ModalRoute<Object?>? route,
+  ThemeData m,
+) {
+  if (route is ModalBottomSheetRoute) {
+    final t = m.bottomSheetTheme;
+    return (
+      t.modalBackgroundColor ??
+          t.backgroundColor ??
+          m.colorScheme.surfaceContainerLow,
+      t.shape ??
+          const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+      t.modalElevation ?? t.elevation ?? 1,
+    );
+  }
+  if (route is DialogRoute) {
+    final t = m.dialogTheme;
+    return (
+      t.backgroundColor ?? m.colorScheme.surfaceContainerHigh,
+      t.shape ??
+          const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(28)),
+          ),
+      t.elevation ?? 6,
+    );
+  }
+  return null;
+}
 
 /// PXL's `device` root (Appendix E.2) for a window [width] logical pixels
 /// wide.

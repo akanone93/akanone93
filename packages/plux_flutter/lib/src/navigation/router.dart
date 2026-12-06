@@ -206,6 +206,7 @@ final class PluxRouter {
         arguments: params,
         presentation: presentation ?? PluxPresentation.page,
         dismissible: dismissible,
+        ownSurface: true,
         builder: (_) => page(name, params, guarded: false),
       );
     }
@@ -217,6 +218,7 @@ final class PluxRouter {
         transition: t.transition,
         timeline: t.timeline,
         dismissible: dismissible,
+        ownSurface: true,
         builder: (_) => page(name, params, guarded: guarded),
       );
     }
@@ -237,6 +239,7 @@ final class PluxRouter {
     if (declared != null && declared.isNotEmpty && target(declared) != null) {
       return PluxRouteSpec(
         name: declared,
+        ownSurface: true,
         builder: (_) => page(declared, const {}, guarded: false),
       );
     }

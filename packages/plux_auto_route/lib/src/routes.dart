@@ -128,6 +128,7 @@ final class PluxAutoRoutes {
       transition: spec.transition,
       dismissible: spec.dismissible,
       arguments: spec.arguments,
+      ownSurface: spec.ownSurface,
     ).toRoute<T>(context, settings: page);
   }
 
