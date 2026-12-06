@@ -49,10 +49,11 @@ func buildDevSessions(cfg *config.Config, db *storage.DB, log *audit.Log, ids de
 	}
 	// PushPatch compiles the session's draft and signs the development
 	// manifest with the environment's key through the release service, the
-	// one signing path for manifests (DEV-010, SEC-056); the relay's hub
-	// delivers it.
+	// one signing path for manifests (DEV-010, SEC-056), which also stores
+	// the files the compilation made where devices download them
+	// (ADR-0117); the relay's hub delivers it.
 	if docs != nil && releases != nil {
-		o.Drafts, o.CompileOptions, o.Signer, o.Certifier = docs, releases.CompileOptions, releases, releases
+		o.Drafts, o.CompileOptions, o.Signer, o.Certifier, o.Files = docs, releases.CompileOptions, releases, releases, releases
 	}
 	if configs != nil {
 		o.StepUp = func(ctx context.Context, appID, environmentID string) (bool, error) {

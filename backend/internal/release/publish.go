@@ -443,10 +443,8 @@ func (s *Service) gatePublish(ctx context.Context, system auth.Principal, row db
 // first, since the bundle lists them and a device that has the bundle may
 // ask for them; then the bundle and its source map.
 func (s *Service) storeOutputs(ctx context.Context, res *compiler.Result, b *compiler.Bundle) ([]byte, error) {
-	for sum, data := range res.Files {
-		if err := s.store(ctx, objects.KindAsset, sum[:], data, media.TTF); err != nil {
-			return nil, err
-		}
+	if err := s.StoreCompiledFiles(ctx, res.Files); err != nil {
+		return nil, err
 	}
 	if err := s.store(ctx, objects.KindBundle, b.Hash[:], b.Data, bundle.MediaType); err != nil {
 		return nil, err
@@ -459,6 +457,20 @@ func (s *Service) storeOutputs(ctx context.Context, res *compiler.Result, b *com
 		return nil, err
 	}
 	return sum[:], nil
+}
+
+// StoreCompiledFiles stores the files a compilation made (the icon fonts)
+// under their content address, where devices download them by the hash
+// their signed bundles list (AST-001): a publish stores them before its
+// bundle, a dev push before it delivers its bundle (ADR-0117). Storing a
+// file twice is a no-op.
+func (s *Service) StoreCompiledFiles(ctx context.Context, files map[[sha256.Size]byte][]byte) error {
+	for sum, data := range files {
+		if err := s.store(ctx, objects.KindAsset, sum[:], data, media.TTF); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // versionSignature is how a version was signed.

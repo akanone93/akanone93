@@ -74,10 +74,19 @@ type ManifestSigner interface {
 	SignDocument(ctx context.Context, q *dbgen.Queries, env dbgen.Environment, canonical []byte) ([]release.ManifestSignature, error)
 }
 
+// FileStore stores the files a compilation made (the icon fonts) under their
+// content address, where devices download them by the hash their signed
+// bundles list (ADR-0117). release.Service is one: the path a publish
+// stores them by.
+type FileStore interface {
+	StoreCompiledFiles(ctx context.Context, files map[[sha256.Size]byte][]byte) error
+}
+
 var (
 	_ DraftSource    = (*document.Service)(nil)
 	_ ManifestSigner = (*release.Service)(nil)
 	_ KeyCertifier   = (*release.Service)(nil)
+	_ FileStore      = (*release.Service)(nil)
 )
 
 // DocumentPatch is a JSON Patch to one document of the session's draft.
@@ -135,6 +144,8 @@ type draftState struct {
 	cache *incremental.Cache
 	// optsKey is optionsKey of the options cache was made with.
 	optsKey [sha256.Size]byte
+	// stored holds the compiled files this session stored (ADR-0117).
+	stored map[[sha256.Size]byte]bool
 	// applied is the sequence number of the last entry of the patch log
 	// that files hold.
 	applied int64
@@ -287,6 +298,9 @@ func (s *Service) compileAndPush(ctx context.Context, p auth.Principal, plan pus
 			"the patched draft does not compile; nothing was pushed")}, out.Diagnostics...)
 		return out, plxerr.New(plxerr.DevPatchRejected, "the patched draft does not compile; nothing was pushed")
 	}
+	if err := s.storeFiles(ctx, st, res.Files); err != nil {
+		return out, err
+	}
 	bundles := bundlesOf(res.Result)
 	build := func(seq uint64) ([]byte, error) {
 		signed, err := release.CanonicalManifest(manifestOf(plan, files, res.Result, seq, s.now(), s.channel()))
@@ -424,6 +438,37 @@ func (s *Service) planOf(ctx context.Context, tx pgx.Tx, p auth.Principal, sessi
 	}
 	out.opts.Mode = compiler.Development
 	return out, nil
+}
+
+// storeFiles stores the files a compilation made (the icon fonts) that this
+// session has not stored yet, under their content address, before the
+// bundle naming them is signed and delivered: a device fetches each by the
+// hash its signed bundle lists (ADR-0117, AST-001). When they cannot be
+// stored nothing is pushed, so no device holds a bundle naming a file it
+// cannot get.
+func (s *Service) storeFiles(ctx context.Context, st *draftState, files map[[sha256.Size]byte][]byte) error {
+	if s.o.Files == nil {
+		return nil
+	}
+	fresh := make(map[[sha256.Size]byte][]byte, len(files))
+	for sum, data := range files {
+		if !st.stored[sum] {
+			fresh[sum] = data
+		}
+	}
+	if len(fresh) == 0 {
+		return nil
+	}
+	if err := s.o.Files.StoreCompiledFiles(ctx, fresh); err != nil {
+		return plxerr.Wrap(plxerr.DevPatchRejected, err, "the files the draft's compilation made could not be stored in the object store; nothing was pushed")
+	}
+	if st.stored == nil {
+		st.stored = make(map[[sha256.Size]byte]bool, len(fresh))
+	}
+	for sum := range fresh {
+		st.stored[sum] = true
+	}
+	return nil
 }
 
 // optionsKey identifies what a compilation reads besides its files that can

@@ -87,7 +87,11 @@ type Options struct {
 	// environment's development key with it, for the Dev app's phones
 	// (ADR-0109); nil gives the phone neither.
 	Certifier KeyCertifier
-	Channel   string
+	// Files stores the files a push's compilation made (the icon fonts)
+	// under their content address, where a device that holds the bundle
+	// naming them downloads them (ADR-0117); nil stores none.
+	Files   FileStore
+	Channel string
 	// Shared is the shared layer the sessions' events, frames and counters
 	// live on, so that every api replica serves every session (DEV-021,
 	// ADR-0087 revision 2026-10-24); nil keeps them in this process, which
