@@ -15,6 +15,10 @@ import 'package:plux_flutter/plux_flutter.dart';
 /// `PhoneDirectory.claim`.
 typedef ClaimSignIn = Future<PhoneSignIn> Function(DevSignInLink link);
 
+/// The words for a refused DPoP proof (PLX-6010, build log row 377).
+const proofRefusedText =
+    "The server refused this phone's proof (PLX-6010), most often because this phone's clock and the server's disagree. Set both to the network time, then try again.";
+
 /// The words for a failed connection.
 String connectFailure(Object error) => switch (error) {
   DevPhoneException(failure: DevPhoneFailure.wrongNumber) => "That wasn't the number Studio showed. Show a new code in Studio and scan it again.",
@@ -23,6 +27,7 @@ String connectFailure(Object error) => switch (error) {
   DevPhoneException(failure: DevPhoneFailure.unreachable) => "Studio's server can't be reached. Check that the phone reaches it (adb reverse for a USB phone) and try again.",
   DevPhoneException(failure: DevPhoneFailure.rateLimited) =>
     'Too many attempts. Wait a few minutes and try again.',
+  DevPhoneException(failure: DevPhoneFailure.proofRefused) => proofRefusedText,
   DevPhoneException(:final message) => 'The phone could not connect: $message',
   FormatException() => "That isn't a Plux Dev code. In Studio, open Profile › Phones and choose Connect a phone.",
   _ => 'The phone could not connect: $error',
@@ -103,14 +108,6 @@ final class _ConnectScreenState extends State<ConnectScreen> {
     });
   }
 
-  Future<void> _paste() async {
-    final text = await showDialog<String>(
-      context: context,
-      builder: (context) => const _PasteLinkDialog(),
-    );
-    await _connect(text);
-  }
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -168,12 +165,6 @@ final class _ConnectScreenState extends State<ConnectScreen> {
                       : const Icon(Icons.qr_code_scanner_rounded, size: 20),
                   label: Text(_busy ? 'Connecting…' : 'Scan the code'),
                 ),
-                const SizedBox(height: 4),
-                TextButton(
-                  key: const Key('paste'),
-                  onPressed: _busy ? null : _paste,
-                  child: const Text('Paste a link instead'),
-                ),
                 if (_error case final error?) ...[
                   const SizedBox(height: 12),
                   _Notice(text: error),
@@ -191,51 +182,6 @@ final class _ConnectScreenState extends State<ConnectScreen> {
       ),
     );
   }
-}
-
-/// The dialog that takes a pasted sign-in link. It owns its field's
-/// controller, so the controller lives as long as the field: the route
-/// animates out after it pops, with the field still mounted, and a controller
-/// disposed when `showDialog` returns broke that teardown (build log row 350).
-final class _PasteLinkDialog extends StatefulWidget {
-  const _PasteLinkDialog();
-
-  @override
-  State<_PasteLinkDialog> createState() => _PasteLinkDialogState();
-}
-
-final class _PasteLinkDialogState extends State<_PasteLinkDialog> {
-  final TextEditingController _link = TextEditingController();
-
-  @override
-  void dispose() {
-    _link.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Paste the link'),
-    content: TextField(
-      key: const Key('link-field'),
-      controller: _link,
-      autofocus: true,
-      autocorrect: false,
-      keyboardType: TextInputType.url,
-      decoration: const InputDecoration(hintText: 'plux-dev://signin?…'),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
-      ),
-      TextButton(
-        key: const Key('link-connect'),
-        onPressed: () => Navigator.of(context).pop(_link.text),
-        child: const Text('Connect'),
-      ),
-    ],
-  );
 }
 
 final class _Mark extends StatelessWidget {

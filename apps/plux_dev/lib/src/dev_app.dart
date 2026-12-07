@@ -58,6 +58,7 @@ String joinFailure(Object error, String app) => switch (error) {
   DevPhoneException(failure: DevPhoneFailure.unreachable) => "Studio's server can't be reached. Check the phone's connection (adb reverse for a USB phone).",
   DevPhoneException(failure: DevPhoneFailure.rateLimited) =>
     'Too many attempts. Wait a few minutes and try again.',
+  DevPhoneException(failure: DevPhoneFailure.proofRefused) => proofRefusedText,
   DevPhoneException(failure: DevPhoneFailure.reconnect) => 'Connect this phone again from Studio (Profile › Phones) so that it trusts your organisation\'s apps.',
   DevPhoneException(failure: DevPhoneFailure.untrusted, :final message) =>
     "$app was not opened: its key isn't certified by your organisation's development root ($message).",

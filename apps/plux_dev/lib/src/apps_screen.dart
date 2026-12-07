@@ -9,6 +9,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:plux_dev/src/connect_screen.dart';
 import 'package:plux_dev/src/ui/theme.dart';
 import 'package:plux_flutter/plux_flutter.dart';
 
@@ -80,9 +81,12 @@ final class _AppsScreenState extends State<AppsScreen> {
     } on DevPhoneException catch (e) {
       if (mounted) {
         setState(
-          () => _error = e.failure == DevPhoneFailure.unreachable
-              ? "Studio's server can't be reached. Pull to try again."
-              : e.message,
+          () => _error = switch (e.failure) {
+            DevPhoneFailure.unreachable =>
+              "Studio's server can't be reached. Pull to try again.",
+            DevPhoneFailure.proofRefused => proofRefusedText,
+            _ => e.message,
+          },
         );
       }
     }

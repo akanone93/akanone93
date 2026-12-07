@@ -137,10 +137,13 @@ final class FakeClaim implements PhoneSignIn {
 }
 
 final class FakeDirectory implements PhoneDirectory {
-  FakeDirectory({this.stored, this.claimed});
+  FakeDirectory({this.stored, this.claimed, this.claimError});
 
   SignedInPhone? stored;
   FakeClaim? claimed;
+
+  /// What claiming throws, as the server's refusal would.
+  final DevPhoneException? claimError;
   final List<String> links = [];
 
   @override
@@ -149,6 +152,7 @@ final class FakeDirectory implements PhoneDirectory {
   @override
   Future<PhoneSignIn> claim(DevSignInLink link) async {
     links.add(link.grant);
+    if (claimError case final e?) throw e;
     return claimed!;
   }
 }
@@ -309,44 +313,32 @@ void main() {
   );
 
   testWidgets(
-    '[DEV-002] cancelling the paste dialog leaves the connect screen working',
+    '[DEV-002] the connect screen connects by scanning only: no link to paste (the maintainer, 2026-12-07)',
     (tester) async {
-      final phones = FakeDirectory(claimed: FakeClaim(FakePhone()));
-      await tester.pumpWidget(app(phones: phones));
+      await tester.pumpWidget(app(phones: FakeDirectory()));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('paste')));
-      await settle(tester);
-      await tester.enterText(
-        find.byKey(const Key('link-field')),
-        'plux-dev://',
-      );
-      await tester.tap(find.text('Cancel'));
-      // The dialog animates out with its field still mounted: the field's
-      // controller must outlive the route, or tearing it down asserts.
-      await settle(tester);
-      expect(tester.takeException(), isNull);
-      expect(find.text('Paste the link'), findsNothing);
-      expect(phones.links, isEmpty);
       expect(find.byKey(const Key('scan')), findsOneWidget);
+      expect(find.byKey(const Key('paste')), findsNothing);
+      expect(find.textContaining('Paste'), findsNothing);
     },
   );
 
   testWidgets(
-    '[DEV-002] connecting with a pasted link: Connect, pick the number, see the apps',
+    '[DEV-002] connecting with a scanned code: pick the number, see the apps',
     (tester) async {
       final phone = FakePhone();
       final claim = FakeClaim(phone);
       final phones = FakeDirectory(claimed: claim);
-      await tester.pumpWidget(app(phones: phones));
-      await settle(tester);
-      await tester.tap(find.byKey(const Key('paste')));
-      await settle(tester);
-      await tester.enterText(
-        find.byKey(const Key('link-field')),
-        'plux-dev://signin?server=https%3A%2F%2Fplux.example.org&grant=g1'
-        '&root=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      await tester.pumpWidget(
+        app(
+          phones: phones,
+          scan: (_) async =>
+              'plux-dev://signin?server=https%3A%2F%2Fplux.example.org&grant=g1'
+              '&root=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        ),
       );
-      await tester.tap(find.byKey(const Key('link-connect')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('scan')));
       await settle(tester);
       expect(tester.takeException(), isNull);
       expect(phones.links, ['g1']);
@@ -354,6 +346,31 @@ void main() {
       await settle(tester);
       expect(claim.picked, 42);
       expect(find.text('Your apps'), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    '[DEV-002] a refused DPoP proof says to check the clocks, not that the phone was signed out (build log row 377)',
+    (tester) async {
+      final phones = FakeDirectory(
+        claimError: const DevPhoneException(
+          DevPhoneFailure.proofRefused,
+          'PLX-6010: dpop proof failed check "iat"',
+        ),
+      );
+      await tester.pumpWidget(
+        app(
+          phones: phones,
+          scan: (_) async =>
+              'plux-dev://signin?server=https%3A%2F%2Fplux.example.org&grant=g1'
+              '&root=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('scan')));
+      await settle(tester);
+      expect(find.textContaining('clock'), findsOneWidget);
+      expect(find.textContaining('signed out'), findsNothing);
     },
   );
 

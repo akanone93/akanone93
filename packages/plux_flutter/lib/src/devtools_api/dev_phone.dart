@@ -39,6 +39,11 @@ enum DevPhoneFailure {
   /// phone is signed out.
   signedOut,
 
+  /// The server refused the phone's DPoP proof (PLX-6010), most often
+  /// because the phone's clock and the server's disagree; the sign-in itself
+  /// is kept, since pairing again would meet the same refusal.
+  proofRefused,
+
   /// Too many attempts; the server asks to wait.
   rateLimited,
 
@@ -594,6 +599,8 @@ DevPhoneFailure _failureOf(ApiError e) {
       return DevPhoneFailure.noLiveSession;
     case 9212:
       return DevPhoneFailure.closed;
+    case 6010:
+      return DevPhoneFailure.proofRefused;
   }
   if (e.status == 0) return DevPhoneFailure.unreachable;
   if (e.status == 401) return DevPhoneFailure.signedOut;

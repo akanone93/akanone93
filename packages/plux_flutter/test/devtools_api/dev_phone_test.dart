@@ -186,6 +186,52 @@ void main() {
     expect(jwkOf(call.headers['dpop']!), jwkOf(claimed.headers['dpop']!));
   });
 
+  test('DEV-002 a refused DPoP proof keeps the phone signed in and says why (build log row 377)', () async {
+    // PLX-6010 comes with 401, as a lapsed sign-in does; here the proof was
+    // refused, typically because the phone's clock and the server's disagree
+    // (its iat), and signing the phone out would only make it pair again
+    // into the same refusal.
+    final server = signedInServer(
+      more: {
+        'ListPhoneApps': (
+          401,
+          {
+            'code': 'unauthenticated',
+            'message': 'PLX-6010: dpop proof failed check "iat"',
+          },
+        ),
+      },
+    );
+    final claim = await DevPhone.claim(
+      link,
+      client: server.client,
+      name: 'Pixel 8',
+      platform: 'android',
+      keys: keys,
+      secrets: secrets,
+    );
+    final phone = await claim.complete(42);
+    await expectLater(
+      phone.apps(),
+      throwsA(
+        isA<DevPhoneException>().having(
+          (e) => e.failure,
+          'failure',
+          DevPhoneFailure.proofRefused,
+        ),
+      ),
+    );
+    expect(secrets.values, isNotEmpty);
+    expect(
+      await DevPhone.restore(
+        client: server.client,
+        keys: keys,
+        secrets: secrets,
+      ),
+      isNotNull,
+    );
+  });
+
   test('DEV-002 a wrong number ends the sign-in and keeps nothing', () async {
     final server = signedInServer(
       more: {
