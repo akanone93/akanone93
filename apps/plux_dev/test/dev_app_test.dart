@@ -490,6 +490,42 @@ void main() {
   );
 
   testWidgets(
+    '[A11Y-001] a screen reader reads the open Dev sheet, and not the app beneath it (build log row 389)',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        app(
+          phones: FakeDirectory(stored: FakePhone()),
+          start: (_) async => null,
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.text('Shop'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('number-42')));
+      await settle(tester);
+      // What a screen reader moves through, in its order.
+      List<String> read() => [
+        for (final n in tester.semantics.simulatedAccessibilityTraversal())
+          n.label,
+      ];
+      expect(read(), contains('Opening Shop…'));
+      await tester.tap(find.byKey(const Key('dev-button')));
+      await settle(tester);
+      final sheet = read();
+      expect(sheet, contains('Shop'));
+      expect(sheet, contains('Leave'));
+      expect(sheet, contains(matches('Reconnect|Join again')));
+      expect(
+        sheet,
+        isNot(contains('Opening Shop…')),
+        reason: 'the sheet is modal: the app beneath is not read',
+      );
+      semantics.dispose();
+    },
+  );
+
+  testWidgets(
     '[DEV-002] a phone out of the session joins again from the sheet, with the number Studio shows',
     (tester) async {
       final phone = FakePhone();

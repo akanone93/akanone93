@@ -289,7 +289,11 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
       value: devSystemBars,
       child: Stack(
         children: [
-          Positioned.fill(child: widget.child),
+          // The sheet is modal: while it is open a screen reader reads it,
+          // not the app beneath it (A11Y-001, build log row 389).
+          Positioned.fill(
+            child: ExcludeSemantics(excluding: _open, child: widget.child),
+          ),
           Positioned.fill(
             child: ValueListenableBuilder<bool>(
               valueListenable: widget.picking ?? _notPicking,
@@ -299,11 +303,15 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
                   children: [
                     if (_open)
                       Positioned.fill(
-                        child: GestureDetector(
-                          key: const Key('dev-scrim'),
-                          behavior: HitTestBehavior.opaque,
-                          onTap: _hide,
-                          child: const ColoredBox(color: Color(0x33000000)),
+                        child: Semantics(
+                          label: 'Close the Dev sheet',
+                          button: true,
+                          child: GestureDetector(
+                            key: const Key('dev-scrim'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: _hide,
+                            child: const ColoredBox(color: Color(0x33000000)),
+                          ),
                         ),
                       ),
                     if (_built)
