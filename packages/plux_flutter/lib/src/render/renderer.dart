@@ -923,10 +923,31 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   String? shellLabel(
     ActiveRelease release,
     fbs.ShellTab tab,
-    PluxEnvironment env,
-  ) {
-    final v = _appValue(release, tab.label, env);
-    return v is String ? v : null;
+    PluxEnvironment env, {
+    PluxLocaleState? locale,
+  }) {
+    // A label may be a translation: looked up along the locale's chain, as
+    // the app's trigger runs look them up (build log row 385).
+    try {
+      final v =
+          resolverIn(
+            release,
+            view(release, ''),
+            locale: locale == null ? null : () => locale,
+          )(tab.label, {
+            'flags': flagsRoot(release),
+            'user': userRoot(release, env),
+          });
+      return v is String ? v : null;
+    } on BindingError catch (e) {
+      report(
+        PluxException(
+          PluxErrorCode.propValueInvalid,
+          'shell tab: ${e.message}',
+        ),
+      );
+      return null;
+    }
   }
 
   /// A shell tab's icon from the app's icon fonts (THM-005), or null.

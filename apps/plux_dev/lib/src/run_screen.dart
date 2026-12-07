@@ -427,6 +427,10 @@ final class _CornerPillState extends State<_CornerPill> {
   /// The gap between the pill and the edges of the safe area.
   static const double _gap = 12;
 
+  /// The height of a Material 3 bottom NavigationBar, which an app shell
+  /// shows (NAV-005).
+  static const double _bottomBar = 80;
+
   final GlobalKey _pill = GlobalKey();
   bool _top = false;
   bool _end = true;
@@ -465,7 +469,9 @@ final class _CornerPillState extends State<_CornerPill> {
           // A top corner is below the app bar's row, so the pill never
           // covers a back button or an action (build log row 381).
           top: _top ? safe.top + kToolbarHeight + _gap : null,
-          bottom: _top ? null : safe.bottom + _gap,
+          // A bottom corner is above where an app's bottom tab bar is, so
+          // the pill never covers a tab (build log row 386).
+          bottom: _top ? null : safe.bottom + _bottomBar + _gap,
           child: GestureDetector(
             key: _pill,
             // The pill's own node says what it is and does; a drag is for

@@ -126,6 +126,9 @@ void main() {
           expect(at.center.dx, greaterThan(safe.center.dx));
           expect(at.center.dy, greaterThan(safe.center.dy));
           expect(at.top, greaterThan(padding(tester).top + kToolbarHeight));
+          // Above where an app's bottom tab bar is, so it never covers a
+          // tab (build log row 386): a Material 3 NavigationBar is 80 high.
+          expect(at.bottom, lessThanOrEqualTo(safe.bottom - 80));
           // A tap on the app's own action reaches it, not the Dev sheet.
           await tester.tap(find.byKey(const Key('app-search')));
           await tester.pump();

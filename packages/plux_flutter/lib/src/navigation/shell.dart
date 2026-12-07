@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/core/active_release.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/l10n/locale_controller.dart';
 import 'package:plux_flutter/src/render/plux_icon.dart';
 import 'package:plux_flutter/src/render/renderer.dart';
 import 'package:plux_flutter/src/state/providers.dart';
@@ -140,8 +141,12 @@ final class _PluxShellState extends ConsumerState<PluxShell> {
         routed != null ? widget.onSelect!(i) : setState(() => _current = i);
     final renderer = rt.renderer;
     final env = ref.watch(environmentProvider);
+    final locale = ref.watch(localeControllerProvider);
     final labels = renderer is PluxRenderer
-        ? [for (final t in tabs) renderer.shellLabel(release, t, env) ?? '']
+        ? [
+            for (final t in tabs)
+              renderer.shellLabel(release, t, env, locale: locale) ?? '',
+          ]
         : [for (final t in tabs) t.key ?? ''];
     final icons = renderer is PluxRenderer
         ? [for (final t in tabs) renderer.shellIcon(release, t)]

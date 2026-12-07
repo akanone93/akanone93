@@ -133,7 +133,9 @@
             },
             "initialRoute": "tasks",
             "key": "tasks",
-            "label": "Tasks"
+            "label": {
+              "$t": "01b0c450-6c00-7000-8000-000000000064"
+            }
           },
           {
             "icon": {
