@@ -927,7 +927,10 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     PluxLocaleState? locale,
   }) {
     // A label may be a translation: looked up along the locale's chain, as
-    // the app's trigger runs look them up (build log row 385).
+    // the app's trigger runs look them up (build log row 385). While the
+    // locale's messages load there is nothing to look up yet, and no miss
+    // to report: the label follows once they are in.
+    if (locale?.loading ?? false) return null;
     try {
       final v =
           resolverIn(

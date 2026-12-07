@@ -37,6 +37,7 @@ void main() {
       ];
       expect(labels, hasLength(2), reason: '${h.errors}');
       expect(labels.first, 'Tasks');
+      expect(h.errors.where((e) => e.message.contains('shell tab')), isEmpty);
     },
   );
 }
