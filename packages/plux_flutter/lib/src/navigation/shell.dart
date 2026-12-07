@@ -14,6 +14,7 @@ import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/core/active_release.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/l10n/locale_controller.dart';
+import 'package:plux_flutter/src/l10n/locale_host.dart';
 import 'package:plux_flutter/src/render/plux_icon.dart';
 import 'package:plux_flutter/src/render/renderer.dart';
 import 'package:plux_flutter/src/state/providers.dart';
@@ -168,7 +169,7 @@ final class _PluxShellState extends ConsumerState<PluxShell> {
             ],
           ),
     ];
-    final scaffold = Scaffold(
+    final bar = Scaffold(
       body: routed ?? IndexedStack(index: current, children: navigators),
       bottomNavigationBar: NavigationBar(
         selectedIndex: current,
@@ -183,6 +184,34 @@ final class _PluxShellState extends ConsumerState<PluxShell> {
             ),
         ],
       ),
+    );
+    // The bar takes the app's theme, as the pages do (THM-002, build log
+    // row 384).
+    final media = MediaQuery.maybeOf(context);
+    final host = Theme.of(context);
+    final themed = renderer is PluxRenderer
+        ? Theme(
+            data: renderer
+                .appTheme(
+                  release,
+                  host: host,
+                  dark: renderer.darkIn(env, host, media),
+                  brand: env.brand,
+                  highContrast: media?.highContrast ?? false,
+                  boldText: media?.boldText ?? false,
+                )
+                .material,
+            child: bar,
+          )
+        : bar;
+    // It reads in the direction of the locale Plux was given, as the pages
+    // do; one that follows the host leaves the host's in force (I18N-004,
+    // build log row 388).
+    final scaffold = PluxLocaleHost(
+      state: locale,
+      ownDirection:
+          ref.watch(localeReleaseProvider) != null && env.locale != null,
+      child: themed,
     );
     return PluxShellScope(
       tabs: keys,

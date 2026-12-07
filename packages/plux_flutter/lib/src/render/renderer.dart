@@ -559,8 +559,93 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   Map<String, Object?> experimentRoot(ActiveRelease release) => experiments
       .root(_experimentDefaults[release] ??= _defaultExperiments(release));
 
+  /// Whether dark values apply: the mode the host sets with
+  /// `Plux.setThemeMode`; otherwise the host theme's under a host-based
+  /// source, the platform's under the Plux theme (THM-002, ADR-0032).
+  bool darkIn(PluxEnvironment env, ThemeData host, MediaQueryData? media) =>
+      switch (env.themeMode) {
+        ThemeMode.light => false,
+        ThemeMode.dark => true,
+        ThemeMode.system when config.themeSource == PluxThemeSource.plux =>
+          media?.platformBrightness == Brightness.dark,
+        ThemeMode.system => host.brightness == Brightness.dark,
+      };
+
+  /// The app's theme over [host] for what Plux builds outside its pages,
+  /// such as a shell's tab bar (THM-002, build log row 384), from the app
+  /// bundle's tokens as a page resolves them. The last one per release is
+  /// kept, so a rebuild with the same inputs resolves nothing.
+  PluxTheme appTheme(
+    ActiveRelease release, {
+    required ThemeData host,
+    required bool dark,
+    required String? brand,
+    required bool highContrast,
+    required bool boldText,
+  }) {
+    final key = (
+      host: host,
+      dark: dark,
+      brand: brand,
+      highContrast: highContrast,
+      boldText: boldText,
+    );
+    final have = _appThemes[release];
+    if (have != null &&
+        identical(have.key.host, host) &&
+        have.key.dark == dark &&
+        have.key.brand == brand &&
+        have.key.highContrast == highContrast &&
+        have.key.boldText == boldText) {
+      return have.theme;
+    }
+    final app = view(release, '');
+    final tokens = TokenReader(
+      app: app,
+      dark: dark,
+      brand: brand,
+      highContrast: highContrast,
+    );
+    final resolver = ValueResolver(
+      plugin: app,
+      roots: () => const {},
+      token: (_) => null,
+      translation: (_) => null,
+      limits: _pxlLimits(release.limits),
+    );
+    final theme = PluxTheme.resolve(
+      host: host,
+      source: config.themeSource,
+      dark: dark,
+      boldText: boldText,
+      tokens: (
+        token: (path) => tokens.read(path, resolver),
+        raw: (path) => tokens.raw(path, resolver),
+        paths: app.tokenPaths,
+      ),
+    );
+    _appThemes[release] = (key: key, theme: theme);
+    return theme;
+  }
+
+  final Expando<
+    ({
+      ({
+        ThemeData host,
+        bool dark,
+        String? brand,
+        bool highContrast,
+        bool boldText,
+      })
+      key,
+      PluxTheme theme,
+    })
+  >
+  _appThemes = Expando();
+
   /// The roots the computed entries of every scope read at the moment of
-  /// use besides the scopes' own (STA-004): `flags` and `experiment`.
+  /// use besides the scopes' own (STA-004): `flags`, `experiment`
+  /// and `env`.
   /// `user`, which follows the host, is the parent [appUserRootProvider],
   /// so the entries reading it are evaluated again when it changes.
   Map<String, Object?> useRoots(ActiveRelease release) => {
@@ -1698,16 +1783,7 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
         (haveRelease ? locales.locale : const Locale('en'));
     final source = widget.renderer.config.themeSource;
     final host = Theme.of(context);
-    // The mode the host sets with Plux.setThemeMode; otherwise the host
-    // theme's under a host-based source, the platform's under the Plux
-    // theme (THM-002, ADR-0032).
-    final dark = switch (env.themeMode) {
-      ThemeMode.light => false,
-      ThemeMode.dark => true,
-      ThemeMode.system when source == PluxThemeSource.plux =>
-        media?.platformBrightness == Brightness.dark,
-      ThemeMode.system => host.brightness == Brightness.dark,
-    };
+    final dark = widget.renderer.darkIn(env, host, media);
     final device = deviceRoot(
       width: media?.size.width ?? 0,
       locale: locale,
