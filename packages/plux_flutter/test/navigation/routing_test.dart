@@ -449,6 +449,31 @@ void main() {
   );
 
   testWidgets(
+    'Back pops the tab\'s own stack, then returns to the first tab before it '
+    'leaves the shell [NAV-005] (build log row 387)',
+    (tester) async {
+      int selected() => tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .selectedIndex;
+      Future<void> back() async {
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+
+      await start(tester, home: const PluxShell('main'));
+      await tap(tester, 'Push detail');
+      await tap(tester, 'Second');
+      expect(selected(), 1);
+      await back();
+      expect(selected(), 0, reason: 'the first tab is where Back leads');
+      expect(find.text('Item 42').hitTestable(), findsOneWidget);
+      await back();
+      expect(find.text('Item 42'), findsNothing, reason: 'its stack pops');
+      expect(selected(), 0);
+    },
+  );
+
+  testWidgets(
     'a host finds the shell and tab a route starts, so it opens the entry route in its shell [NAV-005] (build log row 383)',
     (tester) async {
       await start(tester);

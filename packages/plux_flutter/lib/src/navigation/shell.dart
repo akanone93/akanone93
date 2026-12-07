@@ -6,6 +6,8 @@
 /// stack, and `switchTab` selects a tab of the enclosing shell.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
@@ -189,11 +191,67 @@ final class _PluxShellState extends ConsumerState<PluxShell> {
       // A router that keeps the stacks handles the back button itself.
       child: routed != null
           ? scaffold
-          : NavigatorPopHandler(
-              onPopWithResult: (_) =>
-                  _navigators[keys[current]]?.currentState?.maybePop(),
+          : _ShellBack(
+              navigator: () => _navigators[keys[current]]?.currentState,
+              atFirstTab: current == 0,
+              toFirstTab: () => select(0),
               child: scaffold,
             ),
+    );
+  }
+}
+
+/// The back button in a shell that keeps its own stacks: it pops the
+/// current tab's stack; at the root of a tab other than the first it
+/// returns to the first tab, the shell's start, as Android's bottom
+/// navigation does; only at the root of the first tab does it leave the
+/// shell (`NAV-005`, build log row 387).
+final class _ShellBack extends StatefulWidget {
+  const _ShellBack({
+    required this.navigator,
+    required this.atFirstTab,
+    required this.toFirstTab,
+    required this.child,
+  });
+
+  /// The navigator of the current tab.
+  final NavigatorState? Function() navigator;
+
+  /// Whether the first tab is the current one.
+  final bool atFirstTab;
+
+  /// Selects the first tab.
+  final VoidCallback toFirstTab;
+
+  final Widget child;
+
+  @override
+  State<_ShellBack> createState() => _ShellBackState();
+}
+
+final class _ShellBackState extends State<_ShellBack> {
+  @override
+  Widget build(BuildContext context) {
+    final inTab = widget.navigator()?.canPop() ?? false;
+    return PopScope<Object?>(
+      canPop: widget.atFirstTab && !inTab,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        final navigator = widget.navigator();
+        if (navigator != null && navigator.canPop()) {
+          unawaited(navigator.maybePop());
+        } else if (!widget.atFirstTab) {
+          widget.toFirstTab();
+        }
+      },
+      // A tab's stack changed: whether Back stays in the shell may too.
+      child: NotificationListener<NavigationNotification>(
+        onNotification: (_) {
+          setState(() {});
+          return false;
+        },
+        child: widget.child,
+      ),
     );
   }
 }
