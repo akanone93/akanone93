@@ -25,7 +25,14 @@ import 'package:plux_go_router/plux_go_router.dart';
 const Duration entryWait = Duration(seconds: 20);
 
 /// The location of the entry screen [route] in the Dev app's router.
-String entryLocation(String route) => '${PluxGoRoutes.prefix}/$route';
+String entryLocation(String route, {({String shell, String tab})? inShell}) =>
+    inShell == null
+    ? '${PluxGoRoutes.prefix}/$route'
+    : '$shellPrefix/${inShell.shell}?tab=${inShell.tab}';
+
+/// The location of an app shell (NAV-005): `/plux-shell/<shell>?tab=<tab>`,
+/// its tab bar with one stack per tab (build log row 383).
+const String shellPrefix = '/plux-shell';
 
 /// The first route of a running app: it opens the entry screen as soon as
 /// the release names it, the dev bundle Studio sends on joining included.
@@ -40,7 +47,13 @@ final class DevLaunchScreen extends StatefulWidget {
     required this.onLeave,
     this.refused,
     this.applied,
+    this.shellOf = Plux.shellTabOf,
   });
+
+  /// The shell and tab that start at a route, or null (`Plux.shellTabOf`):
+  /// an entry route a shell tab starts at opens in that shell, with the
+  /// app's tab bar, so its `switchTab` steps have a shell (row 383).
+  final ({String shell, String tab})? Function(String route) shellOf;
 
   /// The app's name.
   final String appName;
@@ -87,7 +100,7 @@ final class _DevLaunchScreenState extends State<DevLaunchScreen> {
   void _go() {
     final route = widget.entryRoute.value;
     if (route == null || !mounted) return;
-    context.go(entryLocation(route));
+    context.go(entryLocation(route, inShell: widget.shellOf(route)));
   }
 
   @override

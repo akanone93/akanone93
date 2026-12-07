@@ -364,6 +364,16 @@ final class _DevAppState extends State<DevApp> {
             onLeave: _leave,
           ),
         ),
+        // An app shell, its tab bar and one stack per tab (row 383).
+        GoRoute(
+          path: '$shellPrefix/:shell',
+          builder: (context, state) => PluxScope(
+            child: PluxShell(
+              state.pathParameters['shell']!,
+              initialTab: state.uri.queryParameters['tab'],
+            ),
+          ),
+        ),
         ...PluxGoRoutes().routes,
       ],
     );

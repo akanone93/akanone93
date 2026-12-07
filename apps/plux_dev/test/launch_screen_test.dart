@@ -89,4 +89,49 @@ void main() {
       );
     },
   );
+
+  // Apply Register opened at home without its tab bar, so its "See all"
+  // (a switchTab to explore) was refused with PLX-4102 (build log row 383).
+  testWidgets(
+    'an entry route a shell tab starts at opens in that shell; another opens as a page [DEV-001] [NAV-005]',
+    (tester) async {
+      String? went;
+      Widget launch(String entry) => MaterialApp.router(
+        routerConfig: GoRouter(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, _) => DevLaunchScreen(
+                appName: 'Apply Register',
+                entryRoute: ValueNotifier<String?>(entry),
+                onLeave: () {},
+                shellOf: (route) =>
+                    route == 'home' ? (shell: 'main', tab: 'home') : null,
+              ),
+            ),
+            GoRoute(
+              path: '/plux-shell/:shell',
+              builder: (context, state) {
+                went = state.uri.toString();
+                return const SizedBox();
+              },
+            ),
+            GoRoute(
+              path: '/plux/:route',
+              builder: (context, state) {
+                went = state.uri.toString();
+                return const SizedBox();
+              },
+            ),
+          ],
+        ),
+      );
+      await tester.pumpWidget(launch('home'));
+      await tester.pumpAndSettle();
+      expect(went, '/plux-shell/main?tab=home');
+      await tester.pumpWidget(launch('detail'));
+      await tester.pumpAndSettle();
+      expect(went, '/plux/detail');
+    },
+  );
 }

@@ -376,6 +376,14 @@ abstract final class Plux {
   /// for it.
   static ValueListenable<String?> get entryRoute => _rt.entryRoute;
 
+  /// The shell and tab of the active release whose tab starts at [route]
+  /// (NAV-005), or null when no tab does or there is no release yet. A host
+  /// that opens the app at its entry route shows it in that shell, with its
+  /// tab bar, so the app's `switchTab` steps have a shell to select in
+  /// (build log row 383).
+  static ({String shell, String tab})? shellTabOf(String route) =>
+      _rt.shellTabOf(route);
+
   /// Pairs this app with the dev session of [linkOrCode]: the scanned or
   /// pasted `plux-dev://pair?...` link, or the short code `plux dev` prints
   /// beside it (`DEV-040`, `DEV-002`). A code pairs against the server this

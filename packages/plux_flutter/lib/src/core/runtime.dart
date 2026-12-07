@@ -34,6 +34,7 @@ import 'package:plux_flutter/src/assets/avif_probe.dart';
 import 'package:plux_flutter/src/assets/fonts.dart';
 import 'package:plux_flutter/src/assets/icon_fonts.dart';
 import 'package:plux_flutter/src/assets/image_providers.dart';
+import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/control/control_poller.dart';
 import 'package:plux_flutter/src/control/control_snapshot.dart';
 import 'package:plux_flutter/src/control/live_control.dart';
@@ -652,6 +653,20 @@ final class PluxRuntime with WidgetsBindingObserver {
   /// The app's entry route in [active], following it: a dev bundle that
   /// changes it, or another release, changes it here.
   late final ValueListenable<String?> entryRoute = _EntryRoute(active);
+
+  /// The shell and tab of [active] whose tab starts at [route], or null.
+  ({String shell, String tab})? shellTabOf(String route) {
+    final release = active.value;
+    if (release == null) return null;
+    for (final s in release.meta('').shells ?? const <fbs.Shell>[]) {
+      for (final t in s.tabs ?? const <fbs.ShellTab>[]) {
+        if (t.initialRoute == route) {
+          return (shell: s.key ?? '', tab: t.key ?? '');
+        }
+      }
+    }
+    return null;
+  }
 
   /// The latest sync event, for status displays.
   final ValueNotifier<SyncEvent?> lastEvent = ValueNotifier(null);

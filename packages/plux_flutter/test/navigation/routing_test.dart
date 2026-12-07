@@ -448,6 +448,18 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a host finds the shell and tab a route starts, so it opens the entry route in its shell [NAV-005] (build log row 383)',
+    (tester) async {
+      await start(tester);
+      expect(Plux.shellTabOf('home'), (shell: 'main', tab: 'home'));
+      expect(Plux.shellTabOf('second'), (shell: 'main', tab: 'second'));
+      // A route no tab starts at, and an unknown one, have none.
+      expect(Plux.shellTabOf('detail'), isNull);
+      expect(Plux.shellTabOf('nowhere'), isNull);
+    },
+  );
+
   testWidgets('switchTab outside a shell is refused with PLX-4102 [NAV-005]', (
     tester,
   ) async {
