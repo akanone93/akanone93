@@ -745,7 +745,13 @@ final class NodeContextImpl implements NodeContext, MotionSource {
   Widget? slot(int id) {
     final nodes = _fill(id)?.nodes;
     if (nodes == null || nodes.isEmpty) return null;
-    return _child(nodes.first);
+    final child = _child(nodes.first);
+    // A tap wrapper's explicit label replaces what its content reads; the
+    // wrapper keeps its tap action (A11Y-001, build log row 382).
+    return node.semantics?.label != null &&
+            tapWrapperWidgets.contains(node.widget)
+        ? ExcludeSemantics(child: child)
+        : child;
   }
 
   @override

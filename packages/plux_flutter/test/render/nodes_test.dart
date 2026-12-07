@@ -271,6 +271,59 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a tap wrapper with an explicit label reads that label once, not its '
+    'content as well [A11Y-001] (build log row 382)',
+    (tester) async {
+      // Apply Register's category tiles read "Education, Education": an
+      // InkWell labelled "Education" around the text "Education".
+      final inkWell = _widget('InkWell');
+      final card = _widget('Card');
+      final handle = tester.ensureSemantics();
+      await show(
+        tester,
+        _galleryWith(
+          [
+            // An InkWell needs a Material above it: the card is one.
+            fbs.NodeObjectBuilder(
+              widget: card.id,
+              slots: [
+                fbs.SlotFillObjectBuilder(id: card.slots['child'], nodes: [1]),
+              ],
+            ),
+            fbs.NodeObjectBuilder(
+              widget: inkWell.id,
+              semantics: fbs.SemanticsObjectBuilder(
+                label: _str(2),
+                button: true,
+              ),
+              slots: [
+                fbs.SlotFillObjectBuilder(
+                  id: inkWell.slots['child'],
+                  nodes: [2],
+                ),
+              ],
+            ),
+            fbs.NodeObjectBuilder(
+              widget: text.id,
+              props: [
+                fbs.PropObjectBuilder(id: text.props['data'], value: _str(2)),
+              ],
+            ),
+          ],
+          ['', 'layout', 'Education'],
+        ),
+      );
+      expect(find.text('Education'), findsOneWidget, reason: 'it is shown');
+      expect(
+        find.bySemanticsLabel(RegExp('Education.*Education', dotAll: true)),
+        findsNothing,
+      );
+      expect(find.bySemanticsLabel('Education'), findsOneWidget);
+      handle.dispose();
+    },
+  );
+
   testWidgets('a list builds only the items on screen [RT-011] [WGT-012]', (
     tester,
   ) async {
