@@ -1161,8 +1161,12 @@ final class NodeContextImpl implements NodeContext, MotionSource {
               parents: {
                 'app': appStateProvider,
                 'plugin': pluginStateProvider(plugin),
+                'user': appUserRootProvider,
               },
-              extraRoots: () => {'props': props},
+              extraRoots: () => {
+                ...renderer.useRoots(outer.release),
+                'props': props,
+              },
               forms: component.forms,
               runForm: (graph, value, key, debounce) async {
                 final host = outer.actions;

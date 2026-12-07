@@ -61,7 +61,11 @@ final class PageStateNotifier extends Notifier<Map<String, Object?>>
 final pageStateProvider = NotifierProvider.autoDispose
     .family<PageStateNotifier, Map<String, Object?>, PageInstance>(
       PageStateNotifier.new,
-      dependencies: [appStateProvider, pluginStateProvider],
+      dependencies: [
+        appStateProvider,
+        pluginStateProvider,
+        appUserRootProvider,
+      ],
     );
 
 /// What the renderer provides to every node: icons (THM-005), images of

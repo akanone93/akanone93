@@ -50,10 +50,7 @@ final class AppStateNotifier extends Notifier<Map<String, Object?>>
       StateScopeKind.app,
       renderer.view(release, '').stateEntries,
       parents: {'user': appUserRootProvider},
-      extraRoots: () => {
-        'flags': renderer.flagsRoot(release),
-        'experiment': renderer.experimentRoot(release),
-      },
+      extraRoots: () => renderer.useRoots(release),
     );
     _model = m;
     return initialValues(keep: _kept(m));
@@ -129,12 +126,15 @@ final class PluginStateNotifier extends Notifier<Map<String, Object?>>
     }
     final old = _model?.byName ?? const <String, StateDecl>{};
     final previous = stateOrNull ?? const <String, Object?>{};
+    // The app scope's roots besides `app` itself, as the app's entries
+    // read them.
     final m = renderer.scopeModel(
       release,
       plugin,
       StateScopeKind.plugin,
       renderer.view(release, plugin).stateEntries,
-      parents: {'app': appStateProvider},
+      parents: {'app': appStateProvider, 'user': appUserRootProvider},
+      extraRoots: () => renderer.useRoots(release),
     );
     _model = m;
     return initialValues(
@@ -160,6 +160,7 @@ final pluginStateProvider =
         activeReleaseProvider,
         pluxRuntimeProvider,
         appStateProvider,
+        appUserRootProvider,
       ],
     );
 

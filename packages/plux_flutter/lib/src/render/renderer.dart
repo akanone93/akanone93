@@ -558,6 +558,15 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   Map<String, Object?> experimentRoot(ActiveRelease release) => experiments
       .root(_experimentDefaults[release] ??= _defaultExperiments(release));
 
+  /// The roots the computed entries of every scope read at the moment of
+  /// use besides the scopes' own (STA-004): `flags` and `experiment`.
+  /// `user`, which follows the host, is the parent [appUserRootProvider],
+  /// so the entries reading it are evaluated again when it changes.
+  Map<String, Object?> useRoots(ActiveRelease release) => {
+    'flags': flagsRoot(release),
+    'experiment': experimentRoot(release),
+  };
+
   /// Resolves the literal values of the app bundle's meta section (a
   /// flag's default, an experiment prop's control value).
   ValueResolver _metaValues(ActiveRelease release) {
@@ -1518,8 +1527,12 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
         parents: {
           'app': appStateProvider,
           'plugin': pluginStateProvider(widget.page.plugin),
+          'user': appUserRootProvider,
         },
-        extraRoots: () => {_component ? 'props' : 'params': _params},
+        extraRoots: () => {
+          ...widget.renderer.useRoots(widget.release),
+          _component ? 'props' : 'params': _params,
+        },
         forms: page?.forms ?? component?.forms,
         runForm: _runForm,
         formTexts: FormTexts(

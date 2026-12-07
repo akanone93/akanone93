@@ -88,7 +88,7 @@ void main() {
   );
 
   testWidgets(
-    'past its guards, the calculator shows its fallback: a state entry without a default is set by actions (P5) [RT-020]',
+    'past its guards, the calculator computes its monthly payment from the loanBaseRate flag [STA-004] (build log row 361)',
     (tester) async {
       // AL1 is the level the calculator asks for.
       await open(
@@ -98,10 +98,16 @@ void main() {
         guarded: true,
         assurance: 1,
       );
-      expect(find.text('fallback PLX-4001'), findsOneWidget);
+      // monthlyPayment is computed from page.amount, page.months and
+      // flags.loanBaseRate (8.9 %): 50000 × 1.089 / 12, to two places. A
+      // page's computed entries once lacked the flags root, so this page
+      // showed its fallback instead.
+      expect(find.text('4537.50'), findsOneWidget);
+      expect(find.textContaining('fallback'), findsNothing);
+      // The harness's own sync reports no release; nothing of the page fails.
       expect(
-        h.errors.map((e) => e.message),
-        contains(contains('loans/calculator/8: a binding failed')),
+        h.errors.where((e) => e.message.contains('loans/calculator')),
+        isEmpty,
       );
     },
   );
