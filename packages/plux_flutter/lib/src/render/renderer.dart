@@ -12,6 +12,7 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:http/http.dart' as http;
@@ -1818,6 +1819,15 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
           clipBehavior: Clip.antiAlias,
           child: page,
         );
+      } else {
+        // A screen tells the system bars over it which icons read on its
+        // theme, so a page without an app bar keeps a readable clock and
+        // battery in dark and light mode; an app bar inside sets its own
+        // over this (build log row 378).
+        page = AnnotatedRegion<SystemUiOverlayStyle>(
+          value: _systemBars(theme.material.brightness),
+          child: page,
+        );
       }
     }
     if (theme.cupertino case final cupertino?) {
@@ -2047,4 +2057,16 @@ final class _AppDecoding implements Decoding {
 
   @override
   PluxVectorSource? vector(String asset) => null;
+}
+
+/// The system bars' style over a screen of [brightness]: a transparent
+/// status bar with icons that read on it (light icons on a dark screen),
+/// for Android, and the matching status bar brightness, for iOS.
+SystemUiOverlayStyle _systemBars(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: const Color(0x00000000),
+    statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+    statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+  );
 }

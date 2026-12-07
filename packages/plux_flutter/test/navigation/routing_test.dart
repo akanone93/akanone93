@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_flutter/plux_flutter.dart';
 
@@ -216,6 +217,47 @@ void main() {
         [for (final e in events) '${e.name} ${e.payload}'],
         ['confirmed {answer: true}', 'confirmed {answer: false}'],
       );
+    },
+  );
+
+  testWidgets(
+    'a screen without an app bar gives the status bar icons that read on its theme, dark and light [THM-002] (build log row 378)',
+    (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await start(tester, themeSource: PluxThemeSource.plux);
+      // tag is a Scaffold with a body and no app bar.
+      unawaited(Plux.open<Object?>(ctx(), 'tag', params: {'slug': 'bank'}));
+      await tester.pumpAndSettle();
+      await settle(tester);
+
+      // The style the screen declares for the bars over it: the nearest
+      // region above its content.
+      SystemUiOverlayStyle? declared() => tester
+          .widgetList<AnnotatedRegion<SystemUiOverlayStyle>>(
+            find.ancestor(
+              of: find.text('org-bank'),
+              matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+            ),
+          )
+          .firstOrNull
+          ?.value;
+
+      expect(
+        Theme.of(tester.element(find.text('org-bank'))).brightness,
+        Brightness.dark,
+      );
+      expect(declared()?.statusBarIconBrightness, Brightness.light);
+      expect(declared()?.statusBarBrightness, Brightness.dark);
+
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+      await tester.pumpAndSettle();
+      expect(
+        Theme.of(tester.element(find.text('org-bank'))).brightness,
+        Brightness.light,
+      );
+      expect(declared()?.statusBarIconBrightness, Brightness.dark);
+      expect(declared()?.statusBarBrightness, Brightness.light);
     },
   );
 
