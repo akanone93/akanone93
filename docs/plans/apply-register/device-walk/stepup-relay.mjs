@@ -6,7 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 const minutes = Number(process.argv[2] ?? 30);
 const LOG = new URL("./stepups.log", import.meta.url);
 const CRED = new URL("./credentials.json", import.meta.url);
-const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+const browser = await chromium.connectOverCDP("http://127.0.0.1:9333");
 const context = browser.contexts()[0];
 const page = context.pages().find((p) => p.url().startsWith("http://localhost:8081")) ?? context.pages()[0];
 const cdp = await context.newCDPSession(page);

@@ -78,6 +78,11 @@ Time: about an hour, most of it waiting for the first stack start and the functi
    server**: the secrets, configuration values, upstreams, variables, functions and identity providers that the
    rest of this guide creates. The app canvas then shows 17 plugins and the native screens `licenses` and
    `sign-in`, all **Valid**.
+   The archive predates spec 1.29.1 (build log row 360): a static source's data is now its `config.value`, so its
+   four static sources (`categories` in `app.json`, `race` in `cityrun`, `tickets` in `devconf`, `liveStatic` in
+   `maintainers`) report PLX-1170 until each source's `config` is `{"value": <its mock>}`. Edit each in the source's
+   page (Data › the source › Configuration), or run the walk's `steps/static-migrate.mjs` (`write` to apply; it
+   takes and releases each plugin's editing lock).
 2. **Administration › Environments and secrets**, for each environment: `AR_GATEWAY_KEY` (any value; `ar-api`
    does not check it), the key the gateway upstreams of §6 send. `AR_PARTNER_KEY` does not go here — nothing reads
    it from this page: the functions read their `secrets` from the sensitive server-bound configuration values of §6.

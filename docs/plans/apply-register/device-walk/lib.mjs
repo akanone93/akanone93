@@ -1,5 +1,6 @@
 // Local-only driver for the Apply Register walk on the dev stack (not part of the repository).
-// Attaches to the throwaway Chrome profile started with --remote-debugging-port=9222 and gives
+// Attaches to the throwaway Chrome profile started with --remote-debugging-port=9333 (DRIVER_CDP overrides; another
+// local app holds 9222 on this machine) and gives
 // the page a virtual security key (the WebAuthn method of docs/manual-checks/layer-2-functional/
 // security.md), so Studio's "Confirm it's you" and file inputs can be driven while the maintainer
 // is away. The key's credential is kept in credentials.json beside this file, so later runs reuse
@@ -12,7 +13,7 @@ const CRED = new URL("./credentials.json", import.meta.url);
 const SHOTS = "C:/Users/Alpha/AppData/Local/Temp/claude/s/509960027295/scratchpad/shots";
 
 export async function open() {
-  const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+  const browser = await chromium.connectOverCDP(process.env.DRIVER_CDP ?? "http://127.0.0.1:9333");
   const context = browser.contexts()[0];
   const page =
     context.pages().find((p) => p.url().startsWith(STUDIO)) ?? context.pages()[0] ?? (await context.newPage());
