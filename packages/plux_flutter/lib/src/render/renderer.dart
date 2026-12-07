@@ -1496,7 +1496,10 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
         }
       } else if (p.$default != null) {
         _params[name] = read(literal, p.$default, _section.string);
-      } else if (p.$required) {
+      } else if (p.$required || !_nullable(_section.string(p.type))) {
+        // An absent parameter with no default can only be null, which a
+        // non-nullable type does not allow: the page's bindings are typed
+        // without it (build log row 375).
         problems.add('$name is missing');
       } else {
         _params[name] = null;
@@ -1558,6 +1561,9 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     _plugin.resolveFields(all);
     return all;
   }();
+
+  /// Whether a parameter of the declared [type] may be null.
+  bool _nullable(String type) => PxlType.parse(type, (n) => _types[n]).nullable;
 
   /// A route parameter in the host's or the literal form of its declared
   /// type (document-model.md §3), converted to its PXL value; throws

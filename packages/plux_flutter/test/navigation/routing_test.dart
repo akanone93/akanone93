@@ -498,6 +498,39 @@ void main() {
     },
   );
 
+  testWidgets(
+    'an absent optional parameter without a default and of a non-nullable type shows the error fallback; a nullable one is null [NAV-007] (build log row 375)',
+    (tester) async {
+      await start(tester);
+      // tag declares slug: string and note: string?, neither required nor
+      // with a default; its text reads "org-" + params.slug.
+      unawaited(Plux.open<Object?>(ctx(), 'tag'));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(find.text('fallback PLX-4101'), findsOneWidget);
+      final e = h.errors.singleWhere(
+        (e) => e.code == PluxErrorCode.routeParametersInvalid,
+      );
+      expect(e.message, contains('slug'));
+      expect(e.message, isNot(contains('note')));
+      // No binding met a null where its type allows none.
+      expect(
+        h.errors.where((e) => e.code == PluxErrorCode.propValueInvalid),
+        isEmpty,
+      );
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+      unawaited(Plux.open<Object?>(ctx(), 'tag', params: {'slug': 'bank'}));
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(find.text('org-bank'), findsOneWidget);
+      expect(
+        h.errors.where((e) => e.code == PluxErrorCode.routeParametersInvalid),
+        hasLength(1),
+      );
+    },
+  );
+
   testWidgets('a Navigator 2.0 pages list can hold Plux routes [NAV-006]', (
     tester,
   ) async {
