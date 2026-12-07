@@ -117,7 +117,7 @@ auth:
 observability:
   logLevel: "info"              # debug | info | warn | error
   logFormat: "json"             # json | text
-  otlpEndpoint: ""              # empty disables trace export
+  otlpEndpoint: ""              # the collector's OTLP/HTTP address; spans go to its /v1/traces unless the URL names a path; empty disables trace export
   traceSampleRatio: 1.0
 telemetry:
   store: "postgres"             # clickhouse arrives in P9
