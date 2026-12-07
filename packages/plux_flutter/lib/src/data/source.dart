@@ -206,6 +206,12 @@ final class DataSourceController extends ChangeNotifier {
       // `subscribe` opens it (DAT-012).
       return;
     }
+    if (spec.kind == DataKind.staticValue) {
+      // The data is the signed bundle's own: no request, no domain check
+      // and no isolate hop, so it is there on the first frame (row 360).
+      _apply(spec.staticValue, roots, append: false);
+      return;
+    }
     _set(() {
       _loading = true;
       _loadingMore = false;

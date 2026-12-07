@@ -44,6 +44,7 @@ func policy(u *unit) {
 			u.lintGraph(g)
 		}
 	}
+	u.lintSources()
 	u.accessibility()
 	u.localisation()
 	if u.focus == nil {

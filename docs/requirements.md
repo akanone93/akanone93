@@ -1,9 +1,9 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.29.0
+**Version:** 1.29.1
 **Status:** Draft — living document, revised as implementation proceeds
-**Date:** 2026-12-04
+**Date:** 2026-12-07
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
 
 > **Plux — Plugin Experience.** Build native Flutter screens visually, compile them into signed binary plugins, and ship them to every device in seconds — with high-assurance security, zero parse cost, and full control over who changes what.
@@ -3138,10 +3138,11 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.29.0 |
+| Version | 1.29.1 |
 | Status | Draft (living document) |
-| Date | 2026-12-04 |
-| Supersedes | 1.28.0 |
+| Date | 2026-12-07 |
+| Supersedes | 1.29.0 |
+| 1.29.1 | 2026-12-07 | `DAT-001`'s static data is a static source's `config.value`, a literal of its type in the signed bundle; its `mock` stays a design-time fixture (maintainer, 2026-12-06, option C of build log row 360; ADR-0048 Revision 2026-12-07). A clarification; the requirement is unchanged. |
 | 1.29.0 | 2026-12-04 | `LIM-001`: a format rule (the length of a key, name, label, password or link) is not a limit and may stay in code; quotas stay in the registry, which gains `notifications.titleBytes`, `notifications.bodyBytes`, `telemetry.fieldBytes` and `telemetry.fieldsPerEvent` (maintainer decision, systematic audit finding AUD-DUP-03; ADR-0116). |
 | 1.28.0 | 2026-12-04 | `SYN-016` (new): a channel with no release yet is answered `no_release` and is a sync state, not a failed sync; a device holding a release keeps it (maintainer decision, build log row 272; ADR-0115). |
 | 1.27.0 | 2026-11-29 | `SRV-065`: the per-IP limit counts only calls made without a verified credential, public calls and calls refused for their credential; a call whose credential is verified counts against its principal or device and not its address, so the people behind one address do not share one allowance (maintainer decision of 2026-11-29, systematic audit finding AUD-API-01; ADR-0114). |

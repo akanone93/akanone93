@@ -249,6 +249,54 @@ void main() {
     expect(sourceEvents.seen, ['loaded tasks', 'loaded tasks']);
   });
 
+  test('a static source loads the config.value of its bundle, mapped to its type, with no request [DAT-001] [DAT-004] (build log row 360)', () async {
+    final c = controller(
+      const DataSourceSpec(
+        id: 'featured-id',
+        name: 'featured',
+        kind: DataKind.staticValue,
+        type: 'list<Task>',
+        staticValue: [
+          {'id': '1', 'title': 'Tea', 'done': false, 'extra': 'ignored'},
+        ],
+        mocks: MockSpec(
+          success: [
+            {'id': 'm', 'title': 'Mocked', 'done': true},
+          ],
+          hasSuccess: true,
+        ),
+      ),
+    );
+    await c.load(roots);
+    expect(c.snapshot['value'], [
+      {'id': '1', 'title': 'Tea', 'done': false},
+    ]);
+    expect(c.snapshot['status'], 'ready');
+    expect(c.snapshot['error'], isNull);
+    expect(api.requests, isEmpty);
+    expect(sourceEvents.seen, ['loaded featured']);
+    expect(reports, isEmpty);
+  });
+
+  test('a static value of another type fails to map and names the path, never the value [DAT-004] (build log row 360)', () async {
+    final c = controller(
+      const DataSourceSpec(
+        id: 'featured-id',
+        name: 'featured',
+        kind: DataKind.staticValue,
+        type: 'list<Task>',
+        staticValue: [
+          {'id': 1, 'title': 'secret-ish', 'done': false},
+        ],
+      ),
+    );
+    await c.load(roots);
+    expect(c.snapshot['value'], isNull);
+    expect(c.snapshot['error'], isNotNull);
+    expect(c.snapshot['error'].toString(), isNot(contains('secret-ish')));
+    expect(api.requests, isEmpty);
+  });
+
   test('page and offset pagination send their parameters [DAT-011]', () async {
     for (final (style, param, second) in [
       (PageStyle.page, 'page', '2'),

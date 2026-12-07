@@ -28,6 +28,17 @@ declares a REST or GraphQL source requires the feature `data.v1`, first in runti
 | `mocks` | both | `empty` (a value of the type) and `error` (`kind`, `status`, `message`); `success` is the source's `mock` (`DAT-080`). Only development bundles carry mocks; release bundles carry none. |
 | `operations` | both | Named operations for `apiCall`: `method` and `path` (REST) or `query` (GraphQL), `input` (an object type), `output`, `select`, `headers`, `auth`. |
 
+## Static sources
+
+A source of kind `static` carries its data in the bundle (`DAT-001`, ADR-0048 Revision
+2026-12-07): `config` has one property, `value`, a literal of the source's `type`, for
+example `{"value": [{"key": "education", "label": "Education"}]}` for a `list<Category>`.
+The compiler checks it against the type, refuses any other property and a missing value
+(`PLX-1170`), and lints it like any bundled literal (`PLX-1500`, `PLX-1502`). The runtime
+loads it without a request, a domain check or the data isolate, so `data.<name>.value` is
+there on the first frame; `refreshData` reads it again. The `mock` stays a design-time
+fixture: development bundles carry it as `mocks.success`, release bundles never do.
+
 ## At run time
 
 `data.<name>` is `{value, loading, error, hasMore, status}`: a list binds `items` to

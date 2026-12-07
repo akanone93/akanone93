@@ -32,6 +32,12 @@
       "type": "list<string>"
     },
     {
+      "config": {
+        "value": [
+          "a",
+          "b"
+        ]
+      },
       "id": "01c0c450-6c00-7000-8a1d-000000000002",
       "kind": "static",
       "mock": [

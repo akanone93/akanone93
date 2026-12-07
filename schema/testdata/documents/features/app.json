@@ -31,8 +31,13 @@
   "dataSources": [
     {
       "config": {
-        "items": 3,
-        "label": "catalog"
+        "value": [
+          {
+            "done": false,
+            "priority": "low",
+            "title": "Milk"
+          }
+        ]
       },
       "id": "01b0c450-6c00-7000-8000-000000000016",
       "kind": "static",

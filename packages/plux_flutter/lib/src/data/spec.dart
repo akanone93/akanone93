@@ -39,7 +39,12 @@ enum DataKind {
   /// A watched query over a local collection (DB-006).
   database,
 
-  /// Any other kind: functions, static.
+  /// A `static` source: its data is the literal `config.value` the signed
+  /// bundle carries, loaded with no request (DAT-001, ADR-0048, build log
+  /// row 360).
+  staticValue,
+
+  /// Any other kind: functions.
   other,
 }
 
@@ -329,6 +334,7 @@ final class DataSourceSpec {
     this.requiresAssurance = 0,
     this.route = DataRoute.plux,
     this.transaction,
+    this.staticValue,
   });
 
   /// Decodes a source of a bundle; [strings] is the table of the section
@@ -347,6 +353,7 @@ final class DataSourceSpec {
       fbs.DataSourceKind.Websocket => DataKind.webSocket,
       fbs.DataSourceKind.Sse => DataKind.sse,
       fbs.DataSourceKind.Database => DataKind.database,
+      fbs.DataSourceKind.Static => DataKind.staticValue,
       _ => DataKind.other,
     };
     final id = d.id == null ? name : uuidString(uuidOf(d.id!));
@@ -417,6 +424,7 @@ final class DataSourceSpec {
         requiresAssurance: assuranceOf(literal['requiresAssurance']),
         route: literal['route'] == 'direct' ? DataRoute.direct : DataRoute.plux,
         transaction: _transaction(literal['transaction']),
+        staticValue: kind == DataKind.staticValue ? literal['value'] : null,
       );
     } on TypeError catch (e) {
       throw PluxException(
@@ -504,6 +512,10 @@ final class DataSourceSpec {
   /// Whether the source's mutations are queued in the outbox when the
   /// network fails (DAT-020).
   final bool offlineCapable;
+
+  /// A static source's data as the bundle carries it, mapped to the
+  /// source's type when it loads (DAT-004); null for the other kinds.
+  final Object? staticValue;
 
   /// Whether the source is a stream `subscribe` can open: a WebSocket or
   /// SSE source, or a GraphQL source with a subscription (DAT-012).

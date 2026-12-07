@@ -223,7 +223,7 @@ var dataSourceKinds = map[schema.DataSourceKind]fbs.DataSourceKind{
 }
 
 // checkSources checks data sources: the mock against the type, and the
-// configuration as a value.
+// configuration by kind; a static source's data is its config.value.
 func (u *unit) checkSources(pl *plugin, sources []schema.DataSource, file string, sc *scope) []*dataSource {
 	var out []*dataSource
 	for i := range sources {
@@ -245,6 +245,8 @@ func (u *unit) checkSources(pl *plugin, sources []schema.DataSource, file string
 			if len(s.Config) > 0 {
 				d.config = u.databaseConfigValue(pl, s, file, ptr, sc)
 			}
+		case s.Kind == schema.DataSourceKindStatic:
+			d.config = u.checkStaticSource(pl, s, file, ptr)
 		case len(s.Config) > 0:
 			d.config = u.inferred(literalCtx(pl, file, ptr+"/config"), s.Config)
 		}

@@ -311,7 +311,7 @@ var registry = []Definition{
 	},
 	{
 		DataSourceConfigInvalid, "DATA_SOURCE_CONFIG_INVALID", SeverityError, "Invalid data source configuration",
-		"The configuration of a REST or GraphQL data source, or of one of its operations, is not what the data layer runs: a property is unknown or missing, the method, path or GraphQL document is malformed, the base URL names no string variable, a cache policy or TTL is invalid, or an operation's input or output type is unknown (DAT-001, DAT-003, DAT-010, ADR-0048).",
+		"The configuration of a REST or GraphQL data source, or of one of its operations, is not what the data layer runs: a property is unknown or missing, the method, path or GraphQL document is malformed, the base URL names no string variable, a cache policy or TTL is invalid, or an operation's input or output type is unknown; or a static source has no config.value, or a property besides it (DAT-001, DAT-003, DAT-010, ADR-0048).",
 		"Correct the configuration as the data sources reference describes; the message names the property.", false,
 	},
 	{
