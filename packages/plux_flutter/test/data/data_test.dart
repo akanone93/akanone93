@@ -694,6 +694,36 @@ void main() {
     });
   });
 
+  test('concurrent operations on the file store never fail on a file another '
+      'one moved or removed [DAT-010] (build log row 392)', () async {
+    // On the phone the data isolate failed with PathNotFoundException:
+    // two writes of one key shared one temporary file, and a read,
+    // removal or listing raced a removal between its check and its use.
+    final dir = Directory.systemTemp.createTempSync('plux_cache');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final store = FileCacheStore('${dir.path}/c');
+    final k = cacheKey('orgs');
+    for (var round = 0; round < 20; round++) {
+      await Future.wait([
+        for (var i = 0; i < 4; i++) store.write(k, {'n': i}, i),
+      ]);
+      await Future.wait<Object?>([
+        store.read(k),
+        store.entries(),
+        store.remove(k),
+        store.clear(),
+        store.write(k, {'n': round}, round),
+        store.read(k),
+        store.entries(),
+      ]);
+    }
+    // No temporary file is left behind.
+    final left = Directory('${dir.path}/c').existsSync()
+        ? Directory('${dir.path}/c').listSync().map((e) => e.path)
+        : const <String>[];
+    expect(left.where((p) => p.endsWith('.tmp')), isEmpty);
+  });
+
   test(
     'a failed load of the cache index is retried on the next use [DAT-010]',
     () async {

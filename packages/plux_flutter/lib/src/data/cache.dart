@@ -129,8 +129,13 @@ final class FileCacheStore implements CacheStore {
   @override
   Future<CachedEntry?> read(String key) async {
     final f = _file(key);
-    if (!f.existsSync()) return null;
-    final data = await f.readAsBytes();
+    final Uint8List data;
+    try {
+      data = await f.readAsBytes();
+    } on PathNotFoundException {
+      // Never written, or removed meanwhile (build log row 392).
+      return null;
+    }
     if (data.length < 8) return null;
     final at = ByteData.sublistView(data, 0, 8).getInt64(0);
     var payload = Uint8List.sublistView(data, 8);
@@ -142,7 +147,7 @@ final class FileCacheStore implements CacheStore {
       final clear = c.open(_raw!, storeName, key, payload);
       if (clear == null) {
         // Another key or tampered: never readable, so forget it.
-        await f.delete();
+        await _delete(f);
         return null;
       }
       payload = clear;
@@ -158,14 +163,14 @@ final class FileCacheStore implements CacheStore {
         );
       } on SecretBoxAuthenticationError {
         // Another key or tampered: never readable, so forget it.
-        await f.delete();
+        await _delete(f);
         return null;
       }
     }
     try {
       return CachedEntry(jsonDecode(utf8.decode(payload)), at, data.length);
     } on FormatException {
-      await f.delete();
+      await _delete(f);
       return null;
     }
   }
@@ -183,7 +188,7 @@ final class FileCacheStore implements CacheStore {
     try {
       json = jsonDecode(utf8.decode(plain));
     } on FormatException {
-      await f.delete();
+      await _delete(f);
       return null;
     }
     final bytes = await write(key, json, at);
@@ -238,25 +243,49 @@ final class FileCacheStore implements CacheStore {
       ..add((ByteData(8)..setInt64(0, storedAtMs)).buffer.asUint8List())
       ..add(payload);
     final bytes = out.takeBytes();
-    Directory(directory).createSync(recursive: true);
-    // Written aside, then renamed: a reader never sees half an entry.
-    final tmp = File('$directory/.$key.tmp');
-    await tmp.writeAsBytes(bytes, flush: true);
-    await tmp.rename(_file(key).path);
+    // Written aside, then renamed: a reader never sees half an entry. Each
+    // write has a temporary file of its own, so two writes of one key at
+    // once never move each other's (build log row 392).
+    final tmp = File('$directory/.$key.${_writes++}.tmp');
+    try {
+      await _writeAside(tmp, bytes, key);
+    } on PathNotFoundException {
+      // A clear removed the directory meanwhile: write into a new one.
+      await _writeAside(tmp, bytes, key);
+    }
     if (_cipher != null) syncDirectory(directory);
     return bytes.length;
   }
 
-  @override
-  Future<void> remove(String key) async {
-    final f = _file(key);
-    if (f.existsSync()) await f.delete();
+  /// How many writes this store has started: it names their temporary
+  /// files.
+  int _writes = 0;
+
+  Future<void> _writeAside(File tmp, Uint8List bytes, String key) async {
+    Directory(directory).createSync(recursive: true);
+    await tmp.writeAsBytes(bytes, flush: true);
+    await tmp.rename(_file(key).path);
+  }
+
+  /// Deletes [f]; one already gone is not an error (build log row 392).
+  Future<void> _delete(File f) async {
+    try {
+      await f.delete();
+    } on PathNotFoundException {
+      // Removed meanwhile.
+    }
   }
 
   @override
+  Future<void> remove(String key) => _delete(_file(key));
+
+  @override
   Future<void> clear() async {
-    final d = Directory(directory);
-    if (d.existsSync()) await d.delete(recursive: true);
+    try {
+      await Directory(directory).delete(recursive: true);
+    } on PathNotFoundException {
+      // Never written, or cleared meanwhile.
+    }
   }
 
   @override
@@ -264,21 +293,32 @@ final class FileCacheStore implements CacheStore {
     final d = Directory(directory);
     if (!d.existsSync()) return const [];
     final out = <CacheIndexEntry>[];
-    await for (final f in d.list()) {
-      final name = f.uri.pathSegments.last;
-      if (f is! File || !RegExp(r'^[0-9a-f]{64}$').hasMatch(name)) continue;
-      final raf = await f.open();
-      try {
-        final head = await raf.read(8);
-        if (head.length < 8) continue;
-        out.add((
-          key: name,
-          bytes: await raf.length(),
-          storedAtMs: ByteData.sublistView(head).getInt64(0),
-        ));
-      } finally {
-        await raf.close();
+    // An entry or the directory removed while they are listed is left out
+    // (build log row 392).
+    try {
+      await for (final f in d.list()) {
+        final name = f.uri.pathSegments.last;
+        if (f is! File || !RegExp(r'^[0-9a-f]{64}$').hasMatch(name)) continue;
+        final RandomAccessFile raf;
+        try {
+          raf = await f.open();
+        } on PathNotFoundException {
+          continue;
+        }
+        try {
+          final head = await raf.read(8);
+          if (head.length < 8) continue;
+          out.add((
+            key: name,
+            bytes: await raf.length(),
+            storedAtMs: ByteData.sublistView(head).getInt64(0),
+          ));
+        } finally {
+          await raf.close();
+        }
       }
+    } on PathNotFoundException {
+      return out;
     }
     return out;
   }
