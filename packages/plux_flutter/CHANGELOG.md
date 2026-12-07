@@ -7,6 +7,8 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Unreleased
 
+- **Layout errors reach the dev session (DEV-020, RT-020, ADR-0031, build log #390):** `Plux.reportFlutterError(details)` reports a layout or paint error that Flutter gave the host's `FlutterError.onError` as `PLX-4001` with the path of the Plux node that holds the failing render object, so Studio's console shows it with the node; it returns false for an error outside every node. Plux still sets no handler: a host calls it from its own. Nodes are known on screen in builds with the device tools.
+- **`env` reads the configured environment's variables (GOV-010, ADR-0061, build log #364):** app bundles carry each app variable's value per environment, and `env.<name>` in pages, components, actions, guards and shell labels reads the one of `PluxConfig.environment`; a variable that environment gives no value is null.
 - **An unreadable font file is reported (THM-004, build log #299):** a font asset file the store no longer holds is reported as a `PluxException`, as a file that fails its check is, and the app's other fonts still load; it escaped as an uncaught `PathNotFoundException`.
 - **A toast closes before its first frame (build log #299):** a `showToast` whose time runs out before a frame built it is removed, then disposed; it was disposed while still in the overlay, which asserts in debug builds.
 - **`PositionedDirectional` (WGT-002, build log #148):** a child of a `Stack` placed by its `start` and `end` edges, which follow the reading direction, so an overlay such as a favourite button on a photo stays on the same side as the text in Arabic. Its props are `Positioned`'s with `start` and `end` for `left` and `right`.

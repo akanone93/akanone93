@@ -90,4 +90,23 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tooling.dispose();
   });
+
+  test(
+    '[DEV-020] layout errors keep the report Flutter makes and reach the dev '
+    'session '
+    '(ADR-0031, build log row 390)',
+    () {
+      final calls = <String>[];
+      final details = FlutterErrorDetails(exception: Exception('layout'));
+      final handler = devFlutterErrors(
+        present: (d) => calls.add('present ${identical(d, details)}'),
+        report: (d) {
+          calls.add('report ${identical(d, details)}');
+          return true;
+        },
+      );
+      handler(details);
+      expect(calls, ['present true', 'report true']);
+    },
+  );
 }

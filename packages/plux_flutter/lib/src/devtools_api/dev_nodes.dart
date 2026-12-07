@@ -297,4 +297,27 @@ final class RenderDevNode extends RenderProxyBox {
     _host._detach(this);
     super.detach();
   }
+
+  /// The node's location in the document, or its runtime path when no
+  /// source map knows the node.
+  String get documentPath => _host.documentPath(info);
+}
+
+/// The marker of the node that holds the render object an error from
+/// Flutter's layout or paint names, or null when that object is outside
+/// every node or the error names none (`DEV-020`, ADR-0031). Flutter
+/// reports such errors to the host's `FlutterError.onError`; the render
+/// object is the one it was processing, given in the error's information.
+RenderDevNode? devNodeOfError(FlutterErrorDetails details) {
+  final info =
+      details.informationCollector?.call() ?? const <DiagnosticsNode>[];
+  for (final n in info) {
+    final value = n.value;
+    if (value is! RenderObject) continue;
+    for (RenderObject? o = value; o != null; o = o.parent) {
+      if (o is RenderDevNode) return o;
+    }
+    return null;
+  }
+  return null;
 }

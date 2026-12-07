@@ -6,6 +6,7 @@
 /// to one another.
 library;
 
+import 'package:flutter/foundation.dart' show FlutterExceptionHandler;
 import 'package:flutter/material.dart';
 import 'package:plux_dev/src/pairing_scanner.dart';
 import 'package:plux_devtools/plux_devtools.dart';
@@ -113,3 +114,21 @@ final class DevTooling {
 
 PluxDiagnostics? _runtimeDiagnostics() =>
     Plux.isInitialized ? Plux.diagnostics : null;
+
+/// The Dev app's `FlutterError.onError`: Flutter's own report of a layout
+/// or paint error first ([present], `FlutterError.presentError` by
+/// default), then [report], which shows an error raised inside a Plux node
+/// in Studio's console with the node (`DEV-020`). Such errors reach only
+/// the host's handler, never Plux's boundaries (`RT-020`, ADR-0031);
+/// without this, a page that fails its layout stays blank with nothing in
+/// the console.
+FlutterExceptionHandler devFlutterErrors({
+  FlutterExceptionHandler? present,
+  bool Function(FlutterErrorDetails details) report = Plux.reportFlutterError,
+}) {
+  final shown = present ?? FlutterError.presentError;
+  return (details) {
+    shown(details);
+    report(details);
+  };
+}

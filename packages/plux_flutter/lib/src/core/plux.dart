@@ -16,6 +16,8 @@ import 'package:plux_flutter/src/core/host_events.dart';
 import 'package:plux_flutter/src/core/runtime.dart';
 import 'package:plux_flutter/src/devtools_api/dev_channel.dart'
     show DevPairingCode, DevPairingLink;
+import 'package:plux_flutter/src/devtools_api/dev_nodes.dart'
+    show devNodeOfError;
 import 'package:plux_flutter/src/devtools_api/dev_pairing.dart';
 import 'package:plux_flutter/src/devtools_api/dev_preview.dart';
 import 'package:plux_flutter/src/devtools_api/dev_session.dart'
@@ -128,6 +130,30 @@ abstract final class Plux {
   /// What debugging tools such as `plux_devtools` show: reported problems,
   /// the active release and the sync status. Empty in release builds.
   static PluxDiagnostics get diagnostics => _rt.diagnostics;
+
+  /// Reports a layout or paint error that Flutter gave the host's
+  /// `FlutterError.onError`, when it was raised inside a Plux node: as
+  /// `PLX-4001` with the node's path, so a dev session shows it in
+  /// Studio's console with the node (`DEV-020`). Plux never sets
+  /// `FlutterError.onError` itself; a host calls this from its own handler
+  /// (`RT-020`, ADR-0031). Nodes are known on screen only in builds with
+  /// the device tools (`kPluxDevtools`). Returns whether the error was
+  /// inside a node and reported; false before [initialize].
+  static bool reportFlutterError(FlutterErrorDetails details) {
+    final rt = _runtime;
+    final node = rt == null ? null : devNodeOfError(details);
+    if (rt == null || node == null) return false;
+    final path = node.info.path;
+    final what = details.exceptionAsString().split('\n').first;
+    rt.reportProblem(
+      PluxException(
+        PluxErrorCode.nodeBuildFailed,
+        'node ${node.documentPath}: $what',
+        details: {'node': path},
+      ),
+    );
+    return true;
+  }
 
   /// Opens the page [route] by its app-wide name only, wherever it is
   /// (NAV-003): pushed on the navigator of [context], or presented as a

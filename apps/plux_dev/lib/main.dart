@@ -15,6 +15,9 @@ import 'package:plux_dev/dev_http.dart';
 /// root certifies for it (ADR-0109).
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Layout and paint errors reach only the host's handler: keep Flutter's
+  // report and show those inside a Plux node in Studio (ADR-0031).
+  FlutterError.onError = devFlutterErrors(present: FlutterError.onError);
   checkDevCertificateAuthority();
   // Dark status-bar icons over the app's light screens, from the first frame.
   SystemChrome.setSystemUIOverlayStyle(devSystemBars);
