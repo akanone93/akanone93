@@ -135,23 +135,25 @@ void main() {
         },
       );
 
-      testWidgets('dragged to the top start, it snaps to that corner', (
-        tester,
-      ) async {
-        await run(tester);
-        final safe = safeArea(tester);
-        // Dropped inside the top-start quarter, away from its corner.
-        final drop = safe.topLeft + Offset(safe.width / 3, safe.height / 3);
-        await tester.drag(pill, drop - tester.getCenter(pill));
-        await tester.pumpAndSettle();
-        final at = tester.getRect(pill);
-        expectInside(at, safe);
-        expect(at.left, lessThanOrEqualTo(safe.left + 24));
-        expect(at.top, lessThanOrEqualTo(safe.top + 24));
-        // A drag is not a tap: the sheet stays closed.
-        expect(find.byKey(const Key('dev-panel')), findsNothing);
-        await stop(tester);
-      });
+      testWidgets(
+        'dragged to the top start, it snaps to that corner below the app bar, never over its back button (build log row 381)',
+        (tester) async {
+          await run(tester);
+          final safe = safeArea(tester);
+          // Dropped inside the top-start quarter, away from its corner.
+          final drop = safe.topLeft + Offset(safe.width / 3, safe.height / 3);
+          await tester.drag(pill, drop - tester.getCenter(pill));
+          await tester.pumpAndSettle();
+          final at = tester.getRect(pill);
+          expectInside(at, safe);
+          expect(at.left, lessThanOrEqualTo(safe.left + 24));
+          expect(at.overlaps(tester.getRect(find.byType(AppBar))), isFalse);
+          expect(at.top, lessThanOrEqualTo(safe.top + kToolbarHeight + 24));
+          // A drag is not a tap: the sheet stays closed.
+          expect(find.byKey(const Key('dev-panel')), findsNothing);
+          await stop(tester);
+        },
+      );
 
       testWidgets('a tap opens the Dev sheet', (tester) async {
         await run(tester);

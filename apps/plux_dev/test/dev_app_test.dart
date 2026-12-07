@@ -312,6 +312,18 @@ void main() {
     },
   );
 
+  test('[DEV-002] a session that refuses the phone says why in words, not a Dart error (build log row 380)', () {
+    final unavailable = sessionRefusal('PLX-6009');
+    expect(unavailable, contains('device check could not be completed'));
+    expect(unavailable, contains('Sign out'));
+    expect(unavailable, isNot(contains('Bad state')));
+    expect(sessionRefusal('PLX-6010'), contains('clock'));
+    expect(
+      sessionRefusal('PLX-9205'),
+      'The session refused this phone (PLX-9205).',
+    );
+  });
+
   testWidgets(
     '[DEV-002] the connect screen connects by scanning only: no link to paste (the maintainer, 2026-12-07)',
     (tester) async {

@@ -47,6 +47,16 @@ Widget _pluxScope(Widget child) => PluxScope(child: child);
 
 ValueListenable<String?> _pluxEntryRoute() => Plux.entryRoute;
 
+/// The words for a session that refused the phone with the error [code]
+/// when it paired (build log row 380): a device check that could not be
+/// made says what to do, never a Dart error's text.
+String sessionRefusal(String code) => switch (code) {
+  'PLX-6009' =>
+    "This phone's device check could not be completed ($code). Try again in a moment; if it keeps failing, sign this phone out (… › Sign out) and connect it again.",
+  'PLX-6010' => proofRefusedText,
+  _ => 'The session refused this phone ($code).',
+};
+
 /// The words for a failed join of [app].
 String joinFailure(Object error, String app) => switch (error) {
   DevPhoneException(failure: DevPhoneFailure.noLiveSession) =>
@@ -378,7 +388,11 @@ final class _DevAppState extends State<DevApp> {
       await tooling.session.pair(link);
       final paired = tooling.session.state.value;
       if (paired is PluxDevError) {
-        throw StateError('the session refused the phone (${paired.code})');
+        router.dispose();
+        await tooling.dispose();
+        await _stopQuietly();
+        _say('$name could not start. ${sessionRefusal(paired.code)}');
+        return;
       }
     } on Object catch (e) {
       router.dispose();
@@ -479,10 +493,7 @@ final class _DevAppState extends State<DevApp> {
       await session.end();
       await session.pair(pairing);
       if (session.state.value case PluxDevError(:final code)) {
-        throw DevPhoneException(
-          DevPhoneFailure.other,
-          'the session refused the phone ($code)',
-        );
+        throw DevPhoneException(DevPhoneFailure.other, sessionRefusal(code));
       }
       running.declined = false;
       running.notice.value = null;

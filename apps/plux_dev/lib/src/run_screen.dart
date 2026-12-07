@@ -399,7 +399,8 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
 
 /// The status pill in a corner of the safe area: the bottom end at first,
 /// clear of the app bar's actions, and wherever it is dragged, the nearest
-/// corner on release (build log row 367). It moves only while dragged.
+/// corner on release (build log row 367), a top one below the app bar's row
+/// (row 381). It moves only while dragged.
 final class _CornerPill extends StatefulWidget {
   const _CornerPill({required this.child});
 
@@ -448,7 +449,9 @@ final class _CornerPillState extends State<_CornerPill> {
         Positioned(
           left: right ? null : safe.left + _gap,
           right: right ? safe.right + _gap : null,
-          top: _top ? safe.top + _gap : null,
+          // A top corner is below the app bar's row, so the pill never
+          // covers a back button or an action (build log row 381).
+          top: _top ? safe.top + kToolbarHeight + _gap : null,
           bottom: _top ? null : safe.bottom + _gap,
           child: GestureDetector(
             key: _pill,
