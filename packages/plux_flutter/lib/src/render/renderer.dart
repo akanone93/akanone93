@@ -566,7 +566,46 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   Map<String, Object?> useRoots(ActiveRelease release) => {
     'flags': flagsRoot(release),
     'experiment': experimentRoot(release),
+    'env': envRoot(release),
   };
+
+  /// PXL's `env` root: the app variables' values in this runtime's
+  /// environment (`PluxConfig.environment`), as the signed app bundle
+  /// carries them (GOV-010, ADR-0061, build log row 364). A variable the
+  /// environment gives no value is null; another environment's value is
+  /// never used. Bundles carry no secret (DAT-003).
+  Map<String, Object?> envRoot(ActiveRelease release) =>
+      _envValues[release] ??= _environmentValues(release);
+
+  final Expando<Map<String, Object?>> _envValues = Expando();
+
+  Map<String, Object?> _environmentValues(ActiveRelease release) {
+    final literal = _metaValues(release);
+    final app = view(release, '');
+    final strings = app.string;
+    final environment = config.environment;
+    final out = <String, Object?>{};
+    for (final p in app.variables) {
+      final name = strings(p.name);
+      Object? value;
+      for (final ev in p.environmentValues ?? const <fbs.EnvironmentValue>[]) {
+        if (strings(ev.environment) != environment) continue;
+        try {
+          value = toPxl(literal.resolve(ev.value, strings));
+        } on BindingError catch (e) {
+          report(
+            PluxException(
+              PluxErrorCode.propValueInvalid,
+              'variable $name: ${e.message}',
+            ),
+          );
+        }
+        break;
+      }
+      out[name] = value;
+    }
+    return Map.unmodifiable(out);
+  }
 
   /// Resolves the literal values of the app bundle's meta section (a
   /// flag's default, an experiment prop's control value).
@@ -817,6 +856,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
         'user': userRoot(release, env),
         'flags': flagsRoot(release),
         'experiment': experimentRoot(release),
+        'env': envRoot(release),
       };
     } on FormatException {
       return null;
@@ -940,6 +980,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
           )(tab.label, {
             'flags': flagsRoot(release),
             'user': userRoot(release, env),
+            'env': envRoot(release),
           });
       return v is String ? v : null;
     } on BindingError catch (e) {
@@ -969,6 +1010,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
           roots: () => {
             'flags': flagsRoot(release),
             'user': userRoot(release, env),
+            'env': envRoot(release),
           },
           token: (_) => null,
           translation: (_) => null,
@@ -1691,6 +1733,7 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
       'user': widget.renderer.userRoot(widget.release, env),
       'flags': widget.renderer.flagsRoot(widget.release),
       'experiment': widget.renderer.experimentRoot(widget.release),
+      'env': widget.renderer.envRoot(widget.release),
       'data': _data?.root ?? const <String, Object?>{},
     };
     _roots = roots;

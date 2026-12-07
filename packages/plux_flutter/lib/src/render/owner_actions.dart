@@ -131,6 +131,7 @@ final class ReleaseOwners {
       'user': renderer.userRoot(release, environment()),
       'flags': renderer.flagsRoot(release),
       'experiment': renderer.experimentRoot(release),
+      'env': renderer.envRoot(release),
       'device': _device(),
       'data': data?.root ?? const <String, Object?>{},
     };

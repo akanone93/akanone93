@@ -1340,6 +1340,7 @@ class Param {
   bool get $required => const fb.BoolReader().vTableGet(_bc, _bcOffset, 10, false);
   Value? get $default => Value.reader.vTableGetNullable(_bc, _bcOffset, 12);
   bool get sensitive => const fb.BoolReader().vTableGet(_bc, _bcOffset, 14, false);
+  List<EnvironmentValue>? get environmentValues => const fb.ListReader<EnvironmentValue>(EnvironmentValue.reader).vTableGetNullable(_bc, _bcOffset, 16);
 
 }
 
@@ -1357,7 +1358,7 @@ class ParamBuilder {
   final fb.Builder fbBuilder;
 
   void begin() {
-    fbBuilder.startTable(6);
+    fbBuilder.startTable(7);
   }
 
   int addId(int offset) {
@@ -1384,6 +1385,10 @@ class ParamBuilder {
     fbBuilder.addBool(5, sensitive);
     return fbBuilder.offset;
   }
+  int addEnvironmentValuesOffset(int? offset) {
+    fbBuilder.addOffset(6, offset);
+    return fbBuilder.offset;
+  }
 
   int finish() {
     return fbBuilder.endTable();
@@ -1397,6 +1402,7 @@ class ParamObjectBuilder extends fb.ObjectBuilder {
   final bool? _$required;
   final ValueObjectBuilder? _$default;
   final bool? _sensitive;
+  final List<EnvironmentValueObjectBuilder>? _environmentValues;
 
   ParamObjectBuilder({
     UuidObjectBuilder? id,
@@ -1405,19 +1411,23 @@ class ParamObjectBuilder extends fb.ObjectBuilder {
     bool? $required,
     ValueObjectBuilder? $default,
     bool? sensitive,
+    List<EnvironmentValueObjectBuilder>? environmentValues,
   })
       : _id = id,
         _name = name,
         _type = type,
         _$required = $required,
         _$default = $default,
-        _sensitive = sensitive;
+        _sensitive = sensitive,
+        _environmentValues = environmentValues;
 
   /// Finish building, and store into the [fbBuilder].
   @override
   int finish(fb.Builder fbBuilder) {
     final int? $defaultOffset = _$default?.getOrCreateOffset(fbBuilder);
-    fbBuilder.startTable(6);
+    final int? environmentValuesOffset = _environmentValues == null ? null
+        : fbBuilder.writeList(_environmentValues!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
+    fbBuilder.startTable(7);
     if (_id != null) {
       fbBuilder.addStruct(0, _id!.finish(fbBuilder));
     }
@@ -1426,6 +1436,84 @@ class ParamObjectBuilder extends fb.ObjectBuilder {
     fbBuilder.addBool(3, _$required);
     fbBuilder.addOffset(4, $defaultOffset);
     fbBuilder.addBool(5, _sensitive);
+    fbBuilder.addOffset(6, environmentValuesOffset);
+    return fbBuilder.endTable();
+  }
+
+  /// Convenience method to serialize to byte list.
+  @override
+  Uint8List toBytes([String? fileIdentifier]) {
+    final fbBuilder = fb.Builder(deduplicateTables: false);
+    fbBuilder.finish(finish(fbBuilder), fileIdentifier);
+    return fbBuilder.buffer;
+  }
+}
+class EnvironmentValue {
+  EnvironmentValue._(this._bc, this._bcOffset);
+  factory EnvironmentValue(List<int> bytes) {
+    final rootRef = fb.BufferContext.fromBytes(bytes);
+    return reader.read(rootRef, 0);
+  }
+
+  static const fb.Reader<EnvironmentValue> reader = _EnvironmentValueReader();
+
+  final fb.BufferContext _bc;
+  final int _bcOffset;
+
+  int get environment => const fb.Uint32Reader().vTableGet(_bc, _bcOffset, 4, 0);
+  Value? get value => Value.reader.vTableGetNullable(_bc, _bcOffset, 6);
+
+}
+
+class _EnvironmentValueReader extends fb.TableReader<EnvironmentValue> {
+  const _EnvironmentValueReader();
+
+  @override
+  EnvironmentValue createObject(fb.BufferContext bc, int offset) => 
+    EnvironmentValue._(bc, offset);
+}
+
+class EnvironmentValueBuilder {
+  EnvironmentValueBuilder(this.fbBuilder);
+
+  final fb.Builder fbBuilder;
+
+  void begin() {
+    fbBuilder.startTable(2);
+  }
+
+  int addEnvironment(int? environment) {
+    fbBuilder.addUint32(0, environment);
+    return fbBuilder.offset;
+  }
+  int addValueOffset(int? offset) {
+    fbBuilder.addOffset(1, offset);
+    return fbBuilder.offset;
+  }
+
+  int finish() {
+    return fbBuilder.endTable();
+  }
+}
+
+class EnvironmentValueObjectBuilder extends fb.ObjectBuilder {
+  final int? _environment;
+  final ValueObjectBuilder? _value;
+
+  EnvironmentValueObjectBuilder({
+    int? environment,
+    ValueObjectBuilder? value,
+  })
+      : _environment = environment,
+        _value = value;
+
+  /// Finish building, and store into the [fbBuilder].
+  @override
+  int finish(fb.Builder fbBuilder) {
+    final int? valueOffset = _value?.getOrCreateOffset(fbBuilder);
+    fbBuilder.startTable(2);
+    fbBuilder.addUint32(0, _environment);
+    fbBuilder.addOffset(1, valueOffset);
     return fbBuilder.endTable();
   }
 

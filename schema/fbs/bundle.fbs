@@ -129,6 +129,21 @@ table Param {
   required: bool;
   default: Value;
   sensitive: bool;
+  // An app variable's value in each environment of the app document
+  // (GOV-010, ADR-0061: environment variables are compiled into bundles),
+  // in the order of the environments' keys. A release is built once and
+  // promoted unchanged (REL-004), so it carries every environment's value;
+  // the runtime reads the one of its configured environment as `env.<name>`.
+  // Only non-secret values: a sensitive variable never has any (DAT-003).
+  // Empty for every other kind of parameter.
+  environment_values: [EnvironmentValue];
+}
+
+// The value of an app variable in one environment.
+table EnvironmentValue {
+  // The environment's key, in the section's string table.
+  environment: uint;
+  value: Value;
 }
 
 enum Persistence : ubyte {

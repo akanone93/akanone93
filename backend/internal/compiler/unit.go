@@ -92,8 +92,11 @@ type unit struct {
 	appScope   *scope
 	appState   []*stateEntry
 	appSources []*dataSource
-	envs       map[string]*pxl.Env
-	exprs      map[string]*expr // by file + "#" + pointer
+	// varValues are the app variables' checked values per environment,
+	// sorted by the environment's key (GOV-010, ADR-0061).
+	varValues map[string][]envValue
+	envs      map[string]*pxl.Env
+	exprs     map[string]*expr // by file + "#" + pointer
 	// dataConfigs are the decoded configurations of REST and GraphQL
 	// sources, by source ID (ADR-0048).
 	dataConfigs map[string]*parsedConfig
@@ -383,6 +386,16 @@ type param struct {
 	required  bool
 	def       *value
 	sensitive bool
+	// envValues are an app variable's values per environment, sorted by
+	// the environment's key (GOV-010, ADR-0061); nil for other parameters.
+	envValues []envValue
+}
+
+// envValue is an app variable's checked value in one environment.
+type envValue struct {
+	env string
+	ptr string // the value's JSON pointer in app.json, for diagnostics
+	v   *value
 }
 
 // stateEntry is a state entry (STA-*).

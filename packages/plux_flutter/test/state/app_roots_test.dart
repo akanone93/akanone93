@@ -196,6 +196,31 @@ void main() {
     },
   );
 
+  // A step and a binding reading env failed with "no value for root env":
+  // the bundle carried no values and no scope gave the root (build log
+  // row 364). Environment variables are compiled into bundles (ADR-0061),
+  // every environment's value (REL-004); the runtime reads its own.
+  testWidgets(
+    'env holds the variables of the configured environment, in every scope [GOV-010] [DAT-003] (build log row 364)',
+    (tester) async {
+      await tester.runAsync(
+        () => h.startFrom(g.bundles['features/features.pxb']!, {
+          'tasks': g.bundles['features/tasks.pxb']!,
+        }),
+      );
+      final app = Plux.container.read(appStateProvider.notifier).model!;
+      expect(app.extraRoots?.call()['env'], {
+        'apiBaseUrl': 'https://api.example.com',
+      });
+      final plugin = Plux.container
+          .read(pluginStateProvider('tasks').notifier)
+          .model!;
+      expect(plugin.extraRoots?.call()['env'], {
+        'apiBaseUrl': 'https://api.example.com',
+      });
+    },
+  );
+
   testWidgets(
     'a plugin computed entry reads user, flags and experiment and follows the host user context [STA-004] [HST-011]',
     (tester) async {

@@ -687,7 +687,7 @@ func (u *unit) schemasSection(o *out, types map[string]pxl.TypeSpec, state []*st
 	}
 	cv := offsetVector(b, colOffs)
 	dropV := droppedVector(b, dropped)
-	vv := e.params(fieldParams(vars))
+	vv := e.params(u.variableParams(vars))
 	uv := e.params(fieldParams(userContext))
 	var natives nativeDecls
 	if o.pl == nil {
@@ -708,6 +708,16 @@ func (u *unit) schemasSection(o *out, types map[string]pxl.TypeSpec, state []*st
 }
 
 // fieldParams converts declared fields.
+// variableParams returns the app's variables with their values per
+// environment (GOV-010, ADR-0061, build log row 364).
+func (u *unit) variableParams(fs []schema.Field) []*param {
+	out := fieldParams(fs)
+	for _, p := range out {
+		p.envValues = u.varValues[p.name]
+	}
+	return out
+}
+
 func fieldParams(fs []schema.Field) []*param {
 	out := make([]*param, len(fs))
 	for i, f := range fs {

@@ -333,6 +333,10 @@ final class BundleView {
   List<fbs.DataSource> get dataSources =>
       _schemas?.dataSources ?? const <fbs.DataSource>[];
 
+  /// The app's variables with their values per environment (GOV-010,
+  /// ADR-0061; app bundles only).
+  List<fbs.Param> get variables => _schemas?.variables ?? const <fbs.Param>[];
+
   /// The local collections the bundle's schemas section declares (DB-004).
   List<fbs.Collection> get collections =>
       _schemas?.collections ?? const <fbs.Collection>[];
