@@ -102,7 +102,8 @@ final class PluxRouteSpec {
 
   /// Whether the content paints its own surface: a Plux page does, in its
   /// app's theme (THM-002), so a dialog or sheet route draws none of the
-  /// host's beneath it. A native screen or a fallback keeps the host's.
+  /// host's beneath it, nor a sheet the host's drag handle. A native screen
+  /// or a fallback keeps the host's.
   final bool ownSurface;
 
   /// The Flutter route that shows this spec, with [settings] when a
@@ -131,6 +132,9 @@ final class PluxRouteSpec {
           isScrollControlled: true,
           backgroundColor: ownSurface ? Colors.transparent : null,
           elevation: ownSurface ? 0 : null,
+          // The host's handle would float above the page's own surface,
+          // which draws its app theme's instead (build log row 393).
+          showDragHandle: ownSurface ? false : null,
           builder: builder,
         );
       case PluxPresentation.fullscreenDialog:

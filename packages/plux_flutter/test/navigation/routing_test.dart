@@ -88,6 +88,7 @@ void main() {
     bool loanCalculator = false,
     PluxConsent consent = PluxConsent.necessaryOnly,
     PluxThemeSource themeSource = PluxThemeSource.host,
+    ThemeData? hostTheme,
   }) async {
     tester.view
       ..physicalSize = const Size(800, 1400)
@@ -113,6 +114,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
+        theme: hostTheme,
         home: PluxScope(child: home),
       ),
     );
@@ -309,6 +311,66 @@ void main() {
         reason: 'the fixture tells the themes apart',
       );
       expect(surfaceBehind('Yes'), dialog);
+    },
+  );
+
+  // The drag handles drawn on screen, the host sheet's or a page's:
+  // Material 3's 32x4 bar with fully rounded ends.
+  List<Rect> dragHandles(WidgetTester tester) => [
+    for (final box in tester.widgetList<DecoratedBox>(
+      find.byType(DecoratedBox),
+    ))
+      if (box.decoration case BoxDecoration(:final borderRadius)
+          when borderRadius == BorderRadius.circular(2))
+        tester.getRect(find.byWidget(box)),
+  ].where((r) => r.size == const Size(32, 4)).toList();
+
+  // A host whose sheets show a drag handle, as the Plux Dev app's do.
+  final handleHost = ThemeData(
+    bottomSheetTheme: const BottomSheetThemeData(showDragHandle: true),
+  );
+
+  testWidgets(
+    "a sheet page draws its app theme's drag handle inside the surface it paints, not the host's above it [THM-002] (build log row 393)",
+    (tester) async {
+      // The app's theme is the host's with the Plux roles, so it asks for a
+      // drag handle too.
+      await start(
+        tester,
+        themeSource: PluxThemeSource.pluxOverHost,
+        hostTheme: handleHost,
+      );
+      await tap(tester, 'Choose');
+
+      // The outermost opaque surface behind the page: the one it paints.
+      Material? surface;
+      for (final m in tester.widgetList<Material>(
+        find.ancestor(of: find.text('Pick'), matching: find.byType(Material)),
+      )) {
+        final c = m.color;
+        if (m.type != MaterialType.transparency && c != null && c.a > 0) {
+          surface = m;
+        }
+      }
+      final painted = tester.getRect(find.byWidget(surface!));
+
+      final handles = dragHandles(tester);
+      expect(handles, hasLength(1));
+      expect(painted.expandToInclude(handles.single), painted);
+    },
+  );
+
+  testWidgets(
+    'a sheet page whose app theme asks for no drag handle shows none, though the host theme asks for one [THM-002] (build log row 393)',
+    (tester) async {
+      await start(
+        tester,
+        themeSource: PluxThemeSource.plux,
+        hostTheme: handleHost,
+      );
+      await tap(tester, 'Choose');
+      expect(find.text('Pick'), findsOneWidget);
+      expect(dragHandles(tester), isEmpty);
     },
   );
 

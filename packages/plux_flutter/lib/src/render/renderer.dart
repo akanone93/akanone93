@@ -1956,7 +1956,37 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
         final color,
         final shape,
         final elevation,
+        final handle,
       )) {
+        if (handle != null) {
+          // A sheet's drag handle sits on the surface the page paints, as
+          // Material 3 draws it: centred in a 48 dp band above the content.
+          // The route draws none of the host's, which would float above
+          // this surface (build log row 393).
+          page = Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: kMinInteractiveDimension,
+                child: Center(
+                  child: SizedBox.fromSize(
+                    size: handle.size,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: handle.color,
+                        borderRadius: BorderRadius.circular(
+                          handle.size.height / 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Flexible(child: page),
+            ],
+          );
+        }
         page = Material(
           color: color,
           shape: shape,
@@ -2066,8 +2096,10 @@ TextDirection directionOfLocale(Locale locale) =>
     : TextDirection.ltr;
 
 /// The surface a page paints in [route] when it is a sheet's or a dialog's,
-/// from its app's theme [m] with Material 3's defaults; null elsewhere.
-(Color, ShapeBorder, double)? _routeSurface(
+/// from its app's theme [m] with Material 3's defaults, and the drag handle
+/// it draws on a sheet whose app theme asks for one (`showDragHandle`) and
+/// that can be dragged away; null elsewhere.
+(Color, ShapeBorder, double, ({Color color, Size size})?)? _routeSurface(
   ModalRoute<Object?>? route,
   ThemeData m,
 ) {
@@ -2082,6 +2114,12 @@ TextDirection directionOfLocale(Locale locale) =>
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
       t.modalElevation ?? t.elevation ?? 1,
+      route.enableDrag && (t.showDragHandle ?? false)
+          ? (
+              color: t.dragHandleColor ?? m.colorScheme.onSurfaceVariant,
+              size: t.dragHandleSize ?? const Size(32, 4),
+            )
+          : null,
     );
   }
   if (route is DialogRoute) {
@@ -2093,6 +2131,7 @@ TextDirection directionOfLocale(Locale locale) =>
             borderRadius: BorderRadius.all(Radius.circular(28)),
           ),
       t.elevation ?? 6,
+      null,
     );
   }
   return null;
