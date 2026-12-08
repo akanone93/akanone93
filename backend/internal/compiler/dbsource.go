@@ -131,16 +131,14 @@ func scalarKind(t string) string {
 
 // databaseConfigValue is a database source's configuration as the bundle
 // carries it: literal, but for its params, which are bindings evaluated in
-// the source's scope when the watch starts.
+// the source's scope when the watch starts; and, in development bundles
+// only, its mock as `mocks.success` (DAT-080).
 func (u *unit) databaseConfigValue(pl *plugin, s *schema.DataSource, file, ptr string, sc *scope) *value {
-	if !hasExpr(s.Config) {
-		return u.inferred(literalCtx(pl, file, ptr+"/config"), s.Config)
+	c := literalCtx(pl, file, ptr+"/config")
+	if hasExpr(s.Config) {
+		c = vctx{file: file, ptr: ptr + "/config", scope: sc, pl: pl, code: plxerr.DatabaseSourceInvalid}
 	}
-	cfg, ok := decodeJSON(s.Config)
-	if !ok {
-		return nil
-	}
-	return u.infer(vctx{file: file, ptr: ptr + "/config", scope: sc, pl: pl, code: plxerr.DatabaseSourceInvalid}, cfg)
+	return u.sourceConfigValue(c, s)
 }
 
 // paramTypes returns the type of each of a database source's params, from

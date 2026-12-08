@@ -617,21 +617,42 @@ func (u *unit) encodeDataConfig(s *schema.DataSource, file, ptr string, sc *scop
 		}
 		obj["transaction"] = mapping
 	}
-	// Mocks are for tests and development builds (DAT-080): a release
-	// bundle carries none, so a release can never answer from one.
+	u.withMocks(s, obj)
+	return u.infer(vctx{file: file, ptr: ptr + "/config", scope: sc, code: plxerr.DataSourceConfigInvalid}, obj)
+}
+
+// withMocks sets the mocks of a source of any kind in its bundle
+// configuration (DAT-080): in a development bundle the source's mock as
+// `mocks.success`, beside the mock states its config declares; a release
+// bundle carries none, so a release can never answer from one.
+func (u *unit) withMocks(s *schema.DataSource, obj map[string]any) {
 	if u.opts.Mode != Development {
 		delete(obj, "mocks")
-		return u.infer(vctx{file: file, ptr: ptr + "/config", scope: sc, code: plxerr.DataSourceConfigInvalid}, obj)
+		return
 	}
-	if mock, ok := decodeJSON(s.Mock); ok && len(s.Mock) > 0 {
-		mocks, _ := obj["mocks"].(map[string]any)
-		if mocks == nil {
-			mocks = map[string]any{}
-		}
-		mocks["success"] = mock
-		obj["mocks"] = mocks
+	mock, ok := decodeJSON(s.Mock)
+	if !ok || len(s.Mock) == 0 {
+		return
 	}
-	return u.infer(vctx{file: file, ptr: ptr + "/config", scope: sc, code: plxerr.DataSourceConfigInvalid}, obj)
+	mocks, _ := obj["mocks"].(map[string]any)
+	if mocks == nil {
+		mocks = map[string]any{}
+	}
+	mocks["success"] = mock
+	obj["mocks"] = mocks
+}
+
+// sourceConfigValue is a source's configuration as the bundle carries it,
+// with its mocks as withMocks sets them.
+func (u *unit) sourceConfigValue(c vctx, s *schema.DataSource) *value {
+	cfg, ok := decodeJSON(s.Config)
+	if !ok {
+		return nil
+	}
+	if obj, isObj := cfg.(map[string]any); isObj {
+		u.withMocks(s, obj)
+	}
+	return u.infer(c, cfg)
 }
 
 // checkSourceCount enforces data.sourcesPerPlugin: the app's sources, the

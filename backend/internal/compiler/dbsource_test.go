@@ -49,6 +49,41 @@ func TestDBGoldenBundles(t *testing.T) {
 	}
 }
 
+// TestSourceMocksAreEncodedForEveryKind checks that a database source's
+// mock, and a function source's, ship as mocks.success in a development
+// bundle, as a REST source's does, beside the mock states the config
+// declares, so the Dev app answers their success state (device walk
+// 2026-12-08, build log row 399); a release bundle carries none.
+// Verifies: DAT-080.
+func TestSourceMocksAreEncodedForEveryKind(t *testing.T) {
+	t.Parallel()
+	m := project(t, dbDir)
+	edit(t, m, dbPlugin, func(doc map[string]any) {
+		doc["dataSources"] = append(doc["dataSources"].([]any), raw(t, `{
+			"id": "01e0c450-6c00-7000-8000-0000000006f0", "kind": "function", "name": "fee", "type": "int",
+			"mock": 3, "config": {"function": "fee", "mocks": {"empty": 0}}}`))
+	})
+	for _, mode := range []Mode{Release, Development} {
+		opts := DefaultOptions()
+		opts.Mode = mode
+		res := Compile(m, opts)
+		onlyRaised(t, res)
+		pl := readAll(t, res)[1]
+		for _, c := range []struct{ source, declared string }{{"tasks", ""}, {"fee", "empty"}} {
+			cfg, strs := sourceConfig(t, pl, c.source)
+			mocks := valueEntry(cfg, strs, "mocks")
+			switch {
+			case mode == Release && mocks != nil:
+				t.Errorf("a release bundle carries the mocks of source %s", c.source)
+			case mode == Development && (mocks == nil || valueEntry(mocks, strs, "success") == nil):
+				t.Errorf("a development bundle lacks the success mock of source %s", c.source)
+			case mode == Development && c.declared != "" && valueEntry(mocks, strs, c.declared) == nil:
+				t.Errorf("a development bundle lacks the declared %s mock of source %s", c.declared, c.source)
+			}
+		}
+	}
+}
+
 // TestDatabaseSourceChecks checks the configuration of watched queries.
 // Verifies: DB-006.
 func TestDatabaseSourceChecks(t *testing.T) {

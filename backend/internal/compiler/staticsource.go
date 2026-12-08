@@ -58,9 +58,7 @@ func (u *unit) checkStaticSource(pl *plugin, s *schema.DataSource, file, ptr str
 	if lvl := s.RequiresAssurance; lvl != "" && lvl != schema.AssuranceLevelAL0 {
 		obj["requiresAssurance"] = string(lvl)
 	}
-	if mock, ok := decodeJSON(s.Mock); ok && len(s.Mock) > 0 && u.opts.Mode == Development {
-		obj["mocks"] = map[string]any{"success": mock}
-	}
+	u.withMocks(s, obj)
 	return u.infer(literalCtx(pl, file, cptr), obj)
 }
 
