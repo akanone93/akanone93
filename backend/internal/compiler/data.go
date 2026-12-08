@@ -272,7 +272,7 @@ func (u *unit) checkDataSource(pl *plugin, s *schema.DataSource, file, ptr strin
 	case isStreamKind(s.Kind):
 		u.checkPath(c.Path, c.Params, file, cptr)
 	case graphql:
-		checkGraphQLSource(c, bad)
+		checkGraphQLSource(c, s.Route, bad)
 	default:
 		if c.Query != "" {
 			bad("/query", "only a GraphQL source has a query")
@@ -308,8 +308,12 @@ func (u *unit) typeKnown(pl *plugin, te *texpr) bool {
 	return primitives[te.name] || u.types.known(pl, te.name) || hasKey(u.types.base, te.name)
 }
 
-// checkGraphQLSource checks a GraphQL source's document and path.
-func checkGraphQLSource(c *dataConfig, bad func(sub, format string, args ...any)) {
+// checkGraphQLSource checks a GraphQL source's document and path. One
+// that goes through the gateway (route plux, the default) names its path:
+// the device sends the gateway the path only, which the gateway takes when
+// it starts with / (SEC-031), and the upstream registered for the source
+// is its host.
+func checkGraphQLSource(c *dataConfig, route schema.DataSourceRoute, bad func(sub, format string, args ...any)) {
 	q := strings.TrimSpace(c.Query)
 	if !strings.HasPrefix(q, "query") && !strings.HasPrefix(q, "{") {
 		bad("/query", "a GraphQL source needs a query document")
@@ -317,7 +321,10 @@ func checkGraphQLSource(c *dataConfig, bad func(sub, format string, args ...any)
 	if c.Method != "" {
 		bad("/method", "a GraphQL source has no method: it posts its query")
 	}
-	if c.Path != "" && !strings.HasPrefix(c.Path, "/") {
+	switch {
+	case c.Path == "" && route != schema.DataSourceRouteDirect:
+		bad("/path", "a GraphQL source that goes through the gateway needs a path, such as /graphql")
+	case c.Path != "" && !strings.HasPrefix(c.Path, "/"):
 		bad("/path", "the path must start with /")
 	}
 }

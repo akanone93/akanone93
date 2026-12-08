@@ -268,6 +268,12 @@ func TestInvalidDataSources(t *testing.T) {
 			"GraphQL source without query", onSource("2", func(_ *testing.T, _, c map[string]any) { delete(c, "query") }),
 			nil, plxerr.DataSourceConfigInvalid, shopFile, "/dataSources/2/config/query",
 		},
+		{
+			// The gateway forwards the path to the source's upstream, and
+			// takes only a path that starts with / (SEC-031).
+			"GraphQL source through the gateway without a path", onSource("2", func(_ *testing.T, _, c map[string]any) { delete(c, "path") }),
+			nil, plxerr.DataSourceConfigInvalid, shopFile, "/dataSources/2/config/path",
+		},
 		{"GraphQL operation that is not a document", onSource("2", func(_ *testing.T, _, c map[string]any) {
 			at(t, c, "operations/rename")["query"] = "rename"
 		}), nil, plxerr.DataSourceConfigInvalid, shopFile, "/dataSources/2/config/operations/rename/query"},
@@ -300,6 +306,19 @@ func TestInvalidDataSources(t *testing.T) {
 			wantDiag(t, Compile(m, opts), c.code, c.file, c.ptr)
 		})
 	}
+}
+
+// TestDirectGraphQLSourceNeedsNoPath checks that a GraphQL source the
+// device calls directly may post its query to the base URL itself
+// (DAT-001, SEC-030).
+func TestDirectGraphQLSourceNeedsNoPath(t *testing.T) {
+	t.Parallel()
+	m := project(t, dataDir)
+	onSource("2", func(_ *testing.T, src, c map[string]any) {
+		delete(c, "path")
+		src["route"] = "direct"
+	})(t, m)
+	onlyRaised(t, Compile(m, DefaultOptions()))
 }
 
 // TestApiCallOutputIsTyped checks that a step's output is the operation's

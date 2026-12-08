@@ -16,7 +16,7 @@ declares a REST or GraphQL source requires the feature `data.v1`, first in runti
 |---|---|---|
 | `baseUrl` | both, required | An app variable of type `string`; every environment gives it an HTTPS URL on a domain the plugin declares (`DAT-003`, `PLX-1170`, `PLX-1171`). The bundle carries the URL of every environment; the runtime uses `PluxConfig.environment`'s. |
 | `method` | rest | `GET` (default) or `POST`. |
-| `path` | rest (required), graphql | Starts with `/`; `{name}` placeholders take parameters. |
+| `path` | rest (required), graphql (required unless `route` is `direct`) | Starts with `/`; `{name}` placeholders take parameters. A GraphQL source on the `plux` route sends the gateway its path, such as `/graphql`, which the gateway appends to the upstream it registered for the source (`SEC-031`); a `direct` one without a path posts to its base URL (`PLX-1170`). |
 | `query` | graphql, required | The query document, sent with `POST`. |
 | `params` | both | Literals or `$expr` bindings in the declaring scope: path placeholders, then the query (`GET`) or a JSON body (`POST`); GraphQL variables. |
 | `headers` | both | Literal headers; credentials (`Authorization`, `Cookie`, API keys, tokens) are refused (`PLX-1174`). |
