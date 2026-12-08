@@ -258,6 +258,61 @@ SliverGridDelegate _gridDelegate(
   );
 }
 
+/// The permanent IDs of the scroll props a box scroll view shares.
+typedef _ScrollProps = ({
+  int scrollDirection,
+  int reverse,
+  int primary,
+  int physics,
+  int shrinkWrap,
+  int padding,
+  int dragStartBehavior,
+  int keyboardDismissBehavior,
+  int clipBehavior,
+  int hitTestBehavior,
+});
+
+/// A box scroll view's status [slot] in place of its items: a scroll view
+/// with the list's own scroll props [p] whose one sliver fills the viewport
+/// inside the list's padding. Flutter's own list stays a scrollable when it
+/// has no items (a primary vertical one always scrolls), so a
+/// `RefreshIndicator` above it still fires, and the slot sits in the list's
+/// viewport (build log #394).
+Widget _slotScrollView(NodeContext c, _ScrollProps p, Widget slot) {
+  final shrinkWrap = c.decode(p.shrinkWrap, asBool) ?? false;
+  final padded = Padding(
+    padding: c.decode(p.padding, decodeEdgeInsets) ?? EdgeInsets.zero,
+    child: slot,
+  );
+  return CustomScrollView(
+    scrollDirection: c.decode(p.scrollDirection, decodeAxis) ?? Axis.vertical,
+    reverse: c.decode(p.reverse, asBool) ?? false,
+    primary: c.decode(p.primary, asBool),
+    physics: c.decode(p.physics, decodeScrollPhysics),
+    shrinkWrap: shrinkWrap,
+    dragStartBehavior:
+        c.decode(p.dragStartBehavior, decodeDragStartBehavior) ??
+        DragStartBehavior.start,
+    keyboardDismissBehavior: c.decode(
+      p.keyboardDismissBehavior,
+      decodeScrollViewKeyboardDismissBehavior,
+    ),
+    clipBehavior: c.decode(p.clipBehavior, decodeClip) ?? Clip.hardEdge,
+    hitTestBehavior:
+        c.decode(p.hitTestBehavior, decodeHitTestBehavior) ??
+        HitTestBehavior.opaque,
+    // The slot is given the viewport, never measured: a slot that holds a
+    // scroll view of its own has no intrinsic size. A list that shrink-wraps
+    // has no viewport to fill and takes the slot's own size.
+    slivers: [
+      if (shrinkWrap)
+        SliverToBoxAdapter(child: padded)
+      else
+        SliverFillRemaining(child: padded),
+    ],
+  );
+}
+
 Widget _listView(NodeContext c) {
   final l = ItemCollection(
     c,
@@ -271,7 +326,20 @@ Widget _listView(NodeContext c) {
     error: ListViewSlots.error,
   );
   final other = l.replacement;
-  if (other != null) return other;
+  if (other != null) {
+    return _slotScrollView(c, (
+      scrollDirection: ListViewProps.scrollDirection,
+      reverse: ListViewProps.reverse,
+      primary: ListViewProps.primary,
+      physics: ListViewProps.physics,
+      shrinkWrap: ListViewProps.shrinkWrap,
+      padding: ListViewProps.padding,
+      dragStartBehavior: ListViewProps.dragStartBehavior,
+      keyboardDismissBehavior: ListViewProps.keyboardDismissBehavior,
+      clipBehavior: ListViewProps.clipBehavior,
+      hitTestBehavior: ListViewProps.hitTestBehavior,
+    ), other);
+  }
   return ListView.builder(
     scrollDirection:
         c.decode(ListViewProps.scrollDirection, decodeAxis) ?? Axis.vertical,
@@ -319,7 +387,20 @@ Widget _gridView(NodeContext c) {
     error: GridViewSlots.error,
   );
   final other = l.replacement;
-  if (other != null) return other;
+  if (other != null) {
+    return _slotScrollView(c, (
+      scrollDirection: GridViewProps.scrollDirection,
+      reverse: GridViewProps.reverse,
+      primary: GridViewProps.primary,
+      physics: GridViewProps.physics,
+      shrinkWrap: GridViewProps.shrinkWrap,
+      padding: GridViewProps.padding,
+      dragStartBehavior: GridViewProps.dragStartBehavior,
+      keyboardDismissBehavior: GridViewProps.keyboardDismissBehavior,
+      clipBehavior: GridViewProps.clipBehavior,
+      hitTestBehavior: GridViewProps.hitTestBehavior,
+    ), other);
+  }
   return GridView.builder(
     scrollDirection:
         c.decode(GridViewProps.scrollDirection, decodeAxis) ?? Axis.vertical,

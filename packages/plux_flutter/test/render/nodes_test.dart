@@ -365,6 +365,186 @@ void main() {
     expect(built, lessThan(100), reason: 'of 1000 items, only those in view');
   });
 
+  // A page whose root is a [type] collection with no items and [props], its
+  // [slot] filled with the text `shown`, below a host RefreshIndicator; the
+  // result counts the refreshes.
+  Future<int Function()> pullable(
+    WidgetTester tester,
+    String type,
+    String slot, [
+    List<fbs.PropObjectBuilder> Function(WidgetDescriptor list)? props,
+  ]) async {
+    final list = _widget(type);
+    var refreshed = 0;
+    await tester.runAsync(
+      () => h.startFrom(Harness.goldens.bundles['widgets/widgets.pxb']!, {
+        'gallery': _galleryWith(
+          [
+            fbs.NodeObjectBuilder(
+              widget: list.id,
+              props: props?.call(list) ?? const [],
+              slots: [
+                fbs.SlotFillObjectBuilder(id: list.slots[slot], nodes: [1]),
+              ],
+            ),
+            fbs.NodeObjectBuilder(
+              widget: text.id,
+              props: [
+                fbs.PropObjectBuilder(id: text.props['data'], value: _str(2)),
+              ],
+            ),
+          ],
+          ['', 'layout', 'shown', 'error'],
+        ),
+      }),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RefreshIndicator(
+            onRefresh: () async {
+              refreshed++;
+            },
+            child: const PluxScope(child: PluxView('layout')),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    return () => refreshed;
+  }
+
+  Future<void> pull(WidgetTester tester) async {
+    await tester.fling(find.text('shown'), const Offset(0, 300), 1000);
+    // The indicator snaps back over two frames before it starts the refresh.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+  }
+
+  for (final type in ['ListView', 'GridView']) {
+    testWidgets(
+      'a $type with no items stays a scroll view below its empty slot, so '
+      'pull to refresh fires (build log row 394) [WGT-012]',
+      (tester) async {
+        final refreshed = await pullable(tester, type, 'empty');
+        expect(find.text('shown'), findsOneWidget);
+        await pull(tester);
+        expect(refreshed(), 1);
+        expect(codes(), isEmpty);
+      },
+    );
+  }
+
+  testWidgets(
+    'a ListView showing its error slot stays a scroll view, so pull to '
+    'refresh fires (build log row 394) [WGT-012]',
+    (tester) async {
+      final refreshed = await pullable(
+        tester,
+        'ListView',
+        'error',
+        (list) => [
+          fbs.PropObjectBuilder(id: list.props['status'], value: _str(3)),
+        ],
+      );
+      expect(find.text('shown'), findsOneWidget);
+      await pull(tester);
+      expect(refreshed(), 1);
+      expect(codes(), isEmpty);
+    },
+  );
+
+  testWidgets(
+    'a slot that holds a scroll view of its own lays out, as it is given '
+    'the viewport rather than measured (build log row 394) [WGT-012]',
+    (tester) async {
+      final list = _widget('ListView');
+      await tester.runAsync(
+        () => h.startFrom(Harness.goldens.bundles['widgets/widgets.pxb']!, {
+          'gallery': _galleryWith(
+            [
+              fbs.NodeObjectBuilder(
+                widget: list.id,
+                props: [
+                  fbs.PropObjectBuilder(
+                    id: list.props['status'],
+                    value: _str(2),
+                  ),
+                ],
+                slots: [
+                  fbs.SlotFillObjectBuilder(
+                    id: list.slots['loading'],
+                    nodes: [1],
+                  ),
+                ],
+              ),
+              // A list of placeholders while the real one loads.
+              fbs.NodeObjectBuilder(widget: list.id),
+            ],
+            ['', 'layout', 'loading'],
+          ),
+        }),
+      );
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: PluxScope(child: PluxView('layout'))),
+        ),
+      );
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Scrollable), findsNWidgets(2));
+      expect(codes(), isEmpty);
+    },
+  );
+
+  testWidgets(
+    'a ListView\'s empty slot fills the list\'s viewport inside its padding '
+    '(build log row 394) [WGT-012]',
+    (tester) async {
+      fbs.ValueObjectBuilder num(double d) =>
+          fbs.ValueObjectBuilder(kind: fbs.ValueKind.Double, d: d);
+      await pullable(
+        tester,
+        'ListView',
+        'empty',
+        (list) => [
+          fbs.PropObjectBuilder(
+            id: list.props['padding'],
+            value: fbs.ValueObjectBuilder(
+              kind: fbs.ValueKind.Object,
+              entries: [
+                fbs.EntryObjectBuilder(
+                  key: EdgeInsetsFields.horizontal,
+                  value: num(16),
+                ),
+                fbs.EntryObjectBuilder(
+                  key: EdgeInsetsFields.top,
+                  value: num(24),
+                ),
+                fbs.EntryObjectBuilder(
+                  key: EdgeInsetsFields.bottom,
+                  value: num(8),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+      final viewport = tester.getRect(find.byType(Scrollable));
+      expect(
+        tester.getRect(find.text('shown')),
+        Rect.fromLTRB(
+          viewport.left + 16,
+          viewport.top + 24,
+          viewport.right - 16,
+          viewport.bottom - 8,
+        ),
+      );
+      expect(codes(), isEmpty);
+    },
+  );
+
   testWidgets(
     'an image URL off the plugin\'s domains, or not HTTPS, is blocked and '
     'contained [SEC-080] [AST-002]',
