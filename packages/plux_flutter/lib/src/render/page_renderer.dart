@@ -35,6 +35,8 @@ abstract interface class PageRenderer {
   /// environment [env], and decides with the GuardResult it returns
   /// (NAV-009). [state] gives the roots `app` and `plugin` of a plugin
   /// ('' for the app) a guard may read; without it a guard sees neither.
+  /// [locale] is the app's effective locale, which `device.locale` holds
+  /// (Appendix E.2); without it, the environment's or the platform's.
   Future<GuardOutcome> runGuard(
     ActiveRelease release,
     PageRef page,
@@ -42,6 +44,7 @@ abstract interface class PageRenderer {
     Map<String, Object?> params,
     PluxEnvironment? env, {
     Map<String, Object?> Function(String plugin)? state,
+    String? locale,
   });
 
   /// The parameter names [page] declares.

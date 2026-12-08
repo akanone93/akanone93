@@ -794,6 +794,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     Map<String, Object?> params,
     PluxEnvironment? env, {
     Map<String, Object?> Function(String plugin)? state,
+    String? locale,
   }) async {
     final services = actions;
     if (services == null) {
@@ -821,7 +822,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
           ).resolve(v, pluginView.string),
         ),
       );
-      roots = _guardRoots(release, page, params, env, limits, state);
+      roots = _guardRoots(release, page, params, env, limits, state, locale);
     } on PluxException catch (e) {
       report(e);
       return GuardFallsBack(e.message);
@@ -871,6 +872,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     PluxEnvironment? env,
     PxlLimits limits,
     Map<String, Object?> Function(String plugin)? state,
+    String? effective,
   ) {
     final p = fbs.Page(page.section.data);
     final strings = p.strings ?? const <String>[];
@@ -924,7 +926,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
           width: view0 == null
               ? 0
               : view0.physicalSize.width / view0.devicePixelRatio,
-          locale: locale,
+          locale: effective ?? locale.toLanguageTag(),
           textScale: dispatcher.textScaleFactor,
           dark: switch (env?.themeMode ?? ThemeMode.system) {
             ThemeMode.light => false,
@@ -1786,7 +1788,7 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     final dark = widget.renderer.darkIn(env, host, media);
     final device = deviceRoot(
       width: media?.size.width ?? 0,
-      locale: locale,
+      locale: haveRelease ? locales.tag : locale.toLanguageTag(),
       textScale: media?.textScaler.scale(1) ?? 1.0,
       dark: dark,
       reduceMotion: media?.disableAnimations ?? false,
@@ -2097,10 +2099,10 @@ TextDirection directionOfLocale(Locale locale) =>
 }
 
 /// PXL's `device` root (Appendix E.2) for a window [width] logical pixels
-/// wide.
+/// wide. [locale] is the app's effective locale, a tag the release supports.
 Map<String, Object?> deviceRoot({
   required double width,
-  required Locale locale,
+  required String locale,
   required double textScale,
   required bool dark,
   bool reduceMotion = false,
@@ -2112,7 +2114,7 @@ Map<String, Object?> deviceRoot({
 }) => {
   'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android',
   'osVersion': '',
-  'locale': locale.toLanguageTag(),
+  'locale': locale,
   'textScale': textScale,
   'darkMode': dark,
   'sizeClass': width >= 840

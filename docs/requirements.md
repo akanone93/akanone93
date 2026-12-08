@@ -1,9 +1,9 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.29.1
+**Version:** 1.29.2
 **Status:** Draft — living document, revised as implementation proceeds
-**Date:** 2026-12-07
+**Date:** 2026-12-08
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
 
 > **Plux — Plugin Experience.** Build native Flutter screens visually, compile them into signed binary plugins, and ship them to every device in seconds — with high-assurance security, zero parse cost, and full control over who changes what.
@@ -2712,7 +2712,7 @@ The complete grammar — including the receiver-style macros `map`, `filter`, `a
 | `form.<name>` | Form values, errors and status |
 | `flags.<key>` | Feature flags |
 | `env.<key>` | Non-secret environment variables |
-| `device` | Platform, OS version, locale, text direction, calendar, text scale, dark mode, window size class, assurance level, and the reduce-motion, bold-text, high-contrast and screen-reader settings (`A11Y-007`) |
+| `device` | Platform, OS version, locale (the app's effective locale, a tag the release supports, not the host's), text direction, calendar, text scale, dark mode, window size class, assurance level, and the reduce-motion, bold-text, high-contrast and screen-reader settings (`A11Y-007`) |
 | `user` | Host-provided user context attributes, and `user.authenticated`, whether the host's auth delegate has a signed-in user (`HST-010`) |
 | `now` | Current time (frozen per evaluation for determinism) |
 
@@ -3138,10 +3138,11 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.29.1 |
+| Version | 1.29.2 |
 | Status | Draft (living document) |
-| Date | 2026-12-07 |
-| Supersedes | 1.29.0 |
+| Date | 2026-12-08 |
+| Supersedes | 1.29.1 |
+| 1.29.2 | 2026-12-08 | Appendix E.2: `device.locale` is the app's effective locale, a tag the release supports — the one `t()`, `format.*`, `device.textDirection` and `device.calendar` follow — and not the host's tag (maintainer, 2026-12-08, option A of build log row 370; ADR-0066 Revision 2026-12-08). A clarification. |
 | 1.29.1 | 2026-12-07 | `DAT-001`'s static data is a static source's `config.value`, a literal of its type in the signed bundle; its `mock` stays a design-time fixture (maintainer, 2026-12-06, option C of build log row 360; ADR-0048 Revision 2026-12-07). A clarification; the requirement is unchanged. |
 | 1.29.0 | 2026-12-04 | `LIM-001`: a format rule (the length of a key, name, label, password or link) is not a limit and may stay in code; quotas stay in the registry, which gains `notifications.titleBytes`, `notifications.bodyBytes`, `telemetry.fieldBytes` and `telemetry.fieldsPerEvent` (maintainer decision, systematic audit finding AUD-DUP-03; ADR-0116). |
 | 1.28.0 | 2026-12-04 | `SYN-016` (new): a channel with no release yet is answered `no_release` and is a sync state, not a failed sync; a device holding a release keeps it (maintainer decision, build log row 272; ADR-0115). |

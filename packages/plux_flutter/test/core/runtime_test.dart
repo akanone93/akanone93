@@ -14,7 +14,9 @@ import 'package:http/http.dart' as http;
 import 'package:plux_flutter/plux_flutter.dart';
 import 'package:plux_flutter/src/core/active_release.dart';
 import 'package:plux_flutter/src/core/runtime.dart';
+import 'package:plux_flutter/src/navigation/guards.dart';
 import 'package:plux_flutter/src/render/page_renderer.dart';
+import 'package:plux_flutter/src/render/sections.dart';
 import 'package:plux_flutter/src/state/providers.dart';
 import 'package:plux_flutter/src/store/release_store.dart';
 import 'package:plux_flutter/src/sync/api_client.dart' show DeviceCredential;
@@ -28,6 +30,23 @@ import '../sync/fake_server.dart';
 /// Renders a page as its route, or throws when told to.
 final class _TestRenderer with AllowsEveryGuard implements PageRenderer {
   bool fail = false;
+
+  /// The locale each guard was run in.
+  final guardLocales = <String?>[];
+
+  @override
+  Future<GuardOutcome> runGuard(
+    ActiveRelease release,
+    PageRef page,
+    UuidKey guard,
+    Map<String, Object?> params,
+    PluxEnvironment? env, {
+    Map<String, Object?> Function(String plugin)? state,
+    String? locale,
+  }) {
+    guardLocales.add(locale);
+    return super.runGuard(release, page, guard, params, env, state: state);
+  }
 
   @override
   Widget build(
@@ -767,6 +786,25 @@ void main() {
         isNull,
         reason: 'nested: the host container stays clean',
       );
+    },
+  );
+
+  testWidgets(
+    "a guard runs in the app's effective locale, the tag device.locale "
+    "holds, not the host's [NAV-009] [I18N-005]",
+    (tester) async {
+      await tester.runAsync(() async {
+        server.release = null;
+        await start(
+          config(),
+          baseline: await server.baseline(5, features, {'tasks': tasks}),
+        );
+      });
+      await tester.pumpWidget(const PluxScope(child: PluxView('tasks')));
+      await tester.pump(); // its guard decides first (NAV-009)
+      expect(find.text('page tasks of 5 '), findsOneWidget);
+      // The host is en-US; the app has en only.
+      expect(renderer.guardLocales, ['en']);
     },
   );
 

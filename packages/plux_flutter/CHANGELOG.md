@@ -7,6 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Unreleased
 
+- **`device.locale` is the app's effective locale (I18N-005, spec Appendix E.2, ADR-0066, build log #370):** pages, guards and the app's and plugins' own action graphs read the tag the release resolved, one of the app's supported tags, so a language picker can compare it with them; it was the host's tag (`en-US` for an app in `en`), and guards and pages could disagree. `PageRenderer.runGuard` takes the effective `locale`.
 - **Layout errors reach the dev session (DEV-020, RT-020, ADR-0031, build log #390):** `Plux.reportFlutterError(details)` reports a layout or paint error that Flutter gave the host's `FlutterError.onError` as `PLX-4001` with the path of the Plux node that holds the failing render object, so Studio's console shows it with the node; it returns false for an error outside every node. Plux still sets no handler: a host calls it from its own. Nodes are known on screen in builds with the device tools.
 - **`env` reads the configured environment's variables (GOV-010, ADR-0061, build log #364):** app bundles carry each app variable's value per environment, and `env.<name>` in pages, components, actions, guards and shell labels reads the one of `PluxConfig.environment`; a variable that environment gives no value is null.
 - **An unreadable font file is reported (THM-004, build log #299):** a font asset file the store no longer holds is reported as a `PluxException`, as a file that fails its check is, and the app's other fonts still load; it escaped as an uncaught `PathNotFoundException`.

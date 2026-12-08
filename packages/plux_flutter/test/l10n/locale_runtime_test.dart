@@ -188,6 +188,22 @@ void main() {
     expect(Plux.container.read(localeControllerProvider).tag, 'en');
   });
 
+  testWidgets("device.locale is the app's effective locale, a tag the release "
+      "supports, not the host's [I18N-005]", (tester) async {
+    await open(tester, 'text');
+    Object? deviceLocale(String text) {
+      final roots = RenderScope.of(tester.element(find.text(text))).roots();
+      return (roots['device']! as Map<String, Object?>)['locale'];
+    }
+
+    // The host is en-US; the release has en, de and ar.
+    expect(deviceLocale('Gallery'), 'en');
+    await switchTo(tester, const Locale('de', 'AT'));
+    expect(deviceLocale('3 Widgets'), 'de');
+    await switchTo(tester, const Locale('ar'));
+    expect(deviceLocale('المعرض'), 'ar');
+  });
+
   testWidgets('the setLocale action switches the locale like '
       'Plux.setLocale [I18N-005] [ACT-020]', (tester) async {
     await open(tester, 'text');

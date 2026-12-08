@@ -18,6 +18,7 @@ mixin AllowsEveryGuard {
     Map<String, Object?> params,
     PluxEnvironment? env, {
     Map<String, Object?> Function(String plugin)? state,
+    String? locale,
   }) => Future.value(const GuardAllows());
 
   /// None.

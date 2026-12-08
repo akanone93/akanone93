@@ -185,7 +185,7 @@ void main() {
     test('deviceRoot carries the accessibility settings', () {
       final d = deviceRoot(
         width: 400,
-        locale: const Locale('en'),
+        locale: 'en',
         textScale: 1,
         dark: false,
         reduceMotion: true,
@@ -201,7 +201,7 @@ void main() {
       expect(d['textDirection'], 'rtl');
       final off = deviceRoot(
         width: 400,
-        locale: const Locale('en'),
+        locale: 'en',
         textScale: 1,
         dark: false,
       );

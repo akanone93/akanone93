@@ -74,6 +74,8 @@ import 'package:plux_flutter/src/experiments/targeting.dart';
 import 'package:plux_flutter/src/experiments/targeting_facts.dart';
 import 'package:plux_flutter/src/functions/engine.dart';
 import 'package:plux_flutter/src/functions/invoke_function.dart';
+import 'package:plux_flutter/src/l10n/locale_controller.dart'
+    show localeControllerProvider;
 import 'package:plux_flutter/src/native_catalogue/host.dart';
 import 'package:plux_flutter/src/navigation/deep_links.dart';
 import 'package:plux_flutter/src/navigation/delegate.dart';
@@ -1271,6 +1273,7 @@ final class PluxRuntime with WidgetsBindingObserver {
           params,
           environment(),
           state: _guardState,
+          locale: _container?.read(localeControllerProvider).tag,
         ) ??
         Future.value(const GuardFallsBack('no renderer runs guards')),
     convert: (release, page, params) {

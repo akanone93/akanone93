@@ -237,7 +237,7 @@ final class ReleaseOwners {
     final env = environment();
     return deviceRoot(
       width: view == null ? 0 : view.physicalSize.width / view.devicePixelRatio,
-      locale: env.locale ?? d.locale,
+      locale: container.read(localeControllerProvider).tag,
       textScale: d.textScaleFactor,
       textDirection: directionOfLocale(env.locale ?? d.locale),
       reduceMotion: d.accessibilityFeatures.disableAnimations,

@@ -54,7 +54,7 @@ Every expression is compiled against the roots of its use site (spec Appendix E.
 | `steps.<id>` | action graph inputs | `output` (the action's output type, nullable: the step may not have run) and `error` (`PluxActionError?`) |
 | `data.<source>` | everywhere a data source is visible (app, plugin, page) | `value` (nullable), `loading`, `error` |
 | `flags`, `env`, `user` | everywhere | the app's flags, variables and user context; `user` also has the built-in `authenticated` (`bool`, the host auth delegate's answer, ADR-0040), so the user context cannot declare an attribute of that name (`PLX-1101`) |
-| `device` | everywhere | `platform`, `osVersion`, `locale`, `textScale`, `darkMode`, `sizeClass`, `assuranceLevel` |
+| `device` | everywhere | `platform`, `osVersion`, `locale` (the app's effective locale, one of its supported tags), `textScale`, `darkMode`, `sizeClass`, `assuranceLevel` |
 | `now` | everywhere | `dateTime`, frozen per evaluation |
 
 Where a null check guards an expression, the checked path reads as not null ([pxl.md](pxl.md), narrowing): the compiler passes the condition of an enclosing `If` to its `then` and `else` slots, and the entry edge of a graph step (`onError`, `onSuccess`) to that step.
