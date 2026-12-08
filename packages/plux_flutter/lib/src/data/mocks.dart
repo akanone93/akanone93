@@ -49,8 +49,11 @@ class DataMocks {
 }
 
 /// A selection a development session changes while the app runs (`DAT-080`,
-/// `DEV-031`). Only builds with `kPluxDevtools` use it.
-final class MutableDataMocks extends DataMocks {
+/// `DEV-031`). Only builds with `kPluxDevtools` use it. It notifies its
+/// listeners when the selection changes, so that a source already loaded
+/// shows the new state at once (build log row 398); the immutable
+/// [DataMocks] never changes and so never notifies.
+final class MutableDataMocks extends DataMocks with ChangeNotifier {
   /// Creates an empty selection; [allowed] is [dataMocksAllowed] outside
   /// tests.
   MutableDataMocks({bool allowed = dataMocksAllowed})
@@ -64,17 +67,21 @@ final class MutableDataMocks extends DataMocks {
   /// Selects [state] for [source], or loads the source for real again when
   /// [state] is null.
   void select(String source, DataMockState? state) {
+    if (_selected[source] == state) return;
     if (state == null) {
       _selected.remove(source);
     } else {
       _selected[source] = state;
     }
+    notifyListeners();
   }
 
   /// Replaces the whole selection.
   void replaceAll(Map<String, DataMockState> selection) {
+    if (mapEquals(_selected, selection)) return;
     _selected
       ..clear()
       ..addAll(selection);
+    notifyListeners();
   }
 }

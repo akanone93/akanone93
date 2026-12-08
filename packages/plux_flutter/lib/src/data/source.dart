@@ -143,6 +143,11 @@ final class DataSourceController extends ChangeNotifier {
     required this.types,
   }) {
     context.register(spec, caller);
+    final mocks = context.mocks;
+    _mockSeen = mocks.of(caller.pluginKey, spec.name);
+    if (mocks is MutableDataMocks) {
+      _live = mocks..addListener(_mocksChanged);
+    }
   }
 
   /// The source.
@@ -165,6 +170,9 @@ final class DataSourceController extends ChangeNotifier {
   int _generation = 0;
   Object? _cursor;
   int _pages = 0, _items = 0;
+  Map<String, Object?> Function()? _roots;
+  DataMockState? _mockSeen;
+  MutableDataMocks? _live;
 
   late final PxlType _declared = PxlType.parse(spec.type, (n) => types[n]);
 
@@ -184,6 +192,7 @@ final class DataSourceController extends ChangeNotifier {
   void ensureLoaded(Map<String, Object?> Function() roots) {
     if (_started) return;
     _started = true;
+    _roots = roots;
     scheduleMicrotask(() => unawaited(load(roots)));
   }
 
@@ -196,9 +205,16 @@ final class DataSourceController extends ChangeNotifier {
     bool rethrowing = false,
   }) async {
     _started = true;
+    _roots = roots;
     final gen = ++_generation;
     final mock = context.mocks.of(caller.pluginKey, spec.name);
-    if (mock != null) return _mock(mock, rethrowing);
+    if (mock != null) {
+      // A database source watched before the mock was selected stops, or
+      // its next result would replace the mock (DEV-031).
+      unawaited(_watch?.cancel());
+      _watch = null;
+      return _mock(mock, rethrowing);
+    }
     final refusal = assuranceRefusal();
     if (refusal != null) return _fail(refusal, rethrowing);
     if (spec.kind == DataKind.webSocket || spec.kind == DataKind.sse) {
@@ -711,6 +727,19 @@ final class DataSourceController extends ChangeNotifier {
     }
   }
 
+  /// Applies a selection a paired device changed (`DEV-031`, `DAT-080`,
+  /// build log row 398): a started source whose own selected state changed
+  /// loads again, so a new mock state shows at once and a cleared one loads
+  /// for real, bypassing the cache. A source not started stays idle.
+  void _mocksChanged() {
+    final now = context.mocks.of(caller.pluginKey, spec.name);
+    if (now == _mockSeen) return;
+    _mockSeen = now;
+    final roots = _roots;
+    if (_disposed || !_started || roots == null) return;
+    unawaited(load(roots, refresh: now == null));
+  }
+
   void _set(void Function() change) {
     change();
     if (!_disposed) notifyListeners();
@@ -720,6 +749,8 @@ final class DataSourceController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _generation++;
+    _live?.removeListener(_mocksChanged);
+    _live = null;
     final session = _stream;
     _stream = null;
     if (session != null) unawaited(context.streams?.close(session));

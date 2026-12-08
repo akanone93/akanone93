@@ -818,6 +818,108 @@ void main() {
       expect(c.snapshot['status'], 'ready');
       expect(api.requests, hasLength(1));
     });
+
+    group('a selection changed on a paired device applies to loaded sources '
+        '[DEV-031] [DAT-080] (build log row 398)', () {
+      late MutableDataMocks mocks;
+      const mocked = [
+        {'id': 'm', 'title': 'Mocked', 'done': false},
+      ];
+      const real = [
+        {'id': '1', 'title': 'One', 'done': false},
+        {'id': '2', 'title': 'Two', 'done': true},
+      ];
+
+      setUp(() {
+        mocks = MutableDataMocks(allowed: true);
+        services = make(mocks: mocks);
+      });
+
+      test('a source loaded for real shows its success mock right after '
+          'select [DEV-031] [DAT-080] (build log row 398)', () async {
+        final c = controller(tasks());
+        addTearDown(c.dispose);
+        await c.load(roots);
+        expect(c.snapshot['value'], real);
+        mocks.select('tasks', DataMockState.success);
+        expect(c.snapshot['value'], mocked);
+        expect(sourceEvents.seen, ['loaded tasks', 'loaded tasks']);
+        await pumpEventQueue();
+        expect(api.requests, hasLength(1));
+      });
+
+      test('replaceAll, as openScreen does, applies to an already-loaded '
+          'source [DEV-031] [DAT-080] (build log row 398)', () async {
+        final c = controller(tasks());
+        addTearDown(c.dispose);
+        await c.load(roots);
+        mocks.replaceAll({'shop/tasks': DataMockState.error});
+        expect(c.snapshot['status'], 'error');
+        mocks.replaceAll({'shop/tasks': DataMockState.success});
+        expect(c.snapshot['value'], mocked);
+        // A selection that leaves this source's state as it was does not
+        // load it again.
+        final seen = sourceEvents.seen.length;
+        mocks.replaceAll({
+          'shop/tasks': DataMockState.success,
+          'other': DataMockState.empty,
+        });
+        expect(sourceEvents.seen, hasLength(seen));
+        await pumpEventQueue();
+        expect(api.requests, hasLength(1));
+      });
+
+      test(
+        'clearing the selection loads the source for real again, '
+        'bypassing the cache [DEV-031] [DAT-080] (build log row 398)',
+        () async {
+          final c = controller(
+            tasks(
+              cache: const CacheSpec(
+                policy: CachePolicy.cacheFirst,
+                ttl: Duration(minutes: 5),
+              ),
+            ),
+          );
+          addTearDown(c.dispose);
+          mocks.select('tasks', DataMockState.success);
+          await c.load(roots);
+          expect(c.snapshot['value'], mocked);
+          expect(api.requests, isEmpty);
+          mocks.select('tasks', null);
+          await pumpEventQueue();
+          expect(c.snapshot['value'], real);
+          expect(api.requests, hasLength(1));
+          mocks.select('shop/tasks', DataMockState.loading);
+          expect(c.snapshot['status'], 'loading');
+          mocks.replaceAll(const {});
+          await pumpEventQueue();
+          expect(c.snapshot['value'], real);
+          expect(api.requests, hasLength(2));
+        },
+      );
+
+      test('a source never started and a disposed source are not touched '
+          '[DEV-031] [DAT-080] (build log row 398)', () async {
+        final idle = controller(tasks());
+        addTearDown(idle.dispose);
+        final gone = controller(tasks());
+        await gone.load(roots);
+        final before = gone.snapshot;
+        gone.dispose();
+        sourceEvents.seen.clear();
+        mocks.select('tasks', DataMockState.success);
+        mocks.select('tasks', null);
+        mocks.replaceAll({'tasks': DataMockState.error});
+        await pumpEventQueue();
+        expect(idle.snapshot['value'], isNull);
+        expect(idle.snapshot['loading'], isFalse);
+        expect(gone.snapshot, before);
+        expect(sourceEvents.seen, isEmpty);
+        expect(reports, isEmpty);
+        expect(api.requests, hasLength(1));
+      });
+    });
   });
 
   test('api_call telemetry carries timing and status, never payloads or URLs [ANL-001] [SCH-012]', () async {
