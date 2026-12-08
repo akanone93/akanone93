@@ -777,6 +777,15 @@ export function pluginCanvasMessages(i18n: I18n) {
         comment:
           "Problems list: the canvas failed to lay out a widget the way Flutter does and drew a placeholder or an approximation instead. {type} is the widget type (Column, AppBar); {reason} is the technical cause, in English.",
       }),
+    unboundedFlex: (type: string) =>
+      i18n._({
+        id: "pluginCanvas.unboundedFlex",
+        message:
+          "This {type} has Expanded or Flexible children but no limit along its axis, as inside a scroll view: a debug build on the device reports an error and draws nothing, while the canvas and release builds lay them out as not flexible. Remove the Expanded or Flexible, or give the {type} a limited size.",
+        values: { type },
+        comment:
+          "Problems list: a Row, Column or Flex whose flexible children (Expanded, Flexible) get no space to share because its height or width is unbounded, for example inside a scroll view. Flutter's debug builds fail on it; release builds and the canvas lay the children out at their own size. {type} is the widget type (Column, Row, Flex); Expanded and Flexible are widget names and stay in English.",
+      }),
   };
 }
 

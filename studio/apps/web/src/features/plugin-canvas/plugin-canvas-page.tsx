@@ -855,10 +855,10 @@ function PluginCanvasView({
   const pageChecks = usePageChecks(loaded, live);
   // And what the canvas's own layout found: the widgets it could not draw as a device does (#80).
   const [unbuiltKey, setUnbuiltKey] = useState("");
-  const validation = useMemo(
-    () => withProblems(pageChecks, unbuiltProblems(unbuiltKey, live, pluginCanvasMessages(i18n).unbuiltWidget)),
-    [pageChecks, unbuiltKey, live, i18n],
-  );
+  const validation = useMemo(() => {
+    const m = pluginCanvasMessages(i18n);
+    return withProblems(pageChecks, unbuiltProblems(unbuiltKey, live, m.unbuiltWidget, m.unboundedFlex));
+  }, [pageChecks, unbuiltKey, live, i18n]);
   const checked = useLastCheck(validation, params.plugin);
   // The PXL engine evaluates the screens' expressions with design-time values (ADR-0112), on the documents as drawn.
   const evaluate = loaded.state === "done" ? loaded.evaluate : undefined;

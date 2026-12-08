@@ -230,6 +230,11 @@ export interface UnbuiltWidget {
   readonly id: string;
   readonly type: string;
   readonly reason: string;
+  /**
+   * The canvas lays the widget out as a release build does, while a debug build on the device reports an error for it
+   * and draws nothing: a flex with flexible children under an unbounded main axis (build log row 391).
+   */
+  readonly failsInDebug?: true;
 }
 
 /** Slots that are drawn by the screen itself, not by the widget tree. */
@@ -995,6 +1000,43 @@ function unboundedOwners(root: RenderObject): string[] {
   return [...out];
 }
 
+/**
+ * The flex widgets that laid flexible children out under an unbounded main axis (`RenderFlex.unboundedFlex`), at their
+ * nearest named owner, once each: the canvas lays them out as a release build does, while a debug build on the device
+ * reports an error and draws nothing (build log row 391).
+ */
+function unboundedFlexes(view: RenderObject, root: WidgetNode | null | undefined): UnbuiltWidget[] {
+  const out = new Map<string, UnbuiltWidget>();
+  const visit = (node: RenderObject): void => {
+    if (node instanceof RenderFlex && node.unboundedFlex) {
+      let at: RenderObject | null = node;
+      while (at !== null && at.debugId === null) {
+        at = at.parent;
+      }
+      if (at?.debugId != null) {
+        const id = at.debugId.split("#")[0] as string;
+        const reason = "flexible children under an unbounded main axis";
+        out.set(id, { id, type: typeOfNode(root, id), reason, failsInDebug: true });
+      }
+    }
+    node.visitChildren(visit);
+  };
+  visit(view);
+  return [...out.values()];
+}
+
+/** The type of the node with `id` in the tree under `root`; empty when none has it. */
+function typeOfNode(root: WidgetNode | null | undefined, id: string): string {
+  const pending: WidgetNode[] = root === null || root === undefined ? [] : [root];
+  for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
+    if (node.id === id) {
+      return node.type ?? "";
+    }
+    pending.push(...(node.children ?? []), ...Object.values(node.slots ?? {}).flat());
+  }
+  return "";
+}
+
 /** The root's id when it is a `Scaffold` on a painted screen: the page's own scaffold (PC-12). */
 function pageScaffoldOf(root: WidgetNode | null | undefined, options: LayoutScreenOptions): string | undefined {
   // Under a dialog or sheet page, the page that opens it is the device's page (PC-13).
@@ -1169,7 +1211,10 @@ export function layoutScreen(input: WidgetNode | null | undefined, options: Layo
       ctx,
       options,
     );
-    return withFindings(result, overflowingOwners(paragraphs), unboundedOwners(view), [...unbuilt.values()]);
+    return withFindings(result, overflowingOwners(paragraphs), unboundedOwners(view), [
+      ...unbuilt.values(),
+      ...unboundedFlexes(view, root).filter((found) => !unbuilt.has(found.id)),
+    ]);
   } finally {
     for (const p of paragraphs) {
       p.dispose();

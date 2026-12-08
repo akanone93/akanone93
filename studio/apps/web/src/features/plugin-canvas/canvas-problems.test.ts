@@ -48,6 +48,26 @@ describe("what the canvas could not draw, in Problems (#80)", () => {
     expect(unbuiltProblems("", [page], message)).toEqual([]);
   });
 
+  test("flexible children a debug device cannot lay out get their own message (build log row 391)", () => {
+    const key = unbuiltKeyOf([
+      {
+        id: "home",
+        contentHeight: 1,
+        unbuilt: [{ id: "col", type: "Column", reason: "unbounded", failsInDebug: true }],
+      },
+    ]);
+    const debug = (type: string) => `${type} fails in debug`;
+    expect(unbuiltProblems(key, [page], message, debug)).toEqual([
+      {
+        code: "PLX-4001",
+        severity: "warning",
+        file: "plugins/main/pages/home.page.json",
+        path: "/root/slots/body",
+        message: "Column fails in debug",
+      },
+    ]);
+  });
+
   test("a node inside a component instance points at the page's root", () => {
     const key = unbuiltKeyOf([{ id: "home", contentHeight: 1, unbuilt: [{ id: "inst/x", type: "Row", reason: "r" }] }]);
     expect(unbuiltProblems(key, [page], message)[0]?.path).toBe("/root");

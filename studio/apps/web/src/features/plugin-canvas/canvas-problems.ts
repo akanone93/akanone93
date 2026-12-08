@@ -10,7 +10,9 @@ import type { Validation } from "../problems/use-validation.ts";
  * What the canvas's own layout found, as problems (#80): each widget it could not build as Flutter does — drawn as a
  * placeholder or an approximation instead — at its node in its page, so a blank or odd screen is explained. The code
  * is the runtime's for a node that fails to build (`PLX-4001`); the severity is a warning, as the canvas's scene is an
- * approximation of the device's and the device reports its own failures.
+ * approximation of the device's and the device reports its own failures. A flex with flexible children under an unbounded
+ * main axis is drawn as a release build draws it, but a debug build on the device fails to lay it out, so it gets its own
+ * message (build log row 391).
  */
 
 /** A widget the canvas could not build, on its screen. */
@@ -19,12 +21,19 @@ interface Unbuilt {
   readonly id: string;
   readonly type: string;
   readonly reason: string;
+  readonly failsInDebug?: true;
 }
 
 /** The widgets the layout could not build, as one sorted key: an unchanged layout keeps the same key. */
 export function unbuiltKeyOf(laidOut: readonly ScreenHeight[]): string {
   const found: Unbuilt[] = laidOut.flatMap((h) =>
-    (h.unbuilt ?? []).map((u) => ({ screen: h.id, id: u.id, type: u.type, reason: u.reason })),
+    (h.unbuilt ?? []).map((u) => ({
+      screen: h.id,
+      id: u.id,
+      type: u.type,
+      reason: u.reason,
+      ...(u.failsInDebug === true ? { failsInDebug: true as const } : {}),
+    })),
   );
   return found.length === 0
     ? ""
@@ -38,11 +47,15 @@ interface PageDoc {
   readonly parsed: unknown;
 }
 
-/** The problems of `key` (`unbuiltKeyOf`), each at its node's pointer in the page whose id is its screen's. */
+/**
+ * The problems of `key` (`unbuiltKeyOf`), each at its node's pointer in the page whose id is its screen's; one a debug
+ * build fails on gets `failsInDebug`'s message, when given.
+ */
 export function unbuiltProblems(
   key: string,
   documents: readonly PageDoc[],
   message: (type: string, reason: string) => string,
+  failsInDebug?: (type: string) => string,
 ): Problem[] {
   if (key === "") {
     return [];
@@ -69,7 +82,8 @@ export function unbuiltProblems(
         file: page.path,
         // A node inside a component instance has no place of its own in the page: the page's root stands for it.
         path: pointerOf(page.parsed, u.id) ?? "/root",
-        message: message(u.type, u.reason),
+        message:
+          u.failsInDebug === true && failsInDebug !== undefined ? failsInDebug(u.type) : message(u.type, u.reason),
       },
     ];
   });

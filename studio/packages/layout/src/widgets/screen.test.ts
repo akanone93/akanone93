@@ -417,6 +417,30 @@ describe("layoutScreen [STU-005] [STU-006]", () => {
     expect(layoutScreen({ id: "ok", type: "Column", children: [] }, { engine, theme }).unbuilt).toBeUndefined();
   });
 
+  test("flexible children under an unbounded height name their column, which a debug device cannot lay out (build log row 391)", () => {
+    const card = (id: string) => ({ id, type: "Text", props: { data: id } });
+    const root: WidgetNode = {
+      id: "scroll",
+      type: "SingleChildScrollView",
+      slots: {
+        child: {
+          id: "plans",
+          type: "Column",
+          children: [
+            { id: "f1", type: "Flexible", props: { fit: "tight" }, slots: { child: card("basic") } },
+            { id: "f2", type: "Flexible", props: { fit: "tight" }, slots: { child: card("plus") } },
+          ],
+        },
+      },
+    };
+    const painted = layoutScreen(root, { engine, theme, paint: { scheme: colorSchemeFromSeed(0xff6750a4, false) } });
+    expect(painted.unbuilt).toEqual([
+      { id: "plans", type: "Column", reason: "flexible children under an unbounded main axis", failsInDebug: true },
+    ]);
+    // The canvas still draws them, as a release build does.
+    expect(painted.boxes.some((b) => b.id === "basic" && b.h > 0)).toBe(true);
+  });
+
   test("a scroll view that runs across lays its content out whole, from its start edge (#92)", () => {
     const strip: WidgetNode = {
       id: "sv",

@@ -249,6 +249,7 @@ export class RenderFlex extends ContainerRenderBox<RenderBox> {
   private _spacing: number;
   /** Set during layout to the main-axis overflow. */
   private _overflow = 0;
+  private _unboundedFlex = false;
 
   constructor(options: RenderFlexOptions = {}) {
     super();
@@ -368,6 +369,17 @@ export class RenderFlex extends ContainerRenderBox<RenderBox> {
     return this._overflow > precisionErrorTolerance ? this._overflow : 0;
   }
 
+  /**
+   * Whether the last layout had flexible children under an unbounded main
+   * axis, which it laid out as inflexible, as release Flutter does. Debug
+   * Flutter throws a FlutterError for it ("RenderFlex children have
+   * non-zero flex but incoming … constraints are unbounded") and paints
+   * nothing, so the Studio canvas names the widget (build log row 391).
+   */
+  get unboundedFlex(): boolean {
+    return this._unboundedFlex;
+  }
+
   override setupParentData(child: RenderObject): void {
     if (!(child.parentData instanceof FlexParentData)) {
       child.parentData = new FlexParentData();
@@ -451,6 +463,15 @@ export class RenderFlex extends ContainerRenderBox<RenderBox> {
 
   private static _getFlex(child: RenderBox): number {
     return RenderFlex._flexParentData(child).flex ?? 0;
+  }
+
+  private _hasFlexibleChild(): boolean {
+    for (let child = this.firstChild; child !== null; child = this.childAfter(child)) {
+      if (RenderFlex._getFlex(child) > 0) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static _getFit(child: RenderBox): FlexFit {
@@ -752,6 +773,7 @@ export class RenderFlex extends ContainerRenderBox<RenderBox> {
     const crossAxisExtent = sizes.axisSize.crossAxisExtent;
     this.size = sizes.axisSize.toSize(this.direction);
     this._overflow = Math.max(0, -sizes.mainAxisFreeSpace);
+    this._unboundedFlex = !Number.isFinite(this._getMainSize(constraints.biggest)) && this._hasFlexibleChild();
 
     const remainingSpace = Math.max(0, sizes.mainAxisFreeSpace);
     const flipMainAxis = this._flipMainAxis;

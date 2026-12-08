@@ -190,7 +190,10 @@ Positions are read-only while someone else is editing the app.
    right-to-left locale and the text scale change the screens only; Studio's own panels keep your Studio language
    and size.
 6. The **Developer console** at the bottom lists validation errors, warnings and information under
-   **Problems** as you type. Known findings say what they mean and offer their fix: **Upload** a missing asset file
+   **Problems** as you type. The canvas adds warnings (`PLX-4001`) of its own: a widget it could not build as a device
+   does, drawn as a stand-in, and a Row, Column or Flex whose Expanded or Flexible children have no limit along its
+   axis, as inside a scroll view, which a debug build on the device reports as an error and leaves blank while the
+   canvas draws it as a release build does. Known findings say what they mean and offer their fix: **Upload** a missing asset file
    under its name (its uses work again), add a plugin to `app.json` or remove one that no longer exists, and **Open in
    JSON editor** on the finding's file, which lists the app's `app.json`, theme and translation keys beside the
    plugin's documents; the counts also appear on the plugin card. Open it to stream the paired
