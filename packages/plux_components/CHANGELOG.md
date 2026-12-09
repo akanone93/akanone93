@@ -5,6 +5,10 @@ SPDX-License-Identifier: Apache-2.0
 
 # Changelog
 
+## Unreleased
+
+- **A shrink-wrapped `ReorderableListView` lays out in a scroll view (WGT-020, build log #418):** the overlay the list's dragged item is drawn in sized itself to the space it was given, and inside a page's scroll view, where the height is not limited, it failed with "Overlay was given infinite constraints" and took the whole page down with it. The list now sizes the overlay there; with a limited height nothing changes.
+
 ## 0.1.0
 
 - First version. The Layer 2 components of the catalogue catch-up that most apps do not use
