@@ -7,6 +7,7 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_dev/dev.dart';
 import 'package:plux_devtools/plux_devtools.dart';
@@ -857,6 +858,32 @@ void main() {
       await settle(tester);
       expect(steps, ['openKept', 'pair']);
       expect(paired, [_link]);
+    },
+  );
+
+  testWidgets(
+    "[DEV-004] a kept app's update time is never cut off on a narrow phone (build log row 408)",
+    (tester) async {
+      tester.view
+        ..physicalSize = const Size(360, 780)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      kept = [
+        PluxKeptDevApp(
+          appId: 'app_1',
+          environment: 'development',
+          channel: 'main',
+          name: 'Shop',
+          sequence: 9,
+          updatedAt: DateTime(2026, 12, 7, 9),
+        ),
+      ];
+      await tester.pumpWidget(app(phones: FakeDirectory(stored: FakePhone())));
+      await settle(tester);
+      final status = tester.renderObject<RenderParagraph>(
+        find.text('Open in Studio · kept, updated 7 Dec, 09:00'),
+      );
+      expect(status.didExceedMaxLines, isFalse);
     },
   );
 

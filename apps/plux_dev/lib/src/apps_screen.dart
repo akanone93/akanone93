@@ -347,13 +347,9 @@ final class _AppTile extends StatelessWidget {
                         child: const SizedBox.square(dimension: 8),
                       ),
                       const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          status,
-                          style: text.bodySmall,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
+                      // Wraps rather than cuts off: the kept time is the
+                      // point of the line (build log row 408).
+                      Flexible(child: Text(status, style: text.bodySmall)),
                     ],
                   ),
                 ],
