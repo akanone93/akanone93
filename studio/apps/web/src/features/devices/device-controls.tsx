@@ -6,23 +6,27 @@ import { Button, Field, Input, Select } from "@plux/ui";
 import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { devicesMessages } from "./devices.messages.ts";
-import { screenParams } from "./screen-params.ts";
+import { type ScreenMock, screenParams } from "./screen-params.ts";
 import { themes, useDevClient } from "./use-dev-session.ts";
 
 /**
  * The commands a paired device understands for its look and place (STU-132, DEV-011): reload the screen, the
  * locale, the text scale, the theme, the route and its parameters. All of them are one OpenScreen command; Parameters
- * that are not a JSON object send nothing (build log row 373).
+ * that are not a JSON object send nothing (build log row 373). The command carries the data states chosen in the action
+ * bar (STU-130).
  */
 export function DeviceControls({
   sessionId,
   deviceId,
   initialRoute = "",
+  mocks = [],
 }: {
   readonly sessionId: string;
   /** Empty sends to every device of the session. */
   readonly deviceId: string;
   readonly initialRoute?: string;
+  /** The data states chosen in the action bar (STU-130); none leaves every source at its default. */
+  readonly mocks?: readonly ScreenMock[] | undefined;
 }): ReactNode {
   const m = devicesMessages(useLingui().i18n);
   const client = useDevClient();
@@ -39,7 +43,7 @@ export function DeviceControls({
         deviceId,
         command: {
           case: "openScreen",
-          value: { route, locale, theme: themes[theme], textScale: Number(scale) || 1, params, mocks: [] },
+          value: { route, locale, theme: themes[theme], textScale: Number(scale) || 1, params, mocks: [...mocks] },
         },
       }),
   });

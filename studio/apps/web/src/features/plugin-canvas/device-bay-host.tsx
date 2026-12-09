@@ -6,6 +6,7 @@ import type { DrawnLook } from "../devices/compare-view.tsx";
 import type { DrawerTab } from "../devices/drawer-model.ts";
 import { DeviceBay } from "../devices/index.ts";
 import { nodePathOf, resolveNodePath } from "../devices/inspect-path.ts";
+import type { ScreenMock } from "../devices/screen-params.ts";
 import type { DocState } from "../editor/edit-session.ts";
 import { uploadAsset } from "../panels/upload-asset.ts";
 import type { DeviceLook } from "../preview/preview-bar.tsx";
@@ -71,6 +72,7 @@ export function DeviceBayHost({
   canvasImage,
   canvasLook,
   onMatchDevice,
+  mocks,
   fixes,
   ...input
 }: BridgeInput & {
@@ -87,6 +89,8 @@ export function DeviceBayHost({
   /** What the canvas draws under now, and the switch to a device's conditions (PC-38). */
   readonly canvasLook?: DrawnLook;
   readonly onMatchDevice?: (device: DeviceLook) => void;
+  /** The data states chosen in the action bar, sent with a screen opened on a device (STU-130). */
+  readonly mocks?: readonly ScreenMock[];
   /** What the Problems tab's fixes reach: the JSON editor, the app session, the asset upload (P1). */
   readonly fixes?: Omit<FixContext, "assets"> | undefined;
 }): ReactNode {
@@ -117,6 +121,7 @@ export function DeviceBayHost({
       canvasImage={canvasImage}
       canvasLook={canvasLook}
       onMatchDevice={onMatchDevice}
+      mocks={mocks}
     />
   );
 }

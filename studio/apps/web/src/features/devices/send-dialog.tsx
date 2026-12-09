@@ -9,21 +9,25 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useMemo, useState } from "react";
 import { useApp } from "../../lib/use-app.tsx";
 import { devicesMessages } from "./devices.messages.ts";
-import { screenParams } from "./screen-params.ts";
+import { type ScreenMock, screenParams } from "./screen-params.ts";
 import { themes } from "./use-dev-session.ts";
 
 /**
  * D38: sends a screen of the stored draft to a paired device (STU-060, STU-130, DEV-011). The session
  * follows the draft (contract #17), so this sends only the command that opens the route with the parameters, a JSON
- * object in the Parameters field; one that is not sends nothing (build log row 373).
+ * object in the Parameters field; one that is not sends nothing (build log row 373). The command carries the data states
+ * chosen in the action bar.
  */
 export function SendToDeviceDialog({
   sessionId,
   initialRoute = "",
+  mocks = [],
   onClose,
 }: {
   readonly sessionId: string;
   readonly initialRoute?: string;
+  /** The data states chosen in the action bar (STU-130); none leaves every source at its default. */
+  readonly mocks?: readonly ScreenMock[] | undefined;
   readonly onClose: () => void;
 }): ReactNode {
   const m = devicesMessages(useLingui().i18n);
@@ -47,7 +51,7 @@ export function SendToDeviceDialog({
         deviceId,
         command: {
           case: "openScreen",
-          value: { route, locale, theme: themes[theme], textScale: Number(scale) || 1, params, mocks: [] },
+          value: { route, locale, theme: themes[theme], textScale: Number(scale) || 1, params, mocks: [...mocks] },
         },
       }),
   });

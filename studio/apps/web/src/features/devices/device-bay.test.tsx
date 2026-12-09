@@ -7,13 +7,14 @@ import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import { DevEventSchema, DevJoinState, type DevSessionServiceSendCommandRequest } from "@plux/api";
 import { createStudioI18n } from "@plux/i18n";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
 import { I18nProvider, useStudioI18n } from "../../i18n-provider.tsx";
 import { createSession } from "../../lib/session.ts";
 import { AppContextProvider } from "../../lib/use-app.tsx";
-import { loadSourceCatalogue } from "../../test-harness.tsx";
+import { loadSourceCatalogue, orgA, renderApp } from "../../test-harness.tsx";
 import { createUpstream, type UpstreamData } from "../../test-upstream.ts";
+import type { CanvasSurface } from "../plugin-canvas/surface.ts";
 import { consoleStatus, DeviceBay, type DeviceBayProps } from "./device-bay.tsx";
 import { type InspectScreen, nodePathOf, resolveNodePath } from "./inspect-path.ts";
 import { createLatencyMeter } from "./latency.ts";
@@ -307,4 +308,101 @@ describe("a phone asking to join the session [DEV-002] (ADR-0104)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Let it try again" }));
     await waitFor(() => expect(calls).toEqual(["retry:r1"]));
   });
+});
+
+describe("the screen editor opens a screen on a device with the action bar's data states [STU-130] [DEV-011]", () => {
+  const documents = [
+    {
+      kind: "plugin",
+      path: "plugin.json",
+      json: {
+        id: "pl",
+        key: "pay",
+        kind: "plugin",
+        entryPage: "home",
+        pages: ["home"],
+        dataSources: [{ id: "d1", name: "rates", mock: { rate: 1 } }],
+      },
+    },
+    {
+      kind: "page",
+      path: "pages/home.page.json",
+      json: {
+        id: "home",
+        key: "home",
+        route: "home",
+        kind: "page",
+        pageKind: "screen",
+        root: { id: "r", type: "Column" },
+      },
+    },
+  ];
+  const surface = (): CanvasSurface => ({
+    layoutScreens: (docs) => Promise.resolve(docs.map((d) => ({ id: d.id, contentHeight: 300 }))),
+    setViewport: () => undefined,
+    pan: () => undefined,
+    zoomAbout: () => undefined,
+    viewport: { x: 0, y: 0, zoom: 1 },
+    dispose: () => undefined,
+  });
+  /** Picks an option of a select as a pointer does (the select ignores a pick made at once after it opens). */
+  async function choose(option: HTMLElement): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    fireEvent.pointerDown(option);
+    fireEvent.mouseDown(option);
+    fireEvent.pointerUp(option);
+    fireEvent.mouseUp(option);
+    fireEvent.click(option);
+  }
+  function openEditor(commands: DevSessionServiceSendCommandRequest[]) {
+    renderApp(`/o/${orgA}/apps/app1/plugins/pl`, {
+      permissions: ["plugin.edit", "devsession.create"],
+      documents,
+      surface,
+      devSession: { devices, commands },
+    });
+  }
+  /** Opens the screen with both senders: the action bar's Send to device, then the console's Device tab. */
+  async function openWithBoth(commands: DevSessionServiceSendCommandRequest[]): Promise<void> {
+    const bar = await screen.findByRole("toolbar", { name: "Canvas actions" }, { timeout: 5000 });
+    const send = within(bar).getByRole("button", { name: "Send to device" }) as HTMLButtonElement;
+    await waitFor(() => expect(send.disabled).toBe(false), { timeout: 5000 });
+    fireEvent.click(send);
+    const dialog = await screen.findByRole("dialog", { name: "Send to device" });
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Send" }));
+    await waitFor(() => expect(commands.length).toBe(1));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Developer console" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Device" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(commands.length).toBe(2));
+  }
+  const mocksOf = (c: DevSessionServiceSendCommandRequest | undefined) =>
+    c?.command.case === "openScreen" ? c.command.value.mocks.map((x) => ({ source: x.source, state: x.state })) : null;
+
+  test("a data state chosen in the action bar goes with the screen, as plugin key and source name [STU-130]", async () => {
+    const commands: DevSessionServiceSendCommandRequest[] = [];
+    openEditor(commands);
+    const bar = await screen.findByRole("toolbar", { name: "Canvas actions" }, { timeout: 5000 });
+    fireEvent.click(within(bar).getByRole("button", { name: "Preview" }));
+    const popover = await screen.findByRole("dialog", { name: "Preview" });
+    fireEvent.click(within(popover).getByRole("combobox", { name: "Data state" }));
+    await choose(await screen.findByRole("option", { name: "Error" }));
+    await waitFor(() =>
+      expect(within(popover).getByRole("combobox", { name: "Data state" }).textContent).toContain("Error"),
+    );
+    fireEvent.keyDown(popover, { key: "Escape" });
+    await openWithBoth(commands);
+    expect(commands.map(mocksOf)).toEqual([
+      [{ source: "pay/rates", state: "error" }],
+      [{ source: "pay/rates", state: "error" }],
+    ]);
+  }, 20000);
+
+  test("a source left at its default sends no mock selection [STU-130]", async () => {
+    const commands: DevSessionServiceSendCommandRequest[] = [];
+    openEditor(commands);
+    await openWithBoth(commands);
+    expect(commands.map(mocksOf)).toEqual([[], []]);
+  }, 20000);
 });

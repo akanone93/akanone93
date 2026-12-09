@@ -25,3 +25,25 @@ export function screenParams(text: string): Record<string, string> | null {
     Object.entries(parsed).map(([key, value]) => [key, typeof value === "string" ? value : JSON.stringify(value)]),
   );
 }
+
+/** One data-source mock state of an OpenScreen command (DAT-080). */
+export interface ScreenMock {
+  readonly source: string;
+  readonly state: string;
+}
+
+/**
+ * The mocks of an OpenScreen command from the data states chosen in the action bar (STU-130, DAT-080): one per source of
+ * the plugin whose state is set, named `<plugin key>/<source name>` as the device looks it up (by the source's name
+ * alone when the plugin has no key). A source left at its default has no state and sends none.
+ */
+export function screenMocks(
+  pluginKey: string,
+  sources: readonly { readonly id: string; readonly name: string }[],
+  states: Readonly<Record<string, string>>,
+): ScreenMock[] {
+  return sources.flatMap((s) => {
+    const state = states[s.id];
+    return state === undefined ? [] : [{ source: pluginKey === "" ? s.name : `${pluginKey}/${s.name}`, state }];
+  });
+}

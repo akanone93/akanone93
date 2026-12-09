@@ -32,6 +32,7 @@ import { devicesMessages } from "./devices.messages.ts";
 import type { DrawerTab } from "./drawer-model.ts";
 import { createLatencyMeter, type LatencyMeter } from "./latency.ts";
 import { PairingDialog } from "./pairing-dialog.tsx";
+import type { ScreenMock } from "./screen-params.ts";
 import { type Capture, lookOf, ScreenshotPanel } from "./screenshot-panel.tsx";
 import type { ScreenshotStore } from "./screenshots.ts";
 import { SendToDeviceDialog } from "./send-dialog.tsx";
@@ -57,6 +58,8 @@ export interface DeviceBayProps {
   readonly accepted: number;
   readonly store: ScreenshotStore;
   readonly route: string;
+  /** The data states chosen in the action bar, sent with a screen opened on a device (STU-130). */
+  readonly mocks?: readonly ScreenMock[] | undefined;
   /** The canvas's drawing of a screen, to compare a device screenshot with (PC-38). */
   readonly canvasImage?: ((screen: string) => Promise<Uint8Array | null>) | undefined;
   /** What the canvas draws under now: its frame, bars, text scale and platform (PC-38). */
@@ -390,7 +393,7 @@ function Bay(props: DeviceBayProps & { readonly onAsk: () => void }): ReactNode 
                 onTab={setTab}
                 device={
                   <div className="console-device">
-                    <DeviceControls sessionId={sessionId} deviceId="" initialRoute={props.route} />
+                    <DeviceControls sessionId={sessionId} deviceId="" initialRoute={props.route} mocks={props.mocks} />
                   </div>
                 }
                 screenshot={
@@ -414,7 +417,12 @@ function Bay(props: DeviceBayProps & { readonly onAsk: () => void }): ReactNode 
         <PairingDialog sessionId={sessionId} onClose={() => setDialog(null)} />
       )}
       {dialog === "send" && sessionId !== undefined && (
-        <SendToDeviceDialog sessionId={sessionId} initialRoute={props.route} onClose={() => setDialog(null)} />
+        <SendToDeviceDialog
+          sessionId={sessionId}
+          initialRoute={props.route}
+          mocks={props.mocks}
+          onClose={() => setDialog(null)}
+        />
       )}
     </section>
   );

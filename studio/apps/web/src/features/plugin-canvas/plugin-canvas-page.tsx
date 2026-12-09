@@ -26,6 +26,7 @@ import { GestureTracker } from "../app-canvas/use-canvas-gestures.ts";
 import { type MapItem, ViewMap } from "../app-canvas/view-map.tsx";
 import { DesignersHost } from "../designers/designers-host.tsx";
 import type { DrawerTab } from "../devices/drawer-model.ts";
+import { screenMocks } from "../devices/screen-params.ts";
 import { tabEditorSession } from "../editor/document-transport.ts";
 import type { EditSession } from "../editor/edit-session.ts";
 import { EditorProvider, useCanEdit, useEditor, useEditSession } from "../editor/editor-provider.tsx";
@@ -1875,6 +1876,11 @@ function PluginCanvasView({
     }),
     [look],
   );
+  // The data states chosen in the action bar, which a screen opened on a device carries (STU-130, DAT-080).
+  const deviceMocks = useMemo(() => {
+    const key = jsonOf(docs.data ?? [], "plugin")[0]?.["key"];
+    return screenMocks(typeof key === "string" ? key : "", sources, look.mockStates);
+  }, [docs.data, sources, look.mockStates]);
   const boxOfNow = useCallback(() => boxRef.current, []);
   const sizes = useSizesView({
     on: sizesView,
@@ -2210,6 +2216,7 @@ function PluginCanvasView({
                             canvasImage={canvasImage}
                             canvasLook={canvasLook}
                             onMatchDevice={matchDevice}
+                            mocks={deviceMocks}
                             appId={params.app}
                             request={consoleRequest}
                             live={canSend}
