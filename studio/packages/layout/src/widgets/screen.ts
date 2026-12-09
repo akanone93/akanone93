@@ -35,7 +35,7 @@ import { FontStyle, TextAlign, TextLeadingDistribution } from "../text/paragraph
 import { cupertinoWidgetBuilders } from "./cupertino.ts";
 import { layer2Types, layer2WidgetBuilders } from "./layer2.ts";
 import { materialWidgetBuilders } from "./material.ts";
-import { buildPageRoute, ROUTE_TYPE, routeParts } from "./page-route.ts";
+import { buildPageRoute, ROUTE_TYPE, routeBackdrops, routeParts } from "./page-route.ts";
 import {
   SCROLLING as BODY_SCROLLS,
   buildPageScaffold,
@@ -869,16 +869,39 @@ export interface LayoutScreenOptions {
   readonly live?: boolean | undefined;
 }
 
-/** The laid-out boxes of a screen, with how each is drawn and, when painted, its paint. */
+/**
+ * The boxes of a dialog or sheet page's opener, each with the foot of its route: the device's, below which the opener
+ * shows nothing (PC-13, build log row 400).
+ */
+function backdropFeet(
+  view: RenderObject,
+  rects: ReadonlyMap<string, { y: number; h: number }>,
+): ReadonlyMap<string, number> {
+  const feet = new Map<string, number>();
+  for (const { ids, scrim } of routeBackdrops(view)) {
+    const r = scrim === null ? undefined : rects.get(scrim);
+    const foot = r === undefined ? Number.POSITIVE_INFINITY : r.y + r.h;
+    for (const id of ids) {
+      feet.set(id, foot);
+    }
+  }
+  return feet;
+}
+
+/**
+ * The laid-out boxes of a screen, with how each is drawn and, when painted, its paint; an opener's boxes below its
+ * route's foot are left out, as the device does not show them.
+ */
 function placedBoxes(
   rects: ReadonlyMap<string, { x: number; y: number; w: number; h: number }>,
   marks: ReadonlyMap<string, { kind: PlacedKind; text?: string; textStyle?: PlacedText }>,
   paints: ReadonlyMap<string, NodePaint> | undefined,
   rootId: string,
+  backdrop: ReadonlyMap<string, number>,
 ): Placed[] {
   const boxes: Placed[] = [];
   for (const [id, r] of rects) {
-    if (id === rootId) {
+    if (id === rootId || r.y >= (backdrop.get(id) ?? Number.POSITIVE_INFINITY)) {
       continue;
     }
     const mark = marks.get(id) ?? { kind: "box" as const };
@@ -890,17 +913,21 @@ function placedBoxes(
 
 /**
  * How high a screen's content reaches: its root's height, or on a painted screen the lowest box — a page scaffold is
- * as high as the device while its scroll view's content runs on below it (PC-12, STU-056).
+ * as high as the device while its scroll view's content runs on below it (PC-12, STU-056). A dialog or sheet page's
+ * opener is a backdrop at the device's size: its boxes do not count (build log row 400).
  */
 function contentHeightOf(
   rects: ReadonlyMap<string, { y: number; h: number }>,
   rootId: string,
   paints: ReadonlyMap<string, NodePaint> | undefined,
+  backdrop: ReadonlyMap<string, number>,
 ): number {
   let height = rects.get(rootId)?.h ?? 0;
   if (paints !== undefined) {
-    for (const r of rects.values()) {
-      height = Math.max(height, r.y + r.h);
+    for (const [id, r] of rects) {
+      if (!backdrop.has(id)) {
+        height = Math.max(height, r.y + r.h);
+      }
     }
   }
   return height;
@@ -1204,9 +1231,10 @@ export function layoutScreen(input: WidgetNode | null | undefined, options: Layo
     const rects = globalRects(view);
     const paints =
       options.paint === undefined ? undefined : paintTree(root as PaintNode | null | undefined, rects, options.paint);
+    const backdrop = backdropFeet(view, rects);
     const result = screenResult(
-      placedBoxes(rects, marks, paints, rootId),
-      contentHeightOf(rects, rootId, paints),
+      placedBoxes(rects, marks, paints, rootId, backdrop),
+      contentHeightOf(rects, rootId, paints, backdrop),
       rects.get(rootId)?.h ?? 0,
       ctx,
       options,

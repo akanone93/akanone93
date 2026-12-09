@@ -12,6 +12,7 @@
 import { BoxConstraints } from "../flutter/constraints.ts";
 import { ContainerRenderBox } from "../flutter/container.ts";
 import { Offset, type Size } from "../flutter/geometry.ts";
+import type { RenderObject } from "../flutter/object.ts";
 import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
 import { setChildOffset } from "../flutter/shifted-box.ts";
@@ -58,8 +59,8 @@ export function routeParts(
 class RenderRoute extends ContainerRenderBox<RenderBox> {
   constructor(
     private readonly kind: RouteKind,
-    private readonly below: RenderBox | null,
-    private readonly scrim: RenderBox,
+    readonly below: RenderBox | null,
+    readonly scrim: RenderBox,
     private readonly surface: RenderBox,
     private readonly page: RenderBox | null,
     private readonly safe: ViewPadding,
@@ -135,6 +136,39 @@ class RenderRoute extends ContainerRenderBox<RenderBox> {
     }
     return { x, y, w, h };
   }
+}
+
+/** A route's opener: the ids of its boxes and of the scrim, which covers the route at the device's size. */
+export interface RouteBackdrop {
+  readonly ids: ReadonlySet<string>;
+  readonly scrim: string | null;
+}
+
+/**
+ * The openers of the routes under `root`. On a device the opener stands in a viewport as high as the device, behind
+ * the scrim, so none of it reaches below the screen; the canvas lays its scroll content out in full (ADR-0111), and
+ * the screen keeps that content out of its height and its overflow region (build log row 400).
+ */
+export function routeBackdrops(root: RenderObject): RouteBackdrop[] {
+  const out: RouteBackdrop[] = [];
+  const visit = (node: RenderObject): void => {
+    if (node instanceof RenderRoute) {
+      const ids = new Set<string>();
+      const collect = (inner: RenderObject): void => {
+        if (inner.debugId !== null) {
+          ids.add(inner.debugId);
+        }
+        inner.visitChildren(collect);
+      };
+      if (node.below !== null) {
+        collect(node.below);
+      }
+      out.push({ ids, scrim: node.scrim.debugId });
+    }
+    node.visitChildren(visit);
+  };
+  visit(root);
+  return out;
 }
 
 /** Builds with `padding` as the view padding where the context supports it. */

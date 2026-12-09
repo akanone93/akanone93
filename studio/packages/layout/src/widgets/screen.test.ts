@@ -1308,3 +1308,43 @@ describe("bound content on painted screens (build log row 138) [STU-005]", () =>
     expect([from?.oval, to?.oval]).toEqual([true, true]);
   });
 });
+
+describe("a dialog or sheet page's opener is a backdrop at the device's size (build log row 400) [STU-056]", () => {
+  const paint = { scheme: colorSchemeFromSeed(0xff6750a4, false) };
+  const device = 844;
+  const texts = (prefix: string, n: number): WidgetNode[] =>
+    Array.from({ length: n }, (_, i) => text(`${prefix}${i}`, `Line ${i + 1}`));
+  // The opener: a long scroll page, its content far past the device's height on the canvas (ADR-0111).
+  const opener: WidgetNode = {
+    id: "under:scroll",
+    type: "SingleChildScrollView",
+    slots: { child: { id: "under:col", type: "Column", children: texts("under:t", 80) } },
+  };
+  const sheet = (page: WidgetNode): WidgetNode => ({
+    id: "route",
+    type: ROUTE_TYPE,
+    props: { kind: "bottomSheet" },
+    slots: { below: opener, page },
+  });
+
+  test("a short sheet over a long scroll page reaches no further than the device, the opener's boxes inside it [STU-056] (build log row 400)", () => {
+    const page: WidgetNode = { id: "ln", type: "Column", props: { mainAxisSize: "min" }, children: texts("opt", 4) };
+    const layout = layoutScreen(sheet(page), { engine, theme, paint, deviceHeight: device });
+    expect(layout.frameHeight).toBe(device);
+    expect(layout.contentHeight).toBe(device);
+    const below = layout.boxes.filter((b) => b.id.startsWith("under:"));
+    expect(below.length).toBeGreaterThan(0);
+    expect(below.filter((b) => b.y >= device).map((b) => b.id)).toEqual([]);
+    const options = layout.boxes.filter((b) => b.id.startsWith("opt"));
+    expect(options).toHaveLength(4);
+    expect(options.every((b) => b.y + b.h <= device)).toBe(true);
+  });
+
+  test("a sheet page taller than the device still reports content beyond it [STU-056] (build log row 400)", () => {
+    const page: WidgetNode = { id: "ln", type: "Column", props: { mainAxisSize: "min" }, children: texts("opt", 80) };
+    const layout = layoutScreen(sheet(page), { engine, theme, paint, deviceHeight: device });
+    expect(layout.frameHeight).toBe(device);
+    expect(layout.contentHeight).toBeGreaterThan(device);
+    expect(layout.boxes.some((b) => b.id.startsWith("opt") && b.y >= device)).toBe(true);
+  });
+});
