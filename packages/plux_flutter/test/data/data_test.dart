@@ -68,11 +68,17 @@ final class _Api {
   final List<String> bodies = [];
   int status = 200;
 
+  /// How long each answer takes, as on a loaded machine: a test that waits
+  /// for an answer must wait for the load itself, never pump the event
+  /// queue a fixed number of times (build log row 411).
+  Duration latency = Duration.zero;
+
   Future<void> start() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((r) async {
       requests.add(r);
       bodies.add(await utf8.decoder.bind(r).join());
+      if (latency > Duration.zero) await Future<void>.delayed(latency);
       Object? body;
       if (status != 200) {
         r.response.statusCode = status;
@@ -830,6 +836,27 @@ void main() {
         {'id': '2', 'title': 'Two', 'done': true},
       ];
 
+      /// Completes when [c] has finished loading. A load the selection
+      /// starts runs unawaited and over a real socket, so the test waits
+      /// for it to end instead of pumping the event queue a fixed number
+      /// of times, which a slow run outlasts (build log row 411).
+      Future<void> settled(DataSourceController c) async {
+        if (c.snapshot['loading'] != true) return;
+        final done = Completer<void>();
+        void check() {
+          if (c.snapshot['loading'] != true && !done.isCompleted) {
+            done.complete();
+          }
+        }
+
+        c.addListener(check);
+        try {
+          await done.future;
+        } finally {
+          c.removeListener(check);
+        }
+      }
+
       setUp(() {
         mocks = MutableDataMocks(allowed: true);
         services = make(mocks: mocks);
@@ -882,18 +909,22 @@ void main() {
             ),
           );
           addTearDown(c.dispose);
+          // The server answers late, as on a loaded machine; the real loads
+          // below are waited for, however long they take (row 411).
+          api.latency = const Duration(milliseconds: 50);
           mocks.select('tasks', DataMockState.success);
           await c.load(roots);
           expect(c.snapshot['value'], mocked);
           expect(api.requests, isEmpty);
           mocks.select('tasks', null);
-          await pumpEventQueue();
+          expect(c.snapshot['loading'], isTrue);
+          await settled(c);
           expect(c.snapshot['value'], real);
           expect(api.requests, hasLength(1));
           mocks.select('shop/tasks', DataMockState.loading);
           expect(c.snapshot['status'], 'loading');
           mocks.replaceAll(const {});
-          await pumpEventQueue();
+          await settled(c);
           expect(c.snapshot['value'], real);
           expect(api.requests, hasLength(2));
         },
