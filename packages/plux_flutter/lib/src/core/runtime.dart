@@ -62,6 +62,7 @@ import 'package:plux_flutter/src/device/services.dart';
 import 'package:plux_flutter/src/devtools_api/dev_channel.dart';
 import 'package:plux_flutter/src/devtools_api/dev_commands.dart';
 import 'package:plux_flutter/src/devtools_api/dev_events.dart';
+import 'package:plux_flutter/src/devtools_api/dev_kept.dart';
 import 'package:plux_flutter/src/devtools_api/dev_overlay.dart';
 import 'package:plux_flutter/src/devtools_api/dev_pairing.dart';
 import 'package:plux_flutter/src/devtools_api/dev_preview.dart';
@@ -1932,14 +1933,18 @@ final class PluxRuntime with WidgetsBindingObserver {
   /// release, verified against [devRootKeys] (the development keys the host
   /// pinned, never the production ones), the command handler over this
   /// runtime, and a device token of its own on the UI isolate, then pairs.
-  /// [extensions] carry out the commands of later slices. Throws a
-  /// [StateError] in a build without devtools (`DEV-050`) or before the
-  /// runtime is connected to its container.
+  /// [extensions] carry out the commands of later slices. With [keepAs],
+  /// the app's name, the last dev bundle set applied is kept after the
+  /// session, sealed, and opens again with [openKeptDevApp] (`DEV-004`,
+  /// ADR-0118); without it the overlay is discarded when the session ends.
+  /// Throws a [StateError] in a build without devtools (`DEV-050`) or
+  /// before the runtime is connected to its container.
   Future<PluxDevPairing> pairDevSession(
     DevPairingCredential pairing, {
     required List<PluxPublicKey> devRootKeys,
     Map<String, DevCommandHandler> extensions = const {},
     String deviceName = '',
+    String? keepAs,
   }) async {
     if (!kPluxDevtools) {
       throw StateError('the dev channel is not part of this build');
@@ -1948,33 +1953,10 @@ final class PluxRuntime with WidgetsBindingObserver {
     if (container == null) {
       throw StateError('the runtime is not connected to its container');
     }
-    final applier = DevOverlayApplier(
-      storeRoot: _root,
-      active: active,
-      app: config.appId,
-      environment: config.environment,
-      channel: config.channel,
-      devRootKeys: [for (final k in devRootKeys) k.toTrustedKey()],
-      limits: _limits,
-      httpClient: _httpClient,
-      endpoint: config.endpoint,
-      assets: assets,
-      downloadParallelism: config.downloadParallelism,
-      diskQuota: config.diskQuota,
-      rootIsolateToken: RootIsolateToken.instance,
-      supportsFeature: features.supports,
-      runtimeVersion: PluxRuntimeInfo.version,
-      reloadProduction: _load,
-      resetScopes: (page, scopes) {
-        // App and plugin scopes restart; page and component scopes are
-        // rebuilt from the overlay release when its pages render again.
-        if (scopes.contains('app')) {
-          container.read(appStateProvider.notifier).restart();
-        }
-      },
-      report: _report,
-      live: () => control.value,
-      facts: _targetingFacts,
+    final applier = _devApplier(
+      container,
+      devRootKeys,
+      keepAs == null ? null : _devKeep(keepAs),
     );
     final commands = RuntimeDevCommands(
       runtime: this,
@@ -2017,6 +1999,77 @@ final class PluxRuntime with WidgetsBindingObserver {
       await applier.discard();
       rethrow;
     }
+  }
+
+  /// The overlay applier of a dev session or a kept app over this
+  /// runtime's store and active release, verified against [devRootKeys]
+  /// (development keys the host pinned, never the production ones).
+  DevOverlayApplier _devApplier(
+    ProviderContainer container,
+    List<PluxPublicKey> devRootKeys,
+    DevKeep? keep,
+  ) => DevOverlayApplier(
+    storeRoot: _root,
+    active: active,
+    app: config.appId,
+    environment: config.environment,
+    channel: config.channel,
+    devRootKeys: [for (final k in devRootKeys) k.toTrustedKey()],
+    limits: _limits,
+    httpClient: _httpClient,
+    endpoint: config.endpoint,
+    assets: assets,
+    downloadParallelism: config.downloadParallelism,
+    diskQuota: config.diskQuota,
+    rootIsolateToken: RootIsolateToken.instance,
+    supportsFeature: features.supports,
+    runtimeVersion: PluxRuntimeInfo.version,
+    reloadProduction: _load,
+    resetScopes: (page, scopes) {
+      // App and plugin scopes restart; page and component scopes are
+      // rebuilt from the overlay release when its pages render again.
+      if (scopes.contains('app')) {
+        container.read(appStateProvider.notifier).restart();
+      }
+    },
+    report: _report,
+    live: () => control.value,
+    facts: _targetingFacts,
+    keep: keep,
+  );
+
+  /// How this app's dev bundles are kept (ADR-0118): sealed under a data key
+  /// of this app and environment, held like the stores' keys (SEC-073).
+  DevKeep _devKeep(String name) => DevKeep(
+    name: name,
+    secrets: _keySecrets,
+    keyName: devKeptKeyName(config.appId, config.environment),
+  );
+
+  /// Opens the dev bundles kept for this app (`DEV-004`, ADR-0118): the
+  /// last set a dev session applied, verified again under [devRootKeys]
+  /// before anything is parsed (`SEC-052`), becomes the release pages render
+  /// from, without a session. Returns what was opened, or null when nothing
+  /// is kept. Throws a [PluxException] when the kept set does not verify
+  /// (`PLX-9230`; it is deleted) or needs what this runtime lacks, and a
+  /// [StateError] in a build without devtools or before the runtime is
+  /// connected to its container.
+  Future<PluxKeptDevApp?> openKeptDevApp({
+    required List<PluxPublicKey> devRootKeys,
+  }) async {
+    if (!kPluxDevtools) {
+      throw StateError('the dev channel is not part of this build');
+    }
+    final container = _container;
+    if (container == null) {
+      throw StateError('the runtime is not connected to its container');
+    }
+    final about = readDevKeptAbout('$_root/$devOverlayDirectory');
+    return _devApplier(
+      container,
+      devRootKeys,
+      _devKeep(about?.name ?? config.appId),
+    ).openKept();
   }
 
   DevEventBridge? _devBridge;

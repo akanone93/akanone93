@@ -88,3 +88,7 @@ Chosen option: **1**.
 - Replacing an organisation's root (its key lost or rotated in the backend) means connecting each
   phone again; there is no root rotation chain for it.
 - Revocation is the phone's: signing a phone out, or connecting it again, forgets its kept keys.
+
+## Revision (2026-12-08: kept dev bundles, ADR-0118)
+
+The trusted key kept for an app also opens that app's kept dev bundles without Studio ([ADR-0118](0118-dev-app-keeps-the-last-dev-bundles.md)). Forgetting the phone's keys — signing out, a revoked or lapsed sign-in, connecting the phone again — also deletes every kept app; an app whose trusted key is replaced at a later join loses its kept set, which no longer verifies.

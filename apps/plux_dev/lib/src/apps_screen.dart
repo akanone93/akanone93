@@ -3,7 +3,9 @@
 
 /// The signed-in phone's apps (DEV-001, ADR-0104): the ones open in Studio
 /// are marked live; a tap opens the app at its entry screen, joined to the
-/// Studio session.
+/// Studio session. The apps the phone keeps are marked with when they were
+/// last updated, and listed even when Studio's server cannot be reached
+/// (DEV-004, ADR-0118).
 library;
 
 import 'dart:async';
@@ -26,6 +28,7 @@ final class AppsScreen extends StatefulWidget {
     required this.onOpen,
     required this.onScan,
     required this.onSignOut,
+    this.kept,
   });
 
   /// Whom the phone is signed in as.
@@ -43,12 +46,17 @@ final class AppsScreen extends StatefulWidget {
   /// Signs the phone out.
   final Future<void> Function() onSignOut;
 
+  /// The apps the phone keeps, read after [load] (which forgets those the
+  /// server no longer lists); none when null.
+  final Future<List<PluxKeptDevApp>> Function()? kept;
+
   @override
   State<AppsScreen> createState() => _AppsScreenState();
 }
 
 final class _AppsScreenState extends State<AppsScreen> {
   List<DevPhoneApp>? _apps;
+  Map<String, PluxKeptDevApp> _kept = const {};
   String? _error;
   String? _opening;
   Timer? _refresh;
@@ -70,26 +78,39 @@ final class _AppsScreenState extends State<AppsScreen> {
   }
 
   Future<void> _reload() async {
+    List<DevPhoneApp>? apps;
+    DevPhoneException? failed;
     try {
-      final apps = await widget.load();
-      if (mounted) {
-        setState(() {
-          _apps = apps;
-          _error = null;
-        });
-      }
+      apps = await widget.load();
     } on DevPhoneException catch (e) {
-      if (mounted) {
-        setState(
-          () => _error = switch (e.failure) {
-            DevPhoneFailure.unreachable =>
-              "Studio's server can't be reached. Pull to try again.",
-            DevPhoneFailure.proofRefused => proofRefusedText,
-            _ => e.message,
-          },
-        );
-      }
+      failed = e;
     }
+    final kept =
+        await (widget.kept?.call() ?? Future.value(const <PluxKeptDevApp>[]));
+    if (!mounted) return;
+    setState(() {
+      _kept = {for (final k in kept) k.appId: k};
+      if (failed == null) {
+        _apps = apps;
+        _error = null;
+        return;
+      }
+      _error = switch (failed.failure) {
+        DevPhoneFailure.unreachable =>
+          kept.isEmpty
+              ? "Studio's server can't be reached. Pull to try again."
+              : "Studio's server can't be reached: the apps kept on this phone open without it. Pull to try again.",
+        DevPhoneFailure.proofRefused => proofRefusedText,
+        _ => failed.message,
+      };
+      // Without the server's list, the kept apps are the list.
+      _apps ??= kept.isEmpty
+          ? null
+          : [
+              for (final k in kept)
+                DevPhoneApp(id: k.appId, name: k.name, live: false),
+            ];
+    });
   }
 
   Future<void> _open(DevPhoneApp app) async {
@@ -188,6 +209,7 @@ final class _AppsScreenState extends State<AppsScreen> {
                     for (final app in apps ?? const <DevPhoneApp>[]) ...[
                       _AppTile(
                         app: app,
+                        kept: _kept[app.id],
                         opening: _opening == app.id,
                         onTap: () => _open(app),
                       ),
@@ -195,7 +217,7 @@ final class _AppsScreenState extends State<AppsScreen> {
                     ],
                   const SizedBox(height: 14),
                   Text(
-                    'Open an app in Studio, then tap it here. It opens at its entry screen, live.',
+                    'Open an app in Studio, then tap it here. It opens at its entry screen, live. A kept app opens without Studio, as Studio last sent it.',
                     style: text.bodySmall,
                     textAlign: TextAlign.center,
                   ),
@@ -222,14 +244,48 @@ Color appTint(String id) {
   return tints[id.codeUnits.fold(0, (a, b) => a + b) % tints.length];
 }
 
+/// When a kept app was last updated, in the phone's time: "8 Dec, 14:05".
+String keptWhen(DateTime at) {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  final t = at.toLocal();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${t.day} ${months[t.month - 1]}, ${two(t.hour)}:${two(t.minute)}';
+}
+
+/// What an app's tile says of it: open in Studio or not, and kept or not.
+String appStatus(DevPhoneApp app, PluxKeptDevApp? kept) {
+  final when = kept == null ? null : keptWhen(kept.updatedAt);
+  return switch ((app.live, when)) {
+    (true, null) => 'Open in Studio',
+    (true, final w?) => 'Open in Studio · kept, updated $w',
+    (false, null) => 'Not open in Studio',
+    (false, final w?) => 'Kept, updated $w',
+  };
+}
+
 final class _AppTile extends StatelessWidget {
   const _AppTile({
     required this.app,
+    required this.kept,
     required this.opening,
     required this.onTap,
   });
 
   final DevPhoneApp app;
+  final PluxKeptDevApp? kept;
   final bool opening;
   final VoidCallback onTap;
 
@@ -240,10 +296,10 @@ final class _AppTile extends StatelessWidget {
     final initial = app.name.isEmpty
         ? '?'
         : app.name.characters.first.toUpperCase();
+    final status = appStatus(app, kept);
     return Semantics(
       button: true,
-      label:
-          '${app.name}, ${app.live ? 'open in Studio' : 'not open in Studio'}',
+      label: '${app.name}, $status',
       excludeSemantics: true,
       child: DevCard(
         key: Key('app-${app.id}'),
@@ -281,15 +337,22 @@ final class _AppTile extends StatelessWidget {
                     children: [
                       DecoratedBox(
                         decoration: BoxDecoration(
-                          color: app.live ? DevColors.live : DevColors.line,
+                          color: app.live
+                              ? DevColors.live
+                              : kept != null
+                              ? DevColors.muted
+                              : DevColors.line,
                           shape: BoxShape.circle,
                         ),
                         child: const SizedBox.square(dimension: 8),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        app.live ? 'Open in Studio' : 'Not open in Studio',
-                        style: text.bodySmall,
+                      Flexible(
+                        child: Text(
+                          status,
+                          style: text.bodySmall,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ],
                   ),

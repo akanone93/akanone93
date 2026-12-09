@@ -104,3 +104,7 @@ The bytes would be verified as sections are. But a first push would carry every 
 the app (megabytes) over the session's socket, an edit could wait behind a large image on the same
 socket (`DEV-010`), the frame limits would have to grow, and every device would receive every file
 again on each fresh connection.
+
+## Revision (2026-12-08: kept dev bundles, ADR-0118)
+
+"The Dev app holds no release" stands. It now keeps, per app, the last dev bundle set it applied and the asset files those bundles index ([ADR-0118](0118-dev-app-keeps-the-last-dev-bundles.md)): the files stay plain in the overlay's store, as a confidential release's assets do, and a kept app opened without Studio uses the files it holds.

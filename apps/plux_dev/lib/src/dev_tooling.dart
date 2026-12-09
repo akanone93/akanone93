@@ -16,13 +16,16 @@ import 'package:plux_security/plux_security.dart';
 /// Everything the dev tools share, created once per app.
 final class DevTooling {
   /// Creates the tools. [rootKeys] are the development roots; [deviceName]
-  /// is the device's name in the session's device list; [scan] and
-  /// [session] replace the camera and the runtime's pairing in tests.
+  /// is the device's name in the session's device list; with [keepAs], the
+  /// app's name, the last dev bundles a session applies stay on the phone
+  /// (DEV-004, ADR-0118); [scan] and [session] replace the camera and the
+  /// runtime's pairing in tests.
   DevTooling({
     required List<PluxPublicKey> rootKeys,
     required this.navigatorKey,
     Future<String?> Function(NavigatorState navigator)? scan,
     String deviceName = '',
+    String? keepAs,
     PluxDevSession? session,
     PluxDiagnostics? Function()? diagnostics,
     Future<Object?> Function()? sync,
@@ -35,6 +38,7 @@ final class DevTooling {
              devRootKeys: rootKeys,
              extensions: <String, DevCommandHandler>{},
              deviceName: deviceName,
+             keepAs: keepAs,
            ) {
     // Back in the foreground, the dev channel connects at once rather than
     // after its backoff: the phone slept, or its cable was plugged back.

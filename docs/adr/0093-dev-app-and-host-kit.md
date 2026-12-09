@@ -76,3 +76,7 @@ Two copies of sign-in and pinning drift apart. Rejected.
 ## Revision (2026-11-23: the Dev app's trust, ADR-0109)
 
 `apps/plux_dev` pins no development roots at build time: its phone pins the organisation's development root when it is connected and trusts each app's certified development key ([ADR-0109](0109-organisation-development-root-for-the-dev-app.md)). It still holds no production root, and the viewer keeps the production set.
+
+## Revision (2026-12-08: kept dev bundles, ADR-0118)
+
+The Dev app keeps, per app, the last dev bundle set it applied, sealed, and opens it without Studio ([ADR-0118](0118-dev-app-keeps-the-last-dev-bundles.md)). A kept set is not a release: the Dev app still holds no release and trusts no production root.

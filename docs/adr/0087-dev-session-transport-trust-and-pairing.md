@@ -143,3 +143,7 @@ Until S0.9 merges, dev sessions need exactly one `api` replica, and the deployme
 ## Revision (2026-11-23: the Dev app's trust, ADR-0109)
 
 The Dev app no longer pins development root keys supplied at build time. It pins its organisation's development root when its phone is connected, and trusts, for each app, the environment's development key that root certifies when the phone joins a session ([ADR-0109](0109-organisation-development-root-for-the-dev-app.md)). Host apps' debug builds still pin their environment's keys at build time. Dev bundles, their signing with the environment's development key, verify-before-load and the session overlay are unchanged.
+
+## Revision (2026-12-08: the Dev app keeps the last dev bundles, ADR-0118)
+
+The session overlay is still discarded when the session ends in a host app's debug build. The Dev app keeps it instead: per app, the last dev bundle set the phone applied stays on the phone, sealed under a key the phone holds, and opens without Studio after its signature and hashes are verified again under the app's trusted development key ([ADR-0118](0118-dev-app-keeps-the-last-dev-bundles.md), `DEV-004`). The overlay still never writes the production store and keeps its own sequence space.

@@ -16,6 +16,7 @@ import 'package:plux_flutter/src/core/host_events.dart';
 import 'package:plux_flutter/src/core/runtime.dart';
 import 'package:plux_flutter/src/devtools_api/dev_channel.dart'
     show DevPairingCode, DevPairingLink;
+import 'package:plux_flutter/src/devtools_api/dev_kept.dart';
 import 'package:plux_flutter/src/devtools_api/dev_nodes.dart'
     show devNodeOfError;
 import 'package:plux_flutter/src/devtools_api/dev_pairing.dart';
@@ -27,10 +28,13 @@ import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/l10n/locale_controller.dart';
 import 'package:plux_flutter/src/navigation/delegate.dart';
 import 'package:plux_flutter/src/navigation/plux_page.dart';
+import 'package:plux_flutter/src/platform/platform_services.dart'
+    show PlatformSecretStore, platformStorageDirectory;
 import 'package:plux_flutter/src/pxl/types.dart';
 import 'package:plux_flutter/src/reconstruction/reconstruction.dart';
 import 'package:plux_flutter/src/render/renderer.dart';
 import 'package:plux_flutter/src/state/providers.dart';
+import 'package:plux_flutter/src/store/kv_store.dart' show SecretStore;
 import 'package:plux_flutter/src/sync/sync_event.dart';
 
 /// The Plux runtime's host API.
@@ -418,11 +422,18 @@ abstract final class Plux {
   /// [StateError] in a build without devtools (`DEV-050`) and a
   /// [FormatException] for text that is neither a pairing link nor a code,
   /// or a link that names another server. `plux_devtools` wraps this.
+  ///
+  /// With [keepAs], the app's name, the last dev bundle set applied stays
+  /// on the device after the session, sealed, and [openKeptDevApp] opens it
+  /// again without one; the Plux Dev app keeps (`DEV-004`, ADR-0118). Without
+  /// it the overlay is discarded when the session ends, and the active
+  /// release shows again.
   static Future<PluxDevPairing> pairDevSession(
     String linkOrCode, {
     required List<PluxPublicKey> devRootKeys,
     Map<String, DevCommandHandler> extensions = const {},
     String deviceName = '',
+    String? keepAs,
   }) async {
     if (!kPluxDevtools) {
       throw StateError('the dev channel is not part of this build');
@@ -432,6 +443,61 @@ abstract final class Plux {
       devRootKeys: devRootKeys,
       extensions: extensions,
       deviceName: deviceName,
+      keepAs: keepAs,
+    );
+  }
+
+  /// Opens the dev bundles a dev session left for this app, kept with
+  /// [pairDevSession]'s `keepAs` (`DEV-004`, ADR-0118): verified again under
+  /// [devRootKeys] — the development key the host trusts for the app —
+  /// before anything is parsed (`SEC-052`), they become the release pages
+  /// render from, without a session; state, data and actions run as in one.
+  /// Returns what opened, or null when nothing is kept. Throws a
+  /// [PluxException]: `PLX-9230` when the kept set does not verify (it is
+  /// deleted), and the feature and runtime refusals of a dev bundle; a
+  /// [StateError] in a build without devtools (`DEV-050`).
+  static Future<PluxKeptDevApp?> openKeptDevApp({
+    required List<PluxPublicKey> devRootKeys,
+  }) async {
+    if (!kPluxDevtools) {
+      throw StateError('the dev channel is not part of this build');
+    }
+    return _rt.openKeptDevApp(devRootKeys: devRootKeys);
+  }
+
+  /// The apps whose dev bundles this device keeps (`DEV-004`), by name, as
+  /// their kept sets describe themselves; under [storageDirectory], the
+  /// runtime's (`PluxConfig.storageDirectory`), or the platform's. Nothing
+  /// here is verified: [openKeptDevApp] verifies. Empty in a build without
+  /// devtools.
+  static Future<List<PluxKeptDevApp>> keptDevApps({
+    String? storageDirectory,
+  }) async {
+    if (!kPluxDevtools) return const [];
+    return keptDevAppsIn(storageDirectory ?? await platformStorageDirectory());
+  }
+
+  /// Deletes what this device keeps for the app [appId], or for every app
+  /// when it is null: its kept dev bundles, the keys that seal them and the
+  /// app's local stores (ADR-0118). The Plux Dev app calls it when the phone
+  /// signs out, its sign-in is revoked or it is connected again, and for an
+  /// app the phone may no longer open. [secrets] is the secret store of the
+  /// keys, the platform's by default. Throws a [StateError] while the
+  /// runtime runs an app it would delete: stop it first.
+  static Future<void> forgetDevApps({
+    String? appId,
+    String? storageDirectory,
+    SecretStore? secrets,
+  }) async {
+    if (!kPluxDevtools) return;
+    final running = _runtime?.config.appId;
+    if (running != null && (appId == null || appId == running)) {
+      throw StateError('stop the runtime before forgetting its app');
+    }
+    await forgetDevAppsIn(
+      storageDirectory ?? await platformStorageDirectory(),
+      secrets ?? const PlatformSecretStore(),
+      appId: appId,
     );
   }
 

@@ -148,4 +148,17 @@ void main() {
       expect(sink.events, hasLength(before));
     },
   );
+
+  testWidgets(
+    'with nothing kept, opening the kept app opens nothing and the release stays [DEV-004]',
+    (tester) async {
+      await start(tester);
+      final before = h.runtime.active.value;
+      final opened = await tester.runAsync(
+        () => h.runtime.openKeptDevApp(devRootKeys: const []),
+      );
+      expect(opened, isNull);
+      expect(h.runtime.active.value, same(before));
+    },
+  );
 }

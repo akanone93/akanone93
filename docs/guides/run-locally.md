@@ -133,7 +133,13 @@ running. Each step names the file the command comes from.
    Then every saved edit reaches the device (the canvas shows the autosave-to-device time), **Send to device**
    opens a screen with a chosen language, theme and text scale, and the device drawer shows
    logs, state, network and sync ([devices guide](../guides/studio/security-and-admin.md)). The
-   command-line equivalent is `plux dev` ([quick start](quick-start.md)).
+   command-line equivalent is `plux dev` ([quick start](quick-start.md)). The Dev app keeps
+   what Studio sent last, per app: once Studio is closed, the phone is offline or the Dev app
+   was restarted, the list still shows the app with when it was last updated, and a tap opens
+   that version without Studio — its state and data kept, its data sources calling the
+   environment's API — marked **Offline**; **Join again** on its status button continues live
+   once Studio has the app open. Signing the phone out deletes every kept app
+   ([ADR-0118](../adr/0118-dev-app-keeps-the-last-dev-bundles.md)).
 8. **Publish a release.** In Studio, **Publish** walks the steps *Select plugins*, *Freeze and
    build*, *Reports*, *Visual diffs*, *Changelog*, *Target*, *Approval*, *Rollout plan* and
    *Release* ([publishing guide](../guides/studio/publishing.md)). From the command line:

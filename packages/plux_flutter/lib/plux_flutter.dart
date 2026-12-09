@@ -76,6 +76,7 @@ export 'src/devtools_api/dev_channel.dart'
         DevSocketAuth;
 export 'src/devtools_api/dev_console.dart' show DevPxlCompiler;
 export 'src/devtools_api/dev_extensions.dart' show devExtensions;
+export 'src/devtools_api/dev_kept.dart' show PluxKeptDevApp;
 export 'src/devtools_api/dev_network.dart' show DevNetworkSimulation;
 export 'src/devtools_api/dev_nodes.dart' show DevNodeHost, DevNodeScope;
 export 'src/devtools_api/dev_overlays.dart' show DevToolsLayer;

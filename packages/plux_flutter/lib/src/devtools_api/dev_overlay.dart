@@ -32,6 +32,11 @@
 /// and checked against the size and SHA-256 the signed bundles list, as a
 /// release's sync does; a dev session needs no published release.
 ///
+/// A host that keeps its dev bundles — the Plux Dev app, through [DevKeep]
+/// — keeps the last applied set after the session, sealed, and opens it
+/// again without Studio after verifying it once more (`DEV-004`, ADR-0118);
+/// any other host discards the overlay when the session ends.
+///
 /// The hashing, writing and downloading run on a background isolate
 /// (layering rule L-6).
 /// Everything here sits behind [kPluxDevtools].
@@ -52,11 +57,13 @@ import 'package:plux_flutter/src/bundle/container.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/control/live_control.dart';
 import 'package:plux_flutter/src/core/active_release.dart';
+import 'package:plux_flutter/src/devtools_api/dev_kept.dart';
 import 'package:plux_flutter/src/devtools_api/dev_session.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/experiments/targeting.dart';
 import 'package:plux_flutter/src/render/values.dart' show uuidString;
 import 'package:plux_flutter/src/schema/limits.g.dart';
+import 'package:plux_flutter/src/store/kv_store.dart' show SecretStore;
 import 'package:plux_flutter/src/store/release_record.dart';
 import 'package:plux_flutter/src/store/release_store.dart';
 import 'package:plux_flutter/src/sync/api_client.dart' show ApiError;
@@ -65,8 +72,8 @@ import 'package:plux_flutter/src/verify/bundle_verifier.dart';
 import 'package:plux_flutter/src/verify/jcs.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
 
-/// The directory of the session overlay inside the store root.
-const String devOverlayDirectory = 'dev-session';
+export 'package:plux_flutter/src/devtools_api/dev_kept.dart'
+    show devOverlayDirectory;
 
 /// The largest dev manifest envelope accepted, in bytes.
 const int _maxEnvelopeBytes = 2 << 20;
@@ -77,6 +84,28 @@ typedef DevScopeReset = FutureOr<void> Function(
   String pageId,
   List<String> scopes,
 );
+
+/// What a host that keeps its dev bundles after the session gives the
+/// applier (`DEV-004`, ADR-0118): the Plux Dev app does; a host app's debug
+/// build does not, so its production release shows again.
+@immutable
+final class DevKeep {
+  /// Creates the setting.
+  const DevKeep({
+    required this.name,
+    required this.secrets,
+    required this.keyName,
+  });
+
+  /// The app's name, for the list of kept apps.
+  final String name;
+
+  /// The platform's secret store, which holds the kept set's data key.
+  final SecretStore secrets;
+
+  /// The name of that secret (`devKeptKeyName`).
+  final String keyName;
+}
 
 /// Verifies dev bundles against the pinned development keys and applies
 /// them, hot, to a session overlay (`DEV-010`).
@@ -108,6 +137,7 @@ final class DevOverlayApplier implements DevBundleApplier {
     this.report,
     this.live,
     this.facts,
+    this.keep,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now {
     if (!kPluxDevtools) {
@@ -179,12 +209,18 @@ final class DevOverlayApplier implements DevBundleApplier {
   /// The targeting facts, for the overlay release.
   final TargetingFacts Function()? facts;
 
+  /// How the last applied set is kept after the session, or null when the
+  /// overlay is discarded then (ADR-0118).
+  final DevKeep? keep;
+
   final DateTime Function() _clock;
 
   String get _overlayRoot => '$storeRoot/$devOverlayDirectory';
 
   ActiveRelease? _production;
   ActiveRelease? _overlay;
+  ActiveRelease? _kept;
+  DateTime? _receivedAt;
   int _highest = 0;
   bool _started = false;
   Future<void> _tail = Future<void>.value();
@@ -193,16 +229,24 @@ final class DevOverlayApplier implements DevBundleApplier {
   Future<DevApplyResult> apply(DevBundle bundle) {
     final done = Completer<DevApplyResult>();
     _tail = _tail.then((_) async {
+      DevApplyResult? result;
       try {
-        done.complete(await _apply(bundle));
+        result = await _apply(bundle);
+        done.complete(result);
       } on Object catch (e, s) {
         done.completeError(e, s);
+      }
+      // Kept once its result is reported, off the edit-to-device path, and
+      // before the next bundle is applied (ADR-0118).
+      if (keep != null && result != null && !result.refused) {
+        await _keepLatest(bundle.manifest);
       }
     });
     return done.future;
   }
 
   Future<DevApplyResult> _apply(DevBundle bundle) async {
+    final now = _clock();
     final job = _Job(
       manifest: bundle.manifest,
       sections: bundle.sections,
@@ -210,7 +254,7 @@ final class DevOverlayApplier implements DevBundleApplier {
       app: app,
       environment: environment,
       channel: channel,
-      now: _clock(),
+      now: now,
       runtimeVersion: runtimeVersion,
       highest: _highest,
       sequence: bundle.sequence,
@@ -219,6 +263,7 @@ final class DevOverlayApplier implements DevBundleApplier {
       overlayRoot: _overlayRoot,
       productionRoot: storeRoot,
       fresh: !_started,
+      keeps: keep != null,
       fetch: _AssetFetch(
         httpClient: httpClient,
         endpoint: endpoint,
@@ -265,6 +310,7 @@ final class DevOverlayApplier implements DevBundleApplier {
     }
     _started = true;
     _highest = bundle.sequence;
+    _receivedAt = now;
     final previous = active.value;
     _production ??= previous;
     if (_overlay != null) _overlay!.retire();
@@ -293,6 +339,7 @@ final class DevOverlayApplier implements DevBundleApplier {
   @override
   Future<void> discard() async {
     await _tail;
+    if (keep != null) return _closeLive();
     final production = _production;
     final overlay = _overlay;
     _production = null;
@@ -303,6 +350,154 @@ final class DevOverlayApplier implements DevBundleApplier {
     production?.retire();
     final dir = Directory(_overlayRoot);
     if (dir.existsSync()) dir.deleteSync(recursive: true);
+  }
+
+  /// Opens the kept set, verified again under [devRootKeys], as the release
+  /// pages render from (`DEV-004`, `SEC-052`): the app as the last session
+  /// left it, without Studio. Null when nothing is kept. A set that does not
+  /// open or verify is deleted and refused (`PLX-9230`); one that needs a
+  /// feature or runtime this build lacks is refused and kept.
+  Future<PluxKeptDevApp?> openKept() {
+    final done = Completer<PluxKeptDevApp?>();
+    _tail = _tail.then((_) async {
+      try {
+        final live = _overlay != null;
+        final opened = await _openKept();
+        // Plain bundles a session left behind (the app was stopped while
+        // live) go: only the sealed set stays.
+        if (opened != null && !live) _deletePlainBundles();
+        done.complete(opened);
+      } on Object catch (e, s) {
+        done.completeError(e, s);
+      }
+    });
+    return done.future;
+  }
+
+  /// The session is over, in a host that keeps (ADR-0118): what it sent
+  /// last shows on, from the kept set decrypted into memory, and the
+  /// overlay's plain bundles are deleted. If the set cannot be kept or
+  /// opened, the overlay stays as it is.
+  Future<void> _closeLive() async {
+    _started = false;
+    _highest = 0;
+    if (_overlay == null) return;
+    try {
+      if (await _openKept() == null) return;
+    } on PluxException catch (e) {
+      report?.call(e);
+      return;
+    }
+    _deletePlainBundles();
+  }
+
+  Future<PluxKeptDevApp?> _openKept() async {
+    final keep = this.keep;
+    if (keep == null) throw StateError('this applier keeps no dev bundles');
+    final job = _OpenJob(
+      overlayRoot: _overlayRoot,
+      key: await devKeptKey(keep.secrets, keep.keyName, create: false),
+      keys: devRootKeys,
+      app: app,
+      environment: environment,
+      channel: channel,
+      name: keep.name,
+      runtimeVersion: runtimeVersion,
+      limits: limits,
+      device: assets,
+    );
+    final _Opened? opened;
+    try {
+      opened = await Isolate.run(() => _openAndVerify(job));
+    } on PluxException catch (e) {
+      if (e.code != PluxErrorCode.unsupportedRequiredFeature) {
+        deleteDevKept(_overlayRoot);
+      }
+      throw _refusal(e);
+    }
+    if (opened == null) return null;
+    for (final f in opened.features) {
+      if (!supportsFeature(f)) {
+        throw PluxException(
+          PluxErrorCode.unsupportedRequiredFeature,
+          'the kept dev bundle requires $f',
+          details: {'feature': f},
+        );
+      }
+    }
+    final ActiveRelease release;
+    try {
+      release = ActiveRelease.open(
+        ReleaseStore.open(_overlayRoot),
+        opened.record,
+        limits,
+        decrypted: opened.plain,
+        report: report,
+        live: live,
+        facts: facts,
+      );
+    } on PluxException catch (e) {
+      deleteDevKept(_overlayRoot);
+      throw _refusal(e);
+    }
+    final previous = active.value;
+    active.value = release;
+    for (final r in {previous, _overlay, _kept, _production}) {
+      if (r != null && !identical(r, release)) r.retire();
+    }
+    _overlay = null;
+    _production = null;
+    _kept = release;
+    return opened.about;
+  }
+
+  /// Seals the overlay release just applied into the kept set (ADR-0118).
+  /// A failure is reported and leaves the previous kept set.
+  Future<void> _keepLatest(Uint8List envelope) async {
+    final keep = this.keep!;
+    final overlay = _overlay;
+    final received = _receivedAt;
+    if (overlay == null || received == null) return;
+    try {
+      final key = await devKeptKey(keep.secrets, keep.keyName, create: true);
+      final write = DevKeptWrite(
+        overlayRoot: _overlayRoot,
+        key: key!,
+        about: PluxKeptDevApp(
+          appId: app,
+          environment: environment,
+          channel: channel,
+          name: keep.name,
+          sequence: overlay.sequence,
+          updatedAt: _clock(),
+        ),
+        envelope: envelope,
+        receivedAt: received,
+        bundles: [for (final b in overlay.record.bundles) b.hash],
+      );
+      await Isolate.run(() => writeDevKept(write));
+    } on PluxException catch (e) {
+      report?.call(e);
+    } on Object catch (e) {
+      report?.call(
+        PluxException(
+          PluxErrorCode.syncFailed,
+          'the dev bundles could not be kept on this phone: $e',
+        ),
+      );
+    }
+  }
+
+  void _deletePlainBundles() {
+    final dir = Directory('$_overlayRoot/objects/bundles');
+    if (!dir.existsSync()) return;
+    for (final f in dir.listSync().whereType<File>()) {
+      try {
+        f.deleteSync();
+      } on FileSystemException {
+        // In use or gone: the next close or open retries.
+      }
+    }
   }
 
   void _discardUnreferenced() {
@@ -345,6 +540,7 @@ final class _Job {
     required this.overlayRoot,
     required this.productionRoot,
     required this.fresh,
+    required this.keeps,
     required this.fetch,
   });
 
@@ -363,6 +559,11 @@ final class _Job {
   final String overlayRoot;
   final String productionRoot;
   final bool fresh;
+
+  /// Whether the host keeps its dev bundles: a fresh session then leaves the
+  /// kept set, and the overlay release it names, in place until the new set
+  /// replaces them, and the kept set counts against the quota (ADR-0118).
+  final bool keeps;
   final _AssetFetch fetch;
 }
 
@@ -397,6 +598,83 @@ final class _Staged {
 PluxException _invalid(String message) =>
     PluxException(PluxErrorCode.manifestSignatureInvalid, message);
 
+/// The bundles [manifest] names, by `sha256:` reference: their plugin key
+/// (empty for the app bundle), version and reference.
+Map<String, (String, int, BundleRef)> _named(VerifiedManifest manifest) {
+  final named = <String, (String, int, BundleRef)>{
+    manifest.appBundle.hashRef: ('', 0, manifest.appBundle),
+  };
+  for (final p in manifest.plugins) {
+    named[p.bundle.hashRef] = (p.key, p.version, p.bundle);
+  }
+  if (named.length != 1 + manifest.plugins.length) {
+    throw _invalid('the manifest names a bundle twice');
+  }
+  return named;
+}
+
+/// Checks [data], the bundle [ref] of plugin [key], against the size and
+/// hash the manifest names and with the FlatBuffers verifier (`SEC-052`),
+/// and returns its record entry and container.
+(RecordBundle, BundleContainer) _checked(
+  Uint8List data,
+  String ref,
+  String key,
+  int version,
+  BundleRef b,
+  VerifierLimits limits,
+  bool Function(String feature) collect,
+) {
+  if (data.length != b.size) {
+    throw PluxException(
+      PluxErrorCode.bundleMalformed,
+      'bundle $ref is ${data.length} bytes, not the ${b.size} the manifest '
+      'names',
+    );
+  }
+  final container = verifyBundle(
+    data,
+    b.hash,
+    limits: limits,
+    supportsFeature: collect,
+  );
+  return (
+    RecordBundle(
+      key: key,
+      version: version,
+      hash: hexEncode(b.hash),
+      features:
+          fbs.Meta(container.ofKind(SectionKind.meta).single.data)
+              .requiredFeatures ??
+          const [],
+    ),
+    container,
+  );
+}
+
+/// The record of the overlay release of [manifest], numbered [sequence].
+ReleaseRecord _recordOf(
+  VerifiedManifest manifest,
+  int sequence,
+  List<RecordBundle> bundles,
+  List<String> assets,
+  Uint8List signed,
+  List<DocumentSignature> signatures,
+) => ReleaseRecord(
+  sequence: sequence,
+  source: ReleaseSource.sync,
+  bundles: bundles,
+  assets: assets,
+  signed: signed,
+  signatures: [
+    for (final s in signatures)
+      {'keyid': s.keyId, 'alg': s.algorithm, 'sig': base64.encode(s.signature)},
+  ],
+  killSwitches: manifest.control.killSwitches,
+  appKillSwitch: manifest.control.appKillSwitch,
+  message: manifest.control.message,
+);
+
 /// Verifies the dev bundle in the order of ADR-0029, then writes the
 /// overlay's objects. The overlay is touched only after everything has
 /// verified.
@@ -429,15 +707,7 @@ Future<_Staged> _verifyAndWrite(_Job job) async {
       'the frame for ${job.sequence}',
     );
   }
-  final named = <String, (String, int, BundleRef)>{
-    manifest.appBundle.hashRef: ('', 0, manifest.appBundle),
-  };
-  for (final p in manifest.plugins) {
-    named[p.bundle.hashRef] = (p.key, p.version, p.bundle);
-  }
-  if (named.length != 1 + manifest.plugins.length) {
-    throw _invalid('the manifest names a bundle twice');
-  }
+  final named = _named(manifest);
   for (final ref in job.sections.keys) {
     if (!named.containsKey(ref)) {
       throw const PluxException(
@@ -474,31 +744,17 @@ Future<_Staged> _verifyAndWrite(_Job job) async {
         'bundle $ref is neither in the frame nor in the previous release',
       );
     }
-    if (data.length != b.size) {
-      throw PluxException(
-        PluxErrorCode.bundleMalformed,
-        'bundle $ref is ${data.length} bytes, not the ${b.size} the manifest '
-        'names',
-      );
-    }
-    final container = verifyBundle(
+    final (entry, container) = _checked(
       data,
-      b.hash,
-      limits: job.limits,
-      supportsFeature: collect,
+      ref,
+      key,
+      version,
+      b,
+      job.limits,
+      collect,
     );
-    contents[hexEncode(b.hash)] = data;
-    bundles.add(
-      RecordBundle(
-        key: key,
-        version: version,
-        hash: hexEncode(b.hash),
-        features:
-            fbs.Meta(container.ofKind(SectionKind.meta).single.data)
-                .requiredFeatures ??
-            const [],
-      ),
-    );
+    contents[entry.hash] = data;
+    bundles.add(entry);
     for (final s in container.ofKind(SectionKind.page)) {
       pageHashes[_pageId(s)] = hexEncode(s.hash);
     }
@@ -518,8 +774,10 @@ Future<_Staged> _verifyAndWrite(_Job job) async {
       if (before[id] != hash) id,
   ]..sort();
 
-  // Everything verified: only now is the overlay touched.
-  if (job.fresh && Directory(job.overlayRoot).existsSync()) {
+  // Everything verified: only now is the overlay touched. A host that keeps
+  // its dev bundles leaves the kept set and the release it names in place:
+  // the new set replaces them once it is sealed (ADR-0118).
+  if (job.fresh && !job.keeps && Directory(job.overlayRoot).existsSync()) {
     Directory(job.overlayRoot).deleteSync(recursive: true);
   }
   final overlay = ReleaseStore.open(job.overlayRoot);
@@ -534,26 +792,157 @@ Future<_Staged> _verifyAndWrite(_Job job) async {
   ].single;
   final assets = await _obtainAssets(job, overlay, contents, appHash);
   return _Staged(
-    ReleaseRecord(
-      sequence: job.sequence,
-      source: ReleaseSource.sync,
-      bundles: bundles,
-      assets: assets,
-      signed: signed,
-      signatures: [
-        for (final s in signatures)
-          {
-            'keyid': s.keyId,
-            'alg': s.algorithm,
-            'sig': base64.encode(s.signature),
-          },
-      ],
-      killSwitches: manifest.control.killSwitches,
-      appKillSwitch: manifest.control.appKillSwitch,
-      message: manifest.control.message,
-    ),
+    _recordOf(manifest, job.sequence, bundles, assets, signed, signatures),
     features,
     pages,
+  );
+}
+
+/// What opening a kept set needs on the background isolate; every field
+/// can be sent.
+final class _OpenJob {
+  const _OpenJob({
+    required this.overlayRoot,
+    required this.key,
+    required this.keys,
+    required this.app,
+    required this.environment,
+    required this.channel,
+    required this.name,
+    required this.runtimeVersion,
+    required this.limits,
+    required this.device,
+  });
+
+  final String overlayRoot;
+  final Uint8List? key;
+  final List<TrustedKey> keys;
+  final String app;
+  final String environment;
+  final String channel;
+  final String name;
+  final String runtimeVersion;
+  final VerifierLimits limits;
+  final AssetDevice device;
+}
+
+/// A kept set, opened and verified.
+final class _Opened {
+  const _Opened(this.record, this.plain, this.features, this.about);
+
+  final ReleaseRecord record;
+
+  /// The plain bundles, by plugin key (empty for the app bundle).
+  final Map<String, Uint8List> plain;
+  final Set<String> features;
+  final PluxKeptDevApp about;
+}
+
+/// Opens the kept set of [job] and verifies it as a dev bundle is verified
+/// (ADR-0029, `SEC-052`) before anything beyond a container header is
+/// parsed: the manifest's signature under the trusted keys, a development
+/// manifest for this app, environment and channel, the sequence the set
+/// names, and each bundle's size and hash. The manifest's expiry is checked
+/// as of when the phone received it (ADR-0118, "Expiry"). Null when nothing
+/// is kept.
+Future<_Opened?> _openAndVerify(_OpenJob job) async {
+  final kept = readDevKept(
+    job.overlayRoot,
+    key: job.key,
+    app: job.app,
+    environment: job.environment,
+    channel: job.channel,
+  );
+  if (kept == null) return null;
+  final features = <String>{};
+  bool collect(String f) {
+    features.add(f);
+    return true;
+  }
+
+  final (signed, signatures) = _envelope(kept.envelope);
+  final manifest = await verifyManifest(
+    signed,
+    signatures,
+    VerificationContext(
+      keys: job.keys,
+      app: job.app,
+      environment: job.environment,
+      channel: job.channel,
+      now: kept.receivedAt,
+      highestAccepted: kept.sequence,
+      runtimeVersion: job.runtimeVersion,
+      supportsFeature: collect,
+      development: true,
+    ),
+  );
+  if (manifest.releaseSequence != kept.sequence) {
+    throw _invalid(
+      'the kept manifest is for sequence ${manifest.releaseSequence}, '
+      'the set for ${kept.sequence}',
+    );
+  }
+  final bundles = <RecordBundle>[];
+  final plain = <String, Uint8List>{};
+  final files = <String>{};
+  final store = ReleaseStore.open(job.overlayRoot);
+  for (final MapEntry(key: ref, value: (key, version, b)) in _named(
+    manifest,
+  ).entries) {
+    final data = kept.bundles[hexEncode(b.hash)];
+    if (data == null) {
+      throw PluxException(
+        PluxErrorCode.bundleMalformed,
+        'bundle $ref is not in the kept set',
+      );
+    }
+    final (entry, container) = _checked(
+      data,
+      ref,
+      key,
+      version,
+      b,
+      job.limits,
+      collect,
+    );
+    bundles.add(entry);
+    plain[key] = data;
+    // The asset files the set uses and the overlay's store holds; they were
+    // checked against their hash when they were stored (ADR-0117).
+    for (final a in assetsOf(container)) {
+      final preferred = preferredFiles(a, job.device);
+      for (final h in [
+        if (preferred.isNotEmpty) preferred.first,
+        for (final f in a.localeFiles ?? const <fbs.AssetLocaleFile>[])
+          hexEncode(f.hash ?? const []),
+      ]) {
+        if (h.isNotEmpty && store.hasObject(ObjectKind.assets, h)) {
+          files.add(h);
+        }
+      }
+    }
+  }
+  // Its name and time only; nothing else in it is trusted.
+  final about = readDevKeptAbout(job.overlayRoot);
+  return _Opened(
+    _recordOf(
+      manifest,
+      kept.sequence,
+      bundles,
+      files.toList()..sort(),
+      signed,
+      signatures,
+    ),
+    plain,
+    features,
+    PluxKeptDevApp(
+      appId: job.app,
+      environment: job.environment,
+      channel: job.channel,
+      name: about?.name ?? job.name,
+      sequence: kept.sequence,
+      updatedAt: about?.updatedAt ?? kept.receivedAt,
+    ),
   );
 }
 
@@ -601,11 +990,14 @@ Future<List<String>> _obtainAssets(
   final needed = missing.fold<int>(0, (n, h) => n + sizes[h]!);
   final frame = bundles.values.fold<int>(0, (n, b) => n + b.length);
   final quota = _quotaOf(bundles[appHash]!, job.fetch.diskQuota);
-  if (overlay.keptUsage() + frame + needed > quota) {
+  // A host that keeps its dev bundles holds the kept set too (ADR-0118).
+  final kept = job.keeps ? devKeptBytes(job.overlayRoot) : 0;
+  final total = overlay.keptUsage() + frame + needed + kept;
+  if (total > quota) {
     throw PluxException(
       PluxErrorCode.diskQuotaExceeded,
-      'the dev bundle and its assets need '
-      '${overlay.keptUsage() + frame + needed} bytes, over the quota of $quota',
+      'the dev bundle and its assets need $total bytes, over the quota of '
+      '$quota',
     );
   }
   if (missing.isNotEmpty) await _download(job.fetch, overlay, missing, sizes);

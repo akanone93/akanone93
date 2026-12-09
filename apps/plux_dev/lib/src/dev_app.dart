@@ -3,7 +3,9 @@
 
 /// The Plux Dev app (DEV-001, DEV-002, ADR-0104): connect the phone once,
 /// see your apps, tap one and it opens at its entry screen, joined to your
-/// Studio session and live: every edit arrives as you make it.
+/// Studio session and live: every edit arrives as you make it. What Studio
+/// sent last stays on the phone, per app, and opens without Studio (DEV-004,
+/// ADR-0118) until the phone signs out.
 library;
 
 import 'dart:async';
@@ -47,6 +49,25 @@ Widget _pluxScope(Widget child) => PluxScope(child: child);
 
 ValueListenable<String?> _pluxEntryRoute() => Plux.entryRoute;
 
+/// Lists the apps the phone keeps; `Plux.keptDevApps` unless a test
+/// replaces it.
+typedef KeptApps = Future<List<PluxKeptDevApp>> Function();
+
+/// Opens the running app's kept dev bundles, verified under [keys];
+/// `Plux.openKeptDevApp` unless a test replaces it.
+typedef KeptOpener = Future<PluxKeptDevApp?> Function(List<PluxPublicKey> keys);
+
+/// Deletes what the phone keeps for [appId], or for every app;
+/// `Plux.forgetDevApps` unless a test replaces it.
+typedef KeptForgetter = Future<void> Function({String? appId});
+
+Future<List<PluxKeptDevApp>> _pluxKeptApps() => Plux.keptDevApps();
+
+Future<PluxKeptDevApp?> _pluxOpenKept(List<PluxPublicKey> keys) =>
+    Plux.openKeptDevApp(devRootKeys: keys);
+
+Future<void> _pluxForget({String? appId}) => Plux.forgetDevApps(appId: appId);
+
 /// The words for a session that refused the phone with the error [code]
 /// when it paired (build log row 380): a device check that could not be
 /// made says what to do, never a Dart error's text.
@@ -56,6 +77,16 @@ String sessionRefusal(String code) => switch (code) {
   'PLX-6010' => proofRefusedText,
   _ => 'The session refused this phone ($code).',
 };
+
+/// The words for a kept version of [app] that did not open: it no longer
+/// verifies under the key the phone trusts for it, or the phone trusts none
+/// (ADR-0118); it is deleted.
+String keptFailure(String app) =>
+    '$app could not open its kept version: this phone no longer trusts it, so it was deleted. Open $app in Studio and tap it here again.';
+
+/// What the sheet says of a kept app that runs without Studio.
+String keptNotice(PluxKeptDevApp kept) =>
+    'Not live: this is what Studio sent last, updated ${keptWhen(kept.updatedAt)}. Edits reach it once it joins Studio again (Join again).';
 
 /// The words for a failed join of [app].
 String joinFailure(Object error, String app) => switch (error) {
@@ -95,7 +126,19 @@ final class DevApp extends StatefulWidget {
     this.scan,
     this.newSession,
     this.diagnostics,
+    this.keptApps = _pluxKeptApps,
+    this.openKept = _pluxOpenKept,
+    this.forgetApps = _pluxForget,
   });
+
+  /// Lists the apps the phone keeps (DEV-004).
+  final KeptApps keptApps;
+
+  /// Opens the running app's kept dev bundles.
+  final KeptOpener openKept;
+
+  /// Deletes what the phone keeps.
+  final KeptForgetter forgetApps;
 
   /// Makes the dev session of a running app; the runtime's unless a test
   /// replaces it.
@@ -183,6 +226,16 @@ final class _DevAppState extends State<DevApp> {
   List<DevPhoneApp> _apps = const [];
   _Running? _running;
 
+  /// The apps the phone keeps, as last listed (ADR-0118).
+  Map<String, PluxKeptDevApp> _kept = const {};
+
+  /// The runtime of the app last left, stopping; nothing kept is deleted
+  /// while it runs.
+  Future<void>? _stopping;
+
+  /// Deletions of kept apps, in order; a list read waits for them.
+  Future<void> _wiping = Future<void>.value();
+
   @override
   void initState() {
     super.initState();
@@ -231,6 +284,11 @@ final class _DevAppState extends State<DevApp> {
     try {
       final apps = await phone.apps();
       _apps = apps;
+      // An app the person may no longer open keeps nothing here (ADR-0118).
+      final listed = {for (final a in apps) a.id};
+      for (final k in await _keptApps()) {
+        if (!listed.contains(k.appId)) await _forget(appId: k.appId);
+      }
       return apps;
     } on DevPhoneException catch (e) {
       if (e.failure == DevPhoneFailure.signedOut) _signedOut();
@@ -238,7 +296,44 @@ final class _DevAppState extends State<DevApp> {
     }
   }
 
+  /// The apps the phone keeps, once pending deletions are done; none when
+  /// they cannot be read.
+  Future<List<PluxKeptDevApp>> _keptApps() async {
+    await _wiping;
+    try {
+      final kept = await widget.keptApps();
+      _kept = {for (final k in kept) k.appId: k};
+      return kept;
+    } on Object {
+      return const [];
+    }
+  }
+
+  /// Deletes what the phone keeps for [appId], or for every app, once no
+  /// runtime runs (ADR-0118).
+  Future<void> _forget({String? appId}) {
+    final next = _wiping.then((_) async {
+      await _stopping;
+      try {
+        await widget.forgetApps(appId: appId);
+      } on Object {
+        // Nothing kept, or no storage: nothing to delete.
+      }
+      _kept = appId == null
+          ? const {}
+          : {
+              for (final e in _kept.entries)
+                if (e.key != appId) e.key: e.value,
+            };
+    });
+    _wiping = next;
+    return next;
+  }
+
+  /// The server says the phone's sign-in is revoked or lapsed: everything
+  /// kept goes with it.
   void _signedOut() {
+    unawaited(_forget());
     if (!mounted) return;
     setState(() {
       _phone = null;
@@ -249,6 +344,7 @@ final class _DevAppState extends State<DevApp> {
 
   Future<void> _signOut() async {
     await _phone?.signOut();
+    await _forget();
     if (mounted) setState(() => _phone = null);
   }
 
@@ -258,6 +354,9 @@ final class _DevAppState extends State<DevApp> {
     final phone = _phone;
     final context = _launcher.currentContext;
     if (phone == null || context == null) return;
+    final kept = _kept[app.id];
+    // Not open in Studio: what Studio sent last, without it (ADR-0118).
+    if (kept != null && !app.live) return _openKept(app.name, kept);
     try {
       final join = await phone.requestJoin(app.id);
       var picked = 0;
@@ -296,10 +395,27 @@ final class _DevAppState extends State<DevApp> {
     } on DevPhoneException catch (e) {
       if (e.failure == DevPhoneFailure.signedOut) {
         _signedOut();
+      } else if (kept != null &&
+          (e.failure == DevPhoneFailure.noLiveSession ||
+              e.failure == DevPhoneFailure.unreachable)) {
+        await _openKept(app.name, kept);
       } else {
         _say(joinFailure(e, app.name));
       }
     }
+  }
+
+  /// Opens the kept app [kept] without Studio, with the development key the
+  /// phone trusts for it and no other (ADR-0109, ADR-0118). A phone that
+  /// trusts no key for it any more forgets it.
+  Future<void> _openKept(String name, PluxKeptDevApp kept) async {
+    final key = await _phone?.trustedKeyOf(kept.appId);
+    if (key == null) {
+      await _forget(appId: kept.appId);
+      _say(keptFailure(name));
+      return;
+    }
+    await _launch(name, kept.appId, kept.environment, null, [key]);
   }
 
   /// Scans a code from the app list: a session's pairing code opens its app
@@ -330,14 +446,15 @@ final class _DevAppState extends State<DevApp> {
     await _launch(name, appId, devEnvironment, text, [key]);
   }
 
-  /// Starts the runtime for [appId] in [environment] and pairs it with
-  /// [link], trusting [keys] alone, the app's certified development key; the
-  /// app then opens at its entry screen.
+  /// Starts the runtime for [appId] in [environment], trusting [keys]
+  /// alone, the app's certified development key, opens what the phone keeps
+  /// of it at once and pairs it with [link]; without a link it runs as kept,
+  /// not live (ADR-0118). The app then opens at its entry screen.
   Future<void> _launch(
     String name,
     String appId,
     String environment,
-    String link,
+    String? link,
     List<PluxPublicKey> keys,
   ) async {
     final phone = _phone;
@@ -350,6 +467,7 @@ final class _DevAppState extends State<DevApp> {
       scan: widget.scan,
       session: widget.newSession?.call(),
       diagnostics: widget.diagnostics,
+      keepAs: name,
     );
     final router = GoRouter(
       navigatorKey: key,
@@ -360,7 +478,8 @@ final class _DevAppState extends State<DevApp> {
             appName: name,
             entryRoute: widget.entryRoute(),
             refused: tooling.session.refused,
-            applied: tooling.session.applied,
+            // A kept app's release decides, as outside a session.
+            applied: link == null ? null : tooling.session.applied,
             onLeave: _leave,
           ),
         ),
@@ -379,6 +498,8 @@ final class _DevAppState extends State<DevApp> {
     );
     final packages = DevPackages(router: router);
     tooling.attachSecurity(packages.security);
+    PluxKeptDevApp? opened;
+    String? notice;
     try {
       await widget.startRuntime(
         packages.configFor(
@@ -395,14 +516,36 @@ final class _DevAppState extends State<DevApp> {
           webSocketClient: devIoClient,
         ),
       );
-      await tooling.session.pair(link);
-      final paired = tooling.session.state.value;
-      if (paired is PluxDevError) {
-        router.dispose();
-        await tooling.dispose();
-        await _stopQuietly();
-        _say('$name could not start. ${sessionRefusal(paired.code)}');
-        return;
+      // What the last session sent shows at once, verified again; a
+      // session's first dev bundle replaces it (ADR-0118).
+      try {
+        opened = await widget.openKept(keys);
+      } on Object {
+        opened = null;
+      }
+      if (link == null) {
+        if (opened == null) {
+          router.dispose();
+          await tooling.dispose();
+          await _stopQuietly();
+          await _forget(appId: appId);
+          _say(keptFailure(name));
+          return;
+        }
+        notice = keptNotice(opened);
+      } else {
+        await tooling.session.pair(link);
+        final paired = tooling.session.state.value;
+        if (paired is PluxDevError) {
+          if (opened == null) {
+            router.dispose();
+            await tooling.dispose();
+            await _stopQuietly();
+            _say('$name could not start. ${sessionRefusal(paired.code)}');
+            return;
+          }
+          notice = '${sessionRefusal(paired.code)} ${keptNotice(opened)}';
+        }
       }
     } on Object catch (e) {
       router.dispose();
@@ -413,6 +556,7 @@ final class _DevAppState extends State<DevApp> {
     }
     if (!mounted) return;
     final running = _Running(name, appId, environment, router, tooling);
+    running.notice.value = notice;
     _follow(running);
     setState(() => _running = running);
   }
@@ -546,12 +690,14 @@ final class _DevAppState extends State<DevApp> {
     if (running == null) return;
     setState(() => _running = null);
     running.dispose();
-    unawaited(() async {
+    final stopping = () async {
       await running.tooling.session.end();
       await running.tooling.dispose();
       running.router.dispose();
       await _stopQuietly();
-    }());
+    }();
+    _stopping = stopping;
+    unawaited(stopping);
   }
 
   @override
@@ -596,10 +742,16 @@ final class _DevAppState extends State<DevApp> {
               child: ConnectScreen(
                 scan: (_) => _scan(),
                 claim: widget.phones.claim,
-                onSignedIn: (p) => setState(() {
-                  _phone = p;
-                  _signedOutNotice = null;
-                }),
+                onSignedIn: (p) {
+                  // Connecting again pins a new root and forgets the keys
+                  // the phone trusted: nothing kept opens under it
+                  // (ADR-0109, ADR-0118).
+                  unawaited(_forget());
+                  setState(() {
+                    _phone = p;
+                    _signedOutNotice = null;
+                  });
+                },
               ),
             )
           : AppsScreen(
@@ -609,6 +761,7 @@ final class _DevAppState extends State<DevApp> {
               onOpen: _open,
               onScan: _scanCode,
               onSignOut: _signOut,
+              kept: _keptApps,
             ),
     );
   }

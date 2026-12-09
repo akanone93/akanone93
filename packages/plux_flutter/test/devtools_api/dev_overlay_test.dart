@@ -14,10 +14,12 @@ import 'package:plux_flutter/src/assets/assets.dart';
 import 'package:plux_flutter/src/bundle/container.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/core/active_release.dart';
+import 'package:plux_flutter/src/devtools_api/dev_kept.dart';
 import 'package:plux_flutter/src/devtools_api/dev_overlay.dart';
 import 'package:plux_flutter/src/devtools_api/dev_session.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/render/values.dart' show uuidString;
+import 'package:plux_flutter/src/store/kv_store.dart';
 import 'package:plux_flutter/src/store/release_record.dart';
 import 'package:plux_flutter/src/store/release_store.dart';
 import 'package:plux_flutter/src/verify/bundle_verifier.dart';
@@ -87,6 +89,7 @@ Future<DevBundle> _bundle({
   Set<Uint8List> supply = const {},
   bool session = true,
   Map<String, List<String>> incompatible = const {},
+  String expires = '2099-01-01T00:00:00Z',
 }) async {
   final signed = Uint8List.fromList(
     utf8.encode(
@@ -99,7 +102,7 @@ Future<DevBundle> _bundle({
         'channel': 'main',
         'releaseSequence': sequence,
         'issuedAt': '2026-10-23T10:00:00Z',
-        'expires': '2099-01-01T00:00:00Z',
+        'expires': expires,
         'appBundle': _ref(app, {}),
         'plugins': [
           _ref(plugin, {'key': 'loans', 'version': 2}),
@@ -136,7 +139,42 @@ Map<String, String> _files(String root) => {
 Matcher _code(PluxErrorCode c) =>
     isA<PluxException>().having((e) => e.code, 'code', c);
 
+/// The platform's secret store, in memory.
+final class _Secrets implements SecretStore {
+  final Map<String, String> values = {};
+
+  @override
+  Future<String?> read(String name) async => values[name];
+
+  @override
+  Future<void> write(String name, String value) async => values[name] = value;
+
+  @override
+  Future<void> delete(String name) async => values.remove(name);
+}
+
+/// Whether [needle] occurs in [hay].
+bool _holds(Uint8List hay, Uint8List needle) {
+  outer:
+  for (var i = 0; i + needle.length <= hay.length; i++) {
+    for (var j = 0; j < needle.length; j++) {
+      if (hay[i + j] != needle[j]) continue outer;
+    }
+    return true;
+  }
+  return false;
+}
+
+/// The bytes of every file under [path], by path.
+int _bytesUnder(String path) => Directory(path).existsSync()
+    ? Directory(path)
+          .listSync(recursive: true)
+          .whereType<File>()
+          .fold(0, (n, f) => n + f.lengthSync())
+    : 0;
+
 void main() {
+  late Directory base;
   late Directory dir;
   late ValueNotifier<ActiveRelease?> active;
   late List<(String, List<String>)> resets;
@@ -155,9 +193,18 @@ void main() {
     );
   }
 
-  DevOverlayApplier applier({List<TrustedKey>? keys}) => DevOverlayApplier(
+  DevOverlayApplier applier({
+    List<TrustedKey>? keys,
+    ValueNotifier<ActiveRelease?>? on,
+    DevKeep? keep,
+    DateTime Function()? clock,
+    int? diskQuota,
+  }) => DevOverlayApplier(
     storeRoot: dir.path,
-    active: active,
+    active: on ?? active,
+    keep: keep,
+    clock: clock,
+    diskQuota: diskQuota,
     app: 'demo',
     environment: 'dev',
     channel: 'main',
@@ -177,7 +224,9 @@ void main() {
 
   setUp(() async {
     server = await FakePluxServer.start();
-    dir = Directory.systemTemp.createTempSync('plux_dev_overlay');
+    base = Directory.systemTemp.createTempSync('plux_dev_overlay');
+    // The runtime's layout: <storage>/<app>/<environment>/<channel>.
+    dir = Directory('${base.path}/demo/dev/main')..createSync(recursive: true);
     resets = [];
     (devKey, devPair) = await _key('dev-1');
     app = _read('loan-calculator/demo.pxb');
@@ -214,7 +263,7 @@ void main() {
 
   tearDown(() async {
     await server.close();
-    dir.deleteSync(recursive: true);
+    if (base.existsSync()) base.deleteSync(recursive: true);
   });
 
   /// The asset files [bundles] index that a plain device uses, by SHA-256.
@@ -544,4 +593,256 @@ void main() {
       expect(_files(dir.path), before);
     },
   );
+
+  group('kept dev bundles (ADR-0118)', () {
+    late _Secrets secrets;
+    setUp(() => secrets = _Secrets());
+
+    DevKeep keep() => DevKeep(
+      name: 'Demo',
+      secrets: secrets,
+      keyName: 'dk-dev-kept.demo.dev',
+    );
+
+    String kept() => '${dir.path}/dev-session/kept';
+
+    /// The Dev app applies sequence 7 and its session ends.
+    Future<Uint8List> keepSeven({DateTime Function()? clock}) async {
+      final (changed, _) = _changedLoans();
+      final a = applier(keep: keep(), clock: clock);
+      final result = await a.apply(
+        await _bundle(
+          signer: devPair,
+          keyId: 'dev-1',
+          sequence: 7,
+          app: app,
+          plugin: changed,
+          supply: {changed},
+          expires: '2026-12-01T00:00:00Z',
+        ),
+      );
+      expect(result.error, isNull);
+      await a.discard();
+      return changed;
+    }
+
+    DateTime receivedOn() => DateTime.utc(2026, 11, 30);
+
+    test('the Dev app keeps the set it applied, sealed, and stays on it when the session ends [DEV-004] [SEC-053]', () async {
+      final production = _files(dir.path);
+      final changed = await keepSeven(clock: receivedOn);
+      // Still the set Studio sent, not the (absent) production release.
+      expect(active.value!.sequence, 7);
+      expect(() => active.value!.bundle('loans'), returnsNormally);
+      expect(active.value!.record.assets, isNotEmpty);
+      // No plain bundle stays on disk once the session is over...
+      expect(
+        Directory('${dir.path}/dev-session/objects/bundles').listSync(),
+        isEmpty,
+      );
+      // ...and the kept copy is sealed under a key the platform holds.
+      final files = Directory(kept())
+          .listSync(recursive: true)
+          .whereType<File>();
+      expect(files, isNotEmpty);
+      for (final f in files) {
+        for (final plain in [app, changed]) {
+          expect(
+            _holds(f.readAsBytesSync(), Uint8List.sublistView(plain, 0, 48)),
+            isFalse,
+            reason: '${f.path} holds a plain bundle',
+          );
+        }
+      }
+      expect(secrets.values.keys, ['dk-dev-kept.demo.dev']);
+      // The production store is never written (SEC-056).
+      expect(_files(dir.path), production);
+    });
+
+    test('a kept app opens again without Studio, verified again under the trusted key [DEV-004] [SEC-052]', () async {
+      final changed = await keepSeven(clock: receivedOn);
+      // A new launch of the Dev app: no release, no session.
+      final launch = ValueNotifier<ActiveRelease?>(null);
+      final opened = await applier(keep: keep(), on: launch).openKept();
+      expect(opened?.sequence, 7);
+      expect(opened?.name, 'Demo');
+      expect(opened?.appId, 'demo');
+      expect(launch.value!.sequence, 7);
+      expect(launch.value!.record.bundles.map((b) => b.hash).toSet(), {
+        _hash(app),
+        _hash(changed),
+      });
+      expect(() => launch.value!.bundle('loans'), returnsNormally);
+      expect(() => launch.value!.bundle(''), returnsNormally);
+    });
+
+    test('nothing kept opens nothing [DEV-004]', () async {
+      final launch = ValueNotifier<ActiveRelease?>(null);
+      expect(await applier(keep: keep(), on: launch).openKept(), isNull);
+      expect(launch.value, isNull);
+    });
+
+    test('a kept set the trusted key does not verify is refused and deleted [DEV-004] [SEC-052] [SEC-056]', () async {
+      await keepSeven(clock: receivedOn);
+      final (other, _) = await _key('dev-1');
+      final launch = ValueNotifier<ActiveRelease?>(null);
+      await expectLater(
+        applier(keys: [other], keep: keep(), on: launch).openKept(),
+        throwsA(_code(PluxErrorCode.devBundleSignatureInvalid)),
+      );
+      expect(launch.value, isNull);
+      expect(Directory(kept()).existsSync(), isFalse);
+    });
+
+    test('an altered kept bundle is refused and deleted [SEC-052]', () async {
+      await keepSeven(clock: receivedOn);
+      final victim = Directory('${kept()}/bundles')
+          .listSync()
+          .whereType<File>()
+          .first;
+      final bytes = victim.readAsBytesSync();
+      bytes[bytes.length ~/ 2] ^= 1;
+      victim.writeAsBytesSync(bytes);
+      final launch = ValueNotifier<ActiveRelease?>(null);
+      await expectLater(
+        applier(keep: keep(), on: launch).openKept(),
+        throwsA(_code(PluxErrorCode.devBundleSignatureInvalid)),
+      );
+      expect(launch.value, isNull);
+      expect(Directory(kept()).existsSync(), isFalse);
+    });
+
+    test(
+      'without its key a kept set does not open, and is deleted [DEV-004]',
+      () async {
+        await keepSeven(clock: receivedOn);
+        secrets.values.clear();
+        await expectLater(
+          applier(keep: keep()).openKept(),
+          throwsA(_code(PluxErrorCode.devBundleSignatureInvalid)),
+        );
+        expect(Directory(kept()).existsSync(), isFalse);
+      },
+    );
+
+    test('a kept set opens after its session expired, as of when the phone received it [DEV-004]', () async {
+      await keepSeven(clock: receivedOn);
+      final launch = ValueNotifier<ActiveRelease?>(null);
+      final opened = await applier(
+        keep: keep(),
+        on: launch,
+        clock: () => DateTime.utc(2027, 3, 1),
+      ).openKept();
+      expect(opened?.sequence, 7);
+      // Live, the same manifest is past its expiry and refused.
+      final (changed, _) = _changedLoans();
+      final late = await applier(clock: () => DateTime.utc(2027, 3, 1)).apply(
+        await _bundle(
+          signer: devPair,
+          keyId: 'dev-1',
+          sequence: 7,
+          app: app,
+          plugin: changed,
+          supply: {changed},
+          expires: '2026-12-01T00:00:00Z',
+        ),
+      );
+      expect(late.refused, isTrue);
+    });
+
+    test('joining a session later continues live, and its dev bundles replace the kept set [DEV-004]', () async {
+      await keepSeven(clock: receivedOn);
+      final launch = ValueNotifier<ActiveRelease?>(null);
+      final opened = await applier(keep: keep(), on: launch).openKept();
+      expect(opened?.sequence, 7);
+      // The new session's first bundle, in its own sequence space.
+      final live = applier(keep: keep(), on: launch);
+      final result = await live.apply(
+        await _bundle(
+          signer: devPair,
+          keyId: 'dev-1',
+          sequence: 1,
+          app: app,
+          plugin: loans,
+          supply: {app, loans},
+        ),
+      );
+      expect(result.error, isNull);
+      expect(launch.value!.sequence, 1);
+      await live.discard();
+      expect(launch.value!.sequence, 1);
+      final again = ValueNotifier<ActiveRelease?>(null);
+      final reopened = await applier(keep: keep(), on: again).openKept();
+      expect(reopened?.sequence, 1);
+      expect(again.value!.record.bundles.map((b) => b.hash).toSet(), {
+        _hash(app),
+        _hash(loans),
+      });
+      // Only the bundles of the kept set stay sealed.
+      expect(Directory('${kept()}/bundles').listSync(), hasLength(2));
+    });
+
+    test(
+      'the kept set counts against the store quota [DEV-004] [LIM-001]',
+      () async {
+        await keepSeven(clock: receivedOn);
+        final (changed, _) = _changedLoans();
+        Future<DevApplyResult> push(int quota) async =>
+            applier(keep: keep(), diskQuota: quota).apply(
+              await _bundle(
+                signer: devPair,
+                keyId: 'dev-1',
+                sequence: 1,
+                app: app,
+                plugin: changed,
+                supply: {app, changed},
+              ),
+            );
+        // Too small for anything.
+        expect((await push(1)).error, _code(PluxErrorCode.diskQuotaExceeded));
+        // What the overlay's store holds, the frame, and the kept set.
+        final held = ReleaseStore.open('${dir.path}/dev-session').keptUsage();
+        final frame = app.length + changed.length;
+        final k = _bytesUnder(kept());
+        expect(k, greaterThan(0));
+        // Room for the store and the frame, not for the kept set as well.
+        final over = await push(held + frame + k - 1);
+        expect(over.error, _code(PluxErrorCode.diskQuotaExceeded));
+        // The kept set is as it was.
+        final opened = await applier(
+          keep: keep(),
+          on: ValueNotifier(null),
+        ).openKept();
+        expect(opened?.sequence, 7);
+        expect((await push(held + frame + k)).error, isNull);
+      },
+    );
+
+    test('kept apps are listed, and forgetting one deletes its set, its stores and its key [DEV-004]', () async {
+      await keepSeven(clock: receivedOn);
+      Directory('${base.path}/other/dev/main/plux-state')
+          .createSync(recursive: true);
+      secrets.values['dk-dev-kept.other.dev'] = 'k';
+      final listed = await keptDevAppsIn(base.path);
+      expect(listed, hasLength(1));
+      final demo = listed.single;
+      expect(demo.appId, 'demo');
+      expect(demo.environment, 'dev');
+      expect(demo.channel, 'main');
+      expect(demo.name, 'Demo');
+      expect(demo.sequence, 7);
+      expect(demo.updatedAt, isNotNull);
+
+      await forgetDevAppsIn(base.path, secrets, appId: 'demo');
+      expect(Directory('${base.path}/demo').existsSync(), isFalse);
+      expect(secrets.values.keys, ['dk-dev-kept.other.dev']);
+      expect(Directory('${base.path}/other').existsSync(), isTrue);
+      expect(await keptDevAppsIn(base.path), isEmpty);
+
+      // Signing the phone out forgets every app.
+      await forgetDevAppsIn(base.path, secrets);
+      expect(Directory('${base.path}/other').existsSync(), isFalse);
+      expect(secrets.values, isEmpty);
+    });
+  });
 }

@@ -102,8 +102,9 @@ final class ActiveRelease {
   /// when first used; a bundle that fails its check is passed to [report]
   /// once and fails every later use the same way. [decrypted] holds the
   /// plain containers of the record's confidential bundles by plugin key,
-  /// opened beforehand off the UI isolate (SEC-053); the reader works on
-  /// those buffers instead of a mapping. [live] gives the control document
+  /// opened beforehand off the UI isolate (SEC-053), or of a kept dev set
+  /// verified as it was opened (ADR-0118); the reader works on those
+  /// buffers instead of a mapping. [live] gives the control document
   /// in force when a switch is asked about, so a document that arrives
   /// later applies to a release already open (SYN-060). [facts] gives what
   /// the targeting rules of its switches compare, read now (REL-060).
@@ -185,7 +186,11 @@ final class ActiveRelease {
       );
     }
     final name = key.isEmpty ? 'the app' : key;
-    if (entry.confidential) return _openDecrypted(key, entry, name);
+    // A bundle held in memory — confidential, or a kept dev bundle opened
+    // from its sealed set (ADR-0118) — is read there, never from disk.
+    if (entry.confidential || _decrypted.containsKey(key)) {
+      return _openDecrypted(key, entry, name);
+    }
     final MappedFile file;
     try {
       file = MappedFile.open(_store.objectPath(ObjectKind.bundles, entry.hash));

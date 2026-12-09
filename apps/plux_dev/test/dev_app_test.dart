@@ -187,12 +187,21 @@ void main() {
   final paired = <String>[];
   final ended = <String>[];
 
+  /// What the phone keeps (ADR-0118), what opening a kept app was given and
+  /// answered, and what was forgotten (null: every app).
+  var kept = <PluxKeptDevApp>[];
+  final opened = <List<PluxPublicKey>>[];
+  Object? openAnswer;
+  final forgotten = <String?>[];
+  final steps = <String>[];
+
   PluxDevSession fakeSession() => PluxDevSession(
     devRootKeys: const [],
     extensions: <String, DevCommandHandler>{},
     isAvailable: true,
     pairer: (link, {required devRootKeys, required extensions}) async {
       paired.add(link);
+      steps.add('pair');
       return (
         sessionId: 's1',
         deviceId: 'd1',
@@ -204,6 +213,11 @@ void main() {
   setUp(() {
     paired.clear();
     ended.clear();
+    kept = [];
+    opened.clear();
+    openAnswer = null;
+    forgotten.clear();
+    steps.clear();
   });
 
   Widget app({
@@ -225,6 +239,33 @@ void main() {
             '&root=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
     newSession: fakeSession,
     diagnostics: _Diagnostics.new,
+    keptApps: () async => kept,
+    openKept: (keys) async {
+      opened.add(keys);
+      steps.add('openKept');
+      return switch (openAnswer) {
+        final PluxKeptDevApp k => k,
+        final Exception e => throw e,
+        _ => null,
+      };
+    },
+    forgetApps: ({appId}) async {
+      forgotten.add(appId);
+      kept = [
+        if (appId != null)
+          for (final k in kept)
+            if (k.appId != appId) k,
+      ];
+    },
+  );
+
+  final bank = PluxKeptDevApp(
+    appId: 'app_2',
+    environment: 'development',
+    channel: 'main',
+    name: 'Bank',
+    sequence: 4,
+    updatedAt: DateTime(2026, 12, 8, 14, 5),
   );
 
   Future<void> settle(WidgetTester tester) async {
@@ -705,5 +746,247 @@ void main() {
     expect(pairingAppOf(linkOf('h.$payload.s')), 'app_9');
     expect(pairingAppOf(linkOf('nope')), isNull);
     expect(pairingAppOf('not a link'), isNull);
+  });
+
+  testWidgets(
+    '[DEV-004] a kept app is listed with when it was updated and opens without Studio, not live',
+    (tester) async {
+      final phone = FakePhone()..trusted.add('app_2');
+      kept = [bank];
+      openAnswer = bank;
+      PluxConfig? started;
+      await tester.pumpWidget(
+        app(
+          phones: FakeDirectory(stored: phone),
+          start: (config) async {
+            started = config;
+            return null;
+          },
+        ),
+      );
+      await settle(tester);
+      expect(find.text('Kept, updated 8 Dec, 14:05'), findsOneWidget);
+      expect(find.text('Open in Studio'), findsOneWidget);
+      await tester.tap(find.text('Bank'));
+      await settle(tester);
+      // No session: no join, no number, no pairing.
+      expect(phone.calls, isNot(contains('join:app_2')));
+      expect(paired, isEmpty);
+      // The runtime of the kept app, with the key the phone trusts for it.
+      expect(started!.appId, 'app_2');
+      expect(started!.environment, 'development');
+      expect(started!.rootKeys, [_devKey]);
+      expect(opened, [
+        [_devKey],
+      ]);
+      // It says it is not live.
+      expect(find.text('Offline'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('dev-button')));
+      await settle(tester);
+      expect(find.textContaining('Not live'), findsOneWidget);
+      expect(find.textContaining('8 Dec, 14:05'), findsWidgets);
+      // Joining from there continues live.
+      expect(find.text('Join again'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('reconnect')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('number-42')));
+      await settle(tester);
+      expect(phone.calls, contains('join:app_2'));
+      expect(paired, [_link]);
+    },
+  );
+
+  testWidgets(
+    "[DEV-004] while Studio's server can't be reached, kept apps are listed and open",
+    (tester) async {
+      final phone = FakePhone()
+        ..trusted.add('app_2')
+        ..appsError = const DevPhoneException(
+          DevPhoneFailure.unreachable,
+          'offline',
+        );
+      kept = [bank];
+      openAnswer = bank;
+      PluxConfig? started;
+      await tester.pumpWidget(
+        app(
+          phones: FakeDirectory(stored: phone),
+          start: (config) async {
+            started = config;
+            return null;
+          },
+        ),
+      );
+      await settle(tester);
+      expect(find.textContaining("can't be reached"), findsOneWidget);
+      expect(find.text('Bank'), findsOneWidget);
+      expect(find.text('Shop'), findsNothing);
+      // Nothing is forgotten for want of a list.
+      expect(forgotten, isEmpty);
+      await tester.tap(find.text('Bank'));
+      await settle(tester);
+      expect(started?.appId, 'app_2');
+      expect(opened, hasLength(1));
+      expect(paired, isEmpty);
+    },
+  );
+
+  testWidgets(
+    '[DEV-004] an app open in Studio shows its kept version at once, then continues live',
+    (tester) async {
+      final phone = FakePhone();
+      final shop = PluxKeptDevApp(
+        appId: 'app_1',
+        environment: 'development',
+        channel: 'main',
+        name: 'Shop',
+        sequence: 9,
+        updatedAt: DateTime(2026, 12, 7, 9),
+      );
+      kept = [shop];
+      openAnswer = shop;
+      await tester.pumpWidget(app(phones: FakeDirectory(stored: phone)));
+      await settle(tester);
+      expect(
+        find.text('Open in Studio · kept, updated 7 Dec, 09:00'),
+        findsOne,
+      );
+      await tester.tap(find.text('Shop'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('number-42')));
+      await settle(tester);
+      expect(steps, ['openKept', 'pair']);
+      expect(paired, [_link]);
+    },
+  );
+
+  testWidgets(
+    '[DEV-004] a kept app whose key the phone no longer trusts is forgotten, not opened',
+    (tester) async {
+      kept = [bank];
+      openAnswer = bank;
+      PluxConfig? started;
+      await tester.pumpWidget(
+        app(
+          phones: FakeDirectory(stored: FakePhone()),
+          start: (config) async {
+            started = config;
+            return null;
+          },
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.text('Bank'));
+      await settle(tester);
+      expect(started, isNull);
+      expect(forgotten, ['app_2']);
+      expect(find.textContaining('could not open its kept version'), findsOne);
+    },
+  );
+
+  testWidgets(
+    '[DEV-004] a kept version that does not verify is forgotten and said',
+    (tester) async {
+      kept = [bank];
+      var stopped = false;
+      await tester.pumpWidget(
+        DevApp(
+          phones: FakeDirectory(stored: FakePhone()..trusted.add('app_2')),
+          startRuntime: (_) async => null,
+          stopRuntime: () async => stopped = true,
+          scope: (child) => child,
+          entryRoute: () => ValueNotifier<String?>(null),
+          newSession: fakeSession,
+          diagnostics: _Diagnostics.new,
+          keptApps: () async => kept,
+          openKept: (keys) async => throw const PluxException(
+            PluxErrorCode.devBundleSignatureInvalid,
+            'no signature verifies',
+          ),
+          forgetApps: ({appId}) async {
+            // The runtime is stopped before its app is forgotten.
+            expect(stopped, isTrue);
+            forgotten.add(appId);
+          },
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.text('Bank'));
+      await settle(tester);
+      expect(forgotten, ['app_2']);
+      expect(find.textContaining('could not open its kept version'), findsOne);
+      expect(find.text('Your apps'), findsWidgets);
+    },
+  );
+
+  testWidgets('[DEV-004] signing the phone out forgets every kept app', (
+    tester,
+  ) async {
+    final phone = FakePhone();
+    kept = [bank];
+    await tester.pumpWidget(app(phones: FakeDirectory(stored: phone)));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('menu')));
+    await settle(tester);
+    await tester.tap(find.text('Sign this phone out'));
+    await settle(tester);
+    expect(phone.calls, contains('signOut'));
+    expect(forgotten, [null]);
+  });
+
+  testWidgets(
+    '[DEV-004] a phone whose sign-in was revoked forgets every kept app',
+    (tester) async {
+      final phone = FakePhone()
+        ..appsError = const DevPhoneException(
+          DevPhoneFailure.signedOut,
+          'revoked',
+        );
+      kept = [bank];
+      await tester.pumpWidget(app(phones: FakeDirectory(stored: phone)));
+      await settle(tester);
+      expect(find.textContaining('This phone was signed out'), findsOneWidget);
+      expect(forgotten, [null]);
+    },
+  );
+
+  testWidgets('[DEV-004] connecting the phone again forgets every kept app', (
+    tester,
+  ) async {
+    final claim = FakeClaim(FakePhone());
+    await tester.pumpWidget(app(phones: FakeDirectory(claimed: claim)));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('scan')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('number-42')));
+    await settle(tester);
+    expect(forgotten, [null]);
+    expect(find.text('Your apps'), findsWidgets);
+  });
+
+  testWidgets('[DEV-004] a kept app the server no longer lists is forgotten', (
+    tester,
+  ) async {
+    kept = [
+      bank,
+      PluxKeptDevApp(
+        appId: 'app_3',
+        environment: 'development',
+        channel: 'main',
+        name: 'Gone',
+        sequence: 1,
+        updatedAt: DateTime(2026, 12, 1),
+      ),
+    ];
+    await tester.pumpWidget(app(phones: FakeDirectory(stored: FakePhone())));
+    await settle(tester);
+    expect(forgotten, ['app_3']);
+    expect(find.text('Gone'), findsNothing);
+    expect(find.text('Kept, updated 8 Dec, 14:05'), findsOneWidget);
+  });
+
+  test('[DEV-004] when a kept app was updated reads as a day and a time', () {
+    expect(keptWhen(DateTime(2026, 12, 8, 14, 5)), '8 Dec, 14:05');
+    expect(keptWhen(DateTime(2027, 1, 31, 9, 0)), '31 Jan, 09:00');
   });
 }
