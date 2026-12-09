@@ -353,6 +353,23 @@ final class NodeContextImpl implements NodeContext, MotionSource {
         pageStateProvider(component).select((s) => _Selected(mine, s)),
       );
     }
+    // The data sources it reads, likewise: a load, a refresh or a failure
+    // rebuilds the nodes that show the source, not the page (ADR-0119). A
+    // read of the whole `data` root, or of a source by a computed name,
+    // watches every source the node can read.
+    final data = under('data');
+    if (data.isNotEmpty) {
+      if (scope.roots()['data'] case final DataRoot root) {
+        final names = data.any((p) => p.isEmpty)
+            ? root.keys
+            : {for (final p in data) p.first};
+        for (final name in names) {
+          if (root.scope[name] case final source?) {
+            _ref.watch(dataSourceRevisionProvider(source));
+          }
+        }
+      }
+    }
   }
 
   /// Reports a failed build and renders nothing; the enclosing boundary
@@ -725,14 +742,17 @@ final class NodeContextImpl implements NodeContext, MotionSource {
     return null;
   }
 
-  Widget _child(int i) {
-    final n = scope.section.node(i);
-    final id = n.id;
+  /// The widget of child node [i]: the one made before in this scope, so
+  /// that a rebuild of this node does not rebuild the child (RT-012).
+  Widget _child(int i) => scope.nodeWidgets[i] ??= () {
+    final id = scope.section.node(i).id;
     return PluxNode(i, key: id == null ? ValueKey(i) : ValueKey(uuidOf(id)));
-  }
+  }();
 
   @override
   Map<String, Object?>? dataSource(String name) {
+    // Read like a binding's `data.<name>`: the node rebuilds with the source.
+    reads.add('data.$name');
     final data = scope.roots()['data'];
     final snapshot = data is Map<String, Object?> ? data[name] : null;
     return snapshot is Map<String, Object?> ? snapshot : null;
@@ -886,7 +906,7 @@ final class NodeContextImpl implements NodeContext, MotionSource {
       scope.actions,
       scope.section,
       Theme.of(context),
-      MediaQuery.maybeOf(context)?.highContrast,
+      MediaQuery.maybeHighContrastOf(context),
       Localizations.maybeLocaleOf(context),
       for (final k in roots.keys.toList()..sort())
         if (k != 'data') ...[k, roots[k]],

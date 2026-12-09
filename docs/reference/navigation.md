@@ -232,8 +232,8 @@ animation ([animation guide](../guides/animation.md)).
 `navigation.shells`:
 
 - a bottom navigation bar of its tabs, with labels and icons evaluated over the app scope;
-- one nested `Navigator` per tab, which starts at the tab's `initialRoute` and keeps its
-  stack while other tabs are shown;
+- one nested `Navigator` per tab, built the first time the tab is shown, which starts at the
+  tab's `initialRoute` and keeps its stack while other tabs are shown;
 - the system back gesture pops the current tab's stack first.
 
 In `go_router` and `auto_route` apps the adapter's shell route keeps the tabs' stacks

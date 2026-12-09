@@ -28,6 +28,7 @@ import 'package:plux_flutter/src/assets/icon_fonts.dart';
 import 'package:plux_flutter/src/assets/image_providers.dart';
 import 'package:plux_flutter/src/bundle/container.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
+import 'package:plux_flutter/src/control/live_control.dart';
 import 'package:plux_flutter/src/core/active_release.dart';
 import 'package:plux_flutter/src/core/app_state.dart';
 import 'package:plux_flutter/src/core/config.dart';
@@ -561,13 +562,14 @@ final class PluxRenderer implements PageRenderer, RenderServices {
 
   /// Whether dark values apply: the mode the host sets with
   /// `Plux.setThemeMode`; otherwise the host theme's under a host-based
-  /// source, the platform's under the Plux theme (THM-002, ADR-0032).
-  bool darkIn(PluxEnvironment env, ThemeData host, MediaQueryData? media) =>
+  /// source, the [platform]'s brightness under the Plux theme (THM-002,
+  /// ADR-0032).
+  bool darkIn(PluxEnvironment env, ThemeData host, Brightness? platform) =>
       switch (env.themeMode) {
         ThemeMode.light => false,
         ThemeMode.dark => true,
         ThemeMode.system when config.themeSource == PluxThemeSource.plux =>
-          media?.platformBrightness == Brightness.dark,
+          platform == Brightness.dark,
         ThemeMode.system => host.brightness == Brightness.dark,
       };
 
@@ -592,7 +594,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     );
     final have = _appThemes[release];
     if (have != null &&
-        identical(have.key.host, host) &&
+        _sameTheme(have.key.host, host) &&
         have.key.dark == dark &&
         have.key.brand == brand &&
         have.key.highContrast == highContrast &&
@@ -1140,6 +1142,51 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   /// The icon fonts loaded, shared by every page (THM-005).
   late final IconFonts iconFonts = IconFonts(_verified, report: report);
 
+  /// Starts loading the icon fonts of the bundles a start shows first — the
+  /// app's, the entry route's plugin's and each shell tab's — so that the
+  /// first pages and the tab bar draw their icons with their first frames
+  /// rather than after them (THM-005, NFR-002). The other plugins' fonts
+  /// load when a page of theirs first needs one, which keeps a release of
+  /// many plugins from holding every font (NFR-008). Sections above 64 KiB
+  /// are checked off the UI isolate first, as a page's are (ADR-0029, L-6);
+  /// a bundle or font that cannot be read is left to the page that needs
+  /// it, which reports it.
+  Future<void> preloadIconFonts(ActiveRelease release) async {
+    final keys = <String>{''};
+    try {
+      final app = release.meta('');
+      final routes = [
+        app.entryRoute,
+        for (final s in app.shells ?? const <fbs.Shell>[])
+          for (final t in s.tabs ?? const <fbs.ShellTab>[]) t.initialRoute,
+      ];
+      for (final route in routes) {
+        if (route == null || route.isEmpty) continue;
+        if (release.page(route) case final page?) keys.add(page.plugin);
+      }
+    } on PluxException {
+      // The pages report what cannot be read.
+    }
+    for (final key in keys) {
+      try {
+        final index = release
+            .bundle(key)
+            .container
+            .ofKind(SectionKind.assetsIndex);
+        await release.gate.prepare(index);
+        final bundle = view(release, key);
+        for (final a in bundle.assets) {
+          if (!isIconFontKey(a.key ?? '')) continue;
+          final hash = hexEncode(a.hash ?? const []);
+          final path = release.assetPath(hash);
+          if (path != null) unawaited(iconFonts.load(hash, path));
+        }
+      } on PluxException {
+        // As above: the page that needs the bundle reports it.
+      }
+    }
+  }
+
   /// Icons come from the font the bundle of the node indexes for the set,
   /// else the app bundle's (THM-005).
   @override
@@ -1582,13 +1629,8 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
       () => _roots(),
       widget.page.route,
     );
-    scope?.addListener(_dataChanged);
     return scope;
   }();
-
-  void _dataChanged() {
-    if (mounted) setState(() {});
-  }
 
   void _report(PluxException e, {required String path}) {
     // A failed node counts against the release's trial, which reports it.
@@ -1754,7 +1796,6 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     } else {
       _actions?.dispose();
     }
-    _data?.removeListener(_dataChanged);
     _data?.dispose();
     _animations?.dispose();
     super.dispose();
@@ -1769,8 +1810,14 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     // Keep the page's state alive while the page is shown.
     ref.listen(pageStateProvider(_instance), (_, _) {});
     final env = ref.watch(environmentProvider);
-    final media = MediaQuery.maybeOf(context);
-    _reduceMotion = media?.disableAnimations ?? false;
+    // Flags and experiments are read when a node builds: a new control
+    // document builds the page again (ABT-006).
+    final control = ref.watch(liveControlProvider);
+    // Only the parts of the MediaQuery the page reads: the keyboard's insets
+    // and the system bars' padding change on every frame of their
+    // animations and must not build the page (RT-012, NFR-003).
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _reduceMotion = reduceMotion;
     final locales = ref.watch(localeControllerProvider);
     final haveRelease = ref.watch(localeReleaseProvider) != null;
     // Not before the release's locale is decoded: a page never shows in the
@@ -1785,19 +1832,46 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
         (haveRelease ? locales.locale : const Locale('en'));
     final source = widget.renderer.config.themeSource;
     final host = Theme.of(context);
-    final dark = widget.renderer.darkIn(env, host, media);
-    final device = deviceRoot(
-      width: media?.size.width ?? 0,
-      locale: haveRelease ? locales.tag : locale.toLanguageTag(),
-      textScale: media?.textScaler.scale(1) ?? 1.0,
+    final dark = widget.renderer.darkIn(
+      env,
+      host,
+      MediaQuery.maybePlatformBrightnessOf(context),
+    );
+    final inputs = _PageInputs(
+      env: env,
+      control: control,
+      locales: locales,
+      haveRelease: haveRelease,
+      locale: locale,
+      host: host,
       dark: dark,
-      reduceMotion: media?.disableAnimations ?? false,
-      boldText: media?.boldText ?? false,
-      highContrast: media?.highContrast ?? false,
-      screenReader: media?.accessibleNavigation ?? false,
-      textDirection: ownDirection
+      width: MediaQuery.maybeWidthOf(context) ?? 0,
+      textScaler: MediaQuery.maybeTextScalerOf(context) ?? TextScaler.noScaling,
+      reduceMotion: reduceMotion,
+      boldText: MediaQuery.maybeBoldTextOf(context) ?? false,
+      highContrast: MediaQuery.maybeHighContrastOf(context) ?? false,
+      screenReader: MediaQuery.maybeAccessibleNavigationOf(context) ?? false,
+      direction: ownDirection
           ? locales.direction
           : Directionality.maybeOf(context) ?? TextDirection.ltr,
+      route: ModalRoute.of(context),
+    );
+    // Built again with the same inputs — a route above it pushed or popped,
+    // its navigator or shell rebuilt, a dependency it does not show — the
+    // page returns the very widget it built, so none of its nodes builds
+    // again; a node still rebuilds for the state it reads (RT-012).
+    final previous = _built;
+    if (previous != null && _builtFrom!.same(inputs)) return previous;
+    final device = deviceRoot(
+      width: inputs.width,
+      locale: haveRelease ? locales.tag : locale.toLanguageTag(),
+      textScale: inputs.textScaler.scale(1),
+      dark: dark,
+      reduceMotion: reduceMotion,
+      boldText: inputs.boldText,
+      highContrast: inputs.highContrast,
+      screenReader: inputs.screenReader,
+      textDirection: inputs.direction,
       calendar: locales.calendar,
     );
     Map<String, Object?> roots() => {
@@ -1819,7 +1893,7 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
       app: _app,
       dark: dark,
       brand: env.brand,
-      highContrast: media?.highContrast ?? false,
+      highContrast: inputs.highContrast,
     );
     final appResolver = ValueResolver(
       plugin: _app,
@@ -1835,7 +1909,7 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
         dark: dark,
         brand: env.brand,
         highContrast: tokens.highContrast,
-        boldText: media?.boldText ?? false,
+        boldText: inputs.boldText,
       ),
       tokens,
       appResolver,
@@ -1952,7 +2026,7 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     // theme there, whose route draws none of the host's (THM-002,
     // PluxRouteSpec.ownSurface); a component is part of its page.
     if (!_component) {
-      if (_routeSurface(ModalRoute.of(context), theme.material) case (
+      if (_routeSurface(inputs.route, theme.material) case (
         final color,
         final shape,
         final elevation,
@@ -2008,12 +2082,17 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     if (theme.cupertino case final cupertino?) {
       page = CupertinoTheme(data: cupertino, child: page);
     }
-    return PluxLocaleHost(
+    _builtFrom = inputs;
+    return _built = PluxLocaleHost(
       state: locales,
       ownDirection: ownDirection,
       child: Theme(data: theme.material, child: page),
     );
   }
+
+  /// What the latest build read, and what it built (RT-012).
+  _PageInputs? _builtFrom;
+  Widget? _built;
 
   ({
     ThemeData host,
@@ -2044,7 +2123,7 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     final old = _themeKey;
     if (have != null &&
         old != null &&
-        identical(old.host, key.host) &&
+        _sameTheme(old.host, key.host) &&
         old.source == key.source &&
         old.dark == key.dark &&
         old.brand == key.brand &&
@@ -2065,6 +2144,72 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
       ),
     );
   }
+}
+
+/// Whether host themes [a] and [b] are the same. `Theme.of` returns a
+/// localized copy from a cache of five, so with more themes on screen — the
+/// host's, a shell's, each page's — the same theme comes back as a new
+/// object; comparing by identity alone resolved every theme again on every
+/// tab switch and keyboard frame (RT-012).
+bool _sameTheme(ThemeData a, ThemeData b) => identical(a, b) || a == b;
+
+/// Everything a page's build reads besides its own fields: a build with the
+/// same inputs as the one before builds the same widget (RT-012). Objects
+/// that the runtime keeps while they are unchanged — the environment, the
+/// live control, the locale state, the route — are compared by identity, the host theme by
+/// value ([_sameTheme]).
+final class _PageInputs {
+  const _PageInputs({
+    required this.env,
+    required this.control,
+    required this.locales,
+    required this.haveRelease,
+    required this.locale,
+    required this.host,
+    required this.dark,
+    required this.width,
+    required this.textScaler,
+    required this.reduceMotion,
+    required this.boldText,
+    required this.highContrast,
+    required this.screenReader,
+    required this.direction,
+    required this.route,
+  });
+
+  final PluxEnvironment env;
+  final LiveControl control;
+  final PluxLocaleState locales;
+  final bool haveRelease;
+  final Locale locale;
+  final ThemeData host;
+  final bool dark;
+  final double width;
+  final TextScaler textScaler;
+  final bool reduceMotion;
+  final bool boldText;
+  final bool highContrast;
+  final bool screenReader;
+  final TextDirection direction;
+  final ModalRoute<Object?>? route;
+
+  /// Whether [o] would build the same page.
+  bool same(_PageInputs o) =>
+      identical(env, o.env) &&
+      identical(control, o.control) &&
+      identical(locales, o.locales) &&
+      haveRelease == o.haveRelease &&
+      locale == o.locale &&
+      _sameTheme(host, o.host) &&
+      dark == o.dark &&
+      width == o.width &&
+      textScaler == o.textScaler &&
+      reduceMotion == o.reduceMotion &&
+      boldText == o.boldText &&
+      highContrast == o.highContrast &&
+      screenReader == o.screenReader &&
+      direction == o.direction &&
+      identical(route, o.route);
 }
 
 PxlLimits _pxlLimits(Map<String, int> app) => PxlLimits(

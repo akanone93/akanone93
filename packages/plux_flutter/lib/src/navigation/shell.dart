@@ -108,6 +108,9 @@ final class _PluxShellState extends ConsumerState<PluxShell> {
   int? _current;
   final Map<String, GlobalKey<NavigatorState>> _navigators = {};
 
+  /// The keys of the tabs shown so far, whose stacks are kept.
+  final Set<String> _shown = {};
+
   fbs.Shell? _find(ActiveRelease release) {
     for (final s in release.meta('').shells ?? const <fbs.Shell>[]) {
       if (s.key == widget.shell) return s;
@@ -154,20 +157,28 @@ final class _PluxShellState extends ConsumerState<PluxShell> {
     final icons = renderer is PluxRenderer
         ? [for (final t in tabs) renderer.shellIcon(release, t)]
         : [for (final _ in tabs) null];
+    // A tab's stack is built when the tab is first shown and kept from then
+    // on, as plux_go_router's StatefulShellRoute.indexedStack builds its
+    // branches: a shell's opening builds one page, not every tab's
+    // (RT-011).
+    if (routed == null) _shown.add(keys[current]);
     final navigators = [
       if (routed == null)
         for (final t in tabs)
-          Navigator(
-            key: _navigators.putIfAbsent(
-              '${t.key}',
-              GlobalKey<NavigatorState>.new,
-            ),
-            onGenerateInitialRoutes: (navigator, _) => [
-              rt.router
-                  .spec(t.initialRoute ?? '', const {})
-                  .toRoute<Object?>(navigator.context),
-            ],
-          ),
+          if (_shown.contains(t.key ?? ''))
+            Navigator(
+              key: _navigators.putIfAbsent(
+                '${t.key}',
+                GlobalKey<NavigatorState>.new,
+              ),
+              onGenerateInitialRoutes: (navigator, _) => [
+                rt.router
+                    .spec(t.initialRoute ?? '', const {})
+                    .toRoute<Object?>(navigator.context),
+              ],
+            )
+          else
+            const SizedBox.shrink(),
     ];
     final bar = Scaffold(
       body: routed ?? IndexedStack(index: current, children: navigators),
@@ -187,7 +198,8 @@ final class _PluxShellState extends ConsumerState<PluxShell> {
     );
     // The bar takes the app's theme, as the pages do (THM-002, build log
     // row 384).
-    final media = MediaQuery.maybeOf(context);
+    // Only the parts of the MediaQuery the bar reads: the keyboard's insets
+    // change on every frame of its animation (RT-012).
     final host = Theme.of(context);
     final themed = renderer is PluxRenderer
         ? Theme(
@@ -195,10 +207,15 @@ final class _PluxShellState extends ConsumerState<PluxShell> {
                 .appTheme(
                   release,
                   host: host,
-                  dark: renderer.darkIn(env, host, media),
+                  dark: renderer.darkIn(
+                    env,
+                    host,
+                    MediaQuery.maybePlatformBrightnessOf(context),
+                  ),
                   brand: env.brand,
-                  highContrast: media?.highContrast ?? false,
-                  boldText: media?.boldText ?? false,
+                  highContrast:
+                      MediaQuery.maybeHighContrastOf(context) ?? false,
+                  boldText: MediaQuery.maybeBoldTextOf(context) ?? false,
                 )
                 .material,
             child: bar,
