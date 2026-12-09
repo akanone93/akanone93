@@ -287,6 +287,9 @@ func (s *Service) compileAndPush(ctx context.Context, p auth.Principal, plan pus
 	if key := optionsKey(plan.opts); key != st.optsKey {
 		st.cache, st.optsKey = incremental.NewCache(plan.opts), key
 	}
+	// The module source holds the context of this push's request; the
+	// cache must not link with the one of the push that created it.
+	st.cache.SetDeviceModules(plan.opts.DeviceModules)
 	res, err := incremental.Compile(ctx, st.cache, incremental.Input{FS: files})
 	if err != nil {
 		return PushResult{}, fmt.Errorf("devsession: compile: %w", err)

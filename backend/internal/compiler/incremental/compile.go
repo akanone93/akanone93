@@ -46,6 +46,13 @@ type again struct {
 // NewCache returns an empty Cache for compilations with opts.
 func NewCache(opts compiler.Options) *Cache { return &Cache{opts: opts} }
 
+// SetDeviceModules replaces the source of device modules the Cache links
+// with. The module source is the one part of the options that may differ
+// between compilations over a reused Cache without changing what it
+// compiles (CMP-002): a caller whose source is bound to a request gives
+// each compilation its own. Not safe for use during Compile.
+func (c *Cache) SetDeviceModules(m compiler.DeviceModules) { c.opts.DeviceModules = m }
+
 // loaderFor returns the loader for the Cache's limits.
 func (c *Cache) loaderFor() (*schema.Loader, error) {
 	if c.loader == nil {
