@@ -12,6 +12,7 @@
 import {
   type BorderPaint,
   type BoxPaint,
+  type FlexOverflow,
   type IconPaint,
   layoutScreen,
   type NodePaint,
@@ -889,6 +890,7 @@ interface Laid {
   readonly scrolls?: readonly { readonly node: string; readonly max: number }[];
   readonly overflowing?: readonly string[];
   readonly unbuilt?: readonly UnbuiltWidget[];
+  readonly flexOverflows?: readonly FlexOverflow[];
 }
 
 /** A screen's height entry, with its scroll extents when it has any. */
@@ -900,11 +902,12 @@ function heightOf(id: string, laid: Laid): ScreenHeight {
     ...(laid.scrolls === undefined || laid.scrolls.length === 0 ? {} : { scrolls: laid.scrolls }),
     ...(laid.overflowing === undefined ? {} : { overflowing: laid.overflowing }),
     ...(laid.unbuilt === undefined ? {} : { unbuilt: laid.unbuilt }),
+    ...(laid.flexOverflows === undefined ? {} : { flexOverflows: laid.flexOverflows }),
   };
 }
 
 function layOutContent(s: ScreenDocument, style: ScreenStyle, engine: ParagraphEngine, glyphs?: IconGlyphs): Laid {
-  const { boxes, contentHeight, frameHeight, scrolls, overflowing, unbuilt } = layoutScreen(s.root, {
+  const { boxes, contentHeight, frameHeight, scrolls, overflowing, unbuilt, flexOverflows } = layoutScreen(s.root, {
     engine,
     theme: style.theme,
     title: s.title,
@@ -923,6 +926,7 @@ function layOutContent(s: ScreenDocument, style: ScreenStyle, engine: ParagraphE
     ...(scrolls === undefined ? {} : { scrolls }),
     ...(overflowing === undefined ? {} : { overflowing }),
     ...(unbuilt === undefined ? {} : { unbuilt }),
+    ...(flexOverflows === undefined ? {} : { flexOverflows }),
   };
 }
 

@@ -1474,6 +1474,12 @@ msgstr "{w} × {h} بكسل"
 msgid "pluginCanvas.a11yTarget"
 msgstr "{w} × {h}، أقل من {min}"
 
+#. Problems list: the children of a Row, Column or Flex are larger than its box along its axis, so the canvas cuts them at the box's edge, where a debug build on a device paints yellow and black stripes. {widget} is the widget type (Column, Row); {pixels} is a whole number of logical pixels; {side} is bottom or right; {width} × {height} is the size of the device frame the canvas draws in, in logical pixels.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
+msgid "pluginCanvas.flexOverflow"
+msgstr "يتجاوز {widget} حدوده بمقدار {pixels} بكسل {side, select, bottom {من الأسفل} right {من اليمين} other {عند الحافة}} في إطار {width} × {height}"
+
 #. A device frame's size in logical pixels.
 #. js-lingui-explicit-id
 #: apps/web/src/features/preview/preview.messages.ts
@@ -15507,6 +15513,18 @@ msgstr "إعادة التشغيل"
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.colWhen"
 msgstr "وقت الإبلاغ"
+
+#. Problems list: a paired phone or tablet running the app reported that the children of a Row, Column or Flex are larger than its box, so they are cut off (a debug build paints yellow and black stripes there). {device} is the device's name; {widget} is the widget type (Column, Row); {pixels} is the number of logical pixels the device gave; {side} is the edge, as the device reports it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/problems/problems.messages.ts
+msgid "problems.deviceOverflow"
+msgstr "أبلغ عنه {device}: يتجاوز {widget} حدوده بمقدار {pixels} بكسل {side, select, bottom {من الأسفل} right {من اليمين} top {من الأعلى} left {من اليسار} other {عند الحافة}}"
+
+#. Problems list: as problems.deviceOverflow, but the device names the widget only by its position in the compiled app ({node}, such as shop/home/8: plugin, page and node number), which Studio cannot map to a widget of the page, so the problem stands at the page. Row, Column and Flex are widget names and stay in English.
+#. js-lingui-explicit-id
+#: apps/web/src/features/problems/problems.messages.ts
+msgid "problems.deviceOverflowUnplaced"
+msgstr "أبلغ عنه {device}: يتجاوز عنصر Row أو Column أو Flex حدوده بمقدار {pixels} بكسل {side, select, bottom {من الأسفل} right {من اليمين} top {من الأعلى} left {من اليسار} other {عند الحافة}}، عند عقدة الجهاز {node} التي لا يجدها Studio في هذه الصفحة"
 
 #. Name of the reports publish step.
 #. js-lingui-explicit-id

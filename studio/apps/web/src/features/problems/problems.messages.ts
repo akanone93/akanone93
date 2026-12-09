@@ -132,5 +132,23 @@ export function problemsMessages(i18n: I18n) {
       message: "Information",
       comment: "Accessible name of the icon of an information item in the Problems tab.",
     }),
+    deviceOverflow: (widget: string, side: string, pixels: number, device: string) =>
+      i18n._({
+        id: "problems.deviceOverflow",
+        message:
+          "Reported by {device}: {widget} overflows by {pixels} px at the {side, select, bottom {bottom} right {right} top {top} left {left} other {edge}}",
+        values: { widget, side, pixels, device },
+        comment:
+          "Problems list: a paired phone or tablet running the app reported that the children of a Row, Column or Flex are larger than its box, so they are cut off (a debug build paints yellow and black stripes there). {device} is the device's name; {widget} is the widget type (Column, Row); {pixels} is the number of logical pixels the device gave; {side} is the edge, as the device reports it.",
+      }),
+    deviceOverflowUnplaced: (node: string, side: string, pixels: number, device: string) =>
+      i18n._({
+        id: "problems.deviceOverflowUnplaced",
+        message:
+          "Reported by {device}: a Row, Column or Flex overflows by {pixels} px at the {side, select, bottom {bottom} right {right} top {top} left {left} other {edge}}, at the device's node {node}, which Studio cannot find in this page",
+        values: { node, side, pixels, device },
+        comment:
+          "Problems list: as problems.deviceOverflow, but the device names the widget only by its position in the compiled app ({node}, such as shop/home/8: plugin, page and node number), which Studio cannot map to a widget of the page, so the problem stands at the page. Row, Column and Flex are widget names and stay in English.",
+      }),
   };
 }

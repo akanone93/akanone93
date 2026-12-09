@@ -102,7 +102,11 @@ const workerMessages: WorkerMessage[] = [
         item: { kind: "rect", id: "home/r", x: 1, y: 2, w: 3, h: 4, radius: 2, fill: 5, shadow: true, z: 1 },
       },
     ],
-    heights: [{ id: "home", contentHeight: 900 }],
+    heights: [
+      { id: "home", contentHeight: 900 },
+      // A flex cut at its box's edge (build log row 423).
+      { id: "list", contentHeight: 844, flexOverflows: [{ id: "col", type: "Column", side: "bottom", pixels: 732 }] },
+    ],
   },
   { v, type: "error", message: "boom" },
 ];

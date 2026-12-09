@@ -2,6 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { afterEach, describe, expect, test } from "bun:test";
+import { create } from "@bufbuild/protobuf";
+import { DevEventSchema } from "@plux/api";
+import type { ScreenHeight } from "@plux/canvas";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { orgA, renderApp } from "../../test-harness.tsx";
 import type { EditSession } from "../editor/edit-session.ts";
@@ -37,7 +40,7 @@ const path = `/o/${orgA}/apps/app1/plugins/pl`;
  * as their frame (their names are the header bars above them, MR-2). Where a screen stands follows the documents the
  * page lays out.
  */
-function surface() {
+function surface(found: Readonly<Record<string, Partial<ScreenHeight>>> = {}) {
   const at = new Map<string, { x: number; y: number }>();
   const layouts: { id: string; x: number; y: number }[][] = [];
   const boxes = (): Record<string, Box> => {
@@ -60,7 +63,7 @@ function surface() {
       for (const d of docs) {
         at.set(d.id, { x: d.x, y: d.y });
       }
-      return Promise.resolve(docs.map((d) => ({ id: d.id, contentHeight: 300 })));
+      return Promise.resolve(docs.map((d) => ({ id: d.id, contentHeight: 300, ...found[d.id] })));
     },
     setViewport: () => undefined,
     pan: () => undefined,
@@ -82,6 +85,80 @@ const press = (canvas: HTMLElement, x: number, y: number, mods: Record<string, b
   fireEvent.pointerDown(canvas, { clientX: x, clientY: y, button: 0, ...mods });
   fireEvent.pointerUp(canvas, { clientX: x, clientY: y, button: 0, ...mods });
 };
+
+describe("a Row or Column cut at its box's edge (build log row 423)", () => {
+  test("[STU-005] the canvas marks the cut edge with a band at the widget's bottom and lists the overflow in Problems", async () => {
+    const s = surface({ home: { flexOverflows: [{ id: "home-body", type: "Column", side: "bottom", pixels: 732 }] } });
+    renderApp(path, { documents, surface: s.factory });
+    // The first render of the app in a file loads its routes: it takes longer than the default second.
+    await screen.findByLabelText("Plugin canvas", {}, { timeout: 10_000 });
+    await waitFor(() => expect(document.querySelector('.pc-cut[data-side="bottom"]') === null).toBe(false));
+    const home = s.at.get("home") ?? { x: 0, y: 0 };
+    const band = document.querySelector<HTMLElement>(".pc-cut");
+    const px = (name: string) => Number(band?.style.getPropertyValue(name));
+    // A narrow band inside the body's box, along its bottom edge, as wide as the box (the view is at 1:1).
+    expect(px("--h")).toBe(6);
+    expect(px("--y") + px("--h")).toBe(home.y + 844);
+    expect([px("--x"), px("--w")]).toEqual([home.x, 390]);
+    // Always shown, without a view switched on: only the one widget is marked.
+    expect(document.querySelectorAll(".pc-cut")).toHaveLength(1);
+    fireEvent.click(await screen.findByRole("button", { name: "Problems" }, { timeout: 5000 }));
+    expect(await screen.findByText(/^Column overflows by 732 px at the bottom in the \d+ × \d+ frame$/)).toBeTruthy();
+  }, 30_000);
+
+  /** A paired device's report of a RenderFlex overflow at a node, as the runtime sends it (build log row 390). */
+  const reported = (sequence: bigint, nodePath: string, pixels: number) =>
+    create(DevEventSchema, {
+      sequence,
+      deviceId: "d1",
+      payload: {
+        case: "error",
+        value: {
+          error: {
+            code: "PLX-4001",
+            reason: "nodeBuildFailed",
+            message: `node ${nodePath}: A RenderFlex overflowed by ${pixels} pixels on the bottom.`,
+          },
+          nodePath,
+        },
+      },
+    });
+
+  test("[DEV-020] a device's overflow at a node is listed once in Problems, the latest report first, and shows on the widget selected on the canvas", async () => {
+    const s = surface();
+    renderApp(path, {
+      documents,
+      surface: s.factory,
+      permissions: ["plugin.edit", "devsession.create"],
+      devSession: {
+        devices: [{ id: "d1", name: "Pixel 9", connected: true }],
+        // The body twice (its document path), then a node only the runtime's path names.
+        events: [reported(1n, "/pages/home/0", 732), reported(2n, "/pages/home/0", 40), reported(3n, "pl/home/8", 12)],
+      },
+    });
+    const canvas = await screen.findByLabelText("Plugin canvas", {}, { timeout: 10_000 });
+    fireEvent.click(await screen.findByRole("button", { name: "Problems" }, { timeout: 5000 }));
+    expect(await screen.findByText("Reported by Pixel 9: Column overflows by 40 px at the bottom")).toBeTruthy();
+    expect(screen.queryByText(/overflows by 732 px/)).toBeNull();
+    expect(
+      screen.getByText(/^Reported by Pixel 9: a Row, Column or Flex overflows by 12 px at the bottom/),
+    ).toBeTruthy();
+    expect(screen.getByText(/pl\/home\/8/)).toBeTruthy();
+    // The device's log lines stay as they were.
+    fireEvent.click(screen.getByRole("tab", { name: "Logs" }));
+    expect(
+      await screen.findByText(/^PLX-4001 node \/pages\/home\/0: A RenderFlex overflowed by 732 pixels/),
+    ).toBeTruthy();
+    // Selected on the canvas, the body shows the device's report under it, as any problem pinned to a widget.
+    const home = s.at.get("home") ?? { x: 0, y: 0 };
+    press(canvas, home.x + 200, home.y + 500, { ctrlKey: true });
+    await waitFor(() =>
+      expect(document.querySelector(".pc-problem-tag")?.textContent).toContain(
+        "Reported by Pixel 9: Column overflows by 40 px at the bottom",
+      ),
+    );
+  }, 30_000);
+});
 
 describe("[STU-067] the plugin canvas's pointer on real canvas items", () => {
   test("[STU-067] a click on a widget's item selects it: the bar, the inspector and the overlay show it", async () => {

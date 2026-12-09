@@ -223,6 +223,24 @@ export interface ScreenLayout {
    * approximation, and Studio says so instead of leaving a blank or odd screen unexplained.
    */
   readonly unbuilt?: readonly UnbuiltWidget[];
+  /**
+   * The Rows, Columns and other flexes whose children overflow their main axis, at their nearest named owner (build log
+   * row 423): debug Flutter paints its stripes there and reports "A RenderFlex overflowed by N pixels on the <side>".
+   * The page's own scroll view is not among them; it grows the screen instead (ADR-0111).
+   */
+  readonly flexOverflows?: readonly FlexOverflow[];
+}
+
+/**
+ * A flex cut at its box's edge (build log row 423): its owner, the side its overflowing children are clipped at — the
+ * bottom of a vertical flex, the right of a horizontal one, as Flutter's overflow indicator reports it whatever the
+ * text direction — and by how many whole pixels.
+ */
+export interface FlexOverflow {
+  readonly id: string;
+  readonly type: string;
+  readonly side: "bottom" | "right";
+  readonly pixels: number;
 }
 
 /** A widget the canvas could not build, and why. */
@@ -999,13 +1017,47 @@ function withFindings(
   overflowing: string[],
   unbounded: string[],
   unbuilt: readonly UnbuiltWidget[],
+  flexOverflows: readonly FlexOverflow[],
 ): ScreenLayout {
   return {
     ...result,
     ...(overflowing.length === 0 ? {} : { overflowing }),
     ...(unbounded.length === 0 ? {} : { unbounded }),
     ...(unbuilt.length === 0 ? {} : { unbuilt }),
+    ...(flexOverflows.length === 0 ? {} : { flexOverflows }),
   };
+}
+
+/**
+ * The flexes whose children overflow their main axis (`RenderFlex.overflow`, 0 within Flutter's precision tolerance),
+ * at their nearest named owner, once each with its largest overflow, in tree order (build log row 423). The pixels are
+ * rounded to whole ones, at least 1, as an overflow beyond the tolerance is one Flutter reports.
+ */
+function flexOverflowsOf(view: RenderObject, root: WidgetNode | null | undefined): FlexOverflow[] {
+  const out = new Map<string, FlexOverflow>();
+  const visit = (node: RenderObject): void => {
+    const id = node instanceof RenderFlex && node.overflow > 0 ? namedOwnerOf(node) : undefined;
+    if (node instanceof RenderFlex && id !== undefined) {
+      const pixels = Math.max(1, Math.round(node.overflow));
+      const side = node.direction === Axis.vertical ? "bottom" : "right";
+      const known = out.get(id);
+      if ((known?.pixels ?? 0) < pixels) {
+        out.set(id, { id, type: known?.type ?? typeOfNode(root, id), side, pixels });
+      }
+    }
+    node.visitChildren(visit);
+  };
+  visit(view);
+  return [...out.values()];
+}
+
+/** The node id of the nearest ancestor of `node` with a debug id, `node` itself included; undefined when none has. */
+function namedOwnerOf(node: RenderObject): string | undefined {
+  let at: RenderObject | null = node;
+  while (at !== null && at.debugId === null) {
+    at = at.parent;
+  }
+  return at?.debugId?.split("#")[0];
 }
 
 /** The named owners (nearest ancestor with a debug id, the box's own included) of the boxes laid out unbounded, once each. */
@@ -1239,10 +1291,13 @@ export function layoutScreen(input: WidgetNode | null | undefined, options: Layo
       ctx,
       options,
     );
-    return withFindings(result, overflowingOwners(paragraphs), unboundedOwners(view), [
-      ...unbuilt.values(),
-      ...unboundedFlexes(view, root).filter((found) => !unbuilt.has(found.id)),
-    ]);
+    return withFindings(
+      result,
+      overflowingOwners(paragraphs),
+      unboundedOwners(view),
+      [...unbuilt.values(), ...unboundedFlexes(view, root).filter((found) => !unbuilt.has(found.id))],
+      flexOverflowsOf(view, root),
+    );
   } finally {
     for (const p of paragraphs) {
       p.dispose();
