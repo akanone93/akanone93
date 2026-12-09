@@ -5,9 +5,9 @@ SPDX-License-Identifier: Apache-2.0
 
 # 0119. Pages build again only for what they read; shells build tabs when shown; first icons load with the release
 
-- **Status:** Proposed (2026-12-08). Decisions 1–3 are implemented and wait for the maintainer's
-  acceptance. Decision 4: the maintainer chose option A on 2026-12-08, and it is implemented. The Dev
-  app items are proposals and not implemented.
+- **Status:** Accepted (maintainer, 2026-12-09: option A on decisions 1–3 and on each Dev app
+  item; decision 4, option A, on 2026-12-08). All are implemented. Every `plux_flutter` test directory
+  passed on the merged branch before the acceptance.
 - **Date:** 2026-12-08
 - **Requirements:** `RT-011`, `RT-012`, `NFR-002`, `NFR-003`, `NFR-004`, `NFR-008`, `THM-005`,
   `NAV-005`, `DEV-001`, `L-6` (spec §6.7)
@@ -132,15 +132,29 @@ Options:
 - **C. Coalesce data notifications over a short window.** Fewer full builds when several sources load
   together, but content appears later and a single load still rebuilds everything.
 
-### Dev app items (proposed, not implemented)
+### Dev app items (option A on each, maintainer 2026-12-09; implemented)
 
-- Install the Dev app as a **profile** build on phones used to judge performance (`flutter build apk
-  --profile --dart-define-from-file=dev-defines.json`); it keeps the dev channel (`kPluxDevtools`
-  follows the `plux.devtools` define, not debug mode), the VM service and the timeline. Keep debug
-  builds for breakpoints and hot reload.
-- Show the kept set as soon as it opens and pair in the background (`dev_app.dart`).
-- Measure the status pill's blur (an experiment build without it) and, if it costs what the traces
-  suggest, draw the pill without `BackdropFilter`.
+- **Profile builds on phones used to judge performance.** The Dev app is installed there as a
+  profile build (`flutter build apk --profile --dart-define-from-file=dev-defines.json`); it keeps
+  the dev channel (`kPluxDevtools` follows the `plux.devtools` define, not debug mode), the VM service
+  and the timeline. Debug builds stay for breakpoints and hot reload; a release build has nothing to
+  measure with. `apps/plux_dev/README.md` says so. Rejected: release builds; debug builds with a
+  "not representative" mark.
+- **The status pill draws no blur.** Measured in an experiment build without it, the pill's
+  `BackdropFilter` cost about 0.7 ms of raster in every frame in which anything moved, and 9.2 ms a
+  frame (against 2.6 ms) for about 20 s after an app opened. The Dev app is the instrument that judges
+  plugin apps, so its overlay must not add raster time to what it measures. The floating pill keeps
+  its see-through fill, raised from 62 % to 88 % opacity so its label reads over any content.
+  Rejected: the solid pill (it hides what is under it); keeping the blur.
+- **The kept version runs while the pairing is made.** Opening an app that is open in Studio and
+  kept on the phone runs the kept version as soon as it opens and verifies, under the development key
+  the join certified, as before, and pairs beside it (`dev_app.dart`); before, nothing showed until
+  the pairing's round trips were over. The pill says "Connecting" while the pairing runs, not
+  "Offline". A refused pairing leaves the kept version running and says why, as before; with nothing
+  kept, the app still opens once paired. Leaving during the pairing ends the session it makes, and
+  an app opened meanwhile starts once the one left has stopped. Rejected: running the kept version at
+  the tap, before the join, under the key the phone trusts (ADR-0109): it would change which key
+  verifies the first open on the live path, a security decision of its own.
 
 ## Results on the phone (profile builds, same flows before and after)
 
@@ -173,5 +187,5 @@ set of 22:19). The before column is the build with decisions 1–3 only:
   before, when the tab is first shown. A node that reads data outside its bindings and
   `NodeContext.dataSource` would not follow its source; no builder does today, and a new one must
   read through those two.
-- **Follow-up:** the Dev app items; a device benchmark of `NFR-002`/`NFR-003` in CI
-  (`QA-007`).
+- **Follow-up:** a device benchmark of `NFR-002`/`NFR-003` in CI (`QA-007`); a measurement of the
+  time the background pairing takes off an open, which was not measured.
