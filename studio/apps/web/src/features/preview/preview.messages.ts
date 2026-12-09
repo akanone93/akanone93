@@ -108,6 +108,12 @@ export function previewMessages(i18n: I18n) {
         values: { source },
         comment: "Label of one data source's mock state select; {source} is the source's name.",
       }),
+    mockDefault: i18n._({
+      id: "preview.mockDefault",
+      message: "Live on device",
+      comment:
+        "Mock data state option: the canvas shows the success mock, the joined device loads the source's real data.",
+    }),
     mockSuccess: i18n._({ id: "preview.mockSuccess", message: "Success", comment: "Mock data state option." }),
     mockLoading: i18n._({ id: "preview.mockLoading", message: "Loading", comment: "Mock data state option." }),
     mockEmpty: i18n._({ id: "preview.mockEmpty", message: "Empty", comment: "Mock data state option." }),

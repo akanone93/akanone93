@@ -14,7 +14,7 @@ import { DeviceMatrix, MATRIX_ROOM, matrixScale } from "./device-matrix.tsx";
 import { frameCatalogue, matrixLayout, resolveFrame } from "./frames.ts";
 import { MatrixOverlay, PreviewBarView } from "./preview-bar.tsx";
 import { PreviewSwitcher } from "./preview-switcher.tsx";
-import { defaultPreview, previewDevice, previewRender } from "./switches.ts";
+import { defaultPreview, type PreviewState, previewDevice, previewRender } from "./switches.ts";
 
 afterEach(cleanup);
 
@@ -51,7 +51,48 @@ describe("PC-23 a data state per source [DAT-080]", () => {
     expect(screen.getAllByText("Data: Profile").length).toBeGreaterThan(0);
     const boxes = screen.getAllByRole("combobox").map((c) => c.textContent ?? "");
     expect(boxes.filter((t) => t.includes("Loading")).length).toBe(2);
-    expect(boxes.some((t) => t.includes("Success"))).toBe(true);
+    expect(boxes.some((t) => t.includes("Live on device"))).toBe(true);
+  });
+});
+
+describe("a source without a state runs live data on the device", () => {
+  test("the select shows Live on device first for a source with no state, and choosing it clears an Error", async () => {
+    const seen: PreviewState[] = [];
+    renderI18n(
+      <PreviewSwitcher
+        part="extra"
+        state={{ ...defaultPreview, mockStates: { orders: "error" } }}
+        dataSources={["orders", "user"]}
+        sourceNames={{ orders: "Orders", user: "Profile" }}
+        onChange={(n) => seen.push(n)}
+        includePseudo={false}
+      />,
+    );
+    await screen.findAllByText("Data: Profile");
+    const boxes = screen.getAllByRole("combobox");
+    expect(boxes.some((c) => (c.textContent ?? "").includes("Live on device"))).toBe(true);
+    const orders = boxes.find((c) => (c.textContent ?? "").includes("Error"));
+    expect(orders).toBeTruthy();
+    fireEvent.keyDown(orders as HTMLElement, { key: "ArrowDown" });
+    const live = await screen.findByRole("option", { name: "Live on device" });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    for (const ev of [
+      fireEvent.pointerDown,
+      fireEvent.mouseDown,
+      fireEvent.pointerUp,
+      fireEvent.mouseUp,
+      fireEvent.click,
+    ]) {
+      ev(live);
+    }
+    expect(seen.at(-1)?.mockStates).toEqual({});
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Live on device",
+      "Success",
+      "Loading",
+      "Empty",
+      "Error",
+    ]);
   });
 });
 

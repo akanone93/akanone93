@@ -163,7 +163,15 @@ export function mockStateOf(state: PreviewState, source: string): MockState {
   return state.mockStates[source] ?? "success";
 }
 
-export function withMock(state: PreviewState, source: string, mock: MockState): PreviewState {
+/** The combobox choice that clears a source's state: the canvas shows the success mock, the device loads real data. */
+export const DEFAULT_MOCK = "default";
+
+/** Sets the mock state of a source; `"default"` removes its entry, so the device is sent no mock for it. */
+export function withMock(state: PreviewState, source: string, mock: MockState | typeof DEFAULT_MOCK): PreviewState {
+  if (mock === DEFAULT_MOCK) {
+    const { [source]: _removed, ...rest } = state.mockStates;
+    return { ...state, mockStates: rest };
+  }
   return { ...state, mockStates: { ...state.mockStates, [source]: mock } };
 }
 

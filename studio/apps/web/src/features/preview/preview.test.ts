@@ -104,6 +104,13 @@ describe("[STU-058] preview switches", () => {
     expect(mockStateOf(back, "orders")).toBe("error");
     expect(mockStateOf(back, "other")).toBe("success");
   });
+  test("choosing default removes the source's key, choosing success stores it", () => {
+    const errored = withMock(defaultPreview, "orders", "error");
+    const cleared = withMock(errored, "orders", "default");
+    expect("orders" in cleared.mockStates).toBe(false);
+    expect(mockStateOf(cleared, "orders")).toBe("success");
+    expect(withMock(cleared, "orders", "success").mockStates).toEqual({ orders: "success" });
+  });
   test("RTL locales flip the direction, ltr locales do not [I18N-010]", () => {
     expect(previewRender({ ...defaultPreview, locale: "ar" }, "material").direction).toBe("rtl");
     expect(previewRender({ ...defaultPreview, locale: "ar-XB" }, "material").direction).toBe("rtl");

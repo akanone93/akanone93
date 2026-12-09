@@ -10409,6 +10409,12 @@ msgstr "Überall live."
 msgid "home.pulse.live"
 msgstr "Live in Produktion"
 
+#. Mock data state option: the canvas shows the success mock, the joined device loads the source's real data.
+#. js-lingui-explicit-id
+#: apps/web/src/features/preview/preview.messages.ts
+msgid "preview.mockDefault"
+msgstr "Live auf dem Gerät"
+
 #. Checkbox that makes screen readers announce changes.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts

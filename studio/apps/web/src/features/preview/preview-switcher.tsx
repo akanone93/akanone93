@@ -8,7 +8,15 @@ import { CustomFrameDialog } from "./custom-frame-dialog.tsx";
 import type { FrameView } from "./frame-view.ts";
 import { type DeviceFrame, decodeCustom, frameCatalogue } from "./frames.ts";
 import { previewMessages } from "./preview.messages.ts";
-import { localeChoices, type MockState, mockStates, type PreviewState, textScales, withMock } from "./switches.ts";
+import {
+  DEFAULT_MOCK,
+  localeChoices,
+  type MockState,
+  mockStates,
+  type PreviewState,
+  textScales,
+  withMock,
+} from "./switches.ts";
 
 const CUSTOM = "custom";
 
@@ -92,13 +100,17 @@ export function PreviewSwitcher({
     setDialog(false);
     onChange({ ...state, deviceFrame: f.id });
   };
-  const mock = dataSources.length > 0 ? (state.mockStates[dataSources[0] as string] ?? "success") : "success";
+  const mock = dataSources.length > 0 ? (state.mockStates[dataSources[0] as string] ?? DEFAULT_MOCK) : DEFAULT_MOCK;
   const mockLabel: Record<MockState, string> = {
     success: m.mockSuccess,
     loading: m.mockLoading,
     empty: m.mockEmpty,
     error: m.mockError,
   };
+  const mockOptions = [
+    { value: DEFAULT_MOCK, label: m.mockDefault },
+    ...mockStates.map((s) => ({ value: s, label: mockLabel[s] })),
+  ];
   return (
     <div
       {...(part === "main" ? {} : { role: "toolbar", "aria-label": m.switcher })}
@@ -168,9 +180,14 @@ export function PreviewSwitcher({
           <Field label={m.mock}>
             <Select
               value={mock}
-              options={mockStates.map((s) => ({ value: s, label: mockLabel[s] }))}
+              options={mockOptions}
               onValueChange={(v) =>
-                onChange(dataSources.reduce((acc, src) => withMock(acc, src, v as MockState), state))
+                onChange(
+                  dataSources.reduce(
+                    (acc, src) => withMock(acc, src, v === DEFAULT_MOCK ? DEFAULT_MOCK : (v as MockState)),
+                    state,
+                  ),
+                )
               }
             />
           </Field>
@@ -178,9 +195,11 @@ export function PreviewSwitcher({
             dataSources.map((src) => (
               <Field key={src} label={m.mockOf(sourceNames[src] ?? src)}>
                 <Select
-                  value={state.mockStates[src] ?? "success"}
-                  options={mockStates.map((s) => ({ value: s, label: mockLabel[s] }))}
-                  onValueChange={(v) => onChange(withMock(state, src, v as MockState))}
+                  value={state.mockStates[src] ?? DEFAULT_MOCK}
+                  options={mockOptions}
+                  onValueChange={(v) =>
+                    onChange(withMock(state, src, v === DEFAULT_MOCK ? DEFAULT_MOCK : (v as MockState)))
+                  }
                 />
               </Field>
             ))}
