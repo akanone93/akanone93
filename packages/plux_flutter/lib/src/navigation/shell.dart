@@ -187,7 +187,8 @@ final class _PluxShellState extends ConsumerState<PluxShell> {
     );
     // The bar takes the app's theme, as the pages do (THM-002, build log
     // row 384).
-    final media = MediaQuery.maybeOf(context);
+    // Only the parts of the MediaQuery the bar reads: the keyboard's insets
+    // change on every frame of its animation (RT-012).
     final host = Theme.of(context);
     final themed = renderer is PluxRenderer
         ? Theme(
@@ -195,10 +196,15 @@ final class _PluxShellState extends ConsumerState<PluxShell> {
                 .appTheme(
                   release,
                   host: host,
-                  dark: renderer.darkIn(env, host, media),
+                  dark: renderer.darkIn(
+                    env,
+                    host,
+                    MediaQuery.maybePlatformBrightnessOf(context),
+                  ),
                   brand: env.brand,
-                  highContrast: media?.highContrast ?? false,
-                  boldText: media?.boldText ?? false,
+                  highContrast:
+                      MediaQuery.maybeHighContrastOf(context) ?? false,
+                  boldText: MediaQuery.maybeBoldTextOf(context) ?? false,
                 )
                 .material,
             child: bar,

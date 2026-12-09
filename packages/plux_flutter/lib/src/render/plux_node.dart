@@ -886,7 +886,7 @@ final class NodeContextImpl implements NodeContext, MotionSource {
       scope.actions,
       scope.section,
       Theme.of(context),
-      MediaQuery.maybeOf(context)?.highContrast,
+      MediaQuery.maybeHighContrastOf(context),
       Localizations.maybeLocaleOf(context),
       for (final k in roots.keys.toList()..sort())
         if (k != 'data') ...[k, roots[k]],
