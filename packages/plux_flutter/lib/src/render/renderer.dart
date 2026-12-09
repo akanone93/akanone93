@@ -1584,13 +1584,8 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
       () => _roots(),
       widget.page.route,
     );
-    scope?.addListener(_dataChanged);
     return scope;
   }();
-
-  void _dataChanged() {
-    if (mounted) setState(() => _dataRevision++);
-  }
 
   void _report(PluxException e, {required String path}) {
     // A failed node counts against the release's trial, which reports it.
@@ -1756,7 +1751,6 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     } else {
       _actions?.dispose();
     }
-    _data?.removeListener(_dataChanged);
     _data?.dispose();
     _animations?.dispose();
     super.dispose();
@@ -1816,7 +1810,6 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
           ? locales.direction
           : Directionality.maybeOf(context) ?? TextDirection.ltr,
       route: ModalRoute.of(context),
-      data: _dataRevision,
     );
     // Built again with the same inputs — a route above it pushed or popped,
     // its navigator or shell rebuilt, a dependency it does not show — the
@@ -2056,10 +2049,6 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
   _PageInputs? _builtFrom;
   Widget? _built;
 
-  /// Counts the changes of the page's data, each of which builds the page
-  /// again: a node reads its sources through the `data` root (ADR-0048).
-  int _dataRevision = 0;
-
   ({
     ThemeData host,
     PluxThemeSource source,
@@ -2141,7 +2130,6 @@ final class _PageInputs {
     required this.screenReader,
     required this.direction,
     required this.route,
-    required this.data,
   });
 
   final PluxEnvironment env;
@@ -2159,7 +2147,6 @@ final class _PageInputs {
   final bool screenReader;
   final TextDirection direction;
   final ModalRoute<Object?>? route;
-  final int data;
 
   /// Whether [o] would build the same page.
   bool same(_PageInputs o) =>
@@ -2177,8 +2164,7 @@ final class _PageInputs {
       highContrast == o.highContrast &&
       screenReader == o.screenReader &&
       direction == o.direction &&
-      identical(route, o.route) &&
-      data == o.data;
+      identical(route, o.route);
 }
 
 PxlLimits _pxlLimits(Map<String, int> app) => PxlLimits(

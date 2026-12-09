@@ -8,11 +8,15 @@
 // its route's status, and made a new RenderScope on every build. Only what
 // a node reads may rebuild it.
 
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_flutter/plux_flutter.dart';
 import 'package:plux_flutter/src/control/control_snapshot.dart';
 import 'package:plux_flutter/src/control/live_control.dart';
+import 'package:plux_flutter/src/data/mocks.dart';
 import 'package:plux_flutter/src/experiments/control_models.dart';
 import 'package:plux_flutter/src/render/renderer.dart';
 
@@ -130,6 +134,46 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(rebuilt(tester, before), before.length);
+    },
+  );
+
+  // Each data source that loaded, refreshed or failed built the whole page
+  // again: two builds of Apply Register's home (228 nodes, 14–21 ms each)
+  // for one pull to refresh. A node subscribes to the sources it reads, as
+  // it does to the state it reads (ADR-0119 decision 4).
+  testWidgets(
+    "a data source's change rebuilds only the nodes that read it [RT-012] [DAT-001] [NFR-003]",
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      // The data fixture is not among the harness's goldens.
+      Uint8List golden(String name) =>
+          File('../../schema/testdata/bundles/data/$name').readAsBytesSync();
+      await tester.runAsync(
+        () => h.startFrom(golden('data.pxb'), {'shop': golden('shop.pxb')}),
+      );
+      // Mock states, so that no source waits on a data API.
+      h.runtime.dataMocks.replaceAll({
+        'shop/tasks': DataMockState.error,
+        'shop/count': DataMockState.loading,
+        'shop/profile': DataMockState.loading,
+      });
+      await tester.pumpWidget(
+        const MaterialApp(home: PluxScope(child: PluxView('tasks'))),
+      );
+      await settle(tester);
+      expect(find.text('Failed'), findsOneWidget);
+      Widget text(String t) => tester.widget(find.text(t));
+      final count = text('Count 0');
+      final me = text('Me -');
+      final add = text('Add');
+      h.runtime.dataMocks.select('shop/tasks', DataMockState.loading);
+      await settle(tester);
+      expect(find.text('Loading'), findsOneWidget, reason: 'the list read it');
+      expect(identical(text('Count 0'), count), isTrue, reason: 'data.count');
+      expect(identical(text('Me -'), me), isTrue, reason: 'data.profile');
+      expect(identical(text('Add'), add), isTrue, reason: 'no data');
     },
   );
 

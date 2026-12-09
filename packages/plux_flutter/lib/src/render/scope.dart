@@ -68,6 +68,31 @@ final pageStateProvider = NotifierProvider.autoDispose
       ],
     );
 
+/// The revision of a data source: a node that reads the source watches it,
+/// so a load, a refresh or a failure builds again only the nodes that show
+/// the source, as a state change does (RT-012, ADR-0119); the page itself
+/// does not build again.
+final dataSourceRevisionProvider = NotifierProvider.autoDispose
+    .family<DataSourceRevision, int, Listenable>(DataSourceRevision.new);
+
+/// Counts the changes of one data source while a node watches it.
+final class DataSourceRevision extends Notifier<int> {
+  /// Creates the count of [source], the source's controller.
+  DataSourceRevision(this.source);
+
+  /// The source's controller.
+  final Listenable source;
+
+  @override
+  int build() {
+    source.addListener(_changed);
+    ref.onDispose(() => source.removeListener(_changed));
+    return 0;
+  }
+
+  void _changed() => state++;
+}
+
 /// What the renderer provides to every node: icons (THM-005), images of
 /// the release and URLs (RT-014), and the fallback of failed pages and
 /// components (RT-020).
