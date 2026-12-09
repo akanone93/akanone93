@@ -1142,6 +1142,51 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   /// The icon fonts loaded, shared by every page (THM-005).
   late final IconFonts iconFonts = IconFonts(_verified, report: report);
 
+  /// Starts loading the icon fonts of the bundles a start shows first — the
+  /// app's, the entry route's plugin's and each shell tab's — so that the
+  /// first pages and the tab bar draw their icons with their first frames
+  /// rather than after them (THM-005, NFR-002). The other plugins' fonts
+  /// load when a page of theirs first needs one, which keeps a release of
+  /// many plugins from holding every font (NFR-008). Sections above 64 KiB
+  /// are checked off the UI isolate first, as a page's are (ADR-0029, L-6);
+  /// a bundle or font that cannot be read is left to the page that needs
+  /// it, which reports it.
+  Future<void> preloadIconFonts(ActiveRelease release) async {
+    final keys = <String>{''};
+    try {
+      final app = release.meta('');
+      final routes = [
+        app.entryRoute,
+        for (final s in app.shells ?? const <fbs.Shell>[])
+          for (final t in s.tabs ?? const <fbs.ShellTab>[]) t.initialRoute,
+      ];
+      for (final route in routes) {
+        if (route == null || route.isEmpty) continue;
+        if (release.page(route) case final page?) keys.add(page.plugin);
+      }
+    } on PluxException {
+      // The pages report what cannot be read.
+    }
+    for (final key in keys) {
+      try {
+        final index = release
+            .bundle(key)
+            .container
+            .ofKind(SectionKind.assetsIndex);
+        await release.gate.prepare(index);
+        final bundle = view(release, key);
+        for (final a in bundle.assets) {
+          if (!isIconFontKey(a.key ?? '')) continue;
+          final hash = hexEncode(a.hash ?? const []);
+          final path = release.assetPath(hash);
+          if (path != null) unawaited(iconFonts.load(hash, path));
+        }
+      } on PluxException {
+        // As above: the page that needs the bundle reports it.
+      }
+    }
+  }
+
   /// Icons come from the font the bundle of the node indexes for the set,
   /// else the app bundle's (THM-005).
   @override

@@ -144,6 +144,9 @@ final class BundleView {
   /// The asset with ID [id] (a UUID string), or null.
   fbs.Asset? asset(String id) => _assetIndex()[id];
 
+  /// Every asset of the bundle's assets-index.
+  Iterable<fbs.Asset> get assets => _assetIndex().values;
+
   /// The asset with key [key], or null.
   fbs.Asset? assetByKey(String key) {
     for (final a in _assetIndex().values) {

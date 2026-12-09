@@ -11,6 +11,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -106,7 +107,14 @@ final class IconFonts extends ChangeNotifier {
   Future<void> load(String hash, String path) =>
       _loading[hash] ??= _loadFont(hash, path);
 
+  /// Whether the font file [hash] has started loading, or has loaded.
+  bool started(String hash) => _loading.containsKey(hash);
+
   Future<void> _loadFont(String hash, String path) async {
+    // How long a font takes from the first request to drawable icons,
+    // visible in a timeline (RT-015).
+    final task = developer.TimelineTask()
+      ..start('plux.iconFont.load', arguments: {'hash': hash.substring(0, 16)});
     try {
       final bytes = await File(path).readAsBytes();
       await _verified.check(path, hash, bytes);
@@ -132,6 +140,7 @@ final class IconFonts extends ChangeNotifier {
         ),
       );
     }
+    task.finish();
     notifyListeners();
   }
 }

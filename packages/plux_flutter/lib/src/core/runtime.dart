@@ -266,6 +266,14 @@ final class PluxRuntime with WidgetsBindingObserver {
   ) {
     active.addListener(() => unawaited(_loadFonts(active.value)));
     active.addListener(() {
+      if ((active.value, renderer) case (
+        final release?,
+        final PluxRenderer r,
+      )) {
+        unawaited(r.preloadIconFonts(release));
+      }
+    });
+    active.addListener(() {
       final r = active.value;
       telemetry
         ..releaseSequence = r?.sequence ?? 0
