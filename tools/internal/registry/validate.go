@@ -146,6 +146,22 @@ func checkTypeArgumentProp(p *problems, loc string, prop Prop, params map[string
 	}
 }
 
+// checkRequiredWith checks a prop required with another: an optional prop
+// without a default (one with a default is never missing), naming another
+// prop of the widget.
+func checkRequiredWith(p *problems, loc string, w *Widget, prop Prop) {
+	switch {
+	case prop.RequiredWith == prop.Name:
+		p.add(loc, "requiredWith names the prop itself")
+	case !slices.ContainsFunc(w.Props, func(o Prop) bool { return o.Name == prop.RequiredWith }):
+		p.add(loc, "requiredWith names no prop %s of the widget", prop.RequiredWith)
+	case prop.Required:
+		p.add(loc, "a required prop takes no requiredWith")
+	case len(prop.Default) > 0:
+		p.add(loc, "a prop with a default takes no requiredWith")
+	}
+}
+
 // checkWidgetMembers checks props, events and slots, recording the type
 // parameters they use in params.
 func (ix *index) checkWidgetMembers(w *Widget, p *problems, params map[string]bool) {
@@ -162,6 +178,9 @@ func (ix *index) checkWidgetMembers(w *Widget, p *problems, params map[string]bo
 		}
 		if prop.TypeArgument != "" {
 			checkTypeArgumentProp(p, loc, prop, params)
+		}
+		if prop.RequiredWith != "" {
+			checkRequiredWith(p, loc, w, prop)
 		}
 	}
 	for _, e := range w.Events {
