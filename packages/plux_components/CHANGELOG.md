@@ -7,6 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Unreleased
 
+- **A date picker with no initial date opens within its years (WGT-020, build log #425):** a `CupertinoDatePicker` in the date or month-year mode opened at 1 January 2000 when the document gave no initial date, even below its `minimumYear`, which Flutter refuses, and the page showed an error. The opening date is now kept within `minimumYear` and `maximumYear` in those modes, then within `minimumDate` and `maximumDate`.
 - **A shrink-wrapped `ReorderableListView` lays out in a scroll view (WGT-020, build log #418):** the overlay the list's dragged item is drawn in sized itself to the space it was given, and inside a page's scroll view, where the height is not limited, it failed with "Overlay was given infinite constraints" and took the whole page down with it. The list now sizes the overlay there; with a limited height nothing changes.
 
 ## 0.1.0
