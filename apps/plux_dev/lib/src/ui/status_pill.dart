@@ -4,11 +4,18 @@
 /// The small pill that says whether the phone is live with Studio (DEV-020).
 library;
 
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:plux_dev/src/ui/theme.dart';
+import 'package:plux_devtools/plux_devtools.dart';
 import 'package:plux_flutter/plux_flutter.dart';
+
+/// The link state [session] shows: its pairing's link, or connecting while a
+/// pairing is under way and none is in place yet — the kept version runs
+/// meanwhile (ADR-0119), and "Offline" would say the phone is not joining.
+/// Listen to `Listenable.merge([session.link, session.state])`.
+DevLinkState? shownLinkOf(PluxDevSession session) =>
+    session.link.value ??
+    (session.state.value is PluxDevPairingNow ? DevLinkState.connecting : null);
 
 /// The words and colour of a link state; null is no session. A session that
 /// ended says so: "Offline" read like a network fault while the phone was
@@ -38,8 +45,10 @@ final class StatusPill extends StatefulWidget {
   /// Runs on a tap.
   final VoidCallback? onTap;
 
-  /// Whether the pill floats over content: frosted and see-through, with a
-  /// hairline edge, so it reads on any screen without hiding it.
+  /// Whether the pill floats over content: nearly opaque, with a hairline
+  /// edge, so it reads on any screen. It draws no blur: a backdrop filter
+  /// cost about 0.7 ms of raster in every frame that moved beneath it, and
+  /// 9.2 ms a frame for about 20 s after an app opened (ADR-0119).
   final bool translucent;
 
   @override
@@ -100,58 +109,53 @@ final class _StatusPillState extends State<StatusPill>
       onTap: widget.onTap,
       liveRegion: true,
       excludeSemantics: true,
-      child: _frosted(
-        Material(
-          color: widget.translucent
-              ? Color.alphaBlend(
-                  colour.withValues(alpha: 0.14),
-                  DevColors.surface.withValues(alpha: 0.62),
-                )
-              : Color.alphaBlend(
-                  colour.withValues(alpha: 0.12),
-                  DevColors.surface,
-                ),
-          shape: StadiumBorder(
-            side: widget.translucent
-                ? BorderSide(color: DevColors.ink.withValues(alpha: 0.08))
-                : BorderSide.none,
-          ),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: widget.onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 30),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    FadeTransition(
-                      opacity: Tween<double>(
-                        begin: 0.35,
-                        end: 1,
-                      ).animate(_pulse),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colour,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const SizedBox.square(dimension: 7),
+      child: Material(
+        color: widget.translucent
+            ? Color.alphaBlend(
+                colour.withValues(alpha: 0.14),
+                DevColors.surface.withValues(alpha: 0.88),
+              )
+            : Color.alphaBlend(
+                colour.withValues(alpha: 0.12),
+                DevColors.surface,
+              ),
+        shape: StadiumBorder(
+          side: widget.translucent
+              ? BorderSide(color: DevColors.ink.withValues(alpha: 0.08))
+              : BorderSide.none,
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: widget.onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 30),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FadeTransition(
+                    opacity: Tween<double>(begin: 0.35, end: 1).animate(_pulse),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colour,
+                        shape: BoxShape.circle,
                       ),
+                      child: const SizedBox.square(dimension: 7),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        color: colour == DevColors.muted
-                            ? DevColors.muted
-                            : Color.lerp(colour, DevColors.ink, 0.25),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: colour == DevColors.muted
+                          ? DevColors.muted
+                          : Color.lerp(colour, DevColors.ink, 0.25),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -159,14 +163,4 @@ final class _StatusPillState extends State<StatusPill>
       ),
     );
   }
-
-  Widget _frosted(Widget pill) => widget.translucent
-      ? ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-            child: pill,
-          ),
-        )
-      : pill;
 }

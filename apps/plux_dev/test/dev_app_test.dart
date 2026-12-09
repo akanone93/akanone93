@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -196,6 +197,10 @@ void main() {
   final forgotten = <String?>[];
   final steps = <String>[];
 
+  /// Holds a pairing until completed, and what it then throws (ADR-0119).
+  Completer<void>? pairGate;
+  Error? pairFailure;
+
   PluxDevSession fakeSession() => PluxDevSession(
     devRootKeys: const [],
     extensions: <String, DevCommandHandler>{},
@@ -203,6 +208,8 @@ void main() {
     pairer: (link, {required devRootKeys, required extensions}) async {
       paired.add(link);
       steps.add('pair');
+      await pairGate?.future;
+      if (pairFailure case final Error failure) throw failure;
       return (
         sessionId: 's1',
         deviceId: 'd1',
@@ -219,18 +226,21 @@ void main() {
     openAnswer = null;
     forgotten.clear();
     steps.clear();
+    pairGate = null;
+    pairFailure = null;
   });
 
   Widget app({
     required PhoneDirectory phones,
     Future<Object?> Function(PluxConfig config)? start,
+    Future<void> Function()? stop,
     Future<String?> Function(NavigatorState navigator)? scan,
     ValueListenable<String?>? entry,
   }) => DevApp(
     phones: phones,
     deviceName: 'Pixel 8',
     startRuntime: start ?? (_) async => null,
-    stopRuntime: () async {},
+    stopRuntime: stop ?? () async {},
     scope: (child) => child,
     entryRoute: () => entry ?? ValueNotifier<String?>(null),
     scan:
@@ -858,6 +868,145 @@ void main() {
       await settle(tester);
       expect(steps, ['openKept', 'pair']);
       expect(paired, [_link]);
+    },
+  );
+
+  PluxKeptDevApp keptShop() => PluxKeptDevApp(
+    appId: 'app_1',
+    environment: 'development',
+    channel: 'main',
+    name: 'Shop',
+    sequence: 9,
+    updatedAt: DateTime(2026, 12, 7, 9),
+  );
+
+  testWidgets(
+    '[DEV-004] an app open in Studio runs its kept version while it pairs, then continues live (ADR-0119)',
+    (tester) async {
+      kept = [keptShop()];
+      openAnswer = kept.first;
+      final gate = pairGate = Completer<void>();
+      await tester.pumpWidget(app(phones: FakeDirectory(stored: FakePhone())));
+      await settle(tester);
+      await tester.tap(find.text('Shop'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('number-42')));
+      await settle(tester);
+
+      // The pairing is under way: the kept version already runs, and says
+      // it is connecting, not offline.
+      expect(steps, ['openKept', 'pair']);
+      expect(find.byKey(const Key('dev-button')), findsOneWidget);
+      expect(find.text('Connecting'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('dev-button')));
+      await settle(tester);
+      expect(find.textContaining('Joining Studio'), findsOneWidget);
+
+      gate.complete();
+      await settle(tester);
+
+      expect(paired, [_link]);
+      expect(find.textContaining('Joining Studio'), findsNothing);
+      expect(find.byKey(const Key('dev-button')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    '[DEV-004] a kept version keeps running when its pairing is refused, and says why (ADR-0119)',
+    (tester) async {
+      kept = [keptShop()];
+      openAnswer = kept.first;
+      pairFailure = StateError('no session');
+      var starts = 0;
+      await tester.pumpWidget(
+        app(
+          phones: FakeDirectory(stored: FakePhone()),
+          start: (_) async {
+            starts++;
+            return null;
+          },
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.text('Shop'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('number-42')));
+      await settle(tester);
+
+      expect(starts, 1);
+      expect(find.byKey(const Key('dev-button')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('dev-button')));
+      await settle(tester);
+      expect(
+        find.textContaining('The session refused this phone (unavailable).'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Not live'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    '[DEV-004] leaving a kept version while it pairs ends that pairing once it is made (ADR-0119)',
+    (tester) async {
+      kept = [keptShop()];
+      openAnswer = kept.first;
+      final gate = pairGate = Completer<void>();
+      await tester.pumpWidget(app(phones: FakeDirectory(stored: FakePhone())));
+      await settle(tester);
+      await tester.tap(find.text('Shop'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('number-42')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('dev-button')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('leave')));
+      await settle(tester);
+      expect(find.text('Your apps'), findsWidgets);
+      expect(ended, isEmpty);
+
+      gate.complete();
+      await settle(tester);
+
+      expect(ended, [_link]);
+    },
+  );
+
+  testWidgets(
+    '[DEV-004] an app opened while the one left still pairs starts once that one has stopped (ADR-0119)',
+    (tester) async {
+      kept = [keptShop(), bank];
+      openAnswer = kept.first;
+      final gate = pairGate = Completer<void>();
+      final order = <String>[];
+      await tester.pumpWidget(
+        app(
+          phones: FakeDirectory(stored: FakePhone()..trusted.add('app_2')),
+          start: (config) async {
+            order.add('start ${config.appId}');
+            return null;
+          },
+          stop: () async => order.add('stop'),
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.text('Shop'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('number-42')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('dev-button')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('leave')));
+      await settle(tester);
+      openAnswer = bank;
+      await tester.tap(find.text('Bank'));
+      await settle(tester);
+      expect(order, ['start app_1']);
+
+      gate.complete();
+      await settle(tester);
+
+      expect(order, ['start app_1', 'stop', 'start app_2']);
+      expect(find.byKey(const Key('dev-button')), findsOneWidget);
     },
   );
 
