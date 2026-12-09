@@ -220,6 +220,46 @@ void main() {
     },
   );
 
+  // Apply Register's shell built its four tabs' pages in the first frames
+  // (66, 94 and 51 ms of UI thread on the phone) and drew its icons only
+  // after them. A tab's page builds when the tab is first shown, as
+  // plux_go_router's StatefulShellRoute.indexedStack builds its branches,
+  // and keeps its stack afterwards.
+  testWidgets(
+    "a shell builds a tab's page when the tab is first shown and keeps it [RT-011] [NAV-005] [NFR-002]",
+    (tester) async {
+      await tester.runAsync(
+        () => h.startFrom(g.bundles['features/features.pxb']!, {
+          'tasks': g.bundles['features/tasks.pxb']!,
+        }),
+      );
+      await tester.pumpWidget(
+        const MaterialApp(home: PluxScope(child: PluxShell('main'))),
+      );
+      await settle(tester);
+      int pages() =>
+          find.byType(PluxPageView, skipOffstage: false).evaluate().length;
+      expect(pages(), 1, reason: 'only the first tab is shown');
+      tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .onDestinationSelected!(1);
+      await settle(tester);
+      expect(pages(), 2);
+      final second = tester.state(
+        find.byType(PluxPageView, skipOffstage: false).last,
+      );
+      tester
+          .widget<NavigationBar>(find.byType(NavigationBar))
+          .onDestinationSelected!(0);
+      await settle(tester);
+      expect(pages(), 2, reason: 'a tab once shown keeps its stack');
+      expect(
+        tester.state(find.byType(PluxPageView, skipOffstage: false).last),
+        same(second),
+      );
+    },
+  );
+
   testWidgets(
     "switching a shell's tab rebuilds no node of the other tab's page [RT-012] [NAV-005] [NFR-003]",
     (tester) async {
