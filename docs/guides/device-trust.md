@@ -146,9 +146,12 @@ Simulators and emulators have no App Attest and no genuine Play Integrity. The
    installation**. The default is `false`.
 2. Use a non-production environment. A production environment refuses development evidence
    with `PLX-6004`, whatever the setting.
-3. In the app, a debug or profile build offers development evidence automatically where the
-   platform has no attestation (or, on Android, when `playIntegrityCloudProjectNumber` is
-   not set). A release build never does.
+3. In the app, a debug or profile build always registers with development evidence and asks
+   the platform nothing — not Play Integrity, not App Attest — so an outage or throttle of
+   those services cannot stop it from registering. A release build never offers it.
+   It gives no per-request evidence either, so it re-attests with development evidence too,
+   and a function that requires per-request evidence (`FN-020`) refuses it, as it refuses an
+   emulator.
 4. The device gets `AL0`. It can sync only where `minAssuranceForSync` is `AL0`. Give your
    development environment the `standard` profile; under `strict` and `maximum` an `AL0`
    device is refused at sync (`PLX-6002`).
