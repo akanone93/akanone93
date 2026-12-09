@@ -184,6 +184,12 @@ final class RenderScope {
   /// The release rendered.
   final ActiveRelease release;
 
+  /// The node widgets made in this scope, by node index. A node that builds
+  /// again returns the very widgets it returned for its children before, so
+  /// a child builds again only for what it reads itself, or when its scope
+  /// changes (RT-012, ADR-0119).
+  final Map<int, Widget> nodeWidgets = {};
+
   /// The bundle whose shared sections [section] reads: the plugin's, or
   /// the app's for an app-level component.
   final BundleView plugin;

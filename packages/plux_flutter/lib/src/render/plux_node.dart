@@ -742,11 +742,12 @@ final class NodeContextImpl implements NodeContext, MotionSource {
     return null;
   }
 
-  Widget _child(int i) {
-    final n = scope.section.node(i);
-    final id = n.id;
+  /// The widget of child node [i]: the one made before in this scope, so
+  /// that a rebuild of this node does not rebuild the child (RT-012).
+  Widget _child(int i) => scope.nodeWidgets[i] ??= () {
+    final id = scope.section.node(i).id;
     return PluxNode(i, key: id == null ? ValueKey(i) : ValueKey(uuidOf(id)));
-  }
+  }();
 
   @override
   Map<String, Object?>? dataSource(String name) {

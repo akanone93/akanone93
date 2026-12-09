@@ -19,6 +19,7 @@ import 'package:plux_flutter/src/control/live_control.dart';
 import 'package:plux_flutter/src/data/mocks.dart';
 import 'package:plux_flutter/src/experiments/control_models.dart';
 import 'package:plux_flutter/src/render/renderer.dart';
+import 'package:plux_flutter/src/render/scope.dart';
 
 import '../support/harness.dart';
 
@@ -174,6 +175,35 @@ void main() {
       expect(identical(text('Count 0'), count), isTrue, reason: 'data.count');
       expect(identical(text('Me -'), me), isTrue, reason: 'data.profile');
       expect(identical(text('Add'), add), isTrue, reason: 'no data');
+    },
+  );
+
+  // A node that rebuilt for what it reads made new widgets for its children,
+  // so its whole subtree built again: on Apply Register's home a data load
+  // still built 146 and 193 nodes after decision 4. A parent returns the
+  // very child widgets it returned before.
+  testWidgets(
+    'a node that rebuilds for the state it reads does not rebuild its children [RT-012] [NFR-003]',
+    (tester) async {
+      await open(tester, 'animation');
+      final before = tester.widget(find.text('size'));
+      final scope = RenderScope.of(tester.element(find.text('size')));
+      final state = Plux.container.read(
+        pageStateProvider(scope.state!).notifier,
+      );
+      final sized = find.ancestor(
+        of: find.text('size'),
+        matching: find.byType(Container),
+      );
+      final height = tester.getSize(sized.first).height;
+      state.set('on', !(state.state['on']! as bool));
+      await tester.pump();
+      expect(
+        tester.getSize(sized.first).height,
+        isNot(height),
+        reason: 'the container read page.on',
+      );
+      expect(identical(tester.widget(find.text('size')), before), isTrue);
     },
   );
 
