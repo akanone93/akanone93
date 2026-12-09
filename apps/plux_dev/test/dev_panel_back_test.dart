@@ -1,0 +1,173 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:plux_dev/dev.dart';
+
+void main() {
+  late DevTooling tooling;
+  late DevBackGate gate;
+  late int leaves;
+  late List<bool> handlesBack;
+
+  final panel = find.byKey(const Key('dev-panel'));
+  final pill = find.byKey(const Key('dev-button'));
+
+  // The running app as the Dev app places it: the overlay is the MaterialApp's
+  // `builder`, above the app's navigator, with an app route of its own.
+  Future<void> run(WidgetTester tester, {double height = 800}) async {
+    tester.view
+      ..physicalSize = Size(400, height)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    leaves = 0;
+    handlesBack = [];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemNavigator.setFrameworkHandlesBack') {
+          handlesBack.add(call.arguments as bool);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    // WidgetsApp ignores navigation news until the app is live.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    gate = DevBackGate();
+    addTearDown(gate.dispose);
+    tooling = DevTooling(
+      rootKeys: const [],
+      navigatorKey: GlobalKey<NavigatorState>(),
+      deviceName: 'Pixel 8',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: tooling.navigatorKey,
+        builder: (context, child) => DevRunOverlay(
+          tooling: tooling,
+          appName: 'Shop',
+          onLeave: () => leaves++,
+          backGate: gate,
+          child: child!,
+        ),
+        home: const Scaffold(body: Text('app home')),
+      ),
+    );
+    await tester.pump();
+  }
+
+  Future<void> stop(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await tooling.dispose();
+  }
+
+  testWidgets('[DEV-002] back closes the open panel and leaves the app alone '
+      '(build log row 406)', (tester) async {
+    await run(tester);
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+    expect(panel.hitTestable(), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(panel.hitTestable(), findsNothing);
+    expect(find.text('app home'), findsOneWidget);
+    expect(leaves, 0);
+
+    // The panel is closed: the next back is the app's, as before.
+    expect(handlesBack.last, isFalse);
+    await stop(tester);
+  });
+
+  testWidgets('[DEV-002] the framework is told it handles back while the '
+      'panel is open (build log row 406)', (tester) async {
+    await run(tester);
+    handlesBack.clear();
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+    expect(handlesBack, isNotEmpty);
+    expect(handlesBack.last, isTrue);
+
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+    expect(handlesBack.last, isFalse);
+    await stop(tester);
+  });
+
+  testWidgets('[DEV-002] back with a route pushed on the app closes the panel '
+      'first, then pops the route (build log row 406)', (tester) async {
+    await run(tester);
+    tooling.navigatorKey.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => const Text('pushed')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(panel.hitTestable(), findsNothing);
+    expect(find.text('pushed'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('pushed'), findsNothing);
+    expect(find.text('app home'), findsOneWidget);
+    await stop(tester);
+  });
+
+  testWidgets('[DEV-002] a predictive back swipe closes the panel and does '
+      'not pop the pushed route (build log row 406)', (tester) async {
+    await run(tester);
+    tooling.navigatorKey.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => const Text('pushed')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+
+    Future<void> gesture(String method, [Object? args]) async {
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'flutter/backgesture',
+        const StandardMethodCodec().encodeMethodCall(MethodCall(method, args)),
+        (_) {},
+      );
+      await tester.pump();
+    }
+
+    await gesture('startBackGesture', {
+      'touchOffset': [5.0, 300.0],
+      'progress': 0.0,
+      'swipeEdge': 0,
+    });
+    await gesture('commitBackGesture');
+    await tester.pumpAndSettle();
+    expect(panel.hitTestable(), findsNothing);
+    expect(find.text('pushed'), findsOneWidget);
+    await stop(tester);
+  });
+
+  testWidgets('[DEV-002] the last row of the panel scrolls clear of the '
+      'status pill (build log row 405)', (tester) async {
+    await run(tester, height: 700);
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+    final scrollable = find
+        .descendant(of: panel, matching: find.byType(Scrollable))
+        .first;
+    final position = tester.state<ScrollableState>(scrollable).position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    final row = tester.getRect(find.text('Pixel 8'));
+    expect(row.overlaps(tester.getRect(pill)), isFalse, reason: '$row');
+    await stop(tester);
+  });
+}

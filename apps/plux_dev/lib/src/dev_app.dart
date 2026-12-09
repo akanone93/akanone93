@@ -236,6 +236,9 @@ final class _DevAppState extends State<DevApp> {
   /// Deletions of kept apps, in order; a list read waits for them.
   Future<void> _wiping = Future<void>.value();
 
+  /// Takes back for the open Dev panel; made before any app below exists.
+  final DevBackGate _backGate = DevBackGate();
+
   @override
   void initState() {
     super.initState();
@@ -244,6 +247,7 @@ final class _DevAppState extends State<DevApp> {
 
   @override
   void dispose() {
+    _backGate.dispose();
     final running = _running;
     if (running != null) {
       running.dispose();
@@ -717,6 +721,7 @@ final class _DevAppState extends State<DevApp> {
             onReconnect: () => unawaited(_rejoin(running, asked: true)),
             notice: running.notice,
             picking: running.picking,
+            backGate: _backGate,
             child: running.tooling.wrap(child!),
           ),
         ),

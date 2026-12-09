@@ -197,6 +197,42 @@ final class _DevLaunchScreenState extends State<DevLaunchScreen> {
   }
 }
 
+/// Takes the system back for the open Dev panel, ahead of the running app.
+///
+/// The binding asks its observers in the order they were added, so the gate is
+/// added before the running app's `WidgetsApp` exists (the state that builds
+/// that app creates it in `initState`); added later, the app's navigator would
+/// pop its own route first. While [handler] is set, a back (or a predictive
+/// back gesture) calls it instead of reaching the app.
+final class DevBackGate with WidgetsBindingObserver {
+  /// Adds the gate to the binding.
+  DevBackGate() {
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// What a back does now, or null to leave back to the app.
+  VoidCallback? handler;
+
+  /// Removes the gate from the binding.
+  void dispose() => WidgetsBinding.instance.removeObserver(this);
+
+  @override
+  Future<bool> didPopRoute() async {
+    final handle = handler;
+    if (handle == null) {
+      return false;
+    }
+    handle();
+    return true;
+  }
+
+  @override
+  bool handleStartBackGesture(PredictiveBackEvent backEvent) => handler != null;
+
+  @override
+  void handleCommitBackGesture() => handler?.call();
+}
+
 /// The running app with the floating dev button above it.
 ///
 /// The button opens the debug panel in place, over the app, as a light
@@ -216,6 +252,7 @@ final class DevRunOverlay extends StatefulWidget {
     this.onReconnect,
     this.notice,
     this.picking,
+    this.backGate,
   });
 
   /// The dev tools of the running app.
@@ -237,6 +274,10 @@ final class DevRunOverlay extends StatefulWidget {
   /// the panel and its scrim step aside meanwhile and come back after.
   final ValueListenable<bool>? picking;
 
+  /// The gate that takes back for the open panel ahead of the app's own
+  /// navigator; without one the panel does not claim back.
+  final DevBackGate? backGate;
+
   /// The app.
   final Widget child;
 
@@ -255,19 +296,73 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
   double _height = _initial;
   final ScrollController _scroll = ScrollController();
 
+  /// Held on the app's top route while the panel is open, so the route does
+  /// not take a predictive back gesture for itself (its `canPop` is false).
+  _PanelPopEntry? _entry;
+  ModalRoute<Object?>? _entryRoute;
+
   @override
   void dispose() {
+    if (_open) {
+      widget.backGate?.handler = null;
+    }
+    _releaseEntry();
     _scroll.dispose();
     super.dispose();
   }
 
+  void _holdRoute() {
+    Route<Object?>? top;
+    widget.tooling.navigatorKey.currentState?.popUntil((r) {
+      top = r;
+      return true;
+    });
+    if (top case final ModalRoute<Object?> route) {
+      final entry = _PanelPopEntry(_hide);
+      route.registerPopEntry(entry);
+      _entry = entry;
+      _entryRoute = route;
+    }
+  }
+
+  void _releaseEntry() {
+    final entry = _entry;
+    if (entry != null) {
+      _entryRoute?.unregisterPopEntry(entry);
+      entry.canPopNotifier.dispose();
+    }
+    _entry = null;
+    _entryRoute = null;
+  }
+
+  /// Tells the framework (and so Android, with predictive back) whether back
+  /// is handled here: WidgetsApp listens for this notification above us.
+  void _claimBack(bool handles) {
+    final navigator = widget.tooling.navigatorKey.currentState;
+    NavigationNotification(
+      canHandlePop: handles || (navigator?.canPop() ?? false),
+    ).dispatch(context);
+  }
+
   void _show() => setState(() {
+    if (!_open) {
+      widget.backGate?.handler = _hide;
+      _holdRoute();
+      _claimBack(true);
+    }
     _open = true;
     _built = true;
     _height = _initial;
   });
 
-  void _hide() => setState(() => _open = false);
+  void _hide() {
+    if (_open) {
+      widget.backGate?.handler = null;
+      _releaseEntry();
+      _claimBack(false);
+    }
+    setState(() => _open = false);
+  }
 
   void _drag(DragUpdateDetails d, double screen) => setState(
     () => _height = (_height - d.delta.dy / screen).clamp(0.2, _max),
@@ -392,20 +487,31 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
                 ),
                 Expanded(
                   child: RepaintBoundary(
-                    child: DevSheet(
-                      scroll: _scroll,
-                      appName: widget.appName,
-                      session: widget.tooling.session,
-                      diagnostics: widget.tooling.diagnostics,
-                      notice: widget.notice ?? _quiet,
-                      onSync: widget.tooling.sync,
-                      onReconnect:
-                          widget.onReconnect ??
-                          widget.tooling.session.reconnectNow,
-                      onLeave: () {
-                        _hide();
-                        widget.onLeave();
-                      },
+                    child: Padding(
+                      // The pill floats over the panel: its last rows scroll
+                      // clear of it (build log row 405).
+                      padding: EdgeInsets.only(
+                        bottom:
+                            MediaQuery.paddingOf(context).bottom +
+                            _CornerPillState._bottomBar +
+                            _CornerPillState._gap +
+                            _CornerPillState._pillHeight,
+                      ),
+                      child: DevSheet(
+                        scroll: _scroll,
+                        appName: widget.appName,
+                        session: widget.tooling.session,
+                        diagnostics: widget.tooling.diagnostics,
+                        notice: widget.notice ?? _quiet,
+                        onSync: widget.tooling.sync,
+                        onReconnect:
+                            widget.onReconnect ??
+                            widget.tooling.session.reconnectNow,
+                        onLeave: () {
+                          _hide();
+                          widget.onLeave();
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -416,6 +522,24 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
       ],
     ),
   );
+}
+
+/// A pop guard for the open panel: a back that reaches the route closes the
+/// panel instead.
+final class _PanelPopEntry extends PopEntry<Object?> {
+  _PanelPopEntry(this._close);
+
+  final VoidCallback _close;
+
+  @override
+  final ValueNotifier<bool> canPopNotifier = ValueNotifier(false);
+
+  @override
+  void onPopInvokedWithResult(bool didPop, Object? result) {
+    if (!didPop) {
+      _close();
+    }
+  }
 }
 
 /// The status pill in a corner of the safe area: the bottom end at first,
@@ -438,6 +562,9 @@ final class _CornerPillState extends State<_CornerPill> {
   /// The height of a Material 3 bottom NavigationBar, which an app shell
   /// shows (NAV-005).
   static const double _bottomBar = 80;
+
+  /// The pill's least height (StatusPill's own minimum).
+  static const double _pillHeight = 30;
 
   final GlobalKey _pill = GlobalKey();
   bool _top = false;
