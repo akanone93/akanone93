@@ -147,3 +147,18 @@ The Dev app no longer pins development root keys supplied at build time. It pins
 ## Revision (2026-12-08: the Dev app keeps the last dev bundles, ADR-0118)
 
 The session overlay is still discarded when the session ends in a host app's debug build. The Dev app keeps it instead: per app, the last dev bundle set the phone applied stays on the phone, sealed under a key the phone holds, and opens without Studio after its signature and hashes are verified again under the app's trusted development key ([ADR-0118](0118-dev-app-keeps-the-last-dev-bundles.md), `DEV-004`). The overlay still never writes the production store and keeps its own sequence space.
+
+## Revision (2026-12-10: server functions from a dev session, build log row 430)
+
+A device in a dev session could call no server function unless a release of the app was active in the session's
+environment: `FunctionService.Invoke` accepted only versions an active release pins (`FN-006`), while a dev session runs
+dev bundles and the relay above already expects its devices' function calls. Decided by the maintainer (2026-12-10,
+option A, and "we need to be able to run the function on the server without pairing every time … this action does not
+need Studio"): when no release pins the version, the server also accepts it for a device that has paired with a dev
+session of the device's app and environment, live or ended, if that environment deploys the version and is not a
+production one (`DEV-003`). The dev bundles such a device runs, live or kept after the session (ADR-0118, no time
+limit), are compiled against exactly those deployed versions, so this is what they pin; a kept app therefore calls its
+functions with Studio closed, as long as the server is reachable. Everything after the pin still applies unchanged: the
+device's own authentication (a revoked device is refused before this), a server placement, the deployed version's
+module, and the assurance, attestation, idempotency and SCA checks as for a release. A release's pin is still asked
+first. Option B, rejected: require a Development release before a device can call a function.

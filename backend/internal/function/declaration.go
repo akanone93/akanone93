@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/nightCode42/plux3/backend/internal/device"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
@@ -136,6 +137,52 @@ type PinChecker interface {
 }
 
 var _ PinChecker = (*Service)(nil)
+
+// DevPinChecker says which version a device that has paired with a dev
+// session may invoke when no release pins it (ADR-0087 Revision, build log row
+// 430): the dev bundles it runs, live or kept after the session (ADR-0118), are
+// compiled against the versions deployed in the session's environment, which is
+// never a production one (DEV-003), so they pin only those.
+type DevPinChecker interface {
+	// DevPinned returns the deployed version as a pin, and false when the
+	// device never paired with a dev session of its app and environment, or
+	// the environment has no such version.
+	DevPinned(ctx context.Context, d device.Identity, name string, version int32) (Pin, bool, error)
+}
+
+var _ DevPinChecker = (*Service)(nil)
+
+// DevPinned reads function_versions for a device of dev_session_devices of a
+// session of the device's app and environment, live or ended, in an
+// environment that is not a production one.
+func (s *Service) DevPinned(ctx context.Context, d device.Identity, name string, version int32) (Pin, bool, error) {
+	app, err := parseID(d.AppID, "app")
+	if err != nil {
+		return Pin{}, false, err
+	}
+	env, err := parseID(d.EnvironmentID, "environment")
+	if err != nil {
+		return Pin{}, false, err
+	}
+	var (
+		pin   Pin
+		found bool
+	)
+	err = s.inTenant(ctx, storage.Tenant{OrganizationID: d.OrganizationID}, func(ctx context.Context, tx pgx.Tx) error {
+		row, err := dbgen.New(tx).GetDevSessionPinnedFunction(ctx, dbgen.GetDevSessionPinnedFunctionParams{
+			AppID: app, EnvironmentID: env, Name: name, Version: version, DeviceID: d.DeviceID,
+		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("function: read a dev session's pin: %w", err)
+		}
+		pin, found = Pin{ModuleSHA256: row.ModuleSha256, Placement: Placement(row.Placement)}, true
+		return nil
+	})
+	return pin, found, err
+}
 
 // Pinned reads release_functions: a version is pinned when a release that
 // a channel of the environment currently points at records it.

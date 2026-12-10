@@ -130,10 +130,13 @@ type InvokerOptions struct {
 	Declarations Declarations
 	Resolver     Resolver
 	Pins         PinChecker
-	Environment  Environment
-	Grants       *Grants
-	Runner       Runner
-	Keys         Keys
+	// DevPins may be nil; it then lets no dev-session device invoke a
+	// version no release pins (ADR-0087 Revision, build log row 430).
+	DevPins     DevPinChecker
+	Environment Environment
+	Grants      *Grants
+	Runner      Runner
+	Keys        Keys
 	// Limits returns the limits of an app (LIM-001).
 	Limits func(ctx context.Context, organizationID, appID string) (limits.Set, error)
 	// Count increments a counter in the shared cache and returns its new
@@ -291,6 +294,13 @@ func (i *Invoker) authorised(ctx context.Context, d device.Identity, call Call) 
 	pin, found, err := i.o.Pins.Pinned(ctx, d.OrganizationID, d.AppID, d.EnvironmentID, call.Function, call.Version)
 	if err != nil {
 		return Invocable{}, err //nolint:wrapcheck // a domain error
+	}
+	if !found && i.o.DevPins != nil {
+		// No release pins it: a device that has paired with a dev session
+		// runs the versions its dev bundles pin (ADR-0087 Revision).
+		if pin, found, err = i.o.DevPins.DevPinned(ctx, d, call.Function, call.Version); err != nil {
+			return Invocable{}, err //nolint:wrapcheck // a domain error
+		}
 	}
 	if !found || pin.Placement != PlacementServer {
 		return Invocable{}, notPinned

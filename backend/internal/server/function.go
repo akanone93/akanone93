@@ -239,7 +239,7 @@ const runnerTimeout = 2 * time.Minute
 func buildInvoker(d functionDeps, link *runnerLink) (*function.Invoker, error) {
 	appSet := appLimits(d.db, d.tenancy, d.set)
 	o := function.InvokerOptions{
-		Declarations: d.service, Resolver: d.service, Pins: d.service, Environment: d.service, Grants: link.grants,
+		Declarations: d.service, Resolver: d.service, Pins: d.service, DevPins: d.service, Environment: d.service, Grants: link.grants,
 		Runner: function.ConnectRunner{Client: link.client},
 		Keys:   d.keys,
 		Limits: func(ctx context.Context, organizationID, appID string) (limits.Set, error) {

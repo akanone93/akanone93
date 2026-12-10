@@ -317,6 +317,72 @@ func TestInvokeNeedsAPin_FN_020(t *testing.T) {
 	}
 }
 
+// devPins answers DevPinned for the device dev1 from its own map.
+type devPins struct {
+	pins  map[string]function.Pin
+	asked []string
+}
+
+func (p *devPins) DevPinned(_ context.Context, d device.Identity, name string, version int32) (function.Pin, bool, error) {
+	p.asked = append(p.asked, d.DeviceID+" "+key(name, version))
+	if d.DeviceID != "dev1" {
+		return function.Pin{}, false, nil
+	}
+	pin, ok := p.pins[key(name, version)]
+	return pin, ok, nil
+}
+
+// Verifies: FN-020, FN-006.
+// A device that has paired with a dev session may invoke a server-placed
+// version no release pins, as its dev bundles pin it (ADR-0087 Revision,
+// build log row 430); the checks after the pin still apply: the placement,
+// the module, and a release's pin first.
+func TestInvokeDevSessionPin_FN_020(t *testing.T) {
+	t.Parallel()
+	dev := &devPins{pins: map[string]function.Pin{}}
+	r := newRig(t, func(_ *rig, o *function.InvokerOptions) { o.DevPins = dev })
+	r.cat.add(charge, 2, function.PlacementServer, function.Declaration{})
+	delete(r.cat.pins, key(charge, 2))
+	dev.pins[key(charge, 2)] = function.Pin{ModuleSHA256: r.cat.versions[key(charge, 2)].Version.ModuleSHA256, Placement: function.PlacementServer}
+
+	if res, err := r.call(charge, 2, `{}`); err != nil || string(res.Output) != `{"ok":true}` || res.Version != 2 {
+		t.Fatalf("a version the dev session pins: %+v %v", res, err)
+	}
+
+	// A release's pin is asked first: a pinned version never asks the session.
+	r.cat.add(charge, 3, function.PlacementServer, function.Declaration{})
+	asked := len(dev.asked)
+	if _, err := r.call(charge, 3, `{}`); err != nil || len(dev.asked) != asked {
+		t.Fatalf("a release-pinned version asked the dev session: %v %v", err, dev.asked)
+	}
+
+	// The session's pin must still name the version's module and a server placement.
+	r.cat.add("payments.refund", 1, function.PlacementServer, function.Declaration{})
+	delete(r.cat.pins, key("payments.refund", 1))
+	dev.pins[key("payments.refund", 1)] = function.Pin{ModuleSHA256: make([]byte, 32), Placement: function.PlacementServer}
+	r.cat.add("device.calc", 1, function.PlacementDevice, function.Declaration{})
+	delete(r.cat.pins, key("device.calc", 1))
+	dev.pins[key("device.calc", 1)] = function.Pin{ModuleSHA256: r.cat.versions[key("device.calc", 1)].Version.ModuleSHA256, Placement: function.PlacementDevice}
+	for name, c := range map[string]struct {
+		fn      string
+		version int32
+	}{"another module": {"payments.refund", 1}, "device-placed": {"device.calc", 1}, "not pinned by the session": {charge, 9}} {
+		before := r.runner.calls()
+		if _, err := r.call(c.fn, c.version, `{}`); code(err) != plxerr.FunctionNotFound {
+			t.Errorf("%s: %v", name, err)
+		}
+		if r.runner.calls() != before {
+			t.Errorf("%s reached the runner", name)
+		}
+	}
+
+	// Another device is not in the session.
+	r.dev.DeviceID = "dev2"
+	if _, err := r.call(charge, 2, `{}`); code(err) != plxerr.FunctionNotFound {
+		t.Errorf("a device outside the session: %v", err)
+	}
+}
+
 // Verifies: FN-020, FN-054.
 // A device-placed version is never run by the server for a device, and the
 // API has no way to hand the server a result computed on a device.
