@@ -28,6 +28,7 @@ mixin AllowsEveryGuard {
   Map<String, Object?> textParams(
     ActiveRelease release,
     PageRef page,
-    Map<String, String> params,
-  ) => params;
+    Map<String, String> params, {
+    bool json = false,
+  }) => params;
 }

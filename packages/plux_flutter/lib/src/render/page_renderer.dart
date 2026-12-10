@@ -53,10 +53,14 @@ abstract interface class PageRenderer {
   /// Text [params], a deep link's or a guard redirect's, converted by the
   /// parameter types of [page] into the form entering it accepts; throws
   /// [FormatException] for a name it does not declare or text that does
-  /// not convert.
+  /// not convert. With [json], the text of a parameter of a composite type
+  /// (an object, list, map or money) is JSON, converted strictly by the
+  /// type, as Studio's open-screen sends it (DEV-011); a deep link's text
+  /// never is.
   Map<String, Object?> textParams(
     ActiveRelease release,
     PageRef page,
-    Map<String, String> params,
-  );
+    Map<String, String> params, {
+    bool json = false,
+  });
 }

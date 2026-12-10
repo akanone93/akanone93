@@ -44,6 +44,10 @@ final class _CounterState extends State<_Counter> {
         key: const Key('number'),
       ),
       Text(
+        CupertinoLocalizations.of(context).datePickerYear(2026),
+        key: const Key('year'),
+      ),
+      Text(
         PluxLocaleScope.calendarOf(context) ?? 'none',
         key: const Key('calendar'),
       ),
@@ -188,6 +192,19 @@ void main() {
     );
     await _show(tester, native, _Counter.new);
     expect(_text(tester, 'number'), contains('۱'));
+  });
+
+  testWidgets('the Cupertino date picker writes the year as a year, without '
+      'grouping, in the locale digits [I18N-004] [I18N-011]', (tester) async {
+    final en = _container(_release());
+    await _show(tester, en, _Counter.new);
+    expect(_text(tester, 'year'), '2026');
+    final native = _container(
+      _release(nativeDigits: {'fa'}),
+      host: const Locale('fa'),
+    );
+    await _show(tester, native, _Counter.new);
+    expect(_text(tester, 'year'), '۲۰۲۶');
   });
 
   testWidgets('the app calendar is in scope below the host [I18N-011]', (

@@ -526,9 +526,11 @@ class PluxCupertinoLocalizations extends DefaultCupertinoLocalizations {
   String datePickerMediumDate(DateTime date) =>
       strings.date(date, 'MMMEd') ?? super.datePickerMediumDate(date);
 
+  /// The year as the locale writes a year (skeleton `y`): its digits, never
+  /// a grouping separator, as `MaterialLocalizations.formatYear` does.
   @override
   String datePickerYear(int yearIndex) =>
-      strings.decimal(yearIndex) ?? super.datePickerYear(yearIndex);
+      strings.date(DateTime(yearIndex), 'y') ?? super.datePickerYear(yearIndex);
 
   @override
   String get anteMeridiemAbbreviation =>
