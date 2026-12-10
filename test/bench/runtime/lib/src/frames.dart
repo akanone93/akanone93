@@ -63,7 +63,7 @@ final class FrameRecorder {
 
   /// The timing of the last frame whose build ended by [micros] (on the
   /// clock of `Timeline.now`), once a later frame's timing has arrived —
-  /// the caller draws one. Taken in a post-frame callback, [micros] names
+  /// the recorder asks for one. Taken in a post-frame callback, [micros] names
   /// the frame that callback followed.
   ///
   /// Frames are matched by time rather than by the frame's time stamp,
@@ -100,12 +100,15 @@ final class FrameRecorder {
     ];
   }
 
-  /// Completes once a frame that started after [micros] was reported.
+  /// Completes once a frame that started after [micros] was reported. It
+  /// asks the binding for that frame: once a scroll or a page stops,
+  /// nothing may draw again — on an Android phone no later frame came.
   Future<void> _after(int micros, Duration timeout) {
     bool match(FrameTiming t) => frameStart(t) > micros;
     if (_frames.any(match)) return Future.value();
     final c = Completer<FrameTiming>();
     _waiting.add((match, c));
+    _binding?.scheduleFrame();
     return c.future.timeout(
       timeout,
       onTimeout: () {
