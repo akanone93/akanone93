@@ -300,8 +300,9 @@ void main() {
         hasTapAction: true,
       ),
     );
+    // The PromoBanner above writes the same time; the CountdownTimer is last.
     expect(
-      tester.getSemantics(find.text('2d 03:04:05').first),
+      tester.getSemantics(find.text('2d 03:04:05').last),
       isSemantics(label: '2d 03:04:05'),
       reason: 'the countdown reads its time without announcing each tick',
     );
@@ -358,6 +359,27 @@ void main() {
       // A pending periodic timer would fail the test at its end.
       await tester.pump(const Duration(seconds: 3));
     });
+  });
+
+  testWidgets('PromoBanner writes days in its countdown from a day left, as '
+      "CountdownTimer's dhms does [WGT-020]", (tester) async {
+    // Build log #452: a promotion ending in 80 days read "1935:59:07".
+    now = ends.subtract(
+      const Duration(days: 80, hours: 15, minutes: 59, seconds: 7),
+    );
+    await open(tester, reduceMotion: true);
+    final banner = find
+        .ancestor(of: find.text('Summer sale'), matching: find.byType(InkWell))
+        .first;
+    Finder inBanner(String text) =>
+        find.descendant(of: banner, matching: find.text(text));
+    expect(inBanner('80d 15:59:07'), findsOneWidget);
+    expect(find.text('80d 15:59:07'), findsNWidgets(2), reason: 'as dhms');
+    // Under a day the banner keeps hours, minutes and seconds.
+    now = ends.subtract(const Duration(hours: 23, minutes: 8, seconds: 34));
+    await tester.pump(const Duration(seconds: 1));
+    expect(inBanner('23:08:34'), findsOneWidget);
+    expect(problems(), isEmpty);
   });
 
   group('FileUploader view', () {
