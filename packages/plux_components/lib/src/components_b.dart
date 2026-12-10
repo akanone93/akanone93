@@ -552,14 +552,15 @@ Widget buildCountdownTimer(NodeContext c) {
   );
 }
 
-/// The remaining time written in [format]: `hms`, `dhms` or `compact`.
+/// The remaining time written in [format]: `hms`, `dhms` or `compact`, the
+/// `CountdownFormat` values, or [daysWhenLong], which `PromoBanner` uses.
 String formatCountdown(Duration remaining, String format) {
   final total = remaining.isNegative
       ? 0
       : (remaining.inMilliseconds + 999) ~/ 1000;
   final d = total ~/ 86400, m = total % 3600 ~/ 60, s = total % 60;
   String two(int n) => n.toString().padLeft(2, '0');
-  return switch (format) {
+  return switch (format == daysWhenLong ? (d > 0 ? 'dhms' : 'hms') : format) {
     'dhms' => '${d}d ${two(total % 86400 ~/ 3600)}:${two(m)}:${two(s)}',
     'compact' =>
       d > 0
@@ -572,6 +573,11 @@ String formatCountdown(Duration remaining, String format) {
     _ => '${two(total ~/ 3600)}:${two(m)}:${two(s)}',
   };
 }
+
+/// The countdown format that writes `dhms` from a day left and `hms` below
+/// it, so a long offer does not read as thousands of hours. It is not a
+/// `CountdownFormat` value, so no document can set it.
+const daysWhenLong = 'hms+d';
 
 /// A countdown to [endsAt] that rebuilds once a second and calls
 /// [onFinished] once when it reaches zero. The timer is cancelled with the
@@ -589,7 +595,7 @@ final class CountdownView extends StatefulWidget {
   /// The instant the countdown ends.
   final DateTime endsAt;
 
-  /// `hms`, `dhms` or `compact`.
+  /// `hms`, `dhms`, `compact` or [daysWhenLong]; see [formatCountdown].
   final String format;
 
   /// Called once at zero.
@@ -747,6 +753,7 @@ final class _Promo extends StatelessWidget {
                       const SizedBox(height: 8),
                       CountdownView(
                         endsAt: endsAt,
+                        format: daysWhenLong,
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: onColor,
                         ),
