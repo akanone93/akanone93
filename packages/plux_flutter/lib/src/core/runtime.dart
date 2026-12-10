@@ -1416,7 +1416,9 @@ final class PluxRuntime with WidgetsBindingObserver {
 
   /// Opens [route] with [params] on the host's navigator, through its
   /// guards, as a deep link would (`DEV-011`); false, reported, when it
-  /// cannot be opened.
+  /// cannot be opened. Unlike a link's, the text of a parameter of a
+  /// composite type (an object, list, map or money) is JSON, converted
+  /// strictly by the type (build log row 434).
   Future<bool> openRoute(String route, Map<String, Object?> params) async {
     final r = active.value;
     if (r == null) {
@@ -1428,7 +1430,7 @@ final class PluxRuntime with WidgetsBindingObserver {
       );
       return false;
     }
-    return _openTarget(r, (route: route, params: params));
+    return _openTarget(r, (route: route, params: params), json: true);
   }
 
   /// Opens the route a notification's [payload] names under the app's
@@ -1452,7 +1454,11 @@ final class PluxRuntime with WidgetsBindingObserver {
     return opened;
   }
 
-  Future<bool> _openTarget(ActiveRelease release, LinkTarget target) async {
+  Future<bool> _openTarget(
+    ActiveRelease release,
+    LinkTarget target, {
+    bool json = false,
+  }) async {
     if (navigatorKey?.currentContext == null) {
       _report(
         PluxException(
@@ -1463,7 +1469,7 @@ final class PluxRuntime with WidgetsBindingObserver {
       );
       return false;
     }
-    final params = await _linkParams(release, target);
+    final params = await _linkParams(release, target, json: json);
     final route = await router.resolve(target.route, params);
     final context = navigatorKey?.currentContext;
     if (context == null || !context.mounted) return false;
@@ -1488,11 +1494,13 @@ final class PluxRuntime with WidgetsBindingObserver {
   /// A link's parameters in the host's form: text converted by the route's
   /// declared types, and names it does not declare left out, such as a
   /// campaign's query parameters. Text that does not convert stays text,
-  /// so entering the page reports it (`PLX-4101`).
+  /// so entering the page reports it (`PLX-4101`). With [json], text of a
+  /// composite type is JSON (`PageRenderer.textParams`).
   Future<Map<String, Object?>> _linkParams(
     ActiveRelease release,
-    LinkTarget target,
-  ) async {
+    LinkTarget target, {
+    bool json = false,
+  }) async {
     final r = renderer;
     final PageRef? page;
     try {
@@ -1513,7 +1521,7 @@ final class PluxRuntime with WidgetsBindingObserver {
         continue;
       }
       try {
-        out.addAll(r.textParams(release, page, {key: value}));
+        out.addAll(r.textParams(release, page, {key: value}, json: json));
       } on FormatException {
         out[key] = value;
       }

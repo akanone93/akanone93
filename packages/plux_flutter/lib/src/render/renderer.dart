@@ -8,6 +8,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
@@ -1019,8 +1020,9 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   Map<String, Object?> textParams(
     ActiveRelease release,
     PageRef page,
-    Map<String, String> params,
-  ) {
+    Map<String, String> params, {
+    bool json = false,
+  }) {
     release.gate.check(page.section);
     final p = fbs.Page(page.section.data);
     final strings = p.strings ?? const <String>[];
@@ -1030,22 +1032,34 @@ final class PluxRenderer implements PageRenderer, RenderServices {
         if (d.name < strings.length && d.type < strings.length)
           strings[d.name]: strings[d.type],
     };
+    Object? convert(String key, String value) {
+      final type = PxlType.parse(
+        declared[key] ??
+            (throw FormatException('${page.route} has no parameter $key')),
+        (n) => types[n],
+      );
+      // Text cannot carry a composite value; a dev command's is JSON
+      // (build log row 434). jsonDecode throws a FormatException too.
+      if (json && _composite.contains(type.kind)) {
+        return fromJson(type, jsonDecode(value));
+      }
+      return fromText(type, value);
+    }
+
     return {
       for (final MapEntry(:key, :value) in params.entries)
-        key: toJson(
-          fromText(
-            PxlType.parse(
-              declared[key] ??
-                  (throw FormatException(
-                    '${page.route} has no parameter $key',
-                  )),
-              (n) => types[n],
-            ),
-            value,
-          ),
-        ),
+        key: toJson(convert(key, value)),
     };
   }
+
+  /// The kinds whose values text cannot carry, written as JSON by a dev
+  /// command's parameters.
+  static const Set<PxlKind> _composite = {
+    PxlKind.object,
+    PxlKind.list,
+    PxlKind.map,
+    PxlKind.money,
+  };
 
   /// A shell tab's label, evaluated over the app scope (NAV-006); null,
   /// reported, when it cannot be.
