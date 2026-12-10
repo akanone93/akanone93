@@ -197,6 +197,10 @@ final class _Running {
   /// Whether a join is under way.
   bool joining = false;
 
+  /// The first pairing, while it runs beside the kept version (ADR-0119);
+  /// leaving waits for it, so that the session it makes ends with the app.
+  Future<void>? pairing;
+
   /// Whether the person turned the number down: the phone waits for them to
   /// ask again rather than asking on its own.
   bool declined = false;
@@ -452,8 +456,9 @@ final class _DevAppState extends State<DevApp> {
 
   /// Starts the runtime for [appId] in [environment], trusting [keys]
   /// alone, the app's certified development key, opens what the phone keeps
-  /// of it at once and pairs it with [link]; without a link it runs as kept,
-  /// not live (ADR-0118). The app then opens at its entry screen.
+  /// of it at once and pairs it with [link], running the kept version
+  /// meanwhile (ADR-0119); without a link it runs as kept, not live
+  /// (ADR-0118). The app then opens at its entry screen.
   Future<void> _launch(
     String name,
     String appId,
@@ -461,8 +466,11 @@ final class _DevAppState extends State<DevApp> {
     String? link,
     List<PluxPublicKey> keys,
   ) async {
+    // The app left last stops first: it may still wait for its pairing, and
+    // its stop must not stop this app's runtime.
+    await _stopping;
     final phone = _phone;
-    if (phone == null) return;
+    if (phone == null || !mounted) return;
     final key = GlobalKey<NavigatorState>();
     final tooling = DevTooling(
       rootKeys: keys,
@@ -537,18 +545,15 @@ final class _DevAppState extends State<DevApp> {
           return;
         }
         notice = keptNotice(opened);
-      } else {
+      } else if (opened == null) {
+        // Nothing kept to run meanwhile: the app opens once it is paired.
         await tooling.session.pair(link);
-        final paired = tooling.session.state.value;
-        if (paired is PluxDevError) {
-          if (opened == null) {
-            router.dispose();
-            await tooling.dispose();
-            await _stopQuietly();
-            _say('$name could not start. ${sessionRefusal(paired.code)}');
-            return;
-          }
-          notice = '${sessionRefusal(paired.code)} ${keptNotice(opened)}';
+        if (tooling.session.state.value case PluxDevError(:final code)) {
+          router.dispose();
+          await tooling.dispose();
+          await _stopQuietly();
+          _say('$name could not start. ${sessionRefusal(code)}');
+          return;
         }
       }
     } on Object catch (e) {
@@ -563,6 +568,35 @@ final class _DevAppState extends State<DevApp> {
     running.notice.value = notice;
     _follow(running);
     setState(() => _running = running);
+    // The kept version runs while the pairing is made, instead of after it
+    // (ADR-0119): the pairing's round trips no longer stand before the app.
+    if (link != null && opened != null) {
+      running.pairing = _pairKept(running, link, opened);
+    }
+  }
+
+  /// Pairs [running], which runs its kept version [kept] meanwhile, with
+  /// [link]. A refusal leaves the kept version running and says why, as a
+  /// refused pairing before it did; a rejoin waits until this one is over.
+  Future<void> _pairKept(
+    _Running running,
+    String link,
+    PluxKeptDevApp kept,
+  ) async {
+    final session = running.tooling.session;
+    running.joining = true;
+    running.notice.value = 'Joining Studio…';
+    try {
+      await session.pair(link);
+    } finally {
+      running.joining = false;
+    }
+    if (_running != running) return;
+    running.notice.value = switch (session.state.value) {
+      PluxDevError(:final code) =>
+        '${sessionRefusal(code)} ${keptNotice(kept)}',
+      _ => null,
+    };
   }
 
   /// Joins Studio again on its own when the session ends (Studio closed or
@@ -695,6 +729,9 @@ final class _DevAppState extends State<DevApp> {
     setState(() => _running = null);
     running.dispose();
     final stopping = () async {
+      // A first pairing still under way ends with the app, once it is made.
+      final pairing = running.pairing;
+      if (pairing != null) await pairing;
       await running.tooling.session.end();
       await running.tooling.dispose();
       running.router.dispose();

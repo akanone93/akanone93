@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:plux_flutter/plux_flutter.dart';
+import 'package:plux_flutter/src/assets/avif_probe.dart';
 import 'package:plux_flutter/src/core/active_release.dart';
 import 'package:plux_flutter/src/core/runtime.dart';
 import 'package:plux_flutter/src/navigation/guards.dart';
@@ -833,6 +834,38 @@ void main() {
       );
       expect(Plux.isInitialized, isTrue);
       expect(() => Plux.initialize(config()), throwsStateError);
+    },
+  );
+
+  // Decoding the AVIF probe took 161–266 ms of the first Plux.initialize in
+  // a process on a Galaxy A34; the answer an earlier launch found is kept.
+  testWidgets(
+    'takes the AVIF answer an earlier launch kept, and keeps the one it '
+    'finds when that launch ran another engine [NFR-001]',
+    (tester) async {
+      await tester.runAsync(() async {
+        final probed = await decodesAvif();
+        final kept = File('$dir/$avifAnswerFile');
+        server.release = null;
+        final files = await server.baseline(5, demo, {'loans': loans});
+
+        kept.writeAsStringSync(
+          jsonEncode({'engine': avifEngine(''), 'avif': !probed}),
+        );
+        await start(config(), baseline: files);
+        expect(rt().assets.avif, !probed);
+        await Plux.dispose();
+
+        kept.writeAsStringSync(
+          jsonEncode({'engine': 'an older engine', 'avif': !probed}),
+        );
+        await start(config(), baseline: files);
+        expect(rt().assets.avif, probed);
+        expect(jsonDecode(kept.readAsStringSync()), {
+          'engine': avifEngine(''),
+          'avif': probed,
+        });
+      });
     },
   );
 

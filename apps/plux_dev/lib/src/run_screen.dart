@@ -538,14 +538,17 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
               ),
             ),
           // Over everything, debug panel included, in a corner of the safe
-          // area; see-through, so the screen shows beneath it.
+          // area; nearly opaque and without blur (ADR-0119).
           Positioned.fill(
             child: _CornerPill(
-              child: ValueListenableBuilder<DevLinkState?>(
-                valueListenable: widget.tooling.session.link,
-                builder: (context, state, _) => StatusPill(
+              child: ListenableBuilder(
+                listenable: Listenable.merge([
+                  widget.tooling.session.link,
+                  widget.tooling.session.state,
+                ]),
+                builder: (context, _) => StatusPill(
                   key: const Key('dev-button'),
-                  state: state,
+                  state: shownLinkOf(widget.tooling.session),
                   translucent: true,
                   onTap: _open ? _hide : _show,
                 ),

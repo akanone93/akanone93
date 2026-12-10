@@ -3,8 +3,9 @@
 
 /// Whether the engine decodes the AVIF variants on this device (ADR-0027
 /// Revision): Flutter decodes images itself, so the answer is found by
-/// decoding one AVIF image, at start, rather than guessed from the platform
-/// version.
+/// decoding one AVIF image rather than guessed from the platform version,
+/// and kept for later launches until the runtime, the engine, the operating
+/// system or the host app's build changes (Revision 2026-12-09).
 ///
 /// The image is what the variants are: the server's own codec at the
 /// variants' settings, with an alpha plane as a transparent PNG's variants
@@ -15,8 +16,12 @@
 /// checked against the codec by `TestAVIFProbe` (backend, `media`).
 library;
 
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+
+import 'package:plux_flutter/src/runtime_info.dart';
 
 /// A 1×1 AVIF image with alpha, encoded by the server's own codec at the
 /// variants' settings (ADR-0027).
@@ -497,8 +502,71 @@ final Uint8List _probe = Uint8List.fromList(const [
   0x40,
 ]);
 
-/// Whether AVIF images decode here; never throws.
-Future<bool> decodesAvif() async {
+/// Whether AVIF images decode here; never throws. The engine's answer does
+/// not change while the process runs, so the probe is decoded once, at the
+/// first call: decoding it allocates a platform decoder, which took about
+/// 200 ms of every `Plux.initialize` on a Galaxy A34 (NFR-001).
+Future<bool> decodesAvif() => _decodesAvif;
+
+/// The answer, found when first asked for.
+final Future<bool> _decodesAvif = _decodeProbe();
+
+/// The file of the runtime's storage directory that keeps the probe's
+/// answer for later launches.
+const avifAnswerFile = 'avif-probe.json';
+
+/// What the probe's answer depends on besides the device: this runtime, the
+/// Dart VM of the engine the host app ships, the operating system's build
+/// and the host app's build [hostBuild]. An answer kept under another is
+/// found again.
+String avifEngine(String hostBuild) => jsonEncode([
+  PluxRuntimeInfo.version,
+  Platform.version,
+  Platform.operatingSystemVersion,
+  hostBuild,
+]);
+
+/// Whether AVIF images decode here, as a launch of the same [engine] found
+/// it: the answer kept in [directory], or else [probe]'s, which is then kept
+/// there for the next launch. Never throws: an answer that cannot be read
+/// is found again, and one that cannot be kept is still given.
+///
+/// The decode is the rest of the first `Plux.initialize` in a process
+/// (161–266 ms on a Galaxy A34, NFR-001). A kept `false` only means WebP
+/// variants, which every device decodes; a kept `true` was decoded by this
+/// engine on this operating system build.
+Future<bool> keptDecodesAvif(
+  String directory,
+  String engine, {
+  Future<bool> Function() probe = decodesAvif,
+}) async {
+  final file = File('$directory/$avifAnswerFile');
+  try {
+    if (jsonDecode(file.readAsStringSync())
+        case {'engine': final String keptEngine, 'avif': final bool avif}
+        when keptEngine == engine) {
+      return avif;
+    }
+  } on FileSystemException {
+    // None kept yet: found below.
+  } on FormatException {
+    // Not an answer: found again below.
+  }
+  final avif = await probe();
+  final part = File('${file.path}.part');
+  try {
+    part.writeAsStringSync(
+      jsonEncode({'engine': engine, 'avif': avif}),
+      flush: true,
+    );
+    part.renameSync(file.path);
+  } on FileSystemException {
+    // Not kept: the next launch finds it again.
+  }
+  return avif;
+}
+
+Future<bool> _decodeProbe() async {
   try {
     final codec = await ui.instantiateImageCodec(_probe);
     try {

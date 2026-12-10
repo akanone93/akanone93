@@ -186,6 +186,22 @@ void main() {
       await expectLater(r.frameBefore(500), throwsStateError);
     });
 
+    // Once a scroll stops nothing may draw again: on an Android phone no
+    // later frame came, and the scroll part gave up (QA-007).
+    testWidgets('asks the binding for the later frame it waits for', (
+      tester,
+    ) async {
+      final r = FrameRecorder()
+        ..attach(tester.binding)
+        ..add([timing(1000, 2000)]);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      final frames = r.between(0, 5000);
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      tester.binding.platformDispatcher.onReportTimings!([timing(6000, 7000)]);
+      expect((await frames).map(frameStart), [1000]);
+      r.detach();
+    });
+
     testWidgets('receives the binding\'s timings while attached', (
       tester,
     ) async {

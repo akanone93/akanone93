@@ -38,6 +38,18 @@ make dev-app-defines
 cd apps/plux_dev && flutter run --debug --dart-define-from-file=dev-defines.json
 ```
 
+On a phone used to judge an app's performance, install a **profile** build instead
+([ADR-0119](../../docs/adr/0119-pages-rebuild-only-for-what-they-read.md)). A debug build runs every
+UI frame about 5–6× slower, and a release build has no VM service or timeline to measure with. A
+profile build keeps the dev channel (`plux.devtools`), the VM service and the timeline:
+
+```bash
+make dev-app-defines
+cd apps/plux_dev && flutter build apk --profile --dart-define-from-file=dev-defines.json
+```
+
+Keep debug builds for breakpoints and hot reload.
+
 The settings are a file (ignored by git), not `--dart-define` arguments: they hold quotes and
 line breaks, which Windows' `flutter.bat` drops from arguments. No key goes in them.
 

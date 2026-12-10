@@ -176,9 +176,10 @@ final class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return ValueListenableBuilder<DevLinkState?>(
-      valueListenable: session.link,
-      builder: (context, link, _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([session.link, session.state]),
+      builder: (context, _) {
+        final link = shownLinkOf(session);
         final ended = link == null || link == DevLinkState.ended;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -22,6 +22,49 @@ import 'fake_server.dart';
 bool _all(String _) => true;
 
 void main() {
+  // The platform's HTTP client starts slowly the first time in a process
+  // (234 ms on a Galaxy A34), and Plux.initialize waited for it because the
+  // isolate made it before answering; nothing in the launch needs it.
+  test('the sync isolate makes its HTTP client at its first request, not at its start [NFR-001]', () async {
+    final root = Directory.systemTemp.createTempSync('plux_lazy_client').path;
+    final worker = await SyncWorker.start(
+      SyncWorkerConfig(
+        storeRoot: root,
+        endpoint: Uri.parse('http://127.0.0.1:9'),
+        httpClient: () => throw StateError('no client yet'),
+        credentials: MemoryCredentialStore.new,
+        deviceKeys: FakeDeviceKeys.new,
+        attestation: FakeAttestation.new,
+        sync: SyncConfig(
+          appId: FakePluxServer.app,
+          environment: FakePluxServer.environment,
+          channel: FakePluxServer.channel,
+          keys: const [],
+          device: const DeviceInfo(
+            platform: 'android',
+            osVersion: '14',
+            runtimeVersion: '0.1.0',
+            hostBuild: '1',
+          ),
+          supportsFeature: _all,
+          verifierLimits: const VerifierLimits(maxDepth: 64, maxVisits: 1000),
+        ),
+        baseline: (_) async => null,
+      ),
+    ).timeout(const Duration(seconds: 10));
+    try {
+      expect((await worker.beginLaunch()).active, isNull);
+      final r = await worker.sync((_) {});
+      expect(
+        r.outcome,
+        SyncOutcome.failed,
+        reason: 'the request made the client',
+      );
+    } finally {
+      await worker.close();
+    }
+  });
+
   test('syncs on a background isolate that owns every store write [SYN-010] [SYN-002]', () async {
     final goldens = Goldens.load();
     final server = await FakePluxServer.start();
