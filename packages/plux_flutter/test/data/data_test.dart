@@ -22,6 +22,7 @@ import 'package:plux_flutter/src/data/source.dart';
 import 'package:plux_flutter/src/data/spec.dart';
 import 'package:plux_flutter/src/data/transport.dart';
 import 'package:plux_flutter/src/data/worker.dart';
+import 'package:plux_flutter/src/devtools_api/dev_events.dart';
 import 'package:plux_flutter/src/pxl/types.dart';
 import 'package:plux_flutter/src/schema/registry.g.dart';
 
@@ -253,6 +254,27 @@ void main() {
     await c.loadMore(roots); // no page left: nothing is sent
     expect(api.requests, hasLength(2));
     expect(sourceEvents.seen, ['loaded tasks', 'loaded tasks']);
+  });
+
+  test('a dev tap attached while a request is on its way leaves the request its result [DEV-020] [DAT-001] (build log row 435)', () async {
+    api.latency = const Duration(milliseconds: 100);
+    final calls = <DevNetworkCall>[];
+    final c = controller(tasks());
+    final load = c.load(roots);
+    // The Dev tools attach while the request is with the server.
+    while (api.requests.isEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    services.client.devTap = calls.add;
+    await load;
+    expect(c.snapshot['status'], 'ready');
+    expect(c.snapshot['value'], hasLength(2));
+    expect(c.snapshot['error'], isNull);
+    expect(reports, isEmpty);
+    // The call that began without a tap is not reported to it; the next is.
+    expect(calls, isEmpty);
+    await c.loadMore(roots);
+    expect(calls.single.status, 200);
   });
 
   test('a static source loads the config.value of its bundle, mapped to its type, with no request [DAT-001] [DAT-004] (build log row 360)', () async {
