@@ -226,6 +226,7 @@ void main() {
     Future<Object?> Function(PluxConfig config)? start,
     Future<String?> Function(NavigatorState navigator)? scan,
     ValueListenable<String?>? entry,
+    PluxDiagnostics Function()? diagnostics,
   }) => DevApp(
     phones: phones,
     deviceName: 'Pixel 8',
@@ -239,7 +240,7 @@ void main() {
             'plux-dev://signin?server=https%3A%2F%2Fplux.example.org&grant=g1'
             '&root=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
     newSession: fakeSession,
-    diagnostics: _Diagnostics.new,
+    diagnostics: diagnostics ?? _Diagnostics.new,
     keptApps: () async => kept,
     openKept: (keys) async {
       opened.add(keys);
@@ -1011,6 +1012,59 @@ void main() {
     expect(find.text('Gone'), findsNothing);
     expect(find.text('Kept, updated 8 Dec, 14:05'), findsOneWidget);
   });
+
+  testWidgets(
+    '[DEV-001] a native screen or action the app opens says it runs only in '
+    "the app's own build",
+    (tester) async {
+      // The Dev app has no host code: a page that opens the app's native
+      // sign-in, or runs its custom action, did nothing on the phone and only
+      // Studio's console said why (build log row 416).
+      final diagnostics = _Diagnostics();
+      void report(PluxErrorCode code) => diagnostics.log.value = [
+        ...diagnostics.log.value,
+        PluxDiagnostic(
+          at: DateTime(2026, 12, 10, 4),
+          error: PluxException(code, 'not registered'),
+        ),
+      ];
+      await tester.pumpWidget(
+        app(
+          phones: FakeDirectory(stored: FakePhone()),
+          diagnostics: () => diagnostics,
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.text('Shop'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('number-42')));
+      await settle(tester);
+      const screen =
+          "This screen is native to the app: it opens in the app's own build, "
+          'not in Plux Dev.';
+      const action =
+          "This action is native to the app: it runs in the app's own build, "
+          'not in Plux Dev.';
+      // A problem of another kind says nothing.
+      report(PluxErrorCode.stateWriteTypeMismatch);
+      await settle(tester);
+      expect(find.byKey(const Key('native-notice')), findsNothing);
+      report(PluxErrorCode.nativeRouteNotRegistered);
+      await settle(tester);
+      expect(find.text(screen), findsOneWidget);
+      final notice = tester.getSemantics(
+        find.byKey(const Key('native-notice')),
+      );
+      expect(notice.flagsCollection.isLiveRegion, isTrue);
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.byKey(const Key('native-notice')), findsNothing);
+      report(PluxErrorCode.nativeActionNotRegistered);
+      await settle(tester);
+      expect(find.text(action), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.byKey(const Key('native-notice')), findsNothing);
+    },
+  );
 
   test('[DEV-004] when a kept app was updated reads as a day and a time', () {
     expect(keptWhen(DateTime(2026, 12, 8, 14, 5)), '8 Dec, 14:05');

@@ -301,6 +301,31 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
   _PanelPopEntry? _entry;
   ModalRoute<Object?>? _entryRoute;
 
+  /// The runtime's diagnostics this overlay watches for a native screen or
+  /// action the Dev app cannot run, the last entry seen, the notice shown
+  /// for one and its timer (build log row 416). The runtime's diagnostics
+  /// exist once it runs, so they are looked for until found.
+  PluxDiagnostics? _watched;
+  PluxDiagnostic? _lastSeen;
+  String? _nativeNotice;
+  Timer? _noticeTimer;
+  Timer? _findDiagnostics;
+
+  /// How long the notice stays.
+  static const Duration _noticeTime = Duration(seconds: 5);
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_watchDiagnostics()) {
+      _findDiagnostics = Timer.periodic(const Duration(milliseconds: 500), (
+        timer,
+      ) {
+        if (_watchDiagnostics()) timer.cancel();
+      });
+    }
+  }
+
   @override
   void dispose() {
     if (_open) {
@@ -308,7 +333,49 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
     }
     _releaseEntry();
     _scroll.dispose();
+    _findDiagnostics?.cancel();
+    _noticeTimer?.cancel();
+    _watched?.log.removeListener(_onDiagnostics);
     super.dispose();
+  }
+
+  /// Starts watching the runtime's diagnostics; false while there are none.
+  bool _watchDiagnostics() {
+    final d = widget.tooling.diagnostics;
+    if (d == null) return false;
+    _watched = d;
+    _lastSeen = d.log.value.lastOrNull;
+    d.log.addListener(_onDiagnostics);
+    return true;
+  }
+
+  /// Shows the notice for a native route or custom action among the
+  /// diagnostics reported since the last look: the Dev app has no host
+  /// code, so these cannot run here (next-steps, "Dev app and native
+  /// items"); the step fails and only Studio's console said why.
+  void _onDiagnostics() {
+    final log = _watched?.log.value ?? const <PluxDiagnostic>[];
+    String? notice;
+    for (var i = log.length - 1; i >= 0; i--) {
+      final d = log[i];
+      if (identical(d, _lastSeen)) break;
+      notice ??= switch (d.error.code) {
+        PluxErrorCode.nativeRouteNotRegistered =>
+          "This screen is native to the app: it opens in the app's own build, "
+              'not in Plux Dev.',
+        PluxErrorCode.nativeActionNotRegistered =>
+          "This action is native to the app: it runs in the app's own build, "
+              'not in Plux Dev.',
+        _ => null,
+      };
+    }
+    _lastSeen = log.lastOrNull;
+    if (notice == null || !mounted) return;
+    _noticeTimer?.cancel();
+    _noticeTimer = Timer(_noticeTime, () {
+      if (mounted) setState(() => _nativeNotice = null);
+    });
+    setState(() => _nativeNotice = notice);
   }
 
   void _holdRoute() {
@@ -430,6 +497,46 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
               ),
             ),
           ),
+          if (_nativeNotice case final notice?)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom:
+                  media.padding.bottom +
+                  _CornerPillState._bottomBar +
+                  _CornerPillState._gap +
+                  _CornerPillState._pillHeight +
+                  8,
+              child: Semantics(
+                key: const Key('native-notice'),
+                liveRegion: true,
+                container: true,
+                child: Theme(
+                  data: devTheme(systemBars: false),
+                  child: Builder(
+                    builder: (context) => Material(
+                      color: Theme.of(context).colorScheme.inverseSurface,
+                      borderRadius: BorderRadius.circular(12),
+                      elevation: 4,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        child: Text(
+                          notice,
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onInverseSurface,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           // Over everything, debug panel included, in a corner of the safe
           // area; see-through, so the screen shows beneath it.
           Positioned.fill(
