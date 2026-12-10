@@ -225,12 +225,28 @@ func (t *typer) compileDataSources(pl *plugin, sources []schema.DataSource, file
 		for _, k := range sortedKeys(p.cfg.Params) {
 			t.compileAll(p.cfg.Params[k], s, from, file, ptr+plxerr.Pointer("params", k))
 		}
-		if len(p.cfg.Transform) > 0 && p.cfg.ResponseType != "" {
-			if te, err := parseTypeExpr(p.cfg.ResponseType); err == nil && t.u.typeKnown(pl, te) {
-				t.compileAll(p.cfg.Transform, s.with("response", te.String()), from, file, ptr+"/transform")
-			}
-		}
+		t.compileTransform(pl, src.Type, p.cfg, s, from, file, ptr+"/transform")
 	}
+}
+
+// compileTransform compiles a source's transform with `response` of its
+// response type. The transform returns the source's type (PLX-1172), so its
+// literals take their type from it: a map literal builds an object of that
+// type (build log row 451).
+func (t *typer) compileTransform(pl *plugin, typ string, cfg *dataConfig, s *scope, from, file, ptr string) {
+	if len(cfg.Transform) == 0 || cfg.ResponseType == "" {
+		return
+	}
+	te, err := parseTypeExpr(cfg.ResponseType)
+	if err != nil || !t.u.typeKnown(pl, te) {
+		return
+	}
+	rs := s.with("response", te.String())
+	if expr, ok := bareExpr(cfg.Transform); ok {
+		t.compileExpecting(expr, typ, rs, from, file, ptr)
+		return
+	}
+	t.compileAll(cfg.Transform, rs, from, file, ptr)
 }
 
 // compileDatabaseParams compiles the bound params of a database source in

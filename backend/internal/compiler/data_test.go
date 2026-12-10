@@ -308,6 +308,50 @@ func TestInvalidDataSources(t *testing.T) {
 	}
 }
 
+// TestTransformBuildsTheSourcesType checks that a source's transform is
+// compiled against the source's declared type, so a map literal of mixed
+// values builds an object of that type, alone or in a list (DAT-004,
+// PLX-1172; build log row 451: without it the literal failed PLX-2002 "a map
+// cannot hold both …").
+// Verifies: DAT-004.
+func TestTransformBuildsTheSourcesType(t *testing.T) {
+	t.Parallel()
+	task := map[string]any{"id": "count", "title": "3", "done": true}
+	for name, c := range map[string]struct {
+		typ, transform string
+		mock           any
+	}{
+		"an object": {"Task", `{"id": "count", "title": string(response.total), "done": response.total > 0}`, task},
+		"a list":    {"list<Task>", `[{"id": "count", "title": string(response.total), "done": response.total > 0}]`, []any{task}},
+	} {
+		withSummary(t, name, c.typ, "Count", c.transform, c.mock)
+	}
+	// A list response mapped item by item, as an API's shape is renamed.
+	withSummary(t, "a mapped list", "list<Task>", "list<Task>", `response.map(x, {"id": x.id, "title": x.title, "done": !x.done})`, []any{task})
+}
+
+// withSummary compiles the data project with one more source, of type typ,
+// that reads responseType and builds its value with transform; it must
+// compile with no problems.
+func withSummary(t *testing.T, name, typ, responseType, transform string, mock any) {
+	t.Helper()
+	t.Run(name, func(t *testing.T) {
+		t.Parallel()
+		m := project(t, dataDir)
+		edit(t, m, shopFile, func(doc map[string]any) {
+			sources, _ := doc["dataSources"].([]any)
+			doc["dataSources"] = append(sources, map[string]any{
+				"id": "01d0c450-6c00-7000-8000-0000000000ff", "kind": "rest", "name": "summary", "type": typ, "mock": mock,
+				"config": map[string]any{
+					"baseUrl": "apiBaseUrl", "path": "/tasks/count", "responseType": responseType,
+					"transform": map[string]any{"$expr": transform},
+				},
+			})
+		})
+		onlyRaised(t, Compile(m, DefaultOptions()))
+	})
+}
+
 // TestDirectGraphQLSourceNeedsNoPath checks that a GraphQL source the
 // device calls directly may post its query to the base URL itself
 // (DAT-001, SEC-030).
