@@ -1189,9 +1189,24 @@ final class NodeContextImpl implements NodeContext, MotionSource {
                 'plugin': pluginStateProvider(plugin),
                 'user': appUserRootProvider,
               },
-              extraRoots: () => {
-                ...renderer.useRoots(outer.release),
-                'props': props,
+              // The page's data sources and device, as the component's
+              // nodes read them (build log row 436).
+              extraRoots: () {
+                final page = parentRoots();
+                return {
+                  ...renderer.useRoots(outer.release),
+                  'props': props,
+                  'data': page['data'] ?? const <String, Object?>{},
+                  'device': page['device'],
+                };
+              },
+              extraRootsChanged: outer.state?.model?.extraRootsChanged,
+              sources: () => switch (parentRoots()['data']) {
+                final DataRoot root => {
+                  for (final name in root.keys)
+                    name: dataSourceRevisionProvider(root.scope[name]!),
+                },
+                _ => const {},
               },
               forms: component.forms,
               runForm: (graph, value, key, debounce) async {
