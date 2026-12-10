@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/core/active_release.dart';
+import 'package:plux_flutter/src/core/runtime.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/l10n/locale_controller.dart';
 import 'package:plux_flutter/src/l10n/locale_host.dart';
@@ -118,11 +119,47 @@ final class _PluxShellState extends ConsumerState<PluxShell> {
     return null;
   }
 
+  /// The runtime this shell is recorded with as on screen.
+  PluxRuntime? _runtime;
+
+  late final bool Function(String tab) _show = _showTab;
+
+  /// Shows tab [tab] at its first page, for a dev session's open-screen
+  /// (`DEV-011`, build log row 448); false when this shell is not on the
+  /// current route or has no such tab.
+  bool _showTab(String tab) {
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return false;
+    }
+    final release = ref.read(activeReleaseProvider);
+    final shell = release == null ? null : _find(release);
+    final i = [
+      for (final t in shell?.tabs ?? const <fbs.ShellTab>[]) t.key ?? '',
+    ].indexOf(tab);
+    if (i < 0) return false;
+    final routed = widget.onSelect;
+    if (routed != null) {
+      routed(i);
+    } else {
+      setState(() => _current = i);
+      _navigators[tab]?.currentState?.popUntil((r) => r.isFirst);
+    }
+    return true;
+  }
+
+  @override
+  void dispose() {
+    _runtime?.shellGone(_show);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final release = ref.watch(activeReleaseProvider);
     final rt = ref.watch(pluxRuntimeProvider);
     if (release == null || rt == null) return const SizedBox.shrink();
+    if (!identical(rt, _runtime)) _runtime?.shellGone(_show);
+    _runtime = rt..shellShown(widget.shell, _show);
     final shell = _find(release);
     final tabs = shell?.tabs ?? const <fbs.ShellTab>[];
     if (shell == null || tabs.isEmpty) {

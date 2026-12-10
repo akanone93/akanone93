@@ -82,6 +82,7 @@ import 'package:plux_flutter/src/navigation/deep_links.dart';
 import 'package:plux_flutter/src/navigation/delegate.dart';
 import 'package:plux_flutter/src/navigation/guards.dart';
 import 'package:plux_flutter/src/navigation/router.dart';
+import 'package:plux_flutter/src/navigation/shell.dart';
 import 'package:plux_flutter/src/platform/pinned_http.dart';
 import 'package:plux_flutter/src/platform/platform_services.dart';
 import 'package:plux_flutter/src/pxl/types.dart';
@@ -1415,10 +1416,14 @@ final class PluxRuntime with WidgetsBindingObserver {
   }
 
   /// Opens [route] with [params] on the host's navigator, through its
-  /// guards, as a deep link would (`DEV-011`); false, reported, when it
-  /// cannot be opened. Unlike a link's, the text of a parameter of a
-  /// composite type (an object, list, map or money) is JSON, converted
-  /// strictly by the type (build log row 434).
+  /// guards, for a dev session's open-screen (`DEV-011`); false, reported,
+  /// when it cannot be opened. The screen replaces the pages above the
+  /// app's entry, so Back returns to the entry and each screen opened
+  /// replaces the one before rather than staying alive beneath it (build
+  /// log row 431); a route a shell tab starts at opens in that shell, on
+  /// that tab, as the shell shows it (build log row 448). Unlike a link's,
+  /// the text of a parameter of a composite type (an object, list, map or
+  /// money) is JSON, converted strictly by the type (build log row 434).
   Future<bool> openRoute(String route, Map<String, Object?> params) async {
     final r = active.value;
     if (r == null) {
@@ -1430,8 +1435,26 @@ final class PluxRuntime with WidgetsBindingObserver {
       );
       return false;
     }
-    return _openTarget(r, (route: route, params: params), json: true);
+    return _openTarget(
+      r,
+      (route: route, params: params),
+      json: true,
+      aboveEntry: true,
+    );
   }
+
+  /// The keys of the shells on screen, by what shows one of their tabs at
+  /// its first page, or answers false when its shell is not on the
+  /// current route.
+  final Map<bool Function(String tab), String> _shells = {};
+
+  /// Records that the shell [shell] is on screen, showing a tab with
+  /// [show], for [openRoute].
+  void shellShown(String shell, bool Function(String tab) show) =>
+      _shells[show] = shell;
+
+  /// Records that the shell that showed tabs with [show] left.
+  void shellGone(bool Function(String tab) show) => _shells.remove(show);
 
   /// Opens the route a notification's [payload] names under the app's
   /// push payload key (NAV-008), as [handleDeepLink] opens a link.
@@ -1454,10 +1477,14 @@ final class PluxRuntime with WidgetsBindingObserver {
     return opened;
   }
 
+  /// Opens [target] on the host's navigator: pushed, or with [aboveEntry]
+  /// in place of the pages above the app's entry, where a route a shell tab
+  /// starts at opens in that shell (build log rows 431 and 448).
   Future<bool> _openTarget(
     ActiveRelease release,
     LinkTarget target, {
     bool json = false,
+    bool aboveEntry = false,
   }) async {
     if (navigatorKey?.currentContext == null) {
       _report(
@@ -1469,10 +1496,39 @@ final class PluxRuntime with WidgetsBindingObserver {
       );
       return false;
     }
-    final params = await _linkParams(release, target, json: json);
-    final route = await router.resolve(target.route, params);
+    // A tab's first page is shown in its shell, with no parameters, as the
+    // shell shows it, so its switchTab steps have a shell.
+    final inShell = aboveEntry ? shellTabOf(target.route) : null;
+    final params = inShell == null
+        ? await _linkParams(release, target, json: json)
+        : const <String, Object?>{};
+    final route = inShell == null
+        ? await router.resolve(target.route, params)
+        : PluxRouteSpec(
+            name: target.route,
+            builder: (_) => PluxScope(
+              child: PluxShell(inShell.shell, initialTab: inShell.tab),
+            ),
+          );
     final context = navigatorKey?.currentContext;
     if (context == null || !context.mounted) return false;
+    if (aboveEntry) {
+      final entry = entryRoute.value ?? '';
+      router.delegate.popUntil(context, entry);
+      // A shell on screen shows the tab itself.
+      if (inShell != null &&
+          _shells.entries.any(
+            (s) => s.value == inShell.shell && s.key(inShell.tab),
+          )) {
+        return true;
+      }
+      // The entry itself, pushed above the first route, is replaced.
+      if (target.route == entry &&
+          (navigatorKey?.currentState?.canPop() ?? false)) {
+        unawaited(router.delegate.replace<Object?>(context, route));
+        return true;
+      }
+    }
     unawaited(router.delegate.push<Object?>(context, route));
     return true;
   }

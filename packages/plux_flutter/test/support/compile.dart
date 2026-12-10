@@ -42,6 +42,15 @@ void addPage(String dir, String plugin, Map<String, Object?> page) {
   });
 }
 
+/// Adds [component], a component document, to plugin [plugin] of the
+/// project in [dir]; a plugin's components are the files of its
+/// `components` directory.
+void addComponent(String dir, String plugin, Map<String, Object?> component) {
+  final components = Directory('$dir/plugins/$plugin/components')..createSync();
+  File('${components.path}/${component['key']}.component.json')
+      .writeAsStringSync(jsonEncode(component));
+}
+
 /// Compiles a copy of the document project [project], a directory of
 /// `schema/testdata/documents`, with the Go CLI after [edit] changed the
 /// copy in the directory it is given, as a test needs a page the golden

@@ -390,7 +390,8 @@ final class PluxRenderer implements PageRenderer, RenderServices {
 
   /// The state model of a scope instance of plugin [plugin] ('' for the
   /// app) in [release] (STA-001): its [entries], decoded from [strings];
-  /// computed entries read [parents] and [extraRoots].
+  /// computed entries read [parents], [extraRoots], evaluated again when
+  /// [extraRootsChanged] notifies, and the data [sources].
   ScopeModel scopeModel(
     ActiveRelease release,
     String plugin,
@@ -399,6 +400,8 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     StringTable? strings,
     Map<String, ProviderListenable<Map<String, Object?>>> parents = const {},
     Map<String, Object?> Function()? extraRoots,
+    Listenable? extraRootsChanged,
+    Map<String, ProviderListenable<Object?>> Function()? sources,
     List<fbs.Form>? forms,
     FormGraphRunner? runForm,
     FormTexts formTexts = const FormTexts(),
@@ -462,6 +465,8 @@ final class PluxRenderer implements PageRenderer, RenderServices {
       report: report,
       parents: parents,
       extraRoots: extraRoots,
+      extraRootsChanged: extraRootsChanged,
+      sources: sources,
     );
   }
 
@@ -1628,6 +1633,12 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
   /// for runs that triggers start outside a build.
   Map<String, Object?> Function() _roots = () => const {};
 
+  /// The page's `device` root (Appendix E.2), which its bindings, its
+  /// computed entries and its components' read: set by each build before
+  /// the page's state is read, it keeps its map while the values are the
+  /// same and notifies when they change (build log row 436).
+  final ValueNotifier<Map<String, Object?>> _device = ValueNotifier(const {});
+
   /// The page's data (ADR-0048).
   late final DataScope? _data = () {
     final page = _section.page;
@@ -1742,9 +1753,22 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
           'plugin': pluginStateProvider(widget.page.plugin),
           'user': appUserRootProvider,
         },
+        // The roots the page's bindings read (build log row 436): its
+        // data sources, watched as its nodes watch them, and the device.
         extraRoots: () => {
           ...widget.renderer.useRoots(widget.release),
           _component ? 'props' : 'params': _params,
+          'data': _data?.root ?? const <String, Object?>{},
+          'device': _device.value,
+        },
+        extraRootsChanged: _device,
+        sources: () {
+          final data = _data;
+          if (data == null) return const {};
+          return {
+            for (final name in data.root.keys)
+              name: dataSourceRevisionProvider(data[name]!),
+          };
         },
         forms: page?.forms ?? component?.forms,
         runForm: _runForm,
@@ -1818,6 +1842,7 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
       _actions?.dispose();
     }
     _data?.dispose();
+    _device.dispose();
     _animations?.dispose();
     super.dispose();
   }
@@ -1828,8 +1853,6 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     if (failed != null) {
       return widget.renderer.fallback(context, failed, widget.page.plugin);
     }
-    // Keep the page's state alive while the page is shown.
-    ref.listen(pageStateProvider(_instance), (_, _) {});
     final env = ref.watch(environmentProvider);
     // Flags and experiments are read when a node builds: a new control
     // document builds the page again (ABT-006).
@@ -1841,9 +1864,6 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     _reduceMotion = reduceMotion;
     final locales = ref.watch(localeControllerProvider);
     final haveRelease = ref.watch(localeReleaseProvider) != null;
-    // Not before the release's locale is decoded: a page never shows in the
-    // wrong formats and is never built twice for it (I18N-005).
-    if (haveRelease && locales.loading) return const SizedBox.shrink();
     // A locale set with Plux.setLocale or PluxConfig sets the direction; one
     // that follows the host leaves the host's direction in force.
     final ownDirection = haveRelease && env.locale != null;
@@ -1877,12 +1897,6 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
           : Directionality.maybeOf(context) ?? TextDirection.ltr,
       route: ModalRoute.of(context),
     );
-    // Built again with the same inputs — a route above it pushed or popped,
-    // its navigator or shell rebuilt, a dependency it does not show — the
-    // page returns the very widget it built, so none of its nodes builds
-    // again; a node still rebuilds for the state it reads (RT-012).
-    final previous = _built;
-    if (previous != null && _builtFrom!.same(inputs)) return previous;
     final device = deviceRoot(
       width: inputs.width,
       locale: haveRelease ? locales.tag : locale.toLanguageTag(),
@@ -1895,12 +1909,26 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
       textDirection: inputs.direction,
       calendar: locales.calendar,
     );
+    // Before the page's state is read: its computed entries read the device
+    // too, and those reading it are evaluated again after a build changed it.
+    if (!sameValue(device, _device.value)) _device.value = device;
+    // Keep the page's state alive while the page is shown.
+    ref.listen(pageStateProvider(_instance), (_, _) {});
+    // Not before the release's locale is decoded: a page never shows in the
+    // wrong formats and is never built twice for it (I18N-005).
+    if (haveRelease && locales.loading) return const SizedBox.shrink();
+    // Built again with the same inputs — a route above it pushed or popped,
+    // its navigator or shell rebuilt, a dependency it does not show — the
+    // page returns the very widget it built, so none of its nodes builds
+    // again; a node still rebuilds for the state it reads (RT-012).
+    final previous = _built;
+    if (previous != null && _builtFrom!.same(inputs)) return previous;
     Map<String, Object?> roots() => {
       _component ? 'props' : 'params': _params,
       _component ? 'component' : 'page': ref.read(pageStateProvider(_instance)),
       'app': ref.read(appStateProvider),
       'plugin': ref.read(pluginStateProvider(widget.page.plugin)),
-      'device': device,
+      'device': _device.value,
       // Read on every evaluation: user.authenticated is the host's answer
       // at that moment (ADR-0040).
       'user': widget.renderer.userRoot(widget.release, env),
