@@ -328,6 +328,38 @@ func TestValidatePageWithoutCatalogueReadsFunctionOutput(t *testing.T) {
 	}
 }
 
+// The function list Studio sends its validator names no aliases (a
+// function's latest version, FunctionService.ListFunctions), so a grant by
+// alias is answered with that version: Studio flagged every function a
+// plugin grants as `<name>@stable` unknown (PLX-7031) while the server's
+// check passed (build log row 427). A function the list lacks stays unknown.
+func TestFunctionListAnswersAnAliasWithItsVersion(t *testing.T) {
+	t.Parallel()
+	m := withFunctions(t, "loans.quote")
+	edit(t, m, pluginFile, func(doc map[string]any) {
+		grants, _ := doc["capabilities"].(map[string]any)["functions"].([]any)
+		grants[0].(map[string]any)["alias"] = "stable"
+	})
+	fns, err := ParseFunctionList([]byte(`[{"name": "loans.quote", "placement": "server", "version": 3}]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info, ok := fns.Function("loans.quote", "stable"); !ok || info.Version != 3 {
+		t.Errorf("an alias of a listed function: %+v %v", info, ok)
+	}
+	if _, ok := fns.Function("loans.nope", "stable"); ok {
+		t.Error("an alias of a function the list lacks is known")
+	}
+	opts := DefaultOptions()
+	opts.Functions = fns
+	v, diags := NewValidator(m, opts)
+	for _, d := range append(diags, v.ValidateProject()...) {
+		if d.Code == plxerr.FunctionReferenceUnresolved {
+			t.Errorf("a grant by alias is unknown: %v", d)
+		}
+	}
+}
+
 // The function list Studio sends its validator types a function step's
 // output, so the editor reports a field the output does not have (build log
 // rows 133, 184; FN-004).

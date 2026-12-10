@@ -96,7 +96,9 @@ type FunctionListEntry struct {
 // ParseFunctionList reads a JSON list of FunctionListEntry as a catalogue
 // for checking drafts: device functions count as enabled, since whether an
 // environment allows them is the release build's to check (FN-055), and an
-// editor only needs their types (FN-004).
+// editor only needs their types (FN-004). The list names each function's
+// latest version and no aliases, so an alias is answered with that version;
+// the release build resolves aliases in full (build log row 427).
 func ParseFunctionList(data []byte) (*FunctionSet, error) {
 	var list []FunctionListEntry
 	if err := json.Unmarshal(data, &list); err != nil {
@@ -114,7 +116,9 @@ func ParseFunctionList(data []byte) (*FunctionSet, error) {
 			OutputSchema: rawSchema(e.OutputSchema),
 		}})
 	}
-	return NewFunctionSet(entries, true), nil
+	set := NewFunctionSet(entries, true)
+	set.anyAlias = true
+	return set, nil
 }
 
 // rawSchema is a schema's text as JSON, or nil when it is empty (unknown).
@@ -129,8 +133,11 @@ func rawSchema(text string) json.RawMessage {
 // immutable and safe for concurrent use.
 type FunctionSet struct {
 	deviceFunctions bool
-	byKey           map[[2]string]FunctionInfo
-	entries         []FunctionEntry
+	// anyAlias answers an alias the set has no entry for with the name's
+	// entry without an alias (ParseFunctionList).
+	anyAlias bool
+	byKey    map[[2]string]FunctionInfo
+	entries  []FunctionEntry
 }
 
 var (
@@ -157,6 +164,9 @@ func NewFunctionSet(entries []FunctionEntry, deviceFunctions bool) *FunctionSet 
 // Function implements FunctionCatalogue.
 func (s *FunctionSet) Function(name, alias string) (FunctionInfo, bool) {
 	info, ok := s.byKey[[2]string{name, alias}]
+	if !ok && s.anyAlias && alias != "" {
+		info, ok = s.byKey[[2]string{name, ""}]
+	}
 	return info, ok
 }
 
