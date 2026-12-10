@@ -465,6 +465,8 @@ export interface UpstreamData {
   /** Collects the paths of DeleteDocument calls and of PutDocument calls that create (revision zero). */
   deletedDocuments?: string[];
   createdDocuments?: string[];
+  /** PutDocument answers with these codes, one per call and in order, before it stores anything again. */
+  putFailures?: Code[];
   /**
    * Creating organisations, apps and plugins (STU-015). The created ones are listed afterwards and, for an
    * organisation, join the user's memberships. With this set, ListOrganizations returns only the user's memberships.
@@ -1219,6 +1221,10 @@ export function createUpstream(state: UpstreamData) {
       putDocument: (req) => {
         requireSession(req.session);
         requireStepSession(req);
+        const failure = state.putFailures?.shift();
+        if (failure !== undefined) {
+          throw new ConnectError("put failed", failure);
+        }
         state.security?.putDocuments?.push({
           path: req.path,
           content: new TextDecoder().decode(req.content),

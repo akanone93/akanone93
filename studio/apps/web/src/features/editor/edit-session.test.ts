@@ -397,3 +397,81 @@ describe("[SRV-030] [STU-032] creating a document that exists", () => {
     expect((server.state.content as unknown as Page).props.padding).toBe(9);
   });
 });
+
+describe("[SRV-030] [STU-050] a creation that cannot reach the server (build log row 454)", () => {
+  const fresh = "canvas.json";
+  const whole = (): JsonValue => ({ kind: "canvas", positions: [{ id: "home", x: 1, y: 2 }] });
+
+  /** A session whose creations fail with the listed codes, in order, and then succeed. */
+  function failing(codes: Code[], online: () => boolean = () => true) {
+    const clock = fakeClock();
+    const server = stubServer(base);
+    const puts: string[] = [];
+    server.transport.put = (p, c) => {
+      puts.push(p);
+      const code = codes.shift();
+      return code === undefined
+        ? Promise.resolve({ path: p, revision: 1n, content: c })
+        : Promise.reject(new ConnectError("stub", code));
+    };
+    const session = new EditSession({
+      transport: server.transport,
+      debounceMs,
+      maxReplays,
+      scheduler: clock.scheduler,
+      online,
+    });
+    let result: boolean | undefined;
+    const upsert = () =>
+      session
+        .upsert(fresh, whole, () => undefined)
+        .then((ok) => {
+          result = ok;
+          return ok;
+        });
+    return { clock, session, puts, upsert, result: () => result };
+  }
+
+  test("a transient failure (the BFF's rate limit, an outage) keeps the change and retries with backoff", async () => {
+    const { clock, session, puts, upsert, result } = failing([Code.ResourceExhausted, Code.Unavailable]);
+    void upsert();
+    await settle();
+    expect(puts).toHaveLength(1);
+    // Not given up: the caller keeps showing the change while the creation is retried.
+    expect(result()).toBeUndefined();
+    clock.advance(1000);
+    await settle();
+    expect(puts).toHaveLength(2);
+    expect(result()).toBeUndefined();
+    clock.advance(2000);
+    await settle();
+    expect(puts).toHaveLength(3);
+    expect(result()).toBe(true);
+    expect(session.store.getState().docs[fresh]?.content).toEqual(whole());
+  });
+
+  test("offline, the creation waits for the connection and is sent on reconnect", async () => {
+    let online = false;
+    const { clock, session, puts, upsert, result } = failing([], () => online);
+    const win = new EventTarget();
+    session.attach({ window: win, document: Object.assign(new EventTarget(), { visibilityState: "visible" }) });
+    void upsert();
+    await settle();
+    clock.advance(60_000);
+    await settle();
+    expect(puts).toHaveLength(0);
+    expect(result()).toBeUndefined();
+    online = true;
+    win.dispatchEvent(new Event("online"));
+    await settle();
+    await settle();
+    expect(puts).toHaveLength(1);
+    expect(result()).toBe(true);
+  });
+
+  test("a creation the server refuses is given up at once", async () => {
+    const { puts, upsert } = failing([Code.PermissionDenied]);
+    expect(await upsert()).toBe(false);
+    expect(puts).toHaveLength(1);
+  });
+});

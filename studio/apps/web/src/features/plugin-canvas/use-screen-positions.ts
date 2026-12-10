@@ -11,7 +11,10 @@ export interface ScreenPositions {
   readonly positions: ReadonlyMap<string, Point> | undefined;
   /** Saves `positions` (every screen's place) as one undoable change; false while the plugin cannot be edited. */
   readonly commit: (positions: ReadonlyMap<string, Point>) => boolean;
-  /** Whether the last creation of the document failed (offline or refused); the page says so. */
+  /**
+   * Whether the server refused the last creation of the document; the page says so. A creation the server cannot take
+   * now (offline, an outage, its rate limit) is retried by the edit session, and the screens keep their new places.
+   */
   readonly failed: boolean;
 }
 

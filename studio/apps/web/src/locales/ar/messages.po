@@ -19959,7 +19959,7 @@ msgstr "لا يمكن نقل الشاشة: {reason}"
 msgid "pluginCanvas.moveReasonOther"
 msgstr "الشاشة أو الهدف غير معروف."
 
-#. Shown when moving a screen on the canvas could not be saved, for example offline.
+#. Shown when the server refused to save a screen's move on the canvas; a move made offline or during an outage is kept and saved later.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.positionsFailed"

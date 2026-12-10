@@ -767,7 +767,8 @@ export function pluginCanvasMessages(i18n: I18n) {
     positionsFailed: i18n._({
       id: "pluginCanvas.positionsFailed",
       message: "The screen's new place could not be saved. It is back where it was.",
-      comment: "Shown when moving a screen on the canvas could not be saved, for example offline.",
+      comment:
+        "Shown when the server refused to save a screen's move on the canvas; a move made offline or during an outage is kept and saved later.",
     }),
     unbuiltWidget: (type: string, reason: string) =>
       i18n._({

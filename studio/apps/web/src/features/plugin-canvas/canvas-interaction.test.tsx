@@ -3,6 +3,7 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 import { create } from "@bufbuild/protobuf";
+import { Code } from "@connectrpc/connect";
 import { DevEventSchema } from "@plux/api";
 import type { ScreenHeight } from "@plux/canvas";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
@@ -219,6 +220,42 @@ describe("[STU-067] the plugin canvas's pointer on real canvas items", () => {
     });
     expect((await screen.findAllByText("Scaffold selected")).length).toBe(2);
   });
+
+  test("[STU-050] a move whose creation of the canvas document hits the rate limit stays and is saved by a retry (build log row 454)", async () => {
+    const s = surface();
+    let edit: EditSession | undefined;
+    const created: string[] = [];
+    // No canvas document yet: the first move creates it, and the first try is refused as busy (PLX-8040).
+    renderApp(path, {
+      documents,
+      surface: s.factory,
+      editor: (e) => (edit = e),
+      permissions: ["plugin.edit"],
+      putFailures: [Code.ResourceExhausted],
+      createdDocuments: created,
+    });
+    await screen.findByLabelText("Plugin canvas", {}, { timeout: 10_000 });
+    await waitFor(() => expect(s.at.get("detail")).toBeDefined());
+    const detail = s.at.get("detail") ?? { x: 0, y: 0 };
+    const from = { x: detail.x + 100, y: detail.y - 20 };
+    const header = await screen.findByRole("toolbar", { name: "Screen Two" });
+    fireEvent.pointerDown(header, { clientX: from.x, clientY: from.y, button: 0 });
+    fireEvent.pointerMove(header, { clientX: from.x + 120, clientY: from.y + 200, button: 0 });
+    await waitFor(() => expect(s.layouts.at(-1)?.find((d) => d.id === "detail")?.y).toBe(detail.y + 200));
+    const moved = s.layouts.length - 1;
+    fireEvent.pointerUp(header, { clientX: from.x + 120, clientY: from.y + 200, button: 0 });
+    await waitFor(
+      () => {
+        const content = edit?.store.getState().docs["canvas.json"]?.content as { positions?: unknown[] } | undefined;
+        expect(content?.positions).toContainEqual({ id: "detail", x: detail.x + 120, y: detail.y + 200 });
+      },
+      { timeout: 5000 },
+    );
+    expect(created).toEqual(["canvas.json"]);
+    // The screen never went back, and nothing says it did.
+    expect(s.layouts.slice(moved).some((l) => l.find((d) => d.id === "detail")?.y === detail.y)).toBe(false);
+    expect(screen.queryByText(/could not be saved/)).toBeNull();
+  }, 20_000);
 });
 
 describe("[STU-067] the canvas's context menu", () => {
