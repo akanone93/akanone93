@@ -176,6 +176,56 @@ set of 22:19). The before column is the build with decisions 1–3 only:
 | Pull to refresh at the top of Home | two whole-page builds, worst UI frame 16–21 ms | — | worst UI frame 4.0 ms |
 | Open a category and go back, twice | 31, 30, 29, 26 ms | — | 32, 28, 27, 27 ms (the opened page's own first build) |
 
+Tabs and keyboard were measured again on 9 December, live, on the app's current content (Studio's
+set of 12:49 for the first column and 14:00 for the others, with the same layout). The columns are
+the profile build before the changes, the branch tip with decisions 1–4 and child reuse but the pill
+still blurred, and the accepted state (all decisions and the Dev app items):
+
+| Flow | Before | Branch tip, pill blurred | Accepted |
+|---|---|---|---|
+| Tab switch, first time shown | built at the shell's opening | 58, 41, 38, 23 ms | 49, 42, 36, 22 ms |
+| Tab switch, tab already shown | 86, 80, 78, 68 ms; 80, 76, 72, 68 ms | 15, 13, 12, 12 ms | 21, 11, 9, 9 ms; 16, 15, 13, 10 ms |
+| Keyboard up and down, twice | 82, 72, 65, 62 ms; 75, 74, 71, 70 ms | 20, 19, 18, 9 ms; 18, 16, 15, 9 ms | 20, 17, 17, 13 ms; 18, 18, 17, 13 ms |
+| Raster p50 in those runs | 4.1–4.8 ms | 4.5–5.3 ms | 3.0–4.0 ms |
+| Open the app from the list: tap to Home's first frame | 0.83, 1.07 s (joins, then opens) | — | 0.94, 0.99 s (opens the kept version, joins beside it) |
+
+On this content a tab switch or keyboard event still costs 9–21 ms, against `NFR-003`'s 8 ms. In
+the worst keyboard frames about 5–8 ms is build and 7–9.5 ms paint; layout is under 0.1 ms. The
+build is the shell and its navigators (about 40 widgets), and no page nodes. Without the pill's
+blur, raster's median is about 1 ms lower. The join took under 0.1 s on this network: the runtime
+started 80–115 ms after the tap in both builds. So running the kept version first saved no
+measurable time here; it saves the join's round trips where those are slow.
+
+### Page transitions (proposed, 2026-12-09)
+
+Measured on the same phone in profile builds, opening and closing Explore's filters (`slideUp`,
+300 ms) and an organisation (the platform transition, Flutter's fade-forwards on Android, 450 ms)
+twice each. The display ran at 60 Hz during these runs.
+
+- The first 100–150 ms after a tap are the costliest, and for reasons a transition cannot
+  change: the opened page's own first build (24–29 ms for the organisation, 48–61 ms for the
+  filters, whose 58 nodes make about 1,500 Material widgets), then raster frames of 10–20 ms
+  in which Impeller rasterizes the new page's glyphs (`UpdateAtlasBitmap`, about 13 ms) or
+  creates a Vulkan pipeline it has not used before (`PipelineVK::Create`, about 13 ms).
+- After that, Impeller, which keeps no raster cache, draws both pages again in full in every
+  frame: about 15.5 ms of raster a frame in the middle of the platform transition.
+
+**Proposed decision:** while a page moves in or out, and while the next page moves over it,
+`PluxPageRoute` draws it from a snapshot (`SnapshotWidget`, as Flutter's zoom transition does)
+and live again once it stops. The page holds still for the transition. A page with a platform
+view, a back gesture and a route whose `allowSnapshotting` is false move live.
+
+| Flow, two runs each | Without snapshots | With snapshots |
+|---|---|---|
+| Organisation (platform): raster in the middle of the transition | 15.4–15.5 ms a frame | 3.0–4.6 ms a frame |
+| Organisation: raster p90; janky frames at 120 Hz | 9.2–10.9 ms; 15–21% | 5.5–8.7 ms; 10–17% |
+| Filters (`slideUp`): raster p90; janky frames at 120 Hz | 10.8–11.2 ms; 15–21% | 9.3–11.6 ms; 14–20% |
+
+The shorter `slideUp` spends most of its 300 ms in the first-draw frames, which snapshots do not
+change. A `scale` transition also stops rasterizing the page's glyphs at every new size.
+Rejected: shorter or different transitions (they change what the app designer chose);
+precompiling Impeller's pipelines and glyphs (not under the runtime's control).
+
 ## Consequences
 
 - **Positive:** keyboard, tab switches and pushes build no page nodes; a shell's opening builds one
@@ -187,5 +237,10 @@ set of 22:19). The before column is the build with decisions 1–3 only:
   before, when the tab is first shown. A node that reads data outside its bindings and
   `NodeContext.dataSource` would not follow its source; no builder does today, and a new one must
   read through those two.
-- **Follow-up:** a device benchmark of `NFR-002`/`NFR-003` in CI (`QA-007`); a measurement of the
-  time the background pairing takes off an open, which was not measured.
+- **Follow-up:** a device benchmark of `NFR-002`/`NFR-003` in CI (`QA-007`). Tab switches and
+  keyboard events on the current content still miss `NFR-003`, so the paint and the shell's rebuild
+  in those frames need finding out. In the Dev app the shell builds once on each keyboard show or
+  hide, but not in a host test where focus moves the same way, so the trigger is in the Dev app's
+  tree. A page's own first build is 24–61 ms on Material-heavy pages, about 30 µs a widget.
+  The reference-device numbers are in `docs/benchmarks/p3-runtime.md`, with what the spans
+  inside `Plux.initialize` found and what was changed for `NFR-001`.
