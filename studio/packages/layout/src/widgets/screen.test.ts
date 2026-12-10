@@ -441,6 +441,55 @@ describe("layoutScreen [STU-005] [STU-006]", () => {
     expect(painted.boxes.some((b) => b.id === "basic" && b.h > 0)).toBe(true);
   });
 
+  describe("an app bar with a bottom is laid out at the height its scaffold gives it (build log row 455)", () => {
+    const paint = { scheme: colorSchemeFromSeed(0xff6750a4, false) };
+    const viewPadding = { top: 24, right: 0, bottom: 0, left: 0 };
+    const page = (bottom: WidgetNode): WidgetNode => ({
+      id: "s",
+      type: "Scaffold",
+      slots: {
+        appBar: { id: "bar", type: "AppBar", slots: { title: text("title", "Passes"), bottom } },
+        body: text("t", "Body"),
+      },
+    });
+    const tabs: WidgetNode = {
+      id: "tabs",
+      type: "TabBar",
+      props: { tabs: [{ label: "Active" }, { label: "Past" }, { label: "All" }] },
+    };
+    const search: WidgetNode = {
+      id: "pad",
+      type: "Padding",
+      props: { padding: { bottom: 8, start: 16, end: 16 } },
+      slots: { child: { id: "search", type: "SearchAnchor", props: { hintText: "Search" } } },
+    };
+
+    test.each([
+      ["a TabBar", tabs],
+      ["a Padding › SearchAnchor", search],
+    ])("%s as its bottom is not flagged as flexible children under an unbounded height [STU-005]", (_, bottom) => {
+      const painted = layoutScreen(page(bottom), { engine, theme, paint, viewPadding });
+      expect(painted.unbuilt).toBeUndefined();
+      // Flutter's Scaffold gives its app bar at most its preferred height and the status bar: the toolbar's 56 and the
+      // bottom's, which the runtime makes 56 for a widget that is not a PreferredSizeWidget (its PreferredSize slot).
+      const bar = painted.boxes.find((b) => b.id === "bar");
+      expect(bar?.h).toBe(24 + 56 + 56);
+      expect(painted.boxes.find((b) => b.id === "t")?.y).toBeGreaterThanOrEqual(24 + 56 + 56);
+    });
+
+    test("a bottom that is itself a Column with an Expanded child is still named: the bar's column lays it out at any height [STU-005]", () => {
+      const column: WidgetNode = {
+        id: "col",
+        type: "Column",
+        children: [{ id: "grow", type: "Expanded", slots: { child: text("in", "Inside") } }],
+      };
+      const painted = layoutScreen(page(column), { engine, theme, paint, viewPadding });
+      expect(painted.unbuilt).toEqual([
+        { id: "col", type: "Column", reason: "flexible children under an unbounded main axis", failsInDebug: true },
+      ]);
+    });
+  });
+
   describe("a Row or Column that overflows its box is named, with the side it is cut at and by how much (build log row 423)", () => {
     const paint = { scheme: colorSchemeFromSeed(0xff6750a4, false) };
     const sized = (id: string, props: Record<string, number>): WidgetNode => ({ id, type: "SizedBox", props });
