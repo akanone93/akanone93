@@ -9,7 +9,7 @@
  * (base and interaction layer) and the font buffers in `init`.
  */
 
-import type { PaintTheme, ScreenTheme, TextDirection, UnbuiltWidget, WidgetNode } from "@plux/layout";
+import type { FlexOverflow, PaintTheme, ScreenTheme, TextDirection, UnbuiltWidget, WidgetNode } from "@plux/layout";
 import type { BaseOrigin, LayerBox } from "./compositor.ts";
 
 /** The protocol version; a message with another version is rejected. */
@@ -475,6 +475,8 @@ export interface ScreenHeight {
   readonly overflowing?: readonly string[];
   /** The widgets the canvas could not build as Flutter does, and why: drawn as placeholders or approximations (#80). */
   readonly unbuilt?: readonly UnbuiltWidget[];
+  /** The Rows, Columns and other flexes cut at their box's edge: the side and by how much (build log row 423). */
+  readonly flexOverflows?: readonly FlexOverflow[];
 }
 
 /** An encoded image and the key scene items refer to it by. */

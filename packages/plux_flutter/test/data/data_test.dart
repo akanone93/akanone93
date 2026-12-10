@@ -68,11 +68,17 @@ final class _Api {
   final List<String> bodies = [];
   int status = 200;
 
+  /// How long each answer takes, as on a loaded machine: a test that waits
+  /// for an answer must wait for the load itself, never pump the event
+  /// queue a fixed number of times (build log row 411).
+  Duration latency = Duration.zero;
+
   Future<void> start() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((r) async {
       requests.add(r);
       bodies.add(await utf8.decoder.bind(r).join());
+      if (latency > Duration.zero) await Future<void>.delayed(latency);
       Object? body;
       if (status != 200) {
         r.response.statusCode = status;
@@ -724,6 +730,36 @@ void main() {
     expect(left.where((p) => p.endsWith('.tmp')), isEmpty);
   });
 
+  test('a write that lands while the file store is cleared never makes the '
+      'clear fail, and no entry written before stays readable [DAT-010] '
+      '(build log row 413)', () async {
+    // A recursive delete removes a directory's entries, then the directory:
+    // a write that created its temporary file in between made it fail with
+    // "Directory not empty" (errno 39), as one seeded run of the test above
+    // did. The overrides run a write at exactly that point.
+    final dir = Directory.systemTemp.createTempSync('plux_cache');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final store = FileCacheStore('${dir.path}/c');
+    final before = cacheKey('orgs');
+    final during = cacheKey('teams');
+    await store.write(before, {'n': 1}, 1);
+    // What an earlier clear moved aside and could not delete.
+    File('${dir.path}/c.clearing-0/c/$before')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('stale');
+    final io = _WriteDuringDelete(
+      dir.path,
+      () => store.write(during, {'n': 2}, 2),
+    );
+    await IOOverrides.runWithIOOverrides(store.clear, io);
+    expect(io.wrote, isTrue);
+    expect(await store.read(before), isNull);
+    // The write that landed during the clear is kept, and nothing the
+    // clear moved aside is left.
+    expect((await store.read(during))!.json, {'n': 2});
+    expect(dir.listSync().map((e) => e.path), ['${dir.path}/c']);
+  });
+
   test(
     'a failed load of the cache index is retried on the next use [DAT-010]',
     () async {
@@ -830,6 +866,27 @@ void main() {
         {'id': '2', 'title': 'Two', 'done': true},
       ];
 
+      /// Completes when [c] has finished loading. A load the selection
+      /// starts runs unawaited and over a real socket, so the test waits
+      /// for it to end instead of pumping the event queue a fixed number
+      /// of times, which a slow run outlasts (build log row 411).
+      Future<void> settled(DataSourceController c) async {
+        if (c.snapshot['loading'] != true) return;
+        final done = Completer<void>();
+        void check() {
+          if (c.snapshot['loading'] != true && !done.isCompleted) {
+            done.complete();
+          }
+        }
+
+        c.addListener(check);
+        try {
+          await done.future;
+        } finally {
+          c.removeListener(check);
+        }
+      }
+
       setUp(() {
         mocks = MutableDataMocks(allowed: true);
         services = make(mocks: mocks);
@@ -882,18 +939,22 @@ void main() {
             ),
           );
           addTearDown(c.dispose);
+          // The server answers late, as on a loaded machine; the real loads
+          // below are waited for, however long they take (row 411).
+          api.latency = const Duration(milliseconds: 50);
           mocks.select('tasks', DataMockState.success);
           await c.load(roots);
           expect(c.snapshot['value'], mocked);
           expect(api.requests, isEmpty);
           mocks.select('tasks', null);
-          await pumpEventQueue();
+          expect(c.snapshot['loading'], isTrue);
+          await settled(c);
           expect(c.snapshot['value'], real);
           expect(api.requests, hasLength(1));
           mocks.select('shop/tasks', DataMockState.loading);
           expect(c.snapshot['status'], 'loading');
           mocks.replaceAll(const {});
-          await pumpEventQueue();
+          await settled(c);
           expect(c.snapshot['value'], real);
           expect(api.requests, hasLength(2));
         },
@@ -1109,4 +1170,83 @@ final class _FlakyIndexStore implements CacheStore {
     if (++indexReads == 1) throw const FileSystemException('busy');
     return _inner.entries();
   }
+}
+
+/// I/O overrides whose first recursive delete of a directory under [_root]
+/// runs [_write] after it has removed the directory's entries and before it
+/// removes the directory: where the operating system's own recursive delete
+/// lets a concurrent write in (build log row 413).
+final class _WriteDuringDelete extends IOOverrides {
+  _WriteDuringDelete(this._root, this._write);
+
+  final String _root;
+  Future<void> Function()? _write;
+
+  /// Whether the write ran.
+  bool wrote = false;
+
+  @override
+  Directory createDirectory(String path) {
+    final real = super.createDirectory(path);
+    return path.startsWith('$_root/') ? _HookedDirectory(real, this) : real;
+  }
+}
+
+/// A directory under the root of [_WriteDuringDelete]: the real one, but
+/// for its recursive delete.
+final class _HookedDirectory implements Directory {
+  _HookedDirectory(this._real, this._io);
+
+  final Directory _real;
+  final _WriteDuringDelete _io;
+
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) async {
+    final write = _io._write;
+    if (!recursive || write == null) return _real.delete(recursive: recursive);
+    _io._write = null;
+    for (final e in _real.listSync()) {
+      e.deleteSync(recursive: true);
+    }
+    await write();
+    _io.wrote = true;
+    return _real.delete();
+  }
+
+  @override
+  String get path => _real.path;
+
+  @override
+  Directory get parent => _real.parent;
+
+  @override
+  bool existsSync() => _real.existsSync();
+
+  @override
+  void createSync({bool recursive = false}) =>
+      _real.createSync(recursive: recursive);
+
+  @override
+  Future<Directory> rename(String newPath) => _real.rename(newPath);
+
+  @override
+  Stream<FileSystemEntity> list({
+    bool recursive = false,
+    bool followLinks = true,
+  }) => _real.list(recursive: recursive, followLinks: followLinks);
+
+  @override
+  List<FileSystemEntity> listSync({
+    bool recursive = false,
+    bool followLinks = true,
+  }) => _real.listSync(recursive: recursive, followLinks: followLinks);
+
+  @override
+  void deleteSync({bool recursive = false}) =>
+      _real.deleteSync(recursive: recursive);
+
+  /// The cache uses no other member; one it starts to use fails the test.
+  @override
+  Object? noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('Directory.${invocation.memberName}');
 }

@@ -470,6 +470,40 @@ describe("ADR-0013 screens laid out in the canvas worker [STU-005] [STU-056]", (
     engine.dispose();
   });
 
+  test("[STU-005] a painted screen reports each Row or Column cut at its box's edge, beside its height (build log row 423)", () => {
+    const engine = canvasParagraphEngine(ck, { fonts: [fontBytes()], fontFamily: "Noto Sans" } as never);
+    const scheme = colorSchemeFromSeed(0xff6750a4, false);
+    const painted = { ...style, paint: { scheme } };
+    const box = (height: number): WidgetNode => ({
+      id: "top",
+      type: "Column",
+      children: [
+        {
+          id: "box",
+          type: "SizedBox",
+          props: { height },
+          slots: {
+            child: {
+              id: "col",
+              type: "Column",
+              children: [0, 1, 2].map((i) => ({ id: `c${i}`, type: "SizedBox", props: { height: 100 } })),
+            },
+          },
+        },
+      ],
+    });
+    const cut = new ScreenLayouts().replaceAll([{ id: "s", title: "S", x: 0, y: 0, root: box(200) }], painted, engine);
+    expect(cut.heights[0]?.flexOverflows).toEqual([{ id: "col", type: "Column", side: "bottom", pixels: 100 }]);
+    // An update of the screen reports it as well; a box that holds them reports nothing.
+    const layouts = new ScreenLayouts();
+    layouts.replaceAll([{ id: "s", title: "S", x: 0, y: 0, root: box(200) }], painted, engine);
+    const fits = layouts.update([{ id: "s", title: "S", x: 0, y: 0, root: box(300) }], [], painted, engine);
+    expect(fits.heights[0]).not.toHaveProperty("flexOverflows");
+    const again = layouts.update([{ id: "s", title: "S", x: 0, y: 0, root: box(250) }], [], painted, engine);
+    expect(again.heights[0]?.flexOverflows?.[0]?.pixels).toBe(50);
+    engine.dispose();
+  });
+
   test("[STU-006] a painted text keeps the style it was measured in: role, weight, line height, lines and alignment", () => {
     const engine = canvasParagraphEngine(ck, { fonts: [fontBytes()], fontFamily: "Noto Sans" } as never);
     const scheme = colorSchemeFromSeed(0xff6750a4, false);

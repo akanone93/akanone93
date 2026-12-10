@@ -64,8 +64,11 @@ import { TimelineOpenContext } from "../panels/timelines-section.tsx";
 import { insertDropHandlers } from "../panels/use-insert-drop.ts";
 import { usePendingSelect } from "../panels/use-pending-select.ts";
 import { MatrixOverlay, usePreviewBar } from "../preview/preview-bar.tsx";
+import { deviceProblems } from "../problems/device-problems.ts";
 import { problemsByNode } from "../problems/problem-nodes.ts";
+import { problemsMessages } from "../problems/problems.messages.ts";
 import { ProblemCounts } from "../problems/problems-panel.tsx";
+import { useDeviceReports } from "../problems/use-device-reports.ts";
 import { usePageChecks } from "../problems/use-page-checks.ts";
 import { useFunctionList, useValidation, type Validation } from "../problems/use-validation.ts";
 import { browserValidator } from "../problems/validator-client.ts";
@@ -74,7 +77,14 @@ import { useStateTarget } from "../state-designer/index.ts";
 import { a11yMarksOf } from "./a11y-marks.ts";
 import { assetUses, replaceAssetRecipe } from "./asset-uses.ts";
 import { bindingMarks } from "./binding-marks.ts";
-import { unbuiltKeyOf, unbuiltProblems, withProblems } from "./canvas-problems.ts";
+import {
+  cutEdgesOf,
+  flexOverflowKeyOf,
+  flexOverflowProblems,
+  unbuiltKeyOf,
+  unbuiltProblems,
+  withProblems,
+} from "./canvas-problems.ts";
 import { targetHas, useClipboard } from "./clipboard/use-clipboard.tsx";
 import { useCopyOver } from "./clipboard/use-copy-over.ts";
 import { componentsOf, instanceMarks } from "./component-instances.ts";
@@ -854,12 +864,32 @@ function PluginCanvasView({
   // Each page checked in full — semantic and policy checks, budgets, expensive animations — and again after an edit:
   // the counts, the Problems panel and the problems pinned to widgets show them (PC-34, SCH-040).
   const pageChecks = usePageChecks(loaded, live);
-  // And what the canvas's own layout found: the widgets it could not draw as a device does (#80).
+  // And what the canvas's own layout found: the widgets it could not draw as a device does (#80), and the Rows and
+  // Columns it cut at their box's edge in the frame it laid them out in (build log row 423).
   const [unbuiltKey, setUnbuiltKey] = useState("");
+  const [cut, setCut] = useState<{ readonly key: string; readonly width: number; readonly height: number }>({
+    key: "",
+    width: 0,
+    height: 0,
+  });
+  // And what a paired device reported of the same (build log row 423): one per node, the latest, for the session and
+  // the page's draft they were made on.
+  const devices = useDeviceReports(live);
   const validation = useMemo(() => {
     const m = pluginCanvasMessages(i18n);
-    return withProblems(pageChecks, unbuiltProblems(unbuiltKey, live, m.unbuiltWidget, m.unboundedFlex));
-  }, [pageChecks, unbuiltKey, live, i18n]);
+    const pm = problemsMessages(i18n);
+    const cutWords = (widget: string, side: string, pixels: number) =>
+      m.flexOverflow(widget, side, pixels, cut.width, cut.height);
+    return withProblems(pageChecks, [
+      ...unbuiltProblems(unbuiltKey, live, m.unbuiltWidget, m.unboundedFlex),
+      ...flexOverflowProblems(cut.key, live, cutWords),
+      ...deviceProblems(devices.reports, devices.names, {
+        placed: pm.deviceOverflow,
+        unplaced: pm.deviceOverflowUnplaced,
+      }),
+    ]);
+  }, [pageChecks, unbuiltKey, cut, devices.reports, devices.names, live, i18n]);
+  const cuts = useMemo(() => cutEdgesOf(cut.key), [cut.key]);
   const checked = useLastCheck(validation, params.plugin);
   // The PXL engine evaluates the screens' expressions with design-time values (ADR-0112), on the documents as drawn.
   const evaluate = loaded.state === "done" ? loaded.evaluate : undefined;
@@ -1475,6 +1505,12 @@ function PluginCanvasView({
       setPastKey(pastFrameKey(laidOut, device.height));
       setOverflowKey(overflowKeyOf(laidOut));
       setUnbuiltKey(unbuiltKeyOf(laidOut));
+      const cutKey = flexOverflowKeyOf(laidOut);
+      setCut((was) =>
+        was.key === cutKey && was.width === device.width && was.height === device.height
+          ? was
+          : { key: cutKey, width: device.width, height: device.height },
+      );
       liveHeights.current?.(laidOut);
       // The first layout gives the heights the unsaved screens are arranged with (#241); when that moves them, the view
       // is fitted after the next layout, to where they end up.
@@ -1941,6 +1977,7 @@ function PluginCanvasView({
     heroes: heroesOf,
     a11y: a11yMarks,
     l10n: locale.marks,
+    cuts,
     sizes,
     costs,
     instances,
@@ -2230,6 +2267,8 @@ function PluginCanvasView({
                             screenOf={screenOf}
                             entryPage={entryPage}
                             fixes={problemFixes}
+                            onDeviceOverflow={devices.onOverflow}
+                            onDeviceLink={devices.onLink}
                           />
                           {libraryDialog}
                           <RuntimePinContext.Provider value={runtimePin}>

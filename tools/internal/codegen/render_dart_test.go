@@ -4,6 +4,7 @@
 package codegen
 
 import (
+	"fmt"
 	"regexp"
 	"slices"
 	"strconv"
@@ -234,6 +235,64 @@ func TestConstructorChoice(t *testing.T) {
 	sl := builder("Slider")
 	if strings.Count(sl, "padding:") != 1 || strings.Index(sl, "padding:") < strings.Index(sl, ": Slider(") {
 		t.Error("padding belongs to the unnamed Slider constructor only")
+	}
+}
+
+// A text field that expands must get null maxLines and minLines, which Flutter asserts, so their descriptor defaults
+// apply only while the node does not expand; the document's own value passes either way. A field without expands
+// keeps its default (row 419: an expanding TextField showed Flutter's red error box on the phone).
+//
+// Verifies: WGT-002.
+func TestRenderDartExpandingFieldsGetNullLines(t *testing.T) {
+	t.Parallel()
+	r := loadRegistry(t)
+	src, err := renderDart(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(src)
+	builder := func(name string) string {
+		i := strings.Index(out, "Widget _build"+name+"(")
+		if i < 0 {
+			t.Fatalf("no builder for %s", name)
+		}
+		return out[i : i+strings.Index(out[i:], "\n}\n")]
+	}
+	var expanding []string
+	for _, w := range r.Widgets {
+		e, ok := findPropByParam(w.Props, "expands")
+		if w.Phase != "P3" || w.Layer != 1 || !ok {
+			continue
+		}
+		expanding = append(expanding, w.Type)
+		b := builder(w.Type)
+		for _, param := range []string{"maxLines", "minLines"} {
+			p, ok := findPropByParam(w.Props, param)
+			if !ok {
+				t.Errorf("%s has expands but no %s", w.Type, param)
+				continue
+			}
+			want := fmt.Sprintf("%s: c.decode(%d, asInt),", param, p.ID)
+			if p.Default != nil {
+				want = fmt.Sprintf("%s: c.decode(%d, asInt) ?? (c.decode(%d, asBool) == true ? null : %s),", param, p.ID, e.ID, p.Default)
+			}
+			if !strings.Contains(b, want) {
+				t.Errorf("%s: want %q in\n%s", w.Type, want, b)
+			}
+		}
+	}
+	slices.Sort(expanding)
+	if want := []string{"CupertinoTextField", "TextField", "TextFormField"}; !slices.Equal(expanding, want) {
+		t.Errorf("widgets with expands %v, want %v", expanding, want)
+	}
+	for _, w := range r.Widgets {
+		if w.Type != "DropdownMenu" {
+			continue
+		}
+		p, _ := findPropByParam(w.Props, "maxLines")
+		if want := fmt.Sprintf("maxLines: c.decode(%d, asInt) ?? %s,", p.ID, p.Default); !strings.Contains(builder(w.Type), want) {
+			t.Errorf("DropdownMenu has no expands and keeps its default: want %q", want)
+		}
 	}
 }
 

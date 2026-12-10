@@ -223,10 +223,14 @@ final class ValueResolver {
   }
 }
 
-/// Converts a resolved value for PXL: objects become maps keyed by name.
+/// Converts a resolved value for PXL: objects become maps keyed by name,
+/// and a set becomes a list in its iteration order, as PXL has no set type
+/// (an input such as SegmentedButton reports its selection as a set; its
+/// event's payload is a `list<string>`, build log row 415).
 Object? toPxl(Object? v) => switch (v) {
   PluxObject() => {for (final e in v.toMap().entries) e.key: toPxl(e.value)},
   List<Object?>() => [for (final x in v) toPxl(x)],
+  Set<Object?>() => [for (final x in v) toPxl(x)],
   Map<String, Object?>() => {for (final e in v.entries) e.key: toPxl(e.value)},
   _ => v,
 };

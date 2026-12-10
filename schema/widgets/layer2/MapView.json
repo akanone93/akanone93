@@ -87,6 +87,7 @@
       "id": 9,
       "type": "string?",
       "translatable": true,
+      "requiredWith": "tileUrlTemplate",
       "description": "The tile provider's attribution, always shown; required when `tileUrlTemplate` is set."
     },
     {

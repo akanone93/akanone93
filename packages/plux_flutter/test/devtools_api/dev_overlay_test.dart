@@ -787,17 +787,25 @@ void main() {
       () async {
         await keepSeven(clock: receivedOn);
         final (changed, _) = _changedLoans();
-        Future<DevApplyResult> push(int quota) async =>
-            applier(keep: keep(), diskQuota: quota).apply(
-              await _bundle(
-                signer: devPair,
-                keyId: 'dev-1',
-                sequence: 1,
-                app: app,
-                plugin: changed,
-                supply: {app, changed},
-              ),
-            );
+        Future<DevApplyResult> push(int quota) async {
+          final a = applier(keep: keep(), diskQuota: quota);
+          final result = await a.apply(
+            await _bundle(
+              signer: devPair,
+              keyId: 'dev-1',
+              sequence: 1,
+              app: app,
+              plugin: changed,
+              supply: {app, changed},
+            ),
+          );
+          // The set is kept after the result is reported (ADR-0118): the
+          // session ends, so that nothing still writes into the store when
+          // the test goes on or its directory is deleted (row 412).
+          await a.discard();
+          return result;
+        }
+
         // Too small for anything.
         expect((await push(1)).error, _code(PluxErrorCode.diskQuotaExceeded));
         // What the overlay's store holds, the frame, and the kept set.
@@ -815,6 +823,8 @@ void main() {
         ).openKept();
         expect(opened?.sequence, 7);
         expect((await push(held + frame + k)).error, isNull);
+        // The set the push applied, within the quota, is the kept one now.
+        expect(readDevKeptAbout('${dir.path}/dev-session')?.sequence, 1);
       },
     );
 

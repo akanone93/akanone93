@@ -59,6 +59,8 @@ export interface OverlayNodes {
   readonly a11y?: A11yMarks;
   /** The Localisation view's marks, when it is on (PC-32), with their words. */
   readonly l10n?: L10nOverlay;
+  /** The Rows, Columns and other flexes cut at their box's edge, with the side, by node; always shown (build log row 423). */
+  readonly cuts?: ReadonlyMap<string, { readonly side: "bottom" | "right"; readonly pixels: number }>;
   /** The Size classes view's marks, when it is on (PC-33). */
   readonly sizes?: SizesOverlay;
   /** What each screen costs, by its root's id, with its words (PC-34). */
@@ -404,6 +406,27 @@ function L10nView({ view, nodes }: { view: View; nodes: OverlayNodes }): ReactNo
             {l.text(mark)}
           </span>,
         ];
+  });
+}
+
+/** The thickness of a cut edge's band, in canvas pixels at every zoom. */
+const CUT_BAND = 6;
+
+/**
+ * The cut edges (build log row 423): a narrow hatched band inside each overflowing flex's box, along the edge its
+ * children are clipped at — the bottom of a column, the right of a row — where a debug build on the device paints its
+ * stripes. Always shown, in light and dark; the Problems list says by how much.
+ */
+function CutEdges({ view, nodes }: { view: View; nodes: OverlayNodes }): ReactNode {
+  return [...(nodes.cuts ?? [])].flatMap(([id, cut]) => {
+    const b = nodes.boxOf(id);
+    if (b === undefined) {
+      return [];
+    }
+    const band = CUT_BAND / view.zoom;
+    const edge =
+      cut.side === "bottom" ? { ...b, t: Math.max(b.t, b.b - band) } : { ...b, l: Math.max(b.l, b.r - band) };
+    return [<div key={id} className="pc-cut" data-side={cut.side} style={place(edge, view)} />];
   });
 }
 
@@ -860,6 +883,7 @@ export function InteractionOverlay(props: {
         )}
         <A11yView view={view} nodes={nodes} />
         <L10nView view={view} nodes={nodes} />
+        <CutEdges view={view} nodes={nodes} />
         <SizesView view={view} nodes={nodes} />
         <ScreenCosts view={view} nodes={nodes} hover={hoverOf(state.hover, nodes)} selected={selected} />
         <InstanceBadges view={view} nodes={nodes} focus={focus} />

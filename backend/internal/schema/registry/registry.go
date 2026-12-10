@@ -114,6 +114,9 @@ type Prop struct {
 	// type; the prop binds it and is not written to bundles. Empty for any
 	// other prop.
 	TypeArgument string
+	// RequiredWith names another prop: a node that sets that prop must set
+	// this one too, as the runtime demands (PLX-1107). Empty for none.
+	RequiredWith string
 	Description  string
 }
 

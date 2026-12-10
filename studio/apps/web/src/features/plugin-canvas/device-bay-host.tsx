@@ -3,6 +3,7 @@
 
 import { type ReactNode, useCallback, useMemo } from "react";
 import type { DrawnLook } from "../devices/compare-view.tsx";
+import type { DeviceBayProps } from "../devices/device-bay.tsx";
 import type { DrawerTab } from "../devices/drawer-model.ts";
 import { DeviceBay } from "../devices/index.ts";
 import { nodePathOf, resolveNodePath } from "../devices/inspect-path.ts";
@@ -74,26 +75,29 @@ export function DeviceBayHost({
   onMatchDevice,
   mocks,
   fixes,
+  onDeviceOverflow,
+  onDeviceLink,
   ...input
-}: BridgeInput & {
-  /** Starts the dev session when the editor opens (the person may create one). */
-  readonly live?: boolean;
-  readonly appId: string | undefined;
-  /** Opens the console on a tab (the top bar's problem counts open Problems). */
-  readonly request?: { readonly tab: DrawerTab; readonly n: number } | undefined;
-  readonly validation: Validation;
-  readonly screenOf: ReadonlyMap<string, string>;
-  readonly entryPage: string | undefined;
-  /** The canvas's drawing of a screen, for comparing it with the device's screenshot (PC-38). */
-  readonly canvasImage?: (screen: string) => Promise<Uint8Array | null>;
-  /** What the canvas draws under now, and the switch to a device's conditions (PC-38). */
-  readonly canvasLook?: DrawnLook;
-  readonly onMatchDevice?: (device: DeviceLook) => void;
-  /** The data states chosen in the action bar, sent with a screen opened on a device (STU-130). */
-  readonly mocks?: readonly ScreenMock[];
-  /** What the Problems tab's fixes reach: the JSON editor, the app session, the asset upload (P1). */
-  readonly fixes?: Omit<FixContext, "assets"> | undefined;
-}): ReactNode {
+}: BridgeInput &
+  Pick<DeviceBayProps, "onDeviceOverflow" | "onDeviceLink"> & {
+    /** Starts the dev session when the editor opens (the person may create one). */
+    readonly live?: boolean;
+    readonly appId: string | undefined;
+    /** Opens the console on a tab (the top bar's problem counts open Problems). */
+    readonly request?: { readonly tab: DrawerTab; readonly n: number } | undefined;
+    readonly validation: Validation;
+    readonly screenOf: ReadonlyMap<string, string>;
+    readonly entryPage: string | undefined;
+    /** The canvas's drawing of a screen, for comparing it with the device's screenshot (PC-38). */
+    readonly canvasImage?: (screen: string) => Promise<Uint8Array | null>;
+    /** What the canvas draws under now, and the switch to a device's conditions (PC-38). */
+    readonly canvasLook?: DrawnLook;
+    readonly onMatchDevice?: (device: DeviceLook) => void;
+    /** The data states chosen in the action bar, sent with a screen opened on a device (STU-130). */
+    readonly mocks?: readonly ScreenMock[];
+    /** What the Problems tab's fixes reach: the JSON editor, the app session, the asset upload (P1). */
+    readonly fixes?: Omit<FixContext, "assets"> | undefined;
+  }): ReactNode {
   const bridge = useDeviceBridge(input);
   const selectedScreen = bridge.only === undefined ? undefined : screenOf.get(bridge.only);
   return (
@@ -122,6 +126,8 @@ export function DeviceBayHost({
       canvasLook={canvasLook}
       onMatchDevice={onMatchDevice}
       mocks={mocks}
+      onDeviceOverflow={onDeviceOverflow}
+      onDeviceLink={onDeviceLink}
     />
   );
 }

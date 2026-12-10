@@ -441,6 +441,122 @@ describe("layoutScreen [STU-005] [STU-006]", () => {
     expect(painted.boxes.some((b) => b.id === "basic" && b.h > 0)).toBe(true);
   });
 
+  describe("a Row or Column that overflows its box is named, with the side it is cut at and by how much (build log row 423)", () => {
+    const paint = { scheme: colorSchemeFromSeed(0xff6750a4, false) };
+    const sized = (id: string, props: Record<string, number>): WidgetNode => ({ id, type: "SizedBox", props });
+    // The screen holds its root at its own size: the box under test sits in a column that lets it keep its size.
+    const top = (child: WidgetNode): WidgetNode => ({ id: "top", type: "Column", children: [child] });
+    const column = (n: number): WidgetNode =>
+      top({
+        id: "box",
+        type: "SizedBox",
+        props: { height: 200 },
+        slots: {
+          child: {
+            id: "col",
+            type: "Column",
+            children: Array.from({ length: n }, (_, i) => sized(`c${i}`, { height: 100 })),
+          },
+        },
+      });
+
+    test("a Column of fixed-height children in a box shorter than them is cut at the bottom by the rest", () => {
+      expect(layoutScreen(column(3), { engine, theme, paint }).flexOverflows).toEqual([
+        { id: "col", type: "Column", side: "bottom", pixels: 100 },
+      ]);
+      expect(layoutScreen(column(5), { engine, theme, paint }).flexOverflows).toEqual([
+        { id: "col", type: "Column", side: "bottom", pixels: 300 },
+      ]);
+    });
+
+    test("a Row is cut at the right, in a right-to-left page as well, as Flutter reports it; pixels are whole", () => {
+      const row = top({
+        id: "strip",
+        type: "SizedBox",
+        props: { width: 300 },
+        slots: {
+          child: { id: "row", type: "Row", children: ["a", "b"].map((id) => sized(id, { width: 200.4, height: 10 })) },
+        },
+      });
+      const found = { id: "row", type: "Row", side: "right" as const, pixels: 101 };
+      expect(layoutScreen(row, { engine, theme, paint }).flexOverflows).toEqual([found]);
+      expect(layoutScreen(row, { engine, theme, paint, textDirection: TextDirection.rtl }).flexOverflows).toEqual([
+        found,
+      ]);
+    });
+
+    test("a nested Column is measured against its own box, inside its parent's padding", () => {
+      // The Column has 80 of the box's 100 inside a padding of 10: its 120-high child is 40 too many.
+      const root = top({
+        id: "box",
+        type: "SizedBox",
+        props: { height: 100 },
+        slots: {
+          child: {
+            id: "pad",
+            type: "Padding",
+            props: { padding: { all: 10 } },
+            slots: { child: { id: "col", type: "Column", children: [sized("a", { height: 120 })] } },
+          },
+        },
+      });
+      expect(layoutScreen(root, { engine, theme, paint }).flexOverflows?.map((f) => [f.id, f.pixels])).toEqual([
+        ["col", 40],
+      ]);
+    });
+
+    test("a Column that fits, or overflows by less than Flutter's tolerance, reports nothing", () => {
+      expect(layoutScreen(column(2), { engine, theme, paint }).flexOverflows).toBeUndefined();
+      const edge = top({
+        id: "box",
+        type: "SizedBox",
+        props: { height: 100 },
+        slots: { child: { id: "col", type: "Column", children: [sized("a", { height: 100 + 1e-12 })] } },
+      });
+      expect(layoutScreen(edge, { engine, theme, paint }).flexOverflows).toBeUndefined();
+    });
+
+    test("the page's own scroll view still grows the screen and is no overflow [STU-056]", () => {
+      const page: WidgetNode = {
+        id: "scaffold",
+        type: "Scaffold",
+        slots: {
+          body: {
+            id: "scroll",
+            type: "SingleChildScrollView",
+            slots: {
+              child: {
+                id: "long",
+                type: "Column",
+                children: Array.from({ length: 12 }, (_, i) => sized(`l${i}`, { height: 100 })),
+              },
+            },
+          },
+        },
+      };
+      const laid = layoutScreen(page, { engine, theme, paint, deviceHeight: 800 });
+      expect(laid.frameHeight).toBeGreaterThan(800);
+      expect(laid.flexOverflows).toBeUndefined();
+    });
+
+    test("a page body that does not scroll and is taller than the device is cut at the bottom, as on the device", () => {
+      const page: WidgetNode = {
+        id: "scaffold",
+        type: "Scaffold",
+        slots: {
+          body: {
+            id: "body",
+            type: "Column",
+            children: Array.from({ length: 12 }, (_, i) => sized(`l${i}`, { height: 100 })),
+          },
+        },
+      };
+      const laid = layoutScreen(page, { engine, theme, paint, deviceHeight: 800 });
+      expect(laid.frameHeight).toBe(800);
+      expect(laid.flexOverflows).toEqual([{ id: "body", type: "Column", side: "bottom", pixels: 400 }]);
+    });
+  });
+
   test("a scroll view that runs across lays its content out whole, from its start edge (#92)", () => {
     const strip: WidgetNode = {
       id: "sv",

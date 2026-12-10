@@ -786,6 +786,15 @@ export function pluginCanvasMessages(i18n: I18n) {
         comment:
           "Problems list: a Row, Column or Flex whose flexible children (Expanded, Flexible) get no space to share because its height or width is unbounded, for example inside a scroll view. Flutter's debug builds fail on it; release builds and the canvas lay the children out at their own size. {type} is the widget type (Column, Row, Flex); Expanded and Flexible are widget names and stay in English.",
       }),
+    flexOverflow: (widget: string, side: string, pixels: number, width: number, height: number) =>
+      i18n._({
+        id: "pluginCanvas.flexOverflow",
+        message:
+          "{widget} overflows by {pixels} px at the {side, select, bottom {bottom} right {right} other {edge}} in the {width} × {height} frame",
+        values: { widget, side, pixels, width, height },
+        comment:
+          "Problems list: the children of a Row, Column or Flex are larger than its box along its axis, so the canvas cuts them at the box's edge, where a debug build on a device paints yellow and black stripes. {widget} is the widget type (Column, Row); {pixels} is a whole number of logical pixels; {side} is bottom or right; {width} × {height} is the size of the device frame the canvas draws in, in logical pixels.",
+      }),
   };
 }
 

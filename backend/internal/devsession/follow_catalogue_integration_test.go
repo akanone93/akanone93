@@ -75,7 +75,7 @@ func TestWelcome_DraftSeesFunctionsDeployedLater_DEV_010_FN_004(t *testing.T) {
 	}
 	first := r.pairDevice(t, s.ID, "device-1")
 	r.connect(t, first.Ticket, first.key, &pluxv1.DevDeviceHello{})
-	errs, err := consoleErrors(ctx, r, s.ID)
+	errs, err := consoleErrors(ctx, r, s.ID, grantedFunction)
 	if err != nil {
 		t.Fatal(err)
 	}

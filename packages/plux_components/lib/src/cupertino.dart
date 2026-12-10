@@ -126,27 +126,27 @@ Widget _buildDatePicker(NodeContext c) {
   final initialValue = c.prop(2);
   final offset = initialValue is PxlDateTime ? initialValue.offset : 0;
   final interval = c.decode(7, _minuteInterval) ?? 1;
-  var initial = _wallClock(initialValue) ?? DateTime.utc(2000);
   final min = _wallClock(c.prop(3));
   final max = _wallClock(c.prop(4));
-  if (min != null && initial.isBefore(min)) initial = min;
-  if (max != null && initial.isAfter(max)) initial = max;
-  initial = DateTime.utc(
-    initial.year,
-    initial.month,
-    initial.day,
-    initial.hour,
-    initial.minute - initial.minute % interval,
-  );
+  final mode =
+      c.decode(1, decodeCupertinoDatePickerMode) ??
+      CupertinoDatePickerMode.dateAndTime;
+  final minYear = c.decode(5, asInt) ?? 1;
   final maxYear = c.decode(6, asInt);
   return CupertinoDatePicker(
-    mode:
-        c.decode(1, decodeCupertinoDatePickerMode) ??
-        CupertinoDatePickerMode.dateAndTime,
-    initialDateTime: initial,
+    mode: mode,
+    initialDateTime: datePickerInitial(
+      initial: _wallClock(initialValue),
+      min: min,
+      max: max,
+      mode: mode,
+      minimumYear: minYear,
+      maximumYear: maxYear,
+      interval: interval,
+    ),
     minimumDate: min,
     maximumDate: max,
-    minimumYear: c.decode(5, asInt) ?? 1,
+    minimumYear: minYear,
     maximumYear: maxYear,
     minuteInterval: interval,
     use24hFormat: c.decode(8, asBool) ?? false,
@@ -157,6 +157,38 @@ Widget _buildDatePicker(NodeContext c) {
     onDateTimeChanged: (d) {
       if (c.handles(1)) c.fire(1, _fromWallClock(d.toUtc(), offset));
     },
+  );
+}
+
+/// The date a date picker opens at: [initial], or 1 January 2000 when the
+/// document gives none (a fixed date, never the clock), kept within
+/// [minimumYear] and [maximumYear] in the modes that show years (Flutter
+/// asserts it there; build log row 425), then within [min] and [max], with
+/// its minutes rounded down to [interval].
+DateTime datePickerInitial({
+  required DateTime? initial,
+  required DateTime? min,
+  required DateTime? max,
+  required CupertinoDatePickerMode mode,
+  required int minimumYear,
+  required int? maximumYear,
+  required int interval,
+}) {
+  var d = initial ?? DateTime.utc(2000);
+  if (mode == CupertinoDatePickerMode.date ||
+      mode == CupertinoDatePickerMode.monthYear) {
+    DateTime inYear(int y) => DateTime.utc(y, d.month, d.day, d.hour, d.minute);
+    if (d.year < minimumYear) d = inYear(minimumYear);
+    if (maximumYear != null && d.year > maximumYear) d = inYear(maximumYear);
+  }
+  if (min != null && d.isBefore(min)) d = min;
+  if (max != null && d.isAfter(max)) d = max;
+  return DateTime.utc(
+    d.year,
+    d.month,
+    d.day,
+    d.hour,
+    d.minute - d.minute % interval,
   );
 }
 

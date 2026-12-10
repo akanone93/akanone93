@@ -280,6 +280,7 @@ export { ROUTE_TYPE, type RouteKind } from "./widgets/page-route.ts";
 export {
   defaultScreenTheme,
   defaultWidgetBuilders,
+  type FlexOverflow,
   LAST_RESORT_FAMILIES,
   type LayoutScreenOptions,
   layoutScreen,

@@ -17,6 +17,7 @@ import {
 } from "react";
 import { type Command, useScopedCommands } from "../../lib/commands/index.ts";
 import type { DeviceLook } from "../preview/preview-bar.tsx";
+import { type DeviceOverflow, deviceOverflowOf } from "../problems/device-problems.ts";
 import type { DrawnLook } from "./compare-view.tsx";
 import {
   type ConsoleStatus,
@@ -78,6 +79,12 @@ export interface DeviceBayProps {
    * canvas's link bar, #282).
    */
   readonly linkShown?: boolean;
+  /** A device reported a Row or Column too small for its children at a node (`PLX-4001`, build log row 423). */
+  readonly onDeviceOverflow?: ((overflow: DeviceOverflow) => void) | undefined;
+  /** The dev session the reports belong to (undefined once it ended) and its devices' names by id (build log row 423). */
+  readonly onDeviceLink?:
+    | ((link: { readonly session: string | undefined; readonly names: ReadonlyMap<string, string> }) => void)
+    | undefined;
 }
 
 type Dialog = "pair" | "send" | null;
@@ -248,14 +255,26 @@ function useConsoleStage(box: RefObject<HTMLElement | null>, shown: boolean, hei
   }, [box, shown, height]);
 }
 
-/** What the device stream tells the bay: a tap to inspect, a screenshot, and when an autosave was applied. */
-function useBayEvents(onInspect: (path: string) => void, meter: LatencyMeter, onCapture: () => void) {
+/**
+ * What the device stream tells the bay: a tap to inspect, a screenshot, when an autosave was applied, and a layout
+ * overflow at a node of the session `session` (build log row 423).
+ */
+function useBayEvents(
+  onInspect: (path: string) => void,
+  meter: LatencyMeter,
+  onCapture: () => void,
+  session: string | undefined,
+  onOverflow: ((overflow: DeviceOverflow) => void) | undefined,
+) {
   const [capture, setCapture] = useState<Capture | undefined>(undefined);
   const [latency, setLatency] = useState<number | undefined>(undefined);
   const onEvent = useCallback(
     (event: DevEvent) => {
       const body = event.payload;
-      if (body.case === "inspect") {
+      const overflow = session === undefined ? undefined : deviceOverflowOf(event, session);
+      if (overflow !== undefined) {
+        onOverflow?.(overflow);
+      } else if (body.case === "inspect") {
         onInspect(body.value.nodePath);
       } else if (body.case === "screenshot") {
         setCapture({
@@ -268,10 +287,21 @@ function useBayEvents(onInspect: (path: string) => void, meter: LatencyMeter, on
         setLatency(meter.applied());
       }
     },
-    [onInspect, meter, onCapture],
+    [onInspect, meter, onCapture, session, onOverflow],
   );
   useDevLinkEvents(onEvent);
   return { capture, latency };
+}
+
+/**
+ * Tells `onLink` the session the device reports belong to — none once its stream ended — and the devices' names, as
+ * they change (build log row 423).
+ */
+function useDeviceLink(link: ReturnType<typeof useDevLink>, onLink: DeviceBayProps["onDeviceLink"]): void {
+  const session = link?.stream === "ended" ? undefined : link?.sessionId;
+  const devices = link?.devices;
+  const names = useMemo(() => new Map((devices ?? []).map((d) => [d.id, d.name])), [devices]);
+  useEffect(() => onLink?.({ session, names }), [onLink, session, names]);
 }
 
 /**
@@ -323,7 +353,8 @@ function Bay(props: DeviceBayProps & { readonly onAsk: () => void }): ReactNode 
     setShown(true);
     setTab("screenshot");
   }, []);
-  const { capture, latency } = useBayEvents(onInspect, meter, showShot);
+  const { capture, latency } = useBayEvents(onInspect, meter, showShot, sessionId, props.onDeviceOverflow);
+  useDeviceLink(link, props.onDeviceLink);
   const status = link?.status ?? { kind: "idle" };
   const first = useRef(accepted);
   useEffect(() => {

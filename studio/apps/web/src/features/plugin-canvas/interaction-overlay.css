@@ -688,6 +688,31 @@
   background-color: var(--muted);
 }
 
+/*
+ * A Row or Column cut at its box's edge (build log row 423): a narrow band inside the box along the clipped edge,
+ * hatched in the destructive colour over the page's background, with a solid line on the edge itself. Both colours are
+ * the theme's, so the band reads in light and dark. The edge is physical, as on the device: a gradient, not a border.
+ */
+.pc-cut {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: calc(var(--w) * 1px);
+  block-size: calc(var(--h) * 1px);
+  transform: translate(calc(var(--x) * 1px), calc(var(--y) * 1px));
+  --pc-cut-stripes: repeating-linear-gradient(
+    -45deg,
+    color-mix(in oklch, var(--destructive) 85%, transparent) 0 2px,
+    color-mix(in oklch, var(--background) 55%, transparent) 2px 5px
+  );
+  background-image:
+    linear-gradient(to bottom, transparent calc(100% - 2px), var(--destructive) 0), var(--pc-cut-stripes);
+}
+
+.pc-cut[data-side="right"] {
+  background-image:
+    linear-gradient(to right, transparent calc(100% - 2px), var(--destructive) 0), var(--pc-cut-stripes);
+}
+
 /* The Size classes view (PC-33): a tag over each screen, and widgets a size class changes, shows or puts on a fold. */
 /* Centred above the frame, between the screen's name and its route: it never covers the page. */
 .pc-size-screen {

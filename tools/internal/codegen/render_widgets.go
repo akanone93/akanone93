@@ -180,9 +180,36 @@ func (b *widgetBuild) props() string {
 		if reason != "" {
 			return "prop " + p.Name + ": " + reason
 		}
+		expr = b.nullWhenExpanding(p, expr)
 		b.args[fp.Name] = argument{param: fp, expr: expr, omit: omit}
 	}
 	return ""
+}
+
+// linesOfExpanding are the Flutter parameters that must be null while a
+// text field expands: Flutter asserts `!expands || (maxLines == null &&
+// minLines == null)`.
+var linesOfExpanding = map[string]bool{"maxLines": true, "minLines": true}
+
+// nullWhenExpanding keeps a line-count prop's descriptor default (expr is
+// `<decode> ?? <default>`) from reaching a node that expands: the default
+// applies only while the node's expands prop is not true, and the
+// document's own value passes either way (build log row 419: an expanding
+// TextField with no maxLines got the default 1 and failed Flutter's
+// assertion).
+func (b *widgetBuild) nullWhenExpanding(p registry.Prop, expr string) string {
+	if p.Default == nil || !linesOfExpanding[p.Flutter[0]] {
+		return expr
+	}
+	e, ok := findPropByParam(b.w.Props, "expands")
+	if !ok {
+		return expr
+	}
+	call, def, found := strings.Cut(expr, " ?? ")
+	if !found {
+		return expr
+	}
+	return fmt.Sprintf("%s ?? (c.decode(%d, asBool) == true ? null : %s)", call, e.ID, def)
 }
 
 // events wires each event.

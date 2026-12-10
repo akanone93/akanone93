@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -39,6 +40,51 @@ func (d brokenDrafts) DraftFiles(ctx context.Context, tx pgx.Tx, app string) (fs
 	m, err := d.drafts.DraftFiles(ctx, tx, app)
 	m[calculator] = &fstest.MapFile{Data: []byte("{")}
 	return m, err
+}
+
+// splitReport is a shared layer that holds back the console event naming
+// held — the last of a refused draft's report, whose errors come sorted by
+// file — until a watcher of the console has ended a long poll without it and
+// polls again: the report reaches the console over two polls, as it does when
+// a loaded server appends it more slowly than a poll lasts (build log row
+// 414). An empty held holds nothing back.
+type splitReport struct {
+	devsession.SharedLayer
+	held    string
+	release chan struct{}
+	mu      sync.Mutex
+	holding bool
+	polls   int
+}
+
+func (s *splitReport) LogAppend(ctx context.Context, log string, maxLen int64, ttl time.Duration, payload []byte) (string, error) {
+	if s.held != "" && strings.HasSuffix(log, ":events") && bytes.Contains(payload, []byte(s.held)) {
+		s.mu.Lock()
+		s.holding = true
+		s.mu.Unlock()
+		select {
+		case <-s.release:
+		case <-ctx.Done():
+		}
+	}
+	return s.SharedLayer.LogAppend(ctx, log, maxLen, ttl, payload) //nolint:wrapcheck // a test
+}
+
+// IncrementBy counts the polls of the console once the event is held back:
+// each reads the session's sequence first, adding nothing to it. The first
+// poll after it is held sees the rest of the report; the second releases it.
+func (s *splitReport) IncrementBy(ctx context.Context, key string, n int64, ttl time.Duration) (int64, error) {
+	if n == 0 && strings.HasSuffix(key, ":seq") {
+		s.mu.Lock()
+		if s.holding {
+			s.polls++
+			if s.polls == 2 {
+				close(s.release)
+			}
+		}
+		s.mu.Unlock()
+	}
+	return s.SharedLayer.IncrementBy(ctx, key, n, ttl) //nolint:wrapcheck // a test
 }
 
 // syncBuffer is a log destination the relay's goroutines may write to.
@@ -82,7 +128,7 @@ func TestWelcome_UnpushedDraftIsReported_DEV_010_STU_130(t *testing.T) {
 			logs := &syncBuffer{}
 			late := &lateSigner{}
 			r := newRelayWith(t, nil, func(o *devsession.Options) {
-				o.Shared, o.Drafts, o.Signer = sharedLayer(t), tc.drafts, tc.signer
+				o.Shared, o.Drafts, o.Signer = &splitReport{SharedLayer: sharedLayer(t), held: tc.names, release: make(chan struct{})}, tc.drafts, tc.signer
 				if tc.signer == nil {
 					o.Signer = late
 				}
@@ -103,7 +149,7 @@ func TestWelcome_UnpushedDraftIsReported_DEV_010_STU_130(t *testing.T) {
 			d := r.pairDevice(t, s.ID, "device-1")
 			r.connect(t, d.Ticket, d.key, &pluxv1.DevDeviceHello{})
 
-			errs, err := consoleErrors(ctx, r, s.ID)
+			errs, err := consoleErrors(ctx, r, s.ID, tc.names)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -142,13 +188,27 @@ func TestWelcome_UnpushedDraftIsReported_DEV_010_STU_130(t *testing.T) {
 	}
 }
 
-// consoleErrors reads the error events of a session's console, waiting for
-// the first ones up to a few seconds.
-func consoleErrors(ctx context.Context, r *relay, sessionID string) ([]*pluxv1.ErrorEvent, error) {
-	var errs []*pluxv1.ErrorEvent
+// consoleErrors reads the error events of a session's console until one
+// names naming (until the first ones when naming is empty), waiting up to a
+// few seconds, and returns what it read. The server appends a report one
+// event at a time, so a long poll may end in the middle of one: each poll
+// resumes after the last event the one before saw, as WatchFor asks of a
+// long-polling watcher, until the report holds what the caller looks for
+// (build log row 414).
+func consoleErrors(ctx context.Context, r *relay, sessionID, naming string) ([]*pluxv1.ErrorEvent, error) {
+	var (
+		errs  []*pluxv1.ErrorEvent
+		after uint64
+	)
+	found := func() bool {
+		return slices.ContainsFunc(errs, func(e *pluxv1.ErrorEvent) bool {
+			return strings.Contains(e.GetError().GetMessage(), naming)
+		})
+	}
 	deadline := time.Now().Add(5 * time.Second)
-	for len(errs) == 0 && time.Now().Before(deadline) {
-		err := r.svc.WatchFor(ctx, r.Developer, sessionID, nil, 0, 200*time.Millisecond, func(ev *pluxv1.DevEvent) error {
+	for !found() && time.Now().Before(deadline) {
+		err := r.svc.WatchFor(ctx, r.Developer, sessionID, nil, after, 200*time.Millisecond, func(ev *pluxv1.DevEvent) error {
+			after = max(after, ev.GetSequence())
 			if e := ev.GetError(); e != nil {
 				errs = append(errs, e)
 			}

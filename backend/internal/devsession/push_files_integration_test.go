@@ -133,7 +133,7 @@ func TestPush_StoresTheFilesItsCompilationMade_DEV_010_AST_001(t *testing.T) {
 			k.c.SetReadLimit(1 << 24)
 
 			if refuse {
-				errs, err := consoleErrors(ctx, r, s.ID)
+				errs, err := consoleErrors(ctx, r, s.ID, "")
 				if err != nil {
 					t.Fatal(err)
 				}

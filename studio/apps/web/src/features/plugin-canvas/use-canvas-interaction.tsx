@@ -85,6 +85,8 @@ export interface InteractionInput {
   readonly a11y?: A11yMarks | undefined;
   /** The Localisation view's marks, when it is on (PC-32). */
   readonly l10n?: L10nOverlay | undefined;
+  /** The Rows, Columns and other flexes cut at their box's edge, by node (build log row 423). */
+  readonly cuts?: OverlayNodes["cuts"] | undefined;
   /** The Size classes view's marks, when it is on (PC-33). */
   readonly sizes?: SizesOverlay | undefined;
   /** What each screen costs (PC-34). */
@@ -358,6 +360,7 @@ type MarkKey =
   | "heroes"
   | "a11y"
   | "l10n"
+  | "cuts"
   | "sizes"
   | "costs"
   | "instances"
@@ -375,6 +378,7 @@ function marksOf(
       ? {}
       : { a11y: input.a11y, a11yText: { target: input.messages.a11yTarget, contrast: input.messages.a11yContrast } }),
     ...(input.l10n === undefined ? {} : { l10n: input.l10n }),
+    ...(input.cuts === undefined ? {} : { cuts: input.cuts }),
     ...(input.sizes === undefined ? {} : { sizes: input.sizes }),
     ...(input.costs === undefined ? {} : { costs: input.costs }),
     ...(input.instances === undefined ? {} : { instances: input.instances }),
@@ -410,10 +414,11 @@ export function useCanvasInteraction(input: InteractionInput) {
     (id: string) => input.canEdit && !input.locked.has(id) && sizedType(index.type.get(id)),
     [input.canEdit, input.locked, index],
   );
-  const { problems, bindings, events, heroes, a11y, l10n, sizes, costs, instances, allBadges, messages } = input;
+  const { problems, bindings, events, heroes, a11y, l10n, cuts, sizes, costs, instances, allBadges, messages } = input;
   const marks = useMemo(
-    () => marksOf({ problems, bindings, events, heroes, a11y, l10n, sizes, costs, instances, allBadges, messages }),
-    [problems, bindings, events, heroes, a11y, l10n, sizes, costs, instances, allBadges, messages],
+    () =>
+      marksOf({ problems, bindings, events, heroes, a11y, l10n, cuts, sizes, costs, instances, allBadges, messages }),
+    [problems, bindings, events, heroes, a11y, l10n, cuts, sizes, costs, instances, allBadges, messages],
   );
   const nodes: OverlayNodes = useMemo(
     () => ({

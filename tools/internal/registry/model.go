@@ -101,6 +101,9 @@ type Prop struct {
 	// TypeArgument is the type parameter a literal string prop names as a
 	// type; the prop binds it and is not written to bundles.
 	TypeArgument string `json:"typeArgument,omitempty"`
+	// RequiredWith names another prop of the widget: a node that sets that
+	// prop must set this one too, as the runtime demands. Empty for none.
+	RequiredWith string `json:"requiredWith,omitempty"`
 	Description  string `json:"description,omitempty"`
 }
 

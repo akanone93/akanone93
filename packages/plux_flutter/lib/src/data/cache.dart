@@ -13,6 +13,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as crypto;
@@ -279,12 +280,46 @@ final class FileCacheStore implements CacheStore {
   @override
   Future<void> remove(String key) => _delete(_file(key));
 
+  /// Moves the directory aside in one rename, to a sibling
+  /// `<directory>.clearing-<random>` (random, so no other store of the
+  /// directory picks the same name), then deletes every directory moved
+  /// aside: this one and any an earlier clear could not delete. A recursive
+  /// delete in place failed with "Directory not empty" when a write created
+  /// a file between its removal of the entries and of the directory; after
+  /// the rename a write makes a new directory instead, and no entry written
+  /// before is readable. A directory moved aside that cannot be deleted now
+  /// is left for the next clear (build log row 413).
   @override
   Future<void> clear() async {
+    final d = Directory(directory);
+    final aside = '${Uri.file(directory).pathSegments.last}.clearing-';
+    final suffix = math.Random().nextInt(1 << 32).toRadixString(16);
     try {
-      await Directory(directory).delete(recursive: true);
+      await _deleteAside(await d.rename('$directory.clearing-$suffix'));
     } on PathNotFoundException {
       // Never written, or cleared meanwhile.
+    }
+    try {
+      await for (final e in d.parent.list()) {
+        if (e is Directory &&
+            Uri.file(e.path).pathSegments.last.startsWith(aside)) {
+          await _deleteAside(e);
+        }
+      }
+    } on FileSystemException {
+      // The parent cannot be listed: what was moved aside waits for the
+      // next clear.
+    }
+  }
+
+  /// Deletes [d], a directory a clear moved aside; one that cannot be
+  /// deleted now is left for the next clear, as nothing reads or writes it
+  /// any more.
+  Future<void> _deleteAside(Directory d) async {
+    try {
+      await d.delete(recursive: true);
+    } on FileSystemException {
+      // Left for the next clear.
     }
   }
 
