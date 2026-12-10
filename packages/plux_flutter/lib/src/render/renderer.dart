@@ -1785,7 +1785,14 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
       }
       return;
     }
-    _pageActions?.routeCurrent(current);
+    // The route's change reaches the page while the tree builds: onResume
+    // and onLeave run after the frame, as onInit and onEnter do, so a step
+    // that changes state or the environment (setThemeMode) never does so
+    // mid-build. Callbacks run in the order they were added, and
+    // routeCurrent runs a handler only on a change (build log row 450).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _pageActions?.routeCurrent(current);
+    });
   }
 
   @override
