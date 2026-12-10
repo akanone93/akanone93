@@ -7,6 +7,7 @@
 library;
 
 import 'dart:async';
+import 'dart:developer' as developer;
 import 'dart:io' show FileSystemException;
 import 'dart:isolate';
 
@@ -553,21 +554,47 @@ final class _Failure {
   final String message;
 }
 
+/// The platform's HTTP client, made at its first request: the first one in
+/// a process starts slowly (234 ms on a Galaxy A34), and `Plux.initialize`
+/// waited for it while nothing in the launch needs it (NFR-001).
+final class _FirstUseClient extends http.BaseClient {
+  _FirstUseClient(this._create);
+
+  final http.Client Function() _create;
+  http.Client? _client;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async =>
+      (_client ??= _create()).send(request);
+
+  @override
+  void close() => _client?.close();
+}
+
 Future<void> _main((SyncWorkerConfig, SendPort) args) async {
   final (config, ready) = args;
+  // The isolate's own part of `Plux.initialize` (NFR-001).
+  final span = developer.TimelineTask()..start('plux.sync.start');
   final token = config.rootIsolateToken;
+  developer.TimelineTask step(String name) =>
+      developer.TimelineTask(parent: span)..start('plux.sync.$name');
+  final messenger = step('messenger');
   if (token != null) BackgroundIsolateBinaryMessenger.ensureInitialized(token);
+  messenger.finish();
+  final opening = step('store');
   final store = ReleaseStore.open(
     config.storeRoot,
     syncDirectory: syncDirectory,
   );
-  final client = config.httpClient();
+  opening.finish();
+  final client = _FirstUseClient(config.httpClient);
   final api = PluxApiClient(client, config.endpoint);
   final outbox = TelemetryOutbox(config.storeRoot);
   final replays = ReplayOutbox(config.storeRoot);
   var bufferBytes = PluxLimit.telemetryBufferBytes.defaultValue;
   // The installed-release report the next telemetry upload carries.
   (int, InstalledContext)? pendingInstalled;
+  final building = step('engine');
   final engine = SyncEngine(
     config: config.sync,
     store: store,
@@ -589,13 +616,19 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
       }
     },
   );
+  building.finish();
   final commands = ReceivePort();
   Object? settings;
+  final loading = developer.TimelineTask(parent: span)
+    ..start('plux.sync.loadSettings');
   try {
     settings = await engine.loadSettings();
   } on Object catch (e) {
     settings = _Failure('$e');
+  } finally {
+    loading.finish();
   }
+  span.finish();
   ready.send((commands.sendPort, settings));
   // Gateway work in flight, which a close waits for: a platform call left
   // without its isolate aborts the app on Android.

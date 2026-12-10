@@ -22,7 +22,8 @@ var avifProbePixel = []byte{0x33, 0x66, 0x99, 0x80}
 
 // Verifies: CMP-030.
 // The runtime decides whether a device decodes the AVIF variants by
-// decoding one AVIF image at start: that image must be what the variants
+// decoding one AVIF image once and keeping the answer for later launches
+// (ADR-0027, Revision 2026-12-09): that image must be what the variants
 // are — this codec at the variants' settings, with an alpha plane — and the
 // smallest a variant can be (1×1), so a device that decodes it decodes
 // every variant it is offered (#278).

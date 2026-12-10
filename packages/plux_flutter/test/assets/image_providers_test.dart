@@ -14,6 +14,7 @@ import 'package:http/testing.dart';
 import 'package:plux_flutter/src/assets/avif_probe.dart';
 import 'package:plux_flutter/src/assets/image_providers.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/runtime_info.dart';
 
 /// Loads [provider]'s first frame, or fails with its error.
 Future<ImageInfo> load<T extends Object>(ImageProvider<T> provider) {
@@ -193,5 +194,94 @@ void main() {
 
   test('the AVIF probe answers without throwing', () async {
     expect(await decodesAvif(), isA<bool>());
+  });
+
+  // Decoding the probe allocates a platform decoder: about 200 ms of every
+  // Plux.initialize on a Galaxy A34, for an answer that does not change
+  // while the process runs.
+  test('the AVIF probe decodes once in a process [NFR-001]', () {
+    expect(decodesAvif(), same(decodesAvif()));
+  });
+
+  group('the AVIF answer kept for the next launch [NFR-001]', () {
+    late String dir;
+    var probes = 0;
+    Future<bool> Function() probeSaying(bool avif) => () async {
+      probes++;
+      return avif;
+    };
+    Object? kept() =>
+        jsonDecode(File('$dir/$avifAnswerFile').readAsStringSync());
+
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('plux_avif').path;
+      probes = 0;
+    });
+    tearDown(() => Directory(dir).deleteSync(recursive: true));
+
+    test('is found by the probe at the first launch, and kept', () async {
+      expect(
+        await keptDecodesAvif(dir, 'e1', probe: probeSaying(true)),
+        isTrue,
+      );
+      expect(probes, 1);
+      expect(kept(), {'engine': 'e1', 'avif': true});
+    });
+
+    test('is read at a later launch without decoding the probe', () async {
+      await keptDecodesAvif(dir, 'e1', probe: probeSaying(true));
+      expect(
+        await keptDecodesAvif(dir, 'e1', probe: probeSaying(false)),
+        isTrue,
+      );
+      expect(probes, 1);
+    });
+
+    test(
+      'is found again once the engine, the OS or the host build differ',
+      () async {
+        await keptDecodesAvif(dir, 'e1', probe: probeSaying(true));
+        expect(
+          await keptDecodesAvif(dir, 'e2', probe: probeSaying(false)),
+          isFalse,
+        );
+        expect(probes, 2);
+        expect(kept(), {'engine': 'e2', 'avif': false});
+      },
+    );
+
+    test('is found again when what was kept is not an answer', () async {
+      for (final text in [
+        '',
+        'not json',
+        '[]',
+        '{"engine":"e1"}',
+        '{"engine":"e1","avif":"yes"}',
+      ]) {
+        File('$dir/$avifAnswerFile').writeAsStringSync(text);
+        expect(
+          await keptDecodesAvif(dir, 'e1', probe: probeSaying(true)),
+          isTrue,
+          reason: text,
+        );
+        expect(kept(), {'engine': 'e1', 'avif': true}, reason: text);
+      }
+      expect(probes, 5);
+    });
+
+    test('is still answered where it cannot be kept', () async {
+      final missing = '$dir/missing';
+      expect(
+        await keptDecodesAvif(missing, 'e1', probe: probeSaying(true)),
+        isTrue,
+      );
+      expect(Directory(missing).existsSync(), isFalse);
+    });
+
+    test('depends on the host build', () {
+      expect(avifEngine('1'), isNot(avifEngine('2')));
+      expect(avifEngine('1'), avifEngine('1'));
+      expect(avifEngine('1'), contains(PluxRuntimeInfo.version));
+    });
   });
 }

@@ -333,10 +333,6 @@ final class PluxRuntime with WidgetsBindingObserver {
     final bundledRoot = reconstructing
         ? Future<Uint8List?>.value()
         : _bundledRoot(config.baseline);
-    // The AVIF probe allocates a platform decoder (Android: an AV1 codec);
-    // it never throws, and runs beside the store's opening instead of
-    // before the sync isolate starts (#278).
-    final avif = decodesAvif();
     try {
       // Refuses an unpinned release build before anything is started
       // (SEC-041); a host's own client is the host's to pin.
@@ -355,7 +351,14 @@ final class PluxRuntime with WidgetsBindingObserver {
       final features = RuntimeFeatures(
         deviceFunctions: config.functionEngine != null,
       );
-      final base = config.storageDirectory ?? await platformStorageDirectory();
+      final base =
+          config.storageDirectory ??
+          await _timed<String>(task, 'storage', platformStorageDirectory);
+      // The AVIF answer an earlier launch kept (ADR-0027, Revision
+      // 2026-12-09). Without one the probe allocates a platform decoder
+      // (Android: an AV1 codec); it never throws, and runs beside the
+      // store's opening instead of before the sync isolate starts (#278).
+      final avif = keptDecodesAvif(base, avifEngine(config.hostBuild));
       final root = reconstructing
           ? _reconstructionRoot(base, config.reconstruction!.id)
           : '$base/${_safe(config.appId)}/${_safe(config.environment)}/${_safe(config.channel)}';
@@ -368,7 +371,7 @@ final class PluxRuntime with WidgetsBindingObserver {
       }
       final keys = config.rootKeys.isNotEmpty || reconstructing
           ? config.rootKeys
-          : await _bundledKeys(config.baseline);
+          : await _timed(task, 'keys', () => _bundledKeys(config.baseline));
       final store = ReleaseStore.open(root);
       final limits = VerifierLimits(
         maxDepth: PluxLimit.bundleVerifierDepth.defaultValue,
@@ -384,45 +387,55 @@ final class PluxRuntime with WidgetsBindingObserver {
                 .firstOrNull
                 ?.devicePixelRatio ??
             3,
-        avif: await avif,
+        avif: await _timed(task, 'avif', () => avif),
       );
-      final worker = await SyncWorker.start(
-        SyncWorkerConfig(
-          storeRoot: root,
-          endpoint: config.endpoint,
-          httpClient: httpClient,
-          credentials: credentials,
-          configSecrets: overrides.configSecrets ?? PlatformSecretStore.new,
-          deviceKeys: overrides.deviceKeys ?? PlatformDeviceKeys.new,
-          attestation: overrides.attestation ?? _platformAttestation(config),
-          parallelism: config.downloadParallelism,
-          baseline: overrides.baseline,
-          rootIsolateToken: RootIsolateToken.instance,
-          sync: SyncConfig(
-            appId: config.appId,
-            environment: config.environment,
-            channel: config.channel,
-            keys: [for (final k in keys) k.toTrustedKey()],
-            rootDocument: await bundledRoot,
-            pins: pinSet,
-            device: DeviceInfo(
-              platform: Platform.operatingSystem,
-              osVersion: deviceOsVersion(Platform.operatingSystemVersion),
-              runtimeVersion: PluxRuntimeInfo.version,
-              hostBuild: config.hostBuild,
+      final bundled = await _timed(task, 'root', () => bundledRoot);
+      final worker = await _timed(
+        task,
+        'syncWorker',
+        () => SyncWorker.start(
+          SyncWorkerConfig(
+            storeRoot: root,
+            endpoint: config.endpoint,
+            httpClient: httpClient,
+            credentials: credentials,
+            configSecrets: overrides.configSecrets ?? PlatformSecretStore.new,
+            deviceKeys: overrides.deviceKeys ?? PlatformDeviceKeys.new,
+            attestation: overrides.attestation ?? _platformAttestation(config),
+            parallelism: config.downloadParallelism,
+            baseline: overrides.baseline,
+            rootIsolateToken: RootIsolateToken.instance,
+            sync: SyncConfig(
+              appId: config.appId,
+              environment: config.environment,
+              channel: config.channel,
+              keys: [for (final k in keys) k.toTrustedKey()],
+              rootDocument: bundled,
+              pins: pinSet,
+              device: DeviceInfo(
+                platform: Platform.operatingSystem,
+                osVersion: deviceOsVersion(Platform.operatingSystemVersion),
+                runtimeVersion: PluxRuntimeInfo.version,
+                hostBuild: config.hostBuild,
+              ),
+              enrolSca: config.strongCustomerAuthentication,
+              supportsFeature: features.supports,
+              verifierLimits: limits,
+              diskQuota: config.diskQuota ?? PluxLimit.deviceDiskQuota.max,
+              assets: assets,
+              locale: (config.locale ?? ui.PlatformDispatcher.instance.locale)
+                  .toLanguageTag(),
             ),
-            enrolSca: config.strongCustomerAuthentication,
-            supportsFeature: features.supports,
-            verifierLimits: limits,
-            diskQuota: config.diskQuota ?? PluxLimit.deviceDiskQuota.max,
-            assets: assets,
-            locale: (config.locale ?? ui.PlatformDispatcher.instance.locale)
-                .toLanguageTag(),
           ),
+          baselineAssets: overrides.baseline == null && !reconstructing
+              ? config.baseline
+              : null,
         ),
-        baselineAssets: overrides.baseline == null && !reconstructing
-            ? config.baseline
-            : null,
+      );
+      final encrypts = await _timed(
+        task,
+        'security',
+        () => _encryptsStores(config, overrides),
       );
       final rt = PluxRuntime._(
         config,
@@ -434,7 +447,7 @@ final class PluxRuntime with WidgetsBindingObserver {
         root,
         assets,
         runtimeClient,
-        await _encryptsStores(config, overrides),
+        encrypts,
         config.httpClient == null && config.webSocketClient == null
             ? WebSocketClients(
                 serverHost: config.endpoint.scheme == 'https'
@@ -444,8 +457,8 @@ final class PluxRuntime with WidgetsBindingObserver {
               )
             : null,
       );
-      await rt.statePersistence.load();
-      final startup = await rt._startup();
+      await _timed(task, 'state', rt.statePersistence.load);
+      final startup = await _timed(task, 'startup', () => rt._startup(task));
       WidgetsBinding.instance.addObserver(rt);
       rt._flushEvery = Zone.root.createPeriodicTimer(
         flushInterval,
@@ -484,6 +497,23 @@ final class PluxRuntime with WidgetsBindingObserver {
       return (rt, startup);
     } finally {
       task.finish();
+    }
+  }
+
+  /// Runs [step] as the child span `plux.initialize.<name>` of [parent] on
+  /// the timeline, so a device's timeline shows where `Plux.initialize`
+  /// spends its time (NFR-001, RT-004).
+  static Future<T> _timed<T>(
+    developer.TimelineTask parent,
+    String name,
+    Future<T> Function() step,
+  ) async {
+    final span = developer.TimelineTask(parent: parent)
+      ..start('plux.initialize.$name');
+    try {
+      return await step();
+    } finally {
+      span.finish();
     }
   }
 
@@ -1567,13 +1597,13 @@ final class PluxRuntime with WidgetsBindingObserver {
   /// Plux pages currently mounted.
   int get mountedPages => _mounted;
 
-  Future<PluxStartup> _startup() async {
+  Future<PluxStartup> _startup(developer.TimelineTask task) async {
     final reconstruction = config.reconstruction;
     if (reconstruction != null) return _startReconstruction(reconstruction);
     var pointer = _store.pointer;
     if (pointer.active == null || pointer.staged == null) {
       try {
-        await _worker.importBaseline();
+        await _timed(task, 'importBaseline', _worker.importBaseline);
       } on PluxException catch (e) {
         _report(e);
       }
@@ -1581,7 +1611,7 @@ final class PluxRuntime with WidgetsBindingObserver {
     // A release staged before the last exit activates now, before any page
     // shows (nextLaunch, or an app killed before its safe point).
     if (_reopen().staged != null) {
-      pointer = await _worker.activate();
+      pointer = await _timed(task, 'activate', _worker.activate);
     }
     try {
       settings.value = _worker.startSettings ?? settings.value;
@@ -1591,7 +1621,7 @@ final class PluxRuntime with WidgetsBindingObserver {
       );
     }
     final before = _reopen().active;
-    pointer = await _worker.beginLaunch();
+    pointer = await _timed(task, 'beginLaunch', _worker.beginLaunch);
     if (before != null && pointer.active != before) {
       _emit(SyncRolledBack(before, pointer.active!));
       _report(
@@ -1604,7 +1634,7 @@ final class PluxRuntime with WidgetsBindingObserver {
     // The switches and the pending update of the last document, before any
     // page shows; the check for a newer one follows below.
     _applyStoredControl();
-    await _load();
+    await _timed(task, 'load', _load);
     // Before the first sync, so the flush after it carries the session's
     // start with the release the device runs.
     _startSession();
