@@ -15,6 +15,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show Theme, kToolbarHeight;
+import 'package:flutter/rendering.dart'
+    show
+        ContainerParentDataMixin,
+        ContainerRenderObjectMixin,
+        RenderObjectWithChildMixin,
+        RenderSliver;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -89,10 +95,27 @@ final Set<int> _slivers = {
       'SliverGrid',
       'SliverList',
       'SliverPadding',
+      'SliverPersistentHeader',
       'SliverToBoxAdapter',
     }.contains(d.type))
       d.id,
 };
+
+/// Whether the widget built at [context] takes a sliver's place: its
+/// nearest render object lays out slivers, as a viewport does, or a sliver
+/// around one such as `SliverPadding` or `SliverSemantics`. What Plux
+/// builds there is a sliver: a box fails as it is attached, the
+/// `ErrorWidget` that replaces it is a box too, and the error climbs until
+/// it covers the page, with no Plux report (build log row 432).
+bool inSliverPlace(BuildContext context) {
+  final parent = context.findAncestorRenderObjectOfType<RenderObject>();
+  return parent
+          is ContainerRenderObjectMixin<
+            RenderSliver,
+            ContainerParentDataMixin<RenderSliver>
+          > ||
+      parent is RenderObjectWithChildMixin<RenderSliver>;
+}
 
 /// Widget type names by descriptor identifier, for session replays.
 final Map<int, String> _widgetNames = {
@@ -118,6 +141,9 @@ final class PluxNode extends ConsumerWidget {
     final path = nodePath(scope, index);
     host.built(path);
     if (node.widget != 0 && _unwrapped.contains(node.widget)) return built;
+    // The marker is a box: a node in a sliver's place, such as a component
+    // whose root is a sliver, is not marked.
+    if (inSliverPlace(context)) return built;
     return DevNodeMarker(
       host: host,
       info: DevNodeInfo(
@@ -247,15 +273,26 @@ final class NodeContextImpl implements NodeContext, MotionSource {
   /// Builds the node's widget, wrapped in its semantics; hidden nodes build
   /// nothing unless [force] is set, as while an exit transition plays.
   Widget build({bool force = false}) {
-    if (!force && !_visible(node)) return const SizedBox.shrink();
+    if (!force && !_visible(node)) return _nothing;
     final w = _content();
-    if (node.widget != 0 && _slivers.contains(node.widget)) {
+    // A component, variant or native slot takes the place it is in.
+    if (node.widget == 0 ? _inSliverPlace : _slivers.contains(node.widget)) {
       return _decorateSliver(w);
     }
     return node.widget != 0 && _unwrapped.contains(node.widget)
         ? w
         : _decorate(w);
   }
+
+  /// Whether the node takes a sliver's place: a sliver widget, or any node
+  /// whose parent lays out slivers (build log row 432).
+  late final bool _inSliverPlace =
+      _slivers.contains(node.widget) || inSliverPlace(context);
+
+  /// What a hidden or failed node shows: nothing, as a sliver in a
+  /// sliver's place.
+  Widget get _nothing =>
+      _inSliverPlace ? const SliverToBoxAdapter() : const SizedBox.shrink();
 
   /// A sliver's semantics and test ID, in `SliverSemantics`.
   Widget _decorateSliver(Widget w) => wrapSliverSemantics(
@@ -385,7 +422,7 @@ final class NodeContextImpl implements NodeContext, MotionSource {
     developer.log('$error', name: 'plux', error: e, stackTrace: stack);
     scope.report(error, path: _path);
     PluxBoundary.fail(context, error);
-    return const SizedBox.shrink();
+    return _nothing;
   }
 
   Widget _packageMissing(String package) {
@@ -1065,13 +1102,15 @@ final class NodeContextImpl implements NodeContext, MotionSource {
     }
   }
 
-  Widget _placeholder(String what) => kReleaseMode
-      ? const SizedBox.shrink()
-      : Text(
-          '⟨$what⟩',
-          textDirection: TextDirection.ltr,
-          style: const TextStyle(fontSize: 10),
-        );
+  Widget _placeholder(String what) {
+    if (kReleaseMode) return _nothing;
+    final label = Text(
+      '⟨$what⟩',
+      textDirection: TextDirection.ltr,
+      style: const TextStyle(fontSize: 10),
+    );
+    return _inSliverPlace ? SliverToBoxAdapter(child: label) : label;
+  }
 
   // ── Experiments ──────────────────────────────────────────────────────────
 
@@ -1437,7 +1476,8 @@ final class PluxBoundary extends StatefulWidget {
   /// What the boundary contains.
   final Widget child;
 
-  /// Builds the fallback; an empty box when null.
+  /// Builds the fallback; an empty box when null. In a sliver's place the
+  /// fallback is shown in a `SliverToBoxAdapter`.
   final Widget Function(BuildContext context, PluxException error)? fallback;
 
   /// Tells the nearest boundary above [context] that a node failed.
@@ -1466,7 +1506,10 @@ final class _PluxBoundaryState extends State<PluxBoundary> {
   Widget build(BuildContext context) {
     final e = _error;
     if (e == null) return widget.child;
-    return widget.fallback?.call(context, e) ?? const SizedBox.shrink();
+    final shown = widget.fallback?.call(context, e) ?? const SizedBox.shrink();
+    // A component in a sliver's place shows its fallback as a sliver
+    // (build log row 432).
+    return inSliverPlace(context) ? SliverToBoxAdapter(child: shown) : shown;
   }
 }
 
