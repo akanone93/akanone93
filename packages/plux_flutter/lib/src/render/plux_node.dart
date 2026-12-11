@@ -578,6 +578,10 @@ final class NodeContextImpl implements NodeContext, MotionSource {
       final decoded = decoder(this, v);
       if (decoded == null) _bad('prop $id is not a valid value');
       return decoded;
+    } on UnsupportedOnPlatform catch (e) {
+      final message = 'prop $id: ${e.message}';
+      if (scope.services.firstPlatformReport('$_path $message')) _bad(message);
+      return null;
     } on DecodeError catch (e) {
       _bad('prop $id: ${e.message}');
       return null;

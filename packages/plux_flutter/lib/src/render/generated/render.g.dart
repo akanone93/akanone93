@@ -1357,24 +1357,6 @@ String? nameTextInputAction(Decoding d, Object? v) => switch (v) {
   _ => null,
 };
 
-/// Decodes a TextInputAction.
-TextInputAction? decodeTextInputAction(Decoding d, Object? v) => switch (v) {
-  1 || 'none' => TextInputAction.none,
-  2 || 'unspecified' => TextInputAction.unspecified,
-  3 || 'done' => TextInputAction.done,
-  4 || 'go' => TextInputAction.go,
-  5 || 'search' => TextInputAction.search,
-  6 || 'send' => TextInputAction.send,
-  7 || 'next' => TextInputAction.next,
-  8 || 'previous' => TextInputAction.previous,
-  9 || 'continueAction' => TextInputAction.continueAction,
-  10 || 'join' => TextInputAction.join,
-  11 || 'route' => TextInputAction.route,
-  12 || 'emergencyCall' => TextInputAction.emergencyCall,
-  13 || 'newline' => TextInputAction.newline,
-  _ => null,
-};
-
 /// The member name of a TextInputType, from its permanent value ID or name.
 String? nameTextInputType(Decoding d, Object? v) => switch (v) {
   1 || 'text' => 'text',

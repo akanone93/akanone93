@@ -158,6 +158,11 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   @override
   bool firstMissingReport(int id) => _missingReported.add(id);
 
+  final Set<String> _platformReported = {};
+
+  @override
+  bool firstPlatformReport(String key) => _platformReported.add(key);
+
   /// Creates the HTTP client images are fetched with; the platform's, or
   /// the configuration's, when null.
   final http.Client Function()? httpClient;

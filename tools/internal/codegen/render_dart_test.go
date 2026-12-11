@@ -317,3 +317,27 @@ func TestRenderDartPassesEmptyOptionalListsAsNull(t *testing.T) {
 		t.Error("a required children list must stay a list")
 	}
 }
+
+// An enum whose decoder is written by hand gets no generated typed decoder, while its name decoder stays: the
+// hand-written TextInputAction decoder refuses the actions the platform's keyboards lack, which Flutter asserts as the
+// field takes focus (row 461: on Android a continueAction field opened no keyboard). Every builder of a text input
+// still decodes its action through it.
+//
+// Verifies: WGT-002.
+func TestRenderDartLeavesHandWrittenEnumDecoders(t *testing.T) {
+	t.Parallel()
+	src, err := renderDart(loadRegistry(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(src)
+	if strings.Contains(out, "decodeTextInputAction(Decoding d") {
+		t.Error("TextInputAction's decoder is written by hand; the generator must not write one")
+	}
+	if !strings.Contains(out, "String? nameTextInputAction(Decoding d") {
+		t.Error("TextInputAction keeps its generated name decoder")
+	}
+	if n := strings.Count(out, "textInputAction: c.decode("); n != 4 || strings.Count(out, ", decodeTextInputAction),") != n {
+		t.Errorf("want the 4 text input builders to decode textInputAction with decodeTextInputAction, got %d", n)
+	}
+}

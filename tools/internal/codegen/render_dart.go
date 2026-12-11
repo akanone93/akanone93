@@ -24,7 +24,10 @@ const renderDartPath = "packages/plux_flutter/lib/src/render/generated/render.g.
 // written by hand in lib/src/render/decoders.dart, with the Dart type each
 // returns: their Flutter counterpart is chosen by which fields are set
 // (several classes or named constructors), needs the runtime (icons,
-// images), or is a Flutter class of constants rather than an enum.
+// images), is a Flutter class of constants rather than an enum, or has
+// members the platform the app runs on refuses (TextInputAction: Flutter
+// asserts that Android keyboards lack continueAction, join, route and
+// emergencyCall, build log row 461).
 var handDecoders = map[string]string{
 	"Alignment":                    "AlignmentGeometry",
 	"Border":                       "BoxBorder",
@@ -51,6 +54,7 @@ var handDecoders = map[string]string{
 	"ScrollPhysics":                "ScrollPhysics",
 	"TextAlignVertical":            "TextAlignVertical",
 	"TextDecoration":               "TextDecoration",
+	"TextInputAction":              "TextInputAction",
 	"TextInputType":                "TextInputType",
 	"VisualDensity":                "VisualDensity",
 }
@@ -301,8 +305,9 @@ func (g *renderGen) imports() string {
 }
 
 // enumDecoders writes the name decoder of an enum and, for one mirroring
-// a Flutter enum, its typed decoder. A literal carries the permanent value
-// ID; a PXL value carries the member name.
+// a Flutter enum whose decoder is not written by hand, its typed decoder.
+// A literal carries the permanent value ID; a PXL value carries the
+// member name.
 func (g *renderGen) enumDecoders(e *registry.Enum) {
 	b := &g.b
 	values := sortedByID(e.Values, func(v registry.EnumValue) uint32 { return v.ID })
@@ -311,7 +316,7 @@ func (g *renderGen) enumDecoders(e *registry.Enum) {
 		fmt.Fprintf(b, "  %d || %s => %s,\n", v.ID, quoteDart(v.Name), quoteDart(v.Name))
 	}
 	b.WriteString("  _ => null,\n};\n\n")
-	if e.Flutter == nil {
+	if _, hand := handDecoders[e.Name]; hand || e.Flutter == nil {
 		return
 	}
 	fmt.Fprintf(b, "/// Decodes a %s.\n%s? decode%s(Decoding d, Object? v) => switch (v) {\n", e.Name, e.Flutter.Enum, e.Name)

@@ -476,6 +476,74 @@ TextInputType? decodeTextInputType(Decoding d, Object? v) =>
       _ => null,
     };
 
+/// The keyboard actions Flutter's TextInput accepts on Android, as its
+/// `_androidSupportedInputActions` lists them.
+const Set<TextInputAction> _androidInputActions = {
+  TextInputAction.none,
+  TextInputAction.unspecified,
+  TextInputAction.done,
+  TextInputAction.send,
+  TextInputAction.go,
+  TextInputAction.search,
+  TextInputAction.next,
+  TextInputAction.previous,
+  TextInputAction.newline,
+};
+
+/// The keyboard actions Flutter's TextInput accepts on iOS, as its
+/// `_iOSSupportedInputActions` lists them.
+const Set<TextInputAction> _iosInputActions = {
+  TextInputAction.unspecified,
+  TextInputAction.done,
+  TextInputAction.send,
+  TextInputAction.go,
+  TextInputAction.search,
+  TextInputAction.next,
+  TextInputAction.newline,
+  TextInputAction.continueAction,
+  TextInputAction.join,
+  TextInputAction.route,
+  TextInputAction.emergencyCall,
+};
+
+/// A keyboard action that the platform the app runs on offers. Flutter
+/// asserts, as a field takes focus, that Android keyboards have no
+/// `continueAction`, `join`, `route` or `emergencyCall` and iOS keyboards
+/// no `none` or `previous`, and the field then opens no keyboard (build log
+/// row 461). Such an action is [UnsupportedOnPlatform]: the node reports it
+/// once (PLX-4002) and Flutter's default action applies. Other platforms
+/// take every action, as Flutter does.
+TextInputAction? decodeTextInputAction(Decoding d, Object? v) {
+  final action = switch (nameTextInputAction(d, v)) {
+    'none' => TextInputAction.none,
+    'unspecified' => TextInputAction.unspecified,
+    'done' => TextInputAction.done,
+    'go' => TextInputAction.go,
+    'search' => TextInputAction.search,
+    'send' => TextInputAction.send,
+    'next' => TextInputAction.next,
+    'previous' => TextInputAction.previous,
+    'continueAction' => TextInputAction.continueAction,
+    'join' => TextInputAction.join,
+    'route' => TextInputAction.route,
+    'emergencyCall' => TextInputAction.emergencyCall,
+    'newline' => TextInputAction.newline,
+    _ => null,
+  };
+  final (platform, offered) = switch (defaultTargetPlatform) {
+    TargetPlatform.android => ('Android', _androidInputActions),
+    TargetPlatform.iOS => ('iOS', _iosInputActions),
+    _ => ('', null),
+  };
+  if (action != null && offered != null && !offered.contains(action)) {
+    throw UnsupportedOnPlatform(
+      'the keyboard action ${action.name} is not offered on $platform; '
+      "Flutter's default applies",
+    );
+  }
+  return action;
+}
+
 /// A visual density.
 VisualDensity? decodeVisualDensity(Decoding d, Object? v) =>
     switch (nameVisualDensity(d, v)) {
