@@ -469,6 +469,9 @@ final class _PluxPageHostState extends State<PluxPageHost> {
   bool _reportedFrame = false;
   bool _captured = false;
 
+  /// The route on screen before this page, shown again when it closes.
+  String _covered = '';
+
   /// True while large sections are checked off the UI isolate.
   bool _preparing = false;
 
@@ -493,7 +496,11 @@ final class _PluxPageHostState extends State<PluxPageHost> {
   void initState() {
     super.initState();
     _source = widget.runtime.lastRoute;
-    if (!widget._component) widget.runtime.lastRoute = widget.page.route;
+    if (!widget._component) {
+      widget.runtime.lastRoute = widget.page.route;
+      _covered = widget.runtime.routeOnScreen;
+      widget.runtime.routeOnScreen = widget.page.route;
+    }
     // Whether this page is part of a session replay is decided once, so
     // that the page's subtree is never rebuilt under another parent
     // (ANL-050).
@@ -549,6 +556,10 @@ final class _PluxPageHostState extends State<PluxPageHost> {
   @override
   void dispose() {
     SchedulerBinding.instance.removeTimingsCallback(_onTimings);
+    if (!widget._component &&
+        widget.runtime.routeOnScreen == widget.page.route) {
+      widget.runtime.routeOnScreen = _covered;
+    }
     _recordView();
     final r = _release;
     if (r != null) widget.runtime.unmount(r);
