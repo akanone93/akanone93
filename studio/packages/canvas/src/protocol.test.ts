@@ -65,6 +65,44 @@ const hostMessages: HostMessage[] = [
       overflowStroke: 9,
     },
   },
+  // The device range check (build log row 453): screens, the style and the devices with their text scales.
+  {
+    v,
+    type: "range",
+    requestId: 9,
+    screens: [{ id: "home", root: { id: "r", type: "Row", children: [] } }],
+    style: {
+      deviceHeight: 844,
+      theme: { ...defaultScreenTheme },
+      frame: 0xffffffff,
+      frameStroke: 1,
+      box: 2,
+      boxStroke: 3,
+      placeholder: 4,
+      text: 5,
+      overflowFill: 6,
+      overflowBox: 7,
+      overflowText: 8,
+      overflowStroke: 9,
+    },
+    configs: [
+      {
+        device: "android-small",
+        width: 360,
+        height: 800,
+        padding: { top: 24, right: 0, bottom: 24, left: 0 },
+        textScale: 2,
+      },
+      {
+        device: "ipad",
+        width: 820,
+        height: 1180,
+        padding: { top: 24, right: 0, bottom: 20, left: 0 },
+        textScale: 1,
+        adaptiveOnly: true,
+      },
+    ],
+  },
   { v, type: "dispose" },
 ];
 
@@ -108,6 +146,33 @@ const workerMessages: WorkerMessage[] = [
       { id: "list", contentHeight: 844, flexOverflows: [{ id: "col", type: "Column", side: "bottom", pixels: 732 }] },
     ],
   },
+  {
+    v,
+    type: "range",
+    requestId: 9,
+    findings: [
+      {
+        screen: "home",
+        id: "r",
+        type: "Row",
+        side: "right",
+        pixels: 28,
+        devices: ["android-small"],
+        where: "narrow",
+        limit: 380,
+      },
+      {
+        screen: "home",
+        id: "t",
+        type: "Row",
+        side: "right",
+        pixels: 4,
+        devices: ["iphone-se"],
+        where: "some",
+        scaleFrom: 1.3,
+      },
+    ],
+  },
   { v, type: "error", message: "boom" },
 ];
 
@@ -117,7 +182,7 @@ describe("[STU-003] canvas worker protocol", () => {
       const copy = structuredClone(message);
       expect(copy).toEqual(message);
       expect(readHostMessage(copy)).toEqual(message);
-      if (message.type !== "snapshot" && message.type !== "screens") {
+      if (message.type !== "snapshot" && message.type !== "screens" && message.type !== "range") {
         expect(readWorkerMessage(copy)).toBeUndefined();
       }
     }

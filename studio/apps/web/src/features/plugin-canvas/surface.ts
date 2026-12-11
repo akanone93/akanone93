@@ -10,6 +10,9 @@ import {
   type FontSource,
   type GridStyle,
   type InteractionKind,
+  type RangeConfig,
+  type RangeFinding,
+  type RangeScreen,
   type SceneOp,
   type ScreenDocument,
   type ScreenHeight,
@@ -55,6 +58,16 @@ export interface CanvasSurface {
   patch?(ops: readonly SceneOp[]): void;
   /** How many times a layout replaced the scene; the patched items were gone after each (#289). 0 in a stub. */
   readonly scenesReplaced?: number;
+  /**
+   * The device range check (build log row 453): `screens` laid out in the canvas worker on every one of `configs`,
+   * between its frames; resolves with the overflows and where each happens, or undefined when a newer check superseded
+   * it. A stub without it leaves the canvas's problems to the frame it shows.
+   */
+  checkRange?(
+    screens: readonly RangeScreen[],
+    style: ScreenStyle,
+    configs: readonly RangeConfig[],
+  ): Promise<readonly RangeFinding[] | undefined>;
   /** The PNG of scene item `id` rendered in the worker, `width` pixels wide, or null (STU-052). */
   thumbnail?(id: string, width: number, content?: boolean): Promise<Uint8Array | null>;
   /** Makes encoded images available to scene items under their keys. */
@@ -226,6 +239,8 @@ export const browserSurface: SurfaceFactory = (canvas, size) => {
       run((h) => h.setViewport(x, y, zoom));
     },
     patch: (ops) => run((h) => h.patch(ops)),
+    checkRange: (screens, style, configs) =>
+      new Promise((resolve) => run((h) => void h.checkRange(screens, style, configs).then(resolve))),
     thumbnail: (id, width, content) =>
       new Promise((resolve) => run((h) => void h.thumbnail(id, width, content).then(resolve))),
     setImages: (images) => run((h) => h.setImages(images)),

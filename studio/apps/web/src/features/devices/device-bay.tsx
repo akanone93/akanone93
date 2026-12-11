@@ -17,7 +17,7 @@ import {
 } from "react";
 import { type Command, useScopedCommands } from "../../lib/commands/index.ts";
 import type { DeviceLook } from "../preview/preview-bar.tsx";
-import { type DeviceOverflow, deviceOverflowOf } from "../problems/device-problems.ts";
+import { type DeviceOverflow, type DeviceScreen, deviceOverflowOf } from "../problems/device-problems.ts";
 import type { DrawnLook } from "./compare-view.tsx";
 import {
   type ConsoleStatus,
@@ -268,19 +268,26 @@ function useBayEvents(
 ) {
   const [capture, setCapture] = useState<Capture | undefined>(undefined);
   const [latency, setLatency] = useState<number | undefined>(undefined);
+  // Each device's screen as its latest screenshot gave it: an overflow it reports then names it (build log row 453).
+  const screens = useRef(new Map<string, DeviceScreen>());
   const onEvent = useCallback(
     (event: DevEvent) => {
       const body = event.payload;
-      const overflow = session === undefined ? undefined : deviceOverflowOf(event, session);
+      const overflow =
+        session === undefined ? undefined : deviceOverflowOf(event, session, screens.current.get(event.deviceId));
       if (overflow !== undefined) {
         onOverflow?.(overflow);
       } else if (body.case === "inspect") {
         onInspect(body.value.nodePath);
       } else if (body.case === "screenshot") {
+        const look = lookOf(body.value);
+        if (look !== undefined) {
+          screens.current.set(event.deviceId, { width: look.width, height: look.height, textScale: look.textScale });
+        }
         setCapture({
           png: new Uint8Array(body.value.png),
           platformViewsNotCaptured: body.value.platformViewsNotCaptured,
-          look: lookOf(body.value),
+          look,
         });
         onCapture();
       } else if (body.case === "hotApply") {

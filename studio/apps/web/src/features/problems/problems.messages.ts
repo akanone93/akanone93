@@ -150,5 +150,39 @@ export function problemsMessages(i18n: I18n) {
         comment:
           "Problems list: as problems.deviceOverflow, but the device names the widget only by its position in the compiled app ({node}, such as shop/home/8: plugin, page and node number), which Studio cannot map to a widget of the page, so the problem stands at the page. Row, Column and Flex are widget names and stay in English.",
       }),
+    deviceOverflowOn: (
+      widget: string,
+      side: string,
+      pixels: number,
+      device: string,
+      width: number,
+      height: number,
+      scale: string,
+    ) =>
+      i18n._({
+        id: "problems.deviceOverflowOn",
+        message:
+          "Reported by {device} ({width} × {height} dp, text {scale}×): {widget} overflows by {pixels} px at the {side, select, bottom {bottom} right {right} top {top} left {left} other {edge}}",
+        values: { widget, side, pixels, device, width, height, scale },
+        comment:
+          "Problems list: as problems.deviceOverflow, with the device's screen size in logical pixels ({width} × {height} dp) and its text size ({scale}, a factor such as 1.3), which Studio knows from a screenshot the device sent in this session.",
+      }),
+    deviceOverflowUnplacedOn: (
+      node: string,
+      side: string,
+      pixels: number,
+      device: string,
+      width: number,
+      height: number,
+      scale: string,
+    ) =>
+      i18n._({
+        id: "problems.deviceOverflowUnplacedOn",
+        message:
+          "Reported by {device} ({width} × {height} dp, text {scale}×): a Row, Column or Flex overflows by {pixels} px at the {side, select, bottom {bottom} right {right} top {top} left {left} other {edge}}, at the device's node {node}, which Studio cannot find in this page",
+        values: { node, side, pixels, device, width, height, scale },
+        comment:
+          "Problems list: as problems.deviceOverflowUnplaced, with the device's screen size in logical pixels ({width} × {height} dp) and its text size ({scale}, a factor such as 1.3), which Studio knows from a screenshot the device sent in this session. Row, Column and Flex are widget names and stay in English.",
+      }),
   };
 }

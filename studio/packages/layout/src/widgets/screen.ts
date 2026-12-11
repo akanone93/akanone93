@@ -885,6 +885,11 @@ export interface LayoutScreenOptions {
   readonly viewPadding?: ViewPadding | undefined;
   /** A live screen (PC-15): scroll views scroll inside the device, by their `x-studio.scroll` offsets. */
   readonly live?: boolean | undefined;
+  /**
+   * Only what the layout finds is wanted, as the device range check lays a screen out on many devices (build log row
+   * 453): no box is placed or painted, and the result has no boxes and no heights.
+   */
+  readonly findingsOnly?: boolean | undefined;
 }
 
 /**
@@ -1148,6 +1153,28 @@ function pageInsets(
   return { hasBar, full, body: { ...full, top: 0 }, pageBar: { root: root.id, top: full.top } };
 }
 
+/** The placed and painted boxes of a laid-out screen and its heights. */
+function placedResult(
+  view: RenderObject,
+  root: WidgetNode | null | undefined,
+  marks: ReadonlyMap<string, { kind: PlacedKind; text?: string; textStyle?: PlacedText }>,
+  rootId: string,
+  ctx: WidgetContext,
+  options: LayoutScreenOptions,
+): ScreenLayout {
+  const rects = globalRects(view);
+  const paints =
+    options.paint === undefined ? undefined : paintTree(root as PaintNode | null | undefined, rects, options.paint);
+  const backdrop = backdropFeet(view, rects);
+  return screenResult(
+    placedBoxes(rects, marks, paints, rootId, backdrop),
+    contentHeightOf(rects, rootId, paints, backdrop),
+    rects.get(rootId)?.h ?? 0,
+    ctx,
+    options,
+  );
+}
+
 /** Lays one screen out at the theme's device width, text by the paragraph engine. */
 export function layoutScreen(input: WidgetNode | null | undefined, options: LayoutScreenOptions): ScreenLayout {
   const theme = options.theme ?? defaultScreenTheme;
@@ -1280,17 +1307,10 @@ export function layoutScreen(input: WidgetNode | null | undefined, options: Layo
   view.prepareInitialFrame();
   try {
     owner.flushLayout();
-    const rects = globalRects(view);
-    const paints =
-      options.paint === undefined ? undefined : paintTree(root as PaintNode | null | undefined, rects, options.paint);
-    const backdrop = backdropFeet(view, rects);
-    const result = screenResult(
-      placedBoxes(rects, marks, paints, rootId, backdrop),
-      contentHeightOf(rects, rootId, paints, backdrop),
-      rects.get(rootId)?.h ?? 0,
-      ctx,
-      options,
-    );
+    const result: ScreenLayout =
+      options.findingsOnly === true
+        ? { boxes: [], contentHeight: 0, frameHeight: 0 }
+        : placedResult(view, root, marks, rootId, ctx, options);
     return withFindings(
       result,
       overflowingOwners(paragraphs),

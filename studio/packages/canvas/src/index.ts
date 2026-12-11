@@ -107,6 +107,7 @@ export {
   selectionMarks,
 } from "./overlay.ts";
 export * from "./protocol.ts";
+export { adaptsToSizeClass, type Pace, RangeChecker } from "./range.ts";
 export { MAX_REGIONS, type RendererOptions, SceneRenderer } from "./renderer.ts";
 export { type Deletable, Resources } from "./resources.ts";
 export { boundsOf, moveSpec, Scene, type SceneItem, SOFT_SHADOW_MARGIN } from "./scene.ts";

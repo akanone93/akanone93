@@ -142,6 +142,12 @@ const diffLimit = 50;
 const backoffStartMs = 1000;
 const backoffMaxMs = 30_000;
 
+/** How long to wait before retry number `retries` (from zero): the ceiling doubles, and the wait is its upper half. */
+function backoffMs(retries: number): number {
+  const ceiling = Math.min(backoffMaxMs, backoffStartMs * 2 ** retries);
+  return ceiling / 2 + Math.random() * (ceiling / 2);
+}
+
 const realScheduler: Scheduler = {
   setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms),
   clearTimeout: (h) => globalThis.clearTimeout(h as ReturnType<typeof setTimeout>),
@@ -185,6 +191,8 @@ export class EditSession {
   private readonly tracks = new Map<string, Track>();
   private readonly scheduler: Scheduler;
   private readonly online: () => boolean;
+  /** Creations waiting to be tried again, each with its backoff timer (none while offline); `flushAll` wakes them. */
+  private readonly creations = new Map<() => void, unknown>();
 
   constructor(private readonly options: EditSessionOptions) {
     enablePatches();
@@ -295,7 +303,10 @@ export class EditSession {
   /**
    * Edits a document with `recipe`, creating it from `whole` first when this session does not hold it. When the
    * document turns out to exist on the server, its copy is opened and the recipe applies to it, so the change is never
-   * lost. Resolves whether the change is held by the session (its save then follows the usual pipeline).
+   * lost. A creation that fails as saves do when the server cannot take them now (an outage, the BFF's rate limit) is
+   * tried again with the saves' backoff, and one made offline waits for the connection, as saves do (F4); the caller
+   * keeps its change meanwhile. Resolves whether the change is held by the session (its save then follows the usual
+   * pipeline): false only when the server refuses the creation.
    */
   async upsert(
     path: string,
@@ -307,11 +318,30 @@ export class EditSession {
       ...(options.group === undefined ? {} : { group: options.group }),
       ...(options.step === undefined ? {} : { step: options.step }),
     };
+    const createOptions = options.step === undefined ? {} : { step: options.step };
+    for (let retries = 0; ; retries++) {
+      const tried = await this.upsertOnce(path, whole, recipe, editOptions, createOptions);
+      if (tried !== "offline" && tried !== "transient") {
+        return tried;
+      }
+      await this.creationRetry(tried === "offline" ? undefined : backoffMs(retries));
+    }
+  }
+
+  /** One try of `upsert`: whether the change is held, or why the creation should be tried again. */
+  private async upsertOnce(
+    path: string,
+    whole: () => JsonValue,
+    recipe: (draft: DocumentDraft) => void,
+    editOptions: { readonly group?: string; readonly step?: string },
+    createOptions: { readonly step?: string },
+  ): Promise<boolean | "offline" | "transient"> {
+    // Checked on every try: another change may have created the document while this one waited.
     if (this.tracks.has(path)) {
       this.edit(path, recipe, editOptions);
       return true;
     }
-    const created = await this.create(path, whole(), options.step === undefined ? {} : { step: options.step });
+    const created = await this.create(path, whole(), createOptions);
     if (created.ok) {
       return true;
     }
@@ -319,7 +349,7 @@ export class EditSession {
       this.edit(path, recipe, editOptions);
       return true;
     }
-    return false;
+    return created.reason === "offline" || created.reason === "transient" ? created.reason : false;
   }
 
   /**
@@ -362,10 +392,16 @@ export class EditSession {
     return { ok: true };
   }
 
-  /** Sends every pending document now; `keepalive` lets the request outlive a hidden tab. */
+  /**
+   * Sends every pending document now and tries every waiting creation again; `keepalive` lets the request outlive a
+   * hidden tab.
+   */
   flushAll(keepalive = false): void {
     for (const path of this.tracks.keys()) {
       void this.flush(path, keepalive);
+    }
+    for (const wake of [...this.creations.keys()]) {
+      wake();
     }
   }
 
@@ -460,11 +496,32 @@ export class EditSession {
     this.publish(c.path);
   }
 
-  /** Stops the timers; pending edits stay in memory (never on disk, F4). */
+  /** Stops the timers; pending edits and creations stay in memory (never on disk, F4) until `flushAll`. */
   dispose(): void {
     for (const t of this.tracks.values()) {
       this.clearTimer(t);
     }
+    for (const [wake, timer] of this.creations) {
+      if (timer !== undefined) {
+        this.scheduler.clearTimeout(timer);
+        this.creations.set(wake, undefined);
+      }
+    }
+  }
+
+  /** Settles when a waiting creation should be tried again: after `ms`, or on `flushAll` (reconnect, tab hidden). */
+  private creationRetry(ms: number | undefined): Promise<void> {
+    return new Promise((resolve) => {
+      const wake = () => {
+        const timer = this.creations.get(wake);
+        if (timer !== undefined) {
+          this.scheduler.clearTimeout(timer);
+        }
+        this.creations.delete(wake);
+        resolve();
+      };
+      this.creations.set(wake, ms === undefined ? undefined : this.scheduler.setTimeout(wake, ms));
+    });
   }
 
   private rebase(t: Track, server: ServerDocument, content: JsonValue, queue: Unit[]): void {
@@ -585,9 +642,8 @@ export class EditSession {
     t.queue = [...units, ...t.queue];
     t.inFlight = null;
     if (this.online()) {
-      const ceiling = Math.min(backoffMaxMs, backoffStartMs * 2 ** t.retries);
+      this.schedule(path, t, backoffMs(t.retries));
       t.retries += 1;
-      this.schedule(path, t, ceiling / 2 + Math.random() * (ceiling / 2));
     }
     this.publish(path);
   }

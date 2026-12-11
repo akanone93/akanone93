@@ -43,6 +43,7 @@ import {
   type SceneOp,
   type WorkerMessage,
 } from "./protocol.ts";
+import { RangeChecker } from "./range.ts";
 import { type LiveLayer, SceneRenderer } from "./renderer.ts";
 import { Scene, type SceneItem } from "./scene.ts";
 import { buildSceneModel } from "./scene-model.ts";
@@ -120,6 +121,8 @@ interface Running {
   layoutEngine: DisposableEngine | null;
   /** The laid-out screens, kept so an update lays out only what changed (STU-121). */
   readonly screens: ScreenLayouts;
+  /** The device range check's layouts, kept so a check after an edit lays out only what changed (build log row 453). */
+  readonly range: RangeChecker;
   /** The surface is lost: frames are skipped until it is rebuilt. */
   lost: boolean;
   readonly layerCanvas: OffscreenCanvasLike | null;
@@ -140,6 +143,7 @@ interface Running {
 }
 
 type InitMessage = Extract<HostMessage, { type: "init" }>;
+type RangeMessage = Extract<HostMessage, { type: "range" }>;
 type InteractionMessage = Extract<HostMessage, { type: "interaction" }>;
 
 /**
@@ -174,6 +178,8 @@ export class CanvasWorkerCore {
   private readonly shown = makeRect(0, 0, 0, 0);
   private readonly focus = makeRect(0, 0, 0, 0);
   private readonly jobs: BaseJobQueue;
+  /** The device range check that is current; an older one stops at its next layout. */
+  private rangeRequest = -1;
 
   constructor(
     private readonly post: (message: WorkerMessage) => void,
@@ -247,6 +253,7 @@ export class CanvasWorkerCore {
         options,
         layoutEngine: null,
         screens: new ScreenLayouts(options.icons),
+        range: new RangeChecker(),
         lost: false,
         layerCanvas: message.layer ?? null,
         margin,
@@ -462,6 +469,9 @@ export class CanvasWorkerCore {
         this.post({ v: PROTOCOL_VERSION, type: "screens", requestId: message.requestId, ops, heights });
         break;
       }
+      case "range":
+        void this.range(running, message);
+        return;
       case "pause":
         this.setPaused(message.paused);
         return;
@@ -776,6 +786,36 @@ export class CanvasWorkerCore {
         this.requestIdle();
       }
     });
+  }
+
+  /**
+   * The device range check (build log row 453): one layout per idle slice, never while a frame that changes what is
+   * shown waits, a pan, zoom or drag runs or drawing is paused, so the check does not slow the canvas (STU-120). Only
+   * the newest request is answered.
+   */
+  private async range(running: Running, message: RangeMessage): Promise<void> {
+    const id = message.requestId;
+    this.rangeRequest = id;
+    running.layoutEngine ??= (this.deps.paragraphEngine ?? canvasParagraphEngine)(running.ck, running.options);
+    const engine = running.layoutEngine;
+    const current = () => this.running === running && this.rangeRequest === id;
+    const next = (): Promise<boolean> =>
+      new Promise((resolve) => {
+        const slice = () => {
+          if (!current()) {
+            resolve(false);
+          } else if (this.paused || running.gesture !== null || running.dragging || this.frameWaits(running)) {
+            this.deps.requestFrame(() => this.deps.requestIdle(slice));
+          } else {
+            resolve(true);
+          }
+        };
+        this.deps.requestIdle(slice);
+      });
+    const findings = await running.range.check(message.screens, message.style, message.configs, engine, { next });
+    if (findings !== undefined && current()) {
+      this.post({ v: PROTOCOL_VERSION, type: "range", requestId: id, findings });
+    }
   }
 
   private requestIdle(): void {

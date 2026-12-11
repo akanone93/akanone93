@@ -64,7 +64,7 @@ import { TimelineOpenContext } from "../panels/timelines-section.tsx";
 import { insertDropHandlers } from "../panels/use-insert-drop.ts";
 import { usePendingSelect } from "../panels/use-pending-select.ts";
 import { MatrixOverlay, usePreviewBar } from "../preview/preview-bar.tsx";
-import { deviceProblems } from "../problems/device-problems.ts";
+import { deviceProblems, wordsOnScreen } from "../problems/device-problems.ts";
 import { problemsByNode } from "../problems/problem-nodes.ts";
 import { problemsMessages } from "../problems/problems.messages.ts";
 import { ProblemCounts } from "../problems/problems-panel.tsx";
@@ -180,6 +180,7 @@ import {
 import { useAssetElsewhere, useAssetNames, useProblemFixes } from "./use-asset-facts.ts";
 import { useAssetsTab } from "./use-assets-tab.ts";
 import { indicatorToOverlay, useCanvasInteraction } from "./use-canvas-interaction.tsx";
+import { type DeviceRange, deviceRangeProblems, useDeviceRange } from "./use-device-range.ts";
 import { useGhostLayer } from "./use-ghost-layer.ts";
 import { useLocalePreview, usePluralSamples } from "./use-locale-preview.ts";
 import { declaredNativeRoutes, useNativeRoutes, useNativeWidgets } from "./use-native-widgets.ts";
@@ -872,6 +873,9 @@ function PluginCanvasView({
     width: 0,
     height: 0,
   });
+  // The Rows and Columns cut across the device range (build log row 453): one problem per widget and side, naming the
+  // devices and text scales it happens on, in place of the frame's own once the first check has answered.
+  const [range, setRange] = useState<DeviceRange | null>(null);
   // And what a paired device reported of the same (build log row 423): one per node, the latest, for the session and
   // the page's draft they were made on.
   const devices = useDeviceReports(live);
@@ -882,13 +886,18 @@ function PluginCanvasView({
       m.flexOverflow(widget, side, pixels, cut.width, cut.height);
     return withProblems(pageChecks, [
       ...unbuiltProblems(unbuiltKey, live, m.unbuiltWidget, m.unboundedFlex),
-      ...flexOverflowProblems(cut.key, live, cutWords),
-      ...deviceProblems(devices.reports, devices.names, {
-        placed: pm.deviceOverflow,
-        unplaced: pm.deviceOverflowUnplaced,
-      }),
+      ...(range === null ? flexOverflowProblems(cut.key, live, cutWords) : deviceRangeProblems(range, live, i18n)),
+      ...deviceProblems(
+        devices.reports,
+        devices.names,
+        wordsOnScreen(
+          { placed: pm.deviceOverflow, unplaced: pm.deviceOverflowUnplaced },
+          { placed: pm.deviceOverflowOn, unplaced: pm.deviceOverflowUnplacedOn },
+          i18n.locale,
+        ),
+      ),
     ]);
-  }, [pageChecks, unbuiltKey, cut, devices.reports, devices.names, live, i18n]);
+  }, [pageChecks, unbuiltKey, cut, range, devices.reports, devices.names, live, i18n]);
   const cuts = useMemo(() => cutEdgesOf(cut.key), [cut.key]);
   const checked = useLastCheck(validation, params.plugin);
   // The PXL engine evaluates the screens' expressions with design-time values (ADR-0112), on the documents as drawn.
@@ -1099,6 +1108,8 @@ function PluginCanvasView({
     evaluation,
   );
   const styled = useMemo(() => liveStyle(designStyled, tool), [designStyled, tool]);
+  // Checked as designed, its texts shown, on the reference devices after each layout settles (build log row 453).
+  const scheduleRange = useDeviceRange(shown, designStyled, look.device, drawnAppDocs, setRange);
   // A text edited in place is left out of what the canvas draws (#242): the field over it is its only copy.
   const drawnShown = useMemo(() => withTextHidden(shown, inlineEdit), [shown, inlineEdit]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -1505,6 +1516,7 @@ function PluginCanvasView({
       setPastKey(pastFrameKey(laidOut, device.height));
       setOverflowKey(overflowKeyOf(laidOut));
       setUnbuiltKey(unbuiltKeyOf(laidOut));
+      scheduleRange(surface);
       const cutKey = flexOverflowKeyOf(laidOut);
       setCut((was) =>
         was.key === cutKey && was.width === device.width && was.height === device.height
@@ -1548,7 +1560,7 @@ function PluginCanvasView({
     return () => {
       current = false;
     };
-  }, [screens, drawnShown, styled, device, setArranged]);
+  }, [screens, drawnShown, styled, device, setArranged, scheduleRange]);
 
   // The ghosts' level of detail follows the view at most once a frame. The view's place in the URL is written once the
   // view settles: a router update re-renders the whole editor, and once a frame through a pan or a zoom it took most

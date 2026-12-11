@@ -14,7 +14,9 @@ import { BoxConstraints } from "../flutter/constraints.ts";
 import { ContainerRenderBox } from "../flutter/container.ts";
 import { Axis, CrossAxisAlignment, MainAxisAlignment, MainAxisSize, RenderFlex } from "../flutter/flex.ts";
 import { EdgeInsets, Offset, Size, TextDirection } from "../flutter/geometry.ts";
+import { appBarPreferredHeight } from "../flutter/material/app-bar.ts";
 import { type FabLocation, RenderScaffold, type ScaffoldSlots } from "../flutter/material/scaffold.ts";
+import { kToolbarHeight } from "../flutter/material/theme.ts";
 import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
 import { RenderPadding, RenderShiftedBox, setChildOffset } from "../flutter/shifted-box.ts";
@@ -159,7 +161,7 @@ export function pageBody(child: RenderBox, node: WidgetNode, ctx: WidgetContext)
   return body;
 }
 
-/** Lays its child out at any height and takes the child's height: an app bar's `Align` shrinks to its toolbar. */
+/** Lays its child out at any height and takes the child's height: a bottom sheet or a snack bar as high as it needs. */
 class RenderOwnHeight extends RenderShiftedBox {
   protected override computeDryLayout(constraints: BoxConstraints): Size {
     return constraints.constrain(
@@ -345,6 +347,35 @@ export function buildPageScaffold(
   return name(node.id, sized(new RenderDrawerLayer(scaffold, scrimOf(drawerNode), drawer, atEnd)));
 }
 
+/**
+ * The preferred height the runtime gives a widget in a `PreferredSizeWidget` slot (the scaffold's `appBar`, an app
+ * bar's `bottom`): its `preferredSizeSlot` keeps an `AppBar`'s own (`AppBar.preferredHeightFor`: the toolbar and the
+ * bottom's) and gives any other widget the toolbar height, a `TabBar` included (its node builds no PreferredSizeWidget).
+ */
+function preferredHeightOf(node: WidgetNode): number {
+  if (node.type !== "AppBar") {
+    return kToolbarHeight;
+  }
+  const toolbar = node.props?.["toolbarHeight"];
+  const bottom = one(node, "bottom");
+  return appBarPreferredHeight(
+    typeof toolbar === "number" ? toolbar : undefined,
+    bottom === undefined ? 0 : preferredHeightOf(bottom),
+  );
+}
+
+/**
+ * The app bar in the height Flutter's `Scaffold` allows it (`_appBarMaxHeight`): its preferred height and the status
+ * bar above it. Laid out at any height instead, an app bar with a bottom put its toolbar's `Flexible` under an
+ * unbounded column, and the canvas reported a debug-build error the device never has (build log row 455).
+ */
+function appBarSlot(bar: RenderBox, node: WidgetNode, top: number): RenderBox {
+  return new RenderConstrainedBox({
+    additionalConstraints: new BoxConstraints({ maxHeight: preferredHeightOf(node) + top }),
+    child: bar,
+  });
+}
+
 /** The scaffold's parts built with the view padding each one gets. */
 function scaffoldParts(
   node: WidgetNode,
@@ -377,7 +408,7 @@ function scaffoldParts(
   const sheet = build(sheetNode, bodyPad);
   const snack = build(snackNode, { ...bodyPad, top: 0 });
   return {
-    appBar: bar === null ? null : new RenderOwnHeight(bar),
+    appBar: bar === null || barNode === undefined ? null : appBarSlot(bar, barNode, pad.top),
     body: body === null || bodyNode === undefined ? null : pageBody(body, bodyNode, ctx),
     bottomNavigationBar: bottomOf(build(navNode, pad), footer, direction),
     bottomSheet: sheet === null ? null : new RenderOwnHeight(sheet),

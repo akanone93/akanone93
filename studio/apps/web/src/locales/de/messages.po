@@ -1480,6 +1480,12 @@ msgstr "{w} × {h}, unter {min}"
 msgid "pluginCanvas.flexOverflow"
 msgstr "{widget} läuft {pixels} px über, {side, select, bottom {unten} right {rechts} other {am Rand}}, im Rahmen {width} × {height}"
 
+#. Problems list: Studio laid the screen out on several reference phones (and tablets) at the normal and the largest text size, and the children of a Row, Column or Flex are larger than its box on some of them, so a device cuts them off (a debug build paints yellow and black stripes there). {widget} is the widget type (Column, Row); {pixels} is the largest overflow in logical pixels; {side} is bottom or right; {where} says where it happens: on every device checked, on screens narrower or shorter than {limit} logical pixels (dp), or on the devices named; {devices} lists device names, such as Small Android phone and iPhone SE. {scale} is the smallest text size, a factor such as 1.3, from which it happens, or none when it happens at the normal size; {moreAt} is the largest text size, a factor such as 2, at which more screens are affected, or none. Keep the select keywords (none, every, narrow, short) untranslated.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
+msgid "pluginCanvas.rangeOverflow"
+msgstr "{widget} läuft um bis zu {pixels} px über, {side, select, bottom {unten} right {rechts} other {am Rand}}, {where, select, every {auf jedem geprüften Gerät} narrow {auf Bildschirmen schmaler als {limit} dp ({devices})} short {auf Bildschirmen niedriger als {limit} dp ({devices})} other {auf {devices}}}{scale, select, none {} other { ab Textgröße {scale}×}}{moreAt, select, none {} other {, bei Textgröße {moreAt}× auch auf weiteren Bildschirmen}}"
+
 #. A device frame's size in logical pixels.
 #. js-lingui-explicit-id
 #: apps/web/src/features/preview/preview.messages.ts
@@ -15514,6 +15520,18 @@ msgstr "Wiedergaben"
 msgid "tests.colWhen"
 msgstr "Gemeldet"
 
+#. Problems list: as problems.deviceOverflow, with the device's screen size in logical pixels ({width} × {height} dp) and its text size ({scale}, a factor such as 1.3), which Studio knows from a screenshot the device sent in this session.
+#. js-lingui-explicit-id
+#: apps/web/src/features/problems/problems.messages.ts
+msgid "problems.deviceOverflowOn"
+msgstr "Gemeldet von {device} ({width} × {height} dp, Textgröße {scale}×): {widget} läuft {pixels} px über, {side, select, bottom {unten} right {rechts} top {oben} left {links} other {am Rand}}"
+
+#. Problems list: as problems.deviceOverflowUnplaced, with the device's screen size in logical pixels ({width} × {height} dp) and its text size ({scale}, a factor such as 1.3), which Studio knows from a screenshot the device sent in this session. Row, Column and Flex are widget names and stay in English.
+#. js-lingui-explicit-id
+#: apps/web/src/features/problems/problems.messages.ts
+msgid "problems.deviceOverflowUnplacedOn"
+msgstr "Gemeldet von {device} ({width} × {height} dp, Textgröße {scale}×): Ein Row, Column oder Flex läuft {pixels} px über, {side, select, bottom {unten} right {rechts} top {oben} left {links} other {am Rand}}, am Knoten {node} des Geräts, den Studio in dieser Seite nicht findet"
+
 #. Problems list: a paired phone or tablet running the app reported that the children of a Row, Column or Flex are larger than its box, so they are cut off (a debug build paints yellow and black stripes there). {device} is the device's name; {widget} is the widget type (Column, Row); {pixels} is the number of logical pixels the device gave; {side} is the edge, as the device reports it.
 #. js-lingui-explicit-id
 #: apps/web/src/features/problems/problems.messages.ts
@@ -19239,6 +19257,12 @@ msgstr "Die Bestätigung wurde nicht abgeschlossen. Versuche es erneut."
 msgid "rustEditor.closedFailed"
 msgstr "Die Verbindung zum Language-Server ist abgebrochen: {detail}"
 
+#. Problems list: names the device frame the canvas is drawn in when it is none of the presets, in a list of devices on which a Row or Column overflows. {width} × {height} is its size in logical pixels.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
+msgid "pluginCanvas.rangeCurrentFrame"
+msgstr "Rahmen {width} × {height} (aktuell)"
+
 #. Error when the plugin documents fail to load.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
@@ -19959,7 +19983,7 @@ msgstr "Der Bildschirm kann nicht verschoben werden: {reason}"
 msgid "pluginCanvas.moveReasonOther"
 msgstr "der Bildschirm oder das Ziel ist unbekannt."
 
-#. Shown when moving a screen on the canvas could not be saved, for example offline.
+#. Shown when the server refused to save a screen's move on the canvas; a move made offline or during an outage is kept and saved later.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.positionsFailed"

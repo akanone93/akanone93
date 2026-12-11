@@ -105,6 +105,28 @@ describe("a paired device's layout overflows in Problems (build log row 423) [DE
     expect(withDeviceOverflow(noDeviceReports, overflow("pl/gone/8", "12"), pages, "pl").byNode.size).toBe(0);
   });
 
+  test("a report names the device's screen size and text scale when the session knows them from its screenshot (build log row 453)", () => {
+    const screen = { width: 411, height: 891, textScale: 1.3 };
+    const found = deviceOverflowOf(
+      reported("/pages/home-id/0", "A RenderFlex overflowed by 28 pixels on the bottom."),
+      "s1",
+      screen,
+    );
+    expect(found).toMatchObject({ pixels: 28, screen });
+    const sized = {
+      placed: (widget: string, _side: string, pixels: number, device: string, on?: typeof screen) =>
+        `${device} ${on === undefined ? "?" : `${on.width}x${on.height}@${on.textScale}`}: ${widget} by ${pixels}`,
+      unplaced: (node: string, _side: string, pixels: number, device: string, on?: typeof screen) =>
+        `${device} ${on === undefined ? "?" : `${on.width}x${on.height}@${on.textScale}`}: ${node} by ${pixels}`,
+    };
+    const reports =
+      found === undefined ? noDeviceReports : withDeviceOverflow(noDeviceReports, found, pages, undefined);
+    expect(deviceProblems(reports, names, sized).map((p) => p.message)).toEqual(["Pixel 9 411x891@1.3: Column by 28"]);
+    // Without a screenshot of the device, the report stays as it was.
+    const plain = withDeviceOverflow(noDeviceReports, overflow("pl/home/8", "12"), pages, "pl");
+    expect(deviceProblems(plain, names, sized).map((p) => p.message)).toEqual(["Pixel 9 ?: pl/home/8 by 12"]);
+  });
+
   test("one entry per node: the latest report wins, from whichever device; a device without a name shows its id", () => {
     let reports = withDeviceOverflow(noDeviceReports, overflow("/pages/home-id/0", "732"), pages, undefined);
     reports = withDeviceOverflow(reports, { ...overflow("/pages/home-id/0", "40"), deviceId: "d2" }, pages, undefined);
