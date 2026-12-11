@@ -14,7 +14,9 @@ import type { Validation } from "../problems/use-validation.ts";
  * main axis is drawn as a release build draws it, but a debug build on the device fails to lay it out, so it gets its own
  * message (build log row 391). A Row, Column or other flex whose children overflow its box is cut at the box's edge,
  * where debug Flutter paints its stripes and the device reports `PLX-4001` for the same node: it is a warning too, with
- * the side and the pixels, and the canvas marks the cut edge (build log row 423).
+ * the side and the pixels, and the canvas marks the cut edge (build log row 423). Once the device range check has
+ * answered (build log row 453, `use-device-range.ts`), Problems lists those cuts across the reference devices instead,
+ * one per widget and side; the frame's own cuts still mark their edges.
  */
 
 /** A widget the canvas could not build, on its screen. */

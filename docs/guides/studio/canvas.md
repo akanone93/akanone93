@@ -193,13 +193,23 @@ Positions are read-only while someone else is editing the app.
    **Problems** as you type. The canvas adds warnings (`PLX-4001`) of its own: a widget it could not build as a device
    does, drawn as a stand-in, and a Row, Column or Flex whose Expanded or Flexible children have no limit along its
    axis, as inside a scroll view, which a debug build on the device reports as an error and leaves blank while the
-   canvas draws it as a release build does; and a Row, Column or Flex whose children are larger than its box, with by
-   how many pixels and in which frame, where the canvas marks the edge they are cut at (the bottom of a column, the
-   right of a row) with a narrow hatched band, as a debug build paints its stripes there. A paired device's own report
-   of such an overflow joins the list too, marked **Reported by** and the device's name, once per widget (its latest
-   report), until the dev session ends or you change the page; it stands at its widget when the device names the
-   widget by its place in the page, and at the page with the device's node path when the device names it only by its
-   number in the compiled app, which Studio cannot map to a widget. Known findings say what they mean and offer their fix: **Upload** a missing asset file
+   canvas draws it as a release build does; and a Row, Column or Flex whose children are larger than its box. That one
+   is checked on a range of devices, not only the frame you draw in: shortly after you stop editing, the canvas lays
+   every screen out again, off the main thread and between its frames, on the phones of the frame list (small Android,
+   iPhone SE, Galaxy A-series, iPhone, Pixel and iPhone Pro Max), at the normal text size and at the largest the app
+   supports (the largest text scale of the app's golden matrix, else 2×); the foldable, the iPad and the desktop window
+   join for a screen that changes with the window's size class, and for every screen when your frame is one of them,
+   and a frame of another size joins as the current one. Each widget and side is listed once, with by up to how many
+   pixels and where it happens: on every device checked, on screens narrower (or shorter) than a width found to the
+   logical pixel, with the devices it affects, on the devices named, or from a text size on, found in tenths (for
+   example "Row overflows by up to 28 px at the right on screens narrower than 380 dp (Small Android phone and iPhone
+   SE)"). Only screens you changed are laid out again. In the frame you draw in, the canvas still marks the edge they
+   are cut at (the bottom of a column, the right of a row) with a narrow hatched band, as a debug build paints its
+   stripes there. A paired device's own report of such an overflow joins the list too, marked **Reported by** and the
+   device's name, with its screen size and text scale once the device has sent a screenshot in the session, once per
+   widget (its latest report), until the dev session ends or you change the page; it stands at its widget when the
+   device names the widget by its place in the page, and at the page with the device's node path when the device names
+   it only by its number in the compiled app, which Studio cannot map to a widget. Known findings say what they mean and offer their fix: **Upload** a missing asset file
    under its name (its uses work again), add a plugin to `app.json` or remove one that no longer exists, and **Open in
    JSON editor** on the finding's file, which lists the app's `app.json`, theme and translation keys beside the
    plugin's documents; the counts also appear on the plugin card. Open it to stream the paired

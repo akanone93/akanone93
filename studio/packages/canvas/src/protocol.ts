@@ -479,6 +479,48 @@ export interface ScreenHeight {
   readonly flexOverflows?: readonly FlexOverflow[];
 }
 
+/** One layout of the device range check (build log row 453): a device frame at a text scale. */
+export interface RangeConfig {
+  /** The device frame's id; the findings name devices by it. */
+  readonly device: string;
+  /** Logical pixels, as the device is held. */
+  readonly width: number;
+  readonly height: number;
+  /** The device's system areas (`MediaQuery.padding`). */
+  readonly padding: { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
+  readonly textScale: number;
+  /** Laid out only for screens that change with the window's size class (a tablet or a foldable, WGT-010). */
+  readonly adaptiveOnly?: boolean;
+}
+
+/** A screen to check: its id and its root as drawn. */
+export interface RangeScreen {
+  readonly id: string;
+  readonly root: WidgetNode | null;
+}
+
+/** Where a finding happens among the devices checked at one text scale. */
+export type RangeWhere = "every" | "narrow" | "short" | "some";
+
+/** A Row, Column or other flex cut at one side on some of the range: where, and by up to how much. */
+export interface RangeFinding {
+  readonly screen: string;
+  readonly id: string;
+  readonly type: string;
+  readonly side: "bottom" | "right";
+  /** The largest overflow, in whole logical pixels, where `where` says. */
+  readonly pixels: number;
+  /** The devices it overflows on, at the default text scale, or at the largest one when `scaleFrom` is set. */
+  readonly devices: readonly string[];
+  readonly where: RangeWhere;
+  /** For `narrow` the width, for `short` the height, in logical pixels, from which it no longer overflows. */
+  readonly limit?: number;
+  /** When it overflows only with larger text: the smallest text scale it overflows at. */
+  readonly scaleFrom?: number;
+  /** When it overflows at the default text scale and on more devices at the largest one: that scale. */
+  readonly moreAt?: number;
+}
+
 /** An encoded image and the key scene items refer to it by. */
 export interface ImageData {
   readonly key: string;
@@ -552,6 +594,18 @@ export type HostMessage =
       readonly moved?: readonly ScreenMove[];
       readonly style: ScreenStyle;
     }
+  /**
+   * The device range check (build log row 453): lays `screens` out on every config, between frames, and answers with
+   * a `range` message; a newer request supersedes an older one, which is not answered.
+   */
+  | {
+      readonly v: number;
+      readonly type: "range";
+      readonly requestId: number;
+      readonly screens: readonly RangeScreen[];
+      readonly style: ScreenStyle;
+      readonly configs: readonly RangeConfig[];
+    }
   /** Pauses (`true`) or resumes (`false`) all drawing; the scene and view keep their state (STU-063). */
   | { readonly v: number; readonly type: "pause"; readonly paused: boolean }
   | { readonly v: number; readonly type: "dispose" };
@@ -586,6 +640,13 @@ export type WorkerMessage =
       readonly ops: readonly SceneOp[];
       readonly heights: readonly ScreenHeight[];
     }
+  /** The findings of a `range` request. */
+  | {
+      readonly v: number;
+      readonly type: "range";
+      readonly requestId: number;
+      readonly findings: readonly RangeFinding[];
+    }
   /** The surface was lost, or rebuilt from the scene after a loss. */
   | { readonly v: number; readonly type: "surface"; readonly state: "lost" | "restored" }
   | { readonly v: number; readonly type: "error"; readonly message: string };
@@ -601,6 +662,7 @@ const hostTypes: ReadonlySet<string> = new Set([
   "thumbnail",
   "screens",
   "screensUpdate",
+  "range",
   "pause",
   "dispose",
 ]);
@@ -610,6 +672,7 @@ const workerTypes: ReadonlySet<string> = new Set([
   "snapshot",
   "thumbnail",
   "screens",
+  "range",
   "surface",
   "error",
 ]);

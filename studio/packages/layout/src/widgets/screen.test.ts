@@ -518,6 +518,14 @@ describe("layoutScreen [STU-005] [STU-006]", () => {
       ]);
     });
 
+    test("laid out for its findings only, a screen reports the same cuts without placing a box (build log row 453)", () => {
+      const full = layoutScreen(column(3), { engine, theme, paint });
+      const only = layoutScreen(column(3), { engine, theme, paint, findingsOnly: true });
+      expect(only.flexOverflows).toEqual(full.flexOverflows);
+      expect(full.boxes.length).toBeGreaterThan(0);
+      expect(only.boxes).toEqual([]);
+    });
+
     test("a Row is cut at the right, in a right-to-left page as well, as Flutter reports it; pixels are whole", () => {
       const row = top({
         id: "strip",

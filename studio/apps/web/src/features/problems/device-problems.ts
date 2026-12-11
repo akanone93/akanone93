@@ -12,7 +12,8 @@ import type { Node } from "../plugin-canvas/plugin-model.ts";
  * Plux node as `PLX-4001` with the node's path (build log row 390), and a Row or Column too small for its children as
  * Flutter words it, "A RenderFlex overflowed by N pixels on the <side>." Each becomes a warning beside the canvas's own
  * for the same defect, marked as the device's, one per node — the latest report wins — until the dev session ends or
- * the page's draft changes, as the device then shows another draft.
+ * the page's draft changes, as the device then shows another draft. A report names the device's screen size and text
+ * scale when the session has a screenshot from it (build log row 453): the runtime's error event does not carry them.
  *
  * Where it stands: a document path (`/pages/<page id>/<child ordinals>`, DEV-030) is placed at its node as the device
  * inspector places a tap (`resolveNodePath`, STU-131). The runtime's own path (`<plugin>/<page key>/<node index>`)
@@ -20,13 +21,24 @@ import type { Node } from "../plugin-canvas/plugin-model.ts";
  * CMP-041, stays on the device): such a report stands at the page's root and quotes the device's path.
  */
 
-/** What a device reported of one node: the session, the device, the node's path, by how much and where. */
+/** A device's screen in logical pixels and its text scale, as its screenshot in the session reported them (DEV-033). */
+export interface DeviceScreen {
+  readonly width: number;
+  readonly height: number;
+  readonly textScale: number;
+}
+
+/**
+ * What a device reported of one node: the session, the device, the node's path, by how much and where, and the
+ * device's screen when the session knows it (build log row 453): the runtime's report does not carry it.
+ */
 export interface DeviceOverflow {
   readonly session: string;
   readonly deviceId: string;
   readonly nodePath: string;
   readonly pixels: number;
   readonly side: string;
+  readonly screen?: DeviceScreen;
 }
 
 /** A report placed in a page: its file and pointer, the node's type when it was found, and the draft it was made on. */
@@ -55,8 +67,8 @@ interface PageDoc {
 /** Flutter's words for a flex too small for its children (`debug_overflow_indicator.dart`), with the runtime's prefix. */
 const FLEX_OVERFLOW = /A RenderFlex overflowed by ([0-9]+(?:\.[0-9]+)?) pixels on the ([a-z]+)\./;
 
-/** The overflow `event` reports, in `session`; undefined for any other event. */
-export function deviceOverflowOf(event: DevEvent, session: string): DeviceOverflow | undefined {
+/** The overflow `event` reports, in `session`, on a device whose `screen` is known; undefined for any other event. */
+export function deviceOverflowOf(event: DevEvent, session: string, screen?: DeviceScreen): DeviceOverflow | undefined {
   if (event.payload.case !== "error") {
     return undefined;
   }
@@ -64,7 +76,14 @@ export function deviceOverflowOf(event: DevEvent, session: string): DeviceOverfl
   const found = error?.code === "PLX-4001" && nodePath !== "" ? FLEX_OVERFLOW.exec(error.message) : null;
   return found === null
     ? undefined
-    : { session, deviceId: event.deviceId, nodePath, pixels: Number(found[1]), side: found[2] ?? "" };
+    : {
+        session,
+        deviceId: event.deviceId,
+        nodePath,
+        pixels: Number(found[1]),
+        side: found[2] ?? "",
+        ...(screen === undefined ? {} : { screen }),
+      };
 }
 
 /** `reports`, or none when `session` is another one or the session ended (undefined). */
@@ -148,10 +167,41 @@ export function currentReports(reports: DeviceReports, pages: readonly PageDoc[]
   return kept.length === reports.byNode.size ? reports : { session: reports.session, byNode: new Map(kept) };
 }
 
-/** The words of a device's report: at a node Studio found, or at a node path it cannot place. */
+/** The words of a device's report: at a node Studio found, or at a node path it cannot place; on its screen when known. */
 export interface DeviceWords {
-  readonly placed: (widget: string, side: string, pixels: number, device: string) => string;
-  readonly unplaced: (node: string, side: string, pixels: number, device: string) => string;
+  readonly placed: (widget: string, side: string, pixels: number, device: string, screen?: DeviceScreen) => string;
+  readonly unplaced: (node: string, side: string, pixels: number, device: string, screen?: DeviceScreen) => string;
+}
+
+/** A device's words without its screen (`plain`) and with its size and text scale (`on`). */
+type PlainWords = (what: string, side: string, pixels: number, device: string) => string;
+type ScreenWords = (
+  what: string,
+  side: string,
+  pixels: number,
+  device: string,
+  width: number,
+  height: number,
+  scale: string,
+) => string;
+
+/**
+ * Words that name a report's device screen when it is known (`on`, its text scale as a number of `locale`) and stay
+ * as they were otherwise (`plain`).
+ */
+export function wordsOnScreen(
+  plain: { readonly placed: PlainWords; readonly unplaced: PlainWords },
+  on: { readonly placed: ScreenWords; readonly unplaced: ScreenWords },
+  locale: string,
+): DeviceWords {
+  const scale = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const pick =
+    (p: PlainWords, o: ScreenWords) =>
+    (what: string, side: string, pixels: number, device: string, screen?: DeviceScreen): string =>
+      screen === undefined
+        ? p(what, side, pixels, device)
+        : o(what, side, pixels, device, screen.width, screen.height, scale.format(screen.textScale));
+  return { placed: pick(plain.placed, on.placed), unplaced: pick(plain.unplaced, on.unplaced) };
 }
 
 /** The problems of `reports`, in the order they arrived: `PLX-4001` warnings, each naming its device (`names` by id). */
@@ -169,8 +219,8 @@ export function deviceProblems(
       path: r.path,
       message:
         r.widget === undefined
-          ? words.unplaced(r.nodePath, r.side, r.pixels, device)
-          : words.placed(r.widget, r.side, r.pixels, device),
+          ? words.unplaced(r.nodePath, r.side, r.pixels, device, r.screen)
+          : words.placed(r.widget, r.side, r.pixels, device, r.screen),
     };
   });
 }

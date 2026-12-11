@@ -45,6 +45,9 @@ import {
   type InteractionKind,
   type OffscreenCanvasLike,
   PROTOCOL_VERSION,
+  type RangeConfig,
+  type RangeFinding,
+  type RangeScreen,
   type RendererInfo,
   readWorkerMessage,
   type SceneModel,
@@ -125,6 +128,9 @@ export class CanvasHost {
   private readonly snapshots = new Map<number, (model: SceneModel) => void>();
   private readonly thumbnails = new Map<number, (png: Uint8Array | null) => void>();
   private readonly layouts = new Map<number, (heights: readonly ScreenHeight[]) => void>();
+  /** The pending device range check: its request and how it settles. */
+  private ranged: { readonly requestId: number; readonly settle: (found: RangeFinding[] | undefined) => void } | null =
+    null;
   private nextRequest = 0;
   /**
    * The screens last handed to the worker and their style, with the style's value as JSON; an update sends only what
@@ -369,6 +375,12 @@ export class CanvasHost {
         this.follow(message.ops);
         this.layouts.get(message.requestId)?.(message.heights);
         this.layouts.delete(message.requestId);
+        break;
+      case "range":
+        if (this.ranged?.requestId === message.requestId) {
+          this.ranged.settle([...message.findings]);
+          this.ranged = null;
+        }
         break;
       case "surface":
         this.emit({ type: "surface", state: message.state });
@@ -645,6 +657,23 @@ export class CanvasHost {
     return new Promise((resolve) => {
       this.thumbnails.set(requestId, resolve);
       this.send({ v: PROTOCOL_VERSION, type: "thumbnail", requestId, id, width, ...(content ? { content } : {}) });
+    });
+  }
+
+  /**
+   * The device range check (build log row 453): `screens` laid out in the worker on every one of `configs`, between its
+   * frames; resolves with the overflows found and where each happens, or undefined when a newer check superseded it.
+   */
+  checkRange(
+    screens: readonly RangeScreen[],
+    style: ScreenStyle,
+    configs: readonly RangeConfig[],
+  ): Promise<RangeFinding[] | undefined> {
+    const requestId = this.nextRequest++;
+    this.ranged?.settle(undefined);
+    return new Promise((resolve) => {
+      this.ranged = { requestId, settle: resolve };
+      this.send({ v: PROTOCOL_VERSION, type: "range", requestId, screens, style, configs });
     });
   }
 

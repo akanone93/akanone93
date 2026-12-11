@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { Code } from "@connectrpc/connect";
 import { DevEventSchema } from "@plux/api";
-import type { ScreenHeight } from "@plux/canvas";
+import type { RangeConfig, RangeFinding, ScreenHeight } from "@plux/canvas";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { orgA, renderApp } from "../../test-harness.tsx";
 import type { EditSession } from "../editor/edit-session.ts";
@@ -41,9 +41,10 @@ const path = `/o/${orgA}/apps/app1/plugins/pl`;
  * as their frame (their names are the header bars above them, MR-2). Where a screen stands follows the documents the
  * page lays out.
  */
-function surface(found: Readonly<Record<string, Partial<ScreenHeight>>> = {}) {
+function surface(found: Readonly<Record<string, Partial<ScreenHeight>>> = {}, range?: readonly RangeFinding[]) {
   const at = new Map<string, { x: number; y: number }>();
   const layouts: { id: string; x: number; y: number }[][] = [];
+  const checked: (readonly RangeConfig[])[] = [];
   const boxes = (): Record<string, Box> => {
     const out: Record<string, Box> = {};
     for (const [id, p] of at) {
@@ -78,8 +79,16 @@ function surface(found: Readonly<Record<string, Partial<ScreenHeight>>> = {}) {
     boundsOf: (id) => boxes()[id] ?? boxes()[`${id}#paint0`],
     setSelection: () => undefined,
     dispose: () => undefined,
+    ...(range === undefined
+      ? {}
+      : {
+          checkRange: (_screens: unknown, _style: unknown, configs: readonly RangeConfig[]) => {
+            checked.push(configs);
+            return Promise.resolve(range);
+          },
+        }),
   };
-  return { factory: () => s, at, layouts };
+  return { factory: () => s, at, layouts, checked };
 }
 
 const press = (canvas: HTMLElement, x: number, y: number, mods: Record<string, boolean> = {}) => {
@@ -105,6 +114,57 @@ describe("a Row or Column cut at its box's edge (build log row 423)", () => {
     expect(document.querySelectorAll(".pc-cut")).toHaveLength(1);
     fireEvent.click(await screen.findByRole("button", { name: "Problems" }, { timeout: 5000 }));
     expect(await screen.findByText(/^Column overflows by 732 px at the bottom in the \d+ × \d+ frame$/)).toBeTruthy();
+  }, 30_000);
+
+  test("[STU-005] across the device range, Problems lists one problem per widget and side, naming where it happens (build log row 453)", async () => {
+    const s = surface({ home: { flexOverflows: [{ id: "home-body", type: "Column", side: "bottom", pixels: 12 }] } }, [
+      {
+        screen: "home",
+        id: "home-body",
+        type: "Column",
+        side: "bottom",
+        pixels: 28,
+        devices: ["android-small", "iphone-se"],
+        where: "narrow",
+        limit: 380,
+      },
+      {
+        screen: "detail",
+        id: "detail-body",
+        type: "Column",
+        side: "bottom",
+        pixels: 6,
+        devices: ["iphone-se"],
+        where: "short",
+        limit: 700,
+        scaleFrom: 1.3,
+      },
+    ]);
+    renderApp(path, { documents, surface: s.factory });
+    await screen.findByLabelText("Plugin canvas", {}, { timeout: 10_000 });
+    // The frame shown keeps its band.
+    await waitFor(() => expect(document.querySelector('.pc-cut[data-side="bottom"]') === null).toBe(false));
+    fireEvent.click(await screen.findByRole("button", { name: "Problems" }, { timeout: 5000 }));
+    expect(
+      await screen.findByText(
+        "Column overflows by up to 28 px at the bottom on screens narrower than 380 dp (Small Android phone and iPhone SE)",
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Column overflows by up to 6 px at the bottom on screens shorter than 700 dp (iPhone SE) at text 1.3× and above",
+      ),
+    ).toBeTruthy();
+    // One problem for the widget: the frame's own cut is not listed beside it.
+    expect(screen.queryByText(/in the \d+ × \d+ frame/)).toBeNull();
+    // Checked on every phone STU-057 names, at the default and the largest text scale.
+    const configs = s.checked.at(-1) ?? [];
+    expect(new Set(configs.filter((c) => c.adaptiveOnly !== true).map((c) => c.device))).toEqual(
+      new Set(["android-small", "iphone-se", "galaxy-a", "iphone", "pixel", "iphone-pro-max"]),
+    );
+    expect(new Set(configs.map((c) => c.textScale))).toEqual(new Set([1, 2]));
   }, 30_000);
 
   /** A paired device's report of a RenderFlex overflow at a node, as the runtime sends it (build log row 390). */
@@ -158,6 +218,46 @@ describe("a Row or Column cut at its box's edge (build log row 423)", () => {
         "Reported by Pixel 9: Column overflows by 40 px at the bottom",
       ),
     );
+  }, 30_000);
+});
+
+describe("a device's report names its screen (build log row 453)", () => {
+  test("[DEV-020] after the device's screenshot, its overflow report names its size and text scale", async () => {
+    const s = surface();
+    const shot = create(DevEventSchema, {
+      sequence: 1n,
+      deviceId: "d1",
+      payload: {
+        case: "screenshot",
+        value: { commandId: "c1", width: 1233, height: 2673, pixelRatio: 3, textScale: 1.3, png: new Uint8Array([1]) },
+      },
+    });
+    const overflow = create(DevEventSchema, {
+      sequence: 2n,
+      deviceId: "d1",
+      payload: {
+        case: "error",
+        value: {
+          error: {
+            code: "PLX-4001",
+            reason: "nodeBuildFailed",
+            message: "node /pages/home/0: A RenderFlex overflowed by 40 pixels on the bottom.",
+          },
+          nodePath: "/pages/home/0",
+        },
+      },
+    });
+    renderApp(path, {
+      documents,
+      surface: s.factory,
+      permissions: ["plugin.edit", "devsession.create"],
+      devSession: { devices: [{ id: "d1", name: "Pixel 9", connected: true }], events: [shot, overflow] },
+    });
+    await screen.findByLabelText("Plugin canvas", {}, { timeout: 10_000 });
+    fireEvent.click(await screen.findByRole("button", { name: "Problems" }, { timeout: 5000 }));
+    expect(
+      await screen.findByText("Reported by Pixel 9 (411 × 891 dp, text 1.3×): Column overflows by 40 px at the bottom"),
+    ).toBeTruthy();
   }, 30_000);
 });
 

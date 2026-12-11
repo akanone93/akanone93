@@ -796,6 +796,32 @@ export function pluginCanvasMessages(i18n: I18n) {
         comment:
           "Problems list: the children of a Row, Column or Flex are larger than its box along its axis, so the canvas cuts them at the box's edge, where a debug build on a device paints yellow and black stripes. {widget} is the widget type (Column, Row); {pixels} is a whole number of logical pixels; {side} is bottom or right; {width} × {height} is the size of the device frame the canvas draws in, in logical pixels.",
       }),
+    rangeOverflow: (o: {
+      readonly widget: string;
+      readonly side: string;
+      readonly pixels: number;
+      readonly where: string;
+      readonly limit: number;
+      readonly devices: string;
+      readonly scale: string;
+      readonly moreAt: string;
+    }) =>
+      i18n._({
+        id: "pluginCanvas.rangeOverflow",
+        message:
+          "{widget} overflows by up to {pixels} px at the {side, select, bottom {bottom} right {right} other {edge}} {where, select, every {on every device checked} narrow {on screens narrower than {limit} dp ({devices})} short {on screens shorter than {limit} dp ({devices})} other {on {devices}}}{scale, select, none {} other { at text {scale}× and above}}{moreAt, select, none {} other {, and on more screens at text {moreAt}×}}",
+        values: o,
+        comment:
+          "Problems list: Studio laid the screen out on several reference phones (and tablets) at the normal and the largest text size, and the children of a Row, Column or Flex are larger than its box on some of them, so a device cuts them off (a debug build paints yellow and black stripes there). {widget} is the widget type (Column, Row); {pixels} is the largest overflow in logical pixels; {side} is bottom or right; {where} says where it happens: on every device checked, on screens narrower or shorter than {limit} logical pixels (dp), or on the devices named; {devices} lists device names, such as Small Android phone and iPhone SE. {scale} is the smallest text size, a factor such as 1.3, from which it happens, or none when it happens at the normal size; {moreAt} is the largest text size, a factor such as 2, at which more screens are affected, or none. Keep the select keywords (none, every, narrow, short) untranslated.",
+      }),
+    rangeCurrentFrame: (width: number, height: number) =>
+      i18n._({
+        id: "pluginCanvas.rangeCurrentFrame",
+        message: "the current {width} × {height} frame",
+        values: { width, height },
+        comment:
+          "Problems list: names the device frame the canvas is drawn in when it is none of the presets, in a list of devices on which a Row or Column overflows. {width} × {height} is its size in logical pixels.",
+      }),
   };
 }
 
