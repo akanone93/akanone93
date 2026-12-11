@@ -195,8 +195,28 @@ final class ImageDiskCache {
   }
 }
 
+/// The remote images whose fetch failed, by URL (build log row 470): a page
+/// that builds or opens again gets the same failure at once, with no new
+/// request, and its node reports it once. They are fetched again after
+/// [clear]: when the host says the network is back
+/// (`Plux.setNetworkAvailable`) and when the app returns to the
+/// foreground.
+final class RemoteImageFailures {
+  final Map<Uri, (Object, StackTrace)> _failed = {};
+
+  /// The failure of [url], or null.
+  (Object, StackTrace)? of(Uri url) => _failed[url];
+
+  /// Records that fetching [url] failed with [error].
+  void record(Uri url, Object error, StackTrace stack) =>
+      _failed[url] = (error, stack);
+
+  /// Forgets every failure, so each image is fetched again when shown.
+  void clear() => _failed.clear();
+}
+
 /// A remote image (AST-002), fetched once and then served from the disk
-/// cache.
+/// cache; a fetch that failed fails again at once while [failures] holds it.
 @immutable
 final class PluxNetworkImage extends ImageProvider<PluxNetworkImage> {
   /// Creates the provider.
@@ -205,6 +225,7 @@ final class PluxNetworkImage extends ImageProvider<PluxNetworkImage> {
     required this.cache,
     required this.client,
     required this.maxBytes,
+    this.failures,
   });
 
   /// The image's HTTPS URL, on a domain the plugin declares.
@@ -218,6 +239,9 @@ final class PluxNetworkImage extends ImageProvider<PluxNetworkImage> {
 
   /// The largest image accepted (`runtime.imageSize`).
   final int maxBytes;
+
+  /// The fetches that failed, or null to fetch every time.
+  final RemoteImageFailures? failures;
 
   @override
   Future<PluxNetworkImage> obtainKey(ImageConfiguration configuration) =>
@@ -234,8 +258,21 @@ final class PluxNetworkImage extends ImageProvider<PluxNetworkImage> {
   );
 
   Future<ui.Codec> _load(ImageDecoderCallback decode) async {
-    final bytes = await cache.get(url) ?? await _fetch();
+    final bytes = await cache.get(url) ?? await _fetchOnce();
     return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+  }
+
+  /// Fetches the image, unless fetching it failed before: then fails with
+  /// the same error, which its node has reported already.
+  Future<Uint8List> _fetchOnce() async {
+    final failed = failures?.of(url);
+    if (failed != null) Error.throwWithStackTrace(failed.$1, failed.$2);
+    try {
+      return await _fetch();
+    } on Object catch (e, stack) {
+      failures?.record(url, e, stack);
+      rethrow;
+    }
   }
 
   Future<Uint8List> _fetch() async {

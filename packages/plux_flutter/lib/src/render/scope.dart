@@ -145,6 +145,12 @@ abstract interface class RenderServices {
   /// Whether this is the first time the missing package of widget [id] is
   /// reported: `PLX-4403` is reported once per widget type.
   bool firstMissingReport(int id);
+
+  /// Whether this is the first time [error], the failure of an image's
+  /// load, is reported: a failed image builds its error again on every
+  /// build of its node, and a remote image that failed fails again with
+  /// the same error (build log row 470).
+  bool firstImageFailure(Object error);
 }
 
 /// Reports a problem with a node's path (RT-020).

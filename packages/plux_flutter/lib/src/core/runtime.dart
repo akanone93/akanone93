@@ -924,6 +924,13 @@ final class PluxRuntime with WidgetsBindingObserver {
   /// reconnect do so and the outbox replays when it is back.
   void setNetworkAvailable(bool available) {
     if (!reconstructing) _dataServices.setNetworkAvailable(available);
+    if (available) _retryImages();
+  }
+
+  /// Lets the remote images that failed be fetched again when next shown
+  /// (build log row 470).
+  void _retryImages() {
+    if (renderer case final PluxRenderer r) r.imageFailures.clear();
   }
 
   /// Ends the user's session (HST-010, the `logout` action): removes every
@@ -2366,6 +2373,7 @@ final class PluxRuntime with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused) triggers.appPaused();
     if (state == AppLifecycleState.resumed) {
       triggers.appResumed();
+      _retryImages();
       if (!reconstructing) {
         _dataServices.appResumed();
         _controlPoller.resume();

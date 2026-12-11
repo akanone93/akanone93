@@ -5,6 +5,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:plux_flutter/plux_flutter.dart';
 import 'package:plux_flutter/src/bundle/container.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
@@ -47,6 +49,17 @@ Uint8List _galleryWith(
   }
   return encodeBundle(BundleKinds.plugin, sections);
 }
+
+/// The requests [_goneClient] answered in this isolate. The client factory
+/// is sent to the sync isolate too, so it is a top-level function, and the
+/// sync isolate counts in its own copy.
+var _imageRequests = 0;
+
+/// A client for which every URL is gone.
+http.Client _goneClient() => MockClient((_) async {
+  _imageRequests++;
+  return http.Response('gone', 404);
+});
 
 fbs.ValueObjectBuilder _str(int s) =>
     fbs.ValueObjectBuilder(kind: fbs.ValueKind.String, s: s);
@@ -600,6 +613,89 @@ void main() {
         h.errors.where((e) => e.code == PluxErrorCode.outboundRequestBlocked),
         hasLength(2),
       );
+    },
+  );
+
+  testWidgets(
+    'an image that fails to load is fetched and reported once however often '
+    'its page is built, and again once the network is back [AST-002] '
+    '[RT-014] (build log row 470)',
+    (tester) async {
+      _imageRequests = 0;
+      final image = _widget('Image');
+      fbs.NodeObjectBuilder img(int url) => fbs.NodeObjectBuilder(
+        widget: image.id,
+        props: [
+          fbs.PropObjectBuilder(
+            id: image.props['source'],
+            value: fbs.ValueObjectBuilder(
+              kind: fbs.ValueKind.Object,
+              entries: [
+                fbs.EntryObjectBuilder(
+                  key: ImageSourceFields.url,
+                  value: _str(url),
+                ),
+              ],
+            ),
+          ),
+          fbs.PropObjectBuilder(
+            id: image.props['width'],
+            value: fbs.ValueObjectBuilder(kind: fbs.ValueKind.Double, d: 20),
+          ),
+        ],
+      );
+      await tester.runAsync(
+        () => h.startFrom(Harness.goldens.bundles['widgets/widgets.pxb']!, {
+          'gallery': _galleryWith(
+            [
+              fbs.NodeObjectBuilder(widget: column.id, children: [1]),
+              img(2),
+            ],
+            ['', 'layout', 'https://example.com/gone.png'],
+          ),
+        }, client: _goneClient),
+      );
+      // The page is shown three times, as a page left and opened again
+      // is, and built again on each: a new theme, a new text scale.
+      Future<void> showPage(double scale) async {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(useMaterial3: scale > 1),
+            home: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: const PluxScope(child: PluxView('layout')),
+            ),
+          ),
+        );
+        await settle(tester);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(useMaterial3: scale <= 1),
+            home: MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: const PluxScope(child: PluxView('layout')),
+            ),
+          ),
+        );
+        await settle(tester);
+      }
+
+      Iterable<PluxException> of(PluxErrorCode code) =>
+          h.errors.where((e) => e.code == code);
+
+      for (final scale in [1.0, 1.5, 2.0]) {
+        await showPage(scale);
+      }
+      expect(tester.takeException(), isNull);
+      expect(_imageRequests, 1, reason: 'a failed URL is not fetched again');
+      expect(of(PluxErrorCode.propValueInvalid), hasLength(1));
+
+      // The host says the network is back: the image is tried again.
+      Plux.setNetworkAvailable(true);
+      await showPage(1);
+      expect(_imageRequests, 2);
+      expect(of(PluxErrorCode.propValueInvalid), hasLength(2));
     },
   );
 

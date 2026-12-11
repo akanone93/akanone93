@@ -966,7 +966,11 @@ final class NodeContextImpl implements NodeContext, MotionSource {
   }
 
   @override
-  void imageFailed(Object error) => _bad('an image failed to load: $error');
+  void imageFailed(Object error) {
+    if (scope.services.firstImageFailure(error)) {
+      _bad('an image failed to load: $error');
+    }
+  }
 
   // ── Events and inputs ────────────────────────────────────────────────────
 

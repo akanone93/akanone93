@@ -158,6 +158,24 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   @override
   bool firstMissingReport(int id) => _missingReported.add(id);
 
+  final Expando<bool> _imageFailuresReported = Expando();
+
+  @override
+  bool firstImageFailure(Object error) {
+    // An Expando holds no number, string, boolean or record; a load does
+    // not fail with one, and one that did is reported each time.
+    if (error is num || error is String || error is bool || error is Record) {
+      return true;
+    }
+    if (_imageFailuresReported[error] ?? false) return false;
+    _imageFailuresReported[error] = true;
+    return true;
+  }
+
+  /// The remote images whose fetch failed (build log row 470); the runtime
+  /// clears it when the network is back and when the app resumes.
+  final RemoteImageFailures imageFailures = RemoteImageFailures();
+
   /// Creates the HTTP client images are fetched with; the platform's, or
   /// the configuration's, when null.
   final http.Client Function()? httpClient;
@@ -1353,6 +1371,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
       ),
       client: _pinned,
       maxBytes: limits.valueOf(PluxLimit.runtimeImageSize),
+      failures: imageFailures,
     );
   }
 
