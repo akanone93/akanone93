@@ -207,6 +207,68 @@ void main() {
     expect(_text(tester, 'year'), '۲۰۲۶');
   });
 
+  // Build log row 476: German calendars started their weeks on Sunday.
+  testWidgets("calendars start the week on the locale's first day "
+      '[I18N-004] [I18N-011]', (tester) async {
+    for (final (host, first) in [
+      (const Locale('de'), DateTime.monday),
+      (const Locale('de', 'DE'), DateTime.monday),
+      (const Locale('en'), DateTime.sunday),
+      (const Locale('en', 'US'), DateTime.sunday),
+      (const Locale('en', 'GB'), DateTime.monday),
+      (const Locale('ar'), DateTime.saturday),
+      (const Locale('am', 'ET'), DateTime.sunday),
+      (const Locale('fa'), DateTime.saturday),
+    ]) {
+      final c = _container(_release(), host: host);
+      late int index;
+      await _show(
+        tester,
+        c,
+        () => Builder(
+          builder: (context) {
+            index = MaterialLocalizations.of(context).firstDayOfWeekIndex;
+            return const SizedBox();
+          },
+        ),
+      );
+      // Flutter counts from Sunday (0); DateTime from Monday (1) to Sunday.
+      expect(index, first % 7, reason: '$host');
+    }
+  });
+
+  testWidgets('a German date picker puts Monday first [I18N-004]', (
+    tester,
+  ) async {
+    final c = _container(_release(), host: const Locale('de'));
+    await _show(
+      tester,
+      c,
+      () => CalendarDatePicker(
+        initialDate: DateTime(2026, 12, 10),
+        firstDate: DateTime(2026),
+        lastDate: DateTime(2027),
+        onDateChanged: (_) {},
+      ),
+    );
+    // The week's first column is Monday ("M"), not Sunday ("S"); 1 December
+    // 2026, a Tuesday, is in the second column, under the first "D".
+    final monday = tester.getCenter(find.text('M').first).dx;
+    final sunday = tester.getCenter(find.text('S').last).dx;
+    final first = tester.getCenter(find.text('1')).dx;
+    final tuesday = tester.getCenter(find.text('D').first).dx;
+    expect(monday, lessThan(sunday));
+    expect(monday, lessThan(tuesday));
+    expect(first, moreOrLessEquals(tuesday, epsilon: 1));
+    expect(
+      find
+          .text('S')
+          .evaluate()
+          .every((e) => tester.getCenter(find.byWidget(e.widget)).dx > monday),
+      isTrue,
+    );
+  });
+
   testWidgets('the app calendar is in scope below the host [I18N-011]', (
     tester,
   ) async {

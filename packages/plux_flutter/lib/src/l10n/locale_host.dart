@@ -43,6 +43,7 @@ final class PluxLocaleHost extends StatelessWidget {
       map: state.flutter[group] ?? const {},
       data: state.data,
       nativeDigits: state.nativeDigits,
+      tag: state.requestedTag,
     );
     final delegates = <LocalizationsDelegate<Object?>>[
       _Delegate<MaterialLocalizations>(

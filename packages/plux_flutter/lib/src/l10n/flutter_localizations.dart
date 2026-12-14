@@ -15,22 +15,28 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:plux_flutter/src/l10n/l10n.dart';
+import 'package:plux_flutter/src/l10n/week.dart';
 
 /// The locale's strings and formatter the three localizations share.
 @immutable
 final class PluxFlutterStrings {
   /// Creates the strings of a locale: [map] holds Flutter's ARB keys,
   /// [data] the CLDR data to format with (null: Flutter's English
-  /// formatting), and [nativeDigits] says the app uses the locale's own
-  /// numbering system.
+  /// formatting), [nativeDigits] says the app uses the locale's own
+  /// numbering system, and [tag] is the locale as requested (such as
+  /// `en-GB`), whose region can change the first day of the week.
   const PluxFlutterStrings({
     this.map = const {},
     this.data,
     this.nativeDigits = false,
+    this.tag = '',
   });
 
   /// Flutter's ARB keys to the locale's strings.
   final Map<String, String> map;
+
+  /// The BCP 47 tag the locale was requested with; empty means the data's.
+  final String tag;
 
   /// The CLDR data of the locale.
   final PluxLocaleData? data;
@@ -98,10 +104,11 @@ final class PluxFlutterStrings {
       other is PluxFlutterStrings &&
       mapEquals(other.map, map) &&
       other.data == data &&
-      other.nativeDigits == nativeDigits;
+      other.nativeDigits == nativeDigits &&
+      other.tag == tag;
 
   @override
-  int get hashCode => Object.hash(map.length, data, nativeDigits);
+  int get hashCode => Object.hash(map.length, data, nativeDigits, tag);
 }
 
 /// `MaterialLocalizations` over a locale's strings. It extends Flutter's
@@ -158,10 +165,17 @@ class PluxMaterialLocalizations extends DefaultMaterialLocalizations {
     return days.contains('') ? super.narrowWeekdays : days;
   }
 
+  /// The map's value when it has one; else the locale's from its week data
+  /// (Monday in German, Sunday in English, Saturday in Arabic), as
+  /// Flutter's own localizations give it. Without data, Flutter's English.
   @override
-  int get firstDayOfWeekIndex =>
-      int.tryParse(strings.map['firstDayOfWeekIndex'] ?? '') ??
-      super.firstDayOfWeekIndex;
+  int get firstDayOfWeekIndex {
+    final fromMap = int.tryParse(strings.map['firstDayOfWeekIndex'] ?? '');
+    if (fromMap != null) return fromMap;
+    final data = strings.data;
+    if (data == null) return super.firstDayOfWeekIndex;
+    return firstDayOfWeek(strings.tag.isEmpty ? data.id : strings.tag);
+  }
 
   @override
   TimeOfDayFormat timeOfDayFormat({bool alwaysUse24HourFormat = false}) {
