@@ -160,6 +160,7 @@ void main() {
       int? value,
       int? first,
       int? last,
+      bool listened = true,
     }) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -170,7 +171,7 @@ void main() {
               value: value,
               firstJdn: first ?? jdn(1900, 1, 1),
               lastJdn: last ?? jdn(2100, 12, 31),
-              onChanged: (_) {},
+              onChanged: listened ? (_) {} : null,
               now: now,
             ),
           ),
@@ -230,6 +231,56 @@ void main() {
         last: jdn(2012, 6, 30),
       );
       expect(find.text('June 2012'), findsOneWidget);
+    });
+
+    BoxDecoration cellOf(WidgetTester tester, String day) =>
+        tester
+                .widget<DecoratedBox>(
+                  find
+                      .ancestor(
+                        of: find.text(day),
+                        matching: find.byType(DecoratedBox),
+                      )
+                      .first,
+                )
+                .decoration
+            as BoxDecoration;
+
+    // As Flutter's CalendarDatePicker, whose onDateChanged is required: the
+    // picker keeps its own selection, so a day can be chosen even when no
+    // handler listens. mt-l10n's four pickers have no onChanged and showed
+    // every day greyed out and disabled (build log row 467).
+    testWidgets('a day can be chosen when nothing listens [WGT-002]', (
+      tester,
+    ) async {
+      await pumpPicker(
+        tester,
+        now: () => DateTime(2024, 7, 15),
+        listened: false,
+      );
+      final cell = find.ancestor(
+        of: find.text('10'),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.widget<InkWell>(cell.first).onTap, isNotNull);
+      final scheme = Theme.of(tester.element(find.text('10'))).colorScheme;
+      expect(
+        tester.widget<Text>(find.text('10')).style?.color,
+        scheme.onSurface,
+      );
+      await tester.tap(find.text('10'));
+      await tester.pump();
+      expect(cellOf(tester, '10').color, scheme.primary);
+    });
+
+    // As Flutter's CalendarDatePicker, today is circled in the primary
+    // colour while it is not the selected day (build log row 467).
+    testWidgets('today is circled [WGT-002]', (tester) async {
+      await pumpPicker(tester, now: () => DateTime(2024, 7, 15));
+      final scheme = Theme.of(tester.element(find.text('15'))).colorScheme;
+      expect(cellOf(tester, '15').border, Border.all(color: scheme.primary));
+      expect(tester.widget<Text>(find.text('15')).style?.color, scheme.primary);
+      expect(cellOf(tester, '14').border, isNull);
     });
   });
 }

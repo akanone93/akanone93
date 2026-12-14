@@ -637,6 +637,11 @@ final class PluxRuntime with WidgetsBindingObserver {
   /// `screen_view`.
   String lastRoute = '';
 
+  /// The route of the page on screen, as far as the runtime knows: the
+  /// page shown last, or the one it covered once it closes. An error from
+  /// Flutter that names no node is reported with it (build log row 471).
+  String routeOnScreen = '';
+
   /// A limit's value in the active app bundle (LIM-004), or its default.
   int limit(PluxLimit l) =>
       (active.value?.limits ?? const <String, int>{}).valueOf(l);
@@ -919,6 +924,13 @@ final class PluxRuntime with WidgetsBindingObserver {
   /// reconnect do so and the outbox replays when it is back.
   void setNetworkAvailable(bool available) {
     if (!reconstructing) _dataServices.setNetworkAvailable(available);
+    if (available) _retryImages();
+  }
+
+  /// Lets the remote images that failed be fetched again when next shown
+  /// (build log row 470).
+  void _retryImages() {
+    if (renderer case final PluxRenderer r) r.imageFailures.clear();
   }
 
   /// Ends the user's session (HST-010, the `logout` action): removes every
@@ -1604,6 +1616,30 @@ final class PluxRuntime with WidgetsBindingObserver {
 
   /// Reports a problem to the diagnostics, telemetry and the host.
   void reportProblem(PluxException e) => _report(e);
+
+  /// The messages of the errors from Flutter reported for [_flutterErrorsOf].
+  final Set<String> _flutterErrors = {};
+  ActiveRelease? _flutterErrorsOf;
+
+  /// Reports [e], an error Flutter gave the host's handler
+  /// (`Plux.reportFlutterError`), once per release: Flutter reports a check
+  /// that fails on every frame on every frame, and a page that keeps
+  /// building one error would flood a dev session's console (build log row
+  /// 471). [devOnly] keeps an error that may not be Plux's to the
+  /// diagnostics a dev session reads, out of telemetry and the host's
+  /// `onError`.
+  void reportFlutterProblem(PluxException e, {bool devOnly = false}) {
+    final release = active.value;
+    if (!identical(release, _flutterErrorsOf)) {
+      _flutterErrorsOf = release;
+      _flutterErrors.clear();
+    }
+    if (!_flutterErrors.add(e.message)) return;
+    if (!devOnly) return _report(e);
+    developer.log(e.toString(), name: 'plux');
+    _devBridge?.logger.log(DevLogLevel.error, 'runtime', e.toString());
+    diagnostics.record(e);
+  }
 
   /// Loads the app's font assets under the families their files name, so
   /// `fontFamily` tokens and script fallbacks find them (THM-004). A font
@@ -2337,6 +2373,7 @@ final class PluxRuntime with WidgetsBindingObserver {
     if (state == AppLifecycleState.paused) triggers.appPaused();
     if (state == AppLifecycleState.resumed) {
       triggers.appResumed();
+      _retryImages();
       if (!reconstructing) {
         _dataServices.appResumed();
         _controlPoller.resume();

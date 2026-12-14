@@ -116,6 +116,12 @@ final class PluxTheme {
   /// The PXL value of [path] when it names a theme role — `color.<role>`
   /// or `typography.<style>` — read from [material], so that a prop bound
   /// to a role token follows the theme source; null for other paths.
+  ///
+  /// A `typography` role carries the style's type but not its colour: a
+  /// typography token sets none (docs/reference/theming.md §2), and the
+  /// text theme's onSurface would override the colour the text inherits,
+  /// such as a filled button's onPrimary (build log row 465). A text style
+  /// that sets a colour over the token keeps it.
   Object? role(String path) {
     if (path.startsWith('color.')) {
       final c = roleColor(material.colorScheme, path.substring(6));
@@ -123,7 +129,7 @@ final class PluxTheme {
     }
     if (path.startsWith('typography.')) {
       final s = roleText(material.textTheme, path.substring(11));
-      return s == null ? null : textStyleValue(s);
+      return s == null ? null : (textStyleValue(s)..remove('color'));
     }
     return null;
   }

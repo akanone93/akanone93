@@ -9,6 +9,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:plux_scanner/src/camera_lease.dart';
 import 'package:plux_scanner/src/engine.dart';
 import 'package:plux_scanner/src/session.dart';
 
@@ -82,6 +83,11 @@ final class _PluxScannerViewState extends State<PluxScannerView> {
   DateTime? _lastAt;
   int _generation = 0;
 
+  /// The camera's lease: one scanner holds the camera at a time (build log
+  /// row 468). [_waiting] is true while another scanner holds it.
+  late final CameraLease _lease = CameraLease.of(WidgetsBinding.instance);
+  bool _waiting = false;
+
   @override
   void initState() {
     super.initState();
@@ -108,8 +114,14 @@ final class _PluxScannerViewState extends State<PluxScannerView> {
   @override
   void dispose() {
     _generation++;
+    _lease.removeListener(_onLease);
     unawaited(_close());
     super.dispose();
+  }
+
+  /// The camera was let go: a scanner waiting for it opens it.
+  void _onLease() {
+    if (mounted && _waiting) unawaited(_open());
   }
 
   Future<void> _close() async {
@@ -119,7 +131,10 @@ final class _PluxScannerViewState extends State<PluxScannerView> {
     unawaited(_hitSub?.cancel());
     unawaited(_errorSub?.cancel());
     _hitSub = _errorSub = null;
-    await session?.dispose();
+    final closed = session?.dispose();
+    // The waiting scanners open the camera once this session has stopped.
+    _lease.release(this, closed);
+    await closed;
   }
 
   Future<void> _open() async {
@@ -138,6 +153,18 @@ final class _PluxScannerViewState extends State<PluxScannerView> {
       return;
     }
     if (!mounted || generation != _generation) return;
+    if (!_lease.take(this)) {
+      // Another scanner holds the camera: shown as in use, reported once,
+      // and opened when that one lets it go.
+      final first = !_waiting;
+      if (first) _lease.addListener(_onLease);
+      _waiting = true;
+      setState(() => _error = ScanErrorCodes.inUse);
+      if (first) widget.onError?.call(ScanErrorCodes.inUse);
+      return;
+    }
+    if (_waiting) _lease.removeListener(_onLease);
+    _waiting = false;
     try {
       final session = widget.config.open(
         ScanRequest(
@@ -306,29 +333,45 @@ final class _ErrorState extends StatelessWidget {
   final String retry;
   final VoidCallback onRetry;
 
+  // In a bounded box the state is laid out at the box's width and drawn
+  // smaller when it is taller than the box: mt-l2's scanners are 120 dp
+  // high, and the icon, message and button need about 184 dp.
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const ExcludeSemantics(
-            child: Icon(Icons.no_photography, color: Colors.white70, size: 48),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final content = _content();
+      if (!constraints.hasBoundedHeight || !constraints.hasBoundedWidth) {
+        return Center(child: content);
+      }
+      return Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(width: constraints.maxWidth, child: content),
+        ),
+      );
+    },
+  );
+
+  Widget _content() => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const ExcludeSemantics(
+          child: Icon(Icons.no_photography, color: Colors.white70, size: 48),
+        ),
+        const SizedBox(height: 12),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white),
           ),
-          const SizedBox(height: 12),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white),
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton.tonal(onPressed: onRetry, child: Text(retry)),
-        ],
-      ),
+        ),
+        const SizedBox(height: 16),
+        FilledButton.tonal(onPressed: onRetry, child: Text(retry)),
+      ],
     ),
   );
 }

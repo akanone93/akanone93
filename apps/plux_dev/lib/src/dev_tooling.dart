@@ -122,10 +122,11 @@ PluxDiagnostics? _runtimeDiagnostics() =>
 /// The Dev app's `FlutterError.onError`: Flutter's own report of a layout
 /// or paint error first ([present], `FlutterError.presentError` by
 /// default), then [report], which shows an error raised inside a Plux node
-/// in Studio's console with the node (`DEV-020`). Such errors reach only
-/// the host's handler, never Plux's boundaries (`RT-020`, ADR-0031);
-/// without this, a page that fails its layout stays blank with nothing in
-/// the console.
+/// in Studio's console with the node, and one that names no render object
+/// (a post-frame or handler assertion) with the route on screen (`DEV-020`,
+/// build log row 471). Such errors reach only the host's handler, never
+/// Plux's boundaries (`RT-020`, ADR-0031); without this, a page that fails
+/// its layout stays blank with nothing in the console.
 FlutterExceptionHandler devFlutterErrors({
   FlutterExceptionHandler? present,
   bool Function(FlutterErrorDetails details) report = Plux.reportFlutterError,

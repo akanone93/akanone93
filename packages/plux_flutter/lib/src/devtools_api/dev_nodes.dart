@@ -309,15 +309,40 @@ final class RenderDevNode extends RenderProxyBox {
 /// reports such errors to the host's `FlutterError.onError`; the render
 /// object is the one it was processing, given in the error's information.
 RenderDevNode? devNodeOfError(FlutterErrorDetails details) {
+  for (
+    RenderObject? o = renderObjectOfError(details);
+    o != null;
+    o = o.parent
+  ) {
+    if (o is RenderDevNode) return o;
+  }
+  return null;
+}
+
+/// The render object an error from Flutter names in its information, or
+/// null when it names none: an assertion in a post-frame callback, such as
+/// a Scrollbar's check of its controller, or one thrown from a gesture or
+/// focus handler (build log row 471).
+RenderObject? renderObjectOfError(FlutterErrorDetails details) {
   final info =
       details.informationCollector?.call() ?? const <DiagnosticsNode>[];
   for (final n in info) {
-    final value = n.value;
-    if (value is! RenderObject) continue;
-    for (RenderObject? o = value; o != null; o = o.parent) {
-      if (o is RenderDevNode) return o;
-    }
-    return null;
+    if (n.value case final RenderObject o) return o;
   }
   return null;
+}
+
+/// What a dev session is told of an error from Flutter: the summary line of
+/// a Flutter error or a failed assertion, whose text is the framework's;
+/// of any other error only its type and where Flutter caught it, as its
+/// message may hold the app's data (SEC-092, build log row 471).
+String flutterErrorSummary(FlutterErrorDetails details) {
+  final e = details.exception;
+  if (e is FlutterError || e is AssertionError) {
+    return details.exceptionAsString().split('\n').first;
+  }
+  final where = details.context?.toDescription();
+  return where == null || where.isEmpty
+      ? '${e.runtimeType}'
+      : '${e.runtimeType} $where';
 }

@@ -18,7 +18,7 @@ import 'package:plux_flutter/src/devtools_api/dev_channel.dart'
     show DevPairingCode, DevPairingLink;
 import 'package:plux_flutter/src/devtools_api/dev_kept.dart';
 import 'package:plux_flutter/src/devtools_api/dev_nodes.dart'
-    show devNodeOfError;
+    show devNodeOfError, flutterErrorSummary, renderObjectOfError;
 import 'package:plux_flutter/src/devtools_api/dev_pairing.dart';
 import 'package:plux_flutter/src/devtools_api/dev_preview.dart';
 import 'package:plux_flutter/src/devtools_api/dev_session.dart'
@@ -135,28 +135,55 @@ abstract final class Plux {
   /// the active release and the sync status. Empty in release builds.
   static PluxDiagnostics get diagnostics => _rt.diagnostics;
 
-  /// Reports a layout or paint error that Flutter gave the host's
-  /// `FlutterError.onError`, when it was raised inside a Plux node: as
-  /// `PLX-4001` with the node's path, so a dev session shows it in
-  /// Studio's console with the node (`DEV-020`). Plux never sets
-  /// `FlutterError.onError` itself; a host calls this from its own handler
-  /// (`RT-020`, ADR-0031). Nodes are known on screen only in builds with
-  /// the device tools (`kPluxDevtools`). Returns whether the error was
-  /// inside a node and reported; false before [initialize].
+  /// Reports an error that Flutter gave the host's `FlutterError.onError`,
+  /// so a dev session shows it in Studio's console (`DEV-020`, build log
+  /// rows 390 and 471):
+  ///
+  /// - one raised inside a Plux node, such as a layout or paint error that
+  ///   names the render object it was processing, as `PLX-4001` with the
+  ///   node's path;
+  /// - in builds with the device tools (`kPluxDevtools`), one that names
+  ///   no render object, so where it was raised is unknown — an assertion
+  ///   in a post-frame callback, such as a Scrollbar's check of its
+  ///   controller, or one thrown from a gesture or focus handler — as
+  ///   `PLX-4001` with the route on screen, to the diagnostics a dev session
+  ///   reads only (not to telemetry or `PluxConfig.onError`).
+  ///
+  /// An error that names a render object outside every node is the host's
+  /// and is left to it. The same error for the same node or route is
+  /// reported once per release, however often Flutter reports it; the
+  /// message is the summary of a Flutter error or an assertion, and only
+  /// the type of any other error, whose text may hold the app's data
+  /// (`SEC-092`). Plux never sets `FlutterError.onError` itself; a host
+  /// calls this from its own handler (`RT-020`, ADR-0031). Nodes are known
+  /// on screen only in builds with the device tools. Returns whether the
+  /// error was raised inside a node; false before [initialize].
   static bool reportFlutterError(FlutterErrorDetails details) {
     final rt = _runtime;
-    final node = rt == null ? null : devNodeOfError(details);
-    if (rt == null || node == null) return false;
-    final path = node.info.path;
-    final what = details.exceptionAsString().split('\n').first;
-    rt.reportProblem(
+    if (rt == null) return false;
+    final node = devNodeOfError(details);
+    if (node != null) {
+      rt.reportFlutterProblem(
+        PluxException(
+          PluxErrorCode.nodeBuildFailed,
+          'node ${node.documentPath}: ${flutterErrorSummary(details)}',
+          details: {'node': node.info.path},
+        ),
+      );
+      return true;
+    }
+    if (!kPluxDevtools || renderObjectOfError(details) != null) return false;
+    final route = rt.routeOnScreen;
+    rt.reportFlutterProblem(
       PluxException(
         PluxErrorCode.nodeBuildFailed,
-        'node ${node.documentPath}: $what',
-        details: {'node': path},
+        '${route.isEmpty ? 'outside a page' : 'route $route'}: '
+        '${flutterErrorSummary(details)}',
+        details: {if (route.isNotEmpty) 'route': route},
       ),
+      devOnly: true,
     );
-    return true;
+    return false;
   }
 
   /// Opens the page [route] by its app-wide name only, wherever it is

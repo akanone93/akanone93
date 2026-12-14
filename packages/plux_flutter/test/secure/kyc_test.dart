@@ -75,6 +75,50 @@ void main() {
       },
     );
 
+    // mt-l2 puts each mode in a 160 x 120 box: the guide, hint and buttons
+    // need about 225 dp (document) and 317 dp (selfie) at that width, and
+    // overflowed by 105 and 197 px on the phone (build log row 472). In a
+    // box shorter than it the step is drawn smaller and still takes taps.
+    for (final mode in ['document', 'selfie']) {
+      testWidgets('fits a $mode step into a box shorter than it [SEC-090]', (
+        tester,
+      ) async {
+        final accepted = <String>[];
+        const box = Key('box');
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  key: box,
+                  width: 160,
+                  height: 120,
+                  child: KycCameraCaptureView(
+                    mode: mode,
+                    capture: () async => const KycShot(
+                      path: '/private/a.jpg',
+                      reference: 'pf-1',
+                    ),
+                    onCaptured: accepted.add,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        final bounds = tester.getRect(find.byKey(box));
+        final take = tester.getRect(find.text('Take photo'));
+        expect(bounds.contains(take.topLeft), isTrue);
+        expect(bounds.contains(take.bottomRight), isTrue);
+        await tester.tap(find.text('Take photo'));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.text('Use photo'));
+        expect(accepted, ['pf-1']);
+      });
+    }
+
     testWidgets(
       'a photo that passed can be used, and its reference is the event [SEC-090]',
       (tester) async {
