@@ -100,6 +100,27 @@ final class _KycCameraCaptureViewState extends State<KycCameraCaptureView> {
     final hint = _selfie
         ? 'Center your face in the oval.'
         : 'Fit the whole document inside the frame.';
+    // In a bounded box the step is laid out at the box's width and drawn
+    // smaller when it is taller than the box, so the guide, hint and buttons
+    // stay inside it and still take taps (build log row 472: mt-l2's
+    // 160 x 120 boxes overflowed by 105 and 197 px). Unbounded, in a scroll
+    // view, it is laid out at its own height.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final step = _step(theme, shot, hint);
+        if (!constraints.hasBoundedHeight || !constraints.hasBoundedWidth) {
+          return step;
+        }
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.topCenter,
+          child: SizedBox(width: constraints.maxWidth, child: step),
+        );
+      },
+    );
+  }
+
+  Widget _step(ThemeData theme, KycShot? shot, String hint) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
