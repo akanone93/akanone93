@@ -493,10 +493,22 @@ export interface RangeConfig {
   readonly adaptiveOnly?: boolean;
 }
 
-/** A screen to check: its id and its root as drawn. */
+/**
+ * A value of a drawn tree that the page scales with the text (build log row 488): the expression (`160.0 *
+ * device.textScale`) of the value at `path` under the node `id`, which the canvas drew at its own text scale. The range
+ * check works it out again at each text scale it lays the screen out at (`text-scaled.ts`).
+ */
+export interface RangeScaled {
+  readonly id: string;
+  readonly path: readonly string[];
+  readonly expr: string;
+}
+
+/** A screen to check: its id, its root as drawn and the values in it that scale with the text. */
 export interface RangeScreen {
   readonly id: string;
   readonly root: WidgetNode | null;
+  readonly scaled?: readonly RangeScaled[];
 }
 
 /** Where a finding happens among the devices checked at one text scale. */

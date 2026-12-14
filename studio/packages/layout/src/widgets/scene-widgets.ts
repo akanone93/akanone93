@@ -580,25 +580,33 @@ function safeAreaScene(
 const part = (id: string, name: string): string => `${id}#${name}`;
 
 /**
- * The content of a scroll view that runs across: laid out as wide as it is, free of the screen's width, and placed at
- * the scroll view's start (its end when reversed), where Flutter's scroll offset 0 shows it — at the right in a
- * right-to-left screen. The scroll view's painter clips it to the scroll view's box (build log #92).
+ * The content of a scroll view, free along its axis as Flutter's viewport leaves it, and placed where scroll offset 0
+ * shows it. One that runs across is laid out as wide as it is, free of the screen's width, at the scroll view's start
+ * (its end when reversed) — at the right in a right-to-left screen (build log #92). One that runs down is laid out as
+ * high as it is, wherever the scroll view stands: held to a lower height (an `Expanded`, a dialog, a box), it was
+ * squeezed into it before, and the device range check reported a cut that scrolls on the device (build log row 488).
+ * The scroll view's painter clips the content to its box; a page's own scroll view has no height limit and grows the
+ * page (ADR-0111).
  */
-function across(
+function scrolled(
   node: WidgetNode,
   props: Record<string, unknown>,
   own: { readonly children?: SceneNode[] },
 ): { readonly children?: SceneNode[] } {
-  if (props["scrollDirection"] !== "horizontal" || own.children === undefined) {
+  if (own.children === undefined) {
     return own;
   }
-  const alignment = props["reverse"] === true ? "topEnd" : "topStart";
+  const across = props["scrollDirection"] === "horizontal";
+  const reverse = props["reverse"] === true;
   return {
     children: [
       {
-        id: `${node.id}.across`,
+        id: `${node.id}.${across ? "across" : "down"}`,
         type: "UnconstrainedBox",
-        props: { constrainedAxis: "vertical", alignment },
+        props: {
+          constrainedAxis: across ? "vertical" : "horizontal",
+          alignment: across ? (reverse ? "topEnd" : "topStart") : reverse ? "bottomStart" : "topStart",
+        },
         children: own.children,
       },
     ],
@@ -619,7 +627,7 @@ function faithfulScene(node: WidgetNode, props: Record<string, unknown>, childre
         id: node.id,
         type: "Padding",
         props: { padding: props["padding"] ?? ZERO },
-        ...across(node, props, own),
+        ...scrolled(node, props, own),
       };
     case "ColoredBox":
       return { id: node.id, type: "Padding", props: { padding: ZERO }, ...own };

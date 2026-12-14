@@ -7,6 +7,7 @@ import type { CanvasKit } from "canvaskit-wasm";
 import { fontBytes, loadCanvasKit, TestEnvironment, tick } from "../test-support/canvaskit.ts";
 import { type RangeConfig, type ScreenStyle, PROTOCOL_VERSION as v, type WorkerMessage } from "./protocol.ts";
 import { adaptsToSizeClass, RangeChecker } from "./range.ts";
+import { atTextScale, textScaledValue } from "./text-scaled.ts";
 import { CanvasWorkerCore, canvasParagraphEngine, type DisposableEngine } from "./worker.ts";
 
 let ck: CanvasKit;
@@ -189,6 +190,62 @@ describe("the device range check (build log row 453) [STU-005] [STU-057]", () =>
     const adaptive = new RangeChecker();
     await adaptive.check([{ id: "s", root: responsive }], style, [wide], engine);
     expect(adaptive.laidOut).toBe(1);
+  });
+
+  test("a size the content scales with the text is worked out again at each scale checked (build log row 488)", async () => {
+    // A box 70 high, as the canvas drew `70.0 * device.textScale` at scale 1, holding a 40-high box and a line.
+    const boxed: WidgetNode = {
+      id: "top",
+      type: "Column",
+      children: [
+        {
+          id: "box",
+          type: "SizedBox",
+          props: { height: 70 },
+          slots: {
+            child: {
+              id: "col",
+              type: "Column",
+              children: [sized("icon", { height: 40 }), { id: "t", type: "Text", props: { data: "Hello" } }],
+            },
+          },
+        },
+      ],
+    };
+    const frozen = await new RangeChecker().check([{ id: "s", root: boxed }], style, configs, engine);
+    expect(frozen?.map((f) => [f.id, f.side])).toEqual([["col", "bottom"]]);
+    const scaled = [{ id: "box", path: ["props", "height"], expr: "70.0 * device.textScale" }];
+    const found = await new RangeChecker().check([{ id: "s", root: boxed, scaled }], style, configs, engine);
+    expect(found).toEqual([]);
+  });
+
+  test("a text-scaled value is the arithmetic of numbers and device.textScale; anything else is left as drawn", () => {
+    expect(textScaledValue("160.0 * device.textScale", 2)).toBe(320);
+    expect(textScaledValue("64.0 + 36.0 * device?.textScale", 1.5)).toBe(118);
+    expect(textScaledValue("112.0 * max(1.0, device.textScale)", 0.85)).toBe(112);
+    expect(textScaledValue("(10 - 2) / 4 * -device.textScale", 2)).toBe(-4);
+    expect(textScaledValue("min(40, 30 * device.textScale)", 2)).toBe(40);
+    for (const other of ["format.percent(device.textScale)", "page.w * device.textScale", "1 +", "2 / 0", ""]) {
+      expect(textScaledValue(other, 2)).toBeUndefined();
+    }
+    const root: WidgetNode = {
+      id: "a",
+      type: "Padding",
+      props: { padding: { all: 8 } },
+      slots: { child: { id: "b", type: "SizedBox", props: { height: 10 } } },
+    };
+    const at2 = atTextScale(
+      root,
+      [
+        { id: "a", path: ["props", "padding", "all"], expr: "8 * device.textScale" },
+        { id: "b", path: ["props", "height"], expr: "page.h" },
+      ],
+      2,
+    );
+    expect(at2?.props).toEqual({ padding: { all: 16 } });
+    expect(at2?.slots?.["child"]?.props).toEqual({ height: 10 });
+    expect(root.props).toEqual({ padding: { all: 8 } });
+    expect(atTextScale(root, [], 2)).toBe(root);
   });
 
   test("a superseded check stops and answers nothing", async () => {

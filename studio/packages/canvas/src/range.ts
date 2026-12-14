@@ -20,6 +20,7 @@ import {
   type WidgetNode,
 } from "@plux/layout";
 import type { RangeConfig, RangeFinding, RangeScreen, RangeWhere, ScreenStyle } from "./protocol.ts";
+import { atTextScale } from "./text-scaled.ts";
 
 /**
  * How the check paces itself: resolves true to go on with the next layout, false when the check was superseded. The
@@ -124,7 +125,17 @@ export class RangeChecker {
     pace: Pace,
     used: Map<string, Cuts>,
   ): Promise<RangeFinding[]> {
-    const rootKey = JSON.stringify(screen.root);
+    // The values the page scales with the text are worked out at each config's scale (build log row 488).
+    const rootKey = JSON.stringify([screen.root, screen.scaled ?? []]);
+    const roots = new Map<number, WidgetNode | null>();
+    const rootAt = (textScale: number): WidgetNode | null => {
+      let root = roots.get(textScale);
+      if (root === undefined) {
+        root = atTextScale(screen.root, screen.scaled, textScale);
+        roots.set(textScale, root);
+      }
+      return root;
+    };
     const adaptive = adaptsToSizeClass(screen.root);
     const cuts: CutsAt = async (c) => {
       const key = `${configKey(c)}|${rootKey}`;
@@ -136,7 +147,7 @@ export class RangeChecker {
       if (!(await pace.next())) {
         throw new Superseded();
       }
-      const found = this.layOut(screen.root, style, c, engine);
+      const found = this.layOut(rootAt(c.textScale), style, c, engine);
       used.set(key, found);
       return found;
     };

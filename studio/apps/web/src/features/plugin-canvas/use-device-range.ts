@@ -7,7 +7,14 @@ import type { Problem } from "@plux/validator";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { previewMessages } from "../preview/preview.messages.ts";
 import type { PreviewDevice } from "../preview/switches.ts";
-import { CURRENT_DEVICE, maxTextScaleOf, rangeConfigs, rangeProblems } from "./device-range.ts";
+import {
+  CURRENT_DEVICE,
+  maxTextScaleOf,
+  rangeConfigs,
+  rangeProblems,
+  rangeScreens,
+  type ScaledCache,
+} from "./device-range.ts";
 import { type DocLike, jsonOf } from "./look.ts";
 import { pluginCanvasMessages } from "./plugin-canvas.messages.ts";
 import type { PlacedScreen } from "./scene.ts";
@@ -28,9 +35,11 @@ export interface DeviceRange {
  * after a layout, the canvas worker lays them out on every reference device at the default and the largest text scale,
  * between its frames, reusing the layouts of the screens that did not change, and `onChecked` receives what it found.
  * The returned function is called after each layout of the screens on a surface; a surface that cannot check (a stub)
- * leaves the problems to the frame shown.
+ * leaves the problems to the frame shown. `designed` are the screens as their pages hold them: the values they scale
+ * with the text are worked out again at each scale checked (build log row 488).
  */
 export function useDeviceRange(
+  designed: readonly PlacedScreen[],
   shown: readonly PlacedScreen[],
   style: ScreenStyle,
   device: PreviewDevice,
@@ -39,8 +48,10 @@ export function useDeviceRange(
 ): (surface: CanvasSurface) => void {
   const largest = useMemo(() => maxTextScaleOf(jsonOf(appDocs ?? [], "app")[0]), [appDocs]);
   const configs = useMemo(() => rangeConfigs(device, largest), [device, largest]);
-  const latest = useRef({ shown, style, configs, device, onChecked });
-  latest.current = { shown, style, configs, device, onChecked };
+  const latest = useRef({ designed, shown, style, configs, device, onChecked });
+  latest.current = { designed, shown, style, configs, device, onChecked };
+  // Each drawn root's text-scaled values, kept while it and its page's root are the same objects.
+  const scaled = useRef<ScaledCache>(new WeakMap());
   const timer = useRef(0);
   const asked = useRef<CanvasSurface | null>(null);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -53,7 +64,7 @@ export function useDeviceRange(
     timer.current = window.setTimeout(() => {
       // The live view's styles (scrolling inside the device) are not the design's: the range is checked as designed.
       const now = latest.current;
-      const screens = now.shown.map((s) => ({ id: s.id, root: s.root ?? null }));
+      const screens = rangeScreens(now.designed, now.shown, scaled.current);
       void surface.checkRange?.(screens, now.style, now.configs).then((found) => {
         if (found !== undefined && asked.current === surface) {
           latest.current.onChecked({ findings: found, width: now.device.width, height: now.device.height });

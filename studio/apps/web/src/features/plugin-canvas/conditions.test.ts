@@ -102,7 +102,7 @@ describe("PC-25 conditions on the canvas [SCH-023]", () => {
       ],
     };
     const drawn = draw(row);
-    expect(drawn.children?.[0]).toMatchObject({ type: "Flex", props: { direction: "horizontal" } });
+    expect(drawn.children?.[0]).toMatchObject({ id: "fe", type: "Flex", props: { direction: "horizontal" } });
     expect(drawn.children?.[0]?.children?.map((c) => c.props?.["data"])).toEqual(["Nordvia Bank", "Aster University"]);
     // Anything but a list or a map literal is not read as one: a path, a number, broken JSON.
     for (const items of ["state.rows", "[1, 2", "42"]) {
@@ -110,4 +110,22 @@ describe("PC-25 conditions on the canvas [SCH-023]", () => {
       expect(draw(other).children?.[0]?.["type"]).toBe("ForEach");
     }
   });
+
+  test.each(["Wrap", "Carousel", "Stack"])(
+    "in a %s, a ForEach's copies stand among its children, as the device splices them in (build log row 488)",
+    (type) => {
+      const fe = {
+        id: "fe",
+        type: "ForEach",
+        props: { items: ["5", "10", "21.1"] },
+        slots: { item: { id: "t", type: "Text", props: { data: { $expr: "item" } } } },
+      };
+      // The device's NodeContext.expand puts one widget per item in the parent's list: a Wrap wraps them, a pager
+      // pages them. A flex of them in their place ran past a Wrap's width or stacked every page into one.
+      const drawn = draw({ id: "p", type, props: { spacing: 8 }, children: [text("before"), fe] });
+      expect(drawn.children?.map((c) => c["type"])).toEqual(["Text", "Text", "Text", "Text"]);
+      expect(drawn.children?.map((c) => c.props?.["data"])).toEqual(["before", "5", "10", "21.1"]);
+      expect(drawn.children?.map((c) => c["id"])).toEqual(["before", "t", "t~item1", "t~item2"]);
+    },
+  );
 });

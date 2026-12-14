@@ -5,7 +5,9 @@ import { describe, expect, test } from "bun:test";
 import type { RangeFinding } from "@plux/canvas";
 import { frameCatalogue } from "../preview/frames.ts";
 import { previewDevice } from "../preview/switches.ts";
-import { CURRENT_DEVICE, maxTextScaleOf, rangeConfigs, rangeProblems } from "./device-range.ts";
+import { CURRENT_DEVICE, maxTextScaleOf, rangeConfigs, rangeProblems, textScaledOf } from "./device-range.ts";
+import { UNDER } from "./page-routes.ts";
+import type { Node } from "./plugin-model.ts";
 
 const frame = (id: string) => {
   const found = frameCatalogue.find((f) => f.id === id);
@@ -87,5 +89,62 @@ describe("the device range the canvas checks (build log row 453) [STU-057]", () 
         message: "Row 28 narrow 380 [ANDROID-SMALL + IPHONE-SE]",
       },
     ]);
+  });
+
+  test("a cut in the page a sheet or dialog is drawn over is that page's own finding, not the sheet's (build log row 488)", () => {
+    const sheet = {
+      path: "pages/wave.page.json",
+      kind: "page",
+      parsed: { id: "wave", root: { id: "pad", type: "Padding" } },
+    };
+    const under: RangeFinding = {
+      screen: "wave",
+      id: `${UNDER}fe`,
+      type: "Flex",
+      side: "right",
+      pixels: 123,
+      devices: ["android-small"],
+      where: "every",
+    };
+    const words = (f: RangeFinding, widget: string) => `${widget} ${f.pixels}`;
+    const problems = rangeProblems([under, { ...under, id: "pad" }], [sheet], words, String, String);
+    expect(problems.map((p) => [p.file, p.path])).toEqual([["pages/wave.page.json", "/root"]]);
+  });
+
+  test("the sizes a page scales with the text are named for each widget drawn from it, to be worked out per scale (build log row 488)", () => {
+    const scaled = (e: string) => ({ $expr: e });
+    const designed = {
+      id: "root",
+      type: "Column",
+      children: [
+        {
+          id: "box",
+          type: "SizedBox",
+          props: { height: scaled("160.0 * device.textScale"), width: scaled("page.w") },
+          slots: {
+            child: { id: "pad", type: "Padding", props: { padding: { all: scaled("8.0 * device?.textScale") } } },
+          },
+        },
+      ],
+    } as unknown as Node;
+    // The canvas drew it at its own scale: the values are numbers now. A list's copy and the page under a sheet carry
+    // other ids; a widget drawn in another's place (a component's root under its instance's id) is not the same widget.
+    const drawn = {
+      id: "root",
+      type: "Column",
+      children: [
+        { id: "box", type: "SizedBox", props: { height: 160, width: 20 } },
+        { id: "box~item1", type: "SizedBox", props: { height: 160 } },
+        { id: "pad", type: "Padding", props: { padding: { all: 8 } } },
+        { id: `${UNDER}box`, type: "SizedBox", props: { height: 160 } },
+        { id: "box", type: "Card", props: { height: 3 } },
+      ],
+    } as unknown as Node;
+    expect(textScaledOf(designed, drawn)).toEqual([
+      { id: "box", path: ["props", "height"], expr: "160.0 * device.textScale" },
+      { id: "box~item1", path: ["props", "height"], expr: "160.0 * device.textScale" },
+      { id: "pad", path: ["props", "padding", "all"], expr: "8.0 * device?.textScale" },
+    ]);
+    expect(textScaledOf({ id: "root", type: "Column" } as unknown as Node, drawn)).toEqual([]);
   });
 });

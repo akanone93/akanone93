@@ -203,7 +203,10 @@ Positions are read-only while someone else is editing the app.
    pixels and where it happens: on every device checked, on screens narrower (or shorter) than a width found to the
    logical pixel, with the devices it affects, on the devices named, or from a text size on, found in tenths (for
    example "Row overflows by up to 28 px at the right on screens narrower than 380 dp (Small Android phone and iPhone
-   SE)"). Only screens you changed are laid out again. In the frame you draw in, the canvas still marks the edge they
+   SE)"). A size you scale with the text (`160.0 * device.textScale`) is worked out at each text size checked; a
+   scroll view's content is laid out whole, as the device scrolls it; a ForEach in a Wrap, a pager or a Stack puts its
+   items there one by one, as the device does; and a cut in the page a dialog or sheet is drawn over is listed on that
+   page only. Only screens you changed are laid out again. In the frame you draw in, the canvas still marks the edge they
    are cut at (the bottom of a column, the right of a row) with a narrow hatched band, as a debug build paints its
    stripes there. A paired device's own report of such an overflow joins the list too, marked **Reported by** and the
    device's name, with its screen size and text scale once the device has sent a screenshot in the session, once per

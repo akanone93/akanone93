@@ -228,8 +228,8 @@ function axisOf(parent: Obj | undefined): "horizontal" | "vertical" {
   return (type === "Wrap" || type === "Flex") && direction !== "vertical" ? "horizontal" : "vertical";
 }
 
-/** A `ForEach` as drawn: a flex along its parent's axis holding one copy of its template per item. */
-function drawnForEach(node: Obj, parent: Obj | undefined, env: Env): Obj {
+/** A `ForEach`'s copies of its template, one per item; undefined when its items or template are not known. */
+function forEachCopies(node: Obj, env: Env): Obj[] | undefined {
   const props = isObj(node["props"]) ? node["props"] : {};
   const template = isObj(node["slots"]) ? node["slots"]["item"] : undefined;
   const raw = props["items"];
@@ -239,11 +239,31 @@ function drawnForEach(node: Obj, parent: Obj | undefined, env: Env): Obj {
       ? undefined
       : evaluateMockBinding(exprOf(raw) as string, env.mocks, env.states, env.scope);
   if (!isObj(template) || !Array.isArray(items)) {
+    return undefined;
+  }
+  return items.slice(0, MAX_DRAWN_ITEMS).map((item, index) => templateCopy(template, item, index, env) as Obj);
+}
+
+/**
+ * The parents a `ForEach` among their children is drawn in as one flex of its copies, which carries the ForEach's id;
+ * in any other list of children (a `Wrap`, a pager, a `Stack`) the copies stand in its place, as the device's
+ * `NodeContext.expand` splices them in. A flex there ran past a Wrap's width and stacked every page of a Carousel into
+ * one, which the device range check reported as cuts (build log row 488).
+ */
+const FLEX_PARENTS: ReadonlySet<string> = new Set(["Row", "Column", "Flex"]);
+
+/** Whether a `ForEach` in `parent`'s list of children puts its copies in its place. */
+const splices = (node: unknown, parent: Obj): node is Obj =>
+  isObj(node) && node["type"] === "ForEach" && !FLEX_PARENTS.has(String(parent["type"]));
+
+/** A `ForEach` as drawn: a flex along its parent's axis holding one copy of its template per item. */
+function drawnForEach(node: Obj, parent: Obj | undefined, env: Env): Obj {
+  const copies = forEachCopies(node, env);
+  if (copies === undefined) {
     return node;
   }
   // The copies stand among the parent's children: its gap and cross alignment hold between and across them.
   const pp = isObj(parent?.["props"]) ? parent["props"] : {};
-  const copies = items.slice(0, MAX_DRAWN_ITEMS).map((item, index) => templateCopy(template, item, index, env));
   return {
     id: node["id"],
     type: "Flex",
@@ -292,12 +312,17 @@ function drawn(node: Obj, parent: Obj | undefined, env: Env): Obj {
 /** The widgets of a list that are drawn: those not hidden by their `visible`. */
 const keptOf = (list: readonly unknown[], env: Env): unknown[] => list.filter((c) => !isObj(c) || shown(c, env));
 
-/** A node's slots as drawn: a hidden widget leaves its slot empty; the kept ones go through `visit`. */
-function slotsOf(slots: Obj, env: Env, visit: (c: unknown) => unknown): Obj {
+/** A node's slots as drawn: a hidden widget leaves its slot empty; a list goes through `list`, a widget `visit`. */
+function slotsOf(
+  slots: Obj,
+  env: Env,
+  visit: (c: unknown) => unknown,
+  list: (l: readonly unknown[]) => unknown[],
+): Obj {
   const out: Obj = {};
   for (const [k, v] of Object.entries(slots)) {
     if (Array.isArray(v)) {
-      out[k] = keptOf(v, env).map(visit);
+      out[k] = list(v);
     } else if (!isObj(v) || shown(v, env)) {
       out[k] = visit(v);
     }
@@ -325,11 +350,17 @@ export function applyConditions(
     const node = drawn(n, parent, env);
     const only = onlyInOf(n, env);
     const out: Obj = only === undefined ? { ...node } : { ...node, onlyIn: only };
+    // A list of children as drawn: the kept ones, a ForEach's copies spliced in where the device splices them.
+    const list = (l: readonly unknown[]): unknown[] =>
+      keptOf(l, env).flatMap((c) => {
+        const copies = splices(c, node) ? forEachCopies(c, env) : undefined;
+        return copies === undefined ? [visit(c, node)] : keptOf(copies, env).map((copy) => visit(copy, node));
+      });
     if (Array.isArray(node["children"])) {
-      out["children"] = keptOf(node["children"], env).map((c) => visit(c, node));
+      out["children"] = list(node["children"]);
     }
     if (isObj(node["slots"])) {
-      out["slots"] = slotsOf(node["slots"], env, (c) => visit(c, node));
+      out["slots"] = slotsOf(node["slots"], env, (c) => visit(c, node), list);
     }
     return out;
   };

@@ -70,7 +70,13 @@ const hostMessages: HostMessage[] = [
     v,
     type: "range",
     requestId: 9,
-    screens: [{ id: "home", root: { id: "r", type: "Row", children: [] } }],
+    screens: [
+      {
+        id: "home",
+        root: { id: "r", type: "Row", children: [] },
+        scaled: [{ id: "r", path: ["props", "spacing"], expr: "8.0 * device.textScale" }],
+      },
+    ],
     style: {
       deviceHeight: 844,
       theme: { ...defaultScreenTheme },
