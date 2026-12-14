@@ -338,6 +338,70 @@ void main() {
     );
   });
 
+  // Build log row 475: the German date wheel read "Dezember / Fri 11 / 2026".
+  testWidgets("the Cupertino date picker's days, order and labels are the "
+      "locale's [I18N-004] [I18N-011]", (tester) async {
+    late CupertinoLocalizations l;
+    Widget probe() => Builder(
+      builder: (context) {
+        l = CupertinoLocalizations.of(context);
+        return const SizedBox();
+      },
+    );
+    await _show(
+      tester,
+      _container(_release(), host: const Locale('de')),
+      probe,
+    );
+    expect(l.datePickerDayOfMonth(11, DateTime.friday), 'Fr 11');
+    expect(l.datePickerDayOfMonth(11), '11');
+    expect(l.datePickerDateOrder, DatePickerDateOrder.dmy);
+    expect(
+      l.datePickerDateTimeOrder,
+      DatePickerDateTimeOrder.date_time_dayPeriod,
+    );
+    expect(l.datePickerHourSemanticsLabel(9), '9\u00a0Uhr');
+    expect(l.datePickerMinuteSemanticsLabel(1), '1\u00a0Minute');
+    expect(l.datePickerMinuteSemanticsLabel(5), '5\u00a0Minuten');
+    expect(l.timerPickerHourLabel(2), 'Stunden');
+    expect(l.timerPickerMinuteLabel(2), 'Min.');
+    await _show(tester, _container(_release()), probe);
+    expect(l.datePickerDayOfMonth(11, DateTime.friday), 'Fri 11');
+    expect(l.datePickerDateOrder, DatePickerDateOrder.mdy);
+    expect(l.datePickerMinuteSemanticsLabel(5), '5 minutes');
+    await _show(
+      tester,
+      _container(_release(), host: const Locale('ar')),
+      probe,
+    );
+    expect(l.datePickerDayOfMonth(11, DateTime.friday), 'الجمعة 11');
+  });
+
+  testWidgets('a German Cupertino date wheel shows day, month, year with '
+      'German weekdays [I18N-004]', (tester) async {
+    final c = _container(_release(), host: const Locale('de'));
+    await _show(
+      tester,
+      c,
+      () => SizedBox(
+        height: 300,
+        child: CupertinoDatePicker(
+          mode: CupertinoDatePickerMode.date,
+          showDayOfWeek: true,
+          initialDateTime: DateTime(2026, 12, 11),
+          onDateTimeChanged: (_) {},
+        ),
+      ),
+    );
+    expect(find.text('Fr 11'), findsOneWidget);
+    expect(find.text('Fri 11'), findsNothing);
+    final day = tester.getCenter(find.text('Fr 11')).dx;
+    final month = tester.getCenter(find.text('Dezember').first).dx;
+    final year = tester.getCenter(find.text('2026').first).dx;
+    expect(day, lessThan(month));
+    expect(month, lessThan(year));
+  });
+
   testWidgets('the app calendar is in scope below the host [I18N-011]', (
     tester,
   ) async {

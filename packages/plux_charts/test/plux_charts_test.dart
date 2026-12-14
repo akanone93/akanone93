@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_charts/plux_charts.dart';
 import 'package:plux_flutter/plux_flutter.dart';
+import 'package:plux_flutter/src/l10n/runtime_strings.dart'
+    show PluxRuntimeStringsScope;
 
 /// A node whose props are given by permanent ID; enough of [NodeContext]
 /// for builders that only read props.
@@ -210,6 +212,78 @@ void main() {
     expect(find.text('25.5'), findsWidgets);
     expect(find.text('15.25'), findsOneWidget);
     expect(find.text('Q3'), findsWidgets);
+    handle.dispose();
+  });
+
+  // Under German rl-campaign's chart read "30000" and "6200", and its
+  // summary was English with English decimals (build log row 480).
+  testWidgets('numbers and summaries are in the locale [I18N-004] '
+      '[A11Y-001]', (tester) async {
+    final handle = tester.ensureSemantics();
+    final data = PluxLocaleData.fromBytes(
+      File('../../schema/l10n/cldr/de.json').readAsBytesSync(),
+    );
+    final raw = jsonDecode(
+      File('../../schema/l10n/plux/de.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    await tester.pumpWidget(
+      _app(
+        PluxLocaleScope(
+          data: data,
+          tag: 'de',
+          child: PluxRuntimeStringsScope(
+            strings: RuntimeStrings({
+              for (final e in raw.entries) e.key: '${e.value}',
+            }),
+            child: Builder(
+              builder: (context) {
+                const pkg = PluxCharts();
+                return Column(
+                  children: [
+                    pkg.builders[PluxChartIds.lineChart]!(
+                      FakeNode(context, {
+                        1: _series,
+                        2: _labels,
+                        3: 'Results',
+                        5: true,
+                      }),
+                    ),
+                    pkg.builders[PluxChartIds.pieChart]!(
+                      FakeNode(context, {
+                        1: [
+                          {'label': 'Rent', 'value': 50.0},
+                          {'label': 'Food', 'value': 30.0},
+                          {'label': 'Fun', 'value': 20.0},
+                        ],
+                      }),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.bySemanticsLabel(
+        RegExp(
+          r'Revenue: 4 Werte, erster 10, letzter 30, niedrigster 10, '
+          r'h\u00f6chster 30\. Costs: 4 Werte, erster 8, letzter 20',
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(RegExp('Rent: 50, 50 Prozent')),
+      findsOneWidget,
+    );
+    expect(find.text('25,5'), findsWidgets);
+    expect(find.text('15,25'), findsOneWidget);
+    expect(find.text('25.5'), findsNothing);
+    expect(formatLocalNumber(30000, data), '30.000');
+    expect(formatLocalNumber(38.9, data), '38,9');
+    expect(formatLocalNumber(38.9, null), '38.9');
     handle.dispose();
   });
 

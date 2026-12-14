@@ -43,7 +43,7 @@ import (
 // runtimeSkeletons are the date skeletons packages/plux_flutter asks the
 // locale data for besides an app's own (flutter_localizations.dart); a
 // test pins the list to that file.
-var runtimeSkeletons = []string{"EEEEE", "LLLL", "MMMEd", "MMMd", "y", "yMMMM", "yMMMMEEEEd", "yMMMd", "yMd"}
+var runtimeSkeletons = []string{"E", "EEEEE", "LLLL", "MMMEd", "MMMd", "d", "y", "yMMMM", "yMMMMEEEEd", "yMMMd", "yMd"}
 
 // localeUse collects what the app's documents reference of the locale data.
 type localeUse struct {

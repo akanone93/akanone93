@@ -100,6 +100,10 @@ const Map<String, String> englishRuntimeStrings = {
   'plux.lock.noScreenLock': 'Set up a screen lock on this device to continue.',
   'plux.lock.failed': 'That did not work. Try again.',
   'plux.lock.confirm': 'Confirm that it is you to continue.',
+  'plux.chart.series': '{name}: {count} values, first {first}, last {last}, lowest {min}, highest {max}',
+  'plux.chart.slice': '{label}: {value}, {percent} percent',
+  'plux.chart.sparkline':
+      '{count} values, first {first}, last {last}, lowest {min}, highest {max}',
 };
 
 /// The runtime strings of one locale: its own table over the English one.

@@ -607,6 +607,51 @@ class PluxCupertinoLocalizations extends DefaultCupertinoLocalizations {
   String datePickerMediumDate(DateTime date) =>
       strings.date(date, 'MMMEd') ?? super.datePickerMediumDate(date);
 
+  /// The day of the month, after its weekday when [weekDay] is given, as
+  /// Flutter's own localizations write them (skeletons `d` and `E`): "Fr 11"
+  /// in German, where the wheel showed "Fri 11" (build log row 475).
+  @override
+  String datePickerDayOfMonth(int dayIndex, [int? weekDay]) {
+    final day = strings.date(DateTime(2024, 1, dayIndex), 'd');
+    if (day == null) return super.datePickerDayOfMonth(dayIndex, weekDay);
+    if (weekDay == null) return day;
+    // 1 January 2024 is a Monday, so day [weekDay] of it is that weekday.
+    final name = strings.date(DateTime(2024, 1, weekDay), 'E');
+    return name == null
+        ? super.datePickerDayOfMonth(dayIndex, weekDay)
+        : '$name $day';
+  }
+
+  /// The locale's order of the date wheel's columns: day, month, year in
+  /// German, where the wheel put the month first.
+  @override
+  DatePickerDateOrder get datePickerDateOrder =>
+      DatePickerDateOrder.values
+          .asNameMap()[strings.map['datePickerDateOrder']] ??
+      super.datePickerDateOrder;
+
+  @override
+  DatePickerDateTimeOrder get datePickerDateTimeOrder =>
+      DatePickerDateTimeOrder.values
+          .asNameMap()[strings.map['datePickerDateTimeOrder']] ??
+      super.datePickerDateTimeOrder;
+
+  @override
+  String datePickerHourSemanticsLabel(int hour) => strings.plural(
+    'datePickerHourSemanticsLabel',
+    hour,
+    super.datePickerHourSemanticsLabel(hour),
+    {'hour': strings.decimal(hour) ?? '$hour'},
+  );
+
+  @override
+  String datePickerMinuteSemanticsLabel(int minute) => strings.plural(
+    'datePickerMinuteSemanticsLabel',
+    minute,
+    super.datePickerMinuteSemanticsLabel(minute),
+    {'minute': strings.decimal(minute) ?? '$minute'},
+  );
+
   /// The year as the locale writes a year (skeleton `y`): its digits, never
   /// a grouping separator, as `MaterialLocalizations.formatYear` does.
   @override
