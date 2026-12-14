@@ -18,6 +18,7 @@ import 'package:flutter/services.dart';
 import 'package:plux_flutter/src/render/decoders.dart';
 import 'package:plux_flutter/src/render/decoding.dart';
 import 'package:plux_flutter/src/render/node_context.dart';
+import 'package:plux_flutter/src/render/percent_semantics.dart';
 
 // ── Enums ─────────────────────────────────────────────────────────────────
 
@@ -2211,7 +2212,7 @@ Widget _buildCircularProgressIndicator(NodeContext c) {
         backgroundColor: c.decode(2, asColor),
         strokeWidth: c.decode(4, asDouble),
         semanticsLabel: c.decode(6, asString),
-        semanticsValue: c.decode(7, asString),
+        semanticsValue: progressSemanticsValue(c.context, c.decode(1, asDouble), c.decode(7, asString)),
         strokeCap: c.decode(8, decodeStrokeCap),
         strokeAlign: c.decode(5, asDouble),
         constraints: c.decode(9, decodeBoxConstraints),
@@ -2225,7 +2226,7 @@ Widget _buildCircularProgressIndicator(NodeContext c) {
         strokeWidth: c.decode(4, asDouble),
         strokeAlign: c.decode(5, asDouble),
         semanticsLabel: c.decode(6, asString),
-        semanticsValue: c.decode(7, asString),
+        semanticsValue: progressSemanticsValue(c.context, c.decode(1, asDouble), c.decode(7, asString)),
         strokeCap: c.decode(8, decodeStrokeCap),
         constraints: c.decode(9, decodeBoxConstraints),
         trackGap: c.decode(10, asDouble),
@@ -3011,7 +3012,7 @@ Widget _buildLinearProgressIndicator(NodeContext c) {
     color: c.decode(3, asColor),
     minHeight: c.decode(4, asDouble),
     semanticsLabel: c.decode(5, asString),
-    semanticsValue: c.decode(6, asString),
+    semanticsValue: progressSemanticsValue(c.context, c.decode(1, asDouble), c.decode(6, asString)),
     borderRadius: c.decode(7, decodeBorderRadius),
     stopIndicatorColor: c.decode(8, asColor),
     stopIndicatorRadius: c.decode(9, asDouble),
@@ -3248,6 +3249,7 @@ Widget _buildRangeSlider(NodeContext c) {
     activeColor: c.decode(6, asColor),
     inactiveColor: c.decode(7, asColor),
     overlayColor: c.decode(8, decodeWidgetStateColor),
+    semanticFormatterCallback: sliderSemanticFormatter(c.context, c.decode(2, asDouble) ?? 0.0, c.decode(3, asDouble) ?? 1.0),
     padding: c.decode(9, decodeEdgeInsets),
   );
 }
@@ -3433,6 +3435,7 @@ Widget _buildSlider(NodeContext c) {
           secondaryActiveColor: c.decode(9, asColor),
           thumbColor: c.decode(10, asColor),
           overlayColor: c.decode(11, decodeWidgetStateColor),
+          semanticFormatterCallback: sliderSemanticFormatter(c.context, c.decode(3, asDouble) ?? 0.0, c.decode(4, asDouble) ?? 1.0),
           autofocus: c.decode(12, asBool) ?? false,
           allowedInteraction: c.decode(13, decodeSliderInteraction),
           showValueIndicator: c.decode(15, decodeShowValueIndicator),
@@ -3452,6 +3455,7 @@ Widget _buildSlider(NodeContext c) {
           secondaryActiveColor: c.decode(9, asColor),
           thumbColor: c.decode(10, asColor),
           overlayColor: c.decode(11, decodeWidgetStateColor),
+          semanticFormatterCallback: sliderSemanticFormatter(c.context, c.decode(3, asDouble) ?? 0.0, c.decode(4, asDouble) ?? 1.0),
           autofocus: c.decode(12, asBool) ?? false,
           allowedInteraction: c.decode(13, decodeSliderInteraction),
           padding: c.decode(14, decodeEdgeInsets),

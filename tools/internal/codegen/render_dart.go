@@ -292,7 +292,7 @@ func (g *renderGen) imports() string {
 	delete(libs, "package:flutter/widgets.dart")
 	delete(libs, "package:flutter/painting.dart")
 	names := slices.Sorted(maps.Keys(libs))
-	names = append(names, "package:plux_flutter/src/render/decoders.dart", "package:plux_flutter/src/render/decoding.dart", "package:plux_flutter/src/render/node_context.dart")
+	names = append(names, "package:plux_flutter/src/render/decoders.dart", "package:plux_flutter/src/render/decoding.dart", "package:plux_flutter/src/render/node_context.dart", "package:plux_flutter/src/render/percent_semantics.dart")
 	for _, l := range names {
 		b.WriteString("import '" + l + "';\n")
 	}
