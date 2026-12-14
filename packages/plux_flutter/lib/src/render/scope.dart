@@ -145,6 +145,11 @@ abstract interface class RenderServices {
   /// Whether this is the first time the missing package of widget [id] is
   /// reported: `PLX-4403` is reported once per widget type.
   bool firstMissingReport(int id);
+
+  /// Whether this is the first time [key], a node's path and the problem,
+  /// is reported: a prop value the platform cannot use (PLX-4002) is
+  /// reported once, not at every build of the node.
+  bool firstPlatformReport(String key);
 }
 
 /// Reports a problem with a node's path (RT-020).

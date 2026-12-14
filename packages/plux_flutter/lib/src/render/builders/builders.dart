@@ -38,6 +38,7 @@ const Map<int, NodeBuilder> manualBuilders = {
   WidgetIds.pageView: _pageView,
   WidgetIds.sliverList: _sliverList,
   WidgetIds.sliverGrid: _sliverGrid,
+  WidgetIds.scrollbar: _scrollbar,
   WidgetIds.transform: _transform,
   positionedDirectionalWidgetId: _positionedDirectional,
   WidgetIds.icon: _icon,
@@ -544,6 +545,87 @@ Widget _sliverGrid(NodeContext c) {
     semanticIndexOffset:
         c.decode(SliverGridProps.semanticIndexOffset, asInt) ?? 0,
   );
+}
+
+// ── Scrollbar ──────────────────────────────────────────────────────────────
+
+/// The platforms on which the scroll view a `Scrollbar` wraps takes the
+/// scrollbar's controller: all of them.
+const Set<TargetPlatform> _everyPlatform = {
+  TargetPlatform.android,
+  TargetPlatform.fuchsia,
+  TargetPlatform.iOS,
+  TargetPlatform.linux,
+  TargetPlatform.macOS,
+  TargetPlatform.windows,
+};
+
+/// `Scrollbar`, with a controller it shares with the scroll view it wraps,
+/// as Flutter's documentation recommends (build log row 463). Without one
+/// Flutter's scrollbar takes the PrimaryScrollController, which a page's
+/// own scroll view takes and hides from what it holds, which a horizontal
+/// list never inherits, and which desktop lists do not take; with
+/// `thumbVisibility` it then failed the assertion "A ScrollController is
+/// required when Scrollbar.thumbVisibility is true" and showed no thumb.
+/// The controller is the primary one of the scroll view below, on every
+/// platform, along the axis the orientation names: horizontal for `top`
+/// and `bottom`, else vertical.
+Widget _scrollbar(NodeContext c) {
+  final orientation = c.decode(
+    ScrollbarProps.scrollbarOrientation,
+    decodeScrollbarOrientation,
+  );
+  final thumbVisibility = c.decode(ScrollbarProps.thumbVisibility, asBool);
+  final trackVisibility = c.decode(ScrollbarProps.trackVisibility, asBool);
+  final thickness = c.decode(ScrollbarProps.thickness, asDouble);
+  final radius = c.decode(ScrollbarProps.radius, decodeRadius);
+  final interactive = c.decode(ScrollbarProps.interactive, asBool);
+  final child = c.slot(ScrollbarSlots.child) ?? c.missing('child');
+  final axis = switch (orientation) {
+    ScrollbarOrientation.top || ScrollbarOrientation.bottom => Axis.horizontal,
+    _ => Axis.vertical,
+  };
+  return _ScrollbarHost(
+    build: (controller) => Scrollbar(
+      controller: controller,
+      thumbVisibility: thumbVisibility,
+      trackVisibility: trackVisibility,
+      thickness: thickness,
+      radius: radius,
+      interactive: interactive,
+      scrollbarOrientation: orientation,
+      child: PrimaryScrollController(
+        controller: controller,
+        automaticallyInheritForPlatforms: _everyPlatform,
+        scrollDirection: axis,
+        child: child,
+      ),
+    ),
+  );
+}
+
+/// Owns the controller of a `Scrollbar` node for as long as it is shown.
+final class _ScrollbarHost extends StatefulWidget {
+  const _ScrollbarHost({required this.build});
+
+  /// Builds the scrollbar with the controller.
+  final Widget Function(ScrollController controller) build;
+
+  @override
+  State<_ScrollbarHost> createState() => _ScrollbarHostState();
+}
+
+final class _ScrollbarHostState extends State<_ScrollbarHost> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.build(_controller);
 }
 
 // ── Widgets chosen by their props ──────────────────────────────────────────
