@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:plux_flutter/src/actions/clock.dart';
 import 'package:plux_flutter/src/device/guard.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/l10n/locale_host.dart';
 import 'package:plux_flutter/src/secure/inactivity_lock.dart';
 import 'package:plux_flutter/src/secure/platform.dart';
 import 'package:plux_flutter/src/secure/secure_screen.dart';
@@ -236,9 +237,6 @@ final class LockScreen extends StatefulWidget {
   /// The engaged lock.
   final InactivityLock lock;
 
-  /// The reason the system prompt shows.
-  static const String reason = 'Unlock to continue';
-
   @override
   State<LockScreen> createState() => _LockScreenState();
 }
@@ -255,21 +253,24 @@ final class _LockScreenState extends State<LockScreen> {
   void _ask() {
     if (!mounted) return;
     unawaited(
-      widget.lock.unlock(reason: LockScreen.reason).then((outcome) {
-        if (mounted) setState(() => _outcome = outcome);
-      }),
+      widget.lock
+          .unlock(reason: effectiveRuntimeStrings(context)['plux.lock.reason'])
+          .then((outcome) {
+            if (mounted) setState(() => _outcome = outcome);
+          }),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final message = switch (_outcome) {
-      BiometricOutcome.unavailable =>
-        'Set up a screen lock on this device to continue.',
-      BiometricOutcome.failed => 'That did not work. Try again.',
-      _ => 'Confirm that it is you to continue.',
-    };
+    final strings = effectiveRuntimeStrings(context);
+    final message =
+        strings[switch (_outcome) {
+          BiometricOutcome.unavailable => 'plux.lock.noScreenLock',
+          BiometricOutcome.failed => 'plux.lock.failed',
+          _ => 'plux.lock.confirm',
+        }];
     return Material(
       color: theme.colorScheme.surface,
       child: Semantics(
@@ -287,7 +288,10 @@ final class _LockScreenState extends State<LockScreen> {
                   color: theme.colorScheme.primary,
                 ),
                 const SizedBox(height: 16),
-                Text('Locked', style: theme.textTheme.titleLarge),
+                Text(
+                  strings['plux.lock.title'],
+                  style: theme.textTheme.titleLarge,
+                ),
                 const SizedBox(height: 8),
                 Text(
                   message,
@@ -299,7 +303,7 @@ final class _LockScreenState extends State<LockScreen> {
                   listenable: widget.lock,
                   builder: (context, _) => FilledButton(
                     onPressed: widget.lock.asking ? null : _ask,
-                    child: const Text('Unlock'),
+                    child: Text(strings['plux.lock.unlock']),
                   ),
                 ),
               ],

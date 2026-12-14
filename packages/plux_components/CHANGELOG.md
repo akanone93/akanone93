@@ -7,6 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Unreleased
 
+- **A countdown writes its units in the locale (WGT-020, I18N-004, build log #481):** `CountdownTimer` and `PromoBanner` wrote "135d 08:22:58" in every locale; the day, hour, minute and second units now come from the runtime strings (`plux.countdown.*`), "135 T 08:22:58" in German.
 - **A `PromoBanner` countdown writes days (WGT-020, build log #452):** the banner always wrote the time left as hours, minutes and seconds, so an offer ending in 80 days read "1935:59:07". From a day left it now writes days as `CountdownTimer`'s `dhms` format does ("80d 15:59:07"), with the same formatting; below a day it still reads "23:08:34".
 - **A date picker with no initial date opens within its years (WGT-020, build log #425):** a `CupertinoDatePicker` in the date or month-year mode opened at 1 January 2000 when the document gave no initial date, even below its `minimumYear`, which Flutter refuses, and the page showed an error. The opening date is now kept within `minimumYear` and `maximumYear` in those modes, then within `minimumDate` and `maximumDate`.
 - **A shrink-wrapped `ReorderableListView` lays out in a scroll view (WGT-020, build log #418):** the overlay the list's dragged item is drawn in sized itself to the space it was given, and inside a page's scroll view, where the height is not limited, it failed with "Overlay was given infinite constraints" and took the whole page down with it. The list now sizes the overlay there; with a limited height nothing changes.
