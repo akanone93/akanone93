@@ -596,6 +596,32 @@ describe("layoutScreen [STU-005] [STU-006]", () => {
       expect(laid.flexOverflows).toBeUndefined();
     });
 
+    test("a Column in a scroll view held to a lower height scrolls there, as on the device: laid out whole, not cut (build log row 488)", () => {
+      // Flutter's SingleChildScrollView gives its child no height limit, wherever it stands: an Expanded, a dialog, a
+      // box. Laid out as a padding, it squeezed the Column into its box, and the range check reported a cut.
+      const root = top({
+        id: "box",
+        type: "SizedBox",
+        props: { height: 200 },
+        slots: {
+          child: {
+            id: "scroll",
+            type: "SingleChildScrollView",
+            props: { padding: { all: 8 } },
+            slots: {
+              child: { id: "col", type: "Column", children: [0, 1, 2].map((i) => sized(`c${i}`, { height: 100 })) },
+            },
+          },
+        },
+      });
+      const laid = layoutScreen(root, { engine, theme, paint });
+      expect(laid.flexOverflows).toBeUndefined();
+      const box = (id: string) => laid.boxes.find((b) => b.id === id);
+      expect(box("scroll")?.h).toBe(200);
+      expect(box("col")?.h).toBe(300);
+      expect(box("col")?.y).toBe((box("scroll")?.y ?? 0) + 8);
+    });
+
     test("a page body that does not scroll and is taller than the device is cut at the bottom, as on the device", () => {
       const page: WidgetNode = {
         id: "scaffold",

@@ -1109,7 +1109,7 @@ function PluginCanvasView({
   );
   const styled = useMemo(() => liveStyle(designStyled, tool), [designStyled, tool]);
   // Checked as designed, its texts shown, on the reference devices after each layout settles (build log row 453).
-  const scheduleRange = useDeviceRange(shown, designStyled, look.device, drawnAppDocs, setRange);
+  const scheduleRange = useDeviceRange(screens, shown, designStyled, look.device, drawnAppDocs, setRange);
   // A text edited in place is left out of what the canvas draws (#242): the field over it is its only copy.
   const drawnShown = useMemo(() => withTextHidden(shown, inlineEdit), [shown, inlineEdit]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
