@@ -23,6 +23,12 @@ var controlledPairs = [][2]string{
 	{"initialSelection", "onSelected"},
 }
 
+// handBuilders are the widgets whose builders are written by hand although
+// their props map onto one Flutter constructor, with the reason.
+var handBuilders = map[string]string{
+	"Scrollbar": "owns the ScrollController it shares with the scroll view it wraps, without which Flutter shows no thumb (build log row 463)",
+}
+
 // widgetBuild collects the arguments of one widget's constructor call.
 type widgetBuild struct {
 	g       *renderGen
@@ -71,6 +77,8 @@ func (g *renderGen) newWidgetBuild(w *registry.Widget) (*widgetBuild, string) {
 		return nil, "a structural primitive with no Flutter counterpart"
 	case len(w.TypeParameters) > 0:
 		return nil, "type parameters " + strings.Join(w.TypeParameters, ", ")
+	case handBuilders[w.Type] != "":
+		return nil, handBuilders[w.Type]
 	}
 	c, ok := g.api.Classes[w.Flutter.Key()]
 	if !ok {

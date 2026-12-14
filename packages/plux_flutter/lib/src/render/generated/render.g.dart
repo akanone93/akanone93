@@ -3309,19 +3309,6 @@ Widget _buildScaffold(NodeContext c) {
   );
 }
 
-/// Builds a Scrollbar node.
-Widget _buildScrollbar(NodeContext c) {
-  return Scrollbar(
-    child: c.slot(1) ?? c.missing('child'),
-    thumbVisibility: c.decode(1, asBool),
-    trackVisibility: c.decode(2, asBool),
-    thickness: c.decode(3, asDouble),
-    radius: c.decode(4, decodeRadius),
-    interactive: c.decode(5, asBool),
-    scrollbarOrientation: c.decode(6, decodeScrollbarOrientation),
-  );
-}
-
 /// Builds a SegmentedButton node.
 Widget _buildSegmentedButton(NodeContext c) {
   return c.controlled<Set<String>>(
@@ -3951,7 +3938,6 @@ const Map<int, NodeBuilder> generatedBuilders = {
   24: _buildRow, // Row
   23: _buildSafeArea, // SafeArea
   86: _buildScaffold, // Scaffold
-  45: _buildScrollbar, // Scrollbar
   77: _buildSegmentedButton, // SegmentedButton
   48: _buildSelectableText, // SelectableText
   34: _buildSingleChildScrollView, // SingleChildScrollView
@@ -3991,6 +3977,7 @@ const Map<int, String> handWrittenBuilders = {
   102: 'OfflineBanner: a Layer 2 component, written in Dart from Layer 1 widgets (WGT-020)', // OfflineBanner
   38: 'PageView: type parameters T', // PageView
   4: 'Responsive: a structural primitive with no Flutter counterpart', // Responsive
+  45: 'Scrollbar: owns the ScrollController it shares with the scroll view it wraps, without which Flutter shows no thumb (build log row 463)', // Scrollbar
   99: 'SkeletonLoader: a Layer 2 component, written in Dart from Layer 1 widgets (WGT-020)', // SkeletonLoader
   40: 'SliverGrid: type parameters T', // SliverGrid
   39: 'SliverList: type parameters T', // SliverList
@@ -4030,6 +4017,8 @@ abstract final class WidgetIds {
   static const int pageView = 38;
   /// Responsive.
   static const int responsive = 4;
+  /// Scrollbar.
+  static const int scrollbar = 45;
   /// SkeletonLoader.
   static const int skeletonLoader = 99;
   /// SliverGrid.
@@ -4486,6 +4475,28 @@ abstract final class ResponsiveSlots {
   static const int medium = 2;
   /// expanded.
   static const int expanded = 3;
+}
+
+/// Permanent IDs of the props of Scrollbar.
+abstract final class ScrollbarProps {
+  /// thumbVisibility.
+  static const int thumbVisibility = 1;
+  /// trackVisibility.
+  static const int trackVisibility = 2;
+  /// thickness.
+  static const int thickness = 3;
+  /// radius.
+  static const int radius = 4;
+  /// interactive.
+  static const int interactive = 5;
+  /// scrollbarOrientation.
+  static const int scrollbarOrientation = 6;
+}
+
+/// Permanent IDs of the slots of Scrollbar.
+abstract final class ScrollbarSlots {
+  /// child.
+  static const int child = 1;
 }
 
 /// Permanent IDs of the props of SkeletonLoader.
