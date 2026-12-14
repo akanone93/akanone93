@@ -90,8 +90,14 @@ final class FakeNode implements NodeContext {
   @override
   bool handles(int id) => events.contains(id);
 
+  /// Also told of each fired event, when set.
+  void Function((int, Object?) event)? onFire;
+
   @override
-  void fire(int id, [Object? payload]) => fired.add((id, payload));
+  void fire(int id, [Object? payload]) {
+    fired.add((id, payload));
+    onFire?.call((id, payload));
+  }
 
   @override
   Widget? deviceRefusal(String api) => api == 'camera' ? refusal : null;
@@ -403,6 +409,54 @@ void main() {
     expect(sessions, hasLength(2));
     expect(find.text('Try again'), findsNothing);
     expect(find.textContaining('preview'), findsOneWidget);
+  });
+
+  // mt-l2 shows a "back" and a "front" QrScanner: both started a camera
+  // session, the second took the first one's camera, and both previews
+  // showed the front camera (build log row 468). One scanner holds the
+  // camera at a time; another shows it in use, fires onError once, and opens
+  // its camera when the holder leaves.
+  testWidgets('one scanner holds the camera at a time', (tester) async {
+    final package = PluxScannerWidgets(config: config());
+    final fired = <(int, Object?)>[];
+    Widget scanner(String facing) => SizedBox(
+      key: ValueKey(facing),
+      width: 300,
+      height: 200,
+      child: Builder(
+        builder: (context) {
+          final node = FakeNode(context, {2: facing}, events: const {1, 2});
+          if (facing == 'front') node.onFire = fired.add;
+          return package.builders[199]!(node);
+        },
+      ),
+    );
+    Widget page({required bool withBack}) => MaterialApp(
+      home: Scaffold(
+        body: Column(
+          children: [if (withBack) scanner('back'), scanner('front')],
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(page(withBack: true));
+    await settle(tester);
+    expect(sessions, hasLength(1));
+    expect(sessions.single.request.backCamera, isTrue);
+    expect(
+      find.text('The camera is in use by another scanner'),
+      findsOneWidget,
+    );
+    expect(fired, [(2, ScanErrorCodes.inUse)]);
+
+    await tester.pumpWidget(page(withBack: false));
+    await settle(tester);
+    expect(sessions.first.disposed, isTrue);
+    expect(sessions, hasLength(2));
+    expect(sessions.last.request.backCamera, isFalse);
+    expect(find.text('The camera is in use by another scanner'), findsNothing);
+    expect(find.textContaining('preview'), findsOneWidget);
+    expect(fired, [(2, ScanErrorCodes.inUse)]);
   });
 
   testWidgets('an error without a handler for onError does not fire', (

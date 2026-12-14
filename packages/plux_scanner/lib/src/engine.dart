@@ -118,6 +118,7 @@ final class ScannerTexts {
     this.denied = 'The camera permission was denied',
     this.unsupported = 'Scanning is not available on this device',
     this.failed = 'The camera cannot be used',
+    this.inUse = 'The camera is in use by another scanner',
   });
 
   /// Announced to screen readers when a code is read; never the code.
@@ -141,10 +142,14 @@ final class ScannerTexts {
   /// The error state for any other camera failure.
   final String failed;
 
+  /// The state of a scanner while another one holds the camera.
+  final String inUse;
+
   /// The text of the error state for [code].
   String forError(String code) => switch (code) {
     ScanErrorCodes.permissionDenied => denied,
     ScanErrorCodes.unsupported => unsupported,
+    ScanErrorCodes.inUse => inUse,
     _ => failed,
   };
 }
