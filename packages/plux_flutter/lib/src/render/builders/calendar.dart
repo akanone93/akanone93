@@ -182,7 +182,9 @@ class DualCalendarView extends StatefulWidget {
   /// The latest day that can be chosen.
   final int lastJdn;
 
-  /// Called with the day chosen, or null when the picker is read only.
+  /// Called with the day chosen, or null when nothing listens. The picker
+  /// keeps its own selection either way, as Flutter's `CalendarDatePicker`
+  /// does (build log row 467).
   final ValueChanged<int>? onChanged;
 
   @override
@@ -193,6 +195,9 @@ class _DualCalendarViewState extends State<DualCalendarView> {
   late int _year;
   late int _month;
 
+  /// The selected day: [DualCalendarView.value] until a day is tapped.
+  late int? _selected = widget.value;
+
   @override
   void initState() {
     super.initState();
@@ -202,7 +207,20 @@ class _DualCalendarViewState extends State<DualCalendarView> {
   @override
   void didUpdateWidget(DualCalendarView old) {
     super.didUpdateWidget(old);
+    if (old.value != widget.value) _selected = widget.value;
     if (old.primary != widget.primary) _show(_openingJdn);
+  }
+
+  /// Today's Julian day number, from [DualCalendarView.now].
+  int get _today {
+    final now = (widget.now ?? DateTime.now)();
+    return calendarSystem(gregorianId)!
+        .toJdn(CalendarYmd(now.year, now.month, now.day));
+  }
+
+  void _choose(int jdn) {
+    setState(() => _selected = jdn);
+    widget.onChanged?.call(jdn);
   }
 
   /// The day the grid opens on: the value, else today clamped into the
@@ -211,9 +229,7 @@ class _DualCalendarViewState extends State<DualCalendarView> {
   int get _openingJdn {
     final v = widget.value;
     if (v != null) return v;
-    final now = (widget.now ?? DateTime.now)();
-    final today = calendarSystem(gregorianId)!
-        .toJdn(CalendarYmd(now.year, now.month, now.day));
+    final today = _today;
     // min(max(...)) rather than clamp, so an inverted range never throws.
     return math.min(math.max(today, widget.firstJdn), widget.lastJdn);
   }
@@ -377,17 +393,19 @@ class _DualCalendarViewState extends State<DualCalendarView> {
     if (index < 0 || index >= days) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final jdn = start + index;
-    final selected = jdn == widget.value;
-    final enabled =
-        jdn >= widget.firstJdn &&
-        jdn <= widget.lastJdn &&
-        widget.onChanged != null;
+    final selected = jdn == _selected;
+    // As in Flutter's CalendarDatePicker, every day of the range can be
+    // chosen, and today is circled while it is not selected.
+    final enabled = jdn >= widget.firstJdn && jdn <= widget.lastJdn;
+    final today = !selected && jdn == _today;
     final sec = widget.secondary;
     final fg = selected
         ? theme.colorScheme.onPrimary
-        : enabled
-        ? theme.colorScheme.onSurface
-        : theme.colorScheme.onSurface.withValues(alpha: 0.38);
+        : !enabled
+        ? theme.colorScheme.onSurface.withValues(alpha: 0.38)
+        : today
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurface;
     final label = sec == null
         ? _dayLabel(l, widget.primary, jdn)
         : '${_dayLabel(l, widget.primary, jdn)}, ${_dayLabel(l, sec, jdn)}';
@@ -396,10 +414,10 @@ class _DualCalendarViewState extends State<DualCalendarView> {
       selected: selected,
       enabled: enabled,
       label: label,
-      onTap: enabled ? () => widget.onChanged!(jdn) : null,
+      onTap: enabled ? () => _choose(jdn) : null,
       excludeSemantics: true,
       child: InkWell(
-        onTap: enabled ? () => widget.onChanged!(jdn) : null,
+        onTap: enabled ? () => _choose(jdn) : null,
         customBorder: const CircleBorder(),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
@@ -407,6 +425,9 @@ class _DualCalendarViewState extends State<DualCalendarView> {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: selected ? theme.colorScheme.primary : null,
+              border: today
+                  ? Border.all(color: theme.colorScheme.primary)
+                  : null,
             ),
             child: Center(
               child: Column(
