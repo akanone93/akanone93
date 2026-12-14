@@ -596,6 +596,9 @@ func (u *unit) wasmSection(o *out, pl *plugin) {
 	if len(refs) == 0 {
 		return
 	}
+	if u.opts.ValidateOnly {
+		return
+	}
 	if u.opts.DeviceModules == nil {
 		u.report(plxerr.FunctionModuleInvalid, pl.file, "/capabilities/functions", "plugin %q grants device-placed functions, but no device module source is available", pl.key)
 		return

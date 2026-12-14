@@ -451,6 +451,30 @@ func TestNoDeviceFunctionsNoWasmSection_FN_051(t *testing.T) {
 	}
 }
 
+// TestValidateOnlyNeedsNoDeviceModule_FN_051 checks that a validate-only
+// compilation (Studio's validator) builds no device module and so does not
+// report PLX-7018 for a plugin with device functions, while the same
+// compilation without the option and without a supplier still does.
+// Verifies: FN-051.
+func TestValidateOnlyNeedsNoDeviceModule_FN_051(t *testing.T) {
+	t.Parallel()
+	opts := deviceOptions(nil)
+	opts.DeviceModules = nil
+	opts.ValidateOnly = true
+	res := Compile(withFunctions(t, "loans.alpha"), opts)
+	for _, d := range res.Diagnostics {
+		if d.Code == plxerr.FunctionModuleInvalid {
+			t.Errorf("validate-only reported %s: %s", d.Code, d.Message)
+		}
+	}
+	if w, _ := wasmOf(t, res); w != nil {
+		t.Error("validate-only built a wasm section")
+	}
+
+	opts.ValidateOnly = false
+	wantDiag(t, Compile(withFunctions(t, "loans.alpha"), opts), plxerr.FunctionModuleInvalid, pluginFile, "/capabilities/functions")
+}
+
 // TestDeviceModuleFailures_FN_051 checks the diagnostics for a module that
 // is missing, does not export a function, or is too large.
 // Verifies: FN-051.
