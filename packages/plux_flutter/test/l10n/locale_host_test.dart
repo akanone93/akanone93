@@ -9,6 +9,7 @@ import 'package:plux_flutter/src/l10n/cldr_index.g.dart';
 import 'package:plux_flutter/src/l10n/locale_controller.dart';
 import 'package:plux_flutter/src/l10n/locale_host.dart';
 import 'package:plux_flutter/src/l10n/scope.dart';
+import 'package:plux_flutter/src/navigation/delegate.dart';
 import 'package:plux_flutter/src/state/providers.dart';
 
 import '../support/locale_bundle.dart';
@@ -266,6 +267,74 @@ void main() {
           .evaluate()
           .every((e) => tester.getCenter(find.byWidget(e.widget)).dx > monday),
       isTrue,
+    );
+  });
+
+  // Build log row 479: under German, screen readers heard Flutter's English
+  // "Collapsed", "30000 characters remaining", "Tab 1 of 3" and "Dismiss",
+  // though Flutter's German labels are in the locale's flutter map.
+  testWidgets("Flutter's labels are read in the locale [I18N-004]", (
+    tester,
+  ) async {
+    final c = _container(_release(), host: const Locale('de'));
+    late MaterialLocalizations m;
+    late CupertinoLocalizations k;
+    await _show(
+      tester,
+      c,
+      () => Builder(
+        builder: (context) {
+          m = MaterialLocalizations.of(context);
+          k = CupertinoLocalizations.of(context);
+          return const SizedBox();
+        },
+      ),
+    );
+    expect(m.expandedHint, 'Minimiert');
+    expect(m.collapsedHint, 'Maximiert');
+    expect(m.expansionTileCollapsedHint, 'Zum Maximieren doppeltippen');
+    expect(
+      m.remainingTextFieldCharacterCount(30000),
+      'Noch 30.000\u00a0Zeichen',
+    );
+    expect(m.remainingTextFieldCharacterCount(1), 'Noch 1\u00a0Zeichen');
+    expect(k.tabSemanticsLabel(tabIndex: 1, tabCount: 3), 'Tab\u00a01 von 3');
+    expect(k.expandedHint, 'Minimiert');
+    expect(k.timerPickerHourLabel(2), 'Stunden');
+  });
+
+  // A dialog route is built in the navigator, above the page's locale: its
+  // barrier was labelled "Dismiss" under German (build log row 479).
+  testWidgets("a dialog's barrier is labelled in the locale [I18N-004]", (
+    tester,
+  ) async {
+    final c = _container(_release(), host: const Locale('de'));
+    late BuildContext page;
+    await _show(
+      tester,
+      c,
+      () => Builder(
+        builder: (context) {
+          page = context;
+          return const SizedBox();
+        },
+      ),
+    );
+    final navigator = Navigator.of(page).context;
+    final dialog = PluxRouteSpec(
+      name: 'd',
+      presentation: PluxPresentation.dialog,
+      builder: (_) => const SizedBox(),
+    ).toRoute<void>(navigator);
+    expect((dialog as DialogRoute<void>).barrierLabel, 'Schließen');
+    final sheet = PluxRouteSpec(
+      name: 's',
+      presentation: PluxPresentation.bottomSheet,
+      builder: (_) => const SizedBox(),
+    ).toRoute<void>(navigator);
+    expect(
+      (sheet as ModalBottomSheetRoute<void>).barrierLabel,
+      MaterialLocalizations.of(page).scrimLabel,
     );
   });
 

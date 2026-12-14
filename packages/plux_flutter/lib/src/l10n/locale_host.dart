@@ -94,6 +94,31 @@ final class PluxLocaleHost extends StatelessWidget {
   }
 }
 
+/// The Material localizations of the runtime's effective locale, for what
+/// the runtime builds above a page's [PluxLocaleHost]: a dialog or sheet
+/// route is built in the navigator, whose localizations are the host's, and
+/// labelled its barrier "Dismiss" under German (build log row 479). Null
+/// outside a runtime's container.
+MaterialLocalizations? effectiveMaterialLocalizations(BuildContext context) {
+  final PluxLocaleState state;
+  try {
+    state = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(localeControllerProvider);
+  } on Object {
+    return null;
+  }
+  return PluxMaterialLocalizations(
+    PluxFlutterStrings(
+      map: state.flutter['material'] ?? const {},
+      data: state.data,
+      nativeDigits: state.nativeDigits,
+      tag: state.requestedTag,
+    ),
+  );
+}
+
 /// Hands out a localizations object made from [strings]; it reloads when
 /// the strings change.
 final class _Delegate<T> extends LocalizationsDelegate<T> {

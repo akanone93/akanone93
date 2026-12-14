@@ -60,6 +60,33 @@ final class PluxFlutterStrings {
     return s;
   }
 
+  /// The plural string of [n] from the keys [base] + `Zero`, `One`, `Two`,
+  /// `Few`, `Many` or `Other`, chosen as Flutter's own localizations choose
+  /// it (`Intl.pluralLogic`): an exact 0, 1 or 2 with a key of its own, else
+  /// the locale's plural category, else `Other`; each `$name` of [args]
+  /// replaced. [fallback] when the map has no `Other` key.
+  String plural(String base, int n, String fallback, Map<String, String> args) {
+    if (!map.containsKey('${base}Other')) return fallback;
+    String? exact() => switch (n) {
+      0 => map['${base}Zero'],
+      1 => map['${base}One'],
+      2 => map['${base}Two'],
+      _ => null,
+    };
+    String? byCategory() {
+      final data = this.data;
+      if (data == null) return null;
+      final c = data.pluralCardinal(PluxDecimal.parse('$n')).name;
+      return map['$base${c[0].toUpperCase()}${c.substring(1)}'];
+    }
+
+    var s = exact() ?? byCategory() ?? map['${base}Other']!;
+    for (final e in args.entries) {
+      s = s.replaceAll('\$${e.key}', e.value).replaceAll('{${e.key}}', e.value);
+    }
+    return s;
+  }
+
   /// [d] formatted with the CLDR [skeleton], or null without data.
   String? date(DateTime d, String skeleton) {
     final data = this.data;
@@ -393,6 +420,46 @@ class PluxMaterialLocalizations extends DefaultMaterialLocalizations {
   String get scrimLabel => _s('scrimLabel', super.scrimLabel);
 
   @override
+  String get collapsedHint => _s('collapsedHint', super.collapsedHint);
+
+  @override
+  String get expandedHint => _s('expandedHint', super.expandedHint);
+
+  @override
+  String get collapsedIconTapHint =>
+      _s('collapsedIconTapHint', super.collapsedIconTapHint);
+
+  @override
+  String get expandedIconTapHint =>
+      _s('expandedIconTapHint', super.expandedIconTapHint);
+
+  @override
+  String get expansionTileCollapsedHint =>
+      _s('expansionTileCollapsedHint', super.expansionTileCollapsedHint);
+
+  @override
+  String get expansionTileCollapsedTapHint =>
+      _s('expansionTileCollapsedTapHint', super.expansionTileCollapsedTapHint);
+
+  @override
+  String get expansionTileExpandedHint =>
+      _s('expansionTileExpandedHint', super.expansionTileExpandedHint);
+
+  @override
+  String get expansionTileExpandedTapHint =>
+      _s('expansionTileExpandedTapHint', super.expansionTileExpandedTapHint);
+
+  /// The count in the locale's digits and grouping, as Flutter's own
+  /// localizations write it ("Noch 30.000 Zeichen").
+  @override
+  String remainingTextFieldCharacterCount(int remaining) => strings.plural(
+    'remainingTextFieldCharacterCount',
+    remaining,
+    super.remainingTextFieldCharacterCount(remaining),
+    {'remainingCount': formatDecimal(remaining)},
+  );
+
+  @override
   String get bottomSheetLabel => _s('bottomSheetLabel', super.bottomSheetLabel);
 
   @override
@@ -600,6 +667,60 @@ class PluxCupertinoLocalizations extends DefaultCupertinoLocalizations {
   @override
   String get modalBarrierDismissLabel =>
       _s('modalBarrierDismissLabel', super.modalBarrierDismissLabel);
+
+  @override
+  String tabSemanticsLabel({required int tabIndex, required int tabCount}) =>
+      strings.format(
+        'tabSemanticsLabel',
+        super.tabSemanticsLabel(tabIndex: tabIndex, tabCount: tabCount),
+        {'tabIndex': '$tabIndex', 'tabCount': '$tabCount'},
+      );
+
+  @override
+  String get collapsedHint => _s('collapsedHint', super.collapsedHint);
+
+  @override
+  String get expandedHint => _s('expandedHint', super.expandedHint);
+
+  @override
+  String get expansionTileCollapsedHint =>
+      _s('expansionTileCollapsedHint', super.expansionTileCollapsedHint);
+
+  @override
+  String get expansionTileCollapsedTapHint =>
+      _s('expansionTileCollapsedTapHint', super.expansionTileCollapsedTapHint);
+
+  @override
+  String get expansionTileExpandedHint =>
+      _s('expansionTileExpandedHint', super.expansionTileExpandedHint);
+
+  @override
+  String get expansionTileExpandedTapHint =>
+      _s('expansionTileExpandedTapHint', super.expansionTileExpandedTapHint);
+
+  @override
+  String timerPickerHourLabel(int hour) => strings.plural(
+    'timerPickerHourLabel',
+    hour,
+    super.timerPickerHourLabel(hour),
+    const {},
+  );
+
+  @override
+  String timerPickerMinuteLabel(int minute) => strings.plural(
+    'timerPickerMinuteLabel',
+    minute,
+    super.timerPickerMinuteLabel(minute),
+    const {},
+  );
+
+  @override
+  String timerPickerSecondLabel(int second) => strings.plural(
+    'timerPickerSecondLabel',
+    second,
+    super.timerPickerSecondLabel(second),
+    const {},
+  );
 
   @override
   String get menuDismissLabel => _s('menuDismissLabel', super.menuDismissLabel);
