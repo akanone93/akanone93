@@ -413,11 +413,14 @@ func (g *renderGen) params(library, class, ctor string) (map[string]registry.Par
 }
 
 // arg returns the Dart expression passing value (an Object? expression)
-// of Plux type typ as Flutter parameter p, with the descriptor default or
-// the Flutter default where the parameter cannot be null; or the reason
-// no expression can be generated. When omit is true the expression is
-// nullable and the argument is left out while it is null, because
-// Flutter's default is private. env names the Decoding in scope.
+// of Plux type typ as Flutter parameter p, with the descriptor default, or
+// the Flutter default where the parameter cannot be null or is nullable
+// but defaults to a value: an explicit null there replaces the default,
+// as `decoration: null` took a CupertinoTextField's border (build log row
+// 466). It returns the reason when no expression can be generated. When
+// omit is true the expression is nullable and the argument is left out
+// while it is null, because Flutter's default is private. env names the
+// Decoding in scope.
 func (g *renderGen) arg(typ string, p registry.Parameter, value, env string, def json.RawMessage, required bool, missing string) (expr string, omit bool, reason string) {
 	want := strings.TrimSuffix(p.Type, "?")
 	nullable := strings.HasSuffix(p.Type, "?")
@@ -433,7 +436,7 @@ func (g *renderGen) arg(typ string, p registry.Parameter, value, env string, def
 			return "", false, reason
 		}
 		return call + " ?? " + d, false, ""
-	case nullable:
+	case nullable && (p.Default == "" || p.Default == "null"):
 		return call, false, ""
 	case required || p.Required:
 		return call + " ?? " + missing, false, ""

@@ -337,7 +337,71 @@ func TestRenderDartLeavesHandWrittenEnumDecoders(t *testing.T) {
 	if !strings.Contains(out, "String? nameTextInputAction(Decoding d") {
 		t.Error("TextInputAction keeps its generated name decoder")
 	}
-	if n := strings.Count(out, "textInputAction: c.decode("); n != 4 || strings.Count(out, ", decodeTextInputAction),") != n {
-		t.Errorf("want the 4 text input builders to decode textInputAction with decodeTextInputAction, got %d", n)
+	// A builder may call a constructor more than once (CupertinoTextField does, one call for an unset decoration, row
+	// 466), so builders are counted, not calls.
+	builders := 0
+	for _, b := range strings.Split(out, "\nWidget _build")[1:] {
+		if strings.Contains(b, "textInputAction: c.decode(") {
+			builders++
+		}
+	}
+	if n := strings.Count(out, "textInputAction: c.decode("); builders != 4 || strings.Count(out, ", decodeTextInputAction),") != n {
+		t.Errorf("want the 4 text input builders to decode textInputAction with decodeTextInputAction, got %d builders", builders)
+	}
+}
+
+// A prop the document leaves unset keeps Flutter's default where Flutter's parameter is nullable but defaults to a
+// value: passing null replaces the default (row 466: a CupertinoTextField got `decoration: null` and
+// `placeholderStyle: null`, and lost its rounded border and its grey placeholder). A public default follows the
+// decode; a private one leaves the argument out while it is null.
+//
+// Verifies: WGT-002.
+func TestRenderDartKeepsFlutterDefaultsOfNullableParameters(t *testing.T) {
+	t.Parallel()
+	r := loadRegistry(t)
+	src, err := renderDart(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(src)
+	g := newRenderGen(r)
+	checked := 0
+	for _, w := range r.Widgets {
+		i := strings.Index(out, "Widget _build"+w.Type+"(")
+		if w.Phase != "P3" || w.Flutter == nil || i < 0 {
+			continue
+		}
+		body := out[i : i+strings.Index(out[i:], "\n}\n")]
+		c := g.api.Classes[w.Flutter.Key()]
+		params := map[string]registry.Parameter{}
+		for _, p := range c.Constructors[w.Flutter.Constructors[0]] {
+			params[p.Name] = p
+		}
+		for _, p := range w.Props {
+			if len(p.Flutter) != 1 || p.Default != nil {
+				continue
+			}
+			fp, ok := params[p.Flutter[0]]
+			if !ok || !strings.HasSuffix(fp.Type, "?") || fp.Default == "" || fp.Default == "null" {
+				continue
+			}
+			checked++
+			bare := regexp.MustCompile(`\b` + fp.Name + `: c\.decode\(` + strconv.Itoa(int(p.ID)) + `, \w+\),`)
+			if bare.MatchString(body) {
+				t.Errorf("%s.%s passes null when unset, which replaces Flutter's default %s", w.Type, fp.Name, fp.Default)
+			}
+		}
+	}
+	if checked == 0 {
+		t.Fatal("no nullable parameter with a default was checked")
+	}
+	for _, want := range []string{
+		"placeholderStyle: c.decode(5, decodeTextStyle) ?? const TextStyle(fontWeight: FontWeight.w400, color: CupertinoColors.placeholderText),",
+		"decoration: c.decode(2, decodeInputDecoration) ?? const InputDecoration(),",
+		"final o0 = c.decode(2, decodeBoxDecoration);",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("missing %q", want)
+		}
 	}
 }
