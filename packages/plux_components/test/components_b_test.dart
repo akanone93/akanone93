@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -316,6 +318,30 @@ void main() {
         child: Scaffold(body: view),
       ),
     );
+
+    // Under German the countdowns read "Start in 135d 08:22:58" (build log
+    // row 481): the units now come from the locale's runtime strings.
+    test('writes its units in the locale [WGT-020] [I18N-004]', () {
+      final raw = jsonDecode(
+        File('../../schema/l10n/plux/de.json').readAsStringSync(),
+      ) as Map<String, Object?>;
+      final de = RuntimeStrings({
+        for (final e in raw.entries) e.key: '${e.value}',
+      });
+      const left = Duration(days: 135, hours: 8, minutes: 22, seconds: 58);
+      expect(formatCountdown(left, 'dhms', strings: de), '135 T 08:22:58');
+      expect(formatCountdown(left, 'compact', strings: de), '135 T 8 Std.');
+      expect(
+        formatCountdown(
+          const Duration(minutes: 3, seconds: 4),
+          'compact',
+          strings: de,
+        ),
+        '3 Min. 4 Sek.',
+      );
+      expect(formatCountdown(left, 'dhms'), '135d 08:22:58');
+      expect(formatCountdown(left, 'compact'), '135d 8h');
+    });
 
     testWidgets('ticks once a second in each format and fires onFinished '
         'once at zero [WGT-020]', (tester) async {

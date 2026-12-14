@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -281,6 +283,70 @@ void main() {
       expect(cellOf(tester, '15').border, Border.all(color: scheme.primary));
       expect(tester.widget<Text>(find.text('15')).style?.color, scheme.primary);
       expect(cellOf(tester, '14').border, isNull);
+    });
+  });
+
+  // The grid's names come from the locale data in scope (build log row 474):
+  // German pages showed "December 2026".
+  group('names the months and eras in the locale in scope [I18N-003]', () {
+    int jdn(int y, int m, int d) =>
+        calendarSystem(gregorianId)!.toJdn(CalendarYmd(y, m, d));
+
+    Future<void> pumpIn(
+      WidgetTester tester,
+      String tag, {
+      required String primary,
+      String? secondary,
+    }) async {
+      final data = PluxLocaleData.fromBytes(
+        File('../../schema/l10n/cldr/$tag.json').readAsBytesSync(),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PluxLocaleScope(
+            data: data,
+            tag: tag,
+            child: Material(
+              child: DualCalendarView(
+                primary: calendarSystem(primary)!,
+                secondary: secondary == null ? null : calendarSystem(secondary),
+                // 10 December 2026 is 1 Rajab 1448 in Umm al-Qura.
+                value: jdn(2026, 12, 10),
+                firstJdn: jdn(1900, 1, 1),
+                lastJdn: jdn(2100, 12, 31),
+                onChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('a Gregorian month in German', (tester) async {
+      await pumpIn(tester, 'de', primary: gregorianId);
+      expect(find.text('Dezember 2026'), findsOneWidget);
+      expect(find.text('December 2026'), findsNothing);
+    });
+
+    testWidgets('the Gregorian span of an Umm al-Qura month in German, with '
+        "the locale's era", (tester) async {
+      await pumpIn(
+        tester,
+        'de',
+        primary: islamicUmalquraId,
+        secondary: gregorianId,
+      );
+      expect(find.text('Radschab 1448 AH'), findsOneWidget);
+      expect(find.text('Dezember 2026 – Januar 2027'), findsOneWidget);
+    });
+
+    testWidgets('an Ethiopic year of the current era is AM in English', (
+      tester,
+    ) async {
+      // 10 December 2026 is 1 Tahsas 2019 in the Ethiopic calendar.
+      await pumpIn(tester, 'en', primary: ethiopicId);
+      expect(find.text('Tahsas 2019 AM'), findsOneWidget);
     });
   });
 }

@@ -72,7 +72,9 @@ Widget _cartesian(NodeContext c, {required bool bars, required String widget}) {
     bars: bars,
     labels: c.decode(2, asStrings) ?? const [],
     title: c.decode(3, asString),
-    summaryTemplate: c.decode(4, asString) ?? defaultSeriesSummary,
+    summaryTemplate:
+        c.decode(4, asString) ??
+        RuntimeStrings.of(c.context)['plux.chart.series'],
     showTable: c.decode(5, asBool) ?? false,
   );
 }
@@ -84,7 +86,9 @@ Widget _pie(NodeContext c) {
   return PluxPieChart(
     slices: slices,
     title: c.decode(2, asString),
-    summaryTemplate: c.decode(3, asString) ?? defaultSliceSummary,
+    summaryTemplate:
+        c.decode(3, asString) ??
+        RuntimeStrings.of(c.context)['plux.chart.slice'],
     showTable: c.decode(4, asBool) ?? false,
   );
 }
@@ -94,6 +98,8 @@ Widget _sparkline(NodeContext c) {
   return PluxSparkline(
     values: [for (final x in values) finite(x)],
     semanticLabel: c.decode(2, asString),
-    summaryTemplate: c.decode(3, asString) ?? defaultSparklineSummary,
+    summaryTemplate:
+        c.decode(3, asString) ??
+        RuntimeStrings.of(c.context)['plux.chart.sparkline'],
   );
 }

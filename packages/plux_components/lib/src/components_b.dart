@@ -554,22 +554,31 @@ Widget buildCountdownTimer(NodeContext c) {
 
 /// The remaining time written in [format]: `hms`, `dhms` or `compact`, the
 /// `CountdownFormat` values, or [daysWhenLong], which `PromoBanner` uses.
-String formatCountdown(Duration remaining, String format) {
+/// The units come from [strings], the locale's runtime strings ("135 T" in
+/// German, build log row 481).
+String formatCountdown(
+  Duration remaining,
+  String format, {
+  RuntimeStrings strings = RuntimeStrings.english,
+}) {
   final total = remaining.isNegative
       ? 0
       : (remaining.inMilliseconds + 999) ~/ 1000;
   final d = total ~/ 86400, m = total % 3600 ~/ 60, s = total % 60;
   String two(int n) => n.toString().padLeft(2, '0');
+  String unit(String name, int n) =>
+      strings['plux.countdown.$name'].replaceAll('{n}', '$n');
   return switch (format == daysWhenLong ? (d > 0 ? 'dhms' : 'hms') : format) {
-    'dhms' => '${d}d ${two(total % 86400 ~/ 3600)}:${two(m)}:${two(s)}',
+    'dhms' =>
+      '${unit('days', d)} ${two(total % 86400 ~/ 3600)}:${two(m)}:${two(s)}',
     'compact' =>
       d > 0
-          ? '${d}d ${total % 86400 ~/ 3600}h'
+          ? '${unit('days', d)} ${unit('hours', total % 86400 ~/ 3600)}'
           : total >= 3600
-          ? '${total ~/ 3600}h ${m}m'
+          ? '${unit('hours', total ~/ 3600)} ${unit('minutes', m)}'
           : m > 0
-          ? '${m}m ${s}s'
-          : '${s}s',
+          ? '${unit('minutes', m)} ${unit('seconds', s)}'
+          : unit('seconds', s),
     _ => '${two(total ~/ 3600)}:${two(m)}:${two(s)}',
   };
 }
@@ -656,7 +665,11 @@ final class _CountdownViewState extends State<CountdownView> {
 
   @override
   Widget build(BuildContext context) {
-    final text = formatCountdown(_remaining, widget.format);
+    final text = formatCountdown(
+      _remaining,
+      widget.format,
+      strings: RuntimeStrings.of(context),
+    );
     return Semantics(
       label: text,
       excludeSemantics: true,

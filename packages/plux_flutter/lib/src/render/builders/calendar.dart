@@ -10,6 +10,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:plux_flutter/src/l10n/calendar/calendar.dart';
+import 'package:plux_flutter/src/l10n/l10n.dart';
 import 'package:plux_flutter/src/l10n/scope.dart';
 import 'package:plux_flutter/src/pxl/values.dart';
 import 'package:plux_flutter/src/render/generated/render.g.dart';
@@ -79,9 +80,10 @@ Widget buildDualCalendarDatePicker(NodeContext c) {
   });
 }
 
-// English month names as CLDR spells them. The runtime holds no locale data
-// for the picker yet, so the names are English in every locale; weekday
-// letters and the full Gregorian date come from MaterialLocalizations.
+// English month names as CLDR spells them, for a page with no locale data in
+// scope (or data without the calendar); with data, the names and eras are
+// the locale's. Weekday letters and the full Gregorian date come from
+// MaterialLocalizations.
 const Map<String, List<String>> _monthNames = {
   gregorianId: [
     'January',
@@ -142,12 +144,35 @@ const Map<String, List<String>> _monthNames = {
   ],
 };
 
+// Era abbreviations by era index, as `CalendarSystem.eraOf` numbers them.
 const Map<String, String> _eraNames = {
-  ethiopicId: 'AM|AA',
+  ethiopicId: 'AA|AM',
   islamicUmalquraId: 'AH|BH',
   persianId: 'AP|AP',
   gregorianId: 'BC|AD',
 };
+
+/// The locale's text of [jdn] in [s] for a CLDR [skeleton], or null when
+/// there is no locale data in scope or it lacks the calendar. The skeletons
+/// used here (`yMMMM`, `LLLL`, `y`) are among those the compiler keeps for
+/// the runtime (`runtimeSkeletons`).
+String? _localized(
+  PluxLocaleData? data,
+  CalendarSystem s,
+  int jdn,
+  String skeleton,
+) {
+  if (data == null) return null;
+  try {
+    return data.formatDate(
+      pluxCalendarDate(s, jdn),
+      s.id,
+      PluxDateOptions(skeleton: skeleton),
+    );
+  } on L10nException {
+    return null;
+  }
+}
 
 /// The month grid. [value], [firstJdn] and [lastJdn] are Julian day numbers.
 class DualCalendarView extends StatefulWidget {
@@ -258,8 +283,19 @@ class _DualCalendarViewState extends State<DualCalendarView> {
 
   int _daysHere() => widget.primary.daysInMonth(_year, _month);
 
-  String _monthName(MaterialLocalizations l, CalendarSystem s, int m) =>
-      _monthNames[s.id]![m - 1];
+  /// The name of the month of [jdn] in [s], standing alone.
+  String _monthName(PluxLocaleData? data, CalendarSystem s, int jdn) =>
+      _localized(data, s, jdn, 'LLLL') ??
+      _monthNames[s.id]![s.fromJdn(jdn).month - 1];
+
+  /// The month and year of [jdn] in [s], with the era where the calendar
+  /// writes one, such as `March 2024` or `Ramadan 1445 AH`.
+  String _monthYear(PluxLocaleData? data, CalendarSystem s, int jdn) {
+    final d = s.fromJdn(jdn);
+    return _localized(data, s, jdn, 'yMMMM') ??
+        '${_monthNames[s.id]![d.month - 1]} '
+            '${s.eraOf(d.year).year}${_era(s, d.year)}';
+  }
 
   /// The era abbreviation with a leading space; none for Gregorian years in
   /// the common era.
@@ -269,19 +305,27 @@ class _DualCalendarViewState extends State<DualCalendarView> {
     return ' ${_eraNames[s.id]!.split('|')[e]}';
   }
 
-  String _dayLabel(MaterialLocalizations l, CalendarSystem s, int jdn) {
+  String _dayLabel(
+    MaterialLocalizations l,
+    PluxLocaleData? data,
+    CalendarSystem s,
+    int jdn,
+  ) {
     final d = s.fromJdn(jdn);
-    final e = s.eraOf(d.year);
     if (s.id == gregorianId) {
       final g = DateTime.utc(d.year, d.month, d.day);
       return l.formatFullDate(g);
     }
-    return '${d.day} ${_monthName(l, s, d.month)} ${e.year}${_era(s, d.year)}';
+    final year =
+        _localized(data, s, jdn, 'y') ??
+        '${s.eraOf(d.year).year}${_era(s, d.year)}';
+    return '${d.day} ${_monthName(data, s, jdn)} $year';
   }
 
   @override
   Widget build(BuildContext context) {
     final l = MaterialLocalizations.of(context);
+    final data = PluxLocaleScope.dataOf(context);
     final theme = Theme.of(context);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final s = widget.primary;
@@ -290,11 +334,10 @@ class _DualCalendarViewState extends State<DualCalendarView> {
     final days = s.daysInMonth(_year, _month);
     final lead = (calendarWeekday(start) - l.firstDayOfWeekIndex + 7) % 7;
     final rows = (lead + days + 6) ~/ 7;
-    final eraYear = s.eraOf(_year).year;
-    final title = '${_monthName(l, s, _month)} $eraYear${_era(s, _year)}';
+    final title = _monthYear(data, s, start);
     final secondaryTitle = sec == null
         ? null
-        : _secondaryTitle(l, sec, start, start + days - 1);
+        : _secondaryTitle(data, sec, start, start + days - 1);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -353,7 +396,7 @@ class _DualCalendarViewState extends State<DualCalendarView> {
             children: [
               for (var i = 0; i < 7; i++)
                 Expanded(
-                  child: _cell(context, l, r * 7 + i - lead, start, days),
+                  child: _cell(context, l, data, r * 7 + i - lead, start, days),
                 ),
             ],
           ),
@@ -364,28 +407,28 @@ class _DualCalendarViewState extends State<DualCalendarView> {
   /// The secondary calendar's span over the month, such as `Sha'ban –
   /// Ramadan 1445 AH`.
   String _secondaryTitle(
-    MaterialLocalizations l,
+    PluxLocaleData? data,
     CalendarSystem sec,
     int from,
     int to,
   ) {
     final a = sec.fromJdn(from), b = sec.fromJdn(to);
-    final ea = sec.eraOf(a.year), eb = sec.eraOf(b.year);
-    String name(CalendarSystem s, int m) => _monthName(l, s, m);
     if (a.year == b.year && a.month == b.month) {
-      return '${name(sec, a.month)} ${ea.year}${_era(sec, a.year)}';
+      return _monthYear(data, sec, from);
     }
     if (a.year == b.year) {
-      return '${name(sec, a.month)} – ${name(sec, b.month)} '
-          '${ea.year}${_era(sec, a.year)}';
+      return '${_monthName(data, sec, from)} – ${_monthYear(data, sec, to)}';
     }
-    return '${name(sec, a.month)} ${ea.year} – ${name(sec, b.month)} '
-        '${eb.year}${_era(sec, b.year)}';
+    final fromYear = _localized(data, sec, from, 'yMMMM');
+    if (fromYear != null) return '$fromYear – ${_monthYear(data, sec, to)}';
+    return '${_monthName(data, sec, from)} ${sec.eraOf(a.year).year} – '
+        '${_monthYear(data, sec, to)}';
   }
 
   Widget _cell(
     BuildContext context,
     MaterialLocalizations l,
+    PluxLocaleData? data,
     int index,
     int start,
     int days,
@@ -407,8 +450,9 @@ class _DualCalendarViewState extends State<DualCalendarView> {
         ? theme.colorScheme.primary
         : theme.colorScheme.onSurface;
     final label = sec == null
-        ? _dayLabel(l, widget.primary, jdn)
-        : '${_dayLabel(l, widget.primary, jdn)}, ${_dayLabel(l, sec, jdn)}';
+        ? _dayLabel(l, data, widget.primary, jdn)
+        : '${_dayLabel(l, data, widget.primary, jdn)}, '
+              '${_dayLabel(l, data, sec, jdn)}';
     return Semantics(
       button: true,
       selected: selected,

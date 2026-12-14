@@ -10,6 +10,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:plux_flutter/src/animation/route_transition.dart';
 import 'package:plux_flutter/src/animation/timeline_spec.dart';
+import 'package:plux_flutter/src/l10n/locale_host.dart';
 
 /// How a route is shown (NAV-005).
 enum PluxPresentation {
@@ -110,12 +111,15 @@ final class PluxRouteSpec {
   /// `Page` owns it.
   Route<T> toRoute<T>(BuildContext context, {RouteSettings? settings}) {
     settings ??= RouteSettings(name: name, arguments: arguments);
+    // The barrier is labelled in the page's locale, not the host's.
+    final labels = effectiveMaterialLocalizations(context);
     switch (presentation) {
       case PluxPresentation.dialog:
         return DialogRoute<T>(
           context: context,
           settings: settings,
           barrierDismissible: dismissible,
+          barrierLabel: labels?.modalBarrierDismissLabel,
           builder: (c) => ownSurface
               ? Dialog(
                   backgroundColor: Colors.transparent,
@@ -127,6 +131,12 @@ final class PluxRouteSpec {
       case PluxPresentation.bottomSheet:
         return ModalBottomSheetRoute<T>(
           settings: settings,
+          barrierLabel:
+              labels?.scrimLabel ??
+              Localizations.of<MaterialLocalizations>(
+                context,
+                MaterialLocalizations,
+              )?.scrimLabel,
           isDismissible: dismissible,
           enableDrag: dismissible,
           isScrollControlled: true,

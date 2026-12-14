@@ -281,7 +281,9 @@ void main() {
       ),
     );
     await settle(tester);
-    expect(find.textContaining('Meskerem'), findsOneWidget);
+    // Meskerem, named in Amharic: the names are the locale's (row 474).
+    expect(find.textContaining('መስከረም'), findsOneWidget);
+    expect(find.textContaining('Meskerem'), findsNothing);
   });
 
   // Verifies: I18N-005.

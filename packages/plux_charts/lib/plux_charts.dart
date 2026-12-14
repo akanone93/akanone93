@@ -15,6 +15,6 @@ export 'src/charts.dart'
         defaultSeriesSummary,
         defaultSliceSummary,
         defaultSparklineSummary;
-export 'src/numbers.dart' show formatNumber;
+export 'src/numbers.dart' show formatLocalNumber, formatNumber;
 export 'src/package.dart' show PluxChartIds, PluxCharts;
 export 'src/painters.dart' show ChartSeriesData;

@@ -66,7 +66,11 @@ final class CartesianPainter extends CustomPainter {
     required this.gridColor,
     required this.labelStyle,
     required this.textScaler,
+    this.format = formatNumber,
   });
+
+  /// Writes a value of the value axis, in the locale of the chart.
+  final String Function(double) format;
 
   /// The series.
   final List<ChartSeriesData> series;
@@ -94,8 +98,7 @@ final class CartesianPainter extends CustomPainter {
     final (lo, hi) = _extent(series);
     final axis = ChartAxis.fit(lo, hi);
     final yLabels = [
-      for (final t in axis.ticks)
-        _text(formatNumber(t), labelStyle, textScaler),
+      for (final t in axis.ticks) _text(format(t), labelStyle, textScaler),
     ];
     final left = yLabels.fold<double>(0, (m, p) => math.max(m, p.width)) + 6;
     final n = math.max(
@@ -194,7 +197,8 @@ final class CartesianPainter extends CustomPainter {
       !listEquals(old.colors, colors) ||
       old.gridColor != gridColor ||
       old.labelStyle != labelStyle ||
-      old.textScaler != textScaler;
+      old.textScaler != textScaler ||
+      old.format(1234.5) != format(1234.5);
 }
 
 /// Paints a pie: one slice per positive value, clockwise from the top.
