@@ -59,7 +59,7 @@ func (g *renderGen) builder(w *registry.Widget) (string, string) {
 	if reason != "" {
 		return "", reason
 	}
-	for _, step := range []func() string{b.props, b.events, b.children, b.slots, b.required} {
+	for _, step := range []func() string{b.props, b.events, b.children, b.slots, b.percentSemantics, b.required} {
 		if reason := step(); reason != "" {
 			return "", reason
 		}
@@ -278,6 +278,30 @@ func (b *widgetBuild) slots() string {
 			return reason
 		}
 		b.set(fp, expr)
+	}
+	return ""
+}
+
+// percentSemantics gives the sliders and the progress indicators the
+// percent text of the locale in scope for screen readers, where Flutter
+// writes "27%" for every locale (build log row 483). A value the document
+// sets itself (a progress indicator's semanticsValue) is kept.
+func (b *widgetBuild) percentSemantics() string {
+	switch b.w.Flutter.Class {
+	case "Slider", "RangeSlider":
+		fp, ok := b.byName["semanticFormatterCallback"]
+		lo, hi := b.args["min"], b.args["max"]
+		if !ok || lo.expr == "" || hi.expr == "" {
+			return "no semanticFormatterCallback, min or max to give the locale's percent"
+		}
+		b.set(fp, fmt.Sprintf("sliderSemanticFormatter(c.context, %s, %s)", lo.expr, hi.expr))
+	case "LinearProgressIndicator", "CircularProgressIndicator":
+		fp, ok := b.byName["semanticsValue"]
+		val, doc := b.args["value"], b.args["semanticsValue"]
+		if !ok || val.expr == "" || doc.expr == "" {
+			return "no semanticsValue or value to give the locale's percent"
+		}
+		b.set(fp, fmt.Sprintf("progressSemanticsValue(c.context, %s, %s)", val.expr, doc.expr))
 	}
 	return ""
 }
