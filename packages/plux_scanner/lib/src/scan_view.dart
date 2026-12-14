@@ -9,6 +9,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:plux_flutter/plux_flutter.dart' show RuntimeStrings;
 import 'package:plux_scanner/src/camera_lease.dart';
 import 'package:plux_scanner/src/engine.dart';
 import 'package:plux_scanner/src/session.dart';
@@ -203,7 +204,7 @@ final class _PluxScannerViewState extends State<PluxScannerView> {
     _lastValue = hit.value;
     _lastAt = now;
     if (!widget.continuous) _done = true;
-    setState(() => _announcement = widget.config.texts.detected);
+    setState(() => _announcement = _texts(context).detected);
     widget.onDetected?.call(hit);
   }
 
@@ -225,7 +226,7 @@ final class _PluxScannerViewState extends State<PluxScannerView> {
 
   @override
   Widget build(BuildContext context) {
-    final texts = widget.config.texts;
+    final texts = _texts(context);
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -241,6 +242,14 @@ final class _PluxScannerViewState extends State<PluxScannerView> {
             : _scanning(context, texts),
       ),
     );
+  }
+
+  /// The host's texts, or the page locale's when the host set none.
+  ScannerTexts _texts(BuildContext context) {
+    final texts = widget.config.texts;
+    return identical(texts, const ScannerTexts())
+        ? ScannerTexts.of(RuntimeStrings.of(context))
+        : texts;
   }
 
   Widget _scanning(BuildContext context, ScannerTexts texts) {

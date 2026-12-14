@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_flutter/src/l10n/runtime_strings.dart';
 import 'package:plux_flutter/src/secure/inactivity_lock.dart';
+import 'package:plux_flutter/src/secure/kyc.dart';
 import 'package:plux_flutter/src/secure/masking.dart';
 import 'package:plux_flutter/src/secure/otp.dart';
 import 'package:plux_flutter/src/secure/secure_ui.dart';
@@ -93,6 +94,41 @@ void main() {
     expect(find.byTooltip('Wert anzeigen'), findsOneWidget);
     expect(find.bySemanticsLabel('Verborgener Wert'), findsOneWidget);
     handle.dispose();
+  });
+
+  // vf-id and vf-selfie showed "Fit the whole document inside the frame.",
+  // "Take photo" and "Use photo" under German (build log row 478).
+  testWidgets('a KYC capture step is in the locale [I18N-004]', (tester) async {
+    await tester.pumpWidget(
+      app(
+        SingleChildScrollView(
+          child: KycCameraCaptureView(
+            mode: 'document',
+            capture: () async => const KycShot(
+              path: '/private/a.jpg',
+              reference: 'pf-1',
+              problems: ['blurry'],
+            ),
+            onCaptured: (_) {},
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.text('Bringen Sie das ganze Dokument in den Rahmen.'),
+      findsWidgets,
+    );
+    await tester.tap(find.text('Foto aufnehmen'));
+    await tester.pump();
+    expect(
+      find.text(
+        'Das Foto ist unscharf. Halten Sie die Kamera ruhig und nehmen Sie '
+        'es erneut auf.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Erneut aufnehmen'), findsOneWidget);
+    expect(find.text('Foto verwenden'), findsOneWidget);
   });
 
   testWidgets('the lock screen is in the locale [I18N-004]', (tester) async {

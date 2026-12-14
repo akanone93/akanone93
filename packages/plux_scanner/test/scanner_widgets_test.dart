@@ -14,6 +14,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_flutter/plux_flutter.dart';
+import 'package:plux_flutter/src/l10n/runtime_strings.dart'
+    show PluxRuntimeStringsScope;
 import 'package:plux_scanner/plux_scanner.dart';
 
 /// A camera session whose hits and errors the test pushes.
@@ -288,6 +290,42 @@ void main() {
     await tester.tap(find.byIcon(Icons.flash_on));
     await tester.pump();
     expect(sessions.single.torches, [true, false]);
+  });
+
+  // Under German ex-scan's and mt-l2's torch said "Turn the torch on"
+  // (build log row 479): a scanner whose host set no texts speaks the page's
+  // locale.
+  testWidgets('a scanner speaks the locale of the page', (tester) async {
+    final raw = jsonDecode(
+      File('../../schema/l10n/plux/de.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    final package = PluxScannerWidgets(config: config());
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PluxRuntimeStringsScope(
+          strings: RuntimeStrings({
+            for (final e in raw.entries) e.key: '${e.value}',
+          }),
+          child: Scaffold(
+            body: SizedBox(
+              width: 300,
+              height: 400,
+              child: Builder(
+                builder: (context) => package.builders[199]!(
+                  FakeNode(context, const {}, events: const {1, 2}),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await settle(tester);
+    expect(find.byTooltip('Taschenlampe einschalten'), findsOneWidget);
+    sessions.single.errorController.add(ScanErrorCodes.failed);
+    await settle(tester);
+    expect(find.text('Die Kamera kann nicht verwendet werden'), findsOneWidget);
+    expect(find.text('Erneut versuchen'), findsOneWidget);
   });
 
   testWidgets('a changed torch prop reaches the running session', (

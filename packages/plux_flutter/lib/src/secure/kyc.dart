@@ -12,6 +12,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:plux_flutter/src/l10n/locale_host.dart';
+import 'package:plux_flutter/src/l10n/runtime_strings.dart';
 
 /// A photo the capture service took, as the widget shows it.
 final class KycShot {
@@ -32,11 +34,11 @@ final class KycShot {
   final List<String> problems;
 }
 
-/// What each quality problem tells the user.
-const Map<String, String> kycProblemMessages = {
-  'blurry': 'The photo is blurry. Hold the camera steady and retake it.',
-  'dark': 'The photo is too dark. Move to a brighter place and retake it.',
-  'bright': 'The photo is too bright. Avoid glare and retake it.',
+/// The runtime string of what quality problem [p] tells the user
+/// (`plux.kyc.*`, build log row 478).
+String _problemKey(String p) => switch (p) {
+  'blurry' || 'dark' || 'bright' => 'plux.kyc.$p',
+  _ => 'plux.kyc.notGood',
 };
 
 /// The capture step: guide, capture button, review.
@@ -97,9 +99,11 @@ final class _KycCameraCaptureViewState extends State<KycCameraCaptureView> {
   Widget build(BuildContext context) {
     final shot = _shot;
     final theme = Theme.of(context);
-    final hint = _selfie
-        ? 'Center your face in the oval.'
-        : 'Fit the whole document inside the frame.';
+    // The step's texts are the page locale's (build log row 478: vf-id and
+    // vf-selfie spoke and showed English under German).
+    final strings = effectiveRuntimeStrings(context);
+    final hint =
+        strings[_selfie ? 'plux.kyc.selfieHint' : 'plux.kyc.documentHint'];
     // In a bounded box the step is laid out at the box's width and drawn
     // smaller when it is taller than the box, so the guide, hint and buttons
     // stay inside it and still take taps (build log row 472: mt-l2's
@@ -107,7 +111,7 @@ final class _KycCameraCaptureViewState extends State<KycCameraCaptureView> {
     // view, it is laid out at its own height.
     return LayoutBuilder(
       builder: (context, constraints) {
-        final step = _step(theme, shot, hint);
+        final step = _step(theme, strings, shot, hint);
         if (!constraints.hasBoundedHeight || !constraints.hasBoundedWidth) {
           return step;
         }
@@ -120,7 +124,12 @@ final class _KycCameraCaptureViewState extends State<KycCameraCaptureView> {
     );
   }
 
-  Widget _step(ThemeData theme, KycShot? shot, String hint) {
+  Widget _step(
+    ThemeData theme,
+    RuntimeStrings strings,
+    KycShot? shot,
+    String hint,
+  ) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -164,7 +173,7 @@ final class _KycCameraCaptureViewState extends State<KycCameraCaptureView> {
               children: [
                 for (final p in shot.problems)
                   Text(
-                    kycProblemMessages[p] ?? 'The photo is not good enough.',
+                    strings[_problemKey(p)],
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.error,
                     ),
@@ -176,7 +185,7 @@ final class _KycCameraCaptureViewState extends State<KycCameraCaptureView> {
           Semantics(
             liveRegion: true,
             child: Text(
-              'The photo looks good.',
+              strings['plux.kyc.good'],
               style: theme.textTheme.bodyMedium,
             ),
           ),
@@ -188,7 +197,9 @@ final class _KycCameraCaptureViewState extends State<KycCameraCaptureView> {
               onPressed: widget.capture == null || _busy
                   ? null
                   : () => unawaited(_take()),
-              child: Text(shot == null ? 'Take photo' : 'Retake'),
+              child: Text(
+                strings[shot == null ? 'plux.kyc.take' : 'plux.kyc.retake'],
+              ),
             ),
             if (shot != null)
               FilledButton(
@@ -201,7 +212,7 @@ final class _KycCameraCaptureViewState extends State<KycCameraCaptureView> {
                         widget.onActivity?.call();
                         widget.onCaptured!(shot.reference);
                       },
-                child: const Text('Use photo'),
+                child: Text(strings['plux.kyc.use']),
               ),
           ],
         ),
