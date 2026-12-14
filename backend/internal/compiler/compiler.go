@@ -62,6 +62,12 @@ type Options struct {
 	// DeviceModules supplies the linked device module of a plugin that
 	// grants device-placed functions (FN-051); nil packs none.
 	DeviceModules DeviceModules
+	// ValidateOnly marks a compilation that only judges its input and ships
+	// nothing, such as Studio's validator: the device module is not built,
+	// so a plugin with device-placed functions needs no DeviceModules. Every
+	// other function check stays. A server build leaves it false and fails
+	// without a supplier.
+	ValidateOnly bool
 	// Production is true when the build is for a production environment:
 	// pseudo-locales are refused there (PLX-1614).
 	Production bool

@@ -57,7 +57,7 @@ func pluxValidatePage(_ js.Value, args []js.Value) any {
 			}
 			fsys[f.Get("path").String()] = &fstest.MapFile{Data: data}
 		}
-		opts := compiler.Options{Limits: limits.Defaults()}
+		opts := compiler.Options{Limits: limits.Defaults(), ValidateOnly: true}
 		// Studio adds the functions of the app's development environment as a file of its own (build log rows 133,
 		// 184): it is no project file, so it is taken out, and the editor types the outputs of function steps.
 		if f, ok := fsys[functionListFile]; ok {
