@@ -50,6 +50,22 @@ export function nodeOfPointer(doc: unknown, pointer: string): string | undefined
   return node;
 }
 
+/**
+ * The node a finding selects from the Problems list (build log row 423): the widget its pointer reaches in its page,
+ * else the page's root, its screen; undefined for a finding outside the pages (`pages`, parsed, by path) or about a
+ * node the canvas does not draw (`drawn`).
+ */
+export function problemNode(
+  problem: Pick<Problem, "file" | "path">,
+  pages: ReadonlyMap<string, unknown>,
+  drawn: (id: string) => boolean,
+): string | undefined {
+  const doc = pages.get(problem.file);
+  const root = isObj(doc) && isObj(doc["root"]) ? doc["root"]["id"] : undefined;
+  const node = doc === undefined ? undefined : nodeOfPointer(doc, problem.path);
+  return [node, root].find((id): id is string => typeof id === "string" && drawn(id));
+}
+
 export interface NodeProblem {
   readonly severity: Problem["severity"];
   readonly message: string;

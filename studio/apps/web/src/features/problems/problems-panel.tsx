@@ -74,6 +74,7 @@ function ProblemGroups(props: {
   readonly label: Record<Problem["severity"], string>;
   readonly project: string;
   readonly help?: ((p: Problem) => ReactNode) | undefined;
+  readonly select?: ((p: Problem) => (() => void) | undefined) | undefined;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -81,21 +82,33 @@ function ProblemGroups(props: {
         <section key={file} aria-label={file === "" ? props.project : file}>
           <h3 className="font-mono text-caption text-muted-foreground">{file === "" ? props.project : file}</h3>
           <ul className="mt-1 flex flex-col gap-1">
-            {list.map((p, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a problem has no identity beyond its place in the list
-              <li key={i} className="flex items-start gap-2 text-body">
-                <Icon name={icons[p.severity]} size="pill" label={props.label[p.severity]} />
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span>
-                    {p.message}{" "}
-                    <span className="font-mono text-caption text-muted-foreground">
-                      {p.code} {p.path}
-                    </span>
+            {list.map((p, i) => {
+              const pick = props.select?.(p);
+              const text = (
+                <>
+                  {p.message}{" "}
+                  <span className="font-mono text-caption text-muted-foreground">
+                    {p.code} {p.path}
                   </span>
-                  {props.help?.(p)}
-                </span>
-              </li>
-            ))}
+                </>
+              );
+              return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: a problem has no identity beyond its place in the list
+                <li key={i} className="flex items-start gap-2 text-body">
+                  <Icon name={icons[p.severity]} size="pill" label={props.label[p.severity]} />
+                  <span className="flex min-w-0 flex-col gap-1">
+                    {pick === undefined ? (
+                      <span>{text}</span>
+                    ) : (
+                      <button type="button" className="text-start hover:underline" onClick={pick}>
+                        {text}
+                      </button>
+                    )}
+                    {props.help?.(p)}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}
@@ -110,8 +123,11 @@ function ProblemGroups(props: {
 export function ProblemsContent({
   validation,
   help,
+  select,
 }: {
   readonly validation: Validation;
+  /** What clicking a finding does (select its widget on the canvas); undefined for a finding that stays plain text. */
+  readonly select?: ((p: Problem) => (() => void) | undefined) | undefined;
   /** What a finding means and the buttons that fix it (P1); absent where no fix can run. */
   readonly help?: ((p: Problem) => ReactNode) | undefined;
 }) {
@@ -139,7 +155,7 @@ export function ProblemsContent({
             {issues.length === 0 ? (
               <p className="text-body text-muted-foreground">{m.none}</p>
             ) : (
-              <ProblemGroups problems={issues} label={label} project={m.project} help={help} />
+              <ProblemGroups problems={issues} label={label} project={m.project} help={help} select={select} />
             )}
             {notes.length > 0 && (
               <details className="border-t border-border pt-2">
@@ -147,7 +163,7 @@ export function ProblemsContent({
                   {m.notes(notes.length)}
                 </summary>
                 <div className="mt-2">
-                  <ProblemGroups problems={notes} label={label} project={m.project} help={help} />
+                  <ProblemGroups problems={notes} label={label} project={m.project} help={help} select={select} />
                 </div>
               </details>
             )}
