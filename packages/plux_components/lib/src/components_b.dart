@@ -72,11 +72,13 @@ Widget _picture(NodeContext c, ImageProvider<Object> image) => Image(
   excludeFromSemantics: true,
   errorBuilder: (context, error, _) {
     c.imageFailed(error);
-    return ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: const Center(child: Icon(Icons.broken_image_outlined)),
-    );
+    return _brokenImage(context);
   },
+);
+
+Widget _brokenImage(BuildContext context) => ColoredBox(
+  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+  child: const Center(child: Icon(Icons.broken_image_outlined)),
 );
 
 // ── LiveEtaCard ────────────────────────────────────────────────────────────
@@ -885,15 +887,31 @@ Widget buildRatingInput(NodeContext c) {
 
 /// `ImageGallery`: swipeable images, each pinch-zoomable, with indicators.
 Widget buildImageGallery(NodeContext c) {
+  // An item that does not decode is a broken-image page, as one that fails
+  // to load is, so the page count stays right; only a non-list is missing.
   final images =
       c.decode(
         _gallery.p('images'),
-        (d, v) => asList(d, v, decodeImageSource),
+        (d, v) => v is List<Object?>
+            ? [for (final x in v) decodeImageSource(d, x)]
+            : null,
       ) ??
       c.missing('ImageGallery.images');
+  final invalid = [
+    for (var i = 0; i < images.length; i++)
+      if (images[i] == null) i,
+  ];
+  if (invalid.isNotEmpty) {
+    c.imageFailed(
+      DecodeError('ImageGallery.images items $invalid are not valid sources'),
+    );
+  }
   final onPage = _gallery.e('onPageChanged');
   return _GalleryView(
-    images: [for (final i in images) _picture(c, i)],
+    images: [
+      for (final i in images)
+        i == null ? Builder(builder: _brokenImage) : _picture(c, i),
+    ],
     initialPage: c.decode(_gallery.p('initialPage'), asInt) ?? 0,
     indicators: c.decode(_gallery.p('indicators'), asBool) ?? true,
     label: c.decode(_gallery.p('semanticLabel'), asString),
