@@ -147,6 +147,24 @@ void main() {
     expect(e['severity'], 'SEVERITY_ERROR');
   });
 
+  test(
+    "a problem in a node of a dev bundle names the node's document path, "
+    'which Studio places on the canvas [DEV-020] [CMP-041] (build log row 423)',
+    () {
+      diag.log.value = [
+        PluxDiagnostic(
+          at: DateTime(2026),
+          error: const PluxException(
+            PluxErrorCode.nodeBuildFailed,
+            'overflowed',
+            details: {'node': 'shop/home/7', 'docPath': '/pages/home/0/1'},
+          ),
+        ),
+      ];
+      expect(sink.only('error')['nodePath'], '/pages/home/0/1');
+    },
+  );
+
   test('a sink attached later gets the problems already reported and the last '
       'sync stage first, then only what is new [DEV-020]', () {
     final late = _Sink();

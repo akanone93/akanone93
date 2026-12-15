@@ -16,6 +16,10 @@ import 'package:plux_flutter/src/bundle/container.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/control/control_snapshot.dart';
 import 'package:plux_flutter/src/control/live_control.dart';
+import 'package:plux_flutter/src/devtools_api/dev_inspect.dart'
+    show sourceMapLookup;
+import 'package:plux_flutter/src/devtools_api/dev_nodes.dart'
+    show DevSourceMapLookup;
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/experiments/targeting.dart';
 import 'package:plux_flutter/src/mmap/mapped_file.dart';
@@ -450,6 +454,37 @@ final class ActiveRelease {
       b._release();
     }
     _bundles.clear();
+    _sourceMaps.clear();
+  }
+
+  /// The node lookups of the bundles' source maps, by plugin key; null for a
+  /// bundle without one (every release bundle, CMP-041).
+  final Map<String, DevSourceMapLookup?> _sourceMaps = {};
+
+  /// The document path of node [index] of section [section] (DEV-030), from
+  /// the source maps development bundles carry (CMP-041), for errors and
+  /// inspect mode; null when no bundle of the release maps it, as a release
+  /// bundle never does (build log row 423).
+  String? sourcePointer(String section, int index) {
+    if (_retired && _leases == 0) return null;
+    for (final entry in record.bundles) {
+      final DevSourceMapLookup? lookup;
+      if (_sourceMaps.containsKey(entry.key)) {
+        lookup = _sourceMaps[entry.key];
+      } else {
+        try {
+          final maps = bundle(entry.key).container
+              .ofKind(SectionKind.sourceMap);
+          lookup = maps.isEmpty ? null : sourceMapLookup(maps.first.data);
+        } on Object {
+          continue;
+        }
+        _sourceMaps[entry.key] = lookup;
+      }
+      final pointer = lookup?.call(section, index);
+      if (pointer != null) return pointer;
+    }
+    return null;
   }
 
   static Uint8List _uuid(fbs.Uuid u) {
