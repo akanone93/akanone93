@@ -42,8 +42,9 @@ String _b64url(List<int> bytes) => base64Url.encode(bytes).replaceAll('=', '');
 ///
 /// Platform failures become [PluxException]s with
 /// [PluxErrorCode.attestationUnavailable] (PLX-6009). Messages and details
-/// carry the platform's error code only, never evidence, key identifiers or
-/// tokens (SEC-092).
+/// carry the platform's error code only, and Play Integrity's own integer
+/// error code in the details, never evidence, key identifiers or tokens
+/// (SEC-092).
 final class PlatformAttestation implements Attestation {
   /// Creates the attestation for [appId] in [environment].
   ///
@@ -254,8 +255,13 @@ final class PlatformAttestation implements Attestation {
             ? 'the platform has no attestation service'
             : 'the platform attestation failed',
         // An unknown code is not echoed: only the contract's codes are.
+        // Play Integrity's own error code (StandardIntegrityErrorCode, an
+        // integer) is, for diagnosis: the device's status, no evidence and
+        // no secret, in the details, which reach developer reports only and
+        // never the end user's fallback (build log row 409).
         details: {
           if (_platformCodes.contains(e.code)) 'platformCode': e.code,
+          if (e.details case final int code) 'integrityCode': '$code',
           'method': method,
         },
       );

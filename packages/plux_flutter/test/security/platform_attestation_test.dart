@@ -395,6 +395,45 @@ void main() {
       );
     });
 
+    test("Play Integrity's own error code reaches the details, as an integer "
+        'only, never the message (build log row 409)', () async {
+      Future<PluxException> fail(Object? details) async {
+        platform({
+          'attestationSupported': true,
+          'integrityToken': PlatformException(
+            code: 'PLUX_PLATFORM',
+            details: details,
+          ),
+        });
+        try {
+          await _attestation(TargetPlatform.android, release: true).attest(
+            challenge: _challenge,
+            jkt: _jkt,
+            kaJkt: '',
+            scaJkt: '',
+            keyAttestationChain: _chain,
+          );
+        } on PluxException catch (e) {
+          return e;
+        }
+        throw StateError('expected a PluxException');
+      }
+
+      // StandardIntegrityErrorCode.TOO_MANY_REQUESTS.
+      final tooMany = await fail(-8);
+      expect(tooMany.code, PluxErrorCode.attestationUnavailable);
+      expect(tooMany.details['integrityCode'], '-8');
+      expect(tooMany.details['platformCode'], 'PLUX_PLATFORM');
+      expect(tooMany.message, isNot(contains('-8')));
+      for (final other in ['-8', 'details', 1.5, null]) {
+        expect(
+          (await fail(other)).details.containsKey('integrityCode'),
+          isFalse,
+          reason: '$other',
+        );
+      }
+    });
+
     test('a release build never falls back on UNSUPPORTED', () async {
       platform({
         'attestationSupported': false,
