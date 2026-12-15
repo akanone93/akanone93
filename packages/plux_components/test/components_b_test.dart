@@ -197,7 +197,7 @@ void main() {
   ) async {
     await open(tester);
     expect(find.byIcon(Icons.star), findsWidgets);
-    await tester.tap(find.bySemanticsLabel('2 star'));
+    await tester.tap(find.bySemanticsLabel('2 stars'));
     await tester.pump();
     await tester.pump();
     expect(haptics, hasLength(1));
@@ -291,9 +291,11 @@ void main() {
       isSemantics(label: 'Rating', value: '3.5 of 5'),
     );
     expect(
-      tester.getSemantics(find.bySemanticsLabel('4 star')),
+      // With no starLabel of the app's own, the count reads as the
+      // runtime's plural (build log row 486).
+      tester.getSemantics(find.bySemanticsLabel('4 stars')),
       isSemantics(
-        label: '4 star',
+        label: '4 stars',
         isButton: true,
         isSelected: true,
         hasSelectedState: true,

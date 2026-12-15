@@ -850,7 +850,9 @@ Widget buildRatingBar(NodeContext c) {
 Widget buildRatingInput(NodeContext c) {
   final max = (c.decode(_ratingInput.p('max'), asInt) ?? 5).clamp(1, 10);
   final value = (c.decode(_ratingInput.p('value'), asInt) ?? 0).clamp(0, max);
-  final noun = c.decode(_ratingInput.p('starLabel'), asString) ?? 'star';
+  final noun = c.decode(_ratingInput.p('starLabel'), asString);
+  final strings = RuntimeStrings.of(c.context);
+  final data = PluxLocaleScope.dataOf(c.context);
   final scheme = Theme.of(c.context).colorScheme;
   return c.controlled<int>(_ratingInput.e('onChanged'), value, (v, onChanged) {
     return Row(
@@ -861,7 +863,9 @@ Widget buildRatingInput(NodeContext c) {
             button: true,
             selected: i == v,
             enabled: onChanged != null,
-            label: '$i $noun',
+            label: noun == null
+                ? strings.plural('plux.rating.stars', i, data: data)
+                : '$i $noun',
             onTap: onChanged == null ? null : () => onChanged(i),
             excludeSemantics: true,
             child: IconButton(

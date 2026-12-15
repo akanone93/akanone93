@@ -255,6 +255,7 @@ void main() {
                           {'label': 'Food', 'value': 30.0},
                           {'label': 'Fun', 'value': 20.0},
                         ],
+                        4: true,
                       }),
                     ),
                   ],
@@ -278,6 +279,10 @@ void main() {
       find.bySemanticsLabel(RegExp('Rent: 50, 50 Prozent')),
       findsOneWidget,
     );
+    // The first column holds the labels, so it is headed so, not with the
+    // chart's title (build log row 487).
+    expect(find.text('Bezeichnung'), findsNWidgets(2));
+    expect(find.text('Results'), findsOneWidget);
     expect(find.text('25,5'), findsWidgets);
     expect(find.text('15,25'), findsOneWidget);
     expect(find.text('25.5'), findsNothing);

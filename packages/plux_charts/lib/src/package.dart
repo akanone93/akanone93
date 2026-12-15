@@ -76,6 +76,7 @@ Widget _cartesian(NodeContext c, {required bool bars, required String widget}) {
         c.decode(4, asString) ??
         RuntimeStrings.of(c.context)['plux.chart.series'],
     showTable: c.decode(5, asBool) ?? false,
+    labelHeader: RuntimeStrings.of(c.context)['plux.chart.label'],
   );
 }
 
@@ -90,6 +91,7 @@ Widget _pie(NodeContext c) {
         c.decode(3, asString) ??
         RuntimeStrings.of(c.context)['plux.chart.slice'],
     showTable: c.decode(4, asBool) ?? false,
+    labelHeader: RuntimeStrings.of(c.context)['plux.chart.label'],
   );
 }
 
