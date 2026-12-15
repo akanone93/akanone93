@@ -245,6 +245,11 @@ var registry = []Definition{
 		"Add the asset's key to the plugin's dynamicAssets, name a fixed image with {\"$asset\": \"<asset-id>\"}, or list only PNG, JPEG, WebP or GIF assets.", false,
 	},
 	{
+		OptionalParamWithoutDefault, "OPTIONAL_PARAM_WITHOUT_DEFAULT", SeverityWarning, "Optional parameter without a default",
+		"A page parameter is optional, its type is not nullable and it has no default: a link without it finds no value the type allows, so the page shows its fallback with PLX-4101 on entry (NAV-007).",
+		"Give the parameter a default, mark it required, or make its type nullable (for example string?).", false,
+	},
+	{
 		StateEntryReadOnly, "STATE_ENTRY_READ_ONLY", SeverityError, "State entry written that cannot be",
 		"A setState, patchState or resetState step names a computed state entry, whose value is derived from other state and recomputed when it changes (STA-004).",
 		"Write the entries the computed entry reads, or declare the entry with a default instead of a computed expression.", false,

@@ -151,6 +151,9 @@ enum PluxErrorCode {
   /// Image asset not declared for expressions.
   undeclaredDynamicAsset(1131, 'UNDECLARED_DYNAMIC_ASSET', 'Image asset not declared for expressions'),
 
+  /// Optional parameter without a default.
+  optionalParamWithoutDefault(1132, 'OPTIONAL_PARAM_WITHOUT_DEFAULT', 'Optional parameter without a default'),
+
   /// State entry written that cannot be.
   stateEntryReadOnly(1140, 'STATE_ENTRY_READ_ONLY', 'State entry written that cannot be'),
 
