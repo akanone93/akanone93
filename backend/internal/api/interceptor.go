@@ -242,6 +242,13 @@ func metrics(m *observability.Metrics) Around {
 
 // translate turns a domain error into a Connect error and logs the
 // unrecognised ones with their incident identifier (SRV-006).
+//
+// A call its caller cut off is not one of them: when the deadline the
+// caller sent has passed, or the caller has gone, the work fails where it
+// was cut, with the context's error, and the call ends with
+// deadline_exceeded or canceled. The caller's own deadline falls up to a
+// millisecond after the server's, because it travels in whole
+// milliseconds, so the answer can still reach it (build log row 340).
 func translate(log *slog.Logger) Around {
 	return func(ctx context.Context, c Call, next func(context.Context) error) error {
 		err := next(ctx)
@@ -250,7 +257,13 @@ func translate(log *slog.Logger) Around {
 		}
 		incident := observability.RequestID(ctx)
 		out := Error(err, incident)
-		if log != nil && connect.CodeOf(out) == connect.CodeInternal {
+		if connect.CodeOf(out) != connect.CodeInternal {
+			return out
+		}
+		if ended := cutOff(ctx); ended != nil {
+			return ended
+		}
+		if log != nil {
 			log.ErrorContext(ctx, "unhandled failure",
 				slog.String("procedure", c.Procedure),
 				slog.String("incident", incident),
@@ -258,6 +271,19 @@ func translate(log *slog.Logger) Around {
 		}
 		return out
 	}
+}
+
+// cutOff returns the error of a call whose own context has ended: its
+// deadline passed or its caller went away. It is nil while the call's
+// context is live, so a timeout of the server's own stays an internal error.
+func cutOff(ctx context.Context) error {
+	switch err := ctx.Err(); {
+	case errors.Is(err, context.DeadlineExceeded):
+		return connect.NewError(connect.CodeDeadlineExceeded, errors.New("the call's deadline passed before it finished"))
+	case errors.Is(err, context.Canceled):
+		return connect.NewError(connect.CodeCanceled, errors.New("the caller cancelled the call"))
+	}
+	return nil
 }
 
 // RateLimit refuses a call before any work is done when decide says so,
