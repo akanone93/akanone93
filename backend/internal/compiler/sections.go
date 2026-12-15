@@ -72,6 +72,11 @@ func encode(u *unit) {
 		if icon := pl.doc.Icon.Asset; icon != "" {
 			o.assets[icon] = true
 		}
+		// The images its expressions may name (AST-004), as the icon font
+		// carries the glyphs of its dynamicIcons.
+		for _, a := range u.declaredAssets(pl) {
+			o.assets[a.ID] = true
+		}
 		for _, pg := range pl.pages {
 			o.add(bundle.SectionPage, uuidBytes(pg.doc.ID), u.pageBytes(o, pg))
 		}
@@ -1283,12 +1288,13 @@ func (u *unit) metaSection(o *out) {
 	e := &valueEnc{u: u, o: o, b: b, strs: o.shared}
 	features := stringVector(b, featureList(o.features))
 	lv := u.runtimeLimits(b)
-	var pages, exported, plugins, locales, flags, sampling, hostEvents, experiments flatbuffers.UOffsetT
+	var pages, exported, dynamic, plugins, locales, flags, sampling, hostEvents, experiments flatbuffers.UOffsetT
 	name, key := app.Name, app.Key
 	if o.pl != nil {
 		name, key = o.pl.doc.Name, o.pl.key
 		pages = pageEntries(b, o.pl)
 		exported = componentEntries(b, o.pl)
+		dynamic = u.dynamicAssetTables(b, o.pl)
 	} else {
 		plugins = u.pluginIDs(b)
 		locales = stringVector(b, append(slices.Clone(app.SupportedLocales), u.generatedPseudo()...))
@@ -1331,6 +1337,7 @@ func (u *unit) metaSection(o *out) {
 			fbs.MetaAddFallbackPage(b, createUUID(b, o.pl.doc.FallbackPage))
 		}
 		addOptional(b, exported, fbs.MetaAddComponents)
+		addOptional(b, dynamic, fbs.MetaAddDynamicAssets)
 	} else {
 		fbs.MetaAddPlugins(b, plugins)
 		fbs.MetaAddDefaultLocale(b, defLocale)

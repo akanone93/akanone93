@@ -456,6 +456,13 @@ export interface DeepLinkRoute {
 /** A device API a plugin may request (SEC-080). */
 export type DeviceAPI = "camera" | "photos" | "files" | "location" | "contacts" | "biometrics" | "notifications" | "clipboard" | "share" | "haptics";
 
+export interface DynamicAsset {
+  /** The key of a raster image in `assets/index.json`. */
+  readonly key: string;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
 export interface DynamicIcon {
   readonly name: string;
   /** The icon set, material when absent. */
@@ -1182,6 +1189,8 @@ export interface PluginDocument {
   readonly tags?: readonly string[];
   /** The icons an expression bound to an icon may choose at run time, such as a category's icon read from data (THM-005). The plugin's icon font carries exactly these glyphs besides the literal ones, so a computed icon always has its glyph and the font grows only by what is declared. */
   readonly dynamicIcons?: readonly DynamicIcon[];
+  /** The image assets an expression may choose at run time, such as a listing's photo named by data (AST-004): an image source whose `url` is `asset:<key>` shows the asset of that key in `assets/index.json` when the plugin lists it here. The plugin bundle carries exactly these besides the ones it names with `$asset`, and any other `asset:` key shows the image's error state; it is never fetched. */
+  readonly dynamicAssets?: readonly DynamicAsset[];
   readonly types?: readonly TypeDecl[];
   readonly state?: readonly StateEntry[];
   readonly collections?: readonly Collection[];

@@ -21,7 +21,7 @@
       "name": "url",
       "id": 2,
       "type": "string",
-      "description": "An HTTPS URL on a domain the plugin declares (SEC-080)."
+      "description": "An HTTPS URL on a domain the plugin declares (SEC-080), or `asset:<key>` for an image asset the plugin lists in `dynamicAssets` (AST-004)."
     },
     {
       "name": "thumbHash",

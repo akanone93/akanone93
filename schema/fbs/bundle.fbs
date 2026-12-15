@@ -495,6 +495,14 @@ table ExperimentDefaults {
   props: [ExperimentProp];
 }
 
+// An image asset a plugin's expressions may choose (AST-004): an image
+// source whose url is `asset:<key>` shows `asset`, an asset of the
+// plugin's assets index.
+table DynamicAsset {
+  key: string (key);
+  asset: Uuid;
+}
+
 table Meta {
   kind: BundleKind;
   id: Uuid;
@@ -548,6 +556,10 @@ table Meta {
   // App bundles: the control arm of each experiment that declares props,
   // sorted by key (ABT-002); absent when the app has none.
   experiments: [ExperimentDefaults];
+  // Plugin bundles: the image assets its expressions may choose by key
+  // (`asset:<key>`, AST-004), sorted by key; absent when the plugin
+  // declares none. Any other key is refused, never fetched.
+  dynamic_assets: [DynamicAsset];
 }
 
 // ── Section page ──────────────────────────────────────────────────────────

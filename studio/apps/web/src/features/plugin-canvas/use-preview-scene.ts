@@ -9,6 +9,7 @@ import type { MockState, PreviewRender } from "../preview/switches.ts";
 import { componentsOf, expandInstances } from "./component-instances.ts";
 import { applyConditions, type BranchPick } from "./conditions.ts";
 import { designScopes, type FormPreview, stateDefaults } from "./design-scope.ts";
+import { dynamicAssetsOf, withDynamicAssets } from "./dynamic-assets.ts";
 import { expandLists, type ListState, type StateTexts } from "./list-preview.ts";
 import { applyLive, emptyLive, type LiveState, withImpliedButtons } from "./live.ts";
 import {
@@ -137,6 +138,8 @@ interface Pass {
   readonly components: ReturnType<typeof componentsOf>;
   readonly look: PreviewRender;
   readonly design: DesignPicks;
+  /** The images the plugin lists for its expressions, key to asset ID (AST-004). */
+  readonly dynamicAssets: ReadonlyMap<string, string>;
 }
 
 /** A screen's design scope; what the readers do not resolve, the PXL engine evaluates when it can (ADR-0112). */
@@ -184,7 +187,8 @@ function screenData(
 /**
  * A screen's root as the preview draws it: hidden layers left out (STU-061), component instances drawn as their
  * components (PC-37), texts in the previewed locale with their arguments' design-time values (PC-32), conditions and
- * lists from their data (PC-24, PC-25), then every other binding at its design-time value.
+ * lists from their data (PC-24, PC-25), then every other binding at its design-time value, an image named by data as
+ * `asset:<key>` drawn as the plugin's listed asset of that key (AST-004).
  */
 function designRoot(root: Node, scope: DesignScope | undefined, pass: Pass): Node | undefined {
   const { mocks, states, look, design } = pass;
@@ -200,7 +204,7 @@ function designRoot(root: Node, scope: DesignScope | undefined, pass: Pass): Nod
   const decided = applyConditions(localized, mocks, states, scope, design.branches);
   const listed = expandLists(decided, mocks, states, scope, design.lists, design.listText);
   const texts = deferred.count === 0 ? listed : localizeTree(listed, pass.messages, look.localize, options);
-  return bindMocks(texts, mocks, states, scope);
+  return withDynamicAssets(bindMocks(texts, mocks, states, scope), pass.dynamicAssets);
 }
 
 /** Whether a message argument is an expression that reads a list item. */
@@ -358,7 +362,14 @@ export function usePreviewScene(
     preview?.begin({ locale: look.locale, messages });
     // Conditions read the `device` root as the frame and the switches set it (PC-33).
     const scopes = designScopes(everything, design.forms, deviceRoot(look));
-    const pass: Pass = { messages, ...plugin, components: componentsOf(everything), look, design };
+    const pass: Pass = {
+      messages,
+      ...plugin,
+      components: componentsOf(everything),
+      look,
+      design,
+      dynamicAssets: dynamicAssetsOf(pluginDocs ?? [], everything),
+    };
     const drawn = screens.map((s) => {
       if (s.root === undefined) {
         return s;

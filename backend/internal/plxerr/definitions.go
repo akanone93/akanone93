@@ -240,6 +240,11 @@ var registry = []Definition{
 		"Set maxBackoffMs to at least backoffMs, and remove cancelled from the error kinds it retries.", false,
 	},
 	{
+		UndeclaredDynamicAsset, "UNDECLARED_DYNAMIC_ASSET", SeverityError, "Image asset not declared for expressions",
+		"An image source names asset:<key> for a key its plugin does not list in dynamicAssets, or dynamicAssets lists an asset that is not a raster image. Only the listed images are delivered with the plugin and shown for an asset: key; any other shows the image's error state (AST-004).",
+		"Add the asset's key to the plugin's dynamicAssets, name a fixed image with {\"$asset\": \"<asset-id>\"}, or list only PNG, JPEG, WebP or GIF assets.", false,
+	},
+	{
 		StateEntryReadOnly, "STATE_ENTRY_READ_ONLY", SeverityError, "State entry written that cannot be",
 		"A setState, patchState or resetState step names a computed state entry, whose value is derived from other state and recomputed when it changes (STA-004).",
 		"Write the entries the computed entry reads, or declare the entry with a default instead of a computed expression.", false,

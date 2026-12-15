@@ -416,6 +416,14 @@
       "fix": "Set maxBackoffMs to at least backoffMs, and remove cancelled from the error kinds it retries."
     },
     {
+      "code": "PLX-1131",
+      "reason": "UNDECLARED_DYNAMIC_ASSET",
+      "severity": "error",
+      "title": "Image asset not declared for expressions",
+      "cause": "An image source names asset:\u003ckey\u003e for a key its plugin does not list in dynamicAssets, or dynamicAssets lists an asset that is not a raster image. Only the listed images are delivered with the plugin and shown for an asset: key; any other shows the image's error state (AST-004).",
+      "fix": "Add the asset's key to the plugin's dynamicAssets, name a fixed image with {\"$asset\": \"\u003casset-id\u003e\"}, or list only PNG, JPEG, WebP or GIF assets."
+    },
+    {
       "code": "PLX-1140",
       "reason": "STATE_ENTRY_READ_ONLY",
       "severity": "error",

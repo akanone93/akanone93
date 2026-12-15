@@ -4374,6 +4374,86 @@ class ExperimentDefaultsObjectBuilder extends fb.ObjectBuilder {
     return fbBuilder.buffer;
   }
 }
+class DynamicAsset {
+  DynamicAsset._(this._bc, this._bcOffset);
+  factory DynamicAsset(List<int> bytes) {
+    final rootRef = fb.BufferContext.fromBytes(bytes);
+    return reader.read(rootRef, 0);
+  }
+
+  static const fb.Reader<DynamicAsset> reader = _DynamicAssetReader();
+
+  final fb.BufferContext _bc;
+  final int _bcOffset;
+
+  String? get key => const fb.StringReader().vTableGetNullable(_bc, _bcOffset, 4);
+  Uuid? get asset => Uuid.reader.vTableGetNullable(_bc, _bcOffset, 6);
+
+}
+
+class _DynamicAssetReader extends fb.TableReader<DynamicAsset> {
+  const _DynamicAssetReader();
+
+  @override
+  DynamicAsset createObject(fb.BufferContext bc, int offset) => 
+    DynamicAsset._(bc, offset);
+}
+
+class DynamicAssetBuilder {
+  DynamicAssetBuilder(this.fbBuilder);
+
+  final fb.Builder fbBuilder;
+
+  void begin() {
+    fbBuilder.startTable(2);
+  }
+
+  int addKeyOffset(int? offset) {
+    fbBuilder.addOffset(0, offset);
+    return fbBuilder.offset;
+  }
+  int addAsset(int offset) {
+    fbBuilder.addStruct(1, offset);
+    return fbBuilder.offset;
+  }
+
+  int finish() {
+    return fbBuilder.endTable();
+  }
+}
+
+class DynamicAssetObjectBuilder extends fb.ObjectBuilder {
+  final String? _key;
+  final UuidObjectBuilder? _asset;
+
+  DynamicAssetObjectBuilder({
+    String? key,
+    UuidObjectBuilder? asset,
+  })
+      : _key = key,
+        _asset = asset;
+
+  /// Finish building, and store into the [fbBuilder].
+  @override
+  int finish(fb.Builder fbBuilder) {
+    final int? keyOffset = _key == null ? null
+        : fbBuilder.writeString(_key!);
+    fbBuilder.startTable(2);
+    fbBuilder.addOffset(0, keyOffset);
+    if (_asset != null) {
+      fbBuilder.addStruct(1, _asset!.finish(fbBuilder));
+    }
+    return fbBuilder.endTable();
+  }
+
+  /// Convenience method to serialize to byte list.
+  @override
+  Uint8List toBytes([String? fileIdentifier]) {
+    final fbBuilder = fb.Builder(deduplicateTables: false);
+    fbBuilder.finish(finish(fbBuilder), fileIdentifier);
+    return fbBuilder.buffer;
+  }
+}
 class Meta {
   Meta._(this._bc, this._bcOffset);
   factory Meta(List<int> bytes) {
@@ -4417,6 +4497,7 @@ class Meta {
   List<HostEvent>? get hostEvents => const fb.ListReader<HostEvent>(HostEvent.reader).vTableGetNullable(_bc, _bcOffset, 60);
   LocalisationSettings? get localisation => LocalisationSettings.reader.vTableGetNullable(_bc, _bcOffset, 62);
   List<ExperimentDefaults>? get experiments => const fb.ListReader<ExperimentDefaults>(ExperimentDefaults.reader).vTableGetNullable(_bc, _bcOffset, 64);
+  List<DynamicAsset>? get dynamicAssets => const fb.ListReader<DynamicAsset>(DynamicAsset.reader).vTableGetNullable(_bc, _bcOffset, 66);
 
 }
 
@@ -4434,7 +4515,7 @@ class MetaBuilder {
   final fb.Builder fbBuilder;
 
   void begin() {
-    fbBuilder.startTable(31);
+    fbBuilder.startTable(32);
   }
 
   int addKind(BundleKind? kind) {
@@ -4561,6 +4642,10 @@ class MetaBuilder {
     fbBuilder.addOffset(30, offset);
     return fbBuilder.offset;
   }
+  int addDynamicAssetsOffset(int? offset) {
+    fbBuilder.addOffset(31, offset);
+    return fbBuilder.offset;
+  }
 
   int finish() {
     return fbBuilder.endTable();
@@ -4599,6 +4684,7 @@ class MetaObjectBuilder extends fb.ObjectBuilder {
   final List<HostEventObjectBuilder>? _hostEvents;
   final LocalisationSettingsObjectBuilder? _localisation;
   final List<ExperimentDefaultsObjectBuilder>? _experiments;
+  final List<DynamicAssetObjectBuilder>? _dynamicAssets;
 
   MetaObjectBuilder({
     BundleKind? kind,
@@ -4632,6 +4718,7 @@ class MetaObjectBuilder extends fb.ObjectBuilder {
     List<HostEventObjectBuilder>? hostEvents,
     LocalisationSettingsObjectBuilder? localisation,
     List<ExperimentDefaultsObjectBuilder>? experiments,
+    List<DynamicAssetObjectBuilder>? dynamicAssets,
   })
       : _kind = kind,
         _id = id,
@@ -4663,7 +4750,8 @@ class MetaObjectBuilder extends fb.ObjectBuilder {
         _triggers = triggers,
         _hostEvents = hostEvents,
         _localisation = localisation,
-        _experiments = experiments;
+        _experiments = experiments,
+        _dynamicAssets = dynamicAssets;
 
   /// Finish building, and store into the [fbBuilder].
   @override
@@ -4714,7 +4802,9 @@ class MetaObjectBuilder extends fb.ObjectBuilder {
     final int? localisationOffset = _localisation?.getOrCreateOffset(fbBuilder);
     final int? experimentsOffset = _experiments == null ? null
         : fbBuilder.writeList(_experiments!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
-    fbBuilder.startTable(31);
+    final int? dynamicAssetsOffset = _dynamicAssets == null ? null
+        : fbBuilder.writeList(_dynamicAssets!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
+    fbBuilder.startTable(32);
     fbBuilder.addUint8(0, _kind?.value);
     if (_id != null) {
       fbBuilder.addStruct(1, _id!.finish(fbBuilder));
@@ -4754,6 +4844,7 @@ class MetaObjectBuilder extends fb.ObjectBuilder {
     fbBuilder.addOffset(28, hostEventsOffset);
     fbBuilder.addOffset(29, localisationOffset);
     fbBuilder.addOffset(30, experimentsOffset);
+    fbBuilder.addOffset(31, dynamicAssetsOffset);
     return fbBuilder.endTable();
   }
 

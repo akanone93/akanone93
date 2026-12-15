@@ -394,6 +394,7 @@ func (u *unit) resolvePlugin(pl *plugin) {
 		u.pageRef(pl, doc.FallbackPage, pl.file, "/fallbackPage")
 	}
 	u.assetRefIcon(doc.Icon.Asset, pl.doc.ID, pl.file, "/icon/$asset")
+	u.resolveDynamicAssets(pl)
 	for _, c := range pl.components {
 		u.buildComponent(c)
 	}

@@ -53,6 +53,28 @@ reads its accounts that way. A `DataScope` with `source: "products"` shows its `
 `staleWhileRevalidate`, a TTL and optional encryption (`DAT-010`). Responses that need auth
 are cached only encrypted.
 
+### Images named by data
+
+An image URL is HTTPS on a domain the plugin declares (`SEC-080`). When your API names one
+of the app's own images instead, such as a listing's photo answered as `asset:listing-1`,
+the plugin lists the images its expressions may choose in `dynamicAssets`, by their key in
+`assets/index.json`, as it lists its `dynamicIcons` (`AST-004`):
+
+```json
+"dynamicAssets": [{"key": "listing-1"}, {"key": "listing-2"}]
+```
+
+An image source whose `url` is `asset:<key>` then shows that image: bind it as
+`{"$expr": "{\"url\": item.image}"}` on an `Image`, an avatar or a gallery. The plugin's
+bundle carries the listed images (they count against `plugin.assetBytes`). Any other
+`asset:` key shows the image's `error` slot, or an empty box of its size, and the runtime
+reports it as `PLX-4002`: it is never fetched, and never resolved to an image the plugin
+does not list. Only PNG, JPEG, WebP and GIF assets can be listed; a key the asset index
+lacks is `PLX-1102`, an SVG or another file `PLX-1131`, and so is an `asset:` source
+written literally whose key the plugin does not list. A fixed image is named with
+`{"$asset": "<asset-id>"}` as before. Studio's canvas draws a listed image where the
+binding's design-time value names it, and the image's placeholder for any other key.
+
 ## 3. Write
 
 Mutations are a source's named `operations`, run by `apiCall` with a typed input. Plux
