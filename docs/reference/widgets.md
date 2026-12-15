@@ -4465,7 +4465,7 @@ ID 180 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 70
 
 A sequence of steps; the child at each step's index is its content (WGT-020).
 
-ID 118 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `Stepper` · android, ios · cost 60 µs · role group · interactive
+ID 118 · Layer 1 · P5 · revision 2 (runtime 0.6.0) · Flutter `Stepper` · android, ios · cost 60 µs · role group · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4483,6 +4483,7 @@ ID 118 · Layer 1 · P5 · revision 1 (runtime 0.5.0) · Flutter `Stepper` · an
 | `clipBehavior` | 12 | `Clip` | `"none"` |  |
 | `headerPadding` | 13 | `EdgeInsets` | — |  |
 | `contentPadding` | 14 | `EdgeInsets` | — |  |
+| `controls` | 15 | `StepperControls` | `"default"` | The buttons below the open step: Flutter's Continue and Cancel, or none for a page that moves through the steps with its own buttons. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -6912,6 +6913,17 @@ ID 99 · revision 1 · Flutter `StepState`
 | `complete` | 3 |  |
 | `disabled` | 4 |  |
 | `error` | 5 |  |
+
+### StepperControls
+
+The buttons a Stepper shows below its open step.
+
+ID 177 · revision 1
+
+| Value | ID | Description |
+|---|---|---|
+| `default` | 1 | Flutter's Continue and Cancel, which fire `onStepContinue` and `onStepCancel`. |
+| `none` | 2 | None: the page moves through the steps with its own buttons and `onStepTapped`. |
 
 ### StepperType
 

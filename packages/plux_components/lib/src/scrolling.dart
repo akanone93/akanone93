@@ -303,6 +303,11 @@ Widget _stepper(NodeContext c) {
     clipBehavior: c.decode(12, decodeClip) ?? Clip.none,
     headerPadding: c.decode(13, decodeEdgeInsets),
     contentPadding: c.decode(14, decodeEdgeInsets),
+    // `controls: none` builds no Continue and Cancel; the page moves through
+    // the steps with its own buttons (build log row 489).
+    controlsBuilder: nameStepperControls(c, c.prop(15)) == 'none'
+        ? (_, _) => const SizedBox.shrink()
+        : null,
   );
 }
 

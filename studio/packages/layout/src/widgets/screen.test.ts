@@ -1462,6 +1462,32 @@ describe("bound content on painted screens (build log row 138) [STU-005]", () =>
     expect(painted?.glyphs?.map((g) => g.name)).toEqual(["check"]);
   });
 
+  test("a Stepper with controls none keeps no room for Continue and Cancel (row 489)", () => {
+    const steps = [
+      { title: "ID", state: "complete", isActive: true },
+      { title: "Selfie", state: "error", isActive: true },
+    ];
+    const height = (props: Record<string, unknown>) => {
+      const laid = layoutScreen(column({ id: "st", type: "Stepper", props: { currentStep: 0, steps, ...props } }), {
+        engine,
+        theme,
+        paint,
+      });
+      const box = laid.boxes.find((b) => b.id === "st");
+      return { h: box?.h, y: box?.y ?? 0, glyphs: box?.paint?.glyphs };
+    };
+    // Vertical: two 72-high headers and the open step's room, 24 below it plus the controls' 16 + 48.
+    expect(height({}).h).toBe(72 + 72 + 88);
+    expect(height({ controls: "default" }).h).toBe(72 + 72 + 88);
+    const none = height({ controls: "none" });
+    expect(none.h).toBe(72 + 72 + 24);
+    // The step after the open one is drawn where its header now is.
+    expect(none.glyphs?.find((g) => g.name === "warning")?.y).toBe(none.y + 72 + 24 + 24);
+    // Across: the 72-high header and the room padded 24 all round, with or without the controls.
+    expect(height({ type: "horizontal" }).h).toBe(72 + 24 + 64 + 24);
+    expect(height({ type: "horizontal", controls: "none" }).h).toBe(72 + 24 + 24);
+  });
+
   test("a Table's border is drawn around it and between its cells, over them (row 295)", () => {
     const cell = (id: string) => ({ id, type: "SizedBox", props: { height: 40 } });
     const layout = layoutScreen(

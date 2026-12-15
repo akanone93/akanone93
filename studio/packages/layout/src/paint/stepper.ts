@@ -23,7 +23,9 @@ const LINE = 16;
 const MARGIN = 24;
 const TITLE_START = 60;
 const END_PAD = 24;
+/** The open step's room: 24 below Flutter's Continue and Cancel (a 48-high row 16 below the content), or 24 alone. */
 const CONTENT = 88;
+const CONTROLS = 64;
 /** `Colors.grey.shade400`, the connector; `Colors.red` and `Colors.red.shade400`, a step in error. */
 const LINE_COLOR: Rgba = 0xbdbdbdff;
 const ERROR_LIGHT: Rgba = 0xf44336ff;
@@ -194,6 +196,8 @@ export function stepperPaint(
     return horizontalPaint(steps, f, part);
   }
   const current = typeof props["currentStep"] === "number" ? props["currentStep"] : 0;
+  // `controls: none` builds no Continue and Cancel (build log row 489).
+  const room = props["controls"] === "none" ? CONTENT - CONTROLS : CONTENT;
   const cx = f.rtl ? r.x + r.w - MARGIN - CIRCLE / 2 : r.x + MARGIN + CIRCLE / 2;
   const line = (y: number, h: number): BoxPaint => ({ x: cx - 0.5, y, w: 1, h, fill: LINE_COLOR });
   const out: Out = { boxes: [], texts: [], glyphs: [] };
@@ -211,9 +215,9 @@ export function stepperPaint(
     top += HEADER;
     if (index === current) {
       if (!last) {
-        out.boxes.push(line(top, CONTENT));
+        out.boxes.push(line(top, room));
       }
-      top += CONTENT;
+      top += room;
     }
   });
   return out;

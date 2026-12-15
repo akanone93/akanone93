@@ -624,6 +624,7 @@ const Map<String, ComponentIds> componentIds = {
       'clipBehavior': 12,
       'headerPadding': 13,
       'contentPadding': 14,
+      'controls': 15,
     },
     events: {'onStepTapped': 1, 'onStepContinue': 2, 'onStepCancel': 3},
   ),

@@ -211,6 +211,7 @@ export 'src/render/generated/render.g.dart'
         nameMoneyDisplay,
         nameSignDisplay,
         nameStepState,
+        nameStepperControls,
         nameStepperType,
         nameTableCellVerticalAlignment,
         nameTimelineStepState,

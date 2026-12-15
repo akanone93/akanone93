@@ -3659,7 +3659,7 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "Stepper", ID: 118, Layer: 1, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
+		Type: "Stepper", ID: 118, Layer: 1, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "structure", Icon: "checklist", Description: "A sequence of steps; the child at each step's index is its content (WGT-020).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 60, Role: RoleGroup, Interactive: true,
 		Props: []Prop{
@@ -3677,6 +3677,7 @@ var widgets = [...]Widget{
 			{Name: "clipBehavior", ID: 12, Type: "Clip", Required: false, Default: "\"none\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "headerPadding", ID: 13, Type: "EdgeInsets", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "contentPadding", ID: 14, Type: "EdgeInsets", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "controls", ID: 15, Type: "StepperControls", Required: false, Default: "\"default\"", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "The buttons below the open step: Flutter's Continue and Cancel, or none for a page that moves through the steps with its own buttons."},
 		},
 		Events: []Event{
 			{Name: "onStepTapped", ID: 1, Payload: "int", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
@@ -5288,6 +5289,10 @@ var enums = [...]Enum{
 		{Name: "complete", ID: 3, Revision: 1, Deprecated: nil, Description: ""},
 		{Name: "disabled", ID: 4, Revision: 1, Deprecated: nil, Description: ""},
 		{Name: "error", ID: 5, Revision: 1, Deprecated: nil, Description: ""},
+	}},
+	{Name: "StepperControls", ID: 177, Revision: 1, Runtimes: []string{"0.6.0"}, Description: "The buttons a Stepper shows below its open step.", Values: []EnumValue{
+		{Name: "default", ID: 1, Revision: 1, Deprecated: nil, Description: "Flutter's Continue and Cancel, which fire `onStepContinue` and `onStepCancel`."},
+		{Name: "none", ID: 2, Revision: 1, Deprecated: nil, Description: "None: the page moves through the steps with its own buttons and `onStepTapped`."},
 	}},
 	{Name: "StepperType", ID: 97, Revision: 1, Runtimes: []string{"0.5.0"}, Description: "Mirrors the Flutter enum StepperType.", Values: []EnumValue{
 		{Name: "vertical", ID: 1, Revision: 1, Deprecated: nil, Description: ""},

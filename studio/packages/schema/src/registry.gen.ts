@@ -5882,8 +5882,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 118,
     "layer": 1,
     "phase": "P5",
-    "revision": 1,
-    "runtimes": ["0.5.0"],
+    "revision": 2,
+    "runtimes": ["0.5.0", "0.6.0"],
     "category": "structure",
     "icon": "checklist",
     "description": "A sequence of steps; the child at each step's index is its content (WGT-020).",
@@ -5905,7 +5905,8 @@ export const widgets: readonly WidgetDescriptor[] = [
       {"name": "stepIconMargin", "id": 11, "type": "EdgeInsets", "required": false, "revision": 1, "bindable": true},
       {"name": "clipBehavior", "id": 12, "type": "Clip", "required": false, "default": "none", "revision": 1, "bindable": true},
       {"name": "headerPadding", "id": 13, "type": "EdgeInsets", "required": false, "revision": 1, "bindable": true},
-      {"name": "contentPadding", "id": 14, "type": "EdgeInsets", "required": false, "revision": 1, "bindable": true}
+      {"name": "contentPadding", "id": 14, "type": "EdgeInsets", "required": false, "revision": 1, "bindable": true},
+      {"name": "controls", "id": 15, "type": "StepperControls", "required": false, "default": "default", "revision": 2, "bindable": true, "description": "The buttons below the open step: Flutter's Continue and Cancel, or none for a page that moves through the steps with its own buttons."}
     ],
     "events": [
       {"name": "onStepTapped", "id": 1, "payload": "int", "revision": 1},
@@ -8552,6 +8553,17 @@ export const enums: readonly EnumDescriptor[] = [
       {"name": "complete", "id": 3, "revision": 1},
       {"name": "disabled", "id": 4, "revision": 1},
       {"name": "error", "id": 5, "revision": 1}
+    ]
+  },
+  {
+    "name": "StepperControls",
+    "id": 177,
+    "revision": 1,
+    "runtimes": ["0.6.0"],
+    "description": "The buttons a Stepper shows below its open step.",
+    "values": [
+      {"name": "default", "id": 1, "revision": 1, "description": "Flutter's Continue and Cancel, which fire `onStepContinue` and `onStepCancel`."},
+      {"name": "none", "id": 2, "revision": 1, "description": "None: the page moves through the steps with its own buttons and `onStepTapped`."}
     ]
   },
   {
