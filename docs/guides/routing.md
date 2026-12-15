@@ -103,6 +103,11 @@ A name no page has shows the app's `navigation.notFound` page, the host's builde
 own, and is reported (`PLX-4100`, `NAV-011`); parameters that do not match are refused on
 entry (`PLX-4101`). Neither reaches the host as an exception.
 
+An optional parameter whose type is not nullable and which has no default is refused on entry
+whenever a link leaves it out: no value its type allows exists then. The compiler warns about
+such a parameter (`PLX-1132`); give it a default, mark it required, or make its type nullable
+(`string?`), where an absent value reads `null`.
+
 ## 7. Shells and tabs
 
 `navigation.shells` declares tabbed shells; `PluxShell('main')` shows one, each tab with its

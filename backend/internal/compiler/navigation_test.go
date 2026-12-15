@@ -394,8 +394,13 @@ var routingDir = filepath.Join("..", "..", "..", "schema", "testdata", "document
 func TestRoutingGoldenBundles(t *testing.T) {
 	t.Parallel()
 	res := Compile(os.DirFS(routingDir), DefaultOptions())
-	if len(res.Diagnostics) > 0 {
-		t.Fatalf("diagnostics:\n%s", list(res.Diagnostics))
+	// The page tag keeps an optional, non-nullable parameter without a
+	// default on purpose: the runtime's test opens it without one and sees
+	// PLX-4101 (NAV-007, build log row 375), which the compiler warns about.
+	for _, d := range res.Diagnostics {
+		if d.Code != plxerr.OptionalParamWithoutDefault || d.File != "plugins/nav/pages/tag.page.json" || d.Path != "/params/0" {
+			t.Fatalf("diagnostics:\n%s", list(res.Diagnostics))
+		}
 	}
 	readAll(t, res)
 	for _, b := range append([]*Bundle{res.App}, res.Plugins...) {

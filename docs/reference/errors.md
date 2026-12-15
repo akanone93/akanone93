@@ -376,6 +376,14 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 
 **Fix.** Set maxBackoffMs to at least backoffMs, and remove cancelled from the error kinds it retries.
 
+### PLX-1132
+
+`OPTIONAL_PARAM_WITHOUT_DEFAULT` · warning · Optional parameter without a default
+
+**Cause.** A page parameter is optional, its type is not nullable and it has no default: a link without it finds no value the type allows, so the page shows its fallback with PLX-4101 on entry (NAV-007).
+
+**Fix.** Give the parameter a default, mark it required, or make its type nullable (for example string?).
+
 ### PLX-1140
 
 `STATE_ENTRY_READ_ONLY` · error · State entry written that cannot be

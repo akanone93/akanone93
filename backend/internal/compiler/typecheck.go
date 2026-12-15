@@ -165,6 +165,24 @@ func (t *typer) fields(pl *plugin, fields []schema.Field, file, list string) [][
 	return out
 }
 
+// optionalParams warns about a page parameter that is optional, has a
+// non-nullable type and no default (build log row 375): a link without it
+// finds no value the type allows, so the runtime refuses the page on entry
+// with PLX-4101 (NAV-007).
+func (t *typer) optionalParams(params []schema.Param, file string) {
+	for i, p := range params {
+		if (p.Required != nil && *p.Required) || len(p.Default) > 0 {
+			continue
+		}
+		if te, err := parseTypeExpr(p.Type); err != nil || te.nullable {
+			continue
+		}
+		t.u.report(plxerr.OptionalParamWithoutDefault, file, plxerr.Pointer("params", strconv.Itoa(i)),
+			"the optional parameter %q has the type %s and no default: a link without it opens the page's fallback (PLX-4101); give it a default, make it required, or make its type %s?",
+			p.Name, p.Type, p.Type)
+	}
+}
+
 // params checks page parameters or graph inputs.
 func (t *typer) params(pl *plugin, params []schema.Param, file, list string) [][2]string {
 	var out [][2]string
@@ -239,6 +257,7 @@ func (t *typer) pageScope(pg *page, base *scope) *scope {
 	}
 	fields, ids := t.stateFields(pg.plugin, pg.doc.State, pg.file)
 	formFields, formTypes := t.formTypes(pg.plugin, pg.doc.Forms, pg.file)
+	t.optionalParams(pg.doc.Params, pg.file)
 	s := base.with("page", "PluxPageState").with("params", "PluxPageParams").withTypes(map[string]pxl.TypeSpec{
 		"PluxPageState":  objectType(append(fields, formFields...)),
 		"PluxPageParams": objectType(t.params(pg.plugin, pg.doc.Params, pg.file, "params")),
