@@ -397,7 +397,7 @@ jobs:
           #                 markdown, qr, stream_transform, dart_polylabel2
           #   BSD-2-Clause  emirpasic/gods (go-git's), with an ISC section
           #   MIT-0         segmentio/asm (parquet-go's and ClickHouse's)
-          #   MIT           auto_route, flutter_riverpod, node_preamble,
+          #   MIT           auto_route, cupertino_icons (its font), flutter_riverpod, node_preamble,
           #                 petitparser, riverpod, xml; yaml is BSD-3-Clause
           #                 and MIT; archive, drift, sqlite3, lottie, rive,
           #                 rive_native, geolocator*, file_picker*,
@@ -417,7 +417,8 @@ jobs:
             pkg:pub/android_file_picker, pkg:pub/archive, pkg:pub/auto_route,
             pkg:pub/clock, pkg:pub/code_assets, pkg:pub/cronet_http,
             pkg:pub/cross_file, pkg:pub/crypto, pkg:pub/cryptography,
-            pkg:pub/cupertino_http, pkg:pub/cupertino_ui, pkg:pub/dart_earcut,
+            pkg:pub/cupertino_http, pkg:pub/cupertino_icons,
+            pkg:pub/cupertino_ui, pkg:pub/dart_earcut,
             pkg:pub/dart_polylabel2, pkg:pub/dbus, pkg:pub/drift,
             pkg:pub/file_picker, pkg:pub/file_picker_darwin,
             pkg:pub/file_picker_linux, pkg:pub/file_picker_platform_interface,

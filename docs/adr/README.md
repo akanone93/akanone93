@@ -128,5 +128,6 @@ Files are named `NNNN-short-title.md` with a four-digit, never-reused number. Th
 | [0117](0117-dev-session-assets-by-hash.md) | A dev session's assets come from the session, by hash, as a release's do | P11 | Accepted |
 | [0119](0119-pages-rebuild-only-for-what-they-read.md) | Pages build again only for what they read; shells build tabs when shown; first icons load with the release | P11 | Accepted |
 | [0118](0118-dev-app-keeps-the-last-dev-bundles.md) | The Dev app keeps each app's last dev bundles and opens them without Studio | P11 | Accepted |
+| [0120](0120-bundle-the-cupertino-icon-font.md) | `plux_flutter` bundles the Cupertino icon font through `cupertino_icons` | P11 | Accepted |
 
 The decisions for planned ADRs are summarised in spec §32 and §34.1. Each is written in full before or alongside the first implementation that depends on it, and its status is updated here.
