@@ -4451,7 +4451,7 @@ var valueTypes = [...]ValueType{
 		Name: "ImageSource", ID: 15, Revision: 1, Runtimes: []string{"0.1.0"}, Description: "Where an image comes from: exactly one of `asset` and `url`.",
 		Fields: []Field{
 			{Name: "asset", ID: 1, Type: "asset", Required: false, Default: "", Revision: 1, Deprecated: nil, Translatable: false, Description: "A bundled asset."},
-			{Name: "url", ID: 2, Type: "string", Required: false, Default: "", Revision: 1, Deprecated: nil, Translatable: false, Description: "An HTTPS URL on a domain the plugin declares (SEC-080)."},
+			{Name: "url", ID: 2, Type: "string", Required: false, Default: "", Revision: 1, Deprecated: nil, Translatable: false, Description: "An HTTPS URL on a domain the plugin declares (SEC-080), or `asset:<key>` for an image asset the plugin lists in `dynamicAssets` (AST-004)."},
 			{Name: "thumbHash", ID: 3, Type: "string", Required: false, Default: "", Revision: 1, Deprecated: nil, Translatable: false, Description: "A ThumbHash of the image, base64-encoded, shown blurred until the image loads (RT-014)."},
 		},
 	},

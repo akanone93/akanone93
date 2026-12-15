@@ -1,9 +1,9 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.31.0
+**Version:** 1.32.0
 **Status:** Draft — living document, revised as implementation proceeds
-**Date:** 2026-12-15
+**Date:** 2026-12-16
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
 
 > **Plux — Plugin Experience.** Build native Flutter screens visually, compile them into signed binary plugins, and ship them to every device in seconds — with high-assurance security, zero parse cost, and full control over who changes what.
@@ -1133,6 +1133,7 @@ PXL is a small, typed, side-effect-free expression language with CEL-like syntax
 | `AST-001` | P3 | MUST | Bundled assets **MUST** be content-addressed and deduplicated across all plugins of an app release. | DONE |
 | `AST-002` | P3 | MUST | Remote images **MUST** be supported with placeholders, error images, caching and optional pinning of their domains. | DONE |
 | `AST-003` | P2 | MUST | Per-asset and per-plugin size limits **MUST** be enforced at publish with clear diagnostics. | DONE |
+| `AST-004` | P11 | MUST | A plugin **MAY** declare the bundled images an expression may choose (`dynamicAssets`, by asset key). An image source whose URL is `asset:<key>` **MUST** show the declared image of that key, and any other `asset:` key **MUST** fail safely: the image shows its error state and the runtime reports it, with no network request and no asset outside the declared set. The compiler **MUST** reject a declared key that names no raster image of the app, and an `asset:` source written literally that the plugin does not declare. | DONE |
 
 ---
 
@@ -3140,10 +3141,11 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.31.0 |
+| Version | 1.32.0 |
 | Status | Draft (living document) |
-| Date | 2026-12-15 |
-| Supersedes | 1.30.0 |
+| Date | 2026-12-16 |
+| Supersedes | 1.31.0 |
+| 1.32.0 | 2026-12-16 | `AST-004` (new): a plugin declares the images its expressions may choose (`dynamicAssets`, by asset key), as it declares its `dynamicIcons`, and an image source whose URL is `asset:<key>` shows the declared image; any other key fails safely — the image's error state and a report, never a request and never an undeclared asset (maintainer, option A of build log row 456). No `MUST` changes: remote image URLs stay HTTPS on a declared domain (`SEC-080`, `AST-002`). |
 | 1.31.0 | 2026-12-15 | A dev session in the Dev app may stand in a signed-in user (maintainer, 2026-12-15, build log row 417; ADR-0121): `DEV-005` (new) — in a debug build of the Plux Dev app, which has no auth delegate, a developer sets from the Dev app's session controls a stand-in user for whom `user.authenticated` reads true, so pages behind an authentication guard (`NAV-009`) can be walked; it supplies no token, so a source that needs the user's token still fails with `PLX-5107` unless mocked (`DEV-031`); the Dev app shows it while it stands in; it ends with the dev session, when the app is left and on the app's `logout`; release and profile builds refuse it. It is not end-user login (`HST-010`). |
 | 1.30.0 | 2026-12-08 | The Dev app keeps the last dev bundles (maintainer, 2026-12-08; ADR-0118, revising ADR-0087 and ADR-0109): `DEV-004` (new) — per app, the last dev bundle set the Dev app applied stays on the phone after the session ends, sealed under a key the phone holds and within the app's store quota, and opens without Studio on the same runtime as production after its signature and hashes are verified again under the development key the phone trusts for the app; joining a session later continues live and replaces it; everything kept is deleted when the phone signs out, its sign-in is revoked or lapses, or the app's key is no longer trusted. The §20 trust paragraph says so: a host app's debug build still discards its overlay. A kept set has no time limit (the maintainer: "keep it forever"; ADR-0118, "Expiry of a kept set", option A): its dev manifest's expiry is checked against when the phone received it. |
 | 1.29.2 | 2026-12-08 | Appendix E.2: `device.locale` is the app's effective locale, a tag the release supports — the one `t()`, `format.*`, `device.textDirection` and `device.calendar` follow — and not the host's tag (maintainer, 2026-12-08, option A of build log row 370; ADR-0066 Revision 2026-12-08). A clarification. |
@@ -3154,7 +3156,6 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | 1.26.1 | 2026-11-26 | `GOV-023` is `WIP` again: the visual diff of the publish flow is parked (maintainer, 2026-11-26, build log row 300; ADR-0113) — the diffs step and approval no longer wait for a render, Studio says the visual diff is coming soon, and approvers see the JSON diff of the changed documents. `STU-100` stays `WIP`. |
 | 1.26.0 | 2026-11-25 | Appendix C.2 adds `PositionedDirectional` (P11): a child of a `Stack` placed by its start and end edges, which follow the reading direction, as Flutter's widget of that name (build log row 148). |
 | 1.25.0 | 2026-11-25 | `STU-024`: an app export names the app's server-side setup in its manifest without any value, and an import or a duplicate lists what the new app lacks as still to do (maintainer decision of 2026-11-24, build log row 178; ADR-0102, Revision 2026-11-25). |
-| 1.24.0 | 2026-11-25 | `STU-034`: a plugin is exported as a `.plux` archive with the translation keys, messages and assets it uses, and imported from one into another app; a plugin archive is manifest version 2 (maintainer decision of 2026-11-24, build log row 264; ADR-0102, Revision 2026-11-25). |
 | Change process | Amendments are made by pull request against `docs/requirements.md`. A change to a `MUST` requirement requires a corresponding ADR. The version is incremented per Semantic Versioning: a breaking change to an existing requirement is a major increment, a new requirement is a minor increment, and a clarification is a patch increment. |
 
 ### Revision history
@@ -3204,3 +3205,4 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | 1.22.0 | 2026-11-24 | A screen's frame grows to hold its content (maintainer, 2026-11-24, build log row 119; ADR-0111): `STU-056` — the frame grows to hold the page's own scroll content, its bars below that content, with a mark where the device's view ends; the translucent overflow region stays for content that overflows a box that does not scroll. |
 | 1.22.1 | 2026-11-24 | `STU-024` says where a new app's Flutter project is offered: on the app's Native shell page once a release gives it signing keys, which the creation wizard's last step names instead of a download that cannot work before the first release (maintainer, 2026-11-24, build log row 234). A clarification; the requirement is unchanged. |
 | 1.23.0 | 2026-11-25 | `CMP-030`: a lossless source (PNG, GIF, lossless WebP) gets lossless WebP variants only, no lossy AVIF, which the runtime would prefer and show blurred (maintainer, 2026-11-24, build log row 278; ADR-0027 Revision 2026-11-25). |
+| 1.24.0 | 2026-11-25 | `STU-034`: a plugin is exported as a `.plux` archive with the translation keys, messages and assets it uses, and imported from one into another app; a plugin archive is manifest version 2 (maintainer decision of 2026-11-24, build log row 264; ADR-0102, Revision 2026-11-25). |

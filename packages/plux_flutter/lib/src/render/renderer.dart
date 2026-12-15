@@ -1259,9 +1259,39 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     String? url,
   }) => asset != null
       ? _asset(scope, asset)
-      : url != null
-      ? _remote(scope, url)
-      : null;
+      : url == null
+      ? null
+      : url.startsWith(dynamicAssetScheme)
+      ? _dynamicAsset(scope, url)
+      : _remote(scope, url);
+
+  /// The keys of the image assets each plugin's expressions may choose, by
+  /// the plugin's meta (AST-004), read once per bundle.
+  final Expando<Map<String, String>> _dynamicAssets = Expando();
+
+  /// An image named by data, `asset:<key>` (AST-004, build log row 456):
+  /// the asset its plugin lists under that key in `dynamicAssets`. Any other
+  /// key shows the image's error state and is reported; it is never taken
+  /// for a request and never reaches another asset of the release.
+  ImageProvider<Object>? _dynamicAsset(RenderScope scope, String url) {
+    final meta = scope.release.meta(scope.pluginKey);
+    final listed = _dynamicAssets[meta] ??= {
+      for (final d in meta.dynamicAssets ?? const <fbs.DynamicAsset>[])
+        if (d.key case final key? when d.asset != null)
+          key: uuidString(uuidOf(d.asset!)),
+    };
+    final id = listed[url.substring(dynamicAssetScheme.length)];
+    if (id != null) return _asset(scope, id);
+    scope.report(
+      PluxException(
+        PluxErrorCode.propValueInvalid,
+        'the image $url is not one of the assets the plugin lists in '
+        'dynamicAssets',
+      ),
+      path: scope.path,
+    );
+    return null;
+  }
 
   @override
   PluxVectorSource? vector(RenderScope scope, String asset) {

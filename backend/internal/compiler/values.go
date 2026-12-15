@@ -611,6 +611,9 @@ func (u *unit) checkValueType(c vctx, v any, vt *registry.ValueType) *value {
 	if vt.Name == iconType && !u.useIcon(c, out, vt) {
 		return nil
 	}
+	if vt.Name == imageSourceType && !u.useImageSource(c, out, vt) {
+		return nil
+	}
 	return out
 }
 

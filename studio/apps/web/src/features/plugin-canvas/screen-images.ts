@@ -75,36 +75,38 @@ async function fetchBytes(url: string): Promise<Uint8Array | null> {
 }
 
 /**
- * Gives the canvas the images the screens show (AST-002): the app's image assets their `Image`s and avatars name,
- * fetched from the asset's processed forms (an SVG's stored file, drawn by the browser) once per canvas, after it has
- * laid out `laidOut` screens. An image that cannot be fetched stays a placeholder.
+ * Gives the canvas the images the screens show (AST-002): the app's image assets their `Image`s and avatars name, and
+ * the `listed` ones the plugin's expressions may choose (AST-004), fetched from the asset's processed forms (an SVG's
+ * stored file, drawn by the browser) once per canvas, after it has laid out `laidOut` screens. An image that cannot be
+ * fetched stays a placeholder.
  */
 export function useScreenImages(
   app: string | undefined,
   surface: () => CanvasSurface | null,
   roots: readonly unknown[],
   laidOut: number,
+  listed: readonly string[] = [],
 ): void {
   const appId = app ?? "";
   const { session } = useApp();
   const client = useMemo(() => createClient(AssetService, session.transport), [session.transport]);
-  const listed = useQuery({
+  const stored = useQuery({
     queryKey: ["assets", appId],
     enabled: appId !== "",
     queryFn: async () => (await client.listAssets({ appId })).assets,
   });
-  const ids = useMemo(() => assetRefsOf(roots), [roots]);
+  const ids = useMemo(() => assetRefsOf(roots, new Set(listed)), [roots, listed]);
   const loaded = useRef(new WeakMap<CanvasSurface, Set<string>>());
   useEffect(() => {
     const target = surface();
     // The canvas holds the images once it has laid the screens out (`laidOut` of them).
-    if (target?.setImages === undefined || listed.data === undefined || ids.size === 0 || laidOut === 0) {
+    if (target?.setImages === undefined || stored.data === undefined || ids.size === 0 || laidOut === 0) {
       return;
     }
     const have = loaded.current.get(target) ?? new Set<string>();
     loaded.current.set(target, have);
     let current = true;
-    void loadAssetImages(listed.data, ids, fetchBytes, have).then((images) => {
+    void loadAssetImages(stored.data, ids, fetchBytes, have).then((images) => {
       if (current && images.length > 0) {
         target.setImages?.(images);
         for (const i of images) {
@@ -115,7 +117,7 @@ export function useScreenImages(
     return () => {
       current = false;
     };
-  }, [surface, listed.data, ids, laidOut]);
+  }, [surface, stored.data, ids, laidOut]);
 }
 
 /** The app's image assets, SVGs among them, with the URL of each one's preview, for the image picker. */

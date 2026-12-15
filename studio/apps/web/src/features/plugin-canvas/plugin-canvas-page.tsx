@@ -95,6 +95,7 @@ import { ContextToolbar } from "./context-toolbar.tsx";
 import { designScopes, formKey } from "./design-scope.ts";
 import { DeviceBayHost } from "./device-bay-host.tsx";
 import { useDeviceFonts } from "./device-fonts.ts";
+import { dynamicAssetsOf } from "./dynamic-assets.ts";
 import { ExtraOverlays } from "./extra-overlays.tsx";
 import { GhostLeaveDialog } from "./ghost-dialog.tsx";
 import {
@@ -1225,7 +1226,12 @@ function PluginCanvasView({
   );
   const zoomText = appCanvasMessages(useLingui().i18n);
   const roots = useMemo(() => screens.map((s) => s.root), [screens]);
-  useScreenImages(params.app, () => surfaceRef.current, roots, heights.size);
+  // The images the plugin's expressions may name as `asset:<key>`, which the preview draws (AST-004).
+  const listedImages = useMemo(
+    () => [...dynamicAssetsOf(docs.data ?? [], appDocs.data ?? []).values()],
+    [docs.data, appDocs.data],
+  );
+  useScreenImages(params.app, () => surfaceRef.current, roots, heights.size, listedImages);
   const index = useMemo(() => indexNodes(roots), [roots]);
   const locked = useMemo(() => lockedIds(screens.map((s) => s.root)), [screens]);
   const screenOf = useMemo(() => {

@@ -28,6 +28,10 @@ import 'package:vector_graphics/vector_graphics.dart';
 /// sections are (ADR-0029).
 const int uiIsolateHashLimit = 64 * 1024;
 
+/// The scheme of an image named by data (AST-004): `asset:<key>` names an
+/// image asset its plugin lists in `dynamicAssets`.
+const String dynamicAssetScheme = 'asset:';
+
 /// The asset files this process has checked, by path.
 final class VerifiedAssets {
   final Set<String> _paths = {};

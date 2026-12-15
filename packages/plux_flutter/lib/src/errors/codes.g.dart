@@ -148,6 +148,9 @@ enum PluxErrorCode {
   /// Invalid retry policy.
   invalidRetryPolicy(1130, 'INVALID_RETRY_POLICY', 'Invalid retry policy'),
 
+  /// Image asset not declared for expressions.
+  undeclaredDynamicAsset(1131, 'UNDECLARED_DYNAMIC_ASSET', 'Image asset not declared for expressions'),
+
   /// State entry written that cannot be.
   stateEntryReadOnly(1140, 'STATE_ENTRY_READ_ONLY', 'State entry written that cannot be'),
 

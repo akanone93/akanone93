@@ -376,6 +376,14 @@ This page is generated from the registry in `backend/internal/plxerr`; the machi
 
 **Fix.** Set maxBackoffMs to at least backoffMs, and remove cancelled from the error kinds it retries.
 
+### PLX-1131
+
+`UNDECLARED_DYNAMIC_ASSET` · error · Image asset not declared for expressions
+
+**Cause.** An image source names asset:<key> for a key its plugin does not list in dynamicAssets, or dynamicAssets lists an asset that is not a raster image. Only the listed images are delivered with the plugin and shown for an asset: key; any other shows the image's error state (AST-004).
+
+**Fix.** Add the asset's key to the plugin's dynamicAssets, name a fixed image with {"$asset": "<asset-id>"}, or list only PNG, JPEG, WebP or GIF assets.
+
 ### PLX-1140
 
 `STATE_ENTRY_READ_ONLY` · error · State entry written that cannot be

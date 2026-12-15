@@ -1326,6 +1326,26 @@ enum DeviceAPI {
   String toJson() => json;
 }
 
+final class DynamicAsset {
+  const DynamicAsset({required this.key});
+
+  /// Decodes a JSON object.
+  factory DynamicAsset.fromJson(Object json) {
+    final m = json as Map<String, Object?>;
+    return DynamicAsset(
+      key: m['key']! as String,
+    );
+  }
+
+  /// The key of a raster image in `assets/index.json`.
+  final String key;
+
+  /// Encodes a JSON object.
+  Map<String, Object?> toJson() => {
+        'key': key,
+      };
+}
+
 final class DynamicIcon {
   const DynamicIcon({required this.name, this.set});
 
@@ -3319,7 +3339,7 @@ enum Placement {
 /// A plugin: its pages, state, collections and requested capabilities
 /// (SCH-021). File: `plugins/<key>/plugin.json`.
 final class PluginDocument {
-  const PluginDocument({required this.schemaVersion, required this.kind, required this.id, required this.key, required this.name, this.description, required this.icon, required this.team, required this.entryPage, required this.pages, this.fallbackPage, this.capabilities, this.tags, this.dynamicIcons, this.types, this.state, this.collections, this.droppedCollections, this.dataSources, this.triggers});
+  const PluginDocument({required this.schemaVersion, required this.kind, required this.id, required this.key, required this.name, this.description, required this.icon, required this.team, required this.entryPage, required this.pages, this.fallbackPage, this.capabilities, this.tags, this.dynamicIcons, this.dynamicAssets, this.types, this.state, this.collections, this.droppedCollections, this.dataSources, this.triggers});
 
   /// Decodes a JSON object.
   factory PluginDocument.fromJson(Object json) {
@@ -3339,6 +3359,7 @@ final class PluginDocument {
       capabilities: m['capabilities'] == null ? null : Capabilities.fromJson(m['capabilities']!),
       tags: m['tags'] == null ? null : [for (final e in m['tags']! as List<Object?>) e! as String],
       dynamicIcons: m['dynamicIcons'] == null ? null : [for (final e in m['dynamicIcons']! as List<Object?>) DynamicIcon.fromJson(e!)],
+      dynamicAssets: m['dynamicAssets'] == null ? null : [for (final e in m['dynamicAssets']! as List<Object?>) DynamicAsset.fromJson(e!)],
       types: m['types'] == null ? null : [for (final e in m['types']! as List<Object?>) TypeDecl.fromJson(e!)],
       state: m['state'] == null ? null : [for (final e in m['state']! as List<Object?>) StateEntry.fromJson(e!)],
       collections: m['collections'] == null ? null : [for (final e in m['collections']! as List<Object?>) Collection.fromJson(e!)],
@@ -3378,6 +3399,13 @@ final class PluginDocument {
   /// exactly these glyphs besides the literal ones, so a computed icon always
   /// has its glyph and the font grows only by what is declared.
   final List<DynamicIcon>? dynamicIcons;
+  /// The image assets an expression may choose at run time, such as a listing's
+  /// photo named by data (AST-004): an image source whose `url` is
+  /// `asset:<key>` shows the asset of that key in `assets/index.json` when the
+  /// plugin lists it here. The plugin bundle carries exactly these besides the
+  /// ones it names with `$asset`, and any other `asset:` key shows the image's
+  /// error state; it is never fetched.
+  final List<DynamicAsset>? dynamicAssets;
   final List<TypeDecl>? types;
   final List<StateEntry>? state;
   final List<Collection>? collections;
@@ -3407,6 +3435,7 @@ final class PluginDocument {
         if (capabilities != null) 'capabilities': capabilities!.toJson(),
         if (tags != null) 'tags': [for (final e in tags!) e],
         if (dynamicIcons != null) 'dynamicIcons': [for (final e in dynamicIcons!) e.toJson()],
+        if (dynamicAssets != null) 'dynamicAssets': [for (final e in dynamicAssets!) e.toJson()],
         if (types != null) 'types': [for (final e in types!) e.toJson()],
         if (state != null) 'state': [for (final e in state!) e.toJson()],
         if (collections != null) 'collections': [for (final e in collections!) e.toJson()],

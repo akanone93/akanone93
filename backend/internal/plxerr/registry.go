@@ -59,6 +59,7 @@ const (
 	UndeclaredComponentEvent     Code = 1128
 	EmitEventOutsideComponent    Code = 1129
 	InvalidRetryPolicy           Code = 1130
+	UndeclaredDynamicAsset       Code = 1131
 
 	// Schema and validation: data sources (PLX-1170–1189, P5 R4).
 

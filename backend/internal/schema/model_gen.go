@@ -727,6 +727,13 @@ func (v DeviceAPI) Valid() bool {
 	return false
 }
 
+// DynamicAsset — is generated from
+// plugin.schema.json#/properties/dynamicAssets/items.
+type DynamicAsset struct {
+	// Key: The key of a raster image in `assets/index.json`.
+	Key string `json:"key"`
+}
+
 // DynamicIcon — is generated from
 // plugin.schema.json#/properties/dynamicIcons/items.
 type DynamicIcon struct {
@@ -1770,9 +1777,16 @@ type PluginDocument struct {
 	// computed icon always has its glyph and the font grows only by what is
 	// declared.
 	DynamicIcons []DynamicIcon `json:"dynamicIcons,omitempty"`
-	Types        []TypeDecl    `json:"types,omitempty"`
-	State        []StateEntry  `json:"state,omitempty"`
-	Collections  []Collection  `json:"collections,omitempty"`
+	// DynamicAssets: The image assets an expression may choose at run time, such
+	// as a listing's photo named by data (AST-004): an image source whose `url`
+	// is `asset:<key>` shows the asset of that key in `assets/index.json` when
+	// the plugin lists it here. The plugin bundle carries exactly these besides
+	// the ones it names with `$asset`, and any other `asset:` key shows the
+	// image's error state; it is never fetched.
+	DynamicAssets []DynamicAsset `json:"dynamicAssets,omitempty"`
+	Types         []TypeDecl     `json:"types,omitempty"`
+	State         []StateEntry   `json:"state,omitempty"`
+	Collections   []Collection   `json:"collections,omitempty"`
 	// DroppedCollections: IDs of collections this document no longer declares.
 	// Their data is deleted from devices that still hold it; the publisher
 	// acknowledges the warning this raises (DB-005).

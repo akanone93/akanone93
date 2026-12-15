@@ -411,6 +411,12 @@ A device API a plugin may request (SEC-080).
 
 One of `camera`, `photos`, `files`, `location`, `contacts`, `biometrics`, `notifications`, `clipboard`, `share`, `haptics`.
 
+### DynamicAsset
+
+| Property | Type | Required | Description |
+|---|---|---|---|
+| `key` | string | yes | The key of a raster image in `assets/index.json`. |
+
 ### DynamicIcon
 
 | Property | Type | Required | Description |
@@ -1026,6 +1032,7 @@ A plugin: its pages, state, collections and requested capabilities (SCH-021). Fi
 | `capabilities` | [Capabilities](#capabilities) |  | Capabilities the plugin requests; everything else is denied (SEC-080). |
 | `tags` | list of string |  |  |
 | `dynamicIcons` | list of [DynamicIcon](#dynamicicon) |  | The icons an expression bound to an icon may choose at run time, such as a category's icon read from data (THM-005). The plugin's icon font carries exactly these glyphs besides the literal ones, so a computed icon always has its glyph and the font grows only by what is declared. |
+| `dynamicAssets` | list of [DynamicAsset](#dynamicasset) |  | The image assets an expression may choose at run time, such as a listing's photo named by data (AST-004): an image source whose `url` is `asset:<key>` shows the asset of that key in `assets/index.json` when the plugin lists it here. The plugin bundle carries exactly these besides the ones it names with `$asset`, and any other `asset:` key shows the image's error state; it is never fetched. |
 | `types` | list of [TypeDecl](#typedecl) |  |  |
 | `state` | list of [StateEntry](#stateentry) |  |  |
 | `collections` | list of [Collection](#collection) |  |  |
