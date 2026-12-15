@@ -330,6 +330,14 @@ function part(node: SceneNode, name: string, box: RenderBox): RenderBox {
 }
 
 /**
+ * The height of a `Stepper`'s controls below its open step: Flutter's Continue and Cancel, a 48-high row 16 below the
+ * content, or nothing with `controls: none` (build log row 489).
+ */
+function stepperControls(node: SceneNode): number {
+  return node.props["controls"] === "none" ? 0 : 64;
+}
+
+/**
  * A horizontal `Stepper` as Flutter's `_buildHorizontal` lays it out (build log row 295): a 72-high header, 24 in from
  * each side, of each step's 24-wide circle with its title 12 after it, the steps joined by 1-high connectors 8 from
  * them that share the rest of the row; below it the current step's room, padded 24. Flutter gives that room the rest of
@@ -397,7 +405,9 @@ function horizontalStepper(node: SceneNode, ctx: MaterialContext): RenderBox {
   const room = new RenderPadding({
     padding: EdgeInsets.all(24),
     textDirection: ctx.direction,
-    child: new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ height: 64 }) }),
+    child: new RenderConstrainedBox({
+      additionalConstraints: BoxConstraints.tightFor({ height: stepperControls(node) }),
+    }),
   });
   return new RenderConstrainedBox({
     additionalConstraints: new BoxConstraints({ minWidth: Number.POSITIVE_INFINITY }),
@@ -445,7 +455,9 @@ const stepper: Builder = (node, ctx) => {
         new RenderPadding({
           padding: EdgeInsetsDirectional.fromSTEB(60, 0, 24, 24),
           textDirection: ctx.direction,
-          child: new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ height: 64 }) }),
+          child: new RenderConstrainedBox({
+            additionalConstraints: BoxConstraints.tightFor({ height: stepperControls(node) }),
+          }),
         }),
       );
     }

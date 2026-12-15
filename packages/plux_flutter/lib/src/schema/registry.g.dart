@@ -1720,9 +1720,9 @@ const List<WidgetDescriptor> widgetDescriptors = [
     'Stepper',
     118,
     layer: 1,
-    revision: 1,
+    revision: 2,
     package: 'plux_components',
-    props: {'steps': 1, 'type': 2, 'currentStep': 3, 'physics': 4, 'elevation': 5, 'margin': 6, 'connectorColor': 7, 'connectorThickness': 8, 'stepIconHeight': 9, 'stepIconWidth': 10, 'stepIconMargin': 11, 'clipBehavior': 12, 'headerPadding': 13, 'contentPadding': 14},
+    props: {'steps': 1, 'type': 2, 'currentStep': 3, 'physics': 4, 'elevation': 5, 'margin': 6, 'connectorColor': 7, 'connectorThickness': 8, 'stepIconHeight': 9, 'stepIconWidth': 10, 'stepIconMargin': 11, 'clipBehavior': 12, 'headerPadding': 13, 'contentPadding': 14, 'controls': 15},
     events: {'onStepTapped': 1, 'onStepContinue': 2, 'onStepCancel': 3},
   ),
   WidgetDescriptor(
@@ -2812,6 +2812,12 @@ const List<EnumDescriptor> enumDescriptors = [
     99,
     revision: 1,
     values: {'indexed': 1, 'editing': 2, 'complete': 3, 'disabled': 4, 'error': 5},
+  ),
+  EnumDescriptor(
+    'StepperControls',
+    177,
+    revision: 1,
+    values: {'default': 1, 'none': 2},
   ),
   EnumDescriptor(
     'StepperType',

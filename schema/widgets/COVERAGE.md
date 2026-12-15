@@ -2628,7 +2628,7 @@ Callbacks are supported as events and builders as slots or item templates. A par
 | `onStepTapped` | `void Function(int)?` | event `onStepTapped` |  |
 | `onStepContinue` | `void Function()?` | event `onStepContinue` |  |
 | `onStepCancel` | `void Function()?` | event `onStepCancel` |  |
-| `controlsBuilder` | `Widget Function(BuildContext, ControlsDetails)?` | excluded: builder→template | The default Continue and Cancel controls are used; they fire `onStepContinue` and `onStepCancel`. |
+| `controlsBuilder` | `Widget Function(BuildContext, ControlsDetails)?` | excluded: builder→template | `controls` chooses Flutter's Continue and Cancel controls, which fire `onStepContinue` and `onStepCancel`, or none. |
 | `elevation` | `double?` | prop `elevation` |  |
 | `margin` | `EdgeInsetsGeometry?` | prop `margin` |  |
 | `connectorColor` | `WidgetStateProperty<Color>?` | prop `connectorColor` |  |

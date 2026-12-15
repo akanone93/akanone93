@@ -4,11 +4,15 @@
   "id": 118,
   "layer": 1,
   "phase": "P5",
-  "revision": 1,
+  "revision": 2,
   "revisions": [
     {
       "revision": 1,
       "runtime": "0.5.0"
+    },
+    {
+      "revision": 2,
+      "runtime": "0.6.0"
     }
   ],
   "flutter": {
@@ -121,6 +125,14 @@
       "id": 14,
       "type": "EdgeInsets",
       "flutter": "contentPadding"
+    },
+    {
+      "name": "controls",
+      "id": 15,
+      "type": "StepperControls",
+      "default": "default",
+      "revision": 2,
+      "description": "The buttons below the open step: Flutter's Continue and Cancel, or none for a page that moves through the steps with its own buttons."
     }
   ],
   "events": [
@@ -158,7 +170,7 @@
     {
       "flutter": "controlsBuilder",
       "reason": "builder\u2192template",
-      "note": "The default Continue and Cancel controls are used; they fire `onStepContinue` and `onStepCancel`."
+      "note": "`controls` chooses Flutter's Continue and Cancel controls, which fire `onStepContinue` and `onStepCancel`, or none."
     },
     {
       "flutter": "stepIconBuilder",

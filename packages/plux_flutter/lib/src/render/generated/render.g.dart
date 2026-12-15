@@ -1169,6 +1169,13 @@ StepState? decodeStepState(Decoding d, Object? v) => switch (v) {
   _ => null,
 };
 
+/// The member name of a StepperControls, from its permanent value ID or name.
+String? nameStepperControls(Decoding d, Object? v) => switch (v) {
+  1 || 'default' => 'default',
+  2 || 'none' => 'none',
+  _ => null,
+};
+
 /// The member name of a StepperType, from its permanent value ID or name.
 String? nameStepperType(Decoding d, Object? v) => switch (v) {
   1 || 'vertical' => 'vertical',
