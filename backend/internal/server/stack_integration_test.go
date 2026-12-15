@@ -30,6 +30,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/fnpb/fnpbconnect"
 	"github.com/nightCode42/plux3/backend/internal/function"
 	"github.com/nightCode42/plux3/backend/internal/gateway"
+	"github.com/nightCode42/plux3/backend/internal/observability"
 	"github.com/nightCode42/plux3/backend/internal/push"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
@@ -175,7 +176,18 @@ func startStackWith(t *testing.T, addr string, o stackOptions) *stack {
 	if o.pushEnds != nil {
 		build = append(build, WithPushProvider(*o.pushEnds, o.pushHTTP))
 	}
-	built, err := Build(ctx, cfg, discard(), "test", build...)
+	// The server's log is kept and printed when the test fails, so that the
+	// line an internal error leaves, with its incident, is seen beside the
+	// failure the caller reports. Registered first, it runs after the
+	// server has stopped.
+	logs := &lockedBuffer{}
+	t.Cleanup(func() {
+		if t.Failed() && logs.String() != "" {
+			t.Logf("server log:\n%s", logs.String())
+		}
+	})
+	serverLog := observability.NewLogger(logs, observability.LogOptions{Level: "warn", Format: "text"})
+	built, err := Build(ctx, cfg, serverLog, "test", build...)
 	if err != nil {
 		cancel()
 		t.Fatalf("Build: %v", err)
