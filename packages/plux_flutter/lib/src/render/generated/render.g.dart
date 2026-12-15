@@ -2309,6 +2309,7 @@ Widget _buildCupertinoActivityIndicator(NodeContext c) {
 
 /// Builds a CupertinoButton node.
 Widget _buildCupertinoButton(NodeContext c) {
+  final enabled = c.decode(12, asBool) ?? true;
   return CupertinoButton(
     child: c.slot(1) ?? c.missing('child'),
     sizeStyle: c.decode(1, decodeCupertinoButtonSize) ?? CupertinoButtonSize.large,
@@ -2321,10 +2322,10 @@ Widget _buildCupertinoButton(NodeContext c) {
     borderRadius: c.decode(8, decodeBorderRadiusResolved),
     alignment: c.decode(9, decodeAlignment) ?? _default1,
     focusColor: c.decode(10, asColor),
-    onFocusChange: c.handles(1) ? (v) => c.fire(1, v) : null,
+    onFocusChange: enabled && c.handles(1) ? (v) => c.fire(1, v) : null,
     autofocus: c.decode(11, asBool) ?? false,
-    onLongPress: c.handles(2) ? () => c.fire(2) : null,
-    onPressed: c.handles(3) ? () => c.fire(3) : null,
+    onLongPress: enabled && c.handles(2) ? () => c.fire(2) : null,
+    onPressed: enabled && c.handles(3) ? () => c.fire(3) : null,
   );
 }
 
@@ -2755,11 +2756,12 @@ Widget _buildDropdownMenu(NodeContext c) {
 
 /// Builds a ElevatedButton node.
 Widget _buildElevatedButton(NodeContext c) {
+  final enabled = c.decode(4, asBool) ?? true;
   return ElevatedButton(
-    onPressed: c.handles(1) ? () => c.fire(1) : null,
-    onLongPress: c.handles(2) ? () => c.fire(2) : null,
-    onHover: c.handles(3) ? (v) => c.fire(3, v) : null,
-    onFocusChange: c.handles(4) ? (v) => c.fire(4, v) : null,
+    onPressed: enabled && c.handles(1) ? () => c.fire(1) : null,
+    onLongPress: enabled && c.handles(2) ? () => c.fire(2) : null,
+    onHover: enabled && c.handles(3) ? (v) => c.fire(3, v) : null,
+    onFocusChange: enabled && c.handles(4) ? (v) => c.fire(4, v) : null,
     style: c.decode(1, decodeButtonStyle),
     autofocus: c.decode(2, asBool) ?? false,
     clipBehavior: c.decode(3, decodeClip),
@@ -2812,11 +2814,12 @@ Widget _buildExpansionTile(NodeContext c) {
 
 /// Builds a FilledButton node.
 Widget _buildFilledButton(NodeContext c) {
+  final enabled = c.decode(4, asBool) ?? true;
   return FilledButton(
-    onPressed: c.handles(1) ? () => c.fire(1) : null,
-    onLongPress: c.handles(2) ? () => c.fire(2) : null,
-    onHover: c.handles(3) ? (v) => c.fire(3, v) : null,
-    onFocusChange: c.handles(4) ? (v) => c.fire(4, v) : null,
+    onPressed: enabled && c.handles(1) ? () => c.fire(1) : null,
+    onLongPress: enabled && c.handles(2) ? () => c.fire(2) : null,
+    onHover: enabled && c.handles(3) ? (v) => c.fire(3, v) : null,
+    onFocusChange: enabled && c.handles(4) ? (v) => c.fire(4, v) : null,
     style: c.decode(1, decodeButtonStyle),
     autofocus: c.decode(2, asBool) ?? false,
     clipBehavior: c.decode(3, decodeClip) ?? Clip.none,
@@ -2979,6 +2982,7 @@ Widget _buildGestureDetector(NodeContext c) {
 
 /// Builds a IconButton node.
 Widget _buildIconButton(NodeContext c) {
+  final enabled = c.decode(18, asBool) ?? true;
   return IconButton(
     iconSize: c.decode(1, asDouble),
     visualDensity: c.decode(2, decodeVisualDensity),
@@ -2991,9 +2995,9 @@ Widget _buildIconButton(NodeContext c) {
     highlightColor: c.decode(9, asColor),
     splashColor: c.decode(10, asColor),
     disabledColor: c.decode(11, asColor),
-    onPressed: c.handles(1) ? () => c.fire(1) : null,
-    onHover: c.handles(2) ? (v) => c.fire(2, v) : null,
-    onLongPress: c.handles(3) ? () => c.fire(3) : null,
+    onPressed: enabled && c.handles(1) ? () => c.fire(1) : null,
+    onHover: enabled && c.handles(2) ? (v) => c.fire(2, v) : null,
+    onLongPress: enabled && c.handles(3) ? () => c.fire(3) : null,
     autofocus: c.decode(12, asBool) ?? false,
     tooltip: c.decode(13, asString),
     enableFeedback: c.decode(14, asBool),
@@ -3166,11 +3170,12 @@ Widget _buildOpacity(NodeContext c) {
 
 /// Builds a OutlinedButton node.
 Widget _buildOutlinedButton(NodeContext c) {
+  final enabled = c.decode(4, asBool) ?? true;
   return OutlinedButton(
-    onPressed: c.handles(1) ? () => c.fire(1) : null,
-    onLongPress: c.handles(2) ? () => c.fire(2) : null,
-    onHover: c.handles(3) ? (v) => c.fire(3, v) : null,
-    onFocusChange: c.handles(4) ? (v) => c.fire(4, v) : null,
+    onPressed: enabled && c.handles(1) ? () => c.fire(1) : null,
+    onLongPress: enabled && c.handles(2) ? () => c.fire(2) : null,
+    onHover: enabled && c.handles(3) ? (v) => c.fire(3, v) : null,
+    onFocusChange: enabled && c.handles(4) ? (v) => c.fire(4, v) : null,
     style: c.decode(1, decodeButtonStyle),
     autofocus: c.decode(2, asBool) ?? false,
     clipBehavior: c.decode(3, decodeClip),
@@ -3798,11 +3803,12 @@ Widget _buildText(NodeContext c) {
 
 /// Builds a TextButton node.
 Widget _buildTextButton(NodeContext c) {
+  final enabled = c.decode(5, asBool) ?? true;
   return TextButton(
-    onPressed: c.handles(1) ? () => c.fire(1) : null,
-    onLongPress: c.handles(2) ? () => c.fire(2) : null,
-    onHover: c.handles(3) ? (v) => c.fire(3, v) : null,
-    onFocusChange: c.handles(4) ? (v) => c.fire(4, v) : null,
+    onPressed: enabled && c.handles(1) ? () => c.fire(1) : null,
+    onLongPress: enabled && c.handles(2) ? () => c.fire(2) : null,
+    onHover: enabled && c.handles(3) ? (v) => c.fire(3, v) : null,
+    onFocusChange: enabled && c.handles(4) ? (v) => c.fire(4, v) : null,
     style: c.decode(1, decodeButtonStyle),
     autofocus: c.decode(2, asBool) ?? false,
     clipBehavior: c.decode(3, decodeClip),
@@ -4265,6 +4271,8 @@ abstract final class FloatingActionButtonProps {
   static const int extendedPadding = 20;
   /// extendedTextStyle.
   static const int extendedTextStyle = 21;
+  /// enabled.
+  static const int enabled = 22;
 }
 
 /// Permanent IDs of the events of FloatingActionButton.

@@ -57,9 +57,29 @@ const ACTIONS: Readonly<Record<string, readonly string[]>> = {
   RangeSlider: ["onChanged"],
 };
 
-/** Whether `node` is a control with no action: Flutter draws it disabled. */
+/** The buttons whose `enabled` prop disables them while it is false (build log row 396). */
+export const ENABLED_BUTTONS: ReadonlySet<string> = new Set([
+  "FilledButton",
+  "FilledTonalButton",
+  "ElevatedButton",
+  "OutlinedButton",
+  "TextButton",
+  "IconButton",
+  "FloatingActionButton",
+  "CupertinoButton",
+]);
+
+/**
+ * Whether a button's `enabled` prop is literally false: the runtime then passes it no callbacks (build log row 396).
+ * A condition the canvas cannot work out leaves the button enabled, as its default is.
+ */
+export function enabledOff(node: ControlNode): boolean {
+  return ENABLED_BUTTONS.has(node.type ?? "") && isObj(node.props) && node.props["enabled"] === false;
+}
+
+/** Whether `node` is a control with no action, or a button whose `enabled` is false: Flutter draws it disabled. */
 export function disabledControl(node: ControlNode): boolean {
-  if (previewedState(node as Obj) === "disabled") {
+  if (previewedState(node as Obj) === "disabled" || enabledOff(node)) {
     return true;
   }
   const actions = ACTIONS[node.type ?? ""];

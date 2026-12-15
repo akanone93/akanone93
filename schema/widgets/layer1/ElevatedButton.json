@@ -4,11 +4,15 @@
   "id": 78,
   "layer": 1,
   "phase": "P3",
-  "revision": 1,
+  "revision": 2,
   "revisions": [
     {
       "revision": 1,
       "runtime": "0.1.0"
+    },
+    {
+      "revision": 2,
+      "runtime": "0.6.0"
     }
   ],
   "flutter": {
@@ -49,6 +53,14 @@
       "id": 3,
       "type": "Clip",
       "flutter": "clipBehavior"
+    },
+    {
+      "name": "enabled",
+      "id": 4,
+      "type": "bool",
+      "default": true,
+      "revision": 2,
+      "description": "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."
     }
   ],
   "events": [

@@ -8,7 +8,7 @@
  * Cupertino counterpart, centred in the box Material lays out.
  */
 
-import type { Foreground } from "./controls.ts";
+import { enabledOff, type Foreground } from "./controls.ts";
 import type { PaintText, PartsPaint, PlacedGlyph } from "./fields.ts";
 import {
   type BoxPaint,
@@ -102,7 +102,7 @@ function cupertinoButton(node: CupertinoNode, r: Rect, theme: PaintTheme): BoxPa
   if (color === undefined) {
     return [];
   }
-  const off = !handles(node, ["onPressed", "onLongPress"]);
+  const off = enabledOff(node) || !handles(node, ["onPressed", "onLongPress"]);
   return [{ ...round(r, 8), fill: off ? TERTIARY_FILL(theme) : color }];
 }
 
@@ -282,9 +282,10 @@ export function cupertinoPainterOf(node: CupertinoNode, theme: PaintTheme): Pain
 export function cupertinoForeground(node: CupertinoNode, theme: PaintTheme): Foreground | undefined {
   switch (node.type) {
     case "CupertinoButton": {
-      const color = !handles(node, ["onPressed", "onLongPress"])
-        ? dynamic(theme, INACTIVE_GRAY, 0x757575ff)
-        : roleColor(theme, resolveColor(node.props?.["color"], theme) === undefined ? "primary" : "onPrimary");
+      const color =
+        enabledOff(node) || !handles(node, ["onPressed", "onLongPress"])
+          ? dynamic(theme, INACTIVE_GRAY, 0x757575ff)
+          : roleColor(theme, resolveColor(node.props?.["color"], theme) === undefined ? "primary" : "onPrimary");
       return { text: color, icon: color, iconSize: 24 };
     }
     case "CupertinoNavigationBar":

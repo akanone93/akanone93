@@ -859,9 +859,11 @@ Widget _image(NodeContext c) {
   );
 }
 
-/// `FloatingActionButton`: extended when its `label` slot is filled.
+/// `FloatingActionButton`: extended when its `label` slot is filled; while
+/// `enabled` is false it gets no callback, so it runs nothing (row 396).
 Widget _floatingActionButton(NodeContext c) {
-  final onPressed = c.handles(FloatingActionButtonEvents.onPressed)
+  final enabled = c.decode(FloatingActionButtonProps.enabled, asBool) ?? true;
+  final onPressed = enabled && c.handles(FloatingActionButtonEvents.onPressed)
       ? () => c.fire(FloatingActionButtonEvents.onPressed)
       : null;
   final label = c.slot(FloatingActionButtonSlots.label);

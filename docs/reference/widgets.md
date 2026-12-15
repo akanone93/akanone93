@@ -1300,7 +1300,7 @@ ID 95 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoActivi
 
 An iOS-style button.
 
-ID 91 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoButton` · android, ios · cost 25 µs · role button · interactive
+ID 91 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `CupertinoButton` · android, ios · cost 25 µs · role button · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -1315,6 +1315,7 @@ ID 91 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `CupertinoButton
 | `alignment` | 9 | `Alignment` | `"center"` |  |
 | `focusColor` | 10 | `color` | — |  |
 | `autofocus` | 11 | `bool` | `false` |  |
+| `enabled` | 12 | `bool` | `true` | False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -1926,13 +1927,14 @@ ID 207 · Layer 2 · P8 · revision 1 (runtime 0.5.0) · android, ios · cost 12
 
 A Material elevated button.
 
-ID 78 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `ElevatedButton` · android, ios · cost 30 µs · role button · interactive
+ID 78 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `ElevatedButton` · android, ios · cost 30 µs · role button · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `style` | 1 | `ButtonStyle` | — |  |
 | `autofocus` | 2 | `bool` | `false` |  |
 | `clipBehavior` | 3 | `Clip` | — |  |
+| `enabled` | 4 | `bool` | `true` | False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -2080,13 +2082,14 @@ ID 190 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 14
 
 A Material filled button; `tonal` selects the filled-tonal style.
 
-ID 79 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `FilledButton`, `FilledButton.tonal` · android, ios · cost 30 µs · role button · interactive
+ID 79 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `FilledButton`, `FilledButton.tonal` · android, ios · cost 30 µs · role button · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `style` | 1 | `ButtonStyle` | — |  |
 | `autofocus` | 2 | `bool` | `false` |  |
 | `clipBehavior` | 3 | `Clip` | `"none"` |  |
+| `enabled` | 4 | `bool` | `true` | False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -2215,7 +2218,7 @@ ID 32 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Flexible` · an
 
 A Material floating action button; `extended` shows an icon and a label.
 
-ID 83 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `FloatingActionButton`, `FloatingActionButton.extended` · android, ios · cost 35 µs · role button · interactive
+ID 83 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `FloatingActionButton`, `FloatingActionButton.extended` · android, ios · cost 35 µs · role button · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2240,6 +2243,7 @@ ID 83 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `FloatingActionB
 | `extendedIconLabelSpacing` | 19 | `double` | — |  |
 | `extendedPadding` | 20 | `EdgeInsets` | — |  |
 | `extendedTextStyle` | 21 | `TextStyle` | — |  |
+| `enabled` | 22 | `bool` | `true` | False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -2476,7 +2480,7 @@ ID 49 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Icon` · androi
 
 A Material icon button.
 
-ID 82 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `IconButton` · android, ios · cost 25 µs · role button · interactive
+ID 82 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `IconButton` · android, ios · cost 25 µs · role button · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2497,6 +2501,7 @@ ID 82 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `IconButton` · 
 | `constraints` | 15 | `BoxConstraints` | — |  |
 | `style` | 16 | `ButtonStyle` | — |  |
 | `isSelected` | 17 | `bool` | — |  |
+| `enabled` | 18 | `bool` | `true` | False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -3252,13 +3257,14 @@ ID 106 · Layer 2 · P6 · revision 1 (runtime 0.4.0) · android, ios · cost 14
 
 A Material outlined button.
 
-ID 80 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `OutlinedButton` · android, ios · cost 30 µs · role button · interactive
+ID 80 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `OutlinedButton` · android, ios · cost 30 µs · role button · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `style` | 1 | `ButtonStyle` | — |  |
 | `autofocus` | 2 | `bool` | `false` |  |
 | `clipBehavior` | 3 | `Clip` | — |  |
+| `enabled` | 4 | `bool` | `true` | False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|
@@ -4682,7 +4688,7 @@ ID 46 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Text` · androi
 
 A Material text button.
 
-ID 81 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `TextButton` · android, ios · cost 25 µs · role button · interactive
+ID 81 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `TextButton` · android, ios · cost 25 µs · role button · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -4690,6 +4696,7 @@ ID 81 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `TextButton` · 
 | `autofocus` | 2 | `bool` | `false` |  |
 | `clipBehavior` | 3 | `Clip` | — |  |
 | `isSemanticButton` | 4 | `bool` | `true` |  |
+| `enabled` | 5 | `bool` | `true` | False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made. |
 
 | Event | ID | Payload | Description |
 |---|---|---|---|

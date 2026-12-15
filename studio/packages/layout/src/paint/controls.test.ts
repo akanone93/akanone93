@@ -21,6 +21,22 @@ describe("[STU-005] Material 3 controls as Flutter's defaults paint them", () =>
     expect(disabledControl({ type: "Text" })).toBe(false);
   });
 
+  test("a button whose enabled is false is disabled with its action; a condition the canvas cannot work out is not (build log row 396)", () => {
+    for (const type of ["FilledButton", "ElevatedButton", "OutlinedButton", "TextButton", "IconButton"]) {
+      expect(disabledControl({ type, props: { enabled: false }, events: pressed })).toBe(true);
+      expect(disabledControl({ type, props: { enabled: true }, events: pressed })).toBe(false);
+    }
+    expect(
+      disabledControl({ type: "FilledButton", props: { enabled: { $expr: "props.enabled" } }, events: pressed }),
+    ).toBe(false);
+    expect(paint("FilledButton", { props: { enabled: false }, events: pressed })[0]?.fill).toBe(
+      withAlpha(role("onSurface"), 0x1f),
+    );
+    expect(controlForeground({ type: "FilledButton", props: { enabled: false }, events: pressed }, theme)?.text).toBe(
+      withAlpha(role("onSurface"), 0x61),
+    );
+  });
+
   test("buttons: a 40 high pill in their container colour; disabled, onSurface at 12 %", () => {
     expect(paint("FilledButton", { events: pressed })).toEqual([
       { x: 0, y: 4, w: 120, h: 40, radii: [20, 20, 20, 20], fill: role("primary") },

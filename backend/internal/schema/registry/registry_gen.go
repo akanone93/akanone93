@@ -923,7 +923,7 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "CupertinoButton", ID: 91, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
+		Type: "CupertinoButton", ID: 91, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "cupertino", Icon: "smart_button", Description: "An iOS-style button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleButton, Interactive: true,
 		Props: []Prop{
@@ -938,6 +938,7 @@ var widgets = [...]Widget{
 			{Name: "alignment", ID: 9, Type: "Alignment", Required: false, Default: "\"center\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "focusColor", ID: 10, Type: "color", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "autofocus", ID: 11, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "enabled", ID: 12, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."},
 		},
 		Events: []Event{
 			{Name: "onFocusChange", ID: 1, Payload: "bool", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
@@ -1470,13 +1471,14 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "ElevatedButton", ID: 78, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
+		Type: "ElevatedButton", ID: 78, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "smart_button", Description: "A Material elevated button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleButton, Interactive: true,
 		Props: []Prop{
 			{Name: "style", ID: 1, Type: "ButtonStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "autofocus", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "clipBehavior", ID: 3, Type: "Clip", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "enabled", ID: 4, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."},
 		},
 		Events: []Event{
 			{Name: "onPressed", ID: 1, Payload: "", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
@@ -1600,13 +1602,14 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "FilledButton", ID: 79, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
+		Type: "FilledButton", ID: 79, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "smart_button", Description: "A Material filled button; `tonal` selects the filled-tonal style.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleButton, Interactive: true,
 		Props: []Prop{
 			{Name: "style", ID: 1, Type: "ButtonStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "autofocus", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "clipBehavior", ID: 3, Type: "Clip", Required: false, Default: "\"none\"", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "enabled", ID: 4, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."},
 		},
 		Events: []Event{
 			{Name: "onPressed", ID: 1, Payload: "", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
@@ -1715,7 +1718,7 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "FloatingActionButton", ID: 83, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
+		Type: "FloatingActionButton", ID: 83, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "add_circle", Description: "A Material floating action button; `extended` shows an icon and a label.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 35, Role: RoleButton, Interactive: true,
 		Props: []Prop{
@@ -1740,6 +1743,7 @@ var widgets = [...]Widget{
 			{Name: "extendedIconLabelSpacing", ID: 19, Type: "double", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "extendedPadding", ID: 20, Type: "EdgeInsets", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "extendedTextStyle", ID: 21, Type: "TextStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "enabled", ID: 22, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."},
 		},
 		Events: []Event{
 			{Name: "onPressed", ID: 1, Payload: "", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
@@ -1949,7 +1953,7 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "IconButton", ID: 82, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
+		Type: "IconButton", ID: 82, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "radio_button_unchecked", Description: "A Material icon button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleButton, Interactive: true,
 		Props: []Prop{
@@ -1970,6 +1974,7 @@ var widgets = [...]Widget{
 			{Name: "constraints", ID: 15, Type: "BoxConstraints", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "style", ID: 16, Type: "ButtonStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "isSelected", ID: 17, Type: "bool", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "enabled", ID: 18, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."},
 		},
 		Events: []Event{
 			{Name: "onPressed", ID: 1, Payload: "", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
@@ -2620,13 +2625,14 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "OutlinedButton", ID: 80, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
+		Type: "OutlinedButton", ID: 80, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "crop_16_9", Description: "A Material outlined button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 30, Role: RoleButton, Interactive: true,
 		Props: []Prop{
 			{Name: "style", ID: 1, Type: "ButtonStyle", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "autofocus", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "clipBehavior", ID: 3, Type: "Clip", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "enabled", ID: 4, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."},
 		},
 		Events: []Event{
 			{Name: "onPressed", ID: 1, Payload: "", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
@@ -3850,7 +3856,7 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "TextButton", ID: 81, Layer: 1, Phase: "P3", Revision: 1, Runtimes: []string{"0.1.0"},
+		Type: "TextButton", ID: 81, Layer: 1, Phase: "P3", Revision: 2, Runtimes: []string{"0.1.0", "0.6.0"},
 		Category: "input", Icon: "text_snippet", Description: "A Material text button.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 25, Role: RoleButton, Interactive: true,
 		Props: []Prop{
@@ -3858,6 +3864,7 @@ var widgets = [...]Widget{
 			{Name: "autofocus", ID: 2, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "clipBehavior", ID: 3, Type: "Clip", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
 			{Name: "isSemanticButton", ID: 4, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: ""},
+			{Name: "enabled", ID: 5, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 2, Deprecated: nil, Bindable: true, Translatable: false, Description: "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."},
 		},
 		Events: []Event{
 			{Name: "onPressed", ID: 1, Payload: "", Sensitive: false, Revision: 1, Deprecated: nil, Description: ""},
