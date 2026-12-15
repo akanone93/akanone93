@@ -44,6 +44,7 @@ const Map<int, NodeBuilder> manualBuilders = {
   WidgetIds.icon: _icon,
   WidgetIds.image: _image,
   WidgetIds.floatingActionButton: _floatingActionButton,
+  WidgetIds.filledButton: _filledButton,
   WidgetIds.cupertinoSlidingSegmentedControl: _slidingSegmentedControl,
   WidgetIds.emptyState: buildEmptyState,
   WidgetIds.errorState: buildErrorState,
@@ -859,9 +860,52 @@ Widget _image(NodeContext c) {
   );
 }
 
-/// `FloatingActionButton`: extended when its `label` slot is filled.
+/// `FilledButton`: `FilledButton.icon` while its `icon` slot is filled, so
+/// the style's `iconAlignment` puts the icon at the start or the end (build
+/// log row 473); while `enabled` is false it gets no callbacks, so Flutter
+/// draws it disabled and runs nothing (row 396).
+Widget _filledButton(NodeContext c) {
+  final enabled = c.decode(FilledButtonProps.enabled, asBool) ?? true;
+  VoidCallback? call(int id) =>
+      enabled && c.handles(id) ? () => c.fire(id) : null;
+  ValueChanged<bool>? flag(int id) =>
+      enabled && c.handles(id) ? (v) => c.fire(id, v) : null;
+  final style = c.decode(FilledButtonProps.style, decodeButtonStyle);
+  final autofocus = c.decode(FilledButtonProps.autofocus, asBool) ?? false;
+  final clipBehavior =
+      c.decode(FilledButtonProps.clipBehavior, decodeClip) ?? Clip.none;
+  final child = c.slot(FilledButtonSlots.child);
+  final icon = c.slot(FilledButtonSlots.icon);
+  if (icon != null && child != null) {
+    return FilledButton.icon(
+      onPressed: call(FilledButtonEvents.onPressed),
+      onLongPress: call(FilledButtonEvents.onLongPress),
+      onHover: flag(FilledButtonEvents.onHover),
+      onFocusChange: flag(FilledButtonEvents.onFocusChange),
+      style: style,
+      autofocus: autofocus,
+      clipBehavior: clipBehavior,
+      icon: icon,
+      label: child,
+    );
+  }
+  return FilledButton(
+    onPressed: call(FilledButtonEvents.onPressed),
+    onLongPress: call(FilledButtonEvents.onLongPress),
+    onHover: flag(FilledButtonEvents.onHover),
+    onFocusChange: flag(FilledButtonEvents.onFocusChange),
+    style: style,
+    autofocus: autofocus,
+    clipBehavior: clipBehavior,
+    child: child ?? icon,
+  );
+}
+
+/// `FloatingActionButton`: extended when its `label` slot is filled; while
+/// `enabled` is false it gets no callback, so it runs nothing (row 396).
 Widget _floatingActionButton(NodeContext c) {
-  final onPressed = c.handles(FloatingActionButtonEvents.onPressed)
+  final enabled = c.decode(FloatingActionButtonProps.enabled, asBool) ?? true;
+  final onPressed = enabled && c.handles(FloatingActionButtonEvents.onPressed)
       ? () => c.fire(FloatingActionButtonEvents.onPressed)
       : null;
   final label = c.slot(FloatingActionButtonSlots.label);

@@ -60,7 +60,7 @@ func TestRenderDartCoversEveryWidget(t *testing.T) {
 		}
 	}
 	want := []string{
-		"CupertinoSlidingSegmentedControl", "EmptyState", "ErrorState", "FloatingActionButton",
+		"CupertinoSlidingSegmentedControl", "EmptyState", "ErrorState", "FilledButton", "FloatingActionButton",
 		"ForEach", "GridView", "Icon", "If", "Image", "ListView", "Match", "OfflineBanner", "PageView",
 		"Responsive", "Scrollbar", "SkeletonLoader", "SliverGrid", "SliverList", "Slot", "Transform",
 	}
@@ -347,6 +347,99 @@ func TestRenderDartLeavesHandWrittenEnumDecoders(t *testing.T) {
 	}
 	if n := strings.Count(out, "textInputAction: c.decode("); builders != 4 || strings.Count(out, ", decodeTextInputAction),") != n {
 		t.Errorf("want the 4 text input builders to decode textInputAction with decodeTextInputAction, got %d builders", builders)
+	}
+}
+
+// A button's `enabled`, which no Flutter parameter takes, disables it: while it is false no event gets a callback,
+// so Flutter draws the button disabled and runs nothing, as it does for a button whose onPressed is null (row 396:
+// ln-interests' Done was drawn enabled with nothing picked, and only its action checked). The buttons that take an
+// action have it; the generated ones gate every event, and the builders of the floating action button and the filled
+// button (whose icon slot chooses FilledButton.icon, row 473) are written by hand.
+//
+// Verifies: WGT-002.
+func TestRenderDartEnabledGatesEvents(t *testing.T) {
+	t.Parallel()
+	r := loadRegistry(t)
+	src, err := renderDart(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := string(src)
+	var gated []string
+	generated := 0
+	for _, w := range r.Widgets {
+		i := slices.IndexFunc(w.Props, func(p registry.Prop) bool { return p.Name == "enabled" })
+		if w.Layer != 1 || i < 0 || len(w.Props[i].Flutter) > 0 {
+			continue
+		}
+		p := w.Props[i]
+		gated = append(gated, w.Type)
+		if p.Type != "bool" || string(p.Default) != "true" || !p.IsBindable() {
+			t.Errorf("%s.enabled: a bindable bool, true by default; got %s %s", w.Type, p.Type, p.Default)
+		}
+		at := strings.Index(out, "Widget _build"+w.Type+"(")
+		if at < 0 {
+			if !strings.Contains(out, w.Type+"Props {") {
+				t.Errorf("%s has neither a generated builder nor prop IDs for its hand-written one", w.Type)
+			}
+			continue
+		}
+		generated++
+		body := out[at : at+strings.Index(out[at:], "\n}\n")]
+		if want := fmt.Sprintf("final enabled = c.decode(%d, asBool) ?? true;", p.ID); !strings.Contains(body, want) {
+			t.Errorf("%s: want %q in\n%s", w.Type, want, body)
+		}
+		for _, e := range w.Events {
+			if want := fmt.Sprintf("enabled && c.handles(%d) ?", e.ID); !strings.Contains(body, want) {
+				t.Errorf("%s.%s is not gated by enabled: want %q in\n%s", w.Type, e.Name, want, body)
+			}
+		}
+		if n := strings.Count(body, "c.handles("); n != len(w.Events) {
+			t.Errorf("%s: %d events wired, want %d", w.Type, n, len(w.Events))
+		}
+	}
+	slices.Sort(gated)
+	want := []string{"CupertinoButton", "ElevatedButton", "FilledButton", "FloatingActionButton", "IconButton", "OutlinedButton", "TextButton"}
+	if !slices.Equal(gated, want) {
+		t.Errorf("buttons with enabled %v, want %v", gated, want)
+	}
+	if n := strings.Count(out, "final enabled = "); n != generated || generated == 0 {
+		t.Errorf("%d builders declare enabled, want the %d generated gated ones", n, generated)
+	}
+}
+
+// TestEnabledGateRefusesWhatCannotGate checks that an `enabled` prop the generator cannot use as a gate leaves the
+// builder to be written by hand, with the reason.
+//
+// Verifies: WGT-002.
+func TestEnabledGateRefusesWhatCannotGate(t *testing.T) {
+	t.Parallel()
+	g := newRenderGen(loadRegistry(t))
+	var button *registry.Widget
+	for _, w := range g.r.Widgets {
+		if w.Type == "TextButton" {
+			button = w
+		}
+	}
+	if button == nil {
+		t.Fatal("no TextButton")
+	}
+	for name, edit := range map[string]func(w *registry.Widget){
+		"not a bool": func(w *registry.Widget) {
+			for i := range w.Props {
+				if w.Props[i].Name == "enabled" {
+					w.Props[i].Type = "string"
+				}
+			}
+		},
+		"no event": func(w *registry.Widget) { w.Events = nil },
+	} {
+		w := *button
+		w.Props, w.Events = slices.Clone(button.Props), slices.Clone(button.Events)
+		edit(&w)
+		if code, reason := g.builder(&w); code != "" || !strings.Contains(reason, "enabled") {
+			t.Errorf("%s: want a reason naming enabled, got %q %q", name, code, reason)
+		}
 	}
 }
 

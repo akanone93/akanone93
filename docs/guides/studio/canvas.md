@@ -424,7 +424,9 @@ their image. A web image is loaded on the
 device; the canvas shows its placeholder. Buttons, chips, checkboxes, radios, switches, sliders and progress
 indicators look as Material 3 draws them, their labels and icons in the component's colours, and a button in its own
 style where it sets one; a control without an
-action is drawn disabled, as it is on the device until you add one. Text fields show their decoration — underline,
+action is drawn disabled, as it is on the device until you add one, and so is a button whose **enabled** is off — bind
+it to a condition, such as whether a choice was made, and the device draws it disabled, running none of its actions,
+while the condition is false. Text fields show their decoration — underline,
 filled or outlined, the label resting or floating over a value, hint, prefix, suffix, icons, and the helper or error
 text, the error in red; search bars are drawn as Material 3's. A page's app bar is its own, with its title, leading
 button and actions; navigation bars, rails and tab bars show their selected destination or tab; list tiles, cards and

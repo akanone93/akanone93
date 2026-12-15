@@ -40,6 +40,7 @@ type widgetBuild struct {
 	value   *registry.Prop  // a controlled input's value, kept locally
 	changed *registry.Event // and the event that changes it
 	text    *registry.Prop  // a text field's text, kept in a controller
+	enabled *registry.Prop  // a button's enabled, which gates its events
 	// choice selects the named constructor alt, with parameters altPs,
 	// when true (WGT-011).
 	choice *registry.Prop
@@ -53,7 +54,9 @@ type widgetBuild struct {
 // the class of String; one with several constructors is built with the
 // first when every member maps onto it, or, when a bool prop selects a
 // named constructor (WGT-011), with that one while the prop is true,
-// each call taking the arguments its constructor declares.
+// each call taking the arguments its constructor declares. A bool prop
+// `enabled` that no Flutter parameter takes gates every event: while it
+// is false no callback is passed, so Flutter draws the widget disabled.
 func (g *renderGen) builder(w *registry.Widget) (string, string) {
 	b, reason := g.newWidgetBuild(w)
 	if reason != "" {
@@ -96,6 +99,10 @@ func (g *renderGen) newWidgetBuild(w *registry.Widget) (*widgetBuild, string) {
 		b.byName[p.Name] = p
 	}
 	if reason := b.choose(c, class); reason != "" {
+		return nil, reason
+	}
+	var reason string
+	if b.enabled, reason = enabledGate(w); reason != "" {
 		return nil, reason
 	}
 	g.class = w.Flutter.Class
@@ -142,6 +149,52 @@ func (b *widgetBuild) choose(c registry.FlutterClassAPI, class string) string {
 	return ""
 }
 
+// enabledGate finds a widget's `enabled` prop that no Flutter parameter
+// takes, which passes the widget's callbacks only while it is true: a
+// button's, which Flutter disables when its callbacks are null (build log
+// row 396). It returns the reason when the prop cannot gate the events.
+func enabledGate(w *registry.Widget) (*registry.Prop, string) {
+	for i, p := range w.Props {
+		if p.Name != "enabled" || len(p.Flutter) > 0 || p.Constructor != "" {
+			continue
+		}
+		switch {
+		case p.Type != "bool":
+			return nil, "prop enabled is a " + p.Type + ", which cannot gate events"
+		case len(w.Events) == 0:
+			return nil, "prop enabled gates no event"
+		}
+		return &w.Props[i], ""
+	}
+	return nil, ""
+}
+
+// gated passes a callback only while the node is enabled, when its
+// `enabled` gates the events.
+func (b *widgetBuild) gated(expr string) string {
+	switch {
+	case b.enabled == nil:
+		return expr
+	case strings.HasPrefix(expr, "c.handles("):
+		return "enabled && " + expr
+	}
+	return "enabled ? " + expr + " : null"
+}
+
+// enabledLocal declares the node's enabled, the descriptor's default when
+// unset.
+func (b *widgetBuild) enabledLocal() (string, string) {
+	def := "true"
+	if b.enabled.Default != nil {
+		d, reason := b.g.defaultValue("bool", "asBool", b.enabled.Default)
+		if reason != "" {
+			return "", "prop enabled: " + reason
+		}
+		def = d
+	}
+	return fmt.Sprintf("final enabled = c.decode(%d, asBool) ?? %s;", b.enabled.ID, def), ""
+}
+
 // constructorName is a constructor of class as called in Dart.
 func constructorName(class, ctor string) string {
 	if ctor == "" {
@@ -167,7 +220,7 @@ func (b *widgetBuild) set(p registry.Parameter, expr string) {
 // props passes each prop to its parameter.
 func (b *widgetBuild) props() string {
 	for _, p := range b.w.Props {
-		if b.choice != nil && p.Name == b.choice.Name {
+		if (b.choice != nil && p.Name == b.choice.Name) || (b.enabled != nil && p.Name == b.enabled.Name) {
 			continue
 		}
 		if len(p.Flutter) != 1 {
@@ -231,14 +284,14 @@ func (b *widgetBuild) events() string {
 		case !ok:
 			return "event " + e.Name + ": no parameter " + e.Flutter[0]
 		case b.changed != nil && e.Name == b.changed.Name:
-			b.set(fp, "onChanged")
+			b.set(fp, b.gated("onChanged"))
 			continue
 		}
 		expr, reason := eventArg(e, fp)
 		if reason != "" {
 			return "event " + e.Name + ": " + reason
 		}
-		b.set(fp, expr)
+		b.set(fp, b.gated(expr))
 	}
 	return ""
 }
@@ -370,6 +423,13 @@ func (b *widgetBuild) render() (string, string) {
 	locals, call, reason := b.call(indent)
 	if reason != "" {
 		return "", reason
+	}
+	if b.enabled != nil {
+		l, reason := b.enabledLocal()
+		if reason != "" {
+			return "", reason
+		}
+		locals = append([]string{l}, locals...)
 	}
 	var out strings.Builder
 	fmt.Fprintf(&out, "/// Builds a %s node.\nWidget _build%s(NodeContext c) {\n", b.w.Type, b.w.Type)

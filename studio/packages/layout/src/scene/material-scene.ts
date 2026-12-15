@@ -664,10 +664,17 @@ const builders: Record<string, Builder> = {
 for (const type of Object.keys(buttonKinds)) {
   builders[type] = (node, ctx) => {
     const icon = only(node, "icon");
+    // The style's `iconAlignment` puts a `.icon` button's icon after its label (build log row 473).
+    const buttonStyle = node.props["style"];
+    const end =
+      buttonStyle !== null &&
+      typeof buttonStyle === "object" &&
+      (buttonStyle as Record<string, unknown>)["iconAlignment"] === "end";
     return buildButton({
       kind: buttonKinds[type] as ButtonKind,
       label: ctx.build(required(node, "child"), style("labelLarge")),
       icon: icon === null ? null : ctx.build(icon),
+      ...(end ? { iconAlignment: "end" as const } : {}),
       tapTargetSize: tapTarget(node.props),
       density: density(node.props),
       textDirection: ctx.direction,

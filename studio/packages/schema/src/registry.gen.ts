@@ -1642,8 +1642,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 91,
     "layer": 1,
     "phase": "P3",
-    "revision": 1,
-    "runtimes": ["0.1.0"],
+    "revision": 2,
+    "runtimes": ["0.1.0", "0.6.0"],
     "category": "cupertino",
     "icon": "smart_button",
     "description": "An iOS-style button.",
@@ -1662,7 +1662,8 @@ export const widgets: readonly WidgetDescriptor[] = [
       {"name": "borderRadius", "id": 8, "type": "BorderRadius", "required": false, "revision": 1, "bindable": true},
       {"name": "alignment", "id": 9, "type": "Alignment", "required": false, "default": "center", "revision": 1, "bindable": true},
       {"name": "focusColor", "id": 10, "type": "color", "required": false, "revision": 1, "bindable": true},
-      {"name": "autofocus", "id": 11, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true}
+      {"name": "autofocus", "id": 11, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true},
+      {"name": "enabled", "id": 12, "type": "bool", "required": false, "default": true, "revision": 2, "bindable": true, "description": "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."}
     ],
     "events": [
       {"name": "onFocusChange", "id": 1, "payload": "bool", "revision": 1},
@@ -2443,8 +2444,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 78,
     "layer": 1,
     "phase": "P3",
-    "revision": 1,
-    "runtimes": ["0.1.0"],
+    "revision": 2,
+    "runtimes": ["0.1.0", "0.6.0"],
     "category": "input",
     "icon": "smart_button",
     "description": "A Material elevated button.",
@@ -2455,7 +2456,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "props": [
       {"name": "style", "id": 1, "type": "ButtonStyle", "required": false, "revision": 1, "bindable": true},
       {"name": "autofocus", "id": 2, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true},
-      {"name": "clipBehavior", "id": 3, "type": "Clip", "required": false, "revision": 1, "bindable": true}
+      {"name": "clipBehavior", "id": 3, "type": "Clip", "required": false, "revision": 1, "bindable": true},
+      {"name": "enabled", "id": 4, "type": "bool", "required": false, "default": true, "revision": 2, "bindable": true, "description": "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."}
     ],
     "events": [
       {"name": "onPressed", "id": 1, "revision": 1},
@@ -2647,8 +2649,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 79,
     "layer": 1,
     "phase": "P3",
-    "revision": 1,
-    "runtimes": ["0.1.0"],
+    "revision": 2,
+    "runtimes": ["0.1.0", "0.6.0"],
     "category": "input",
     "icon": "smart_button",
     "description": "A Material filled button; `tonal` selects the filled-tonal style.",
@@ -2659,7 +2661,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "props": [
       {"name": "style", "id": 1, "type": "ButtonStyle", "required": false, "revision": 1, "bindable": true},
       {"name": "autofocus", "id": 2, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true},
-      {"name": "clipBehavior", "id": 3, "type": "Clip", "required": false, "default": "none", "revision": 1, "bindable": true}
+      {"name": "clipBehavior", "id": 3, "type": "Clip", "required": false, "default": "none", "revision": 1, "bindable": true},
+      {"name": "enabled", "id": 4, "type": "bool", "required": false, "default": true, "revision": 2, "bindable": true, "description": "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."}
     ],
     "events": [
       {"name": "onPressed", "id": 1, "revision": 1},
@@ -2668,7 +2671,8 @@ export const widgets: readonly WidgetDescriptor[] = [
       {"name": "onFocusChange", "id": 4, "payload": "bool", "revision": 1}
     ],
     "slots": [
-      {"name": "child", "id": 1, "list": false, "required": false, "template": false, "revision": 1}
+      {"name": "child", "id": 1, "list": false, "required": false, "template": false, "revision": 1},
+      {"name": "icon", "id": 2, "list": false, "required": false, "template": false, "revision": 2, "description": "The icon of Flutter's `FilledButton.icon`, beside the label; the style's `iconAlignment` puts it at the start or the end."}
     ]
   },
   {
@@ -2827,8 +2831,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 83,
     "layer": 1,
     "phase": "P3",
-    "revision": 1,
-    "runtimes": ["0.1.0"],
+    "revision": 2,
+    "runtimes": ["0.1.0", "0.6.0"],
     "category": "input",
     "icon": "add_circle",
     "description": "A Material floating action button; `extended` shows an icon and a label.",
@@ -2857,7 +2861,8 @@ export const widgets: readonly WidgetDescriptor[] = [
       {"name": "enableFeedback", "id": 18, "type": "bool", "required": false, "revision": 1, "bindable": true},
       {"name": "extendedIconLabelSpacing", "id": 19, "type": "double", "required": false, "revision": 1, "bindable": true},
       {"name": "extendedPadding", "id": 20, "type": "EdgeInsets", "required": false, "revision": 1, "bindable": true},
-      {"name": "extendedTextStyle", "id": 21, "type": "TextStyle", "required": false, "revision": 1, "bindable": true}
+      {"name": "extendedTextStyle", "id": 21, "type": "TextStyle", "required": false, "revision": 1, "bindable": true},
+      {"name": "enabled", "id": 22, "type": "bool", "required": false, "default": true, "revision": 2, "bindable": true, "description": "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."}
     ],
     "events": [
       {"name": "onPressed", "id": 1, "revision": 1}
@@ -3156,8 +3161,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 82,
     "layer": 1,
     "phase": "P3",
-    "revision": 1,
-    "runtimes": ["0.1.0"],
+    "revision": 2,
+    "runtimes": ["0.1.0", "0.6.0"],
     "category": "input",
     "icon": "radio_button_unchecked",
     "description": "A Material icon button.",
@@ -3182,7 +3187,8 @@ export const widgets: readonly WidgetDescriptor[] = [
       {"name": "enableFeedback", "id": 14, "type": "bool", "required": false, "revision": 1, "bindable": true},
       {"name": "constraints", "id": 15, "type": "BoxConstraints", "required": false, "revision": 1, "bindable": true},
       {"name": "style", "id": 16, "type": "ButtonStyle", "required": false, "revision": 1, "bindable": true},
-      {"name": "isSelected", "id": 17, "type": "bool", "required": false, "revision": 1, "bindable": true}
+      {"name": "isSelected", "id": 17, "type": "bool", "required": false, "revision": 1, "bindable": true},
+      {"name": "enabled", "id": 18, "type": "bool", "required": false, "default": true, "revision": 2, "bindable": true, "description": "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."}
     ],
     "events": [
       {"name": "onPressed", "id": 1, "revision": 1},
@@ -4196,8 +4202,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 80,
     "layer": 1,
     "phase": "P3",
-    "revision": 1,
-    "runtimes": ["0.1.0"],
+    "revision": 2,
+    "runtimes": ["0.1.0", "0.6.0"],
     "category": "input",
     "icon": "crop_16_9",
     "description": "A Material outlined button.",
@@ -4208,7 +4214,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "props": [
       {"name": "style", "id": 1, "type": "ButtonStyle", "required": false, "revision": 1, "bindable": true},
       {"name": "autofocus", "id": 2, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true},
-      {"name": "clipBehavior", "id": 3, "type": "Clip", "required": false, "revision": 1, "bindable": true}
+      {"name": "clipBehavior", "id": 3, "type": "Clip", "required": false, "revision": 1, "bindable": true},
+      {"name": "enabled", "id": 4, "type": "bool", "required": false, "default": true, "revision": 2, "bindable": true, "description": "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."}
     ],
     "events": [
       {"name": "onPressed", "id": 1, "revision": 1},
@@ -6163,8 +6170,8 @@ export const widgets: readonly WidgetDescriptor[] = [
     "id": 81,
     "layer": 1,
     "phase": "P3",
-    "revision": 1,
-    "runtimes": ["0.1.0"],
+    "revision": 2,
+    "runtimes": ["0.1.0", "0.6.0"],
     "category": "input",
     "icon": "text_snippet",
     "description": "A Material text button.",
@@ -6176,7 +6183,8 @@ export const widgets: readonly WidgetDescriptor[] = [
       {"name": "style", "id": 1, "type": "ButtonStyle", "required": false, "revision": 1, "bindable": true},
       {"name": "autofocus", "id": 2, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true},
       {"name": "clipBehavior", "id": 3, "type": "Clip", "required": false, "revision": 1, "bindable": true},
-      {"name": "isSemanticButton", "id": 4, "type": "bool", "required": false, "default": true, "revision": 1, "bindable": true}
+      {"name": "isSemanticButton", "id": 4, "type": "bool", "required": false, "default": true, "revision": 1, "bindable": true},
+      {"name": "enabled", "id": 5, "type": "bool", "required": false, "default": true, "revision": 2, "bindable": true, "description": "False draws the button disabled, in Flutter's disabled style, and its actions do not run; bind it to a condition, such as whether a choice was made."}
     ],
     "events": [
       {"name": "onPressed", "id": 1, "revision": 1},

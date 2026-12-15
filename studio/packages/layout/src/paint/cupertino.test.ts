@@ -37,6 +37,14 @@ describe("[STU-005] [WGT-011] Cupertino widgets with iOS's colours", () => {
     expect(cupertinoForeground({ id: "b", type: "CupertinoButton" }, light)?.text).toBe(0x999999ff);
   });
 
+  test("a button whose enabled is false is drawn disabled with its action (build log row 396)", () => {
+    const off = { events: pressed, props: { color: "#007AFF", enabled: false } };
+    expect(paint({ type: "CupertinoButton", ...off })?.boxes[0]?.fill).toBe(0x7676801f);
+    expect(cupertinoForeground({ id: "b", type: "CupertinoButton", ...off }, light)?.text).toBe(0x999999ff);
+    const on = { events: pressed, props: { color: "#007AFF", enabled: true } };
+    expect(paint({ type: "CupertinoButton", ...on })?.boxes[0]?.fill).toBe(0x007affff);
+  });
+
   test("a text field shows its placeholder in the placeholder colour", () => {
     const field = paint(
       { type: "CupertinoTextField", props: { placeholder: "Search" } },
