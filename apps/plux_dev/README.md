@@ -74,6 +74,21 @@ The Gradle and Xcode builds run in CI and on a developer's machine; they are not
 | Tap an app: join the person's Studio session (a number match the first time), check the app's development key against that root and start the runtime trusting it alone, open the entry screen (`Plux.entryRoute`) | `lib/src/dev_app.dart`, `lib/src/run_screen.dart`, `lib/optional_packages.dart` |
 | The floating status button — Live, Connecting, Reconnecting, Offline — with Reconnect, diagnostics and Leave | `lib/src/run_screen.dart`, `lib/src/ui/status_pill.dart` |
 | Overlay, inspector, console, screenshot and network profiles | `lib/src/dev_tooling.dart`: `PluxDevtools`, `DevToolsLayer`, `devExtensions` |
+| A debug build only: **Stand in a signed-in user** for the session, so pages behind a sign-in guard open (below) | `lib/src/stand_in.dart`, the sheet's Connection tab |
+
+### Pages behind a sign-in guard
+
+A guard such as `require-sign-in` lets a page open when `user.authenticated` is true, and that is
+the host's auth delegate's answer (`HST-010`). The Dev app has no auth delegate, and an app's
+sign-in is a native route of its own build, which the Dev app cannot open: such pages redirect to a
+sign-in that does nothing. In a **debug** build, while the phone is joined to Studio, open the
+sheet (tap the status button), and on its **Connection** tab turn on **Stand in a signed-in user**
+(`DEV-005`, [ADR-0121](../../docs/adr/0121-dev-session-stand-in-signed-in-user.md)).
+`user.authenticated` then reads true, a **Stand-in user** chip sits beside the status button, and
+the guarded pages open. The stand-in has no token: a data source that needs the user's token still
+fails with `PLX-5107`, so mock it from Studio's drawer. It ends with the session — Leave, Join
+again, a session that ended — and with the app's own sign-out (`logout`). Release and profile
+builds do not offer it.
 
 The look is in `lib/src/ui/theme.dart`: white and quiet, rounded, cards raised only where they
 group something, touch targets of at least 56 logical pixels. The phone's name in Studio's list

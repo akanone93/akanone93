@@ -11,6 +11,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
+import 'package:plux_dev/src/stand_in.dart';
 import 'package:plux_dev/src/ui/status_pill.dart';
 import 'package:plux_dev/src/ui/theme.dart';
 import 'package:plux_devtools/plux_devtools.dart';
@@ -46,7 +47,11 @@ final class DevSheet extends StatefulWidget {
     required this.onLeave,
     this.scroll,
     this.initialTab = DevSheetTab.connection,
+    this.standIn,
   });
+
+  /// The dev session's stand-in signed-in user (DEV-005); null offers none.
+  final DevStandIn? standIn;
 
   /// The app's name.
   final String appName;
@@ -136,7 +141,10 @@ final class _DevSheetState extends State<DevSheet> {
           ),
           sliver: SliverToBoxAdapter(
             child: switch (_tab) {
-              DevSheetTab.connection => _ConnectionTab(session: widget.session),
+              DevSheetTab.connection => _ConnectionTab(
+                session: widget.session,
+                standIn: widget.standIn,
+              ),
               _ when d == null => const _Empty(
                 icon: Icons.hourglass_empty_rounded,
                 text: 'The app is not running yet.',
@@ -487,13 +495,18 @@ final class _Notice extends StatelessWidget {
 }
 
 final class _ConnectionTab extends StatelessWidget {
-  const _ConnectionTab({required this.session});
+  const _ConnectionTab({required this.session, this.standIn});
 
   final PluxDevSession session;
+  final DevStandIn? standIn;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([session.state, session.link]),
+    listenable: Listenable.merge([
+      session.state,
+      session.link,
+      ?standIn?.active,
+    ]),
     builder: (context, _) {
       final (label, colour) = statusOf(session.link.value);
       final state = session.state.value;
@@ -514,6 +527,29 @@ final class _ConnectionTab extends StatelessWidget {
               _Row('Pairing', 'failed: $code', colour: DevColors.danger),
             if (session.deviceName.isNotEmpty)
               _Row('Phone', session.deviceName),
+            // A debug build may stand in a signed-in user for this session:
+            // pages behind a sign-in open, and nothing gets a token
+            // (DEV-005, ADR-0121).
+            if (standIn case final user?
+                when user.canStart || user.active.value)
+              SwitchListTile(
+                key: const Key('stand-in'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Stand in a signed-in user'),
+                subtitle: const Text(
+                  'Pages behind a sign-in open as for a signed-in user with no '
+                  'token; sources that need a token still fail. Ends with this '
+                  'session.',
+                ),
+                value: user.active.value,
+                onChanged: (on) {
+                  if (on) {
+                    user.start();
+                  } else {
+                    user.stop();
+                  }
+                },
+              ),
           ],
         ),
       );
