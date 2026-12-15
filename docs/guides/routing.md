@@ -80,6 +80,11 @@ route. The starter's account page lets signed-in users in and sends the others t
 context it sets (`HST-010`, `HST-011`). Guards fail closed: one that fails, or ends without a
 result, shows the page's fallback.
 
+The Plux Dev app has no auth delegate and cannot open an app's native sign-in. To walk guarded
+pages there, a debug build of it can stand in a signed-in user for the dev session: `user.authenticated`
+reads true, no token exists, and sources that need one fail with `PLX-5107` unless mocked
+(`DEV-005`, [Dev app README](../../apps/plux_dev/README.md#pages-behind-a-sign-in-guard)).
+
 ## 5. Links and notifications
 
 The app document maps links to routes. Links of the form `https://<host>/p/<route>?…` always

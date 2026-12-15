@@ -237,9 +237,13 @@ void main() {
     Future<String?> Function(NavigatorState navigator)? scan,
     ValueListenable<String?>? entry,
     PluxDiagnostics Function()? diagnostics,
+    void Function(PluxAuthDelegate? delegate)? setAuthDelegate,
+    bool debugBuild = true,
   }) => DevApp(
     phones: phones,
     deviceName: 'Pixel 8',
+    setAuthDelegate: setAuthDelegate ?? (_) {},
+    debugBuild: debugBuild,
     startRuntime: start ?? (_) async => null,
     stopRuntime: stop ?? () async {},
     scope: (child) => child,
@@ -1214,6 +1218,109 @@ void main() {
       expect(find.byKey(const Key('native-notice')), findsNothing);
     },
   );
+
+  testWidgets(
+    '[DEV-005] the sheet stands in a signed-in user, the app shows it, and it '
+    'ends with the session',
+    (tester) async {
+      // A page behind a sign-in guard redirected to the app's native sign-in,
+      // which the Dev app cannot run (build log row 417).
+      final set = <PluxAuthDelegate?>[];
+      await tester.pumpWidget(
+        app(
+          phones: FakeDirectory(stored: FakePhone()),
+          setAuthDelegate: set.add,
+        ),
+      );
+      await settle(tester);
+      await tester.tap(find.text('Shop'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('number-42')));
+      await settle(tester);
+      expect(find.byKey(const Key('stand-in-chip')), findsNothing);
+      await tester.tap(find.byKey(const Key('dev-button')));
+      await settle(tester);
+      final control = find.byKey(const Key('stand-in'));
+      await tester.ensureVisible(control);
+      await settle(tester);
+      await tester.tap(control);
+      await settle(tester);
+      final user = set.single!;
+      expect(user.isAuthenticated, isTrue);
+      expect(await user.accessToken(), isNull);
+      // Over the app while it stands in, the sheet closed.
+      await tester.tapAt(const Offset(20, 60));
+      await settle(tester);
+      expect(find.byKey(const Key('stand-in-chip')), findsOneWidget);
+      expect(find.text('Stand-in user'), findsOneWidget);
+      // Joining again is a new session: the stand-in ended with the old one.
+      // The sheet opens where it was left, scrolled to the stand-in.
+      await tester.tap(find.byKey(const Key('dev-button')));
+      await settle(tester);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('reconnect')),
+        -100,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('dev-panel')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('reconnect')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('number-42')));
+      await settle(tester);
+      expect(set, [isA<PluxAuthDelegate>(), isNull]);
+      expect(find.byKey(const Key('stand-in-chip')), findsNothing);
+      // Standing in again, then leaving the app, ends it too.
+      await tester.ensureVisible(control);
+      await settle(tester);
+      await tester.tap(control);
+      await settle(tester);
+      expect(set, hasLength(3));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('leave')),
+        -100,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('dev-panel')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('leave')));
+      await settle(tester);
+      expect(set, hasLength(4));
+      expect(set.last, isNull);
+      expect(find.text('Your apps'), findsWidgets);
+    },
+  );
+
+  testWidgets('[DEV-005] a release or profile build offers no stand-in user', (
+    tester,
+  ) async {
+    final set = <PluxAuthDelegate?>[];
+    await tester.pumpWidget(
+      app(
+        phones: FakeDirectory(stored: FakePhone()),
+        setAuthDelegate: set.add,
+        debugBuild: false,
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.text('Shop'));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('number-42')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('dev-button')));
+    await settle(tester);
+    expect(find.byKey(const Key('tab-connection')), findsOneWidget);
+    expect(find.byKey(const Key('stand-in')), findsNothing);
+    expect(set, isEmpty);
+  });
 
   test('[DEV-004] when a kept app was updated reads as a day and a time', () {
     expect(keptWhen(DateTime(2026, 12, 8, 14, 5)), '8 Dec, 14:05');

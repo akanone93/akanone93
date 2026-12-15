@@ -10,7 +10,7 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +23,7 @@ import 'package:plux_dev/src/dev_tooling.dart';
 import 'package:plux_dev/src/pairing_scanner.dart';
 import 'package:plux_dev/src/phone.dart';
 import 'package:plux_dev/src/run_screen.dart';
+import 'package:plux_dev/src/stand_in.dart';
 import 'package:plux_dev/src/ui/number_picker.dart';
 import 'package:plux_dev/src/ui/theme.dart';
 import 'package:plux_devtools/plux_devtools.dart'
@@ -129,7 +130,17 @@ final class DevApp extends StatefulWidget {
     this.keptApps = _pluxKeptApps,
     this.openKept = _pluxOpenKept,
     this.forgetApps = _pluxForget,
+    this.setAuthDelegate = Plux.setAuthDelegate,
+    this.debugBuild = kDebugMode,
   });
+
+  /// Sets the running app's auth delegate, for the dev session's stand-in
+  /// user (DEV-005, ADR-0121); the runtime's unless a test replaces it.
+  final void Function(PluxAuthDelegate? delegate) setAuthDelegate;
+
+  /// Whether this is a debug build: only a debug build offers the stand-in
+  /// user (DEV-005).
+  final bool debugBuild;
 
   /// Lists the apps the phone keeps (DEV-004).
   final KeptApps keptApps;
@@ -179,13 +190,24 @@ const Duration rejoinInterval = Duration(seconds: 15);
 
 /// A running app: its router, its dev tools and how it follows its link.
 final class _Running {
-  _Running(this.name, this.appId, this.environment, this.router, this.tooling);
+  _Running(
+    this.name,
+    this.appId,
+    this.environment,
+    this.router,
+    this.tooling,
+    this.standIn,
+  );
 
   final String name;
   final String appId;
   final String environment;
   final GoRouter router;
   final DevTooling tooling;
+
+  /// The dev session's stand-in signed-in user (DEV-005); it ends with the
+  /// session and when the app is left.
+  final DevStandIn standIn;
 
   /// What the phone is doing about its link, for the dev sheet.
   final ValueNotifier<String?> notice = ValueNotifier(null);
@@ -216,6 +238,7 @@ final class _Running {
   void dispose() {
     retry?.cancel();
     stopFollowing?.call();
+    standIn.dispose();
     notice.dispose();
     picking.dispose();
   }
@@ -564,7 +587,18 @@ final class _DevAppState extends State<DevApp> {
       return;
     }
     if (!mounted) return;
-    final running = _Running(name, appId, environment, router, tooling);
+    final running = _Running(
+      name,
+      appId,
+      environment,
+      router,
+      tooling,
+      DevStandIn(
+        session: tooling.session,
+        setAuthDelegate: widget.setAuthDelegate,
+        debugBuild: widget.debugBuild,
+      ),
+    );
     running.notice.value = notice;
     _follow(running);
     setState(() => _running = running);
@@ -754,6 +788,7 @@ final class _DevAppState extends State<DevApp> {
           builder: (context, child) => DevRunOverlay(
             tooling: running.tooling,
             appName: running.name,
+            standIn: running.standIn,
             onLeave: _leave,
             onReconnect: () => unawaited(_rejoin(running, asked: true)),
             notice: running.notice,

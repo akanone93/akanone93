@@ -15,6 +15,7 @@ export 'src/dev_tooling.dart';
 export 'src/pairing_scanner.dart';
 export 'src/phone.dart';
 export 'src/run_screen.dart';
+export 'src/stand_in.dart';
 export 'src/ui/number_picker.dart';
 export 'src/ui/status_pill.dart';
 export 'src/ui/theme.dart';

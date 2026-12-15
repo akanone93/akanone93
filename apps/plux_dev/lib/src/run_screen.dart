@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:plux_dev/src/dev_tooling.dart';
+import 'package:plux_dev/src/stand_in.dart';
 import 'package:plux_dev/src/ui/dev_sheet.dart';
 import 'package:plux_dev/src/ui/status_pill.dart';
 import 'package:plux_dev/src/ui/theme.dart';
@@ -253,6 +254,7 @@ final class DevRunOverlay extends StatefulWidget {
     this.notice,
     this.picking,
     this.backGate,
+    this.standIn,
   });
 
   /// The dev tools of the running app.
@@ -277,6 +279,10 @@ final class DevRunOverlay extends StatefulWidget {
   /// The gate that takes back for the open panel ahead of the app's own
   /// navigator; without one the panel does not claim back.
   final DevBackGate? backGate;
+
+  /// The dev session's stand-in signed-in user (DEV-005): the sheet turns
+  /// it on and off, and a chip over the app says while it stands in.
+  final DevStandIn? standIn;
 
   /// The app.
   final Widget child;
@@ -537,6 +543,30 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
                 ),
               ),
             ),
+          // While a user stands in, a chip at the top of the safe area says
+          // so: the page shows because of it, not a real user (DEV-005).
+          if (widget.standIn case final standIn?)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: SafeArea(
+                child: IgnorePointer(
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: standIn.active,
+                    builder: (context, on, _) => on
+                        ? const Align(
+                            alignment: Alignment.topCenter,
+                            child: Padding(
+                              padding: EdgeInsets.only(top: 6),
+                              child: _StandInChip(),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
           // Over everything, debug panel included, in a corner of the safe
           // area; nearly opaque and without blur (ADR-0119).
           Positioned.fill(
@@ -611,6 +641,7 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
                         scroll: _scroll,
                         appName: widget.appName,
                         session: widget.tooling.session,
+                        standIn: widget.standIn,
                         diagnostics: widget.tooling.diagnostics,
                         notice: widget.notice ?? _quiet,
                         onSync: widget.tooling.sync,
@@ -656,6 +687,40 @@ final class _PanelPopEntry extends PopEntry<Object?> {
 /// clear of the app bar's actions, and wherever it is dragged, the nearest
 /// corner on release (build log row 367), a top one below the app bar's row
 /// (row 381). It moves only while dragged.
+/// Says that a stand-in user is signed in (DEV-005).
+final class _StandInChip extends StatelessWidget {
+  const _StandInChip();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      key: const Key('stand-in-chip'),
+      color: scheme.tertiaryContainer,
+      shape: const StadiumBorder(),
+      elevation: 2,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.person_outline_rounded,
+              size: 16,
+              color: scheme.onTertiaryContainer,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'Stand-in user',
+              style: TextStyle(color: scheme.onTertiaryContainer),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 final class _CornerPill extends StatefulWidget {
   const _CornerPill({required this.child});
 

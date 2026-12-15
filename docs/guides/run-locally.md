@@ -139,7 +139,9 @@ running. Each step names the file the command comes from.
    that version without Studio — its state and data kept, its data sources calling the
    environment's API — marked **Offline**; **Join again** on its status button continues live
    once Studio has the app open. Signing the phone out deletes every kept app
-   ([ADR-0118](../adr/0118-dev-app-keeps-the-last-dev-bundles.md)).
+   ([ADR-0118](../adr/0118-dev-app-keeps-the-last-dev-bundles.md)). Pages behind a sign-in
+   guard open in a debug build of the Dev app once **Stand in a signed-in user** is on in its
+   sheet, for the session alone; it supplies no token ([ADR-0121](../adr/0121-dev-session-stand-in-signed-in-user.md)).
 8. **Publish a release.** In Studio, **Publish** walks the steps *Select plugins*, *Freeze and
    build*, *Reports*, *Visual diffs*, *Changelog*, *Target*, *Approval*, *Rollout plan* and
    *Release* ([publishing guide](../guides/studio/publishing.md)). From the command line:
