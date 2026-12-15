@@ -9,6 +9,7 @@
 library;
 
 import 'package:flutter/widgets.dart';
+import 'package:plux_flutter/src/l10n/l10n.dart';
 
 /// The built-in English strings by key. Every key is in the `plux.`
 /// namespace so it can sit beside Flutter's own ARB keys in one map.
@@ -41,6 +42,12 @@ const Map<String, String> englishRuntimeStrings = {
   'plux.uploader.choose': 'Choose file',
   'plux.uploader.upload': 'Upload',
   'plux.rating.of': 'of',
+  'plux.rating.stars.zero': '{n} stars',
+  'plux.rating.stars.one': '{n} star',
+  'plux.rating.stars.two': '{n} stars',
+  'plux.rating.stars.few': '{n} stars',
+  'plux.rating.stars.many': '{n} stars',
+  'plux.rating.stars.other': '{n} stars',
   'plux.price.was': 'was',
   'plux.timeline.done': 'done',
   'plux.timeline.current': 'current step',
@@ -100,6 +107,7 @@ const Map<String, String> englishRuntimeStrings = {
   'plux.lock.noScreenLock': 'Set up a screen lock on this device to continue.',
   'plux.lock.failed': 'That did not work. Try again.',
   'plux.lock.confirm': 'Confirm that it is you to continue.',
+  'plux.chart.label': 'Label',
   'plux.chart.series': '{name}: {count} values, first {first}, last {last}, lowest {min}, highest {max}',
   'plux.chart.slice': '{label}: {value}, {percent} percent',
   'plux.chart.sparkline':
@@ -123,6 +131,27 @@ final class RuntimeStrings {
   /// unknown key reads as the empty string.
   String operator [](String key) =>
       table[key] ?? englishRuntimeStrings[key] ?? '';
+
+  /// The plural string of [n] from the keys [base] + `.zero`, `.one`, `.two`,
+  /// `.few`, `.many` and `.other`, the one of the plural category [data]
+  /// gives [n] (English rules without data), `{n}` and each `{name}` of
+  /// [args] replaced. A category the locale lacks reads as `.other`.
+  String plural(
+    String base,
+    int n, {
+    PluxLocaleData? data,
+    Map<String, String> args = const {},
+  }) {
+    final category = data == null
+        ? (n == 1 ? 'one' : 'other')
+        : data.pluralCardinal(PluxDecimal.fromInt(n)).name;
+    var s = this['$base.$category'];
+    if (s.isEmpty) s = this['$base.other'];
+    for (final e in {'n': '$n', ...args}.entries) {
+      s = s.replaceAll('{${e.key}}', e.value);
+    }
+    return s;
+  }
 
   /// The strings in scope at [context]; English when there is no scope.
   static RuntimeStrings of(BuildContext context) =>

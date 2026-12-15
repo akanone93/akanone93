@@ -7,6 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Unreleased
 
+- **`RatingInput` writes its stars in the plural of the locale (WGT-020, I18N-004, build log #486):** under German the star buttons read "2 Stern" to "5 Stern", because the component joined the number to one word. With no `starLabel` of its own the document now gets the plural runtime string `plux.rating.stars` ("2 Sterne"); a `starLabel` is kept as given.
 - **A countdown writes its units in the locale (WGT-020, I18N-004, build log #481):** `CountdownTimer` and `PromoBanner` wrote "135d 08:22:58" in every locale; the day, hour, minute and second units now come from the runtime strings (`plux.countdown.*`), "135 T 08:22:58" in German.
 - **A `PromoBanner` countdown writes days (WGT-020, build log #452):** the banner always wrote the time left as hours, minutes and seconds, so an offer ending in 80 days read "1935:59:07". From a day left it now writes days as `CountdownTimer`'s `dhms` format does ("80d 15:59:07"), with the same formatting; below a day it still reads "23:08:34".
 - **A date picker with no initial date opens within its years (WGT-020, build log #425):** a `CupertinoDatePicker` in the date or month-year mode opened at 1 January 2000 when the document gave no initial date, even below its `minimumYear`, which Flutter refuses, and the page showed an error. The opening date is now kept within `minimumYear` and `maximumYear` in those modes, then within `minimumDate` and `maximumDate`.

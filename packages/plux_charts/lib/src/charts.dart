@@ -65,6 +65,7 @@ final class PluxCartesianChart extends StatelessWidget {
     this.title,
     this.summaryTemplate = defaultSeriesSummary,
     this.showTable = false,
+    this.labelHeader = 'Label',
     this.height = 220,
     super.key,
   });
@@ -86,6 +87,9 @@ final class PluxCartesianChart extends StatelessWidget {
 
   /// Whether a table of the values is shown below.
   final bool showTable;
+
+  /// The heading of the table's first column, which holds the labels.
+  final String labelHeader;
 
   /// The height of the drawing.
   final double height;
@@ -165,7 +169,7 @@ final class PluxCartesianChart extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: _DataTable(
-              header: [title ?? '', for (final s in series) s.name],
+              header: [labelHeader, for (final s in series) s.name],
               rows: [
                 for (var i = 0; i < rows; i++)
                   [
@@ -189,6 +193,7 @@ final class PluxPieChart extends StatelessWidget {
     this.title,
     this.summaryTemplate = defaultSliceSummary,
     this.showTable = false,
+    this.labelHeader = 'Label',
     this.diameter = 180,
     super.key,
   });
@@ -204,6 +209,9 @@ final class PluxPieChart extends StatelessWidget {
 
   /// Whether a table of the values is shown below.
   final bool showTable;
+
+  /// The heading of the table's first column, which holds the labels.
+  final String labelHeader;
 
   /// The diameter of the pie.
   final double diameter;
@@ -280,7 +288,7 @@ final class PluxPieChart extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: _DataTable(
-              header: [title ?? '', '', '%'],
+              header: [labelHeader, '', '%'],
               rows: [
                 for (final s in slices)
                   [s.$1, number(s.$2), _percent(s.$2, number)],
