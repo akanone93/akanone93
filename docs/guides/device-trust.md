@@ -180,7 +180,7 @@ hardware. That check is the maintainer's, once per phase and before a release.
 | `PLX-6006` | `DEVICE_REVOKED` | An administrator revoked the device |
 | `PLX-6007` | `REATTESTATION_REQUIRED` | The attestation is older than `reattestationInterval` |
 | `PLX-6008` | `LEGACY_REGISTRATION_REFUSED` | An old runtime using the device-secret flow |
-| `PLX-6009` | `ATTESTATION_UNAVAILABLE` | The app has no attestation configuration on the server, or the platform's attestation service could not produce evidence on the device |
+| `PLX-6009` | `ATTESTATION_UNAVAILABLE` | The app has no attestation configuration on the server, or the platform's attestation service could not produce evidence on the device. On Android the error's details carry Play Integrity's own error code (`integrityCode`, a `StandardIntegrityErrorCode` such as `-8` for too many requests), for your reports; the end user's fallback never shows it |
 | `PLX-6017` | `DEVICE_KEY_UNAVAILABLE` | A key is missing, was invalidated (a new biometric enrolment, a restore onto another phone) or cannot be created (no screen lock for the SCA key). The runtime registers again; a transaction fails until the SCA key exists |
 
 Every code, with cause and fix, is in the [error reference](../reference/errors.md).
