@@ -2671,7 +2671,8 @@ export const widgets: readonly WidgetDescriptor[] = [
       {"name": "onFocusChange", "id": 4, "payload": "bool", "revision": 1}
     ],
     "slots": [
-      {"name": "child", "id": 1, "list": false, "required": false, "template": false, "revision": 1}
+      {"name": "child", "id": 1, "list": false, "required": false, "template": false, "revision": 1},
+      {"name": "icon", "id": 2, "list": false, "required": false, "template": false, "revision": 2, "description": "The icon of Flutter's `FilledButton.icon`, beside the label; the style's `iconAlignment` puts it at the start or the end."}
     ]
   },
   {

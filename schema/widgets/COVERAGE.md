@@ -9,10 +9,10 @@ How the widget descriptors and value types cover the constructor parameters of t
 | | Count |
 |---|---|
 | Flutter classes | 173 |
-| Constructor parameters | 2557 |
+| Constructor parameters | 2560 |
 | Supported as props | 1359 |
 | Supported as events | 215 |
-| Supported as slots | 167 |
+| Supported as slots | 169 |
 | Supported as the children list | 9 |
 | Supported as value-type fields | 203 |
 | Excluded: callback→event | 4 |
@@ -20,7 +20,7 @@ How the widget descriptors and value types cover the constructor parameters of t
 | Excluded: builder→template | 18 |
 | Excluded: non-serialisable | 205 |
 | Excluded: deprecated | 26 |
-| Excluded: deferred | 274 |
+| Excluded: deferred | 275 |
 | Mirrored enums | 68 |
 | Enum values | 261 |
 | Enum values excluded | 0 |
@@ -1233,7 +1233,7 @@ Callbacks are supported as events and builders as slots or item templates. A par
 | `alwaysIncludeSemantics` | `bool` | prop `alwaysIncludeSemantics` |  |
 | `child` | `Widget?` | slot `child` |  |
 
-### FilledButton · `FilledButton`, `FilledButton.tonal`
+### FilledButton · `FilledButton`, `FilledButton.tonal`, `FilledButton.icon`
 
 | Parameter | Flutter type | Plux | Note |
 |---|---|---|---|
@@ -1247,7 +1247,10 @@ Callbacks are supported as events and builders as slots or item templates. A par
 | `autofocus` | `bool` | prop `autofocus` |  |
 | `clipBehavior` | `Clip?` | prop `clipBehavior` |  |
 | `statesController` | `WidgetStatesController?` | excluded: controller→state | The runtime owns the controller and binds it to state. |
-| `child` | `Widget?` | slot `child` |  |
+| `child` — FilledButton, FilledButton.tonal | `Widget?` | slot `child` |  |
+| `icon` — FilledButton.icon | `Widget?` | slot `icon` |  |
+| `label` — FilledButton.icon | `Widget` | slot `child` |  |
+| `iconAlignment` — FilledButton.icon | `IconAlignment?` | excluded: deferred | The style's `iconAlignment` places the icon of `FilledButton.icon`, as `ButtonStyle` does for every button; the parameter only overrides it. |
 
 ### FilterChip · `FilterChip`
 

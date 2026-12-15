@@ -1619,6 +1619,7 @@ var widgets = [...]Widget{
 		},
 		Slots: []Slot{
 			{Name: "child", ID: 1, List: false, Required: false, Template: false, Revision: 1, Deprecated: nil, Description: ""},
+			{Name: "icon", ID: 2, List: false, Required: false, Template: false, Revision: 2, Deprecated: nil, Description: "The icon of Flutter's `FilledButton.icon`, beside the label; the style's `iconAlignment` puts it at the start or the end."},
 		},
 	},
 	{

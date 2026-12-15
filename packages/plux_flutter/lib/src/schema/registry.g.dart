@@ -812,7 +812,7 @@ const List<WidgetDescriptor> widgetDescriptors = [
     revision: 2,
     props: {'style': 1, 'autofocus': 2, 'clipBehavior': 3, 'enabled': 4},
     events: {'onPressed': 1, 'onLongPress': 2, 'onHover': 3, 'onFocusChange': 4},
-    slots: {'child': 1},
+    slots: {'child': 1, 'icon': 2},
   ),
   WidgetDescriptor(
     'FilterBar',

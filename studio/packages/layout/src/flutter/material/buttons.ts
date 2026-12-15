@@ -27,6 +27,9 @@ import { kMinInteractiveDimension, MaterialTapTargetSize, type Steb, scaledPaddi
 
 export type ButtonKind = "elevated" | "filled" | "filledTonal" | "outlined" | "text";
 
+/** `IconAlignment`: where a `.icon` button's icon sits beside its label. */
+export type IconAlignment = "start" | "end";
+
 /** `_RenderInputPadding`: grows its child to at least `minSize`, centred. */
 export class RenderInputPadding extends RenderShiftedBox {
   constructor(
@@ -93,8 +96,10 @@ export interface ButtonOptions {
   kind: ButtonKind | "icon";
   /** The label, or for an icon button the icon. */
   label: RenderBox;
-  /** The leading icon of a `.icon` button. */
+  /** The icon of a `.icon` button. */
   icon?: RenderBox | null;
+  /** Where the icon sits, from the style's `iconAlignment`: before the label (the default) or after it (row 473). */
+  iconAlignment?: IconAlignment;
   tapTargetSize: MaterialTapTargetSize;
   density: VisualDensity;
   textDirection: TextDirection;
@@ -133,7 +138,7 @@ export function buildButton(o: ButtonOptions): RenderBox {
       crossAxisAlignment: CrossAxisAlignment.center,
       textDirection: o.textDirection,
       spacing: 8 + (4 - 8) * scale,
-      children: [o.icon as RenderBox, o.label],
+      children: o.iconAlignment === "end" ? [o.label, o.icon as RenderBox] : [o.icon as RenderBox, o.label],
     });
   }
   const [s, t, e, b] = stebPadding(o.kind, hasIcon, o.textScale);

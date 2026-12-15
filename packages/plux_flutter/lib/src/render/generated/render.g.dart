@@ -2812,21 +2812,6 @@ Widget _buildExpansionTile(NodeContext c) {
   );
 }
 
-/// Builds a FilledButton node.
-Widget _buildFilledButton(NodeContext c) {
-  final enabled = c.decode(4, asBool) ?? true;
-  return FilledButton(
-    onPressed: enabled && c.handles(1) ? () => c.fire(1) : null,
-    onLongPress: enabled && c.handles(2) ? () => c.fire(2) : null,
-    onHover: enabled && c.handles(3) ? (v) => c.fire(3, v) : null,
-    onFocusChange: enabled && c.handles(4) ? (v) => c.fire(4, v) : null,
-    style: c.decode(1, decodeButtonStyle),
-    autofocus: c.decode(2, asBool) ?? false,
-    clipBehavior: c.decode(3, decodeClip) ?? Clip.none,
-    child: c.slot(1),
-  );
-}
-
 /// Builds a FilterChip node.
 Widget _buildFilterChip(NodeContext c) {
   return FilterChip(
@@ -4037,7 +4022,6 @@ const Map<int, NodeBuilder> generatedBuilders = {
   78: _buildElevatedButton, // ElevatedButton
   31: _buildExpanded, // Expanded
   56: _buildExpansionTile, // ExpansionTile
-  79: _buildFilledButton, // FilledButton
   60: _buildFilterChip, // FilterChip
   15: _buildFittedBox, // FittedBox
   26: _buildFlex, // Flex
@@ -4090,6 +4074,7 @@ const Map<int, String> handWrittenBuilders = {
   94: 'CupertinoSlidingSegmentedControl: prop values: a list<string> cannot be a Map<String, Widget>', // CupertinoSlidingSegmentedControl
   100: 'EmptyState: a Layer 2 component, written in Dart from Layer 1 widgets (WGT-020)', // EmptyState
   101: 'ErrorState: a Layer 2 component, written in Dart from Layer 1 widgets (WGT-020)', // ErrorState
+  79: 'FilledButton: slot child has no single Flutter parameter', // FilledButton
   83: 'FloatingActionButton: prop extendedIconLabelSpacing: no parameter extendedIconLabelSpacing in the mirrored constructors', // FloatingActionButton
   3: 'ForEach: a structural primitive with no Flutter counterpart', // ForEach
   37: 'GridView: type parameters T', // GridView
@@ -4119,6 +4104,8 @@ abstract final class WidgetIds {
   static const int emptyState = 100;
   /// ErrorState.
   static const int errorState = 101;
+  /// FilledButton.
+  static const int filledButton = 79;
   /// FloatingActionButton.
   static const int floatingActionButton = 83;
   /// ForEach.
@@ -4225,6 +4212,38 @@ abstract final class ErrorStateEvents {
 abstract final class ErrorStateSlots {
   /// action.
   static const int action = 1;
+}
+
+/// Permanent IDs of the props of FilledButton.
+abstract final class FilledButtonProps {
+  /// style.
+  static const int style = 1;
+  /// autofocus.
+  static const int autofocus = 2;
+  /// clipBehavior.
+  static const int clipBehavior = 3;
+  /// enabled.
+  static const int enabled = 4;
+}
+
+/// Permanent IDs of the events of FilledButton.
+abstract final class FilledButtonEvents {
+  /// onPressed.
+  static const int onPressed = 1;
+  /// onLongPress.
+  static const int onLongPress = 2;
+  /// onHover.
+  static const int onHover = 3;
+  /// onFocusChange.
+  static const int onFocusChange = 4;
+}
+
+/// Permanent IDs of the slots of FilledButton.
+abstract final class FilledButtonSlots {
+  /// child.
+  static const int child = 1;
+  /// icon.
+  static const int icon = 2;
 }
 
 /// Permanent IDs of the props of FloatingActionButton.

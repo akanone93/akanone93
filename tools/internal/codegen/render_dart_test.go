@@ -60,7 +60,7 @@ func TestRenderDartCoversEveryWidget(t *testing.T) {
 		}
 	}
 	want := []string{
-		"CupertinoSlidingSegmentedControl", "EmptyState", "ErrorState", "FloatingActionButton",
+		"CupertinoSlidingSegmentedControl", "EmptyState", "ErrorState", "FilledButton", "FloatingActionButton",
 		"ForEach", "GridView", "Icon", "If", "Image", "ListView", "Match", "OfflineBanner", "PageView",
 		"Responsive", "Scrollbar", "SkeletonLoader", "SliverGrid", "SliverList", "Slot", "Transform",
 	}
@@ -353,7 +353,8 @@ func TestRenderDartLeavesHandWrittenEnumDecoders(t *testing.T) {
 // A button's `enabled`, which no Flutter parameter takes, disables it: while it is false no event gets a callback,
 // so Flutter draws the button disabled and runs nothing, as it does for a button whose onPressed is null (row 396:
 // ln-interests' Done was drawn enabled with nothing picked, and only its action checked). The buttons that take an
-// action have it; the generated ones gate every event, and the floating action button's builder is written by hand.
+// action have it; the generated ones gate every event, and the builders of the floating action button and the filled
+// button (whose icon slot chooses FilledButton.icon, row 473) are written by hand.
 //
 // Verifies: WGT-002.
 func TestRenderDartEnabledGatesEvents(t *testing.T) {

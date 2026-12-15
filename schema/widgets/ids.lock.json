@@ -1990,6 +1990,7 @@
     "widget/FilledButton/prop/enabled": 4,
     "widget/FilledButton/prop/style": 1,
     "widget/FilledButton/slot/child": 1,
+    "widget/FilledButton/slot/icon": 2,
     "widget/FilterBar": 173,
     "widget/FilterBar/event/onToggle": 1,
     "widget/FilterBar/prop/filters": 1,

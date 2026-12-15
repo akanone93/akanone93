@@ -20,7 +20,8 @@
     "class": "FilledButton",
     "constructors": [
       "",
-      "tonal"
+      "tonal",
+      "icon"
     ]
   },
   "category": "input",
@@ -93,7 +94,17 @@
     {
       "name": "child",
       "id": 1,
-      "flutter": "child"
+      "flutter": [
+        "child",
+        "label"
+      ]
+    },
+    {
+      "name": "icon",
+      "id": 2,
+      "flutter": "icon",
+      "revision": 2,
+      "description": "The icon of Flutter's `FilledButton.icon`, beside the label; the style's `iconAlignment` puts it at the start or the end."
     }
   ],
   "excluded": [
@@ -111,6 +122,11 @@
       "flutter": "statesController",
       "reason": "controller→state",
       "note": "The runtime owns the controller and binds it to state."
+    },
+    {
+      "flutter": "iconAlignment",
+      "reason": "deferred",
+      "note": "The style's `iconAlignment` places the icon of `FilledButton.icon`, as `ButtonStyle` does for every button; the parameter only overrides it."
     }
   ]
 }

@@ -2082,7 +2082,7 @@ ID 190 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 14
 
 A Material filled button; `tonal` selects the filled-tonal style.
 
-ID 79 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `FilledButton`, `FilledButton.tonal` · android, ios · cost 30 µs · role button · interactive
+ID 79 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `FilledButton`, `FilledButton.tonal`, `FilledButton.icon` · android, ios · cost 30 µs · role button · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -2101,6 +2101,7 @@ ID 79 · Layer 1 · P3 · revision 2 (runtime 0.6.0) · Flutter `FilledButton`, 
 | Slot | ID | Holds | Description |
 |---|---|---|---|
 | `child` | 1 | one node |  |
+| `icon` | 2 | one node | The icon of Flutter's `FilledButton.icon`, beside the label; the style's `iconAlignment` puts it at the start or the end. |
 
 ### FilterBar
 
