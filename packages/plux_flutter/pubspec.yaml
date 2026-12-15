@@ -19,6 +19,7 @@ dependencies:
   crypto: ^3.0.7
   cryptography: ^2.9.0
   cupertino_http: ^3.1.0
+  cupertino_icons: ^2.0.0
   flat_buffers: 25.9.23
   flutter:
     sdk: flutter
