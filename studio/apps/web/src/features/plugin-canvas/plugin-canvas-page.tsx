@@ -19,6 +19,7 @@ import { useSceneTheme } from "../app-canvas/scene-theme.ts";
 import { useScreenImages } from "./screen-images.ts";
 import "./plugin-editor.css";
 import { sizeClassOf } from "@plux/layout";
+import type { Problem } from "@plux/validator";
 import { useCurrentUser } from "../../lib/use-current-user.ts";
 import { appCanvasMessages } from "../app-canvas/app-canvas.messages.ts";
 import { CanvasStatus } from "../app-canvas/canvas-chrome.tsx";
@@ -47,7 +48,7 @@ import type { FormMode } from "../panels/forms-model.ts";
 import { FormPreviewContext, type FormPreviewControl } from "../panels/forms-section.tsx";
 import { instanceCardMessages } from "../panels/instance-card.messages.ts";
 import { type InstancePreview, InstancePreviewContext } from "../panels/instance-card.tsx";
-import { LeftDock } from "../panels/left-dock.tsx";
+import { LeftDock, reveal } from "../panels/left-dock.tsx";
 import { listMessages } from "../panels/list-panel.messages.ts";
 import { type ListPreview, ListPreviewContext } from "../panels/list-panel.tsx";
 import { LocalePreviewContext } from "../panels/locale-tools.tsx";
@@ -55,6 +56,7 @@ import { modelOf } from "../panels/model.ts";
 import { MotionPreviewContext } from "../panels/motion-panel.tsx";
 import { panelsMessages, starterTexts } from "../panels/panels.messages.ts";
 import { RightDock } from "../panels/right-dock.tsx";
+import { selectIds } from "../panels/selection-model.ts";
 import { StatePreviewContext } from "../panels/state-editors.tsx";
 import { lockedIds } from "../panels/studio-meta.ts";
 import { styleMessages } from "../panels/style.messages.ts";
@@ -65,7 +67,7 @@ import { insertDropHandlers } from "../panels/use-insert-drop.ts";
 import { usePendingSelect } from "../panels/use-pending-select.ts";
 import { MatrixOverlay, usePreviewBar } from "../preview/preview-bar.tsx";
 import { deviceProblems, wordsOnScreen } from "../problems/device-problems.ts";
-import { problemsByNode } from "../problems/problem-nodes.ts";
+import { problemNode, problemsByNode } from "../problems/problem-nodes.ts";
 import { problemsMessages } from "../problems/problems.messages.ts";
 import { ProblemCounts } from "../problems/problems-panel.tsx";
 import { useDeviceReports } from "../problems/use-device-reports.ts";
@@ -1252,6 +1254,21 @@ function PluginCanvasView({
       }),
     );
   }, [selection, screenOf]);
+  // A finding in a page selects its widget, or the page's screen, and brings it into view (build log row 423).
+  const selectProblem = useCallback(
+    (p: Problem): (() => void) | undefined => {
+      const pages = new Map(live.map((d) => [d.path, d.parsed]));
+      const id = problemNode(p, pages, (n) => index.parent.has(n));
+      if (id === undefined) {
+        return undefined;
+      }
+      return () => {
+        store.set(selectIds(index, store.get(), id, false));
+        reveal(surfaceRef.current, canvasRef.current, screenOf.get(id), id);
+      };
+    },
+    [live, index, store, screenOf],
+  );
   const structure = useCallback(
     (kind: StructureKind) =>
       structureEdit(
@@ -2279,6 +2296,7 @@ function PluginCanvasView({
                             screenOf={screenOf}
                             entryPage={entryPage}
                             fixes={problemFixes}
+                            selectProblem={selectProblem}
                             onDeviceOverflow={devices.onOverflow}
                             onDeviceLink={devices.onLink}
                           />

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import type { Problem } from "@plux/validator";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { orgA, renderApp } from "../../test-harness.tsx";
+import type { CanvasSurface } from "../plugin-canvas/surface.ts";
 import { countProblems, groupByFile, splitNotes } from "./project-files.ts";
 import type { ValidatorClient } from "./validator-client.ts";
 
@@ -167,6 +168,73 @@ describe("S2.1 the Problems tab and counts (F9)", () => {
     });
     await openConsole();
     expect(await screen.findByText("The validator could not run.")).toBeTruthy();
+  });
+
+  test("a finding in a page selects its widget on the canvas and brings it into view; others are plain text", async () => {
+    const pageWithWidget = {
+      kind: "page",
+      path: "plugins/pl/pages/home.page.json",
+      json: {
+        id: "home",
+        key: "home",
+        route: "home",
+        kind: "page",
+        pageKind: "screen",
+        root: {
+          id: "home-root",
+          slots: { body: { id: "home-body", children: [{ id: "hello", type: "Text", props: { data: "Hi" } }] } },
+        },
+      },
+    };
+    const found: Problem[] = [
+      {
+        code: "PLX-0100",
+        severity: "error",
+        file: "plugins/pl/pages/home.page.json",
+        path: "/root/slots/body/children/0/props/data",
+        message: "Unknown text",
+      },
+      {
+        code: "PLX-0200",
+        severity: "warning",
+        file: "plugins/pl/pages/home.page.json",
+        path: "/state/0",
+        message: "Unused",
+      },
+      { code: "PLX-0300", severity: "error", file: "plugins/pl/plugin.json", path: "/pages", message: "Bad list" },
+    ];
+    const selected: (readonly string[])[] = [];
+    const views: number[][] = [];
+    const surface: CanvasSurface = {
+      layoutScreens: (docs) => Promise.resolve(docs.map((d) => ({ id: d.id, contentHeight: 300 }))),
+      setViewport: (x, y, z) => views.push([x, y, z]),
+      pan: () => undefined,
+      zoomAbout: () => undefined,
+      viewport: { x: 0, y: 0, zoom: 1 },
+      setSelection: (ids) => selected.push(ids),
+      boundsOf: (id) => (id === "home/hello" ? { l: 1000, t: 2000, r: 1100, b: 2040 } : undefined),
+      dispose: () => undefined,
+    };
+    renderApp(path, {
+      documents: [documents[0], pageWithWidget],
+      surface: () => surface,
+      validator: () => ({ load: async () => found, validatePage: async () => [], dispose: () => undefined }),
+    });
+    await openConsole();
+    const widget = await screen.findByRole("button", { name: /Unknown text/ });
+    fireEvent.click(widget);
+    await waitFor(() => expect(selected.at(-1)).toEqual(["home/hello"]));
+    // Brought into view as a panel's selection is (`reveal`): centred across and, the canvas being 0 × 0 here, the
+    // widget counts as taller than the room, so its top sits 120 px below the view's.
+    expect(views.at(-1)).toEqual([1050, 1880, 1]);
+    // A finding outside any widget of the page selects the page's screen; the keyboard reaches it as a button.
+    const page = screen.getByRole("button", { name: /Unused/ });
+    expect(page.tagName).toBe("BUTTON");
+    fireEvent.click(page);
+    await waitFor(() => expect(selected.at(-1)).toEqual(["home/home-root"]));
+    // A finding outside the pages has nothing on the canvas to select.
+    expect(screen.getByText("Bad list")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Bad list/ })).toBeNull();
   });
 
   test("counts by severity, splits the notes from the problems and groups project-level problems first (#226)", () => {

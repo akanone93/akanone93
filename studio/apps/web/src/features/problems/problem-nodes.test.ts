@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, test } from "bun:test";
-import { nodeOfPointer, problemsByNode } from "./problem-nodes.ts";
+import { nodeOfPointer, problemNode, problemsByNode } from "./problem-nodes.ts";
 
 const doc = {
   kind: "page",
@@ -73,5 +73,19 @@ describe("PC-34 animation problems pinned to the widgets they animate [ANI-008] 
       },
     };
     expect(nodeOfPointer(acting, "/root/events/onPressed/steps/0/input")).toBe("b");
+  });
+});
+
+describe("build log row 423: a finding selects its node from the Problems list", () => {
+  const pages = new Map<string, unknown>([["p.json", doc]]);
+  const drawn = (id: string) => id !== "a/b";
+  test("the widget its pointer reaches, else the page's screen; nothing outside the pages or the canvas", () => {
+    expect(problemNode({ file: "p.json", path: "/root/slots/body/children/0/props/data" }, pages, drawn)).toBe("t1");
+    expect(problemNode({ file: "p.json", path: "/params/0" }, pages, drawn)).toBe("sc");
+    expect(problemNode({ file: "p.json", path: "" }, pages, drawn)).toBe("sc");
+    // A node the canvas does not draw stands for its page's screen.
+    expect(problemNode({ file: "p.json", path: "/root/slots/body/children/1" }, pages, drawn)).toBe("sc");
+    expect(problemNode({ file: "plugin.json", path: "/pages" }, pages, drawn)).toBeUndefined();
+    expect(problemNode({ file: "p.json", path: "/root" }, pages, () => false)).toBeUndefined();
   });
 });

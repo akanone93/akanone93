@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { Problem } from "@plux/validator";
 import { type ReactNode, useCallback, useMemo } from "react";
 import type { DrawnLook } from "../devices/compare-view.tsx";
 import type { DeviceBayProps } from "../devices/device-bay.tsx";
@@ -75,6 +76,7 @@ export function DeviceBayHost({
   onMatchDevice,
   mocks,
   fixes,
+  selectProblem,
   onDeviceOverflow,
   onDeviceLink,
   ...input
@@ -97,6 +99,8 @@ export function DeviceBayHost({
     readonly mocks?: readonly ScreenMock[];
     /** What the Problems tab's fixes reach: the JSON editor, the app session, the asset upload (P1). */
     readonly fixes?: Omit<FixContext, "assets"> | undefined;
+    /** What clicking a finding does: select its widget and bring it into view; undefined keeps it plain text. */
+    readonly selectProblem?: ((p: Problem) => (() => void) | undefined) | undefined;
   }): ReactNode {
   const bridge = useDeviceBridge(input);
   const selectedScreen = bridge.only === undefined ? undefined : screenOf.get(bridge.only);
@@ -106,6 +110,7 @@ export function DeviceBayHost({
       problems={
         <ProblemsContent
           validation={validation}
+          select={selectProblem}
           help={
             fixes === undefined
               ? undefined
