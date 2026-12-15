@@ -302,8 +302,11 @@ final class DevEventBridge {
       _emit({
         'error': {
           'error': _error(e),
-          if ((e.details['node'] ?? '').isNotEmpty)
-            'nodePath': e.details['node'],
+          // The node's document path when a dev bundle's source map names
+          // it, which Studio places on the canvas; else the runtime's path
+          // (CMP-041, build log row 423).
+          if ((e.details['docPath'] ?? e.details['node'] ?? '').isNotEmpty)
+            'nodePath': e.details['docPath'] ?? e.details['node'],
           'severity': 'SEVERITY_ERROR',
         },
       });

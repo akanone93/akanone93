@@ -135,6 +135,14 @@ abstract final class Plux {
   /// the active release and the sync status. Empty in release builds.
   static PluxDiagnostics get diagnostics => _rt.diagnostics;
 
+  /// The document path of node [index] of section [section] in the active
+  /// release's development bundles (CMP-041, DEV-030), or null without one:
+  /// the lookup a host's device tools give their node host, so inspect mode
+  /// and the problems a node reports name the node in Studio (build log row
+  /// 423).
+  static String? devSourcePointer(String section, int index) =>
+      _runtime?.active.value?.sourcePointer(section, index);
+
   /// Reports an error that Flutter gave the host's `FlutterError.onError`,
   /// so a dev session shows it in Studio's console (`DEV-020`, build log
   /// rows 390 and 471):
@@ -167,7 +175,13 @@ abstract final class Plux {
         PluxException(
           PluxErrorCode.nodeBuildFailed,
           'node ${node.documentPath}: ${flutterErrorSummary(details)}',
-          details: {'node': node.info.path},
+          // A dev bundle's source map names the node's document path, which
+          // Studio places on the canvas (CMP-041, build log row 423).
+          details: {
+            'node': node.info.path,
+            if (node.documentPath != node.info.path)
+              'docPath': node.documentPath,
+          },
         ),
       );
       return true;

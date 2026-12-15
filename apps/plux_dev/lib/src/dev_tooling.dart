@@ -69,7 +69,9 @@ final class DevTooling {
   final PluxDevSession session;
 
   /// The state of the overlays and the inspector.
-  final DevNodeHost host = DevNodeHost();
+  /// The release's source maps name each node's document path, for inspect
+  /// mode and the problems a node reports (CMP-041, build log row 423).
+  final DevNodeHost host = DevNodeHost(sourceMap: Plux.devSourcePointer);
 
   /// The network profile the tools simulate.
   final DevNetworkSimulation network = DevNetworkSimulation();
