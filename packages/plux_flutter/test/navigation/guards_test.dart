@@ -310,6 +310,43 @@ void main() {
   );
 
   testWidgets(
+    'a page whose bundle cannot be checked is refused, never entered past '
+    'its guards [NAV-009] [SEC-052] (build log row 496)',
+    (tester) async {
+      await start(tester, auth: _Auth(true));
+      final rt = h.runtime;
+      var guardsRun = 0;
+      RouteGuards checkFails(Object error) => RouteGuards(
+        release: () => rt.active.value,
+        run: (_, _, _, _) async {
+          guardsRun++;
+          return const GuardAllows();
+        },
+        convert: rt.renderer!.textParams,
+        report: h.errors.add,
+        assurance: () => 0,
+        prepare: (_, _) => Future<void>.error(error),
+      );
+      // The check could not run (an isolate that did not start).
+      final failed = await tester.runAsync(
+        () => checkFails(StateError('no isolate')).decide('account', {}),
+      );
+      final refused = failed! as GuardRefused;
+      expect(refused.route, 'account');
+      expect(refused.reason.code, PluxErrorCode.navigationRefused);
+      expect(refused.reason.message, contains('could not be checked'));
+      // The check ran and failed: its own error is the reason.
+      final bad = await tester.runAsync(
+        () => checkFails(
+          const PluxException(PluxErrorCode.bundleMalformed, 'a section hash'),
+        ).decide('account', {}),
+      );
+      expect((bad! as GuardRefused).reason.code, PluxErrorCode.bundleMalformed);
+      expect(guardsRun, 0, reason: 'no guard ran, and no page was entered');
+    },
+  );
+
+  testWidgets(
     'redirects chain: a moved page redirects to account, whose guard redirects to login [NAV-009]',
     (tester) async {
       await start(tester, auth: _Auth(false));

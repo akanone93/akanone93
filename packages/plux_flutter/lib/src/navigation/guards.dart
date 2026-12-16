@@ -10,6 +10,7 @@ library;
 
 import 'dart:async';
 
+import 'package:plux_flutter/src/bundle/container.dart' show Section;
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/core/active_release.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
@@ -116,7 +117,17 @@ final class RouteGuards {
     required this.convert,
     required this.report,
     required this.assurance,
-  });
+    Future<void>? Function(ActiveRelease release, List<Section> sections)?
+    prepare,
+  }) : prepare = prepare ?? _prepare;
+
+  static Future<void>? _prepare(ActiveRelease r, List<Section> sections) =>
+      r.gate.prepare(sections);
+
+  /// Checks a page's sections before its guards are read (ADR-0029); the
+  /// release's section gate unless a test replaces it.
+  final Future<void>? Function(ActiveRelease release, List<Section> sections)
+  prepare;
 
   /// The active release, or null before the first one.
   final ActiveRelease? Function() release;
@@ -201,13 +212,24 @@ final class RouteGuards {
       if (ref == null || r.disabled(ref.plugin)) {
         return GuardEnter(name, current);
       }
+      // A page whose bundle cannot be checked is not entered: entering it
+      // would skip its guards, and the page could open past them once a
+      // later check passed (build log row 496). Its fallback says why.
       try {
-        await r.gate.prepare([
+        await prepare(r, [
           ...r.bundle(ref.plugin).container.sections,
           ...r.bundle('').container.sections,
         ]);
-      } on Object {
-        return GuardEnter(name, current); // the page host reports it
+      } on PluxException catch (e) {
+        report(e);
+        return GuardRefused(name, ref.plugin, e);
+      } on Object catch (e) {
+        return _refuse(
+          name,
+          r,
+          'its bundle could not be checked (${e.runtimeType})',
+          plugin: ref.plugin,
+        );
       }
       final needs = requirementsNow(r, ref);
       if (needs == null) return GuardEnter(name, current);
