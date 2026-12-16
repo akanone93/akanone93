@@ -650,6 +650,7 @@ final class LocaleController extends Notifier<PluxLocaleState> {
             consent: env.consent,
             user: env.user,
             authDelegate: env.authDelegate,
+            authRevision: env.authRevision,
           ),
         );
     return true;

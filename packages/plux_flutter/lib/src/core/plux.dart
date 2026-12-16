@@ -383,6 +383,7 @@ abstract final class Plux {
       consent: e.consent,
       user: e.user,
       authDelegate: e.authDelegate,
+      authRevision: e.authRevision,
     ),
   );
 
@@ -395,6 +396,7 @@ abstract final class Plux {
       consent: e.consent,
       user: e.user,
       authDelegate: e.authDelegate,
+      authRevision: e.authRevision,
     ),
   );
 
@@ -412,6 +414,7 @@ abstract final class Plux {
         consent: consent,
         user: e.user,
         authDelegate: e.authDelegate,
+        authRevision: e.authRevision,
       ),
     );
   }
@@ -425,6 +428,7 @@ abstract final class Plux {
       consent: e.consent,
       user: user,
       authDelegate: e.authDelegate,
+      authRevision: e.authRevision,
     ),
   );
 
@@ -437,6 +441,24 @@ abstract final class Plux {
       consent: e.consent,
       user: e.user,
       authDelegate: delegate,
+      authRevision: e.authRevision,
+    ),
+  );
+
+  /// Tells Plux that the auth delegate's sign-in changed: the user signed
+  /// in or out with the same delegate. A page its guards decided in place —
+  /// a shell tab's first page, a `PluxView` — runs them again and shows what
+  /// they decide now, as it does when [setAuthDelegate] or [setUserContext]
+  /// changes the delegate or the user context (NAV-009, build log row 495).
+  static void notifyAuthChanged() => _environment(
+    (e) => PluxEnvironment(
+      locale: e.locale,
+      themeMode: e.themeMode,
+      brand: e.brand,
+      consent: e.consent,
+      user: e.user,
+      authDelegate: e.authDelegate,
+      authRevision: e.authRevision + 1,
     ),
   );
 
