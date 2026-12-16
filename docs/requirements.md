@@ -1,7 +1,7 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.33.0
+**Version:** 1.34.0
 **Status:** Draft — living document, revised as implementation proceeds
 **Date:** 2026-12-16
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
@@ -1135,6 +1135,7 @@ PXL is a small, typed, side-effect-free expression language with CEL-like syntax
 | `AST-002` | P3 | MUST | Remote images **MUST** be supported with placeholders, error images, caching and optional pinning of their domains. | DONE |
 | `AST-003` | P2 | MUST | Per-asset and per-plugin size limits **MUST** be enforced at publish with clear diagnostics. | DONE |
 | `AST-004` | P11 | MUST | A plugin **MAY** declare the bundled images an expression may choose (`dynamicAssets`, by asset key). An image source whose URL is `asset:<key>` **MUST** show the declared image of that key, and any other `asset:` key **MUST** fail safely: the image shows its error state and the runtime reports it, with no network request and no asset outside the declared set. The compiler **MUST** reject a declared key that names no raster image of the app, and an `asset:` source written literally that the plugin does not declare. | DONE |
+| `AST-005` | P11 | MUST | Video (MP4) and audio (MP4, MP3) **MUST** be accepted as assets, typed from their bytes and stripped of metadata (`SRV-060`). An asset **MAY** be delivered on demand, and video and audio always are: a sync **MUST NOT** download its file, and the runtime **MUST** fetch it from Plux storage when a widget first shows it, check it against the SHA-256 its signed bundle lists before anything reads it (`SEC-052`), and keep it so it is fetched once. The media widgets (`VideoPlayer`, `AudioPlayer`, `LottieView`, `RiveView`) **MUST** accept `asset:<key>` for an asset their plugin lists in `dynamicAssets` (`AST-004`), and the compiler **MUST** reject such a literal URL naming no listed asset of a kind the widget plays. | WIP |
 
 ---
 
@@ -3142,10 +3143,11 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.33.0 |
+| Version | 1.34.0 |
 | Status | Draft (living document) |
 | Date | 2026-12-16 |
-| Supersedes | 1.32.0 |
+| Supersedes | 1.33.0 |
+| 1.34.0 | 2026-12-16 | `AST-005` (new): video and audio are assets, and an asset may be delivered on demand — fetched from Plux storage when a widget first shows it, verified against its signed hash, kept — instead of with every sync; media widgets take `asset:<key>` (maintainer, 2026-12-16, build log rows 428 and 446; ADR-0122). |
 | 1.33.0 | 2026-12-16 | `NAV-013` (new): a page whose guards decided its entry in place runs them again when the sign-in state changes — a new auth delegate or user context, or `Plux.notifyAuthChanged()` — and shows what they decide then (maintainer, 2026-12-16, build log row 495: a shell tab that a guard had sent to sign-in kept the sign-in page after the user signed in). |
 | 1.32.0 | 2026-12-16 | `AST-004` (new): a plugin declares the images its expressions may choose (`dynamicAssets`, by asset key), as it declares its `dynamicIcons`, and an image source whose URL is `asset:<key>` shows the declared image; any other key fails safely — the image's error state and a report, never a request and never an undeclared asset (maintainer, option A of build log row 456). No `MUST` changes: remote image URLs stay HTTPS on a declared domain (`SEC-080`, `AST-002`). |
 | 1.31.0 | 2026-12-15 | A dev session in the Dev app may stand in a signed-in user (maintainer, 2026-12-15, build log row 417; ADR-0121): `DEV-005` (new) — in a debug build of the Plux Dev app, which has no auth delegate, a developer sets from the Dev app's session controls a stand-in user for whom `user.authenticated` reads true, so pages behind an authentication guard (`NAV-009`) can be walked; it supplies no token, so a source that needs the user's token still fails with `PLX-5107` unless mocked (`DEV-031`); the Dev app shows it while it stands in; it ends with the dev session, when the app is left and on the app's `logout`; release and profile builds refuse it. It is not end-user login (`HST-010`). |

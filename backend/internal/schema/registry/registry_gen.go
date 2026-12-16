@@ -338,11 +338,11 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "AudioPlayer", ID: 204, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
+		Type: "AudioPlayer", ID: 204, Layer: 2, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "display", Icon: "headphones", Description: "Audio from an https address with play and pause and a progress bar. It never starts by itself under reduce motion.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 1000, Role: RoleGroup, Interactive: true,
 		Props: []Prop{
-			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^https://"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the audio."},
+			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^(https://|asset:)"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the audio, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
 			{Name: "title", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "The title shown, and spoken for the player."},
 			{Name: "autoplay", ID: 3, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether it starts by itself; ignored under reduce motion."},
 			{Name: "loop", ID: 4, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether it starts again when it ends."},
@@ -2330,11 +2330,11 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "LottieView", ID: 205, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
+		Type: "LottieView", ID: 205, Layer: 2, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "display", Icon: "animation", Description: "A Lottie or dotLottie animation from an https address, controlled by props (ANI-005).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 1200, Role: RoleImage, Interactive: false,
 		Props: []Prop{
-			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^https://"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the `.json` or `.lottie` file."},
+			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^(https://|asset:)"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the `.json` or `.lottie` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
 			{Name: "animate", ID: 2, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether it plays."},
 			{Name: "repeat", ID: 3, Type: "bool", Required: false, Default: "true", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether it plays again when it ends."},
 			{Name: "reverse", ID: 4, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether every second play runs backwards."},
@@ -3095,11 +3095,11 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "RiveView", ID: 206, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
+		Type: "RiveView", ID: 206, Layer: 2, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "display", Icon: "animation", Description: "A Rive file from an https address whose state machine inputs follow Plux state (ANI-005).",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 1500, Role: RoleImage, Interactive: false,
 		Props: []Prop{
-			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^https://"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the `.riv` file."},
+			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^(https://|asset:)"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the `.riv` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
 			{Name: "artboard", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The artboard to show, or the file's default."},
 			{Name: "stateMachine", ID: 3, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The state machine to run, or the artboard's default."},
 			{Name: "inputs", ID: 4, Type: "map<string,double>?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Number inputs of the state machine by name."},
@@ -4100,11 +4100,11 @@ var widgets = [...]Widget{
 		},
 	},
 	{
-		Type: "VideoPlayer", ID: 203, Layer: 2, Phase: "P5", Revision: 1, Runtimes: []string{"0.5.0"},
+		Type: "VideoPlayer", ID: 203, Layer: 2, Phase: "P5", Revision: 2, Runtimes: []string{"0.5.0", "0.6.0"},
 		Category: "display", Icon: "videocam", Description: "A video from an https address with play and pause, a progress bar and optional captions. It never starts by itself under reduce motion.",
 		Platforms: PlatformAndroid | PlatformIOS, Cost: 1500, Role: RoleGroup, Interactive: true,
 		Props: []Prop{
-			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^https://"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the video."},
+			{Name: "url", ID: 1, Type: "string", Required: true, Default: "", Constraints: Constraints{Pattern: "^(https://|asset:)"}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "The https address of the video, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
 			{Name: "captions", ID: 2, Type: "string?", Required: false, Default: "", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: true, Description: "Captions as WebVTT text."},
 			{Name: "autoplay", ID: 3, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether it starts by itself; ignored under reduce motion."},
 			{Name: "loop", ID: 4, Type: "bool", Required: false, Default: "false", Constraints: Constraints{}, Revision: 1, Deprecated: nil, Bindable: true, Translatable: false, Description: "Whether it starts again when it ends."},

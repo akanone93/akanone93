@@ -156,8 +156,20 @@ func (rcv *Asset) LocaleFilesLength() int {
 	return 0
 }
 
+func (rcv *Asset) OnDemand() bool {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(18))
+	if o != 0 {
+		return rcv._tab.GetBool(o + rcv._tab.Pos)
+	}
+	return false
+}
+
+func (rcv *Asset) MutateOnDemand(n bool) bool {
+	return rcv._tab.MutateBoolSlot(18, n)
+}
+
 func AssetStart(builder *flatbuffers.Builder) {
-	builder.StartObject(7)
+	builder.StartObject(8)
 }
 func AssetAddId(builder *flatbuffers.Builder, id flatbuffers.UOffsetT) {
 	builder.PrependStructSlot(0, flatbuffers.UOffsetT(id), 0)
@@ -188,6 +200,9 @@ func AssetAddLocaleFiles(builder *flatbuffers.Builder, localeFiles flatbuffers.U
 }
 func AssetStartLocaleFilesVector(builder *flatbuffers.Builder, numElems int) flatbuffers.UOffsetT {
 	return builder.StartVector(4, numElems, 4)
+}
+func AssetAddOnDemand(builder *flatbuffers.Builder, onDemand bool) {
+	builder.PrependBoolSlot(7, onDemand, false)
 }
 func AssetEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	return builder.EndObject()

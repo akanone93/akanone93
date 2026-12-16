@@ -152,6 +152,9 @@ export interface ApprovedCapabilities {
   readonly [extension: `x-${string}`]: unknown;
 }
 
+/** How devices get an asset's file (AST-005, ADR-0122): `bundled` with the release at sync, or `onDemand`, downloaded from Plux storage the first time a widget shows it. */
+export type AssetDelivery = "bundled" | "onDemand";
+
 /** An asset file. */
 export interface AssetEntry {
   /** Immutable UUIDv7 identifier in canonical lower-case form (SCH-002). */
@@ -166,6 +169,8 @@ export interface AssetEntry {
   readonly description?: string;
   /** Per-locale variants of the file (I18N-012). */
   readonly locales?: { readonly [key: string]: string };
+  /** How devices get the file; `bundled` when absent. Video and audio are always delivered on demand. */
+  readonly delivery?: AssetDelivery;
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
   readonly [extension: `x-${string}`]: unknown;
 }
@@ -928,7 +933,7 @@ export interface LocalisationSettings {
 }
 
 /** Media type of an asset. */
-export type MediaType = "image/png" | "image/jpeg" | "image/webp" | "image/gif" | "image/svg+xml" | "font/ttf" | "font/otf" | "application/lottie+zip" | "application/riv";
+export type MediaType = "image/png" | "image/jpeg" | "image/webp" | "image/gif" | "image/svg+xml" | "font/ttf" | "font/otf" | "application/lottie+zip" | "application/riv" | "video/mp4" | "audio/mp4" | "audio/mpeg";
 
 /** Which change of the metric is an improvement. */
 export type MetricDirection = "increase" | "decrease";

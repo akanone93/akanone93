@@ -71,6 +71,25 @@ func TestAssetServiceEndToEnd(t *testing.T) {
 	if _, err := upload(admin, "images/x.png", []byte("not an image")); codeOf(err) != connect.CodeInvalidArgument {
 		t.Errorf("an unknown type: %v", err)
 	}
+	// Video and audio are assets (AST-005, ADR-0122): typed from their bytes,
+	// their metadata removed, ready at once (no variants).
+	clip := []byte("\x00\x00\x00\x14ftypisom\x00\x00\x02\x00isom\x00\x00\x00\x16udtaFilmed in Oslo\x00\x00\x00\x0emdatframes")
+	v, err := upload(admin, "media/clip.mp4", clip)
+	if err != nil {
+		t.Fatalf("UploadAsset video: %v", err)
+	}
+	if va := v.Msg.GetAsset(); va.GetMediaType() != "video/mp4" || va.GetProcessing() != "ready" || va.GetSize() != int64(len(clip)) {
+		t.Errorf("the video: %s %s %d bytes", va.GetMediaType(), va.GetProcessing(), va.GetSize())
+	}
+	frames := bytes.Repeat([]byte{0xff, 0xfb, 0x90, 0x64}, 32)
+	sound := append(append([]byte("ID3\x04\x00\x00\x00\x00\x00\x06TIT2ab"), frames...), append([]byte("TAG"), make([]byte, 125)...)...)
+	s, err := upload(admin, "media/sound.mp3", sound)
+	if err != nil {
+		t.Fatalf("UploadAsset audio: %v", err)
+	}
+	if sa := s.Msg.GetAsset(); sa.GetMediaType() != "audio/mpeg" || sa.GetSize() != int64(len(frames)) {
+		t.Errorf("the audio: %s, %d bytes, want its %d bytes of frames", sa.GetMediaType(), sa.GetSize(), len(frames))
+	}
 	got := must(w.asset.GetAsset(ctx, req(admin, &pluxv1.GetAssetRequest{Id: a.GetId()})))(t).GetAsset()
 	if got.GetSha256() != a.GetSha256() || got.GetName() != "images/logo.png" {
 		t.Errorf("GetAsset = %+v", got)
@@ -86,7 +105,8 @@ func TestAssetServiceEndToEnd(t *testing.T) {
 		t.Errorf("forms after processing: %s", kinds)
 	}
 	list := must(w.asset.ListAssets(ctx, req(admin, &pluxv1.ListAssetsRequest{AppId: app})))(t)
-	if len(list.GetAssets()) != 1 {
+	// The image, the video and the audio uploaded above.
+	if len(list.GetAssets()) != 3 {
 		t.Errorf("ListAssets = %+v", list)
 	}
 	if _, err := w.asset.ListAssets(ctx, req(admin, &pluxv1.ListAssetsRequest{AppId: app, PluginId: app})); codeOf(err) != connect.CodeInvalidArgument {

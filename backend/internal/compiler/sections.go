@@ -853,6 +853,9 @@ type indexedAsset struct {
 	// locales are the per-locale files of the asset, sorted by tag
 	// (I18N-012).
 	locales []localeFile
+	// onDemand marks a file the runtime fetches when a widget shows it
+	// rather than at sync (AST-005, ADR-0122).
+	onDemand bool
 }
 
 // localeFile is the file an asset has for one locale.
@@ -903,7 +906,7 @@ func (u *unit) documentAssets(o *out) []indexedAsset {
 		if a.MediaType == schema.MediaTypeFontTtf {
 			data = u.textFont(data)
 		}
-		entries = append(entries, indexedAsset{uuidBytes(a.ID), a.Key, string(a.MediaType), data, u.localeFiles(a)})
+		entries = append(entries, indexedAsset{uuidBytes(a.ID), a.Key, string(a.MediaType), data, u.localeFiles(a), onDemand(a)})
 	}
 	return entries
 }
@@ -940,7 +943,21 @@ func (u *unit) assetTable(b *flatbuffers.Builder, a indexedAsset) flatbuffers.UO
 		fbs.AssetAddVariants(b, variants)
 	}
 	addOptional(b, locales, fbs.AssetAddLocaleFiles)
+	if a.onDemand {
+		fbs.AssetAddOnDemand(b, true)
+	}
 	return fbs.AssetEnd(b)
+}
+
+// onDemand reports whether an asset is delivered on demand (AST-005,
+// ADR-0122): video and audio always, any other asset when its index entry
+// says so.
+func onDemand(a *schema.AssetEntry) bool {
+	switch a.MediaType {
+	case schema.MediaTypeVideoMp4, schema.MediaTypeAudioMp4, schema.MediaTypeAudioMpeg:
+		return true
+	}
+	return a.Delivery == schema.AssetDeliveryOnDemand
 }
 
 // iconFonts builds the icon fonts of a bundle: one per set its documents
@@ -1008,8 +1025,9 @@ func (u *unit) pluginAssetBytes(o *out) {
 	if idx == nil || idx.Doc == nil {
 		idx = &schema.Loaded[schema.AssetIndexDocument]{Doc: &schema.AssetIndexDocument{}}
 	}
-	for _, a := range idx.Doc.Assets {
-		if o.assets[a.ID] {
+	for i, a := range idx.Doc.Assets {
+		// A file delivered on demand is no part of a sync (ADR-0122).
+		if o.assets[a.ID] && !onDemand(&idx.Doc.Assets[i]) {
 			total += int64(len(u.project.AssetFiles[a.File]))
 		}
 	}

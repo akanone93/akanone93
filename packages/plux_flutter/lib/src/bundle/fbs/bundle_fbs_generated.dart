@@ -8772,6 +8772,7 @@ class Asset {
   int get size => const fb.Uint64Reader().vTableGet(_bc, _bcOffset, 12, 0);
   List<AssetVariant>? get variants => const fb.ListReader<AssetVariant>(AssetVariant.reader).vTableGetNullable(_bc, _bcOffset, 14);
   List<AssetLocaleFile>? get localeFiles => const fb.ListReader<AssetLocaleFile>(AssetLocaleFile.reader).vTableGetNullable(_bc, _bcOffset, 16);
+  bool get onDemand => const fb.BoolReader().vTableGet(_bc, _bcOffset, 18, false);
 
 }
 
@@ -8789,7 +8790,7 @@ class AssetBuilder {
   final fb.Builder fbBuilder;
 
   void begin() {
-    fbBuilder.startTable(7);
+    fbBuilder.startTable(8);
   }
 
   int addId(int offset) {
@@ -8820,6 +8821,10 @@ class AssetBuilder {
     fbBuilder.addOffset(6, offset);
     return fbBuilder.offset;
   }
+  int addOnDemand(bool? onDemand) {
+    fbBuilder.addBool(7, onDemand);
+    return fbBuilder.offset;
+  }
 
   int finish() {
     return fbBuilder.endTable();
@@ -8834,6 +8839,7 @@ class AssetObjectBuilder extends fb.ObjectBuilder {
   final int? _size;
   final List<AssetVariantObjectBuilder>? _variants;
   final List<AssetLocaleFileObjectBuilder>? _localeFiles;
+  final bool? _onDemand;
 
   AssetObjectBuilder({
     UuidObjectBuilder? id,
@@ -8843,6 +8849,7 @@ class AssetObjectBuilder extends fb.ObjectBuilder {
     int? size,
     List<AssetVariantObjectBuilder>? variants,
     List<AssetLocaleFileObjectBuilder>? localeFiles,
+    bool? onDemand,
   })
       : _id = id,
         _key = key,
@@ -8850,7 +8857,8 @@ class AssetObjectBuilder extends fb.ObjectBuilder {
         _hash = hash,
         _size = size,
         _variants = variants,
-        _localeFiles = localeFiles;
+        _localeFiles = localeFiles,
+        _onDemand = onDemand;
 
   /// Finish building, and store into the [fbBuilder].
   @override
@@ -8865,7 +8873,7 @@ class AssetObjectBuilder extends fb.ObjectBuilder {
         : fbBuilder.writeList(_variants!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
     final int? localeFilesOffset = _localeFiles == null ? null
         : fbBuilder.writeList(_localeFiles!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
-    fbBuilder.startTable(7);
+    fbBuilder.startTable(8);
     if (_id != null) {
       fbBuilder.addStruct(0, _id!.finish(fbBuilder));
     }
@@ -8875,6 +8883,7 @@ class AssetObjectBuilder extends fb.ObjectBuilder {
     fbBuilder.addUint64(4, _size);
     fbBuilder.addOffset(5, variantsOffset);
     fbBuilder.addOffset(6, localeFilesOffset);
+    fbBuilder.addBool(7, _onDemand);
     return fbBuilder.endTable();
   }
 

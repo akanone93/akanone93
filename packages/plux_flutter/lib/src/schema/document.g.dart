@@ -424,9 +424,29 @@ final class ApprovedCapabilities {
       };
 }
 
+/// How devices get an asset's file (AST-005, ADR-0122): `bundled` with the
+/// release at sync, or `onDemand`, downloaded from Plux storage the first time
+/// a widget shows it.
+enum AssetDelivery {
+  bundled('bundled'),
+  onDemand('onDemand');
+
+  const AssetDelivery(this.json);
+
+  /// Decodes a JSON value.
+  factory AssetDelivery.fromJson(Object json) =>
+      values.firstWhere((v) => v.json == json, orElse: () => throw FormatException('unknown AssetDelivery', json));
+
+  /// The JSON value.
+  final String json;
+
+  /// Encodes the JSON value.
+  String toJson() => json;
+}
+
 /// An asset file.
 final class AssetEntry {
-  const AssetEntry({required this.id, required this.key, required this.file, required this.mediaType, this.description, this.locales});
+  const AssetEntry({required this.id, required this.key, required this.file, required this.mediaType, this.description, this.locales, this.delivery});
 
   /// Decodes a JSON object.
   factory AssetEntry.fromJson(Object json) {
@@ -438,6 +458,7 @@ final class AssetEntry {
       mediaType: MediaType.fromJson(m['mediaType']!),
       description: m['description'] == null ? null : m['description']! as String,
       locales: m['locales'] == null ? null : {for (final e in (m['locales']! as Map<String, Object?>).entries) e.key: e.value! as String},
+      delivery: m['delivery'] == null ? null : AssetDelivery.fromJson(m['delivery']!),
     );
   }
 
@@ -454,6 +475,9 @@ final class AssetEntry {
   final String? description;
   /// Per-locale variants of the file (I18N-012).
   final Map<String, String>? locales;
+  /// How devices get the file; `bundled` when absent. Video and audio are
+  /// always delivered on demand.
+  final AssetDelivery? delivery;
 
   /// Encodes a JSON object.
   Map<String, Object?> toJson() => {
@@ -463,6 +487,7 @@ final class AssetEntry {
         'mediaType': mediaType.toJson(),
         if (description != null) 'description': description!,
         if (locales != null) 'locales': {for (final e in locales!.entries) e.key: e.value},
+        if (delivery != null) 'delivery': delivery!.toJson(),
       };
 }
 
@@ -2655,7 +2680,10 @@ enum MediaType {
   fontTtf('font/ttf'),
   fontOtf('font/otf'),
   applicationLottieZip('application/lottie+zip'),
-  applicationRiv('application/riv');
+  applicationRiv('application/riv'),
+  videoMp4('video/mp4'),
+  audioMp4('audio/mp4'),
+  audioMpeg('audio/mpeg');
 
   const MediaType(this.json);
 
