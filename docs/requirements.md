@@ -1,7 +1,7 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.32.0
+**Version:** 1.33.0
 **Status:** Draft — living document, revised as implementation proceeds
 **Date:** 2026-12-16
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
@@ -990,6 +990,7 @@ A Plux screen is addressed by its **app-wide unique route name** with typed para
 | `NAV-010` | P4 | MUST | Page transitions **MUST** be configurable per route (platform default, fade, slide in four directions, scale, shared axis, none, or a custom timeline) and **MUST** support Android predictive back. | DONE |
 | `NAV-011` | P4 | MUST | Unknown routes **MUST** resolve to a configurable not-found page and report `PLX-4100`. | DONE |
 | `NAV-012` | P4 | MUST | Every navigation **MUST** emit a `screen_view` telemetry event with source and target routes (`ANL-001`). | DONE |
+| `NAV-013` | P11 | MUST | A page whose route guards decided its entry in place (a shell tab's first page, an embedded view) **MUST** run them again when the sign-in state changes — the host sets another auth delegate or user context, or calls `Plux.notifyAuthChanged()` after its delegate signed in or out — and show what they decide then: a page a guard had sent to its sign-in page shows itself once the user is signed in, and the sign-in page again once they sign out (`NAV-009`, `HST-010`). | DONE |
 
 ### 13.2 Host API
 
@@ -3141,10 +3142,11 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.32.0 |
+| Version | 1.33.0 |
 | Status | Draft (living document) |
 | Date | 2026-12-16 |
-| Supersedes | 1.31.0 |
+| Supersedes | 1.32.0 |
+| 1.33.0 | 2026-12-16 | `NAV-013` (new): a page whose guards decided its entry in place runs them again when the sign-in state changes — a new auth delegate or user context, or `Plux.notifyAuthChanged()` — and shows what they decide then (maintainer, 2026-12-16, build log row 495: a shell tab that a guard had sent to sign-in kept the sign-in page after the user signed in). |
 | 1.32.0 | 2026-12-16 | `AST-004` (new): a plugin declares the images its expressions may choose (`dynamicAssets`, by asset key), as it declares its `dynamicIcons`, and an image source whose URL is `asset:<key>` shows the declared image; any other key fails safely — the image's error state and a report, never a request and never an undeclared asset (maintainer, option A of build log row 456). No `MUST` changes: remote image URLs stay HTTPS on a declared domain (`SEC-080`, `AST-002`). |
 | 1.31.0 | 2026-12-15 | A dev session in the Dev app may stand in a signed-in user (maintainer, 2026-12-15, build log row 417; ADR-0121): `DEV-005` (new) — in a debug build of the Plux Dev app, which has no auth delegate, a developer sets from the Dev app's session controls a stand-in user for whom `user.authenticated` reads true, so pages behind an authentication guard (`NAV-009`) can be walked; it supplies no token, so a source that needs the user's token still fails with `PLX-5107` unless mocked (`DEV-031`); the Dev app shows it while it stands in; it ends with the dev session, when the app is left and on the app's `logout`; release and profile builds refuse it. It is not end-user login (`HST-010`). |
 | 1.30.0 | 2026-12-08 | The Dev app keeps the last dev bundles (maintainer, 2026-12-08; ADR-0118, revising ADR-0087 and ADR-0109): `DEV-004` (new) — per app, the last dev bundle set the Dev app applied stays on the phone after the session ends, sealed under a key the phone holds and within the app's store quota, and opens without Studio on the same runtime as production after its signature and hashes are verified again under the development key the phone trusts for the app; joining a session later continues live and replaces it; everything kept is deleted when the phone signs out, its sign-in is revoked or lapses, or the app's key is no longer trusted. The §20 trust paragraph says so: a host app's debug build still discards its overlay. A kept set has no time limit (the maintainer: "keep it forever"; ADR-0118, "Expiry of a kept set", option A): its dev manifest's expiry is checked against when the phone received it. |

@@ -374,7 +374,7 @@ activates once no Plux page is open, as in a Flutter app.
 | `PluxSyncTile()` | a ready-made settings tile: status and a sync button |
 | `Plux.setThemeMode`, `Plux.setBrand`, `Plux.setLocale` | change how pages look |
 | `Plux.setConsent(PluxConsent(analytics: true))` | grant or withdraw consent; withdrawing deletes buffered events of that category |
-| `Plux.setUserContext`, `Plux.setAuthDelegate` | the signed-in user: attributes the app document's `userContext` declares, read by guards and expressions as `user.<name>`, and `user.authenticated` from the delegate; later phases' data sources take its token |
+| `Plux.setUserContext`, `Plux.setAuthDelegate` | the signed-in user: attributes the app document's `userContext` declares, read by guards and expressions as `user.<name>`, and `user.authenticated` from the delegate; later phases' data sources take its token. Call `Plux.notifyAuthChanged()` when the delegate's user signs in or out: pages whose guards sent them elsewhere, such as a tab showing your sign-in page, decide again (`NAV-013`) |
 | `Plux.diagnostics` | reported problems, the active release and the sync status, for tooling |
 | `Plux.dispose()` | stops the runtime |
 

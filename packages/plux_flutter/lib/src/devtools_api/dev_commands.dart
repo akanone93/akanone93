@@ -185,6 +185,7 @@ final class RuntimeDevCommands implements DevCommandHandler {
               consent: env.consent,
               user: env.user,
               authDelegate: env.authDelegate,
+              authRevision: env.authRevision,
             ),
           );
     }

@@ -301,8 +301,11 @@ PluxView routedPluxView(
 /// Runs the guards of [view]'s route, then shows the page they enter in
 /// its place, which may be a redirect's target, or the fallback of the
 /// route they refuse (NAV-009). Nothing of the guarded page builds before
-/// they decide.
-final class _GuardGate extends StatefulWidget {
+/// they decide. They decide again when the sign-in state changes — a new
+/// auth delegate, user context or `Plux.notifyAuthChanged` — so a tab sent
+/// to a sign-in page shows its page once the user is signed in (build log
+/// row 495).
+final class _GuardGate extends ConsumerStatefulWidget {
   const _GuardGate({
     super.key,
     required this.view,
@@ -315,19 +318,34 @@ final class _GuardGate extends StatefulWidget {
   final Widget Function(PluxException e, [String? plugin]) fallback;
 
   @override
-  State<_GuardGate> createState() => _GuardGateState();
+  ConsumerState<_GuardGate> createState() => _GuardGateState();
 }
 
-final class _GuardGateState extends State<_GuardGate> {
+final class _GuardGateState extends ConsumerState<_GuardGate> {
   GuardVerdict? _verdict;
+
+  /// The latest decision asked for; an older one that ends later is
+  /// dropped.
+  int _asked = 0;
 
   @override
   void initState() {
     super.initState();
+    _decide();
+    ref.listenManual(
+      environmentProvider.select(
+        (e) => (e.authDelegate, e.user, e.authRevision),
+      ),
+      (_, _) => _decide(),
+    );
+  }
+
+  void _decide() {
     final v = widget.view;
+    final asked = ++_asked;
     unawaited(
       widget.guards.decide(v.name, v.inputs).then((verdict) {
-        if (mounted) setState(() => _verdict = verdict);
+        if (mounted && asked == _asked) setState(() => _verdict = verdict);
       }),
     );
   }
