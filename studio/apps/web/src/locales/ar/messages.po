@@ -478,6 +478,12 @@ msgstr "{d, select, none {بلا خط} underline {خط سفلي} lineThrough {ي
 msgid "layout.distributionOf"
 msgstr "{d, select, packed {متراص} spaceBetween {مسافة بينية} spaceAround {مسافة حولية} spaceEvenly {مسافات متساوية} other {متراص}}"
 
+#. An option of the Delivery choice: 'With the release' downloads the file with every sync; 'On demand' downloads it from Plux storage the first time a widget shows it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.deliveryOption"
+msgstr "{delivery, select, bundled {مع الإصدار} other {عند الطلب}}"
+
 #. Change of the bundle size against the previous version.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/evidence.messages.ts
@@ -686,7 +692,7 @@ msgstr "{kib} كيبي بايت"
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.kind"
-msgstr "{kind, select, all {الكل} image {الصور} vector {المتجهات} font {الخطوط} animation {الحركات} other {أخرى}}"
+msgstr "{kind, select, all {الكل} image {الصور} vector {المتجهات} font {الخطوط} animation {الحركات} video {الفيديو} audio {الصوت} other {أخرى}}"
 
 #. Where an image comes from, in the image picker: the app's uploaded images or a web address.
 #. js-lingui-explicit-id
@@ -5963,6 +5969,12 @@ msgstr "هل تريد حذف مفتاح الترجمة هذا؟"
 #: apps/web/src/features/plugin-canvas/screen-header.messages.ts
 msgid "screenHeader.delete"
 msgstr "حذف…"
+
+#. Label of the choice of how devices get an asset's file: with the release, or when first shown.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.delivery"
+msgstr "التسليم"
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -12869,6 +12881,18 @@ msgstr "النسخة الأقدم والأحدث من المستند"
 msgid "shell.on"
 msgstr "تشغيل"
 
+#. Explains the Delivery choice under it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.deliveryHint"
+msgstr "عند الطلب يُبقي الملف خارج كل مزامنة: ينزّله الجهاز أول مرة تعرضه فيها أداة."
+
+#. Shown instead of the Delivery choice for a video or audio asset, which is always delivered on demand.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.deliveryAlways"
+msgstr "عند الطلب: يُنزَّل الفيديو والصوت أول مرة تعرضهما فيها أداة، ثم يُحتفظ بهما."
+
 #. Text in a sample app screen drawn beside the sign-in form. Title of a delivery tracking screen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -19292,6 +19316,12 @@ msgstr "القيمة الافتراضية ليست JSON صالحًا."
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.badJson"
 msgstr "يجب أن تكون القيمة الافتراضية JSON صالحًا."
+
+#. Message when writing the Delivery choice was refused; the server's reason follows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.deliveryFailed"
+msgstr "لم يتغيّر التسليم."
 
 #. Note in the app canvas's Functions tab when the development environment's functions cannot be read.
 #. js-lingui-explicit-id

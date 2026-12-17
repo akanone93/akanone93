@@ -5,6 +5,10 @@ SPDX-License-Identifier: Apache-2.0
 
 # Changelog
 
+## Unreleased
+
+- **`asset:<key>` loads an asset of the release (AST-005, ADR-0122):** `RiveView` takes a url `asset:<key>` naming an asset its plugin lists in `dynamicAssets`, and reads the stored file the runtime fetched from Plux storage and checked (`NodeContext.assetFile`); no request is made for it. A key the runtime cannot give fails the load, which the view reports.
+
 ## 0.1.0
 
 The first release: the `PluxRive` native slot, with state machine inputs bound to Plux state.

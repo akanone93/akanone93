@@ -179,11 +179,11 @@ export function assetsMessages(i18n: I18n) {
       message: "Kinds of asset",
       comment: "Accessible name of the row of kind filters in the Assets tab.",
     }),
-    kind: (kind: "all" | "image" | "vector" | "font" | "animation" | "other") =>
+    kind: (kind: "all" | "image" | "vector" | "font" | "animation" | "video" | "audio" | "other") =>
       i18n._({
         id: "assets.kind",
         message:
-          "{kind, select, all {All} image {Images} vector {Vectors} font {Fonts} animation {Animations} other {Other}}",
+          "{kind, select, all {All} image {Images} vector {Vectors} font {Fonts} animation {Animations} video {Videos} audio {Audio} other {Other}}",
         values: { kind },
         comment: "A kind filter of the Assets tab.",
       }),
@@ -322,6 +322,34 @@ export function assetsMessages(i18n: I18n) {
       id: "assets.uploadNewFailed",
       message: "The file was not uploaded.",
       comment: "Message when an upload from an asset picker was refused; the server's reason follows.",
+    }),
+    delivery: i18n._({
+      id: "assets.delivery",
+      message: "Delivery",
+      comment: "Label of the choice of how devices get an asset's file: with the release, or when first shown.",
+    }),
+    deliveryOption: (delivery: "bundled" | "onDemand") =>
+      i18n._({
+        id: "assets.deliveryOption",
+        message: "{delivery, select, bundled {With the release} other {On demand}}",
+        values: { delivery },
+        comment:
+          "An option of the Delivery choice: 'With the release' downloads the file with every sync; 'On demand' downloads it from Plux storage the first time a widget shows it.",
+      }),
+    deliveryAlways: i18n._({
+      id: "assets.deliveryAlways",
+      message: "On demand: video and audio are downloaded the first time a widget shows them, then kept.",
+      comment: "Shown instead of the Delivery choice for a video or audio asset, which is always delivered on demand.",
+    }),
+    deliveryHint: i18n._({
+      id: "assets.deliveryHint",
+      message: "On demand keeps the file out of every sync: a device downloads it the first time a widget shows it.",
+      comment: "Explains the Delivery choice under it.",
+    }),
+    deliveryFailed: i18n._({
+      id: "assets.deliveryFailed",
+      message: "The delivery was not changed.",
+      comment: "Message when writing the Delivery choice was refused; the server's reason follows.",
     }),
   };
 }

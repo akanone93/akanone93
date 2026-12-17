@@ -192,6 +192,9 @@ func (u *unit) checkProps(n *node, sh *shape, raw map[string]json.RawMessage, c 
 			continue
 		}
 		if v := u.checkRaw(pc, raw[name], boundType(sh, m, raw[name], te)); v != nil {
+			if sh.widget != nil && name == "url" {
+				u.useMediaURL(pc, sh.widget, v)
+			}
 			out = append(out, &prop{name: name, id: m.id, ptr: ptr, value: v})
 		}
 	}

@@ -13,6 +13,7 @@ import { withReason } from "../../components/refusal.tsx";
 import { appAssetsKey } from "../../lib/app-queries.ts";
 import { previewUrlOf } from "../../lib/asset-forms.ts";
 import { type AssetUse, assetBudget, assetFileLimit } from "../plugin-canvas/asset-uses.ts";
+import { alwaysOnDemand, type DeliveryControl } from "./asset-delivery.ts";
 import { AssetDetails } from "./asset-details.tsx";
 import { assetsMessages } from "./assets.messages.ts";
 import { assetNameOf, type UploadFailure, type UploadState, uploadAsset, uploadFailure } from "./upload-asset.ts";
@@ -44,13 +45,15 @@ export function apart(a: number, b: number): [string, string] {
   return kb(a) === kb(b) ? [`${a.toLocaleString("en")} B`, `${b.toLocaleString("en")} B`] : [kb(a), kb(b)];
 }
 
-type AssetKind = "image" | "vector" | "font" | "animation" | "other";
-const assetKinds: readonly AssetKind[] = ["image", "vector", "font", "animation", "other"];
+type AssetKind = "image" | "vector" | "font" | "animation" | "video" | "audio" | "other";
+const assetKinds: readonly AssetKind[] = ["image", "vector", "font", "animation", "video", "audio", "other"];
 const kindIcons: Readonly<Record<AssetKind, IconName>> = {
   image: "image",
   vector: "shapes",
   font: "file-type",
   animation: "film",
+  video: "film",
+  audio: "music",
   other: "file",
 };
 
@@ -66,11 +69,23 @@ export function assetKind(a: Pick<Asset, "mediaType" | "name">): AssetKind {
   if (t.startsWith("font/") || /\.(ttf|otf|woff2?)$/i.test(a.name)) {
     return "font";
   }
-  if (/lottie|rive/.test(t) || /\.(riv|lottie)$/i.test(a.name)) {
+  if (/lottie|rive|\/riv$/.test(t) || /\.(riv|lottie)$/i.test(a.name)) {
     return "animation";
+  }
+  if (t.startsWith("video/")) {
+    return "video";
+  }
+  if (t.startsWith("audio/")) {
+    return "audio";
   }
   return "other";
 }
+
+/**
+ * Whether the delivery of an asset of `kind` may be chosen (AST-005): a raster image or an animation. Video and audio
+ * are always on demand; a font, an SVG and other files go with the release.
+ */
+const deliveryChosen = (kind: AssetKind): boolean => kind === "image" || kind === "animation";
 
 /**
  * The drag data type of an image or an SVG dragged from the Assets tab or the Icons page: its asset id; dropped on a
@@ -136,11 +151,18 @@ function AssetCard(p: {
   );
 }
 
-/** What the plugin's used assets weigh against `plugin.assetBytes`, the limit publish enforces (AST-003). */
-function AssetBudget(p: { readonly assets: readonly Asset[]; readonly used: ReadonlySet<string> }) {
+/**
+ * What the plugin's used assets weigh against `plugin.assetBytes`, the limit publish enforces (AST-003); a file
+ * delivered on demand is not part of the release, so it does not count (AST-005).
+ */
+function AssetBudget(p: {
+  readonly assets: readonly Asset[];
+  readonly used: ReadonlySet<string>;
+  readonly onDemand: (a: Asset) => boolean;
+}) {
   const m = assetsMessages(useLingui().i18n);
   const budget = assetBudget(
-    p.assets.map((a) => ({ id: a.id, size: Number(a.size) })),
+    p.assets.filter((a) => !p.onDemand(a)).map((a) => ({ id: a.id, size: Number(a.size) })),
     p.used,
   );
   const text = m.budgetText(kb(budget.total), kb(budget.limit));
@@ -181,6 +203,7 @@ export function AssetsTab({
   elsewhere,
   onSelectUses,
   onReplaceUses,
+  delivery,
 }: {
   readonly client: AssetClient;
   readonly appId: string;
@@ -195,6 +218,8 @@ export function AssetsTab({
   readonly onSelectUses?: (nodes: readonly string[]) => void;
   /** Points the plugin's uses of one asset at another, after a replacement was uploaded. */
   readonly onReplaceUses?: (from: string, to: string) => void;
+  /** How each asset is delivered, read from and written to the asset index (AST-005). */
+  readonly delivery?: DeliveryControl | undefined;
 }): ReactElement {
   const m = assetsMessages(useLingui().i18n);
   const [assets, setAssets] = useState<readonly Asset[] | null>(null);
@@ -314,6 +339,30 @@ export function AssetsTab({
       setReplacing(false);
     }
   };
+  // Delivery (AST-005): written to the asset index under the app's lock; a refusal is said in the details.
+  const onDemand = (a: Asset) => alwaysOnDemand(a.mediaType) || delivery?.of(a.id, a.mediaType) === "onDemand";
+  const changeDelivery = async (a: Asset, d: "bundled" | "onDemand") => {
+    try {
+      await delivery?.set(a.id, d);
+      setNote(undefined);
+    } catch (error) {
+      setNote(withReason(m.deliveryFailed, error));
+    }
+  };
+  const deliveryOfOpen = (a: Asset) => {
+    const k = assetKind(a);
+    if (alwaysOnDemand(a.mediaType)) {
+      return { value: "onDemand" as const, fixed: true };
+    }
+    if (delivery === undefined || !deliveryChosen(k)) {
+      return undefined;
+    }
+    return {
+      value: delivery.of(a.id, a.mediaType),
+      fixed: false,
+      onChange: (d: "bundled" | "onDemand") => void changeDelivery(a, d),
+    };
+  };
   const usesOf = (id: string) => uses?.get(id) ?? [];
   // What a delete leaves without an image: this plugin's widgets, and anything outside it that names the asset.
   const deleteWords = (a: Asset) => {
@@ -343,7 +392,9 @@ export function AssetsTab({
           {r}
         </p>
       ))}
-      {assets !== null && uses !== undefined && <AssetBudget assets={assets} used={new Set(uses.keys())} />}
+      {assets !== null && uses !== undefined && (
+        <AssetBudget assets={assets} used={new Set(uses.keys())} onDemand={onDemand} />
+      )}
       {open !== null && (
         <AssetDetails
           asset={open}
@@ -353,6 +404,7 @@ export function AssetsTab({
           canReplace={onReplaceUses !== undefined}
           busy={replacing}
           note={note}
+          delivery={deliveryOfOpen(open)}
           onClose={() => {
             setOpen(null);
             setNote(undefined);

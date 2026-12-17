@@ -144,6 +144,12 @@ The capabilities the app approves for its plugins (SEC-080, ADR-0051); a release
 | `networkPins` | map of list of string |  | Optional certificate pins for customer API domains the runtime calls directly (SEC-042): a domain from `networkDomains`, without a wildcard, and at least two distinct pins, each the base64 of the SHA-256 of a certificate's SubjectPublicKeyInfo (RFC 7469), one of them a backup key. A connection to the domain is accepted only when a certificate of its chain has a pinned key, and fails closed otherwise (`PLX-6020`). |
 | `functions` | list of string |  |  |
 
+### AssetDelivery
+
+How devices get an asset's file (AST-005, ADR-0122): `bundled` with the release at sync, or `onDemand`, downloaded from Plux storage the first time a widget shows it.
+
+One of `bundled`, `onDemand`.
+
 ### AssetEntry
 
 An asset file.
@@ -156,6 +162,7 @@ An asset file.
 | `mediaType` | [MediaType](#mediatype) | yes | Media type of an asset. |
 | `description` | string |  | Human-readable description. |
 | `locales` | map of string |  | Per-locale variants of the file (I18N-012). |
+| `delivery` | [AssetDelivery](#assetdelivery) |  | How devices get the file; `bundled` when absent. Video and audio are always delivered on demand. |
 
 ### AssetIndexDocument
 
@@ -808,7 +815,7 @@ Calendars, numbering systems and translation policy (I18N-010, I18N-011, I18N-00
 
 Media type of an asset.
 
-One of `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `image/svg+xml`, `font/ttf`, `font/otf`, `application/lottie+zip`, `application/riv`.
+One of `image/png`, `image/jpeg`, `image/webp`, `image/gif`, `image/svg+xml`, `font/ttf`, `font/otf`, `application/lottie+zip`, `application/riv`, `video/mp4`, `audio/mp4`, `audio/mpeg`.
 
 ### MetricDirection
 

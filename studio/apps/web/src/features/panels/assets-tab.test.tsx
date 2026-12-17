@@ -10,7 +10,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { I18nProvider } from "../../i18n-provider.tsx";
 import { loadSourceCatalogue } from "../../test-harness.tsx";
-import { AssetsTab } from "./assets-tab.tsx";
+import type { DeliveryControl } from "./asset-delivery.ts";
+import { AssetsTab, assetKind } from "./assets-tab.tsx";
 import { assetNameOf } from "./upload-asset.ts";
 
 afterEach(cleanup);
@@ -117,6 +118,9 @@ describe("S2.6 the Assets tab [SRV-060]", () => {
     expect(assetNameOf({ name: "welcome.json" })).toBe("motion/welcome.json");
     expect(assetNameOf({ name: "goal-meter.riv" })).toBe("motion/goal-meter.riv");
     expect(assetNameOf({ name: "Hero Image.PNG" })).toBe("images/hero-image.png");
+    expect(assetNameOf({ name: "Intro.MP4" })).toBe("media/intro.mp4");
+    expect(assetNameOf({ name: "steps.mp3" })).toBe("media/steps.mp3");
+    expect(assetNameOf({ name: "voice.m4a" })).toBe("media/voice.m4a");
     expect(assetNameOf({ name: "../../etc/passwd" })).toBe("images/..-..-etc-passwd");
   });
 
@@ -231,5 +235,94 @@ describe("PC-36 an asset's uses, details, replacement and limits [AST-001] [AST-
     renderWithUses(fresh());
     fireEvent.click(await screen.findByRole("button", { name: "Delete images/old.png" }));
     expect((await screen.findByRole("alertdialog")).textContent).toContain("Deleting it leaves them without an image");
+  });
+});
+
+describe("AST-005 video, audio and the delivery of an asset", () => {
+  function renderWithDelivery(server: Server, delivery: DeliveryControl) {
+    const studio = createStudioI18n({ load: async () => loadSourceCatalogue(), pseudo: false });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider studio={studio}>
+          <AssetsTab client={stub(server)} appId="app1" session="tab-1" delivery={delivery} />
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+  }
+  const media = (): Server => ({
+    ...fresh(),
+    assets: [
+      { id: "a1", name: "images/old.png" },
+      { id: "v1", name: "media/intro.mp4", mediaType: "video/mp4" },
+      { id: "s1", name: "media/steps.mp3", mediaType: "audio/mpeg" },
+      { id: "f1", name: "fonts/brand.ttf", mediaType: "font/ttf" },
+    ],
+  });
+
+  test("video and audio are kinds of their own [AST-005]", () => {
+    expect(assetKind({ mediaType: "video/mp4", name: "media/intro.mp4" })).toBe("video");
+    expect(assetKind({ mediaType: "audio/mp4", name: "media/voice.m4a" })).toBe("audio");
+    expect(assetKind({ mediaType: "audio/mpeg", name: "media/steps.mp3" })).toBe("audio");
+    expect(assetKind({ mediaType: "application/riv", name: "motion/meter.riv" })).toBe("animation");
+  });
+
+  test(
+    "an image's delivery is chosen in its details and written through the control; video and audio are always " +
+      "on demand; a font has no choice [AST-005]",
+    async () => {
+      const written: [string, string][] = [];
+      const chosen = new Map<string, "bundled" | "onDemand">();
+      renderWithDelivery(media(), {
+        of: (id, mediaType) =>
+          mediaType.startsWith("video/") || mediaType.startsWith("audio/") ? "onDemand" : (chosen.get(id) ?? "bundled"),
+        set: async (id, d) => {
+          written.push([id, d]);
+          chosen.set(id, d);
+        },
+      });
+      fireEvent.click(await screen.findByRole("button", { name: "Show the details of media/intro.mp4" }));
+      expect(screen.getByRole("region", { name: "Details of media/intro.mp4" }).textContent).toContain(
+        "video and audio are downloaded the first time a widget shows them",
+      );
+      expect(screen.queryByRole("combobox", { name: "Delivery" }) === null).toBe(true);
+
+      fireEvent.click(screen.getByRole("button", { name: "Show the details of fonts/brand.ttf" }));
+      expect(screen.queryByRole("combobox", { name: "Delivery" }) === null).toBe(true);
+
+      fireEvent.click(screen.getByRole("button", { name: "Show the details of images/old.png" }));
+      const select = await screen.findByRole("combobox", { name: "Delivery" });
+      expect(select.textContent).toContain("With the release");
+      fireEvent.click(select);
+      const option = await screen.findByRole("option", { name: "On demand" });
+      await new Promise((r) => setTimeout(r, 400));
+      for (const type of ["pointerDown", "mouseDown", "pointerUp", "mouseUp", "click"] as const) {
+        fireEvent[type](option);
+      }
+      await waitFor(() => expect(written).toEqual([["a1", "onDemand"]]));
+    },
+  );
+
+  test("a refused delivery change says why in the details [AST-005]", async () => {
+    renderWithDelivery(media(), {
+      of: () => "bundled",
+      set: async () => {
+        throw new ConnectError("held by Ana", Code.FailedPrecondition);
+      },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Show the details of images/old.png" }));
+    const select = await screen.findByRole("combobox", { name: "Delivery" });
+    fireEvent.click(select);
+    const option = await screen.findByRole("option", { name: "On demand" });
+    await new Promise((r) => setTimeout(r, 400));
+    for (const type of ["pointerDown", "mouseDown", "pointerUp", "mouseUp", "click"] as const) {
+      fireEvent[type](option);
+    }
+    expect(await screen.findByText(/The delivery was not changed/)).toBeTruthy();
+  });
+
+  test("the kind filters count video and audio apart [AST-005]", async () => {
+    renderWithDelivery(media(), { of: () => "bundled", set: async () => undefined });
+    expect((await screen.findByRole("button", { name: /^Videos/ })).textContent).toContain("1");
+    expect(screen.getByRole("button", { name: /^Audio/ }).textContent).toContain("1");
   });
 });

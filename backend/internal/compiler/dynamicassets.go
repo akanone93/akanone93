@@ -30,6 +30,29 @@ const assetScheme = "asset:"
 // imageSourceType is the value type of an image's source.
 const imageSourceType = "ImageSource"
 
+// mediaWidgets are the widgets whose url may name a listed asset, with the
+// kinds of asset each plays (AST-005, ADR-0122).
+var mediaWidgets = map[string][]schema.MediaType{
+	"VideoPlayer": {schema.MediaTypeVideoMp4},
+	"AudioPlayer": {schema.MediaTypeAudioMpeg, schema.MediaTypeAudioMp4},
+	"LottieView":  {schema.MediaTypeApplicationLottieZip},
+	"RiveView":    {schema.MediaTypeApplicationRiv},
+}
+
+// dynamicKind reports whether a plugin may list an asset in dynamicAssets:
+// a raster image an image source shows, or media a media widget plays.
+func dynamicKind(m schema.MediaType) bool {
+	if rasterImage(m) {
+		return true
+	}
+	for _, kinds := range mediaWidgets {
+		if slices.Contains(kinds, m) {
+			return true
+		}
+	}
+	return false
+}
+
 // rasterImage reports whether an asset is a picture every image source
 // shows: an SVG is drawn from its vector form by Image alone (CMP-031),
 // and fonts and animations are no images.
@@ -63,7 +86,7 @@ func (u *unit) declaredAssets(pl *plugin) map[string]*schema.AssetEntry {
 	byKey := u.assetsByKey()
 	out := map[string]*schema.AssetEntry{}
 	for _, d := range pl.doc.DynamicAssets {
-		if a, ok := byKey[d.Key]; ok && rasterImage(a.MediaType) {
+		if a, ok := byKey[d.Key]; ok && dynamicKind(a.MediaType) {
 			out[d.Key] = a
 		}
 	}
@@ -84,8 +107,8 @@ func (u *unit) resolveDynamicAssets(pl *plugin) {
 		switch {
 		case !ok:
 			u.report(plxerr.UnresolvedReference, pl.file, ptr, "no asset with key %q in assets/index.json", d.Key)
-		case !rasterImage(a.MediaType):
-			u.report(plxerr.UndeclaredDynamicAsset, pl.file, ptr, "asset %q is %s, not a PNG, JPEG, WebP or GIF image that an image source shows", d.Key, a.MediaType)
+		case !dynamicKind(a.MediaType):
+			u.report(plxerr.UndeclaredDynamicAsset, pl.file, ptr, "asset %q is %s, not a PNG, JPEG, WebP or GIF image, an MP4 video, MP4 or MP3 audio, a Lottie or a Rive file", d.Key, a.MediaType)
 		default:
 			u.graph.add(Edge{From: pl.doc.ID, Kind: EdgeUsesAsset, To: a.ID, File: pl.file, Path: ptr})
 		}
@@ -104,7 +127,7 @@ func (u *unit) useImageSource(c vctx, v *value, vt *registry.ValueType) bool {
 		if !ok {
 			continue
 		}
-		if _, declared := u.declaredAssets(c.pl)[key]; !declared {
+		if a, declared := u.declaredAssets(c.pl)[key]; !declared || !rasterImage(a.MediaType) {
 			u.report(plxerr.UndeclaredDynamicAsset, c.file, c.ptr+plxerr.Pointer("url"),
 				"%q names no image the plugin lists in dynamicAssets; list its key there, or name the asset with $asset", e.value.s)
 			return false
@@ -133,4 +156,30 @@ func (u *unit) dynamicAssetTables(b *flatbuffers.Builder, pl *plugin) flatbuffer
 		offs[i] = fbs.DynamicAssetEnd(b)
 	}
 	return offsetVector(b, offs)
+}
+
+// useMediaURL checks a media widget's url written literally (AST-005): a
+// url `asset:<key>` names an asset its plugin lists in dynamicAssets, of a
+// kind the widget plays.
+func (u *unit) useMediaURL(c vctx, w *registry.Widget, v *value) {
+	widget := w.Type
+	kinds, media := mediaWidgets[widget]
+	if !media || v.kind != fbs.ValueKindString {
+		return
+	}
+	key, ok := strings.CutPrefix(v.s, assetScheme)
+	if !ok {
+		return
+	}
+	// An asset url is the media widgets' revision 2 (runtime 0.6.0).
+	u.useRevision("widget."+widget, w.Runtimes, 2, c)
+	a, declared := u.declaredAssets(c.pl)[key]
+	switch {
+	case !declared:
+		u.report(plxerr.UndeclaredDynamicAsset, c.file, c.ptr,
+			"%q names no asset the plugin lists in dynamicAssets; list its key there", v.s)
+	case !slices.Contains(kinds, a.MediaType):
+		u.report(plxerr.UndeclaredDynamicAsset, c.file, c.ptr,
+			"asset %q is %s, which %s does not play", key, a.MediaType, widget)
+	}
 }

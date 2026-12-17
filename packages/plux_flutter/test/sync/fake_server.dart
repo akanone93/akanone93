@@ -392,12 +392,13 @@ final class FakePluxServer {
         'signature': await signHash(value.sublist(16, 48)),
       });
     }
-    // The asset files the bundles index, as pull writes them.
+    // The asset files the bundles index, as pull writes them: never one
+    // delivered on demand (AST-005, ADR-0122).
     final assets = <Map<String, Object?>>[];
     final wanted = {
       for (final b in [app, ...plugins.values])
         for (final a in assetsOf(BundleContainer.parse(b)))
-          ...preferredFiles(a, AssetDevice.plain).take(1),
+          if (!a.onDemand) ...preferredFiles(a, AssetDevice.plain).take(1),
     };
     for (final path in _objects.keys) {
       final h = path.split('/').last;

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { describe, expect, test } from "bun:test";
-import { dynamicAssetsOf, withDynamicAssets } from "./dynamic-assets.ts";
+import { dynamicAssetsOf, dynamicMediaOf, withDynamicAssets } from "./dynamic-assets.ts";
 import type { Node } from "./plugin-model.ts";
 
 const doc = (json: unknown) => ({ kind: "", content: new TextEncoder().encode(JSON.stringify(json)) });
@@ -48,6 +48,58 @@ describe("[AST-004] images named by data on the canvas", () => {
         [{ asset: { $asset: "a-listing" } }, {}],
       ) as unknown as Node,
     );
+  });
+
+  test("[AST-005] the media the plugin lists, each to its media type; images and unknown keys are left out", () => {
+    const media = doc({
+      kind: "assetIndex",
+      assets: [
+        { id: "a-clip", key: "clip", file: "media/clip.mp4", mediaType: "video/mp4" },
+        { id: "a-steps", key: "steps", file: "media/steps.mp3", mediaType: "audio/mpeg" },
+        { id: "a-meter", key: "meter", file: "motion/meter.riv", mediaType: "application/riv" },
+        { id: "a-logo", key: "logo", file: "images/logo.png", mediaType: "image/png" },
+      ],
+    });
+    const plugin = doc({
+      kind: "plugin",
+      dynamicAssets: [{ key: "clip" }, { key: "steps" }, { key: "meter" }, { key: "logo" }, { key: "gone" }],
+    });
+    expect([...dynamicMediaOf([plugin], [media])]).toEqual([
+      ["clip", "video/mp4"],
+      ["steps", "audio/mpeg"],
+      ["meter", "application/riv"],
+    ]);
+  });
+
+  test("[AST-005] a media widget's asset:<key> of a listed asset it plays is kept; any other key draws its error state", () => {
+    const node = (id: string, type: string, url: unknown) => ({ id, type, props: { url, autoplay: true } });
+    const media = new Map([
+      ["clip", "video/mp4"],
+      ["steps", "audio/mpeg"],
+    ]);
+    const root = {
+      id: "col",
+      type: "Column",
+      children: [
+        node("v1", "VideoPlayer", "asset:clip"),
+        node("v2", "VideoPlayer", "asset:steps"),
+        node("a1", "AudioPlayer", "asset:steps"),
+        node("a2", "AudioPlayer", "asset:gone"),
+        node("v3", "VideoPlayer", "https://example.com/a.mp4"),
+      ],
+    } as unknown as Node;
+    const drawn = withDynamicAssets(root, new Map(), media) as unknown as { children: { props: { url: string } }[] };
+    expect(drawn.children.map((c) => c.props.url)).toEqual([
+      "asset:clip",
+      "",
+      "asset:steps",
+      "",
+      "https://example.com/a.mp4",
+    ]);
+    // Nothing but the url changes, and a tree whose media all play is kept as it is.
+    expect(drawn.children[1]).toEqual({ id: "v2", type: "VideoPlayer", props: { url: "", autoplay: true } } as never);
+    const fine = { id: "v", type: "VideoPlayer", props: { url: "asset:clip" } } as unknown as Node;
+    expect(withDynamicAssets(fine, new Map(), media)).toBe(fine);
   });
 
   test("a tree without an asset: source is kept as it is", () => {

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -361,6 +362,53 @@ void main() {
     final store = open();
     File('$root/releases/9.json').writeAsStringSync('garbage');
     expect(store.record(9), isNull);
+  });
+
+  test('a record keeps the files it delivers on demand, and a record written '
+      'before them reads with none [AST-005]', () {
+    const r = ReleaseRecord(
+      sequence: 4,
+      source: ReleaseSource.sync,
+      bundles: [RecordBundle(key: '', version: 1, hash: 'aa')],
+      assets: ['cc'],
+      onDemand: ['dd', 'ee'],
+    );
+    expect(ReleaseRecord.decode(r.encode()).onDemand, ['dd', 'ee']);
+    final old = jsonDecode(utf8.decode(r.encode())) as Map<String, Object?>
+      ..remove('onDemand');
+    final back = ReleaseRecord.decode(utf8.encode(jsonEncode(old)));
+    expect(back.onDemand, isEmpty);
+    expect(back.assets, ['cc']);
+  });
+
+  test('a release is complete without its on-demand files; a fetched one is '
+      'kept and counted while a kept release lists it, and collected after '
+      '[AST-005] [SYN-012]', () {
+    final store = open();
+    final clip = Uint8List.fromList(List.filled(300, 7));
+    const clipHash = 'c11b';
+    store.stage(
+      ReleaseRecord(
+        sequence: 1,
+        source: ReleaseSource.sync,
+        bundles: [RecordBundle(key: '', version: 1, hash: _put(store, 'one'))],
+        onDemand: const [clipHash],
+      ),
+    );
+    store.activate();
+    final before = store.keptUsage();
+    // Fetched when a widget first showed it.
+    store.writeObject(ObjectKind.assets, clipHash, clip);
+    store.collectGarbage();
+    expect(store.hasObject(ObjectKind.assets, clipHash), isTrue);
+    expect(store.keptUsage(), before + clip.length);
+    for (var s = 2; s <= 3; s++) {
+      writeRelease(store, s);
+      store.activate();
+    }
+    expect(store.pointer.kept, isNot(contains(1)));
+    store.collectGarbage();
+    expect(store.hasObject(ObjectKind.assets, clipHash), isFalse);
   });
 
   test('syncs a directory and reports a missing one', () {

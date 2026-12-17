@@ -34,6 +34,10 @@ func Strip(data []byte, mediaType string) ([]byte, error) {
 		return stripWebP(data)
 	case SVG:
 		return svgMetadata.ReplaceAll(data, nil), nil
+	case MP4Video, MP4Audio:
+		return stripMP4(data)
+	case MP3:
+		return stripMP3(data)
 	default:
 		return data, nil
 	}

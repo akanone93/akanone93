@@ -1107,6 +1107,9 @@ table Asset {
   // the asset has one file for every locale. `hash` and `size` above are
   // the default file's.
   locale_files: [AssetLocaleFile];
+  // Delivered on demand (AST-005, ADR-0122): a sync does not download the
+  // file; the runtime fetches it by hash, verified, when a widget shows it.
+  on_demand: bool;
 }
 
 // The file an asset has for one locale.

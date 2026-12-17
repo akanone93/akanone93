@@ -529,7 +529,7 @@ final class SyncEngine {
         for (var i = 0; i < downloader.parallelism && i < queue.length; i++)
           worker(),
       ]);
-      final assets = await _obtainAssets(
+      final (assets, onDemand) = await _obtainAssets(
         wanted,
         quota,
         total,
@@ -547,6 +547,7 @@ final class SyncEngine {
         source: ReleaseSource.sync,
         bundles: wanted,
         assets: assets,
+        onDemand: onDemand,
         signed: m.signed,
         signatures: res.signatures,
         killSwitches: control.killSwitches,
@@ -641,9 +642,10 @@ final class SyncEngine {
   /// Downloads the asset files the release's bundles index that the
   /// store lacks, one file per asset as this device prefers it (AST-001),
   /// each checked against the SHA-256 its signed bundle lists; returns the
-  /// files the release uses. [bundleBytes] were already counted against
+  /// files the release uses and, apart, those it delivers on demand, which
+  /// no sync downloads (AST-005). [bundleBytes] were already counted against
   /// [quota]; [planned] learns the bytes the assets add to the download.
-  Future<List<String>> _obtainAssets(
+  Future<(List<String>, List<String>)> _obtainAssets(
     List<RecordBundle> bundles,
     int quota,
     int bundleBytes,
@@ -653,6 +655,7 @@ final class SyncEngine {
   ) async {
     final sizes = <String, int>{};
     final preferred = <String>{};
+    final onDemand = <String>{};
     for (final b in bundles) {
       final Uint8List? plain = b.confidential ? await sealed!.plain(b) : null;
       final file = plain == null
@@ -660,6 +663,12 @@ final class SyncEngine {
           : null;
       try {
         for (final a in assetsOf(BundleContainer.parse(plain ?? file!.bytes))) {
+          // A file delivered on demand is fetched when a widget shows it,
+          // never with the release (AST-005, ADR-0122).
+          if (a.onDemand) {
+            onDemand.addAll(onDemandFiles(a, config.assets));
+            continue;
+          }
           final files = preferredFiles(a, config.assets);
           if (files.isEmpty) continue;
           sizes[files.first] = fileSize(a, files.first);
@@ -724,7 +733,7 @@ final class SyncEngine {
       for (var i = 0; i < downloader.parallelism && i < missing.length; i++)
         worker(),
     ]);
-    return sizes.keys.toList()..sort();
+    return (sizes.keys.toList()..sort(), onDemand.toList()..sort());
   }
 
   /// A device token for other calls between syncs, such as telemetry: the

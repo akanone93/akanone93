@@ -24,6 +24,7 @@ const List<TableLayout> tableLayouts = [
     FieldLayout('size', 4, FieldKind.scalar, 8, 8, -1, required: false),
     FieldLayout('variants', 5, FieldKind.vectorTable, 0, 0, 4, required: false),
     FieldLayout('locale_files', 6, FieldKind.vectorTable, 0, 0, 3, required: false),
+    FieldLayout('on_demand', 7, FieldKind.scalar, 1, 1, -1, required: false),
   ]),
   // 2
   TableLayout('AssetIndex', [

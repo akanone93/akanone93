@@ -639,6 +639,9 @@ final class NodeContextImpl implements NodeContext, MotionSource {
   }
 
   @override
+  Future<String?> assetFile(String url) => scope.services.assetFile(scope, url);
+
+  @override
   Future<Uri?> mediaSource(String url) async {
     final client = remoteClient(url);
     if (client == null) return null;

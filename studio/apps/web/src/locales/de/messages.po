@@ -478,6 +478,12 @@ msgstr "{d, select, none {Keine Linie} underline {Unterstrichen} lineThrough {Du
 msgid "layout.distributionOf"
 msgstr "{d, select, packed {Gepackt} spaceBetween {Abstand dazwischen} spaceAround {Abstand ringsum} spaceEvenly {Gleichmäßig} other {Gepackt}}"
 
+#. An option of the Delivery choice: 'With the release' downloads the file with every sync; 'On demand' downloads it from Plux storage the first time a widget shows it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.deliveryOption"
+msgstr "{delivery, select, bundled {Mit dem Release} other {Bei Bedarf}}"
+
 #. Change of the bundle size against the previous version.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/evidence.messages.ts
@@ -686,7 +692,7 @@ msgstr "{kib} KiB"
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.kind"
-msgstr "{kind, select, all {Alle} image {Bilder} vector {Vektoren} font {Schriften} animation {Animationen} other {Sonstige}}"
+msgstr "{kind, select, all {Alle} image {Bilder} vector {Vektoren} font {Schriften} animation {Animationen} video {Videos} audio {Audio} other {Sonstige}}"
 
 #. Where an image comes from, in the image picker: the app's uploaded images or a web address.
 #. js-lingui-explicit-id
@@ -5963,6 +5969,12 @@ msgstr "Diesen Übersetzungsschlüssel löschen?"
 #: apps/web/src/features/plugin-canvas/screen-header.messages.ts
 msgid "screenHeader.delete"
 msgstr "Löschen …"
+
+#. Label of the choice of how devices get an asset's file: with the release, or when first shown.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.delivery"
+msgstr "Auslieferung"
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -12869,6 +12881,18 @@ msgstr "Ältere und neuere Version des Dokuments"
 msgid "shell.on"
 msgstr "An"
 
+#. Explains the Delivery choice under it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.deliveryHint"
+msgstr "Bei Bedarf hält die Datei aus jeder Synchronisierung heraus: Ein Gerät lädt sie herunter, wenn ein Widget sie zum ersten Mal zeigt."
+
+#. Shown instead of the Delivery choice for a video or audio asset, which is always delivered on demand.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.deliveryAlways"
+msgstr "Bei Bedarf: Video und Audio werden heruntergeladen, wenn ein Widget sie zum ersten Mal zeigt, und dann behalten."
+
 #. Text in a sample app screen drawn beside the sign-in form. Title of a delivery tracking screen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -19292,6 +19316,12 @@ msgstr "Der Standardwert ist kein gültiges JSON."
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.badJson"
 msgstr "Der Standardwert muss gültiges JSON sein."
+
+#. Message when writing the Delivery choice was refused; the server's reason follows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.deliveryFailed"
+msgstr "Die Auslieferung wurde nicht geändert."
 
 #. Note in the app canvas's Functions tab when the development environment's functions cannot be read.
 #. js-lingui-explicit-id

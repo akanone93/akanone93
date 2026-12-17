@@ -52,6 +52,7 @@ Widget _video(NodeContext c) => PluxVideoPlayer(
   onEnded: _event(c, 1),
   onError: _event(c, 2),
   resolve: c.mediaSource,
+  asset: c.assetFile,
 );
 
 Widget _audio(NodeContext c) => PluxAudioPlayer(
@@ -65,4 +66,5 @@ Widget _audio(NodeContext c) => PluxAudioPlayer(
   onEnded: _event(c, 1),
   onError: _event(c, 2),
   resolve: c.mediaSource,
+  asset: c.assetFile,
 );

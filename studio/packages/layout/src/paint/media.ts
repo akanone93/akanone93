@@ -226,12 +226,24 @@ export function mediaPaint(node: { type?: string; props?: Obj }, r: Rect, theme:
     case "BarcodeScanner":
     case "KycCameraCapture":
       return scannerPreview(props, r, theme);
+    // An empty url plays nothing: the player shows its error state, as for an `asset:` key the plugin does not list
+    // (AST-005).
     case "VideoPlayer":
-      return empty([{ ...r, fill: 0x000000ff }], [glyph(r, "play_circle", Math.min(56, r.h / 2), 0xffffffff)]);
+      return empty(
+        [{ ...r, fill: 0x000000ff }],
+        [glyph(r, props["url"] === "" ? "error_outline" : "play_circle", Math.min(56, r.h / 2), 0xffffffff)],
+      );
     case "AudioPlayer":
       return empty(
         [{ ...r, radii: [12, 12, 12, 12], fill: roleColor(theme, "surfaceContainerHighest") }],
-        [glyph({ x: r.x + 8, y: r.y, w: 40, h: r.h }, "play_arrow", 24, roleColor(theme, "primary"))],
+        [
+          glyph(
+            { x: r.x + 8, y: r.y, w: 40, h: r.h },
+            props["url"] === "" ? "error_outline" : "play_arrow",
+            24,
+            roleColor(theme, props["url"] === "" ? "error" : "primary"),
+          ),
+        ],
       );
     case "QrCodeView":
       return empty([{ ...r, fill: 0xffffffff }], [glyph(r, "qr_code_2", Math.min(r.w, r.h) * 0.9, 0x000000ff)]);

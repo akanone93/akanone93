@@ -19,6 +19,7 @@ var tableLayouts = [...]tableLayout{
 		{name: "size", id: 4, kind: fieldScalar, size: 8, align: 8, table: -1, required: false},
 		{name: "variants", id: 5, kind: fieldVectorTable, size: 0, align: 0, table: 4, required: false},
 		{name: "locale_files", id: 6, kind: fieldVectorTable, size: 0, align: 0, table: 3, required: false},
+		{name: "on_demand", id: 7, kind: fieldScalar, size: 1, align: 1, table: -1, required: false},
 	}},
 	2: {name: "AssetIndex", fields: []fieldLayout{
 		{name: "assets", id: 0, kind: fieldVectorTable, size: 0, align: 0, table: 1, required: false},

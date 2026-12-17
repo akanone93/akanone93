@@ -270,6 +270,26 @@ type ApprovedCapabilities struct {
 	Functions   []string            `json:"functions,omitempty"`
 }
 
+// AssetDelivery — How devices get an asset's file (AST-005, ADR-0122):
+// `bundled` with the release at sync, or `onDemand`, downloaded from Plux
+// storage the first time a widget shows it.
+type AssetDelivery string
+
+// Values of AssetDelivery.
+const (
+	AssetDeliveryBundled  AssetDelivery = "bundled"
+	AssetDeliveryOnDemand AssetDelivery = "onDemand"
+)
+
+// Valid reports whether v is one of the values of AssetDelivery.
+func (v AssetDelivery) Valid() bool {
+	switch v {
+	case AssetDeliveryBundled, AssetDeliveryOnDemand:
+		return true
+	}
+	return false
+}
+
 // AssetEntry — An asset file.
 type AssetEntry struct {
 	// ID: Immutable UUIDv7 identifier in canonical lower-case form (SCH-002).
@@ -285,6 +305,9 @@ type AssetEntry struct {
 	Description string `json:"description,omitempty"`
 	// Locales: Per-locale variants of the file (I18N-012).
 	Locales map[string]string `json:"locales,omitempty"`
+	// Delivery: How devices get the file; `bundled` when absent. Video and audio
+	// are always delivered on demand.
+	Delivery AssetDelivery `json:"delivery,omitempty"`
 }
 
 // AssetIndexDocument — The assets of an app, stored under `assets/` and
@@ -1379,12 +1402,15 @@ const (
 	MediaTypeFontOtf              MediaType = "font/otf"
 	MediaTypeApplicationLottieZip MediaType = "application/lottie+zip"
 	MediaTypeApplicationRiv       MediaType = "application/riv"
+	MediaTypeVideoMp4             MediaType = "video/mp4"
+	MediaTypeAudioMp4             MediaType = "audio/mp4"
+	MediaTypeAudioMpeg            MediaType = "audio/mpeg"
 )
 
 // Valid reports whether v is one of the values of MediaType.
 func (v MediaType) Valid() bool {
 	switch v {
-	case MediaTypeImagePng, MediaTypeImageJpeg, MediaTypeImageWebp, MediaTypeImageGif, MediaTypeImageSvgXml, MediaTypeFontTtf, MediaTypeFontOtf, MediaTypeApplicationLottieZip, MediaTypeApplicationRiv:
+	case MediaTypeImagePng, MediaTypeImageJpeg, MediaTypeImageWebp, MediaTypeImageGif, MediaTypeImageSvgXml, MediaTypeFontTtf, MediaTypeFontOtf, MediaTypeApplicationLottieZip, MediaTypeApplicationRiv, MediaTypeVideoMp4, MediaTypeAudioMp4, MediaTypeAudioMpeg:
 		return true
 	}
 	return false

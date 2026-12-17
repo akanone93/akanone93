@@ -3,15 +3,22 @@
 
 import { useLingui } from "@lingui/react";
 import type { Asset } from "@plux/api";
-import { Button, Icon } from "@plux/ui";
+import { Button, Field, Icon, Select } from "@plux/ui";
 import { type ReactElement, useRef } from "react";
 import { assetsMessages } from "./assets.messages.ts";
 import "./asset-details.css";
 
+/** How devices get the asset (AST-005): the choice, or for video and audio the one way they have. */
+interface DeliveryShown {
+  readonly value: "bundled" | "onDemand";
+  readonly fixed: boolean;
+  readonly onChange?: (delivery: "bundled" | "onDemand") => void;
+}
+
 /**
  * An asset's details in the Assets tab (PC-36, AST-001): its preview, type, pixels, bytes, content hash, processing and
- * variants, the server's findings, and its uses in this plugin — select them on the canvas, or replace the file they
- * show.
+ * variants, the server's findings, its delivery (AST-005), and its uses in this plugin — select them on the canvas, or
+ * replace the file they show.
  */
 export function AssetDetails(p: {
   readonly asset: Asset;
@@ -21,6 +28,7 @@ export function AssetDetails(p: {
   readonly canReplace: boolean;
   readonly busy: boolean;
   readonly note: string | undefined;
+  readonly delivery?: DeliveryShown | undefined;
   readonly onClose: () => void;
   readonly onSelectUses: () => void;
   readonly onReplace: (file: File) => void;
@@ -68,6 +76,25 @@ export function AssetDetails(p: {
           </>
         )}
       </dl>
+      {p.delivery !== undefined && (
+        <div className="asset-details-delivery">
+          {p.delivery.fixed ? (
+            <p className="asset-details-hint">{m.deliveryAlways}</p>
+          ) : (
+            <>
+              <Field label={m.delivery}>
+                <Select
+                  label={m.delivery}
+                  options={(["bundled", "onDemand"] as const).map((d) => ({ value: d, label: m.deliveryOption(d) }))}
+                  value={p.delivery.value}
+                  onValueChange={(v) => p.delivery?.onChange?.(v === "onDemand" ? "onDemand" : "bundled")}
+                />
+              </Field>
+              <p className="asset-details-hint">{m.deliveryHint}</p>
+            </>
+          )}
+        </div>
+      )}
       {a.diagnostics.length > 0 && (
         <ul className="asset-details-findings">
           {a.diagnostics.map((d) => (
@@ -110,7 +137,7 @@ export function AssetDetails(p: {
           </>
         )}
       </div>
-      {p.canReplace && <p className="asset-details-hint">{p.note ?? m.replaceHint}</p>}
+      {(p.canReplace || p.note !== undefined) && <p className="asset-details-hint">{p.note ?? m.replaceHint}</p>}
     </section>
   );
 }

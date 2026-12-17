@@ -613,11 +613,11 @@ ID 14 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `AspectRatio` ·
 
 Audio from an https address with play and pause and a progress bar. It never starts by itself under reduce motion.
 
-ID 204 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 1000 µs · role group · interactive
+ID 204 · Layer 2 · P5 · revision 2 (runtime 0.6.0) · android, ios · cost 1000 µs · role group · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
-| `url` | 1 | `string`, required | — | The https address of the audio. Must be matches `^https://`. |
+| `url` | 1 | `string`, required | — | The https address of the audio, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2). Must be matches `^(https://\|asset:)`. |
 | `title` | 2 | `string?` | — | The title shown, and spoken for the player. |
 | `autoplay` | 3 | `bool` | `false` | Whether it starts by itself; ignored under reduce motion. |
 | `loop` | 4 | `bool` | `false` | Whether it starts again when it ends. |
@@ -2907,11 +2907,11 @@ ID 181 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 60
 
 A Lottie or dotLottie animation from an https address, controlled by props (ANI-005).
 
-ID 205 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 1200 µs · role image
+ID 205 · Layer 2 · P5 · revision 2 (runtime 0.6.0) · android, ios · cost 1200 µs · role image
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
-| `url` | 1 | `string`, required | — | The https address of the `.json` or `.lottie` file. Must be matches `^https://`. |
+| `url` | 1 | `string`, required | — | The https address of the `.json` or `.lottie` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2). Must be matches `^(https://\|asset:)`. |
 | `animate` | 2 | `bool` | `true` | Whether it plays. |
 | `repeat` | 3 | `bool` | `true` | Whether it plays again when it ends. |
 | `reverse` | 4 | `bool` | `false` | Whether every second play runs backwards. |
@@ -3800,11 +3800,11 @@ ID 47 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `Text.rich` · a
 
 A Rive file from an https address whose state machine inputs follow Plux state (ANI-005).
 
-ID 206 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 1500 µs · role image
+ID 206 · Layer 2 · P5 · revision 2 (runtime 0.6.0) · android, ios · cost 1500 µs · role image
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
-| `url` | 1 | `string`, required | — | The https address of the `.riv` file. Must be matches `^https://`. |
+| `url` | 1 | `string`, required | — | The https address of the `.riv` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2). Must be matches `^(https://\|asset:)`. |
 | `artboard` | 2 | `string?` | — | The artboard to show, or the file's default. |
 | `stateMachine` | 3 | `string?` | — | The state machine to run, or the artboard's default. |
 | `inputs` | 4 | `map<string,double>?` | — | Number inputs of the state machine by name. |
@@ -4957,11 +4957,11 @@ ID 53 · Layer 1 · P3 · revision 1 (runtime 0.1.0) · Flutter `VerticalDivider
 
 A video from an https address with play and pause, a progress bar and optional captions. It never starts by itself under reduce motion.
 
-ID 203 · Layer 2 · P5 · revision 1 (runtime 0.5.0) · android, ios · cost 1500 µs · role group · interactive
+ID 203 · Layer 2 · P5 · revision 2 (runtime 0.6.0) · android, ios · cost 1500 µs · role group · interactive
 
 | Prop | ID | Type | Default | Description |
 |---|---|---|---|---|
-| `url` | 1 | `string`, required | — | The https address of the video. Must be matches `^https://`. |
+| `url` | 1 | `string`, required | — | The https address of the video, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2). Must be matches `^(https://\|asset:)`. |
 | `captions` | 2 | `string?` | — | Captions as WebVTT text. |
 | `autoplay` | 3 | `bool` | `false` | Whether it starts by itself; ignored under reduce motion. |
 | `loop` | 4 | `bool` | `false` | Whether it starts again when it ends. |

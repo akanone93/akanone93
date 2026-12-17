@@ -113,12 +113,13 @@ export async function uploadUnderAppLock(
 const FOLDERS: readonly (readonly [RegExp, string])[] = [
   [/\.(ttf|otf)$/, "fonts"],
   [/\.(json|lottie|riv)$/, "motion"],
+  [/\.(mp4|m4v|m4a|mp3)$/, "media"],
 ];
 
 /**
  * The asset name an uploaded file is stored under: its name in lower case, safe characters only, in the folder of its
- * kind — `fonts/`, `motion/` (Lottie and Rive) or `images/`. The folder only sorts the list: the server tells the type
- * from the bytes (SRV-060).
+ * kind — `fonts/`, `motion/` (Lottie and Rive), `media/` (MP4 video, MP4 audio and MP3, AST-005) or `images/`. The
+ * folder only sorts the list: the server tells the type from the bytes (SRV-060).
  */
 export function assetNameOf(file: { readonly name: string }): string {
   const name = file.name.toLowerCase().replaceAll(/[^a-z0-9._-]/g, "-");

@@ -178,7 +178,7 @@ func (s *Service) prepareAsset(ctx context.Context, lim limits.Set, data []byte)
 	}
 	sniffed, err := media.Sniff(data)
 	if err != nil {
-		return nil, "", media.Info{}, plxerr.Wrap(plxerr.InvalidFormat, err, "the file is not an accepted asset type: PNG, JPEG, WebP, GIF, SVG, TrueType, OpenType, Lottie, dotLottie or Rive")
+		return nil, "", media.Info{}, plxerr.Wrap(plxerr.InvalidFormat, err, "the file is not an accepted asset type: PNG, JPEG, WebP, GIF, SVG, TrueType, OpenType, Lottie, dotLottie, Rive, MP4 video, MP4 audio or MP3")
 	}
 	content, mediaType, err := media.Package(data, sniffed, max)
 	if err != nil {
