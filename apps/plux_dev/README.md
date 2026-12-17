@@ -75,6 +75,7 @@ The Gradle and Xcode builds run in CI and on a developer's machine; they are not
 | The floating status button — Live, Connecting, Reconnecting, Offline — with Reconnect, diagnostics and Leave | `lib/src/run_screen.dart`, `lib/src/ui/status_pill.dart` |
 | Overlay, inspector, console, screenshot and network profiles | `lib/src/dev_tooling.dart`: `PluxDevtools`, `DevToolsLayer`, `devExtensions` |
 | A debug build only: **Stand in a signed-in user** for the session, so pages behind a sign-in guard open (below) | `lib/src/stand_in.dart`, the sheet's Connection tab |
+| **Pick widgets for Studio** (inspect mode, `DEV-030`): while it is on, a tap on the app selects the widget under it in Studio instead of acting; the sheet turns it off | the sheet's Connection tab, `DevToolsLayer`'s barrier |
 
 ### Pages behind a sign-in guard
 
