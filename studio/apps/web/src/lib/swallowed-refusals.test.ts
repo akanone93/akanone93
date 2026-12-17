@@ -38,6 +38,8 @@ function tryBody(text: string, at: number): string {
 const serverCall = /await\s+[\w.]+\.(?!json\(|text\(|arrayBuffer\()[a-z]\w*\(\{|await\s+mutateAsync\(|createClient\(/;
 
 describe("refusals are never swallowed [SRV-006] [SEC-103]", () => {
+  // It reads every source file: past Bun's 5 s default where the checkout sits on a slow file system, such as a
+  // Windows drive under WSL (about 14 s there).
   test("a catch that drops the error of a server call says why it may", () => {
     const found: string[] = [];
     for (const file of sources(root)) {
@@ -59,5 +61,5 @@ describe("refusals are never swallowed [SRV-006] [SEC-103]", () => {
     // Each of these drops a refusal, so the person sees a generic failure without the reason or the step-up it needs.
     // Catch the error and show it with `withReason`, or say why dropping it is right with `// refusal-ok: <why>`.
     expect(found).toEqual([]);
-  });
+  }, 60_000);
 });
