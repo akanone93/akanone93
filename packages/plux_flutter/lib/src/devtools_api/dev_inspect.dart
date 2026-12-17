@@ -16,16 +16,24 @@ import 'package:plux_flutter/src/devtools_api/dev_nodes.dart';
 import 'package:plux_flutter/src/devtools_api/dev_session.dart';
 
 /// Builds the node lookup of the dev bundle's source map section
-/// (`SectionKind.sourceMap`), which names each node's location in the
-/// document by pointer.
+/// (`SectionKind.sourceMap`, CMP-041). The compiler writes each node's
+/// section (a page's section ID is the page's ID), its file and its JSON
+/// Pointer in that file; a node of a page is named as Studio names it
+/// (DEV-030): `/pages/<page ID>` and that pointer, such as
+/// `/pages/<id>/root/slots/body`. A node of a component has no such name
+/// and keeps the runtime's path (build log row 499).
 DevSourceMapLookup sourceMapLookup(Uint8List sourceMap) {
-  final nodes = fbs.SourceMap(sourceMap).nodes ?? const <fbs.Location>[];
+  final map = fbs.SourceMap(sourceMap);
+  final files = map.files ?? const <String>[];
   final pointers = <String, String>{};
-  for (final l in nodes) {
+  for (final l in map.nodes ?? const <fbs.Location>[]) {
     final section = l.section;
     final pointer = l.pointer;
     if (section == null || pointer == null) continue;
-    pointers['${_uuid(section.hi, section.lo)}#${l.index}'] = pointer;
+    final file = l.file < files.length ? files[l.file] : '';
+    if (!file.endsWith('.page.json')) continue;
+    final id = _uuid(section.hi, section.lo);
+    pointers['$id#${l.index}'] = '/pages/$id$pointer';
   }
   return (section, index) => pointers['$section#$index'];
 }

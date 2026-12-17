@@ -84,10 +84,10 @@ describe("S6.4 device bay ([STU-131] to [STU-134], [WGT-031], [NFR-030])", () =>
     const bay = renderBay({ devSession: { devices, commands } });
     fireEvent.click(await screen.findByRole("button", { name: "Developer console" }));
     fireEvent.click(await screen.findByRole("button", { name: "Highlight selection on device" }));
-    bay.update({ selectedPath: "/pages/home/1/0" });
+    bay.update({ selectedPath: "/pages/home/root/children/1/children/0" });
     await waitFor(() => expect(commands.map((c) => c.command.case)).toContain("inspectSelect"));
     const sent = commands.find((c) => c.command.case === "inspectSelect");
-    expect(sent?.command.value).toMatchObject({ nodePath: "/pages/home/1/0" });
+    expect(sent?.command.value).toMatchObject({ nodePath: "/pages/home/root/children/1/children/0" });
   });
 
   test("with the editor open the session runs without the console: a tap still selects in Studio [STU-131]", async () => {
@@ -95,10 +95,10 @@ describe("S6.4 device bay ([STU-131] to [STU-134], [WGT-031], [NFR-030])", () =>
     const tap = create(DevEventSchema, {
       sequence: 1n,
       deviceId: "d1",
-      payload: { case: "inspect", value: { nodePath: "/pages/home/1/0", widget: "Text" } },
+      payload: { case: "inspect", value: { nodePath: "/pages/home/root/children/1/children/0", widget: "Text" } },
     });
     renderBay({ devSession: { devices, events: [tap] } }, { live: true, onInspect: (p) => inspected.push(p) });
-    await waitFor(() => expect(inspected).toEqual(["/pages/home/1/0"]));
+    await waitFor(() => expect(inspected).toEqual(["/pages/home/root/children/1/children/0"]));
     // Live means a device has its connection open while the stream runs, not merely that a session exists (the test
     // catalogue does not format the plural "Live · 1 device", so the state is read).
     await waitFor(() => expect(document.querySelector(".dev-console-live")?.getAttribute("data-state")).toBe("live"));
@@ -110,12 +110,12 @@ describe("S6.4 device bay ([STU-131] to [STU-134], [WGT-031], [NFR-030])", () =>
     const tap = create(DevEventSchema, {
       sequence: 1n,
       deviceId: "d1",
-      payload: { case: "inspect", value: { nodePath: "/pages/home/1/0", widget: "Text" } },
+      payload: { case: "inspect", value: { nodePath: "/pages/home/root/children/1/children/0", widget: "Text" } },
     });
     renderBay({ devSession: { devices, events: [tap] } }, { onInspect: (p) => inspected.push(p) });
     fireEvent.click(await screen.findByRole("button", { name: "Developer console" }));
-    await waitFor(() => expect(inspected).toEqual(["/pages/home/1/0"]));
-    expect(resolveNodePath(screens, "/pages/home/1/0")).toEqual({ screen: "home", node: "c" });
+    await waitFor(() => expect(inspected).toEqual(["/pages/home/root/children/1/children/0"]));
+    expect(resolveNodePath(screens, "/pages/home/root/children/1/children/0")).toEqual({ screen: "home", node: "c" });
   });
 
   test("device controls send one OpenScreen with locale, theme and text scale [STU-132]", async () => {
@@ -181,10 +181,14 @@ describe("S6.4 device bay ([STU-131] to [STU-134], [WGT-031], [NFR-030])", () =>
 });
 
 describe("S6.4 pure parts", () => {
-  test("a node path round-trips through the screens [DEV-030]", () => {
-    expect(nodePathOf(screens, "c")).toBe("/pages/home/1/0");
+  test("a node path is the screen and the node's JSON Pointer in it, as the device names it from its source map, and round-trips [DEV-030] [CMP-041] (build log row 499)", () => {
+    expect(nodePathOf(screens, "c")).toBe("/pages/home/root/children/1/children/0");
+    expect(resolveNodePath(screens, "/pages/home/root/children/1/children/0")).toEqual({ screen: "home", node: "c" });
+    expect(resolveNodePath(screens, "/pages/home/root")).toEqual({ screen: "home", node: "r" });
     expect(nodePathOf(screens, "missing")).toBeUndefined();
-    expect(resolveNodePath(screens, "/pages/home/9")).toBeUndefined();
+    expect(resolveNodePath(screens, "/pages/home/root/children/9")).toBeUndefined();
+    expect(resolveNodePath(screens, "/pages/other/root")).toBeUndefined();
+    expect(resolveNodePath(screens, "/root/children/0")).toBeUndefined();
     expect(resolveNodePath(screens, "elsewhere")).toBeUndefined();
   });
 

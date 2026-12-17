@@ -245,21 +245,37 @@ void main() {
       expect(find.byKey(DevToolsLayer.selectionKey), findsNothing);
     });
 
-    test('the source map maps a node to its document path [DEV-030]', () {
+    test('the source map names a node of a page by the page and its JSON '
+        'Pointer there, as Studio names it; a node of a component by none '
+        '[DEV-030] [CMP-041] (build log row 499)', () {
+      // As the compiler writes it: the page's section ID (the page's ID),
+      // the page's file, and the node's pointer in that file.
       final bytes = fbs.SourceMapObjectBuilder(
+        files: [
+          'plugins/shop/pages/home.page.json',
+          'plugins/shop/components/card.component.json',
+        ],
         nodes: [
           fbs.LocationObjectBuilder(
             section: fbs.UuidObjectBuilder(hi: 0x01c0c4506c007000, lo: 1),
             index: 4,
-            pointer: '/pages/home/root/children/0',
+            file: 0,
+            pointer: '/root/slots/body/children/0',
+          ),
+          fbs.LocationObjectBuilder(
+            section: fbs.UuidObjectBuilder(hi: 0x01c0c4506c007000, lo: 2),
+            index: 0,
+            file: 1,
+            pointer: '/root',
           ),
         ],
       ).toBytes();
       final lookup = sourceMapLookup(Uint8List.fromList(bytes));
-      const section = '01c0c450-6c00-7000-0000-000000000001';
-      expect(lookup(section, 4), '/pages/home/root/children/0');
-      expect(lookup(section, 5), isNull);
+      const page = '01c0c450-6c00-7000-0000-000000000001';
+      expect(lookup(page, 4), '/pages/$page/root/slots/body/children/0');
+      expect(lookup(page, 5), isNull);
       expect(lookup('other', 4), isNull);
+      expect(lookup('01c0c450-6c00-7000-0000-000000000002', 0), isNull);
     });
   });
 

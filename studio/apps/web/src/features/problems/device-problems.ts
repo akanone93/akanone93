@@ -15,8 +15,9 @@ import type { Node } from "../plugin-canvas/plugin-model.ts";
  * the page's draft changes, as the device then shows another draft. A report names the device's screen size and text
  * scale when the session has a screenshot from it (build log row 453): the runtime's error event does not carry them.
  *
- * Where it stands: a document path (`/pages/<page id>/<child ordinals>`, DEV-030) is placed at its node as the device
- * inspector places a tap (`resolveNodePath`, STU-131). The runtime's own path (`<plugin>/<page key>/<node index>`)
+ * Where it stands: a document path (`/pages/<page id>` and the node's JSON Pointer in the page, DEV-030, build log row
+ * 499), which the device reads from its dev bundle's source map, is placed at its node as the device inspector places a
+ * tap (`resolveNodePath`, STU-131). The runtime's own path (`<plugin>/<page key>/<node index>`)
  * names the page, but its index counts the compiled bundle's node array, which Studio has no map of (the source map,
  * CMP-041, stays on the device): such a report stands at the page's root and quotes the device's path.
  */
