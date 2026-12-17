@@ -1299,6 +1299,46 @@ void main() {
     },
   );
 
+  testWidgets(
+    '[DEV-030] [STU-131] the sheet turns inspect mode on: a tap on the app '
+    'then selects its widget for Studio instead of acting, until the sheet '
+    'turns it off (build log row 498)',
+    (tester) async {
+      await tester.pumpWidget(app(phones: FakeDirectory(stored: FakePhone())));
+      await settle(tester);
+      await tester.tap(find.text('Shop'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('number-42')));
+      await settle(tester);
+      DevNodeHost host() =>
+          tester.widget<DevToolsLayer>(find.byType(DevToolsLayer)).host;
+      expect(host().inspecting, isFalse);
+      expect(find.byKey(DevToolsLayer.barrierKey), findsNothing);
+
+      await tester.tap(find.byKey(const Key('dev-button')));
+      await settle(tester);
+      final control = find.byKey(const Key('inspect'));
+      await tester.ensureVisible(control);
+      await settle(tester);
+      await tester.tap(control);
+      await settle(tester);
+      expect(host().inspecting, isTrue);
+      // The sheet closed: the next tap lands on the app, under the barrier
+      // that selects the widget there.
+      expect(find.byKey(const Key('dev-scrim')), findsNothing);
+      expect(find.byKey(DevToolsLayer.barrierKey), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('dev-button')));
+      await settle(tester);
+      await tester.ensureVisible(control);
+      await settle(tester);
+      await tester.tap(control);
+      await settle(tester);
+      expect(host().inspecting, isFalse);
+      expect(find.byKey(DevToolsLayer.barrierKey), findsNothing);
+    },
+  );
+
   testWidgets('[DEV-005] a release or profile build offers no stand-in user', (
     tester,
   ) async {

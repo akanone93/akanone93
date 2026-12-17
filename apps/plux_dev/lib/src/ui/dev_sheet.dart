@@ -48,10 +48,19 @@ final class DevSheet extends StatefulWidget {
     this.scroll,
     this.initialTab = DevSheetTab.connection,
     this.standIn,
+    this.inspect,
+    this.onInspecting,
   });
 
   /// The dev session's stand-in signed-in user (DEV-005); null offers none.
   final DevStandIn? standIn;
+
+  /// The device tools whose inspect mode the sheet turns on and off
+  /// (DEV-030, STU-131); null offers none.
+  final DevNodeHost? inspect;
+
+  /// Called when inspect mode was turned on, so the next tap reaches the app.
+  final VoidCallback? onInspecting;
 
   /// The app's name.
   final String appName;
@@ -144,6 +153,8 @@ final class _DevSheetState extends State<DevSheet> {
               DevSheetTab.connection => _ConnectionTab(
                 session: widget.session,
                 standIn: widget.standIn,
+                inspect: widget.inspect,
+                onInspecting: widget.onInspecting,
               ),
               _ when d == null => const _Empty(
                 icon: Icons.hourglass_empty_rounded,
@@ -495,10 +506,17 @@ final class _Notice extends StatelessWidget {
 }
 
 final class _ConnectionTab extends StatelessWidget {
-  const _ConnectionTab({required this.session, this.standIn});
+  const _ConnectionTab({
+    required this.session,
+    this.standIn,
+    this.inspect,
+    this.onInspecting,
+  });
 
   final PluxDevSession session;
   final DevStandIn? standIn;
+  final DevNodeHost? inspect;
+  final VoidCallback? onInspecting;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -506,6 +524,7 @@ final class _ConnectionTab extends StatelessWidget {
       session.state,
       session.link,
       ?standIn?.active,
+      ?inspect,
     ]),
     builder: (context, _) {
       final (label, colour) = statusOf(session.link.value);
@@ -548,6 +567,25 @@ final class _ConnectionTab extends StatelessWidget {
                   } else {
                     user.stop();
                   }
+                },
+              ),
+            // Inspect mode (DEV-030, STU-131): while it is on, a tap on the
+            // app selects the widget under it in Studio instead of acting.
+            // Nothing else turns it on, so it lives here, beside the session
+            // it reports to (build log row 498).
+            if (inspect case final host? when state is PluxDevPaired)
+              SwitchListTile(
+                key: const Key('inspect'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Pick widgets for Studio'),
+                subtitle: const Text(
+                  'A tap on the app selects its widget in Studio instead of '
+                  'acting. Turn it off here.',
+                ),
+                value: host.inspecting,
+                onChanged: (on) {
+                  host.inspecting = on;
+                  if (on) onInspecting?.call();
                 },
               ),
           ],

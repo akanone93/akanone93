@@ -220,7 +220,8 @@ Positions are read-only while someone else is editing the app.
    **Performance** and **Console** — tabs in a rail down its side, each scrolling on its own — with a source
    device, a level filter, search, **Pause** and **Export trace** above the rows; the **Device** tab opens a
    screen there, **Highlight selection on device** and **Capture screenshot** (icons in the console's bar) work
-   on it; a captured screenshot opens the **Screenshot** tab, where **Compare with the canvas** shows it next to the canvas's
+   on it, and in the Dev app's sheet **Pick widgets for Studio** makes a tap on the phone select the widget under it
+   on the canvas instead of acting, until you turn it off there; a captured screenshot opens the **Screenshot** tab, where **Compare with the canvas** shows it next to the canvas's
    drawing of the same screen — side by side, the canvas over the device with its opacity to slide, or their
    **Difference**, black where they match, so what differs lights up. Above them, Studio says what each side is drawn
    under — the size in logical pixels and the text scale — and a different platform (an iPhone against a Material

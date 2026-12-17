@@ -642,6 +642,8 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
                         appName: widget.appName,
                         session: widget.tooling.session,
                         standIn: widget.standIn,
+                        inspect: widget.tooling.host,
+                        onInspecting: _hide,
                         diagnostics: widget.tooling.diagnostics,
                         notice: widget.notice ?? _quiet,
                         onSync: widget.tooling.sync,
