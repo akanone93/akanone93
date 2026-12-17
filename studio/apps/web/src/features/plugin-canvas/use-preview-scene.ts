@@ -9,7 +9,7 @@ import type { MockState, PreviewRender } from "../preview/switches.ts";
 import { componentsOf, expandInstances } from "./component-instances.ts";
 import { applyConditions, type BranchPick } from "./conditions.ts";
 import { designScopes, type FormPreview, stateDefaults } from "./design-scope.ts";
-import { dynamicAssetsOf, withDynamicAssets } from "./dynamic-assets.ts";
+import { dynamicAssetsOf, dynamicMediaOf, withDynamicAssets } from "./dynamic-assets.ts";
 import { expandLists, type ListState, type StateTexts } from "./list-preview.ts";
 import { applyLive, emptyLive, type LiveState, withImpliedButtons } from "./live.ts";
 import {
@@ -140,6 +140,8 @@ interface Pass {
   readonly design: DesignPicks;
   /** The images the plugin lists for its expressions, key to asset ID (AST-004). */
   readonly dynamicAssets: ReadonlyMap<string, string>;
+  /** The media the plugin lists in dynamicAssets, key to media type (AST-005). */
+  readonly dynamicMedia: ReadonlyMap<string, string>;
 }
 
 /** A screen's design scope; what the readers do not resolve, the PXL engine evaluates when it can (ADR-0112). */
@@ -204,7 +206,7 @@ function designRoot(root: Node, scope: DesignScope | undefined, pass: Pass): Nod
   const decided = applyConditions(localized, mocks, states, scope, design.branches);
   const listed = expandLists(decided, mocks, states, scope, design.lists, design.listText);
   const texts = deferred.count === 0 ? listed : localizeTree(listed, pass.messages, look.localize, options);
-  return withDynamicAssets(bindMocks(texts, mocks, states, scope), pass.dynamicAssets);
+  return withDynamicAssets(bindMocks(texts, mocks, states, scope), pass.dynamicAssets, pass.dynamicMedia);
 }
 
 /** Whether a message argument is an expression that reads a list item. */
@@ -369,6 +371,7 @@ export function usePreviewScene(
       look,
       design,
       dynamicAssets: dynamicAssetsOf(pluginDocs ?? [], everything),
+      dynamicMedia: dynamicMediaOf(pluginDocs ?? [], everything),
     };
     const drawn = screens.map((s) => {
       if (s.root === undefined) {

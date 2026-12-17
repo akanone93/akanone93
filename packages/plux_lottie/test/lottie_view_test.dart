@@ -27,6 +27,16 @@ final class FakeNode implements NodeContext {
         : null;
   }
 
+  /// The stored files of the release's media assets, by `asset:` url.
+  final Map<String, String> stored = {};
+  final List<String> assetsAsked = [];
+
+  @override
+  Future<String?> assetFile(String url) async {
+    assetsAsked.add(url);
+    return stored[url];
+  }
+
   @override
   T? decode<T>(int id, T? Function(Decoding d, Object? v) decoder) {
     final v = props[id];
@@ -139,6 +149,49 @@ void main() {
     expect(view.reduceMotion, PluxReduceMotion.shorten);
     view.onCompleted!();
     expect(fired, [1]);
+  });
+
+  testWidgets('an asset of the release, asset:<key>, reads the stored file '
+      'the node gives, never a request; one it cannot give shows nothing '
+      '[AST-005]', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('plux_store');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/spinner')..writeAsStringSync('{}');
+    for (final (url, found) in [
+      ('asset:spinner', true),
+      ('asset:gone', false),
+    ]) {
+      final asked = <String>[];
+      late FakeNode node;
+      late Widget built;
+      await tester.pumpWidget(
+        Builder(
+          builder: (context) {
+            node = FakeNode(context, {1: url}, asked: asked)
+              ..stored['asset:spinner'] = file.path;
+            built = const PluxLottieWidgets()
+                .builders[PluxLottieIds.lottieView]!(node);
+            return const SizedBox();
+          },
+        ),
+      );
+      await tester.pumpWidget(
+        Directionality(textDirection: TextDirection.ltr, child: built),
+      );
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump();
+      }
+      expect(node.assetsAsked, [url]);
+      expect(asked, isEmpty, reason: 'never a request');
+      expect(
+        find.byType(PluxLottieView),
+        found ? findsOneWidget : findsNothing,
+        reason: url,
+      );
+    }
   });
 
   testWidgets('without a label the animation is hidden from screen readers '

@@ -51,6 +51,70 @@ final class VerifiedAssets {
     }
     _paths.add(path);
   }
+
+  /// Checks the file at [path] against [hash] once per process, hashing it
+  /// off the UI isolate; throws [PluxException] (PLX-3045) on a mismatch.
+  /// For a file a platform player reads itself (AST-005).
+  Future<void> checkFile(String path, String hash) async {
+    if (_paths.contains(path)) return;
+    final got = await Isolate.run(
+      () => sha256.convert(File(path).readAsBytesSync()).toString(),
+    );
+    if (got != hash) {
+      throw PluxException(
+        PluxErrorCode.assetHashMismatch,
+        'the stored asset file $hash reads as $got',
+      );
+    }
+    _paths.add(path);
+  }
+}
+
+/// An image asset delivered on demand (AST-005, ADR-0122) that this device
+/// has not fetched yet: [fetch] downloads and checks it, and the stored file
+/// is then decoded as a [PluxAssetImage] would decode it.
+@immutable
+final class PluxOnDemandImage extends ImageProvider<PluxOnDemandImage> {
+  /// Creates the provider of the file [hash] that [fetch] stores.
+  const PluxOnDemandImage(this.hash, this.fetch, this.verified);
+
+  /// The file's SHA-256, lower-case hex.
+  final String hash;
+
+  /// Fetches the file once and returns where the store keeps it; throws a
+  /// [PluxException], already reported, when it cannot.
+  final Future<String> Function() fetch;
+
+  /// The files already checked.
+  final VerifiedAssets verified;
+
+  @override
+  Future<PluxOnDemandImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    PluxOnDemandImage key,
+    ImageDecoderCallback decode,
+  ) => MultiFrameImageStreamCompleter(
+    codec: _load(decode),
+    scale: 1,
+    debugLabel: 'plux on-demand asset $hash',
+  );
+
+  Future<ui.Codec> _load(ImageDecoderCallback decode) async {
+    final path = await fetch();
+    final bytes = await File(path).readAsBytes();
+    await verified.check(path, hash, bytes);
+    return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is PluxOnDemandImage && other.hash == hash;
+
+  @override
+  int get hashCode => hash.hashCode;
 }
 
 /// An asset file of the release.

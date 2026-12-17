@@ -25,6 +25,16 @@ final class FakeNode implements NodeContext {
     return null;
   }
 
+  /// The stored files of the release's media assets, by `asset:` url.
+  final Map<String, String> stored = {};
+  final List<String> assetsAsked = [];
+
+  @override
+  Future<String?> assetFile(String url) async {
+    assetsAsked.add(url);
+    return stored[url];
+  }
+
   @override
   Object? prop(int id) => props[id];
 
@@ -108,6 +118,39 @@ void main() {
     final view = (built as ExcludeSemantics).child! as PluxRiveView;
     await expectLater(view.loader().file(), throwsFormatException);
     expect(node.asked, ['https://evil.example.net/a.riv']);
+  });
+
+  testWidgets('an asset of the release, asset:<key>, reads the stored file '
+      'the node gives, never a request; one it cannot give fails the load '
+      '[AST-005]', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('plux_store');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    for (final (url, fails) in [
+      // The node names a file the loader then reads: here one that is not
+      // there, so the read itself fails.
+      ('asset:meter', throwsA(isA<FileSystemException>())),
+      ('asset:gone', throwsFormatException),
+    ]) {
+      late FakeNode node;
+      late Widget built;
+      await tester.pumpWidget(
+        Builder(
+          builder: (context) {
+            node = FakeNode(context, {1: url})
+              ..stored['asset:meter'] = '${dir.path}/meter';
+            built = const PluxRiveWidgets().builders[PluxRiveIds.riveView]!(
+              node,
+            );
+            return const SizedBox();
+          },
+        ),
+      );
+      final view = (built as ExcludeSemantics).child! as PluxRiveView;
+      expect(view.cacheKey, url);
+      await tester.runAsync(() => expectLater(view.loader().file(), fails));
+      expect(node.assetsAsked, [url]);
+      expect(node.asked, isEmpty, reason: 'never a request');
+    }
   });
 
   testWidgets('numbers, flags and triggers reach the state machine inputs '

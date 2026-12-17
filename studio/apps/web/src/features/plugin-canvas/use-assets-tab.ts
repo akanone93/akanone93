@@ -2,12 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { type Client, createClient } from "@connectrpc/connect";
-import { AssetService } from "@plux/api";
+import { AssetService, DocumentService } from "@plux/api";
+import type { AssetDelivery } from "@plux/schema";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
 import { useMemo, useRef } from "react";
 import { useApp } from "../../lib/use-app.tsx";
 import { type LockController, LockUnavailable } from "../editor/lock-controller.ts";
 import { useAppSession } from "../localisation/index.ts";
+import { type DeliveryControl, deliveryOf, withDelivery } from "../panels/asset-delivery.ts";
 
 type AssetClient = Client<typeof AssetService>;
 
@@ -32,6 +35,59 @@ export function underAppLock(client: AssetClient, lock: () => LockController | u
   };
 }
 
+/** The asset index document of the app's draft. */
+const INDEX = "assets/index.json";
+
+/**
+ * How the app's assets are delivered (AST-005, ADR-0122), read from the draft's asset index, and the choice written
+ * back to it under the app's editing lock (`lock`), as an upload is: the server takes a write to an app document only
+ * from the session that holds that lock (SRV-040).
+ */
+export function useAssetDelivery(appId: string, lock: () => LockController | undefined): DeliveryControl {
+  const { session } = useApp();
+  const queries = useQueryClient();
+  const key = useMemo(() => ["asset-index", appId] as const, [appId]);
+  const index = useQuery({
+    queryKey: key,
+    enabled: appId !== "",
+    queryFn: async () => {
+      const { document } = await createClient(DocumentService, session.transport).getDocument({
+        appId,
+        pluginId: "",
+        path: INDEX,
+      });
+      const json = JSON.parse(new TextDecoder().decode(document?.content)) as Record<string, unknown>;
+      return { json, revision: document?.revision ?? 0n };
+    },
+  });
+  const current = index.data;
+  return useMemo(
+    () => ({
+      of: (id: string, mediaType: string): AssetDelivery => deliveryOf(current?.json, id, mediaType),
+      set: async (id: string, delivery: AssetDelivery) => {
+        const l = lock();
+        if (l === undefined || current === undefined) {
+          throw new LockUnavailable();
+        }
+        const next = withDelivery(current.json, id, delivery);
+        if (next === undefined) {
+          return;
+        }
+        await createClient(DocumentService, session.transport).putDocument({
+          appId,
+          pluginId: "",
+          session: await l.whenHeld(),
+          path: INDEX,
+          content: new TextEncoder().encode(JSON.stringify(next)),
+          ifRevision: current.revision,
+        });
+        await queries.invalidateQueries({ queryKey: key });
+      },
+    }),
+    [current, lock, session.transport, appId, queries, key],
+  );
+}
+
 /** What the left dock's Assets tab needs: the asset client of the signed-in session, the app and the editor session. */
 export function useAssetsTab(editorSessionId: string) {
   const { session } = useApp();
@@ -39,12 +95,15 @@ export function useAssetsTab(editorSessionId: string) {
   // The app session arrives after the canvas; the client reads the latest one at each write.
   const appLock = useRef<LockController | undefined>(undefined);
   appLock.current = useAppSession()?.lock;
+  const readLock = useMemo(() => () => appLock.current, []);
+  const delivery = useAssetDelivery(app ?? "", readLock);
   return useMemo(
     () => ({
       client: underAppLock(createClient(AssetService, session.transport), () => appLock.current),
       appId: app ?? "",
       session: editorSessionId,
+      delivery,
     }),
-    [session, app, editorSessionId],
+    [session, app, editorSessionId, delivery],
   );
 }

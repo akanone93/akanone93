@@ -97,6 +97,16 @@ final class FakeNode implements NodeContext {
     return Uri.parse(url).host == 'example.com' ? Uri.parse(url) : null;
   }
 
+  /// The stored files of the release's media assets, by `asset:` url.
+  final Map<String, String> stored = {};
+  final List<String> assetsAsked = [];
+
+  @override
+  Future<String?> assetFile(String url) async {
+    assetsAsked.add(url);
+    return stored[url];
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -384,5 +394,104 @@ void main() {
       ),
     );
     expect((video as PluxVideoPlayer).resolve, isNotNull);
+  });
+
+  test('an asset of the release, asset:<key>, may play; an empty key may '
+      'not [AST-005]', () {
+    expect(playableUrl('asset:clip'), isTrue);
+    expect(playableUrl('asset:'), isFalse);
+  });
+
+  testWidgets('an asset: source plays the stored file the node gives, never '
+      'taken for an address, and the file stays when the player goes '
+      '[AST-005]', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('plux_store');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/clip')..writeAsBytesSync([1, 2, 3]);
+    late FakeNode node;
+    await tester.pumpWidget(
+      Builder(
+        builder: (context) {
+          node = FakeNode(context, const {})..stored['asset:clip'] = file.path;
+          return app(
+            PluxVideoPlayer(
+              url: 'asset:clip',
+              controllerFactory: factory,
+              resolve: node.mediaSource,
+              asset: node.assetFile,
+            ),
+          );
+        },
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(node.assetsAsked, ['asset:clip']);
+    expect(node.asked, isEmpty, reason: 'never a remote source');
+    expect(urls, [Uri.file(file.path)]);
+    await tester.pumpWidget(const SizedBox());
+    expect(file.existsSync(), isTrue, reason: 'the store keeps its file');
+    expect(dir.existsSync(), isTrue);
+  });
+
+  testWidgets('an asset: source the node cannot give reports onError and '
+      'never plays [AST-005]', (tester) async {
+    var errors = 0;
+    late FakeNode node;
+    await tester.pumpWidget(
+      Builder(
+        builder: (context) {
+          node = FakeNode(context, const {});
+          return app(
+            PluxAudioPlayer(
+              url: 'asset:gone',
+              onError: () => errors++,
+              controllerFactory: factory,
+              asset: node.assetFile,
+            ),
+          );
+        },
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(node.assetsAsked, ['asset:gone']);
+    expect(errors, 1);
+    expect(urls, isEmpty);
+
+    // A player given no asset source plays no asset either.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      app(
+        PluxVideoPlayer(
+          url: 'asset:clip',
+          onError: () => errors++,
+          controllerFactory: factory,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(errors, 2);
+    expect(urls, isEmpty);
+  });
+
+  testWidgets('the builders hand the node as the asset source [AST-005]', (
+    tester,
+  ) async {
+    late Widget video;
+    late Widget audio;
+    await tester.pumpWidget(
+      Builder(
+        builder: (context) {
+          const pkg = PluxPlayer();
+          video = pkg.builders[203]!(FakeNode(context, {1: 'asset:clip'}));
+          audio = pkg.builders[204]!(FakeNode(context, {1: 'asset:song'}));
+          return const SizedBox();
+        },
+      ),
+    );
+    expect((video as PluxVideoPlayer).asset, isNotNull);
+    expect((audio as PluxAudioPlayer).asset, isNotNull);
   });
 }

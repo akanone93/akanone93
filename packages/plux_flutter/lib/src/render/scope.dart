@@ -110,6 +110,14 @@ abstract interface class RenderServices {
   /// none it may show.
   ImageProvider<Object>? image(RenderScope scope, {String? asset, String? url});
 
+  /// The stored file of the media asset [url], `asset:<key>`, for a node of
+  /// [scope]: the asset its plugin lists under that key in `dynamicAssets`
+  /// (AST-004), fetched from Plux storage first when it is delivered on
+  /// demand and not yet on this device (AST-005, ADR-0122), and checked
+  /// against its signed hash once per process. Null, reported, when the key
+  /// names no listed asset or its file cannot be had.
+  Future<String?> assetFile(RenderScope scope, String url);
+
   /// An HTTP client for a node of [scope] to fetch [url] with: the
   /// renderer's pinned client when [url] is HTTPS on a domain the plugin
   /// declares (SEC-080, AST-002); else null, reported (PLX-6030).

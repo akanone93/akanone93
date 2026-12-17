@@ -74,7 +74,9 @@ func BundleFile(plugin string) string {
 // a raster image at every density, so that the device picks its density
 // at run time and every platform decodes it; the vector_graphics variant
 // of an SVG, never the SVG itself (CMP-031); the file itself for anything
-// else.
+// else. An asset delivered on demand is left out: the device fetches it when
+// a widget shows it, and a video would swell every app that embeds the
+// baseline (AST-005, ADR-0122).
 func AssetFiles(bundles [][]byte) ([]string, error) {
 	seen := map[string]bool{}
 	for _, data := range bundles {
@@ -96,11 +98,12 @@ func AssetFiles(bundles [][]byte) ([]string, error) {
 	return out, nil
 }
 
-// indexFiles adds the files of every asset of an index to seen.
+// indexFiles adds the files of every asset of an index that is delivered
+// with the release to seen.
 func indexFiles(idx *fbs.AssetIndex, seen map[string]bool) {
 	var a fbs.Asset
 	for i := range idx.AssetsLength() {
-		if idx.Assets(&a, i) {
+		if idx.Assets(&a, i) && !a.OnDemand() {
 			for _, h := range assetFiles(&a) {
 				seen[h] = true
 			}

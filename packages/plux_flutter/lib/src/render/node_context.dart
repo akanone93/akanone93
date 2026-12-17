@@ -85,6 +85,13 @@ abstract interface class NodeContext implements Decoding {
   /// failed.
   Future<Uri?> mediaSource(String url);
 
+  /// The stored file of the media asset [url], `asset:<key>` (AST-004,
+  /// AST-005): one of the assets the plugin lists in `dynamicAssets`,
+  /// fetched from Plux storage when it is delivered on demand and checked
+  /// against its signed hash. The file belongs to the release store: read
+  /// it, never move or delete it. Null, reported, when it cannot be had.
+  Future<String?> assetFile(String url);
+
   /// Null when the plugin may use device API [api]; else the standard
   /// refusal to return instead of opening the camera, files or location,
   /// reported (PLX-5400) (SEC-080, X1.1).

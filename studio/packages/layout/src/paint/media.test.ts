@@ -48,6 +48,12 @@ describe("[WGT-021] [WGT-031] charts from their data, previews of what the devic
   test("a scanner's viewfinder, a video's play glyph, a native slot's outline; a progress value's arc", () => {
     expect(mediaPaint({ type: "QrScanner", props: { overlayHint: "Scan" } }, r, theme)?.texts[0]?.text).toBe("Scan");
     expect(mediaPaint({ type: "VideoPlayer", props: {} }, r, theme)?.glyphs[0]?.name).toBe("play_circle");
+    // An empty url, as for an asset: key the plugin does not list, is the players' error state [AST-005].
+    expect(mediaPaint({ type: "VideoPlayer", props: { url: "" } }, r, theme)?.glyphs[0]?.name).toBe("error_outline");
+    expect(mediaPaint({ type: "AudioPlayer", props: { url: "" } }, r, theme)?.glyphs[0]?.name).toBe("error_outline");
+    expect(mediaPaint({ type: "AudioPlayer", props: { url: "asset:a" } }, r, theme)?.glyphs[0]?.name).toBe(
+      "play_arrow",
+    );
     expect(mediaPaint({ type: "NativeSlot", props: {} }, r, theme)?.glyphs[0]?.name).toBe("extension");
     expect(mediaPaint({ type: "Text" }, r, theme)).toBeUndefined();
     const progress = controlPainters.get("CircularProgressIndicator")?.({ props: { value: 0.5 } }, r, theme);

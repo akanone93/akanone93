@@ -82,6 +82,7 @@ final class ReleaseRecord {
     required this.source,
     required this.bundles,
     this.assets = const [],
+    this.onDemand = const [],
     this.signed,
     this.signatures = const [],
     this.killSwitches = const [],
@@ -101,6 +102,11 @@ final class ReleaseRecord {
 
   /// The SHA-256 of every asset file the release uses, hexadecimal.
   final List<String> assets;
+
+  /// The SHA-256 of every asset file the release delivers on demand,
+  /// hexadecimal (AST-005): fetched when a widget shows it, so a release is
+  /// complete without them, and kept while the release is.
+  final List<String> onDemand;
 
   /// The signed manifest bytes, for a synced release.
   final Uint8List? signed;
@@ -133,6 +139,7 @@ final class ReleaseRecord {
       'source': source.name,
       'bundles': [for (final b in bundles) b._toJson()],
       'assets': assets,
+      'onDemand': onDemand,
       'signed': signed == null ? null : base64.encode(signed!),
       'signatures': signatures,
       'killSwitches': killSwitches,
@@ -157,6 +164,10 @@ final class ReleaseRecord {
             RecordBundle._fromJson(b),
         ],
         assets: (j['assets']! as List<Object?>).cast<String>().toList(),
+        // Absent from a record written before AST-005.
+        onDemand: (j['onDemand'] as List<Object?>? ?? const [])
+            .cast<String>()
+            .toList(),
         signed: signed == null ? null : base64.decode(signed),
         signatures: (j['signatures']! as List<Object?>)
             .cast<Map<String, Object?>>()

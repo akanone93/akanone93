@@ -1274,13 +1274,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   /// key shows the image's error state and is reported; it is never taken
   /// for a request and never reaches another asset of the release.
   ImageProvider<Object>? _dynamicAsset(RenderScope scope, String url) {
-    final meta = scope.release.meta(scope.pluginKey);
-    final listed = _dynamicAssets[meta] ??= {
-      for (final d in meta.dynamicAssets ?? const <fbs.DynamicAsset>[])
-        if (d.key case final key? when d.asset != null)
-          key: uuidString(uuidOf(d.asset!)),
-    };
-    final id = listed[url.substring(dynamicAssetScheme.length)];
+    final id = _listedAsset(scope, url);
     if (id != null) return _asset(scope, id);
     scope.report(
       PluxException(
@@ -1292,6 +1286,94 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     );
     return null;
   }
+
+  /// The ID of the asset `asset:<key>` names among those the plugin of
+  /// [scope] lists in `dynamicAssets` (AST-004), or null.
+  String? _listedAsset(RenderScope scope, String url) {
+    final meta = scope.release.meta(scope.pluginKey);
+    final listed = _dynamicAssets[meta] ??= {
+      for (final d in meta.dynamicAssets ?? const <fbs.DynamicAsset>[])
+        if (d.key case final key? when d.asset != null)
+          key: uuidString(uuidOf(d.asset!)),
+    };
+    return listed[url.substring(dynamicAssetScheme.length)];
+  }
+
+  @override
+  Future<String?> assetFile(RenderScope scope, String url) async {
+    final id = url.startsWith(dynamicAssetScheme)
+        ? _listedAsset(scope, url)
+        : null;
+    final a = id == null ? null : scope.plugin.asset(id) ?? scope.app.asset(id);
+    if (a == null) {
+      scope.report(
+        PluxException(
+          PluxErrorCode.propValueInvalid,
+          'the media $url is not one of the assets the plugin lists in '
+          'dynamicAssets',
+        ),
+        path: scope.path,
+      );
+      return null;
+    }
+    final files = preferredFiles(a, assets, locales: scope.localeChain);
+    for (final hash in files) {
+      final path =
+          scope.release.assetPath(hash) ??
+          (a.onDemand ? scope.release.onDemandPath(hash) : null);
+      if (path != null) return _checked(scope, path, hash);
+    }
+    if (!a.onDemand || files.isEmpty) {
+      scope.report(
+        PluxException(
+          PluxErrorCode.propValueInvalid,
+          'the media $url has no file this device can play',
+        ),
+        path: scope.path,
+      );
+      return null;
+    }
+    try {
+      final path = await _fetchOnDemand(scope, a, files.first);
+      return await _checked(scope, path, files.first);
+    } on PluxException {
+      return null; // reported by _fetchOnDemand
+    }
+  }
+
+  /// [path] once its file matches [hash] (once per process, off the UI
+  /// isolate); null, reported, when it does not (SEC-052).
+  Future<String?> _checked(RenderScope scope, String path, String hash) async {
+    try {
+      await _verified.checkFile(path, hash);
+      return path;
+    } on PluxException catch (e) {
+      scope.report(e, path: scope.path);
+      return null;
+    }
+  }
+
+  /// Fetches the on-demand file [hash] of asset [a] for a node of [scope]
+  /// (AST-005, ADR-0122); a failure is reported and rethrown.
+  Future<String> _fetchOnDemand(RenderScope scope, fbs.Asset a, String hash) =>
+      scope.release
+          .fetchOnDemand(
+            hash,
+            fileSize(a, hash),
+            endpoint: config.endpoint,
+            client: _pinned,
+            cap: config.diskQuota ?? PluxLimit.deviceDiskQuota.max,
+          )
+          .catchError((Object e) {
+            final error = e is PluxException
+                ? e
+                : PluxException(
+                    PluxErrorCode.propValueInvalid,
+                    'asset file $hash could not be fetched: ${e.runtimeType}',
+                  );
+            scope.report(error, path: scope.path);
+            throw error;
+          });
 
   @override
   PluxVectorSource? vector(RenderScope scope, String asset) {
@@ -1329,13 +1411,20 @@ final class PluxRenderer implements PageRenderer, RenderServices {
       return null;
     }
     if (a != null) {
-      for (final hash in preferredFiles(
-        a,
-        assets,
-        locales: scope.localeChain,
-      )) {
-        final path = scope.release.assetPath(hash);
+      final files = preferredFiles(a, assets, locales: scope.localeChain);
+      for (final hash in files) {
+        final path =
+            scope.release.assetPath(hash) ??
+            (a.onDemand ? scope.release.onDemandPath(hash) : null);
         if (path != null) return PluxAssetImage(path, hash, _verified);
+      }
+      // Delivered on demand (AST-005): fetched when the image first shows.
+      if (a.onDemand && files.isNotEmpty) {
+        return PluxOnDemandImage(
+          files.first,
+          () => _fetchOnDemand(scope, a, files.first),
+          _verified,
+        );
       }
     }
     scope.report(

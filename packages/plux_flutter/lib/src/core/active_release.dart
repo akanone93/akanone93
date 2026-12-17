@@ -10,8 +10,11 @@
 library;
 
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show sha256;
+import 'package:http/http.dart' as http;
 import 'package:plux_flutter/src/bundle/container.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/control/control_snapshot.dart';
@@ -24,6 +27,7 @@ import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/experiments/targeting.dart';
 import 'package:plux_flutter/src/mmap/mapped_file.dart';
 import 'package:plux_flutter/src/render/values.dart' show uuidString;
+import 'package:plux_flutter/src/schema/limits.g.dart';
 import 'package:plux_flutter/src/store/release_record.dart';
 import 'package:plux_flutter/src/store/release_store.dart';
 import 'package:plux_flutter/src/verify/bundle_verifier.dart';
@@ -289,6 +293,114 @@ final class ActiveRelease {
     return File(path).existsSync() ? path : null;
   }
 
+  /// The stored file of the asset file [hash] delivered on demand (AST-005),
+  /// or null while this device has not fetched it.
+  String? onDemandPath(String hash) {
+    final path = _store.objectPath(ObjectKind.assets, hash);
+    return File(path).existsSync() ? path : null;
+  }
+
+  final Map<String, Future<String>> _fetching = {};
+
+  /// Fetches the asset file [hash], delivered on demand, from the object
+  /// route of [endpoint] with [client], checks its [size] and SHA-256 on a
+  /// background isolate before anything reads it (SEC-052), and keeps it in
+  /// the store, so it is fetched once; callers asking at once share one
+  /// download (AST-005, ADR-0122). A file that would take the kept releases
+  /// past the disk quota — the app bundle's `device.diskQuota` within the
+  /// host's [cap] — is refused before it is fetched (SYN-012, LIM-004).
+  /// Throws a [PluxException].
+  Future<String> fetchOnDemand(
+    String hash,
+    int size, {
+    required Uri endpoint,
+    required http.Client client,
+    required int cap,
+  }) {
+    if (!_hexHash.hasMatch(hash)) {
+      return Future.error(
+        PluxException(PluxErrorCode.bundleMalformed, 'asset hash $hash'),
+      );
+    }
+    final have = onDemandPath(hash);
+    if (have != null) return Future.value(have);
+    return _fetching[hash] ??= _fetchOnDemand(hash, size, endpoint, client, cap)
+        .whenComplete(() {
+          // Never returns the removed future: it is this one, and
+          // whenComplete would make it wait on itself.
+          _fetching.removeWhere((key, _) => key == hash);
+        });
+  }
+
+  Future<String> _fetchOnDemand(
+    String hash,
+    int size,
+    Uri endpoint,
+    http.Client client,
+    int cap,
+  ) async {
+    final declared =
+        limits[PluxLimit.deviceDiskQuota.key] ??
+        PluxLimit.deviceDiskQuota.defaultValue;
+    final quota = declared < cap ? declared : cap;
+    final total = _store.keptUsage() + size;
+    if (total > quota) {
+      throw PluxException(
+        PluxErrorCode.diskQuotaExceeded,
+        'asset file $hash needs $total bytes with the kept releases, over '
+        'the quota of $quota',
+      );
+    }
+    final part = _store.partPath('asset-$hash');
+    final url = endpoint.resolve(
+      'v1/objects/assets/${hash.substring(0, 2)}/$hash',
+    );
+    final http.StreamedResponse response;
+    try {
+      response = await client.send(http.Request('GET', url));
+    } on Object catch (e) {
+      throw PluxException(
+        PluxErrorCode.propValueInvalid,
+        'asset file $hash could not be fetched: ${e.runtimeType}',
+      );
+    }
+    if (response.statusCode != 200) {
+      await response.stream.listen(null).cancel();
+      throw PluxException(
+        PluxErrorCode.propValueInvalid,
+        'asset file $hash was answered with ${response.statusCode}',
+      );
+    }
+    final file = File(part);
+    final sink = file.openWrite();
+    var got = 0;
+    try {
+      await for (final chunk in response.stream) {
+        got += chunk.length;
+        if (got > size) break;
+        sink.add(chunk);
+      }
+    } on Object catch (e) {
+      await sink.close();
+      if (file.existsSync()) file.deleteSync();
+      throw PluxException(
+        PluxErrorCode.propValueInvalid,
+        'asset file $hash could not be fetched: ${e.runtimeType}',
+      );
+    }
+    await sink.close();
+    final sum = got == size ? await Isolate.run(() => _sha256Of(part)) : '';
+    if (sum != hash) {
+      if (file.existsSync()) file.deleteSync();
+      throw PluxException(
+        PluxErrorCode.assetHashMismatch,
+        'asset file $hash arrived as ${got == size ? sum : '$got bytes, not $size'}',
+      );
+    }
+    _store.commitObject(ObjectKind.assets, hash, part);
+    return _store.objectPath(ObjectKind.assets, hash);
+  }
+
   /// The telemetry sampling rates the app bundle carries, from 0 to 1 by
   /// event name (ANL-003, ADR-0034).
   Map<String, double> get telemetrySampling => {
@@ -501,3 +613,10 @@ final class ActiveRelease {
     return true;
   }
 }
+
+/// A SHA-256 in lower-case hex, as an asset file is named.
+final RegExp _hexHash = RegExp(r'^[0-9a-f]{64}$');
+
+/// The SHA-256 of the file at [path], lower-case hex; run off the UI isolate.
+String _sha256Of(String path) =>
+    sha256.convert(File(path).readAsBytesSync()).toString();

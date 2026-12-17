@@ -419,11 +419,14 @@ file that is used says where, and a delete the server refuses says why, and a me
 publish enforces (`plugin.assetBytes`, amber from 80 %); a file above `asset.fileSize` is refused before it is sent.
 Choose a file for its details — preview, type, pixels, bytes, content hash, processing and variants, the server's
 findings — then **Select its uses** on the canvas or **Replace…** it: the new file is uploaded and the plugin's uses
-point at it, the old file staying until you delete it. Deleting a file the plugin uses says how many widgets lose
+point at it, the old file staying until you delete it. An image, Lottie or Rive file's **Delivery** is **With the
+release** or **On demand**, downloaded the first time a widget shows it; video and audio (MP4, MP3, filed under
+`media/`) are always on demand, and files delivered on demand do not count against the meter
+([data guide](../data.md#media-from-plux-storage)). Deleting a file the plugin uses says how many widgets lose
 their image. A web image is loaded on the
 device; the canvas shows its placeholder. An image named by data as `asset:<key>` is drawn as the image the plugin
 lists for that key in `dynamicAssets` where the binding's design-time value names one, and as a placeholder for
-any other key, as the device shows its error state ([data guide](../data.md#images-named-by-data)). Buttons, chips, checkboxes, radios, switches, sliders and progress
+any other key, as the device shows its error state ([data guide](../data.md#images-named-by-data)). A video or audio player whose `url` is `asset:<key>` of no listed asset it plays is drawn in its error state. Buttons, chips, checkboxes, radios, switches, sliders and progress
 indicators look as Material 3 draws them, their labels and icons in the component's colours, and a button in its own
 style where it sets one; a control without an
 action is drawn disabled, as it is on the device until you add one, and so is a button whose **enabled** is off — bind

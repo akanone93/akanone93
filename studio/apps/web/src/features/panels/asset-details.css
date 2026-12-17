@@ -164,6 +164,12 @@
   align-items: center;
 }
 
+.asset-details-delivery {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing) * 1);
+}
+
 .asset-details-hint {
   color: var(--muted-foreground);
   font-size: 0.6875rem;

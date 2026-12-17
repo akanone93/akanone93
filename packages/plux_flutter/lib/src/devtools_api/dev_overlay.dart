@@ -657,14 +657,15 @@ ReleaseRecord _recordOf(
   VerifiedManifest manifest,
   int sequence,
   List<RecordBundle> bundles,
-  List<String> assets,
+  (List<String>, List<String>) assets,
   Uint8List signed,
   List<DocumentSignature> signatures,
 ) => ReleaseRecord(
   sequence: sequence,
   source: ReleaseSource.sync,
   bundles: bundles,
-  assets: assets,
+  assets: assets.$1,
+  onDemand: assets.$2,
   signed: signed,
   signatures: [
     for (final s in signatures)
@@ -885,6 +886,7 @@ Future<_Opened?> _openAndVerify(_OpenJob job) async {
   final bundles = <RecordBundle>[];
   final plain = <String, Uint8List>{};
   final files = <String>{};
+  final onDemand = <String>{};
   final store = ReleaseStore.open(job.overlayRoot);
   for (final MapEntry(key: ref, value: (key, version, b)) in _named(
     manifest,
@@ -910,6 +912,11 @@ Future<_Opened?> _openAndVerify(_OpenJob job) async {
     // The asset files the set uses and the overlay's store holds; they were
     // checked against their hash when they were stored (ADR-0117).
     for (final a in assetsOf(container)) {
+      // Fetched when a widget shows it (AST-005); kept while the set is.
+      if (a.onDemand) {
+        onDemand.addAll(onDemandFiles(a, job.device));
+        continue;
+      }
       final preferred = preferredFiles(a, job.device);
       for (final h in [
         if (preferred.isNotEmpty) preferred.first,
@@ -929,7 +936,7 @@ Future<_Opened?> _openAndVerify(_OpenJob job) async {
       manifest,
       kept.sequence,
       bundles,
-      files.toList()..sort(),
+      (files.toList()..sort(), onDemand.toList()..sort()),
       signed,
       signatures,
     ),
@@ -955,15 +962,21 @@ Future<_Opened?> _openAndVerify(_OpenJob job) async {
 /// the signed bundle lists (SEC-052). A file that does not arrive or does
 /// not match, or a total over the quota, refuses the frame. Returns the
 /// files the overlay release uses, sorted.
-Future<List<String>> _obtainAssets(
+Future<(List<String>, List<String>)> _obtainAssets(
   _Job job,
   ReleaseStore overlay,
   Map<String, Uint8List> bundles,
   String appHash,
 ) async {
   final sizes = <String, int>{};
+  final onDemand = <String>{};
   for (final data in bundles.values) {
     for (final a in assetsOf(BundleContainer.parse(data))) {
+      // Fetched when a widget shows it (AST-005, ADR-0122).
+      if (a.onDemand) {
+        onDemand.addAll(onDemandFiles(a, job.fetch.device));
+        continue;
+      }
       final files = preferredFiles(a, job.fetch.device);
       if (files.isNotEmpty) sizes[files.first] = fileSize(a, files.first);
       for (final f in a.localeFiles ?? const <fbs.AssetLocaleFile>[]) {
@@ -1001,7 +1014,7 @@ Future<List<String>> _obtainAssets(
     );
   }
   if (missing.isNotEmpty) await _download(job.fetch, overlay, missing, sizes);
-  return sizes.keys.toList()..sort();
+  return (sizes.keys.toList()..sort(), onDemand.toList()..sort());
 }
 
 /// The quota in effect: the app bundle's `device.diskQuota` (its default

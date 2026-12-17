@@ -10,7 +10,7 @@ import { useApp } from "../../lib/use-app.tsx";
 import { useLock } from "../editor/editor-provider.tsx";
 import { assetsMessages } from "../panels/assets.messages.ts";
 import { AssetsTab } from "../panels/assets-tab.tsx";
-import { underAppLock } from "../plugin-canvas/use-assets-tab.ts";
+import { underAppLock, useAssetDelivery } from "../plugin-canvas/use-assets-tab.ts";
 import { useAppDocuments, type usePluginDocuments } from "../plugin-canvas/use-plugin-documents.ts";
 
 /**
@@ -38,6 +38,8 @@ export function AppAssets({
     () => underAppLock(createClient(AssetService, session.transport), () => lock),
     [session.transport, lock],
   );
+  const readLock = useMemo(() => () => lock, [lock]);
+  const delivery = useAssetDelivery(appId, readLock);
   const elsewhere = useMemo(() => {
     const decoder = new TextDecoder();
     const docs = [...(project.data ?? []), ...(documents ?? [])]
@@ -50,5 +52,5 @@ export function AppAssets({
       ...[...new Set(docs.filter((d) => d.text.includes(id)).map((d) => d.path))],
     ];
   }, [project.data, documents, appRecord.data, i18n]);
-  return <AssetsTab client={client} appId={appId} session="" elsewhere={elsewhere} />;
+  return <AssetsTab client={client} appId={appId} session="" elsewhere={elsewhere} delivery={delivery} />;
 }

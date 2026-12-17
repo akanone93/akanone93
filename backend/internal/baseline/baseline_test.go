@@ -28,7 +28,8 @@ func digest(name string) string {
 }
 
 // appBundle is an app bundle whose assets-index holds one PNG with two
-// WebP variants and one font.
+// WebP variants, one font and one video delivered on demand (AST-005),
+// which the store does not hold: a baseline that asked for it would fail.
 func appBundle(t *testing.T) []byte {
 	t.Helper()
 	b := flatbuffers.NewBuilder(0)
@@ -57,7 +58,15 @@ func appBundle(t *testing.T) []byte {
 		fbs.AssetAddVariants(b, list)
 		return fbs.AssetEnd(b)
 	}
-	offs := []flatbuffers.UOffsetT{asset(media.PNG, "logo.png", "logo@1.webp", "logo@2.webp"), asset(media.TTF, "font.ttf")}
+	clip := func() flatbuffers.UOffsetT {
+		mt, h := b.CreateString(media.MP4Video), hash("clip.mp4")
+		fbs.AssetStart(b)
+		fbs.AssetAddMediaType(b, mt)
+		fbs.AssetAddHash(b, h)
+		fbs.AssetAddOnDemand(b, true)
+		return fbs.AssetEnd(b)
+	}
+	offs := []flatbuffers.UOffsetT{asset(media.PNG, "logo.png", "logo@1.webp", "logo@2.webp"), asset(media.TTF, "font.ttf"), clip()}
 	fbs.AssetIndexStartAssetsVector(b, len(offs))
 	for i := len(offs) - 1; i >= 0; i-- {
 		b.PrependUOffsetT(offs[i])
@@ -124,11 +133,11 @@ func fixture(t *testing.T) (Release, store) {
 	return rel, store{bundles: map[string][]byte{sha: data}, names: names}
 }
 
-// Verifies: GEN-001, SYN-007, AST-001.
+// Verifies: GEN-001, SYN-007, AST-001, AST-005.
 // A release's baseline holds its keys, root, bundles, the asset files
 // they index (a raster image's WebP variants, not the image) and
 // baseline.json naming them with their signatures, as plux pull writes
-// them (build log row 294).
+// them (build log row 294); never a file delivered on demand (ADR-0122).
 func TestFilesOfARelease(t *testing.T) {
 	t.Parallel()
 	rel, s := fixture(t)
