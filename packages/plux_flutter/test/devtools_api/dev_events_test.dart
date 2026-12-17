@@ -157,11 +157,14 @@ void main() {
           error: const PluxException(
             PluxErrorCode.nodeBuildFailed,
             'overflowed',
-            details: {'node': 'shop/home/7', 'docPath': '/pages/home/0/1'},
+            details: {
+              'node': 'shop/home/7',
+              'docPath': '/pages/home/root/slots/body',
+            },
           ),
         ),
       ];
-      expect(sink.only('error')['nodePath'], '/pages/home/0/1');
+      expect(sink.only('error')['nodePath'], '/pages/home/root/slots/body');
     },
   );
 

@@ -77,7 +77,12 @@ describe("a paired device's layout overflows in Problems (build log row 423) [DE
   });
 
   test("a document path is placed at its node, as the device inspector places a tap (STU-131)", () => {
-    const reports = withDeviceOverflow(noDeviceReports, overflow("/pages/home-id/0", "732"), pages, undefined);
+    const reports = withDeviceOverflow(
+      noDeviceReports,
+      overflow("/pages/home-id/root/slots/body", "732"),
+      pages,
+      undefined,
+    );
     expect(deviceProblems(currentReports(reports, pages), names, words)).toEqual([
       {
         code: "PLX-4001",
@@ -108,7 +113,7 @@ describe("a paired device's layout overflows in Problems (build log row 423) [DE
   test("a report names the device's screen size and text scale when the session knows them from its screenshot (build log row 453)", () => {
     const screen = { width: 411, height: 891, textScale: 1.3 };
     const found = deviceOverflowOf(
-      reported("/pages/home-id/0", "A RenderFlex overflowed by 28 pixels on the bottom."),
+      reported("/pages/home-id/root/slots/body", "A RenderFlex overflowed by 28 pixels on the bottom."),
       "s1",
       screen,
     );
@@ -128,13 +133,28 @@ describe("a paired device's layout overflows in Problems (build log row 423) [DE
   });
 
   test("one entry per node: the latest report wins, from whichever device; a device without a name shows its id", () => {
-    let reports = withDeviceOverflow(noDeviceReports, overflow("/pages/home-id/0", "732"), pages, undefined);
-    reports = withDeviceOverflow(reports, { ...overflow("/pages/home-id/0", "40"), deviceId: "d2" }, pages, undefined);
+    let reports = withDeviceOverflow(
+      noDeviceReports,
+      overflow("/pages/home-id/root/slots/body", "732"),
+      pages,
+      undefined,
+    );
+    reports = withDeviceOverflow(
+      reports,
+      { ...overflow("/pages/home-id/root/slots/body", "40"), deviceId: "d2" },
+      pages,
+      undefined,
+    );
     expect(deviceProblems(reports, names, words).map((p) => p.message)).toEqual(["d2: Column by 40 at the bottom"]);
   });
 
   test("the reports go when the session ends or another starts, and when their page's draft changes", () => {
-    const reports = withDeviceOverflow(noDeviceReports, overflow("/pages/home-id/0", "732"), pages, undefined);
+    const reports = withDeviceOverflow(
+      noDeviceReports,
+      overflow("/pages/home-id/root/slots/body", "732"),
+      pages,
+      undefined,
+    );
     expect(withSession(reports, "s1")).toBe(reports);
     expect(withSession(reports, undefined).byNode.size).toBe(0);
     expect(withSession(reports, "s2").byNode.size).toBe(0);
