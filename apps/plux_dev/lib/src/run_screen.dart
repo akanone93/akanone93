@@ -571,6 +571,8 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
           // area; nearly opaque and without blur (ADR-0119).
           Positioned.fill(
             child: _CornerPill(
+              // The open panel covers an app's tab bar: no room for one.
+              lifted: !_open,
               child: ListenableBuilder(
                 listenable: Listenable.merge([
                   widget.tooling.session.link,
@@ -629,11 +631,11 @@ final class _DevRunOverlayState extends State<DevRunOverlay> {
                   child: RepaintBoundary(
                     child: Padding(
                       // The pill floats over the panel: its last rows scroll
-                      // clear of it (build log row 405).
+                      // clear of it (build log row 405), and no further, since
+                      // it keeps no room for a tab bar there (row 505).
                       padding: EdgeInsets.only(
                         bottom:
                             MediaQuery.paddingOf(context).bottom +
-                            _CornerPillState._bottomBar +
                             _CornerPillState._gap +
                             _CornerPillState._pillHeight,
                       ),
@@ -724,9 +726,13 @@ final class _StandInChip extends StatelessWidget {
 }
 
 final class _CornerPill extends StatefulWidget {
-  const _CornerPill({required this.child});
+  const _CornerPill({required this.child, this.lifted = true});
 
   final Widget child;
+
+  /// Whether a bottom corner keeps room for an app's tab bar: false while
+  /// the panel is open over the app.
+  final bool lifted;
 
   @override
   State<_CornerPill> createState() => _CornerPillState();
@@ -783,7 +789,9 @@ final class _CornerPillState extends State<_CornerPill> {
           top: _top ? safe.top + kToolbarHeight + _gap : null,
           // A bottom corner is above where an app's bottom tab bar is, so
           // the pill never covers a tab (build log row 386).
-          bottom: _top ? null : safe.bottom + _bottomBar + _gap,
+          bottom: _top
+              ? null
+              : safe.bottom + (widget.lifted ? _bottomBar : 0) + _gap,
           child: GestureDetector(
             key: _pill,
             // The pill's own node says what it is and does; a drag is for

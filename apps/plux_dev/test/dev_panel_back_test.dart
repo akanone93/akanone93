@@ -155,6 +155,28 @@ void main() {
     await stop(tester);
   });
 
+  testWidgets('[DEV-002] with the panel open the pill sits in the corner and '
+      'the panel keeps only its room below the rows (build log row 505)', (
+    tester,
+  ) async {
+    await run(tester);
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+    // No app tab bar shows under the open panel, so the pill keeps no room
+    // for one: it is 12 above the bottom, and the rows end just above it.
+    expect(tester.getRect(pill).bottom, 800 - 12);
+    final rows = tester.getRect(
+      find.descendant(of: panel, matching: find.byType(Scrollable)).first,
+    );
+    expect(rows.bottom, greaterThanOrEqualTo(tester.getRect(pill).top - 12));
+
+    // Closed, it is above where an app's tab bar is again (row 386).
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(pill).bottom, 800 - 80 - 12);
+    await stop(tester);
+  });
+
   testWidgets('[DEV-002] the last row of the panel scrolls clear of the '
       'status pill (build log row 405)', (tester) async {
     await run(tester, height: 700);
