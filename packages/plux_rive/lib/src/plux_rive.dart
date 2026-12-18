@@ -107,6 +107,13 @@ final class _PluxRiveViewState extends State<PluxRiveView> {
   late rive.FileLoader _loader = widget.loader();
   PluxRiveInputs? _bound;
   rive.RiveWidgetController? _controller;
+  rive.ViewModelInstance? _viewModel;
+
+  @override
+  void dispose() {
+    _viewModel?.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(PluxRiveView old) {
@@ -134,6 +141,8 @@ final class _PluxRiveViewState extends State<PluxRiveView> {
 
   void _loaded(rive.RiveLoaded state) {
     _controller = state.controller;
+    _viewModel?.dispose();
+    _viewModel = bindDefaultViewModel(state.controller.dataBind);
     _bound = PluxRiveInputs.of(state.controller.stateMachine)
       ..apply(widget.inputs, widget.triggers);
     _syncMotion();
@@ -159,4 +168,19 @@ final class _PluxRiveViewState extends State<PluxRiveView> {
       _ => const SizedBox.shrink(),
     },
   );
+}
+
+/// Binds the file's default view model instance, when it has one, through
+/// [dataBind] (a controller's `dataBind`), so that what the file binds to
+/// its view model (a text counting up, a fill following a number) runs as
+/// in Rive's own player; a file without one plays its inputs alone. The
+/// caller disposes the instance.
+rive.ViewModelInstance? bindDefaultViewModel(
+  rive.ViewModelInstance Function(rive.DataBind bind) dataBind,
+) {
+  try {
+    return dataBind(rive.DataBind.auto());
+  } on rive.RiveDataBindException {
+    return null;
+  }
 }
