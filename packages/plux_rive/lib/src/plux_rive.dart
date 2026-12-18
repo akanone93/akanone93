@@ -149,8 +149,13 @@ final class _PluxRiveViewState extends State<PluxRiveView> {
     widget.onLoaded?.call();
   }
 
+  // Rive draws every frame and its render box is no repaint boundary, so
+  // without one the page around it, a chart or a list, would be painted
+  // again at every frame of the animation (build log row 506).
   @override
-  Widget build(BuildContext context) => rive.RiveWidgetBuilder(
+  Widget build(BuildContext context) => RepaintBoundary(child: _rive());
+
+  Widget _rive() => rive.RiveWidgetBuilder(
     fileLoader: _loader,
     artboardSelector: widget.artboard == null
         ? const rive.ArtboardDefault()

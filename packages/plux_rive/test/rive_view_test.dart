@@ -100,6 +100,22 @@ void main() {
     );
   });
 
+  testWidgets('the view repaints apart from the page: Rive draws every frame, '
+      'and the page around it, a chart or a list, is not painted again for it '
+      '(build log row 506) [ANI-005]', (tester) async {
+    final built = await build(tester, {1: 'https://evil.example.net/a.riv'});
+    await tester.pumpWidget(
+      Directionality(textDirection: TextDirection.ltr, child: built),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(PluxRiveView),
+        matching: find.byType(RepaintBoundary),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the file loads through the pinned, domain-checked fetch and '
       'fails when it is refused [WGT-020] [SEC-080] [SEC-041] [AST-002]', (
     tester,
