@@ -424,6 +424,10 @@ export function useCanvasInteraction(input: InteractionInput) {
     () => ({
       boxOf,
       isScreen,
+      screenTopOf: (id) => {
+        const root = roots.get(screenOf.get(id) ?? "");
+        return root === undefined ? undefined : boxOf(root)?.t;
+      },
       resizable,
       scope: selection.scope,
       ...(input.styled.chrome === undefined ? {} : { frameRadius: input.styled.chrome.radius }),
@@ -447,6 +451,7 @@ export function useCanvasInteraction(input: InteractionInput) {
       boxOf,
       surface,
       isScreen,
+      roots,
       resizable,
       selection.scope,
       titles,

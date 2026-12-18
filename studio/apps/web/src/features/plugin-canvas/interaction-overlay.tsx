@@ -35,6 +35,8 @@ export interface OverlayNodes {
   readonly nameOf: (id: string) => string;
   /** Whether a node is a screen's root: it is marked as the screen. */
   readonly isScreen: (id: string) => boolean;
+  /** The world top of the device frame a node is on, whose header bar sits above it; undefined when not laid out. */
+  readonly screenTopOf?: (id: string) => number | undefined;
   /** Whether a node can be resized: it has `width` and `height`, and is not locked. */
   readonly resizable: (id: string) => boolean;
   /** The container the selection is inside (its scope), drawn faintly; null at the top level. */
@@ -115,7 +117,19 @@ const point = (x: number, y: number, v: View): CSSProperties =>
 /** The size of a box in whole world units, as design tools label it. */
 const sizeText = (b: Box): string => `${Math.round(b.r - b.l)} × ${Math.round(b.b - b.t)}`;
 
-function Tag({ box, view, text, kind }: { box: Box; view: View; text: string; kind: string }): ReactNode {
+/** The room a name tag takes above its box, in canvas pixels: its line, its padding and its gap. */
+const TAG_ROOM = 22;
+
+/**
+ * Whether a node's name tag goes inside its box: above it, it would cover the header bar of the screen it is on, whose
+ * title, Entry chip and route sit just above the frame (build log row 507).
+ */
+function tagInside(box: Box, screenTop: number | undefined, view: View): boolean {
+  return screenTop !== undefined && (box.t - screenTop) * view.zoom < TAG_ROOM;
+}
+
+function Tag(props: { box: Box; view: View; text: string; kind: string; inside?: boolean }): ReactNode {
+  const { box, view, text, kind, inside } = props;
   // A drop's tag sits at the box's top right, clear of the selection's name at its top left.
   const end = kind === "drop" || kind === "refused";
   return (
@@ -123,6 +137,7 @@ function Tag({ box, view, text, kind }: { box: Box; view: View; text: string; ki
       className="pc-tag"
       data-kind={kind}
       data-end={end || undefined}
+      data-inside={inside || undefined}
       style={point(end ? box.r : box.l, box.t, view)}
     >
       {text}
@@ -647,7 +662,15 @@ function Selected(props: {
         data-kind={screen ? "screen" : "selected"}
         style={{ ...place(box, view), "--r": screen ? frameCorner(nodes, view) : 0 } as CSSProperties}
       />
-      {single && !screen && <Tag box={box} view={view} text={nodes.nameOf(id)} kind="selected" />}
+      {single && !screen && (
+        <Tag
+          box={box}
+          view={view}
+          text={nodes.nameOf(id)}
+          kind="selected"
+          inside={tagInside(box, nodes.screenTopOf?.(id), view)}
+        />
+      )}
       {single && !screen && <Spacing id={id} box={box} view={view} nodes={nodes} />}
       {single && screen && (
         // A screen's size sits under its start corner, clear of what it costs under its end (PC-34).
@@ -701,7 +724,15 @@ function Hover({
         data-kind={screen ? "screen-hover" : "hover"}
         style={{ ...place(box, view), "--r": screen ? frameCorner(nodes, view) : 0 } as CSSProperties}
       />
-      {!screen && clear && <Tag box={box} view={view} text={nodes.nameOf(id)} kind="hover" />}
+      {!screen && clear && (
+        <Tag
+          box={box}
+          view={view}
+          text={nodes.nameOf(id)}
+          kind="hover"
+          inside={tagInside(box, nodes.screenTopOf?.(id), view)}
+        />
+      )}
     </>
   );
 }

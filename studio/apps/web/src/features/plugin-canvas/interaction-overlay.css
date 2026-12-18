@@ -114,6 +114,15 @@
   translate: -100% calc(-100% - 4px);
 }
 
+/* At the top of its screen, a tag sits inside its box, clear of the screen's header bar (build log row 507). */
+.pc-tag[data-inside] {
+  translate: 4px 4px;
+}
+
+.pc-tag[data-end][data-inside] {
+  translate: calc(-100% - 4px) 4px;
+}
+
 .pc-tag[data-kind="refused"] {
   max-inline-size: 22rem;
   color: oklch(0.99 0 0);
