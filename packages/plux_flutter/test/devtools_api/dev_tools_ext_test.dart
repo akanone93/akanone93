@@ -292,6 +292,23 @@ void main() {
       expect(find.byKey(DevToolsLayer.selectionKey), findsNothing);
     });
 
+    testWidgets('turning inspect off clears the selection [DEV-030]', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_page(host, capture));
+      host.inspecting = true;
+      expect(await send('inspectSelect', {'nodePath': '/nodes/2'}), {
+        'status': _ok,
+      });
+      await tester.pump();
+      expect(find.byKey(DevToolsLayer.selectionKey), findsOneWidget);
+
+      host.inspecting = false;
+      await tester.pump();
+      expect(host.selected, isNull);
+      expect(find.byKey(DevToolsLayer.selectionKey), findsNothing);
+    });
+
     test('the source map names a node of a page by the page and its JSON '
         'Pointer there, as Studio names it; a node of a component by none '
         '[DEV-030] [CMP-041] (build log row 499)', () {

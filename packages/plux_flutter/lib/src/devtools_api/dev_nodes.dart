@@ -169,11 +169,13 @@ final class DevNodeHost extends ChangeNotifier {
   Iterable<RenderDevNode> get markers => _markers;
 
   /// Whether a tap on the page selects the node under it instead of
-  /// reaching the app.
+  /// reaching the app. Turning it off clears the selection too, whose
+  /// outline would otherwise stay on screen, on whatever page is shown.
   bool get inspecting => _inspecting;
   set inspecting(bool value) {
     if (value == _inspecting) return;
     _inspecting = value;
+    if (!value) _selected = null;
     notifyListeners();
   }
 
