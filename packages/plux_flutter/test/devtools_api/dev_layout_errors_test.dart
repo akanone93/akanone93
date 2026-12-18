@@ -100,6 +100,61 @@ void main() {
   );
 
   testWidgets(
+    'a layout error in a node of a component is placed at the instance of '
+    'the component on the page, which the source map names [DEV-020] '
+    '[CMP-041] (build log row 500)',
+    (tester) async {
+      await tester.runAsync(
+        () => h.startFrom(g.bundles['features/features.pxb']!, const {}),
+      );
+      const page = '01a2d833-399a-730d-b863-98ca3a3749a6';
+      const card = '01a218d7-cb2d-7c04-90ba-72fc7a72c1ca';
+      // As a dev bundle's source map: it names the nodes of the page only.
+      final host = DevNodeHost(
+        sourceMap: (section, index) => section == page
+            ? '/pages/$page/root/slots/body/children/$index'
+            : null,
+      );
+      addTearDown(host.dispose);
+      final errors = await _layoutErrors(
+        tester,
+        DevNodeScope(
+          host: host,
+          child: DevNodeMarker(
+            host: host,
+            info: const DevNodeInfo(
+              section: page,
+              index: 11,
+              path: 'home/11',
+              widget: '',
+            ),
+            child: DevNodeMarker(
+              host: host,
+              info: const DevNodeInfo(
+                section: card,
+                index: 2,
+                path: 'home/11/$card/2',
+                widget: 'Flex',
+              ),
+              child: _unboundedFlex(),
+            ),
+          ),
+        ),
+      );
+      expect(errors, isNotEmpty);
+
+      final before = Plux.diagnostics.log.value.length;
+      expect(Plux.reportFlutterError(errors.first), isTrue);
+      final problem = Plux.diagnostics.log.value.skip(before).single.error;
+      expect(problem.details['node'], 'home/11/$card/2');
+      expect(
+        problem.details['docPath'],
+        '/pages/$page/root/slots/body/children/11',
+      );
+    },
+  );
+
+  testWidgets(
     'a layout error outside every node is left to the host [RT-020]',
     (tester) async {
       await tester.runAsync(

@@ -21,7 +21,8 @@ import 'package:plux_flutter/src/devtools_api/dev_session.dart';
 /// Pointer in that file; a node of a page is named as Studio names it
 /// (DEV-030): `/pages/<page ID>` and that pointer, such as
 /// `/pages/<id>/root/slots/body`. A node of a component has no such name
-/// and keeps the runtime's path (build log row 499).
+/// (build log row 499); the tools place it at the component's instance on
+/// the page ([RenderDevNode.placed], row 500).
 DevSourceMapLookup sourceMapLookup(Uint8List sourceMap) {
   final map = fbs.SourceMap(sourceMap);
   final files = map.files ?? const <String>[];
@@ -112,7 +113,9 @@ RenderDevNode? devNodeAt(RenderBox root, Offset globalPosition) {
 }
 
 /// Catches taps over the app while inspect mode is on and selects the node
-/// under the finger in the app below, found through [appKey].
+/// under the finger in the app below, found through [appKey]: for a node
+/// of a component, the component's instance on the page
+/// ([RenderDevNode.placed]).
 final class DevInspectBarrier extends StatelessWidget {
   /// Creates the barrier.
   const DevInspectBarrier({
@@ -134,7 +137,7 @@ final class DevInspectBarrier extends StatelessWidget {
       final root = appKey.currentContext?.findRenderObject();
       if (root is! RenderBox) return;
       final marker = devNodeAt(root, details.globalPosition);
-      if (marker != null) host.onInspect?.call(marker.info);
+      if (marker != null) host.onInspect?.call(marker.placed.info);
     },
     child: const SizedBox.expand(),
   );

@@ -190,6 +190,53 @@ void main() {
       });
     });
 
+    testWidgets(
+      'a tap on a node of a component selects the instance of the component '
+      'on the page, which the source map names [DEV-030] [CMP-041] (build '
+      'log row 500)',
+      (tester) async {
+        await tester.pumpWidget(
+          _page(
+            host,
+            capture,
+            extra: [
+              DevNodeMarker(
+                host: host,
+                info: _info(5, ''),
+                child: DevNodeMarker(
+                  host: host,
+                  info: const DevNodeInfo(
+                    section: 'card',
+                    index: 2,
+                    path: 'home/5/card/2',
+                    widget: 'Text',
+                  ),
+                  child: const SizedBox(
+                    width: 50,
+                    height: 50,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: Color(0xFF2962FF)),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+        host.inspecting = true;
+        await tester.pump();
+
+        await tester.tapAt(const Offset(10, 120));
+        await tester.pump();
+        expect(sink.events, [
+          {
+            'inspect': {'nodePath': '/nodes/5', 'widget': ''},
+          },
+        ]);
+        expect(host.selected, 'home/5');
+      },
+    );
+
     testWidgets('without inspect mode the tap reaches the app [DEV-030]', (
       tester,
     ) async {

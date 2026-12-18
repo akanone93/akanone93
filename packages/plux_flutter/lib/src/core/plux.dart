@@ -171,16 +171,17 @@ abstract final class Plux {
     if (rt == null) return false;
     final node = devNodeOfError(details);
     if (node != null) {
+      // A dev bundle's source map names the node's document path, which
+      // Studio places on the canvas (CMP-041, build log row 423); a node of
+      // a component is placed at the component's instance (row 500).
+      final docPath = node.placed.documentPath;
       rt.reportFlutterProblem(
         PluxException(
           PluxErrorCode.nodeBuildFailed,
           'node ${node.documentPath}: ${flutterErrorSummary(details)}',
-          // A dev bundle's source map names the node's document path, which
-          // Studio places on the canvas (CMP-041, build log row 423).
           details: {
             'node': node.info.path,
-            if (node.documentPath != node.info.path)
-              'docPath': node.documentPath,
+            if (docPath != node.info.path) 'docPath': docPath,
           },
         ),
       );
