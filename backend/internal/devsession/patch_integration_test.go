@@ -303,6 +303,32 @@ func TestPushPatch_SecondPatchSendsChangedBundles_CMP_051(t *testing.T) {
 	}
 }
 
+// Verifies: DEV-010, CMP-051.
+// A device holds only the bundles of the release it last applied, so a patch
+// that brings back a bundle sent two pushes ago (an undo) carries it again.
+func TestPushPatch_UndoneChangeSendsItsBundleAgain_DEV_010(t *testing.T) {
+	f := newPushFixture(t, 0)
+	s, _ := f.open(t)
+	devices := f.pairDevices(t, s, 1)
+	for _, v := range []string{"24", "36", "24"} {
+		if _, err := f.push(s, replace("/state/1/default", json.Number(v))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b := f.frame(t, devices[0], 2)
+	plugins, _ := f.manifest(t, b)["plugins"].([]any)
+	if len(plugins) != 1 {
+		t.Fatalf("plugins = %v", plugins)
+	}
+	hash := plugins[0].(map[string]any)["hash"].(string)
+	if first, _ := f.manifest(t, f.frame(t, devices[0], 0))["plugins"].([]any); first[0].(map[string]any)["hash"] != hash {
+		t.Fatalf("the undone change compiled to another bundle than the first push's")
+	}
+	if _, ok := b.GetSections()[hash]; !ok || len(b.GetSections()) != 1 {
+		t.Errorf("the third push carries %d bundles, want the plugin's %s again", len(b.GetSections()), hash)
+	}
+}
+
 // Verifies: DEV-010.
 // A change of a page's state schema is reported as incompatible scopes of
 // that page, and the devices are told they reset.
