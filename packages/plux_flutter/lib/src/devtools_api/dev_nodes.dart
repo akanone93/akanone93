@@ -301,6 +301,23 @@ final class RenderDevNode extends RenderProxyBox {
   /// The node's location in the document, or its runtime path when no
   /// source map knows the node.
   String get documentPath => _host.documentPath(info);
+
+  /// The marker that stands for this node in the document: this one when
+  /// the source map names its node, else the nearest marker around it
+  /// whose node the map names. A node of a component has no name of its
+  /// own, so it is placed at the component's instance on the page (build
+  /// log row 500). This one when no source map is applied or none is
+  /// named.
+  RenderDevNode get placed {
+    final map = _host.sourceMap;
+    if (map == null) return this;
+    for (RenderObject? o = this; o != null; o = o.parent) {
+      if (o is RenderDevNode && map(o.info.section, o.info.index) != null) {
+        return o;
+      }
+    }
+    return this;
+  }
 }
 
 /// The marker of the node that holds the render object an error from
