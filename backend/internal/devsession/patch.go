@@ -149,10 +149,10 @@ type draftState struct {
 	// applied is the sequence number of the last entry of the patch log
 	// that files hold.
 	applied int64
-	// sent holds, per session device, the bundle references this replica
-	// pushed to it: a device joining later, or starting afresh, holds none
-	// of the earlier ones and is sent every bundle, and a replica that did
-	// not push them sends them again.
+	// sent holds, per session device, the bundle references of the last
+	// push this replica sent it, the only ones the device holds: a device
+	// joining later, or starting afresh, holds none of them and is sent
+	// every bundle, and a replica that did not push them sends them again.
 	sent map[string]map[string]bool
 	// last is this replica's last signed push, which a device that connects
 	// afresh is sent again while the stored draft is unchanged (#275).
@@ -321,21 +321,22 @@ func (s *Service) compileAndPush(ctx context.Context, p auth.Principal, plan pus
 	st.files, st.revs = files, revs
 	frame, pages := bundleFrame(seq, manifest, res.Pages)
 	// Each device is sent the bundles it does not hold yet: one that paired
-	// after the earlier pushes, or started afresh, gets every bundle.
+	// after the earlier pushes, or started afresh, gets every bundle. A
+	// device holds only the bundles of the release it last applied, so it
+	// then holds this push's alone: a bundle that comes back (an undo) is
+	// sent again.
 	frameFor := func(deviceID string) *pluxv1.DevBundleFrame {
 		held := st.sent[deviceID]
-		if held == nil {
-			held = map[string]bool{}
-			st.sent[deviceID] = held
-		}
 		f := proto.CloneOf(frame)
 		f.Sections = map[string][]byte{}
+		now := make(map[string]bool, len(bundles))
 		for ref, b := range bundles {
 			if !held[ref] {
 				f.Sections[ref] = b.Data
 			}
-			held[ref] = true
+			now[ref] = true
 		}
+		st.sent[deviceID] = now
 		return f
 	}
 	out.BundleSHA256, out.BundleSequence = digestOf(signed), seq
