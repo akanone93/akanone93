@@ -170,17 +170,21 @@ final class _PluxRiveViewState extends State<PluxRiveView> {
   );
 }
 
-/// Binds the file's default view model instance, when it has one, through
-/// [dataBind] (a controller's `dataBind`), so that what the file binds to
-/// its view model (a text counting up, a fill following a number) runs as
-/// in Rive's own player; a file without one plays its inputs alone. The
-/// caller disposes the instance.
+/// Binds the file's default view model instance through [dataBind] (a
+/// controller's `dataBind`), or a blank instance of its default view model
+/// when no instance is exported, as Rive's own player does, so that what the
+/// file binds to its view model (a text counting up, a fill following a
+/// number) runs there too; a file without a view model plays its inputs
+/// alone. The caller disposes the instance.
 rive.ViewModelInstance? bindDefaultViewModel(
   rive.ViewModelInstance Function(rive.DataBind bind) dataBind,
 ) {
-  try {
-    return dataBind(rive.DataBind.auto());
-  } on rive.RiveDataBindException {
-    return null;
+  for (final bind in [rive.DataBind.auto(), rive.DataBind.empty()]) {
+    try {
+      return dataBind(bind);
+    } on rive.RiveDataBindException {
+      continue;
+    }
   }
+  return null;
 }
