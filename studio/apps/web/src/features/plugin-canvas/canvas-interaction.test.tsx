@@ -41,7 +41,11 @@ const path = `/o/${orgA}/apps/app1/plugins/pl`;
  * as their frame (their names are the header bars above them, MR-2). Where a screen stands follows the documents the
  * page lays out.
  */
-function surface(found: Readonly<Record<string, Partial<ScreenHeight>>> = {}, range?: readonly RangeFinding[]) {
+function surface(
+  found: Readonly<Record<string, Partial<ScreenHeight>>> = {},
+  range?: readonly RangeFinding[],
+  bodyTop = 100,
+) {
   const at = new Map<string, { x: number; y: number }>();
   const layouts: { id: string; x: number; y: number }[][] = [];
   const checked: (readonly RangeConfig[])[] = [];
@@ -52,7 +56,7 @@ function surface(found: Readonly<Record<string, Partial<ScreenHeight>>> = {}, ra
     }
     const home = at.get("home");
     if (home !== undefined) {
-      out["home/home-body"] = { l: home.x, t: home.y + 100, r: home.x + 390, b: home.y + 844 };
+      out["home/home-body"] = { l: home.x, t: home.y + bodyTop, r: home.x + 390, b: home.y + 844 };
       out["home/t1#paint0"] = { l: home.x + 10, t: home.y + 110, r: home.x + 100, b: home.y + 130 };
     }
     return out;
@@ -284,6 +288,24 @@ describe("[STU-067] the plugin canvas's pointer on real canvas items", () => {
     // A click on the empty canvas clears.
     press(canvas, home.x - 300, home.y - 300);
     await waitFor(() => expect(document.querySelector(".pc-outline") === null).toBe(true));
+  });
+
+  test("[STU-067] a widget at the top of its screen has its name tag inside its box, clear of the screen's header bar (build log row 507)", async () => {
+    // The body starts 4 px under the frame's top: its tag above it would cover the header bar.
+    const s = surface({}, undefined, 4);
+    renderApp(path, { documents, surface: s.factory });
+    const canvas = await screen.findByLabelText("Plugin canvas");
+    await waitFor(() => expect(s.at.get("home")).toBeDefined());
+    const home = s.at.get("home") ?? { x: 0, y: 0 };
+    press(canvas, home.x + 200, home.y + 500, { ctrlKey: true });
+    await waitFor(() => expect(document.querySelector('.pc-outline[data-kind="selected"]') === null).toBe(false));
+    const tag = document.querySelector(".pc-tag");
+    expect(tag?.textContent).toBe("Column");
+    expect(tag?.hasAttribute("data-inside")).toBe(true);
+    // A widget further down keeps its tag above its box.
+    press(canvas, home.x + 20, home.y + 120, { ctrlKey: true });
+    await waitFor(() => expect(document.querySelector(".pc-tag")?.textContent).toBe("Text"));
+    expect(document.querySelector(".pc-tag")?.hasAttribute("data-inside")).toBe(false);
   });
 
   test("[STU-050] dragging a screen by its header bar saves every screen's place in the plugin's canvas document", async () => {
