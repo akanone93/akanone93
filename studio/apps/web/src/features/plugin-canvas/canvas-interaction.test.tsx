@@ -197,8 +197,12 @@ describe("a Row or Column cut at its box's edge (build log row 423)", () => {
       permissions: ["plugin.edit", "devsession.create"],
       devSession: {
         devices: [{ id: "d1", name: "Pixel 9", connected: true }],
-        // The body twice (its document path), then a node only the runtime's path names.
-        events: [reported(1n, "/pages/home/0", 732), reported(2n, "/pages/home/0", 40), reported(3n, "pl/home/8", 12)],
+        // The body twice (its page and JSON Pointer, as the device names it, build log row 499), then a node only the runtime's path names.
+        events: [
+          reported(1n, "/pages/home/root/slots/body", 732),
+          reported(2n, "/pages/home/root/slots/body", 40),
+          reported(3n, "pl/home/8", 12),
+        ],
       },
     });
     const canvas = await screen.findByLabelText("Plugin canvas", {}, { timeout: 10_000 });
@@ -212,7 +216,7 @@ describe("a Row or Column cut at its box's edge (build log row 423)", () => {
     // The device's log lines stay as they were.
     fireEvent.click(screen.getByRole("tab", { name: "Logs" }));
     expect(
-      await screen.findByText(/^PLX-4001 node \/pages\/home\/0: A RenderFlex overflowed by 732 pixels/),
+      await screen.findByText(/^PLX-4001 node \/pages\/home\/root\/slots\/body: A RenderFlex overflowed by 732 pixels/),
     ).toBeTruthy();
     // Selected on the canvas, the body shows the device's report under it, as any problem pinned to a widget.
     const home = s.at.get("home") ?? { x: 0, y: 0 };
@@ -245,9 +249,9 @@ describe("a device's report names its screen (build log row 453)", () => {
           error: {
             code: "PLX-4001",
             reason: "nodeBuildFailed",
-            message: "node /pages/home/0: A RenderFlex overflowed by 40 pixels on the bottom.",
+            message: "node /pages/home/root/slots/body: A RenderFlex overflowed by 40 pixels on the bottom.",
           },
-          nodePath: "/pages/home/0",
+          nodePath: "/pages/home/root/slots/body",
         },
       },
     });
