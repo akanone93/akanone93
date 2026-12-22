@@ -272,7 +272,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 |---|---|---|---|---|
 | `PMT-030` | When a payment to a biller that returns a token completes, the module **MUST** read it with `biller.GetPayment`, store it encrypted, publish `payment.tokenReady` and send it in the inbox and by SMS with `message.Send`. | I, E | High | SPEC |
 | `PMT-031` | If the biller confirmed but the token is missing, then the module **MUST** ask again after each interval of `payment.tokenRetrySchedule`, show that the token is coming, and never pay again. | F, C | High | SPEC |
-| `PMT-032` | If the token is still missing after `payment.tokenAlertAge`, then the module **MUST** set `missing`, publish `payment.tokenMissing`, tell the customer and keep asking daily. | F | High | SPEC |
+| `PMT-032` | If the token is still missing after `payment.tokenAlertAge`, then the module **MUST** set `missing`, publish `payment.tokenMissing`, tell the customer and keep asking daily. A dispute is opened from this event without the customer (`SUP-072`). | F | High | SPEC |
 | `PMT-033` | A token **MUST** be kept for `payment.tokenRetention`, shown large in groups with copy and share, together with units and every deduction. | E, A | Medium | SPEC |
 | `PMT-034` | `payment.SendToken` **MUST** send the token again by SMS free of charge to the verified number of the owner only; more than `payment.tokenResendLimit` in a day **MUST** be refused with `WLT-1859`, and a token not yet there with `WLT-1860`. | S, I | High | SPEC |
 | `PMT-035` | Where the biller returns a meter or account holder name, it **MUST** be shown masked and confirmed before approval; a preparation without the confirmation **MUST** be refused with `WLT-1861`. | E, S | High | SPEC |

@@ -435,6 +435,7 @@ Channel codes: I inbox, P push, S SMS, E email. "P→S" means SMS follows if pus
 | `movement.awaitingApproval` | `approval_wanted` | money | P→S | one | money, party name, deadline |
 | `movement.linked` | `money_returned` | money | P→S | one | money, reference |
 | `movement.expired`, `movement.cancelled` | `payment_stopped` | money | P | one | money, reference |
+| `movement.mandateChanged` | `mandate_changed` | security | P→S | No | party name, largest amount, rhythm, state, how to end it |
 | `reach.ussdSessionEnded` with an open result | `ussd_result` | money | S | No | state, reference |
 | `ops.adjustmentPosted` | `correction` | money | P→S | No | money, reason, reference |
 | **Wallets and accounts** | | | | | |
@@ -463,6 +464,7 @@ Channel codes: I inbox, P push, S SMS, E email. "P→S" means SMS follows if pus
 | `card.deliveryChanged` | `card_delivery` | service | P | Yes | state, date |
 | `card.activationDue`, `card.expiring` | `card_action` | service | P→S | Yes | masked card, date, next step |
 | `card.frozen`, `card.unfrozen`, `card.controlsChanged` | `card_state` | security | P→S | No | masked card, state |
+| `card.tokenChanged` | `card_token` | security | P+S when new, else P | No | masked card, phone wallet or shop, state, "this was not me" |
 | `card.blocked` | `card_blocked` | security | P+S | No | masked card, next step |
 | `card.replaced`, `card.cancelled` | `card_replaced` | security | P→S | No | masked card |
 | `card.onlineApprovalRequested` | `card_approve` | security | P | No | money, shop, deadline |
@@ -523,7 +525,6 @@ Channel codes: I inbox, P push, S SMS, E email. "P→S" means SMS follows if pus
 | `business.positionWarning` | `position_warning` | service | P, E | Yes | money, date |
 | **Partners and offers** | | | | | |
 | `market.accessRemoved` | `partner_removed` | security | P | No | partner, date |
-| `market.mandateChanged` | `mandate_changed` | security | P→S | No | partner, money, state |
 | `market.miniAppRemoved` | `mini_app_removed` | service | P | Yes | name, date |
 | `market.benefitGranted`, `market.referralCompleted` | `benefit_granted` | offers | P | Yes | offer, benefit |
 | `market.pointsEarned`, `market.pointsExpiring` | `points` | offers | P | Yes | number, date |

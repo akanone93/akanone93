@@ -247,7 +247,7 @@ flowchart TB
   WCH[watch] -.-> Base
 ```
 
-A module may call modules in its own layer or below, as the [module map](module-map.md) says. Upward communication happens only through events. Guard and watch stand outside the layers: `movement` asks the guard, nobody asks the watch.
+A module may call modules in its own layer or below, as the [module map](module-map.md) says. Upward communication happens only through events. Guard and watch stand outside the layers: `movement` asks the guard for every payment that leaves; no payment waits for the watch.
 
 ## 10. Consistency
 

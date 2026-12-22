@@ -464,8 +464,8 @@ Voice, face and documents can be imitated, a phone number can be taken over. Eac
 | `old_phone` | The same question allowed on another trusted phone that is not in its own cooling-off | Known phones |
 | `branch` | The person stands before staff with a document; two members of staff sign the content (class `S2`) | Copy of the staff keys |
 | `agent` | The person stands before a registered confirmer (`IDN-106`), who signs with the approval key of the own phone | List of confirmers |
-| `linked` | Statement of the bank's old sign-in or register that the person gave its secret; only for a first access | Key of the connector program |
-| `face` | Statement of the connector for face checks: alive, and equal to the reference of the registration. **Only in addition** | Key of the connector program |
+| `linked` | Statement `person` ([proofs](../contracts/proofs.md) §8.4) of the bank's old sign-in or register: the person gave its secret. Only for a first access | Key of the connector program |
+| `face` | Statement `person` of the connector for face checks: alive, and equal to the reference of the registration. **Only in addition** | Key of the connector program |
 | `number` | Code by SMS, or number confirmed by the operator; not after a change of SIM (`IDN-023`). **Only in addition** | Not checked: the word of `identity` |
 | `wait` | `identity.recoveryWait` is over, every address was told, nobody objected. **Only in addition** | Own clock |
 | `review` | Two members of staff allowed it in the queue `recovery_review`. **Only in addition** | Copy of the staff keys |

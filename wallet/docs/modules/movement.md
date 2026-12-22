@@ -280,6 +280,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `MOV-055` | A mandate **MUST** be taken over only with `movement.PutMandate`, after `identity` has accepted the evidence for its content. It **MUST** become `active` only when the guard has entered it (`guard.RegisterMandate`). A change of payee, largest amount, rhythm or end **MUST** be a new mandate that ends the former one. | S, I | High | SPEC |
 | `MOV-056` | The mandate of a company **MUST** wait until as many persons have approved it as the company rule asks for its largest amount, and **MUST** be decided like a payment under `MOV-054`. | S, I | High | SPEC |
 | `MOV-057` | `movement.EndMandate` **MUST** end a mandate at once, here and at the guard (`guard.EndMandate`), and **MUST** never be refused. An execution that is not yet authorised, or that does not fit the mandate, **MUST** be refused with `WLT-1121`. | S, P, I | High | SPEC |
+| `MOV-058` | When a mandate became `active` or ended, the module **MUST** publish `movement.mandateChanged`, whichever module has asked for it, and the person **MUST** be told of it. A mandate **MUST NOT** become `active` without this event in the same transaction. | I, S | High | SPEC |
 
 ### 5.8 Proof and permit
 
@@ -365,7 +366,7 @@ Every event carries the fields of `MOV-093` in addition to the content below.
 | `movement.failed`, `movement.refused` | Final without money moved | Type, amounts, reason |
 | `movement.cancelled`, `movement.expired` | Ended by a person or by time | Type, amounts, who |
 | `movement.awaitingApproval` | Another person must act | Type, amounts, who may approve, deadline |
-| `movement.mandateChanged` | A mandate became `active` or `ended`, or was declined by a second person | Mandate ID, party ID, owner module, state |
+| `movement.mandateChanged` | A mandate became `active` or `ended`, or was declined by a second person | Mandate ID, party ID, owner module, receiver as a masked text, largest amount, rhythm, state |
 | `movement.held` | Waiting for staff | Type, amounts, reason class |
 | `movement.pending` | Outcome not yet final | Type, route, expected time, whether unknown |
 | `movement.received` | An incoming payment was credited | Type, amount, network |
@@ -450,6 +451,7 @@ Movement search, movement detail (with confirmation, instruction, permit or refu
 | `MOV-103/a` | A card payment cleared at ETB 80.00 while the wallet has ETB 50.00 | The capture is reported | ETB 50.00 is taken from the wallet, ETB 30.00 stands on `1320`, and the event names both parts |
 | `MOV-102/a` | A claim transfer in its last second | Claim and end of lifetime are started in the same millisecond, 10,000 times | Every run ends with either one claimed journal or one mirrored reserve journal, never both |
 | `MOV-043/a` | A wrong transfer of ETB 500, of which the receiver has ETB 120 left | Staff start a reversal | The system offers ETB 120 now and a block for ETB 380; no balance is negative |
+| `MOV-058/a` | A taken-over service has shown a customer a false page and got a confirmation for a weekly payment | The mandate becomes `active` | The customer reads on all phones "New standing payment: up to ETB 500 each week to …" with the way to end it, although the service says nothing |
 | `MOV-051/a` | An approval signed for ETB 100 to payee A | A submission uses it with a quote for payee B | `WLT-1114`, a security event, no money moves |
 | `MOV-070/a` | A definition in which the tax line is missing | It is loaded | `WLT-1118` naming the amounts for which it does not balance |
 | `MOV-080/a` | A container of 1,000 items confirmed by its root | One account number is changed afterwards | The path of this item no longer leads to the root; it is refused with `WLT-1114`, the other 999 are executed |

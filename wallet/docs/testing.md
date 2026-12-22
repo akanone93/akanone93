@@ -75,7 +75,7 @@ A program in `wallet/backend/tools/reqcheck` that uses, beside the standard libr
 | Results in `wallet/test/results/<commit>/`: JUnit XML of `cargo nextest`, Bun and Playwright, `flutter test --machine`, output of TLC, `kani` and `cargo mutants`, summaries of k6, reports of scans, measurements of the intruders | Passed, failed, skipped |
 | Review records | Code R, rows with High risk |
 | Mapping files of [security](security.md) §1.1 | Controls of the standards |
-| [Build plan](build-plan.md) | Work packages |
+| [Build plan](build-plan.md) | Packages, steps, their needs and what they build |
 | Interface definitions, call table and registries of errors, events, settings and permissions | Names used by the code |
 
 Each result file carries the commit on which it was made.
@@ -94,7 +94,7 @@ Each result file carries the commit on which it was made.
 | RC-08 | The names in the code are the names in the module files, in both directions |
 | RC-09 | Every link leads to an existing file and heading |
 | RC-10 | Module files have the sections and columns of the [conventions](conventions.md) in the right order |
-| RC-11 | Every requirement belongs to exactly one work package |
+| RC-11 | Every requirement, operation, movement type, part, page card and page of the app belongs to exactly one step of the [build plan](build-plan.md), and the needs of the steps contain no circle |
 | RC-12 | A row `DONE` with the risk High has a review record of a separate session without an open finding |
 | RC-13 | Every control of a standard has an entry with evidence or a reason |
 | RC-14 | Every requirement named in the threat table exists; for a release it is `DONE` |
@@ -104,6 +104,11 @@ Each result file carries the commit on which it was made.
 | RC-18 | Every movement type has the same proof class in [proofs](contracts/proofs.md) §13.2, in its module and in the delivered definitions |
 | RC-19 | Every sensitive action of [operations](modules/operations.md) §17 has a class, and the operation behind it refuses in a test with one signature less |
 | RC-20 | No author of one side of a check (`VER-123`) is author or reviewer of the other |
+| RC-21 | Every operation with the caller `staff` is named by at least one permission, and every operation of a company, shop or partner by a row of a table `Right \| Allows \| Operations`. No row names an operation that does not exist (`STF-027`, `BUS-019`, `MER-016`) |
+| RC-22 | Every delivered role of [operations](modules/operations.md) §14 holds only defined permissions, no role holds a pair of §15, and each action of §17 can be signed by the holders of the roles that it needs |
+| RC-23 | Every page card names existing operations with the class or phone mark that the module gives them; every right of a page opens what the page reads; every operation for staff, companies, shops and partners stands on a card or in the list of operations without a page |
+| RC-24 | Every call between modules that a document describes is allowed by the [module map](module-map.md) |
+| RC-25 | Every movement type, connector operation, queue kind, role and key that a document names is defined in its place |
 
 ### 3.3 Use and output
 

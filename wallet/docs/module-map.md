@@ -133,7 +133,7 @@ flowchart LR
   SAF -.cover, stop.-> GRD
 ```
 
-The module `movement` calls `risk`, `identity` and `guard`; none of them calls `movement`. When a decision needs the history of movements, `risk` builds it from events. The watch is called by nobody and calls nobody: it reads the change stream and the records, and its orders reach the parts through their own stream.
+The module `movement` calls `risk`, `identity` and `guard`; none of them calls `movement`. When a decision needs the history of movements, `risk` builds it from events. The watch calls nobody: it reads the change stream and the records, and its orders reach the parts through their own stream. Three modules may ask it something, and it checks each request itself: `trust` and `risk` ask for the stop of one person, `trust` also for the lift with this person's evidence, `movement` asks for verdicts that are only shown. No payment waits for an answer of the watch.
 
 ## 4. Who may be reached from outside
 

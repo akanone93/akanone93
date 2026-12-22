@@ -348,7 +348,7 @@ sequenceDiagram
 | `CRD-061` | If no answer is given within `card.onlineApprovalLifetime`, or the answer comes twice or late, then the module **MUST** decline and answer the caller `WLT-1912`; the first final answer **MUST** win. | F, P | High | SPEC |
 | `CRD-062` | When the holder chooses "This was not me", the module **MUST** decline, freeze the card with reason `not_me`, and publish `card.fraudSuspected` for `trust` and `risk`. | E | High | SPEC |
 | `CRD-063` | If the holder has no usable app, then the module **MUST** use the method that `card.onlineFallback` allows; `sms_code` **MUST** be offered only where the country pack permits it. | U, S | High | SPEC |
-| `CRD-064` | To add a card to a phone wallet, the module **MUST** require an approval and an active card, then start `card_processor.StartWalletProvisioning`; otherwise `WLT-1916`. The holder **MUST** be able to list and remove tokens, and a removal **MUST** take effect at the processor (`card_processor.RemoveToken`). A token that the phone wallet, scheme or processor adds or removes **MUST** be taken over from `TokenChanged`, and the holder is told of every new one. | E, S | High | SPEC |
+| `CRD-064` | To add a card to a phone wallet, the module **MUST** require an approval and an active card, then start `card_processor.StartWalletProvisioning`; otherwise `WLT-1916`. The holder **MUST** be able to list and remove tokens, and a removal **MUST** take effect at the processor (`card_processor.RemoveToken`). A token that the phone wallet, scheme or processor adds or removes **MUST** be taken over from `TokenChanged`. Every change **MUST** publish `card.tokenChanged`, and the holder **MUST** be told of every new one. | E, S | High | SPEC |
 | `CRD-065` | When a card is replaced, tokens **MUST** move to the new card where the scheme allows and be removed otherwise; on `cancelled`, `expired`, `lost` or `stolen` all tokens of the old card **MUST** be removed. | I, C | High | SPEC |
 | `CRD-066` | For a payment in another currency the module **MUST** show the original amount, the amount in the card currency, the rate, the fee and the margin, and **MUST** give a statement of exchange cost for any period. | E | Medium | SPEC |
 | `CRD-067` | The module **MUST** list the shops that store the card, with the next expected amount and date from earlier payments, and **MUST** let the holder block one shop; later authorisations of that shop are refused with reason `merchant_blocked`. | I, E | Medium | SPEC |
@@ -406,6 +406,7 @@ Staff operations carry the permission of §10.
 | `card.activationDue` | Reminder before cancelling | Card ID, last date |
 | `card.expiring` | Renewal started | Card ID, month |
 | `card.controlsChanged` | Controls or limits changed | Card ID, control codes, who |
+| `card.tokenChanged` | A phone wallet or shop has got or lost its own number for the card | Card ID, kind of holder, name of the wallet or shop, state |
 | `card.paymentRefused` | Authorisation refused | Card ID, amount, reason code |
 | `card.debtBooked` | Missing part booked to `1320` | Card ID, amount |
 | `card.onlineApprovalRequested` | Online approval needed | Approval ID, card ID, amount, deadline |

@@ -104,6 +104,7 @@ One file per module in `docs/modules/`, always with these sections in this order
 | Errors | `Code \| Reason \| When \| Customer sees` |
 | Settings | `Key \| Default \| Bounds \| Set by \| Change` |
 | Permissions | `Permission \| Allows \| Operations` |
+| Rights of companies and shops (inside Permissions) | `Right \| Allows \| Operations` |
 | App pages | `Plugin / page \| Purpose \| Guard \| Special states` |
 | Acceptance examples | `ID \| Given \| When \| Then` |
 | Decisions | `Decision \| Reason \| How to change it` |
@@ -116,6 +117,7 @@ One file per module in `docs/modules/`, always with these sections in this order
 | Approval (customer side) | `none` (public), `session` (signed in), `approve` (payment-grade approval of the exact content), `approve+` (approval plus a second factor or a second person) |
 | Approval (staff side) | `permission` (the named permission), `four-eyes` (two people sign), `reason` (a written reason is recorded); combined with `+`. How they are signed is fixed in [staff](modules/staff.md) §4.4: an operation with `permission` that only reads or stops is of class `S0`, one that changes something of class `S1`; `four-eyes` is `S2`, or `S3` or `S4` where [staff](modules/staff.md) §15 names the action |
 | Operations of a permission | The operations that the right opens; after the first one the package is left out. An operation with `four-eyes` that stands in the row of one right is prepared and signed with this right by two persons. Where another row says "signs", only the right of that row signs. "Drafts of" names the kinds of [configuration](modules/configuration.md) §15 for which this right, instead of `wallet.config.edit`, opens `config.PutDraft`, `Validate`, `Withdraw` and `Submit`. An operation that no row names is refused to everybody (`STF-027`) |
+| Operations of a right of a company or shop | As above, for persons of a company, shop or partner. Each right opens exactly the operations of its row (`BUS-019`, `MER-016`) |
 | Set by | `Installation`, `Country`, `Institution`, `Product`, `Customer` |
 | Change | `Restart`, `Live` (at once), `Four-eyes` (after approval), `Dated` (after approval, from a chosen date) |
 

@@ -190,7 +190,7 @@ The public keys come from the **staff key list**: entries of staff ID, credentia
 
 ## 5. Mandate and container
 
-**Mandate.** The consent for repeated payments: schedule, automatic bill payment, loan repayment, contribution to a goal or group, permission given to a partner. It is approved once (§2.1). Each execution names the mandate and the number of the execution. A receiver of the instruction checks that the mandate is known, not ended, that amount, destination, rhythm, number and end date fit, and that this number was not executed before.
+**Mandate.** The consent for repeated payments: schedule, automatic bill payment, loan repayment, contribution to a goal or group, permission given to a partner. It is approved once (§2.1), taken over with `movement.PutMandate`, and works from the moment the guard has entered it. Each execution names the mandate and the number of the execution. A receiver of the instruction checks that the mandate is known, not ended, that amount, destination, rhythm, number and end date fit, and that this number was not executed before.
 
 **Container.** The items form a hash tree (RFC 6962 hashing). A leaf is the canonical object `n`, `amount`, `currency`, `to`, `name`, `salt` with a random salt of 16 bytes. The root is the `hash` of the approved content. An instruction for one item carries the leaf and its path to the root, so that every payment of a file of 10,000 items can be checked alone.
 

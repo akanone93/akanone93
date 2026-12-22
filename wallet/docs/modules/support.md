@@ -96,7 +96,7 @@ The same kind holds the category tree of complaints, the answer templates and th
 | `evidence` | list | Kind, source, time, reference; never changed |
 | `state`, `due_at` | code, instant | §3.3 |
 | `provisional_movement_id` | ID or empty | |
-| `result` | `reversal`, `refund`, `return`, `chargeback`, `adjustment`, `refused`, `withdrawn` | |
+| `result` | `reversal`, `refund`, `return`, `chargeback`, `adjustment`, `delivered`, `refused`, `withdrawn` | `delivered`: what was missing has come, and no money goes back |
 | `result_amount`, `result_movement_id`, `reason_code` | | |
 | `card_dispute_ref` | text | For card disputes |
 
@@ -197,7 +197,7 @@ stateDiagram-v2
 | `decided` | `appealed` | A party appealed within `support.appealWindow`, once |
 | `appealed` | `deciding` | Another person took it |
 | `decided` | `closed` | The result was carried out and the appeal window passed |
-| `opened`, `collecting`, `waiting_other_side`, `deciding` | `closed` | Withdrawn by the customer |
+| `opened`, `collecting`, `waiting_other_side`, `deciding` | `closed` | Withdrawn by the customer, or closed with `delivered` |
 
 `closed` is final.
 
@@ -307,6 +307,7 @@ sequenceDiagram
 | `SUP-068` | A result **MUST** be carried out only by the owner: `reversal` by `movement.Reverse`, `refund` by the merchant module, `return` by the recall of transfers, `chargeback` by `cards`, `adjustment` by `operations`; the module **MUST** record the movement and close only after `movement.linked` or `movement.completed`. If carrying out a result fails or stays unknown for `support.executionTime`, then the dispute **MUST** stay `decided`, the queue item **MUST** be raised and the customer told; the module **MUST NOT** start a second route. | I, F | High | SPEC |
 | `SUP-070` | A party **MUST** be able to appeal once within `support.appealWindow`; the appeal **MUST** be decided by another person than the first. | U, S | Medium | SPEC |
 | `SUP-071` | When a movement fails or settlement opens an exception and money left the customer without a completed payment, the module **MUST** open a system dispute `failed_but_charged` with result `reversal` prepared and tell the customer, unless the engine has already released the money. If a customer opens `failed_but_charged` while the movement is `pending` with unknown outcome, then the module **MUST** refuse with `WLT-2323`, show the expected time and open the dispute itself when the movement fails with money taken. | I, F, E | High | SPEC |
+| `SUP-072` | When `payment.tokenMissing` arrives, the module **MUST** open one system dispute `not_delivered` for the movement, ask the biller through it, and tell the customer the number and the date of the answer. When `payment.tokenReady` arrives for it, the module **MUST** close it with the result `delivered`. | I, F | High | SPEC |
 | `SUP-073` | For `no_cash_from_agent`, `cash_wrong_at_agent` and `wrong_amount` at an agent, the evidence **MUST** hold the records of both sides: approval, device ID, times, location when consented, the result reported by each device and the agent's float entry. | I | High | SPEC |
 | `SUP-074` | When `card.disputeRaised` arrives, the module **MUST** create one dispute for it, however often delivered, and **MUST** follow `card.disputeChanged` without setting a result itself. | C, I | High | SPEC |
 | `SUP-075` | A dispute that exceeds its longest time **MUST** be raised to the head of disputes, the customer told a new date and the way to the external body; it **MUST NOT** be closed by time. | F | High | SPEC |
@@ -472,6 +473,7 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | `SUP-066/a` | A merchant does not answer within the time | The time passes | State `deciding` on the evidence |
 | `SUP-068/a` | A reversal is approved and the network does not answer for 2 business days | The check runs | State stays `decided`, item raised, customer told, no second route |
 | `SUP-071/a` | A biller payment failed after the money left the customer | The exception is opened | A system dispute with prepared reversal; the customer is told without asking |
+| `SUP-072/a` | A customer paid ETB 300 for electricity; after 30 min there is no code | `payment.tokenMissing` arrives twice; the code comes 5 h later | One dispute, one message with number and date; then the code by SMS and in the inbox, and the dispute is closed with `delivered` |
 | `SUP-071/b` | A transfer is `pending`, outcome unknown | The customer opens `failed_but_charged` | `WLT-2323` with the expected time |
 | `SUP-074/a` | `card.disputeRaised` is delivered twice | Both are handled | One dispute |
 
@@ -496,6 +498,7 @@ Default windows count from the movement. "Longest" is the default of `support.di
 | `wrong_amount` | Amount expected; proof | Quote, approval summary, both device reports, receipt | None | Off | Disputes staff | 60 d, 10 bd, 48 h | `reversal`, `refund`, `adjustment`, `refused` |
 | `twice` | Which payment is the second | Both movements, keys, approvals, times | None | Off | Disputes staff | 60 d, 5 bd, 5 d | `reversal`, `refund`, `chargeback`, `refused` |
 | `not_received` | Who should receive; contact made | Network status, settlement lines | None | Off | Disputes staff | 60 d, 10 bd, 5 d | `return`, `reversal`, `adjustment`, `refused` |
+| `not_delivered` | None: the system opens it | Purchase, answer of the biller, each enquiry | The module `payments` keeps asking every day | Off | Disputes staff; the biller | 60 d, 3 bd, 24 h | `delivered`, `reversal`, `refund`, `refused` |
 | `failed_but_charged` | What the screen showed | Movement history, journals, enquiry, reconciliation | None | On for amounts below `support.fourEyesAmount` | System prepares, staff approve | 90 d, 3 bd, none | `reversal`, `adjustment`, `refused` |
 | `wrong_receiver` | Intended number or account | Payee check result, masked name shown, approval | Ask the receiver's institution to hold | Off | Disputes staff | 60 d, 10 bd, 5 d | `return`, `reversal` with the receiver's consent or order, `refused` |
 | `no_cash_from_agent` | Outlet, time, amount given | Both device records, float, location, agent history | Watch the outlet through `risk` | On up to a maximum of the institution | Disputes staff and second person | 30 d, 5 bd, 48 h | `reversal`, `adjustment`, `refused` |
