@@ -47,6 +47,14 @@ precedence = "override"
 SPDX-FileCopyrightText = "2026 Plux contributors"
 SPDX-License-Identifier = "LicenseRef-Plux-Enterprise"
 
+# The wallet system and the coordination folder (wallet ADR W-0012): not
+# public. The licence text is a draft for legal review.
+[[annotations]]
+path = ["wallet/**", "coordination/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Plux contributors"
+SPDX-License-Identifier = "LicenseRef-Wallet-Proprietary"
+
 # The WebAssembly image codecs (ADR-0027): libwebp, and libavif with
 # libaom, compiled by codecs/build.sh and linked with wasi-libc. Their
 # notices are in codecs/THIRD_PARTY_NOTICES.txt, which travels with them.
