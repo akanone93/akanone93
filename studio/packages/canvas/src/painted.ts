@@ -422,7 +422,8 @@ export function runStyleOf(ck: CanvasKit, spec: TextSpec, run: TextRunSpec, font
 /** A text item's paragraph style: alignment, lines and ellipsis, and its text style as it was measured (STU-006). */
 export function paragraphStyleOf(ck: CanvasKit, spec: TextSpec, fontFamilies: string[]): ParagraphStyle {
   return {
-    textAlign: alignOf(ck, spec.align),
+    // A line longer than its box starts at the box's start, however the text is aligned.
+    textAlign: alignOf(ck, spec.softWrap === false ? undefined : spec.align),
     ...linesOf(spec),
     textStyle: textStyleOf(ck, spec, spec.opacity ?? 1, fontFamilies),
   };

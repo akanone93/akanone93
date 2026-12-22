@@ -37,6 +37,8 @@ export interface PaintText {
   readonly align?: "center" | "end";
   /** How many lines it may take, when its measure took more than one; one when absent. */
   readonly lines?: number;
+  /** The box it is cut at, as the device cuts it, instead of ending in an ellipsis. */
+  readonly cut?: Rect;
 }
 
 /** `style` at the text scale the text in `at` was measured at (A11Y-005); `style` itself where it was not scaled. */
@@ -270,12 +272,12 @@ function glyphsOf(
 
 /**
  * Material 3's `SearchBar`: a 56 pixel pill in `surfaceContainerHigh` at elevation 6, a search icon at its start and
- * its value, or else its hint, in `bodyLarge`.
+ * its value, or else its hint, in `bodyLarge` at the text scale the bar was laid out with.
  */
 export function searchBarPaint(props: Obj, r: Rect, theme: PaintTheme): PartsPaint {
   const value = str(props["value"]);
   const shown = value ?? str(props["hintText"]);
-  const large = { ...(typeScaleOf(theme).bodyLarge ?? M3_TYPE_SCALE.bodyLarge), italic: false };
+  const large = atScale({ ...(typeScaleOf(theme).bodyLarge ?? M3_TYPE_SCALE.bodyLarge), italic: false }, r);
   const lineHeight = large.size * large.height;
   return {
     boxes: [

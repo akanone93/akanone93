@@ -237,10 +237,10 @@ interface FrameCounters {
 /**
  * The width a text item is laid out at when drawn. Its width was measured in floating point; laid out again at exactly
  * that width, SkParagraph can find a line a hair too long and break it, so the width is rounded up, as Flutter's text
- * painter once did.
+ * painter once did. A text whose lines do not wrap (`softWrap` false) has all the width it takes, as in Flutter.
  */
-export function textLayoutWidth(measured: number): number {
-  return Math.ceil(measured);
+export function textLayoutWidth(measured: number, softWrap?: boolean): number {
+  return softWrap === false ? Number.POSITIVE_INFINITY : Math.ceil(measured);
 }
 
 export class SceneRenderer {
@@ -1534,7 +1534,7 @@ export class SceneRenderer {
     }
     const paragraph = this.resources.own(builder.build());
     builder.delete();
-    paragraph.layout(textLayoutWidth(spec.w));
+    paragraph.layout(textLayoutWidth(spec.w, spec.softWrap));
     this.paragraphs.set(spec.id, { spec, paragraph });
     return paragraph;
   }

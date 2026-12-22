@@ -300,8 +300,8 @@ const painters: ReadonlyMap<string, Painter> = new Map<string, Painter>([
   ["Table", table],
   ["SegmentedButton", (props, r, theme) => segmentedPaint(props, r, theme) ?? {}],
   ["SecurePinPad", securePinPadPaint],
-  ["CurrencyPicker", (props, r, theme) => pickerPaint(props, r, theme, "currency")],
-  ["CountryPicker", (props, r, theme) => pickerPaint(props, r, theme, "country")],
+  ["CurrencyPicker", (props, r, theme, part) => pickerPaint(props, r, theme, "currency", part)],
+  ["CountryPicker", (props, r, theme, part) => pickerPaint(props, r, theme, "country", part)],
   ["Stepper", (props, r, theme, part) => stepperPaint(props, r, theme, part) ?? {}],
   ["Image", image],
   ["CircleAvatar", circleAvatar],
@@ -574,9 +574,8 @@ function partsPaintOf(
   if (node.type === "SearchBar" || node.type === "SearchAnchor") {
     return searchBarPaint(node.props ?? {}, r, theme);
   }
-  return (
-    barPainters.get(node.type ?? "")?.(node, r, theme, rectOf) ?? mediaPaint(node, r, theme, rectOf(`${node.id}#p0`))
-  );
+  const texts = { title: rectOf(`${node.id}#p0`), axis: rectOf(`${node.id}#axis`) };
+  return barPainters.get(node.type ?? "")?.(node, r, theme, rectOf) ?? mediaPaint(node, r, theme, texts);
 }
 
 /** `Colors.black54`: the scrim under a drawer or a modal route (Material's `DrawerThemeData` and `ModalBarrier`). */
