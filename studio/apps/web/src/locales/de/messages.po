@@ -2050,6 +2050,30 @@ msgstr "Sprache hinzufügen"
 msgid "onboarding.step.invite-hint"
 msgstr "Fügen Sie ein Mitglied hinzu, damit Sie gemeinsam arbeiten können."
 
+#. Button that opens the person's security keys.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.no-key.action"
+msgstr "Sicherheitsschlüssel hinzufügen"
+
+#. Button that opens the person's security keys.
+#. js-lingui-explicit-id
+#: apps/web/src/components/dialogs/dialogs.messages.ts
+msgid "dialog.nokey.add"
+msgstr "Sicherheitsschlüssel hinzufügen"
+
+#. Title of the dialog shown when an action needs a security key and the person's account has none.
+#. js-lingui-explicit-id
+#: apps/web/src/components/dialogs/dialogs.messages.ts
+msgid "dialog.nokey.title"
+msgstr "Zuerst einen Sicherheitsschlüssel hinzufügen"
+
+#. Title shown when a page needs a second factor and the person's account has none.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.no-key.title"
+msgstr "Füge einen Sicherheitsschlüssel hinzu, um diese Seite zu öffnen"
+
 #. Accessible name of the form that adds a state entry.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -5658,16 +5682,16 @@ msgstr "Datenklasse"
 msgid "releases.scopeData"
 msgstr "Datenquelle"
 
-#. The kind of a changed document.
-#. js-lingui-explicit-id
-#: apps/web/src/features/approvals/approvals.messages.ts
-msgid "approvals.kindDataSource"
-msgstr "Datenquelle"
-
 #. Heading of one data source page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.sourceTitle"
+msgstr "Datenquelle"
+
+#. The kind of a changed document.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.kindDataSource"
 msgstr "Datenquelle"
 
 #. Title of the full-screen data source designer.
@@ -8327,16 +8351,16 @@ msgstr "Ab Version {from}"
 msgid "releases.scopeFunction"
 msgstr "Funktion"
 
-#. The kind of a changed document.
-#. js-lingui-explicit-id
-#: apps/web/src/features/approvals/approvals.messages.ts
-msgid "approvals.kindFunction"
-msgstr "Funktion"
-
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.colName"
+msgstr "Funktion"
+
+#. The kind of a changed document.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.kindFunction"
 msgstr "Funktion"
 
 #. Heading of one function.
@@ -9696,16 +9720,16 @@ msgstr "Begründung"
 msgid "gateway.field.jwks"
 msgstr "JWKS-URL (HTTPS)"
 
-#. Button that returns to the designer.
-#. js-lingui-explicit-id
-#: apps/web/src/features/designers/designers.messages.ts
-msgid "designers.discardKeep"
-msgstr "Weiter bearbeiten"
-
 #. Button: keep the lock despite the request.
 #. js-lingui-explicit-id
 #: apps/web/src/features/editor/lock.messages.ts
 msgid "lock.requests.keep"
+msgstr "Weiter bearbeiten"
+
+#. Button that returns to the designer.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/designers.messages.ts
+msgid "designers.discardKeep"
 msgstr "Weiter bearbeiten"
 
 #. Label of the choice of what a screenshot is kept as.
@@ -18363,16 +18387,16 @@ msgstr "Zustände"
 msgid "style.statesOf"
 msgstr "Zustände von {field}"
 
-#. Column heading: whether the channel serves this release.
-#. js-lingui-explicit-id
-#: apps/web/src/features/releases/releases.messages.ts
-msgid "releases.colLive"
-msgstr "Status"
-
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.colStatus"
+msgstr "Status"
+
+#. Column heading: whether the channel serves this release.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colLive"
 msgstr "Status"
 
 #. Label of the list that filters the grid by the status of the messages.
@@ -20680,6 +20704,12 @@ msgstr "Sie stehen erst nach dem Übernehmen im Dokument."
 msgid "pluginCanvas.unboundedFlex"
 msgstr "Dieses {type} hat Expanded- oder Flexible-Kinder, aber entlang seiner Achse keine Begrenzung, etwa in einem scrollbaren Bereich: Ein Debug-Build auf dem Gerät meldet einen Fehler und zeichnet nichts, während die Arbeitsfläche und Release-Builds sie als nicht flexibel anordnen. Entfernen Sie Expanded oder Flexible, oder geben Sie dem {type} eine begrenzte Größe."
 
+#. Explains why the action did not run and what to do about it.
+#. js-lingui-explicit-id
+#: apps/web/src/components/dialogs/dialogs.messages.ts
+msgid "dialog.nokey.body"
+msgstr "Diese Aktion braucht eine Bestätigung mit einem Sicherheitsschlüssel oder Passkey, und dein Konto hat noch keinen. Füge einen in deinem Profil hinzu und versuche es dann erneut."
+
 #. Explains why the step-up dialog appears.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts
@@ -20967,6 +20997,12 @@ msgstr "Diese Seite existiert nicht oder Sie dürfen sie nicht sehen."
 #: apps/web/src/features/shell/shell-chrome.messages.ts
 msgid "chrome.licence.body"
 msgstr "Diese Seite gehört zur Enterprise-Edition. Bitten Sie eine Installationsadministratorin oder einen Installationsadministrator, eine Lizenz einzuspielen."
+
+#. Explains a page refused for a second factor to a person who has none.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.no-key.body"
+msgstr "Diese Seite braucht einen zweiten Faktor, und dein Konto hat noch keinen. Füge in deinem Profil einen Sicherheitsschlüssel oder Passkey hinzu und öffne diese Seite dann erneut."
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -22198,12 +22234,6 @@ msgstr "Geprüft"
 msgid "auth.factor.verify"
 msgstr "Bestätigen"
 
-#. Column heading.
-#. js-lingui-explicit-id
-#: apps/web/src/features/releases/releases.messages.ts
-msgid "releases.colVersion"
-msgstr "Version"
-
 #. Label: the app version such as 1.0.0+1 (version, then build number).
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -22214,6 +22244,12 @@ msgstr "Version"
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.profileVersion"
+msgstr "Version"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colVersion"
 msgstr "Version"
 
 #. Column of a configuration value's version.

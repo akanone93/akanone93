@@ -109,6 +109,8 @@ export interface SecurityData {
   profiles?: { profile: string; environmentId: string; expectedVersion: bigint; overrides: string }[];
   /** The step-up RPCs the Studio called, in order. */
   stepUps?: string[];
+  /** The account has no security key, so no step-up can begin. */
+  noKey?: boolean;
   putDocuments?: { path: string; content: string; ifRevision: bigint }[];
   /** Every read fails. */
   failing?: boolean;
@@ -700,6 +702,12 @@ export function createUpstream(state: UpstreamData) {
       ...identityAdmin(admin),
       beginStepUp: () => {
         state.security?.stepUps?.push("begin");
+        if (state.security?.noKey === true) {
+          throw new ConnectError(
+            "PLX-8033: a step-up needs a security key; register one first",
+            Code.FailedPrecondition,
+          );
+        }
         return { requestId: "su-1", optionsJson: JSON.stringify({ challenge: "AQ", userVerification: "required" }) };
       },
       completeStepUp: (req) => {

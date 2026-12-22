@@ -2050,6 +2050,30 @@ msgstr "إضافة لغة"
 msgid "onboarding.step.invite-hint"
 msgstr "أضف عضوًا لتعملا معًا."
 
+#. Button that opens the person's security keys.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.no-key.action"
+msgstr "إضافة مفتاح أمان"
+
+#. Button that opens the person's security keys.
+#. js-lingui-explicit-id
+#: apps/web/src/components/dialogs/dialogs.messages.ts
+msgid "dialog.nokey.add"
+msgstr "إضافة مفتاح أمان"
+
+#. Title of the dialog shown when an action needs a security key and the person's account has none.
+#. js-lingui-explicit-id
+#: apps/web/src/components/dialogs/dialogs.messages.ts
+msgid "dialog.nokey.title"
+msgstr "أضف مفتاح أمان أولًا"
+
+#. Title shown when a page needs a second factor and the person's account has none.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.no-key.title"
+msgstr "أضف مفتاح أمان لفتح هذه الصفحة"
+
 #. Accessible name of the form that adds a state entry.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -5658,17 +5682,17 @@ msgstr "فئة البيانات"
 msgid "releases.scopeData"
 msgstr "مصدر بيانات"
 
-#. The kind of a changed document.
-#. js-lingui-explicit-id
-#: apps/web/src/features/approvals/approvals.messages.ts
-msgid "approvals.kindDataSource"
-msgstr "مصدر بيانات"
-
 #. Heading of one data source page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.sourceTitle"
 msgstr "مصدر البيانات"
+
+#. The kind of a changed document.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.kindDataSource"
+msgstr "مصدر بيانات"
 
 #. Title of the full-screen data source designer.
 #. js-lingui-explicit-id
@@ -8327,17 +8351,17 @@ msgstr "من الإصدار {from}"
 msgid "releases.scopeFunction"
 msgstr "دالة"
 
-#. The kind of a changed document.
-#. js-lingui-explicit-id
-#: apps/web/src/features/approvals/approvals.messages.ts
-msgid "approvals.kindFunction"
-msgstr "دالة"
-
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.colName"
 msgstr "الدالة"
+
+#. The kind of a changed document.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.kindFunction"
+msgstr "دالة"
 
 #. Heading of one function.
 #. js-lingui-explicit-id
@@ -9696,16 +9720,16 @@ msgstr "المبرر"
 msgid "gateway.field.jwks"
 msgstr "عنوان JWKS (HTTPS)"
 
-#. Button that returns to the designer.
-#. js-lingui-explicit-id
-#: apps/web/src/features/designers/designers.messages.ts
-msgid "designers.discardKeep"
-msgstr "متابعة التحرير"
-
 #. Button: keep the lock despite the request.
 #. js-lingui-explicit-id
 #: apps/web/src/features/editor/lock.messages.ts
 msgid "lock.requests.keep"
+msgstr "متابعة التحرير"
+
+#. Button that returns to the designer.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/designers.messages.ts
+msgid "designers.discardKeep"
 msgstr "متابعة التحرير"
 
 #. Label of the choice of what a screenshot is kept as.
@@ -18363,16 +18387,16 @@ msgstr "الحالات"
 msgid "style.statesOf"
 msgstr "حالات {field}"
 
-#. Column heading: whether the channel serves this release.
-#. js-lingui-explicit-id
-#: apps/web/src/features/releases/releases.messages.ts
-msgid "releases.colLive"
-msgstr "الحالة"
-
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.colStatus"
+msgstr "الحالة"
+
+#. Column heading: whether the channel serves this release.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colLive"
 msgstr "الحالة"
 
 #. Label of the list that filters the grid by the status of the messages.
@@ -20680,6 +20704,12 @@ msgstr "لن تكون في المستند حتى تطبّقها."
 msgid "pluginCanvas.unboundedFlex"
 msgstr "لعنصر {type} هذا أبناء Expanded أو Flexible، لكن لا حدّ له على امتداد محوره، كما داخل منطقة قابلة للتمرير: نسخة التصحيح على الجهاز تُبلغ عن خطأ ولا ترسم شيئًا، بينما ترتّبها اللوحة ونسخ الإصدار كأنها غير مرنة. احذف Expanded أو Flexible، أو امنح عنصر {type} حجمًا محدودًا."
 
+#. Explains why the action did not run and what to do about it.
+#. js-lingui-explicit-id
+#: apps/web/src/components/dialogs/dialogs.messages.ts
+msgid "dialog.nokey.body"
+msgstr "يحتاج هذا الإجراء إلى تأكيد بمفتاح أمان أو مفتاح مرور، ولا يوجد أي منهما في حسابك بعد. أضف واحدًا في ملفك الشخصي ثم حاول مرة أخرى."
+
 #. Explains why the step-up dialog appears.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts
@@ -20967,6 +20997,12 @@ msgstr "هذه الصفحة غير موجودة أو لا يمكنك رؤيته�
 #: apps/web/src/features/shell/shell-chrome.messages.ts
 msgid "chrome.licence.body"
 msgstr "هذه الصفحة جزء من النسخة المؤسسية. اطلب من مسؤول التثبيت تثبيت ترخيص."
+
+#. Explains a page refused for a second factor to a person who has none.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.no-key.body"
+msgstr "تحتاج هذه الصفحة إلى عامل تحقق ثانٍ، ولا يوجد أي عامل في حسابك بعد. أضف مفتاح أمان أو مفتاح مرور في ملفك الشخصي ثم افتح هذه الصفحة مرة أخرى."
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -22198,12 +22234,6 @@ msgstr "تم التحقق"
 msgid "auth.factor.verify"
 msgstr "تحقق"
 
-#. Column heading.
-#. js-lingui-explicit-id
-#: apps/web/src/features/releases/releases.messages.ts
-msgid "releases.colVersion"
-msgstr "النسخة"
-
 #. Label: the app version such as 1.0.0+1 (version, then build number).
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -22215,6 +22245,12 @@ msgstr "الإصدار"
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.profileVersion"
 msgstr "الإصدار"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colVersion"
+msgstr "النسخة"
 
 #. Column of a configuration value's version.
 #. js-lingui-explicit-id

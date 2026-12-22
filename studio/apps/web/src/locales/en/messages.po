@@ -2050,6 +2050,30 @@ msgstr "Add a locale"
 msgid "onboarding.step.invite-hint"
 msgstr "Add a member so you can work together."
 
+#. Button that opens the person's security keys.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.no-key.action"
+msgstr "Add a security key"
+
+#. Button that opens the person's security keys.
+#. js-lingui-explicit-id
+#: apps/web/src/components/dialogs/dialogs.messages.ts
+msgid "dialog.nokey.add"
+msgstr "Add a security key"
+
+#. Title of the dialog shown when an action needs a security key and the person's account has none.
+#. js-lingui-explicit-id
+#: apps/web/src/components/dialogs/dialogs.messages.ts
+msgid "dialog.nokey.title"
+msgstr "Add a security key first"
+
+#. Title shown when a page needs a second factor and the person's account has none.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.no-key.title"
+msgstr "Add a security key to open this page"
+
 #. Accessible name of the form that adds a state entry.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -5658,16 +5682,16 @@ msgstr "Data class"
 msgid "releases.scopeData"
 msgstr "Data source"
 
-#. The kind of a changed document.
-#. js-lingui-explicit-id
-#: apps/web/src/features/approvals/approvals.messages.ts
-msgid "approvals.kindDataSource"
-msgstr "Data source"
-
 #. Heading of one data source page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.sourceTitle"
+msgstr "Data source"
+
+#. The kind of a changed document.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.kindDataSource"
 msgstr "Data source"
 
 #. Title of the full-screen data source designer.
@@ -8327,16 +8351,16 @@ msgstr "From version {from}"
 msgid "releases.scopeFunction"
 msgstr "Function"
 
-#. The kind of a changed document.
-#. js-lingui-explicit-id
-#: apps/web/src/features/approvals/approvals.messages.ts
-msgid "approvals.kindFunction"
-msgstr "Function"
-
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.colName"
+msgstr "Function"
+
+#. The kind of a changed document.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.kindFunction"
 msgstr "Function"
 
 #. Heading of one function.
@@ -9696,16 +9720,16 @@ msgstr "Justification"
 msgid "gateway.field.jwks"
 msgstr "JWKS URL (HTTPS)"
 
-#. Button that returns to the designer.
-#. js-lingui-explicit-id
-#: apps/web/src/features/designers/designers.messages.ts
-msgid "designers.discardKeep"
-msgstr "Keep editing"
-
 #. Button: keep the lock despite the request.
 #. js-lingui-explicit-id
 #: apps/web/src/features/editor/lock.messages.ts
 msgid "lock.requests.keep"
+msgstr "Keep editing"
+
+#. Button that returns to the designer.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/designers.messages.ts
+msgid "designers.discardKeep"
 msgstr "Keep editing"
 
 #. Label of the choice of what a screenshot is kept as.
@@ -18363,16 +18387,16 @@ msgstr "States"
 msgid "style.statesOf"
 msgstr "States of {field}"
 
-#. Column heading: whether the channel serves this release.
-#. js-lingui-explicit-id
-#: apps/web/src/features/releases/releases.messages.ts
-msgid "releases.colLive"
-msgstr "Status"
-
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.colStatus"
+msgstr "Status"
+
+#. Column heading: whether the channel serves this release.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colLive"
 msgstr "Status"
 
 #. Label of the list that filters the grid by the status of the messages.
@@ -20680,6 +20704,12 @@ msgstr "They are not in the document until you apply them."
 msgid "pluginCanvas.unboundedFlex"
 msgstr "This {type} has Expanded or Flexible children but no limit along its axis, as inside a scroll view: a debug build on the device reports an error and draws nothing, while the canvas and release builds lay them out as not flexible. Remove the Expanded or Flexible, or give the {type} a limited size."
 
+#. Explains why the action did not run and what to do about it.
+#. js-lingui-explicit-id
+#: apps/web/src/components/dialogs/dialogs.messages.ts
+msgid "dialog.nokey.body"
+msgstr "This action needs a check with a security key or passkey, and your account has none yet. Add one on your profile, then try again."
+
 #. Explains why the step-up dialog appears.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts
@@ -20967,6 +20997,12 @@ msgstr "This page does not exist or you cannot see it."
 #: apps/web/src/features/shell/shell-chrome.messages.ts
 msgid "chrome.licence.body"
 msgstr "This page is part of the enterprise edition. Ask an installation administrator to install a licence."
+
+#. Explains a page refused for a second factor to a person who has none.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.no-key.body"
+msgstr "This page needs a second factor, and your account has none yet. Add a security key or passkey on your profile, then open this page again."
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -22198,12 +22234,6 @@ msgstr "Verified"
 msgid "auth.factor.verify"
 msgstr "Verify"
 
-#. Column heading.
-#. js-lingui-explicit-id
-#: apps/web/src/features/releases/releases.messages.ts
-msgid "releases.colVersion"
-msgstr "Version"
-
 #. Label: the app version such as 1.0.0+1 (version, then build number).
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -22214,6 +22244,12 @@ msgstr "Version"
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.profileVersion"
+msgstr "Version"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colVersion"
 msgstr "Version"
 
 #. Column of a configuration value's version.

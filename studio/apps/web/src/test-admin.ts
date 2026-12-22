@@ -169,6 +169,7 @@ export function governanceAdmin(a: AdminData): Partial<ServiceImpl<typeof Govern
     },
     listRestrictions: () => {
       guard(a);
+      refuse(a, "listRestrictions");
       return { restrictions: a.restrictions ?? [] };
     },
     createRestriction: (req) => {

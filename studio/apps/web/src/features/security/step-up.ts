@@ -7,6 +7,11 @@ export function requestOptions(optionsJson: string): CredentialRequestOptions {
   return { publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(json) };
 }
 
+/** Whether a factor can answer a step-up: a security key or passkey whose registration was finished (SEC-103). */
+export function isSecurityKey(factor: { readonly kind: string; readonly confirmed: boolean }): boolean {
+  return factor.kind === "webauthn" && factor.confirmed;
+}
+
 /** The assertion fields CompleteStepUp verifies; anything but a WebAuthn assertion is refused. */
 export function assertionFields(credential: Credential): {
   credentialId: Uint8Array;
