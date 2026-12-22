@@ -20,7 +20,12 @@ export const fixture = JSON.parse(
     join(import.meta.dir, "../../../../../../backend/internal/compiler/testdata/studio_sources.json"),
     "utf8",
   ),
-) as { readonly collections: readonly Json[]; readonly dataSources: readonly Json[] };
+) as {
+  readonly collections: readonly Json[];
+  readonly dataSources: readonly Json[];
+  readonly triggers: { readonly dataSources: Readonly<Record<string, Json>> };
+  readonly actionGraphs: readonly Json[];
+};
 
 /** One source of the fixture by its name, without the identity Studio makes. */
 export function expected(name: string): Json {
@@ -41,6 +46,12 @@ const page = {
   path: "pages/home.page.json",
   json: { id: "home", key: "home", route: "home", kind: "page", pageKind: "screen", root: { id: "r", children: [] } },
 };
+
+const graphs = fixture.actionGraphs.map((json) => ({
+  kind: "actionGraph",
+  path: `actions/${String(json["key"])}.graph.json`,
+  json,
+}));
 
 const surface = (): CanvasSurface => ({
   layoutScreens: (docs) => Promise.resolve(docs.map((d) => ({ id: d.id, contentHeight: 300 }))),
@@ -83,7 +94,7 @@ export async function openDesigner(
   const appDocument: Json = { ...app, ...options.app };
   renderApp(`/o/${orgA}/apps/app1/plugins/pl`, {
     permissions: [...(options.permissions ?? ["plugin.edit", "app.edit"])],
-    documents: [{ kind: "plugin", path: "plugin.json", json: pluginDocument }, page],
+    documents: [{ kind: "plugin", path: "plugin.json", json: pluginDocument }, page, ...graphs],
     appDocuments: [
       { kind: "app", path: "app.json", json: appDocument },
       { kind: "theme", path: "theme.json", json: { kind: "theme", tokens: {} } },

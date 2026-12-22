@@ -4,13 +4,32 @@
 import type { Problem } from "@plux/validator";
 import { useEffect, useMemo, useState } from "react";
 import { jsonEqual } from "../editor/json-patch.ts";
+import { graphsOf } from "../panels/page-settings-model.ts";
 import type { DataSourceOverlayProps } from "./data-source-overlay.tsx";
 import type { DesignerMessages } from "./designers.messages.ts";
 import type { SourceMessages } from "./source.messages.ts";
 import { SECRET_HEADER } from "./source-context.tsx";
-import { findDocument, hasErrors, isObject, type Json, useApply, useCheck, useDocumentValue } from "./use-document.ts";
+import {
+  type DesignerDocument,
+  findDocument,
+  hasErrors,
+  isObject,
+  type Json,
+  useApply,
+  useCheck,
+  useDocumentValue,
+} from "./use-document.ts";
 import { useSourceCheck } from "./use-source-check.ts";
-import { type Addresses, addAddresses, useSourceEditor, withAddresses, withDomains } from "./use-source-editor.ts";
+import {
+  type Addresses,
+  addAddresses,
+  type Handlers,
+  handlersOf,
+  useSourceEditor,
+  withAddresses,
+  withDomains,
+  withHandlers,
+} from "./use-source-editor.ts";
 import { uuid7 } from "./uuid7.ts";
 
 /** The app document with the variables it does not have yet added; a variable it has is kept as it is. */
@@ -41,6 +60,7 @@ function useStaged(open: boolean, value: Json | undefined) {
   const [variables, setVariables] = useState<Json[]>([]);
   const [addresses, setAddresses] = useState<Addresses>({});
   const [domains, setDomains] = useState<readonly string[]>([]);
+  const [handlers, setHandlers] = useState<Handlers>({});
   const [selected, setSelected] = useState(0);
   const seed = Array.isArray(value?.["dataSources"]) ? (value["dataSources"] as unknown[]).filter(isObject) : [];
   // biome-ignore lint/correctness/useExhaustiveDependencies: the draft is seeded when the overlay opens
@@ -51,6 +71,7 @@ function useStaged(open: boolean, value: Json | undefined) {
       setVariables([]);
       setAddresses({});
       setDomains([]);
+      setHandlers(handlersOf(value));
       setSelected(0);
     }
   }, [open]);
@@ -65,9 +86,25 @@ function useStaged(open: boolean, value: Json | undefined) {
     setAddresses,
     domains,
     setDomains,
+    handlers,
+    setHandlers,
     selected,
     setSelected,
   };
+}
+
+/** The plugin's action graphs, which a source's events can run. */
+function graphsIn(documents: readonly DesignerDocument[] | undefined): ReturnType<typeof graphsOf> {
+  const texts = (documents ?? []).filter((doc) => doc.path.endsWith(".graph.json"));
+  return graphsOf(
+    texts.map((doc): unknown => {
+      try {
+        return JSON.parse(new TextDecoder().decode(doc.content));
+      } catch {
+        return undefined; // the validator reports the document
+      }
+    }),
+  );
 }
 
 /** What only the compiler finds, for the draft's sources: the rest of the plugin has its own editors. */
@@ -96,8 +133,11 @@ export function useSourceDraft(props: DataSourceOverlayProps, m: DesignerMessage
   const { value: appValue } = useDocumentValue(props.appDocuments, "app.json", props.app);
   const d = useStaged(props.open, value);
   const next = useMemo(
-    () => (value === undefined ? undefined : withDomains(draftDocument(value, d.sources, d.types), d.domains)),
-    [value, d.sources, d.types, d.domains],
+    () =>
+      value === undefined
+        ? undefined
+        : withHandlers(withDomains(draftDocument(value, d.sources, d.types), d.domains), value, d.handlers),
+    [value, d.sources, d.types, d.domains, d.handlers],
   );
   const nextApp = useMemo(
     () => (appValue === undefined ? undefined : withAddresses(withVariables(appValue, d.variables), d.addresses)),
@@ -125,6 +165,7 @@ export function useSourceDraft(props: DataSourceOverlayProps, m: DesignerMessage
   const shape = check.state === "done" ? check.problems : [];
   const problems = [...shape, ...found.filter((p) => !shape.some((s) => sameProblem(s, p)))];
   const unready = found.filter((p) => p.severity === "error").length;
+  const graphs = useMemo(() => graphsIn(props.documents), [props.documents]);
   const editor = useSourceEditor({
     source: current,
     index: d.selected,
@@ -150,6 +191,12 @@ export function useSourceDraft(props: DataSourceOverlayProps, m: DesignerMessage
       d.setDomains((all) => [...all, host]);
       setNote("");
     },
+    handlers: d.handlers,
+    setHandlers: (of, handlers) => {
+      d.setHandlers((all) => ({ ...all, [of]: handlers }));
+      setNote("");
+    },
+    graphs,
   });
   const apply = () => {
     if (next === undefined) {

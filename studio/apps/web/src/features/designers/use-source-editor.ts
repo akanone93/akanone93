@@ -11,6 +11,8 @@ import { type Path, setAt } from "./source-model.ts";
 import { typeDecls } from "./source-types.ts";
 import { isObject, type Json } from "./use-document.ts";
 
+const objects = (v: unknown): readonly Json[] => (Array.isArray(v) ? v.filter(isObject) : []);
+
 /** The addresses a draft gives app variables, by environment key and then by variable. */
 export type Addresses = Readonly<Record<string, Readonly<Record<string, string>>>>;
 
@@ -57,6 +59,44 @@ export function domainsOf(plugin: Json | undefined): readonly string[] {
   return Array.isArray(list) ? list.filter((d): d is string => typeof d === "string") : [];
 }
 
+/** What each source's events run, by the source's id: the plugin has them by name, which the draft may change. */
+export type Handlers = Readonly<Record<string, Json>>;
+
+const triggersOf = (plugin: Json | undefined): Json => (isObject(plugin?.["triggers"]) ? plugin["triggers"] : {});
+const sourceTriggers = (plugin: Json | undefined): Json => {
+  const all = triggersOf(plugin)["dataSources"];
+  return isObject(all) ? all : {};
+};
+
+export function handlersOf(plugin: Json | undefined): Handlers {
+  const byName = sourceTriggers(plugin);
+  return Object.fromEntries(
+    objects(plugin?.["dataSources"]).flatMap((s) => {
+      const own = byName[String(s["name"])];
+      return isObject(own) ? [[String(s["id"]), own]] : [];
+    }),
+  );
+}
+
+/**
+ * The draft with its sources' handlers under the names they have now; `stored` is the document it was made from. The
+ * handlers of a source the plugin does not declare, such as the app's, stay.
+ */
+export function withHandlers(draft: Json, stored: Json, handlers: Handlers): Json {
+  const own = new Set(objects(stored["dataSources"]).map((s) => String(s["name"])));
+  const entries = [
+    ...Object.entries(sourceTriggers(stored)).filter(([name]) => !own.has(name)),
+    ...objects(draft["dataSources"]).flatMap((s): [string, unknown][] => {
+      const mine = handlers[String(s["id"])];
+      return mine === undefined || Object.keys(mine).length === 0 ? [] : [[String(s["name"]), mine]];
+    }),
+  ];
+  const { dataSources: _, ...rest } = triggersOf(stored);
+  const triggers = entries.length === 0 ? rest : { ...rest, dataSources: Object.fromEntries(entries) };
+  const { triggers: __, ...others } = draft;
+  return Object.keys(triggers).length === 0 ? others : { ...others, triggers };
+}
+
 /** The app variables that can hold a base URL — text, and not a secret — with the address each environment gives them. */
 export function baseUrlsOf(app: Json | undefined): BaseUrl[] {
   const environments = environmentsOf(app);
@@ -70,8 +110,6 @@ export function baseUrlsOf(app: Json | undefined): BaseUrl[] {
       }),
     }));
 }
-
-const objects = (v: unknown): readonly Json[] => (Array.isArray(v) ? v.filter(isObject) : []);
 
 export interface SourceEditorInput {
   readonly source: Json | undefined;
@@ -87,6 +125,9 @@ export interface SourceEditorInput {
   readonly replace: (source: Json) => void;
   readonly addBaseUrl: SourceEditor["addBaseUrl"];
   readonly allowDomain: (host: string) => void;
+  readonly handlers: Handlers;
+  readonly setHandlers: (of: string, handlers: Json) => void;
+  readonly graphs: SourceEditor["graphs"];
 }
 
 /** The form's context for the selected source of the draft. */
@@ -98,6 +139,8 @@ export function useSourceEditor(input: SourceEditorInput): SourceEditor | undefi
     return undefined;
   }
   const at: Path = ["dataSources", index];
+  const id = String(source["id"]);
+  const handlers = input.handlers[id] ?? {};
   return {
     source,
     at,
@@ -116,6 +159,12 @@ export function useSourceEditor(input: SourceEditorInput): SourceEditor | undefi
     addBaseUrl: input.addBaseUrl,
     domains: domainsOf(plugin),
     allowDomain: input.allowDomain,
+    handlers,
+    setHandler: (event, graph) => {
+      const { [event]: _, ...others } = handlers;
+      input.setHandlers(id, graph === undefined ? others : { ...others, [event]: { $graph: graph } });
+    },
+    graphs: input.graphs,
     pxl: (to) => sourcePxl(language, path, plugin, [...at, ...to]),
   };
 }

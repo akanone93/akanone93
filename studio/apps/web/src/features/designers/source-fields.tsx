@@ -23,24 +23,28 @@ interface FieldProps {
   readonly help?: string | undefined;
 }
 
+interface TextProps extends FieldProps {
+  /** Keeps an empty text instead of removing the value, where the value is what makes its entry exist. */
+  readonly keep?: boolean;
+}
+
 /** A line of text at a path; cleared, it removes the value. */
-export function TextField(p: FieldProps & { readonly placeholder?: string }): ReactElement {
+export function TextField(p: TextProps): ReactElement {
   const { source, set, canEdit } = useSource();
   return (
     <Field label={p.label} description={p.help} error={useProblem(p.path)}>
       <Input
         dir="ltr"
         value={text(getAt(source, p.path))}
-        placeholder={p.placeholder}
         disabled={!canEdit}
-        onChange={(e) => set(p.path, e.target.value === "" ? undefined : e.target.value)}
+        onChange={(e) => set(p.path, e.target.value === "" && p.keep !== true ? undefined : e.target.value)}
       />
     </Field>
   );
 }
 
 /** Several lines of text at a path, such as a GraphQL document. */
-export function LongTextField(p: FieldProps & { readonly rows?: number }): ReactElement {
+export function LongTextField(p: TextProps & { readonly rows?: number }): ReactElement {
   const { source, set, canEdit } = useSource();
   return (
     <Field label={p.label} description={p.help} error={useProblem(p.path)}>
@@ -49,7 +53,7 @@ export function LongTextField(p: FieldProps & { readonly rows?: number }): React
         rows={p.rows ?? 5}
         value={text(getAt(source, p.path))}
         disabled={!canEdit}
-        onChange={(e) => set(p.path, e.target.value === "" ? undefined : e.target.value)}
+        onChange={(e) => set(p.path, e.target.value === "" && p.keep !== true ? undefined : e.target.value)}
       />
     </Field>
   );
@@ -334,6 +338,7 @@ function PairRow(p: {
   readonly name: string;
   readonly row: number;
   readonly bound: boolean;
+  readonly literal: boolean;
   readonly taken: readonly string[];
 }): ReactElement {
   const { source, set, canEdit, m } = useSource();
@@ -354,7 +359,7 @@ function PairRow(p: {
     { value: "text", label: m.modeText },
     { value: "number", label: m.modeNumber },
     { value: "bool", label: m.modeBool },
-    { value: "expr", label: m.modeExpr },
+    ...(p.literal ? [] : [{ value: "expr" as const, label: m.modeExpr }]),
     { value: "json", label: m.modeJson },
   ];
   return (
@@ -402,6 +407,8 @@ export function PairList(p: {
   /** The name a new row starts with. */
   readonly base: string;
   readonly bound: boolean;
+  /** The values are fixed: the compiler takes no expression here. */
+  readonly literal?: boolean;
 }): ReactElement {
   const { source, set, canEdit } = useSource();
   const all = getAt(source, p.path);
@@ -421,6 +428,7 @@ export function PairList(p: {
               name={name}
               row={i + 1}
               bound={p.bound}
+              literal={p.literal === true}
               taken={names.filter((n) => n !== name)}
             />
           ))}

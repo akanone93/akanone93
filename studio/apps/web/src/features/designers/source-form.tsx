@@ -9,7 +9,9 @@ import { FoldList } from "../panels/fold.tsx";
 import type { DesignerMessages } from "./designers.messages.ts";
 import { type SourceEditor, SourceProvider, useProblem, useSource } from "./source-context.tsx";
 import { DatabaseEssentials, DatabaseParams } from "./source-database.tsx";
+import { EventsSection } from "./source-events.tsx";
 import { TypeField } from "./source-fields.tsx";
+import { CacheSection, MocksSection, PaginationSection } from "./source-loading.tsx";
 import {
   CONFIG_KEYS,
   changeKind,
@@ -21,7 +23,9 @@ import {
   type SourceKind,
   setAt,
 } from "./source-model.ts";
+import { OperationsSection } from "./source-operations.tsx";
 import { HeadersSection, ParamsSection, RequestEssentials, ResponseSection } from "./source-request.tsx";
+import { ConnectMessageSection, QueryField, SubscriptionSection } from "./source-stream.tsx";
 import { emptyOf } from "./source-types.ts";
 import { ValueField } from "./source-value.tsx";
 import type { Json } from "./use-document.ts";
@@ -89,6 +93,13 @@ function Essentials({ kind }: { readonly kind: SourceKind }): ReactElement {
           {m.functionNote}
         </p>
       );
+    case "graphql":
+      return (
+        <>
+          <RequestEssentials method={false} />
+          <QueryField />
+        </>
+      );
     default:
       return <RequestEssentials method={kind === "rest"} />;
   }
@@ -98,15 +109,38 @@ function Sections({ kind }: { readonly kind: SourceKind }): ReactElement | null 
   switch (kind) {
     case "static":
     case "function":
-      return null;
+      return <EventsSection />;
     case "database":
-      return <DatabaseParams />;
-    default:
+      return (
+        <>
+          <DatabaseParams />
+          <EventsSection />
+        </>
+      );
+    case "rest":
+    case "graphql":
       return (
         <>
           <ParamsSection />
           <HeadersSection />
           <ResponseSection />
+          <OperationsSection graphql={kind === "graphql"} />
+          {kind === "graphql" && <SubscriptionSection />}
+          <CacheSection />
+          <PaginationSection />
+          <EventsSection />
+          <MocksSection />
+        </>
+      );
+    default:
+      return (
+        <>
+          <ParamsSection />
+          {kind === "websocket" && <ConnectMessageSection />}
+          <HeadersSection />
+          <ResponseSection />
+          <EventsSection />
+          <MocksSection />
         </>
       );
   }

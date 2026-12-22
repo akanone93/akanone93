@@ -33,8 +33,15 @@ func studioProject(t *testing.T) fstest.MapFS {
 		t.Fatal(err)
 	}
 	m := project(t, dataDir)
+	for _, g := range written["actionGraphs"].([]any) {
+		graph, err := json.Marshal(g)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m["plugins/shop/actions/"+g.(map[string]any)["key"].(string)+".graph.json"] = &fstest.MapFile{Data: graph}
+	}
 	edit(t, m, shopFile, func(doc map[string]any) {
-		for _, k := range []string{"collections", "dataSources"} {
+		for _, k := range []string{"collections", "dataSources", "triggers"} {
 			doc[k] = written[k]
 		}
 	})
@@ -48,7 +55,7 @@ func problemAt(diags plxerr.Diagnostics, code plxerr.Code, ptr string) bool {
 
 // TestStudioSourceForms checks what the data source designer writes with
 // the compiler: a source of every kind it has a form for compiles.
-// Verifies: STU-063, DAT-001, DAT-004, DB-006.
+// Verifies: STU-063, DAT-001, DAT-004, DAT-010, DAT-011, DAT-012, DAT-020, DAT-031, DAT-080, DB-006.
 func TestStudioSourceForms(t *testing.T) {
 	t.Parallel()
 	m := studioProject(t)

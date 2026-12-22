@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { I18n } from "@lingui/core";
+import { loadingMessages } from "./source-loading.messages.ts";
+import { operationMessages } from "./source-operations.messages.ts";
 import { requestMessages } from "./source-request.messages.ts";
 import { valueMessages } from "./source-values.messages.ts";
 
@@ -9,6 +11,8 @@ import { valueMessages } from "./source-values.messages.ts";
 export function sourceMessages(i18n: I18n) {
   return {
     ...requestMessages(i18n),
+    ...loadingMessages(i18n),
+    ...operationMessages(i18n),
     ...valueMessages(i18n),
     essentials: i18n._({
       id: "designers.source.essentials",

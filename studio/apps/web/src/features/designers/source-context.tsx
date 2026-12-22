@@ -38,6 +38,12 @@ export interface SourceEditor {
   /** The domains the plugin may reach, and the way to add one (SEC-080). */
   readonly domains: readonly string[];
   readonly allowDomain: (host: string) => void;
+  /** What the source's events run (ACT-002), by event; each is an action graph of the plugin or steps of its own. */
+  readonly handlers: Json;
+  /** Makes an event run an action graph, or nothing. */
+  readonly setHandler: (event: string, graph: string | undefined) => void;
+  /** The action graphs of the plugin. */
+  readonly graphs: readonly { readonly id: string; readonly key: string }[];
   /** The language service for an expression at a path of the source; undefined without the validator module. */
   readonly pxl: (path: Path) => PxlEditorSource | undefined;
 }

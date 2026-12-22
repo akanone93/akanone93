@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { applyDraft, choose, expected, openDesigner, press, type, unfold } from "./source-form.test-kit.tsx";
+import { applyDraft, choose, expected, fixture, openDesigner, press, type, unfold } from "./source-form.test-kit.tsx";
 
 // Booting the whole app (router, documents, validator) takes seconds under the coverage run.
 setDefaultTimeout(60000);
@@ -111,6 +111,181 @@ const source = (config: Record<string, unknown>, more: Record<string, unknown> =
       ...more,
     },
   ],
+});
+
+describe("[STU-063] the rest of an API source: cache, pages, operations, events and mocks", () => {
+  test("a REST source that keeps answers, loads in parts, has operations and tells the app [DAT-010] [DAT-011] [DAT-020] [DAT-031] [DAT-080] [ACT-002]", async () => {
+    const designer = await openDesigner();
+    press("Add data source");
+    type("Name", "pagedTasks");
+    await choose("Value type: type", "Task");
+    await choose("Value type: one or many", "A list of");
+    await choose("Base URL", "apiBaseUrl");
+    type("Path", "/tasks");
+    unfold("Response");
+    type("Take the value from", "items");
+
+    unfold("Cache");
+    await choose("Keep answers on the device", "Use the kept answer until it expires");
+    type("Expires after (seconds)", "60");
+    fireEvent.click(screen.getByRole("switch", { name: "Encrypt the kept answer" }));
+
+    unfold("Pages");
+    await choose("Load a long list in parts", "With the marker the last answer gave");
+    type("Entries in a part", "10");
+    type("Parameter for the size", "limit");
+    type("Parameter for the marker", "after");
+    type("Marker in the answer", "next");
+    type("Where the answer says there is more", "more");
+
+    unfold("Empty and error states");
+    press("Add an empty state");
+    await choose("Error to show", "The API refuses");
+    type("HTTP status", "503");
+    type("Error message", "unavailable");
+
+    unfold("Operations");
+    const add = (name: string, path: string) => {
+      press("Add operation");
+      type("Operation name", name);
+      const group = screen.getByRole("group", { name });
+      type("Path", path, group);
+      return group;
+    };
+    let group = add("createTask", "/tasks");
+    await choose("Input", "NewTask", group);
+    await choose("Output: type", "Task", group);
+    await choose("Queue while offline", "Yes", group);
+    group = add("deleteTask", "/tasks/{id}");
+    await choose("Method", "DELETE", group);
+    await choose("Input", "Task", group);
+    await choose("Send the user's sign-in", "Yes", group);
+    group = add("attach", "/tasks/{id}/file");
+    await choose("Input", "Task", group);
+    await choose("File", "Upload a file", group);
+    await choose("Input field with the file", "title", group);
+    type("Name of the form field", "file", group);
+    group = add("export", "/tasks/{id}/export");
+    await choose("Input", "Task", group);
+    await choose("File", "Download a file", group);
+    await choose("Input field with the file", "title", group);
+
+    unfold("When it loads or changes");
+    await choose("When it has loaded", "tasks-loaded");
+    await choose("When a queued change was sent", "change-sent");
+    await applyDraft();
+    expect(designer.sources()[0]).toEqual({ ...expected("pagedTasks"), id: expect.any(String) });
+    expect(designer.plugin()["triggers"]).toEqual({
+      dataSources: { pagedTasks: fixture.triggers.dataSources["pagedTasks"] },
+    });
+  });
+
+  test("a GraphQL source: query, live updates and a mutation [DAT-012]", async () => {
+    const designer = await openDesigner();
+    press("Add data source");
+    type("Name", "me");
+    await choose("Kind", "GraphQL API");
+    await choose("Value type: type", "Profile");
+    await choose("Base URL", "graphUrl");
+    type("Path", "/graphql");
+    type("Query", "query Me { me { name } }");
+    unfold("Response");
+    type("Take the value from", "me");
+    unfold("Live updates");
+    type("Subscription", "subscription OnMe { me { name } }");
+    unfold("Operations");
+    press("Add operation");
+    type("Operation name", "rename");
+    const group = screen.getByRole("group", { name: "rename" });
+    type("Query or mutation", "mutation Rename($title: String!) { rename(title: $title) { name } }", group);
+    await choose("Input", "NewTask", group);
+    await choose("Output: type", "Profile", group);
+    type("Take the value from", "rename", group);
+    expect(within(group).queryByLabelText("Path")).toBeNull();
+    await applyDraft();
+    expect(designer.sources()[0]).toEqual({ ...expected("me"), id: expect.any(String) });
+  });
+
+  test("a WebSocket source: the message after connecting, and what runs on a message [DAT-012]", async () => {
+    const designer = await openDesigner();
+    press("Add data source");
+    type("Name", "ticker");
+    await choose("Kind", "WebSocket stream");
+    await choose("Value type: type", "Count");
+    await choose("Base URL", "graphUrl");
+    type("Path", "/ticker");
+    expect(screen.queryByRole("button", { name: /^Cache/ })).toBeNull();
+    unfold("Headers and sign-in");
+    fireEvent.click(screen.getByRole("switch", { name: "Send the user's sign-in" }));
+    unfold("Message after connecting");
+    press("Add field");
+    type("Name of entry 1", "channel");
+    type("Value of channel", "tasks");
+    press("Add field");
+    type("Name of entry 2", "size");
+    await choose("Kind of size", "Number");
+    type("Value of size", "5");
+    unfold("When it loads or changes");
+    await choose("When a message arrives", "message-arrived");
+    await applyDraft();
+    expect(designer.sources()[0]).toEqual({ ...expected("ticker"), id: expect.any(String) });
+    expect(designer.plugin()["triggers"]).toEqual({ dataSources: { ticker: fixture.triggers.dataSources["ticker"] } });
+  });
+
+  test("a server-sent events source: where the stream is and what it asks for [DAT-012]", async () => {
+    const designer = await openDesigner();
+    press("Add data source");
+    type("Name", "feed");
+    await choose("Kind", "Server-sent events");
+    await choose("Value type: type", "Task");
+    await choose("Base URL", "apiBaseUrl");
+    type("Path", "/events");
+    unfold("Parameters");
+    press("Add parameter");
+    type("Name of entry 1", "topic");
+    type("Value of topic", "tasks");
+    await applyDraft();
+    expect(designer.sources()[0]).toEqual({ ...expected("feed"), id: expect.any(String) });
+  });
+
+  test("an operation is renamed in place and removed, and clearing its query keeps it", async () => {
+    const designer = await openDesigner(
+      source({ operations: { first: { query: "{ a }" }, second: { query: "{ b }" } } }, { kind: "graphql" }),
+    );
+    await screen.findByLabelText("Query");
+    unfold("Operations");
+    fireEvent.click(screen.getByRole("button", { name: /^first/ }));
+    type("Operation name", "second");
+    expect(screen.getByText("Another operation has this name.")).toBeTruthy();
+    type("Operation name", "First");
+    expect(screen.getByText(/Start with a small letter/)).toBeTruthy();
+    type("Operation name", "renamed");
+    type("Query or mutation", "");
+    press("Remove second");
+    await applyDraft();
+    expect(designer.sources()[0]?.["config"]).toEqual({ operations: { renamed: { query: "" } } });
+  });
+
+  test("handlers follow a source that is renamed and go with one that is removed; the app's stay [ACT-002]", async () => {
+    const steps = { steps: [{ id: "a", action: "delay", input: { duration: 1 } }] };
+    const base = source({ baseUrl: "apiBaseUrl", path: "/x" });
+    const designer = await openDesigner({
+      ...base,
+      triggers: { onError: steps, dataSources: { tasks: { onLoaded: steps }, fromApp: { onFailed: steps } } },
+    });
+    await screen.findByLabelText("Path");
+    unfold("When it loads or changes");
+    expect(screen.getByRole("combobox", { name: "When it has loaded" }).textContent).toBe("Its own steps");
+    type("Name", "todos");
+    await applyDraft();
+    expect(designer.plugin()["triggers"]).toEqual({
+      onError: steps,
+      dataSources: { fromApp: { onFailed: steps }, todos: { onLoaded: steps } },
+    });
+    press("Remove data source");
+    await applyDraft();
+    expect(designer.plugin()["triggers"]).toEqual({ onError: steps, dataSources: { fromApp: { onFailed: steps } } });
+  });
 });
 
 describe("[STU-063] the form keeps and explains what it holds", () => {

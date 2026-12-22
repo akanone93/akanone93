@@ -1594,6 +1594,12 @@ msgstr "A custom icon is an SVG asset, shown with an Image: drag it from the Ass
 msgid "jsonEditor.notObject"
 msgstr "A document must be a JSON object."
 
+#. Kind of error (function).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.errorFunction"
+msgstr "A function fails"
+
 #. Help under the Parameters field. Keep the JSON example as it is.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -1635,6 +1641,12 @@ msgstr "A map of"
 #: apps/web/src/features/designers/source.messages.ts
 msgid "designers.source.typeMapNull"
 msgstr "A map or nothing"
+
+#. Help under the path of an operation; {brace} is an example like /tasks/{id}.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.operationPathHelp"
+msgstr "A name in braces, such as {brace}, takes the input's field of that name."
 
 #. Error under the name field: the name is not a variable name (lowerCamelCase).
 #. js-lingui-explicit-id
@@ -1696,6 +1708,12 @@ msgstr "A security key or passkey is your second factor: you sign in with it, an
 msgid "experiments.badSegmentKey"
 msgstr "A segment key is lower case letters, digits and hyphens, and starts with a letter."
 
+#. Help over the events of a data source.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.eventsHelp"
+msgstr "A source loads when a page first shows it. Choose an action graph to run then."
+
 #. Explains which images work as the app icon.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -1707,6 +1725,12 @@ msgstr "A square PNG, 1024 to 4096 pixels a side, from the app's assets."
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.percentFalls"
 msgstr "A stage cannot lower the share of the stage before it."
+
+#. Help under the input's field that names the file.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.fileParamHelp"
+msgstr "A text field of the input: the path of the file to upload, or the name to save a download under."
 
 #. Hint under the Theme card heading.
 #. js-lingui-explicit-id
@@ -2182,6 +2206,12 @@ msgstr "Add after"
 msgid "pluginCanvas.addAction"
 msgstr "Add an action"
 
+#. Button that adds the mock of a source without data.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.mockEmptyAdd"
+msgstr "Add an empty state"
+
 #. Button on a brand overlay's card that adds the value of one more token for the brand.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -2254,6 +2284,12 @@ msgstr "Add expectation"
 msgid "designers.dbAddField"
 msgstr "Add field"
 
+#. Button that adds a field to the message a WebSocket sends.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.connectAdd"
+msgstr "Add field"
+
 #. Button that lists a host font.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -2318,6 +2354,12 @@ msgstr "Add migration plan"
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.op.add"
+msgstr "Add operation"
+
+#. Button that adds an operation to a data source.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.operationAdd"
 msgstr "Add operation"
 
 #. Button that adds a crate to the manifest or updates its version.
@@ -2739,6 +2781,12 @@ msgstr "Always (e.g. page.items.isNotEmpty)"
 msgid "notify.mute.locked"
 msgstr "Always on"
 
+#. Help beside the switch that encrypts kept answers.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.cacheEncryptedHelp"
+msgstr "Always on for a source that sends the user's sign-in."
+
 #. Field: the JSON Pointer to the amount.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -2804,6 +2852,18 @@ msgstr "Another entry has this name."
 #: apps/web/src/features/designers/source.messages.ts
 msgid "designers.source.rowNameTaken"
 msgstr "Another entry has this name."
+
+#. Kind of error (custom).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.errorCustom"
+msgstr "Another error"
+
+#. Error under an operation name that is used twice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.operationNameTaken"
+msgstr "Another operation has this name."
 
 #. Error under the route name field: route names are unique across the app.
 #. js-lingui-explicit-id
@@ -3374,6 +3434,18 @@ msgstr "Arrange by flow"
 msgid "newApp.source.ai-hint"
 msgstr "Arrives in a later release."
 
+#. Choice: a multipart upload.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.uploadForm"
+msgstr "As a form with the other fields"
+
+#. Choice: an operation uses the setting of its data source.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.asSource"
+msgstr "As the source"
+
 #. Explains a page refused for a missing permission.
 #. js-lingui-explicit-id
 #: apps/web/src/components/refusal.messages.ts
@@ -3391,6 +3463,12 @@ msgstr "Ask an administrator to create one."
 #: apps/web/src/features/shell/shell-chrome.messages.ts
 msgid "chrome.noorg.body"
 msgstr "Ask an administrator to invite you to an organisation."
+
+#. Choice of a caching policy (networkFirst).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.cacheNetworkFirst"
+msgstr "Ask the API, use the kept answer when it cannot be reached"
 
 #. Entry of the app-area navigation; names one area of an app.
 #. js-lingui-explicit-id
@@ -3936,11 +4014,35 @@ msgstr "Buy now"
 msgid "history.by"
 msgstr "by {author}"
 
+#. Choice of a pagination style (page).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.pagesPage"
+msgstr "By page number"
+
+#. Choice of a pagination style (offset).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.pagesOffset"
+msgstr "By the number of entries to skip"
+
+#. Heading of the settings that keep an API's answer on the device.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.cache"
+msgstr "Cache"
+
 #. Metric label.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.metricCache"
 msgstr "Cache hits"
+
+#. Label of the name an answer is kept under.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.cacheKey"
+msgstr "Cache key"
 
 #. Before the plugins that call a function, each a button that selects the plugin on the app canvas.
 #. js-lingui-explicit-id
@@ -4120,6 +4222,12 @@ msgstr "Cancelled"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.buildCancelled"
+msgstr "Cancelled"
+
+#. Kind of error (cancelled).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.errorCancelled"
 msgstr "Cancelled"
 
 #. Entry of the app-area navigation; opens the app canvas with the app's plugins.
@@ -5411,6 +5519,12 @@ msgstr "Content {hash}"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.editorGroup.content"
 msgstr "Content and look"
+
+#. Label of the media type of a raw upload, e.g. image/png.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.uploadType"
+msgstr "Content type"
 
 #. Column heading: the screenshot context of a key.
 #. js-lingui-explicit-id
@@ -6810,6 +6924,12 @@ msgstr "Download"
 msgid "admin.download"
 msgstr "Download"
 
+#. Choice: an operation downloads a file.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.transferDownload"
+msgstr "Download a file"
+
 #. Button that downloads only the files that changed since the project was last generated.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -7259,6 +7379,12 @@ msgstr "empty"
 msgid "preview.mockEmpty"
 msgstr "Empty"
 
+#. Heading of the mocks for a source without data and one that fails.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.mocks"
+msgstr "Empty and error states"
+
 #. Accessible name of the decorative picture while the organisation has no apps.
 #. js-lingui-explicit-id
 #: apps/web/src/features/home/home.messages.ts
@@ -7271,11 +7397,23 @@ msgstr "Empty layers, waiting for the first app."
 msgid "security.functionAliasHint"
 msgstr "Empty: the newest version."
 
+#. Help under the path to the flag that says whether more pages exist.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.hasMoreHelp"
+msgstr "Empty: there is more while a part is full."
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.colEnabled"
 msgstr "Enabled"
+
+#. Label of the switch that encrypts kept answers.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.cacheEncrypted"
+msgstr "Encrypt the kept answer"
 
 #. Label of the end date field.
 #. js-lingui-explicit-id
@@ -7450,6 +7588,12 @@ msgstr "Enter your password."
 #: apps/web/src/features/shell/shell-chrome.messages.ts
 msgid "chrome.licence.title"
 msgstr "Enterprise: requires a licence"
+
+#. Label of the number of entries of a page.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.pageSize"
+msgstr "Entries in a part"
 
 #. Section of the state designer: the entry's name and where it is kept.
 #. js-lingui-explicit-id
@@ -7654,6 +7798,18 @@ msgstr "Error {code}"
 #: apps/web/src/components/refusal.messages.ts
 msgid "refusal.code"
 msgstr "Error {code}"
+
+#. Label of the message of the error mock.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.mockMessage"
+msgstr "Error message"
+
+#. Label of the kind of error the error preview fails with.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.mockError"
+msgstr "Error to show"
 
 #. Metric name.
 #. js-lingui-explicit-id
@@ -7985,6 +8141,12 @@ msgstr "Expires"
 msgid "admin.colExpires"
 msgstr "Expires"
 
+#. Label of the time a kept answer is used.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.cacheTtl"
+msgstr "Expires after (seconds)"
+
 #. Countdown of the pairing token; time is minutes and seconds such as 1:59.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -8249,6 +8411,12 @@ msgstr "File"
 msgid "l10n.area.importFile"
 msgstr "File"
 
+#. Label of the choice whether an operation uploads or downloads a file.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.transfer"
+msgstr "File"
+
 #. A device API.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -8489,6 +8657,12 @@ msgstr "Font files your host app bundles and plugins use by name. Upload each fi
 msgid "l10n.area.heatCaption"
 msgstr "For each plugin, how many of the translation keys it uses a locale still lacks."
 
+#. Help beside the switch that lets every changing operation wait for the connection.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.offlineAllHelp"
+msgstr "For every operation that changes data; each can decide for itself."
+
 #. Option: kept until the app session ends.
 #. js-lingui-explicit-id
 #: apps/web/src/features/state-designer/state.messages.ts
@@ -8596,6 +8770,12 @@ msgstr "From"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.filterFrom"
 msgstr "From (date)"
+
+#. Help under the number of entries of a page; {max} is the limit.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.pageSizeHelp"
+msgstr "From 1 to {max}."
 
 #. Choice: import an app archive; .plux is the file extension and stays as it is.
 #. js-lingui-explicit-id
@@ -8775,6 +8955,12 @@ msgstr "Funnels"
 #: apps/web/src/features/analytics/analytics.messages.ts
 msgid "analytics.funnelsCaption"
 msgstr "Funnels count the sessions that reach each step, doing the steps in order."
+
+#. Help over the operations of a data source. apiCall is the name of a step and stays as it is.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.operationsHelp"
+msgstr "Further requests to this API, such as saving or deleting. The apiCall step of an action graph runs one."
 
 #. Name of a device frame preset.
 #. js-lingui-explicit-id
@@ -9076,6 +9262,12 @@ msgstr "Header"
 msgid "designers.source.headers"
 msgstr "Headers and sign-in"
 
+#. Label of the headers only one operation sends.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.operationHeaders"
+msgstr "Headers of the operation"
+
 #. Checkbox that marks the widget as a heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
@@ -9363,6 +9555,12 @@ msgstr "How Studio looks and reads. A change applies at once."
 #: apps/web/src/features/devices/compare.messages.ts
 msgid "compare.mode"
 msgstr "How to compare"
+
+#. Label of the HTTP status of the error mock.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.mockStatus"
+msgstr "HTTP status"
 
 #. Sized by its content.
 #. js-lingui-explicit-id
@@ -9664,11 +9862,23 @@ msgstr "Initial value"
 msgid "panelTabs.stateDefault"
 msgstr "Initial value of {name}"
 
+#. Label of the type an operation takes.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.operationInput"
+msgstr "Input"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.colInput"
 msgstr "Input"
+
+#. Label of the input's field that names the file of an upload or download.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.fileParam"
+msgstr "Input field with the file"
 
 #. Label.
 #. js-lingui-explicit-id
@@ -9795,6 +10005,12 @@ msgstr "Interactive"
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.colInterval"
 msgstr "Interval"
+
+#. Kind of error (validation).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.errorValidation"
+msgstr "Invalid data"
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -10014,6 +10230,12 @@ msgstr "Its message shows at the bottom of the screen while it is selected."
 msgid "design.brandRemoveText"
 msgstr "Its overrides are removed with it, and a host that selects this brand shows the base tokens. Undo brings it back."
 
+#. Choice: an event runs steps written in the plugin document itself.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.eventInline"
+msgstr "Its own steps"
+
 #. Shown after an asset was replaced; name is the new file.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -10115,6 +10337,12 @@ msgstr "Justification"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.field.jwks"
 msgstr "JWKS URL (HTTPS)"
+
+#. Label of the choice of a caching policy.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.cachePolicy"
+msgstr "Keep answers on the device"
 
 #. Button: keep the lock despite the request.
 #. js-lingui-explicit-id
@@ -10997,6 +11225,18 @@ msgstr "Live region"
 msgid "apps.card.environments"
 msgstr "Live releases"
 
+#. Heading of the subscription of a GraphQL data source.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.subscription"
+msgstr "Live updates"
+
+#. Label of the choice of a pagination style.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.pagesStyle"
+msgstr "Load a long list in parts"
+
 #. Button that loads the next page of snapshots.
 #. js-lingui-explicit-id
 #: apps/web/src/features/history/history.messages.ts
@@ -11405,6 +11645,12 @@ msgstr "Mark as needs review"
 msgid "notify.mark-read"
 msgstr "Mark as read"
 
+#. Label of the path to the next cursor in an answer.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.nextCursor"
+msgstr "Marker in the answer"
+
 #. Theme option that follows the operating system.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/profile.messages.ts
@@ -11542,6 +11788,12 @@ msgstr "Message"
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.colMessage"
 msgstr "Message"
+
+#. Heading of the message a WebSocket sends after each connection.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.connect"
+msgstr "Message after connecting"
 
 #. Accessible name of the region where short messages (toasts) appear, such as a change that was not saved.
 #. js-lingui-explicit-id
@@ -11987,6 +12239,12 @@ msgstr "Name of entry {row}"
 msgid "panelTabs.stateRename"
 msgstr "Name of state entry {name}"
 
+#. Label of the multipart field that carries the file.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.uploadField"
+msgstr "Name of the form field"
+
 #. Label of the field that names a security key being added, such as 'Laptop' or 'YubiKey'.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/profile.messages.ts
@@ -12028,6 +12286,12 @@ msgstr "named: {users}"
 #: apps/web/src/features/designers/source-request.messages.ts
 msgid "designers.source.selectHelp"
 msgstr "Names joined by dots, such as items or data.0.name. Empty takes the whole answer."
+
+#. Help under the path to the next cursor.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.nextCursorHelp"
+msgstr "Names joined by dots, such as meta.next."
 
 #. Group of the Insert tab: widgets of the host app (native slots) and custom widgets.
 #. js-lingui-explicit-id
@@ -12208,6 +12472,12 @@ msgstr "Never published"
 #: apps/web/src/features/designers/source-request.messages.ts
 msgid "designers.source.headersHelp"
 msgstr "Never write a key, token or password here: the headers are part of the app and anyone can read them."
+
+#. Choice of a caching policy (networkOnly).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.cacheNetworkOnly"
+msgstr "Never, always ask the API"
 
 #. A screen that has no earlier version.
 #. js-lingui-explicit-id
@@ -12401,6 +12671,12 @@ msgstr "Next"
 msgid "installation.no"
 msgstr "No"
 
+#. Choice: answers are not kept.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.cacheNone"
+msgstr "No"
+
 #. Choice: false.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source.messages.ts
@@ -12490,6 +12766,12 @@ msgstr "No changes to apply."
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.noChanges"
 msgstr "No changes."
+
+#. Kind of error (network).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.errorNetwork"
+msgstr "No connection"
 
 #. Empty state of the custom icons.
 #. js-lingui-explicit-id
@@ -12586,6 +12868,12 @@ msgstr "No errors."
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.noExperiments"
 msgstr "No experiments yet."
+
+#. Choice: an operation transfers no file.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.transferNone"
+msgstr "No file"
 
 #. Shown when a plugin has no errors or warnings.
 #. js-lingui-explicit-id
@@ -13001,6 +13289,12 @@ msgstr "No variable {name} is declared in the app document."
 msgid "panels.noMatches"
 msgstr "No widget matches."
 
+#. Choice: no pagination.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.pagesNone"
+msgstr "No, the API answers with everything"
+
 #. Shown when there are no decisions.
 #. js-lingui-explicit-id
 #: apps/web/src/features/approvals/approvals.messages.ts
@@ -13126,6 +13420,12 @@ msgstr "Not a type, such as string, int?, list<Item>."
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.notAdopted"
 msgstr "Not adopted"
+
+#. Kind of error (permission).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.errorPermission"
+msgstr "Not allowed"
 
 #. Shown for a plugin number the server did not return.
 #. js-lingui-explicit-id
@@ -13287,6 +13587,18 @@ msgstr "Notes"
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
 msgid "pageSettings.handlerNone"
+msgstr "Nothing"
+
+#. Choice: an operation takes no input.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.operationNothing"
+msgstr "Nothing"
+
+#. Choice: an event runs no action graph.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.eventNothing"
 msgstr "Nothing"
 
 #. Result after a restore that changed nothing.
@@ -13475,6 +13787,12 @@ msgstr "Number"
 msgid "designers.source.modeNumber"
 msgstr "Number"
 
+#. Label of the number the API gives its first page.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.firstPage"
+msgstr "Number of the first page"
+
 #. Accessible name of the large two-digit number to pick on the phone.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/phones.messages.ts
@@ -13553,6 +13871,12 @@ msgstr "On demand keeps the file out of every sync: a device downloads it the fi
 msgid "assets.deliveryAlways"
 msgstr "On demand: video and audio are downloaded the first time a widget shows them, then kept."
 
+#. Choice: an upload whose body is the file.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.uploadRaw"
+msgstr "On its own"
+
 #. Text in a sample app screen drawn beside the sign-in form. Title of a delivery tracking screen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -13618,6 +13942,12 @@ msgstr "One font family list per script, with fallbacks, so no text shows missin
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.indexesHelp"
 msgstr "One index per line; separate the fields with commas."
+
+#. Help under the type an operation takes.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.operationInputHelp"
+msgstr "One of your object types. Fields the path does not use are sent as a JSON body."
 
 #. Choice: the type is a single value that may be missing.
 #. js-lingui-explicit-id
@@ -13913,6 +14243,12 @@ msgstr "Operation"
 msgid "gateway.op.name"
 msgstr "Operation name"
 
+#. Label of the name of an operation.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.operationName"
+msgstr "Operation name"
+
 #. Unit word after a number of operations.
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
@@ -13935,6 +14271,12 @@ msgstr "Operations"
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.field.operations"
+msgstr "Operations"
+
+#. Heading of the further requests of an API that actions run.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.operations"
 msgstr "Operations"
 
 #. Heading of the operations table.
@@ -14129,6 +14471,12 @@ msgstr "Outline"
 msgid "style.outlineWidth"
 msgstr "Outline width"
 
+#. Label of the type an operation returns.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.operationOutput"
+msgstr "Output"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
@@ -14303,6 +14651,12 @@ msgstr "Page state that cannot become a parameter"
 msgid "library.canvas.converted.heading"
 msgstr "Page state turned into parameters"
 
+#. Heading of the settings that load a long list in parts.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.pages"
+msgstr "Pages"
+
 #. Accessible name of the links between the pages of the data area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
@@ -14362,6 +14716,30 @@ msgstr "Pairing link"
 #: apps/web/src/features/designers/source-values.messages.ts
 msgid "designers.source.filterParamName"
 msgstr "Parameter"
+
+#. Label of the name of the parameter that carries the offset.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.offsetParam"
+msgstr "Parameter for the entries to skip"
+
+#. Label of the name of the parameter that carries the cursor.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.cursorParam"
+msgstr "Parameter for the marker"
+
+#. Label of the name of the parameter that carries the page number.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.pageParam"
+msgstr "Parameter for the page number"
+
+#. Label of the name of the parameter that carries the page size.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.sizeParam"
+msgstr "Parameter for the size"
 
 #. Heading of what a link passes to the page it opens.
 #. js-lingui-explicit-id
@@ -15454,6 +15832,18 @@ msgstr "QR code that connects a phone to the Plux Dev app"
 msgid "appCanvas.quality.tab"
 msgstr "Quality"
 
+#. Label of the GraphQL document of a data source.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.query"
+msgstr "Query"
+
+#. Label of the GraphQL document of an operation.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.operationQuery"
+msgstr "Query or mutation"
+
 #. Place of a value in the request.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -15465,6 +15855,18 @@ msgstr "Query parameter"
 #: apps/web/src/features/installation/installation.messages.ts
 msgid "installation.colQueue"
 msgstr "Queue"
+
+#. Label of the switch that lets every changing operation of a source wait for the connection.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.offlineAll"
+msgstr "Queue changes while offline"
+
+#. Label of the choice whether an operation waits for the connection.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.offline"
+msgstr "Queue while offline"
 
 #. State of a publish job.
 #. js-lingui-explicit-id
@@ -15723,6 +16125,12 @@ msgstr "Redo (Ctrl+Y)"
 #: apps/web/src/features/panels/motion-panel.messages.ts
 msgid "motion.reduce"
 msgstr "Reduce motion"
+
+#. Help under the choice of a caching policy.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.cacheHelp"
+msgstr "Refreshing the data always asks the API."
 
 #. Button that generates the host project again from the current settings.
 #. js-lingui-explicit-id
@@ -16185,6 +16593,12 @@ msgstr "Remove the {brand} overlay?"
 #: apps/web/src/features/panels/locale-tools.messages.ts
 msgid "localeTools.removeOverride"
 msgstr "Remove the {prop} override"
+
+#. Button that removes the mock of a source without data.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.mockEmptyRemove"
+msgstr "Remove the empty state"
 
 #. Button that removes a form field.
 #. js-lingui-explicit-id
@@ -18057,6 +18471,12 @@ msgstr "Send"
 msgid "auth.scene.bank-send"
 msgstr "Send"
 
+#. Label of the choice how an upload sends its file.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.uploadBody"
+msgstr "Send the file"
+
 #. Label of the switch that sends the signed-in user's token with each request.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-request.messages.ts
@@ -18098,6 +18518,12 @@ msgstr "Sensitive"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.field.sensitive"
 msgstr "Sensitive: sealed at rest and never shown again"
+
+#. Help over the message a WebSocket sends after each connection.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.connectHelp"
+msgstr "Sent as JSON each time the connection opens, such as the channel to listen to."
 
 #. Shown after the command was sent.
 #. js-lingui-explicit-id
@@ -18507,6 +18933,12 @@ msgstr "Show secrets"
 msgid "assets.open"
 msgstr "Show the details of {name}"
 
+#. Choice of a caching policy (staleWhileRevalidate).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.cacheStale"
+msgstr "Show the kept answer, then refresh it"
+
 #. Button bringing back the small map of the canvas above the zoom controls.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -18909,6 +19341,12 @@ msgstr "Source hash"
 msgid "designers.dataSourceText"
 msgstr "Source text: an OpenAPI document or a GraphQL schema"
 
+#. Help under the cache key.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.cacheKeyHelp"
+msgstr "Sources with the same key share an answer. Empty keeps one per request."
+
 #. Label: the background colour of the launch screen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -19029,6 +19467,12 @@ msgstr "Start with a lower-case letter and use only letters and digits, such as 
 msgid "pageSettings.paramNameForm"
 msgstr "Start with a lower-case letter; letters and digits only."
 
+#. Error under an operation name that is not lowerCamelCase.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.operationNameBad"
+msgstr "Start with a small letter and use only letters and digits."
+
 #. Error under a name that is not lowerCamelCase.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-request.messages.ts
@@ -19070,6 +19514,12 @@ msgstr "starts with"
 #: apps/web/src/features/designers/source-request.messages.ts
 msgid "designers.source.pathHelp"
 msgstr "Starts with /. A name in braces, such as {brace}, takes the parameter of that name."
+
+#. Help under the GraphQL subscription document. subscribe is the name of a step and stays as it is.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.subscriptionHelp"
+msgstr "Starts with subscription. The subscribe step of an action graph opens it, and each message becomes the source's value."
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -19442,6 +19892,12 @@ msgstr "Subjects"
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.minimumSample"
 msgstr "Subjects per variant before a result"
+
+#. Label of the GraphQL subscription document.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.subscriptionQuery"
+msgstr "Subscription"
 
 #. Mock data state option.
 #. js-lingui-explicit-id
@@ -19851,6 +20307,18 @@ msgstr "The address of the API, kept as an app variable so each environment can 
 msgid "functions.aliasFailed"
 msgstr "The alias could not be changed."
 
+#. Kind of error (http).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.errorHttp"
+msgstr "The API refuses"
+
+#. Kind of error (timeout).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.errorTimeout"
+msgstr "The API takes too long"
+
 #. Caption of the page of gateway upstreams.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -20151,6 +20619,12 @@ msgstr "The change could not be saved."
 msgid "appCanvas.failed"
 msgstr "The change could not be saved."
 
+#. Help under the choice whether an operation waits for the connection.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.offlineHelp"
+msgstr "The change is sent when the connection is back. Only for changes that are safe to apply later."
+
 #. Why an item was not copied over: the change-set document limit was reached.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/clipboard/clipboard.messages.ts
@@ -20367,6 +20841,12 @@ msgstr "The device loses access at once. The reason is kept in the audit log."
 msgid "devices.streamEnded"
 msgstr "The device stream ended."
 
+#. Help under the GraphQL document of a data source.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.queryHelp"
+msgstr "The document the source sends; the parameters are its variables."
+
 #. Shown when the two versions of a document could not be loaded.
 #. js-lingui-explicit-id
 #: apps/web/src/features/history/history.messages.ts
@@ -20444,6 +20924,12 @@ msgstr "The experiment is registered, but its document and variants could not be
 #: apps/web/src/components/dialogs/dialogs.messages.ts
 msgid "dialog.explain.failed"
 msgstr "The explanation could not be loaded."
+
+#. Help under the GraphQL document of an operation.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.operationQueryHelp"
+msgstr "The fields of the input are its variables."
 
 #. Error after a failed export.
 #. js-lingui-explicit-id
@@ -20865,6 +21351,12 @@ msgstr "The pin could not be saved."
 msgid "security.pinsNote"
 msgstr "The pins are part of the signed root metadata from the offline key ceremony. They are not listed here; follow the runbook to read them from the root."
 
+#. Shown when there is no action graph to choose.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.eventsNoGraphs"
+msgstr "The plugin has no action graph yet. Add one in the Action graph editor."
+
 #. Shown in the Data tab when the plugin declares neither.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -21231,6 +21723,12 @@ msgstr "The source text replaces the messages of {locale} that are empty, and th
 msgid "designers.dataImportReady"
 msgstr "The source was read. Review it, then add it to the plugin."
 
+#. Help under the choice of a pagination style.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.pagesHelp"
+msgstr "The source's value has to be a list. A list on a page asks for the next part when its end is reached."
+
 #. Shown when an approval policy holds the start of an experiment (for example one on a money flow).
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -21248,6 +21746,12 @@ msgstr "The step failed: {reason}"
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.errGeneric"
 msgstr "The step failed. Try again."
+
+#. Help over the events of a stream. subscribe is the name of a step and stays as it is.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.eventsStreamHelp"
+msgstr "The subscribe step of an action graph opens a stream, and it closes with its page. Choose an action graph to run on its messages."
 
 #. Reason a screen cannot move: the key is taken in the target plugin.
 #. Reason a screen cannot move: the key is taken in the target plugin.
@@ -21345,6 +21849,12 @@ msgstr "the type is missing or unknown"
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.failure.not-found"
 msgstr "The upload expired or no longer exists. Upload the file again."
+
+#. Choice: the error preview fails with Studio's own error.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.mockErrorNone"
+msgstr "The usual one"
 
 #. Shown in the Problems tab when the validator failed to start or crashed.
 #. js-lingui-explicit-id
@@ -22618,6 +23128,12 @@ msgstr "Updated live"
 msgid "problems.fix.uploadAsset"
 msgstr "Upload {file}"
 
+#. Choice: an operation uploads a file.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.transferUpload"
+msgstr "Upload a file"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -22803,6 +23319,12 @@ msgstr "Use lower-case words joined by dots or hyphens, such as home.title."
 #: apps/web/src/components/dialogs/dialogs.messages.ts
 msgid "dialog.stepup.use"
 msgstr "Use security key or passkey"
+
+#. Choice of a caching policy (cacheFirst).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.cacheFirst"
+msgstr "Use the kept answer until it expires"
 
 #. Button that keeps the mock in the draft.
 #. js-lingui-explicit-id
@@ -23055,6 +23577,12 @@ msgstr "Value of the new token"
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.dataType"
 msgstr "Value type"
+
+#. Label of the mock of a source without data.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.mockEmpty"
+msgstr "Value without data"
 
 #. Column heading: the segments a flag has its own value for.
 #. js-lingui-explicit-id
@@ -23482,6 +24010,12 @@ msgstr "What the app reads from this source. Declare your own types in the plugi
 msgid "apps.settings.limits-caption"
 msgstr "What the app uses of each limit in force. A limit shows a warning from 80 percent."
 
+#. Help over the mocks of the empty and error states.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.mocksHelp"
+msgstr "What the canvas shows when you preview these states. Apps never get them."
+
 #. Accessible name of the select that chooses what happens to one missing item. {id} is its ID.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/clipboard/clipboard.messages.ts
@@ -23500,6 +24034,48 @@ msgstr "When"
 msgid "publish.rollout.action"
 msgstr "When a gate fails"
 
+#. Event of a stream (onMessage).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.event_onMessage"
+msgstr "When a message arrives"
+
+#. Event of a queued change (onConflict).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.event_onConflict"
+msgstr "When a queued change conflicts"
+
+#. Event of a queued change (onSyncFailed).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.event_onSyncFailed"
+msgstr "When a queued change is refused"
+
+#. Event of a queued change (onSynced).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.event_onSynced"
+msgstr "When a queued change was sent"
+
+#. Event of a data source (onFailed).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.event_onFailed"
+msgstr "When it fails"
+
+#. Event of a data source (onLoaded).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.event_onLoaded"
+msgstr "When it has loaded"
+
+#. Heading of what runs on the events of a data source.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.events"
+msgstr "When it loads or changes"
+
 #. Column of the restriction table: the app and environment a restriction is limited to.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -23511,6 +24087,12 @@ msgstr "Where"
 #: apps/web/src/features/state-designer/state.messages.ts
 msgid "state.persistence"
 msgstr "Where it lives"
+
+#. Label of the path to the flag that says whether more pages exist.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.hasMore"
+msgstr "Where the answer says there is more"
 
 #. Help of the four fields of a transaction.
 #. js-lingui-explicit-id
@@ -23541,6 +24123,12 @@ msgstr "Which changes need approval, and from whom."
 #: apps/web/src/features/plugin-canvas/links.messages.ts
 msgid "links.picker.title"
 msgstr "Which event starts the link?"
+
+#. Event of a file transfer (onProgress).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-operations.messages.ts
+msgid "designers.source.event_onProgress"
+msgstr "While a file is transferred"
 
 #. Caption of the card that opens the organisation's administration from the app settings.
 #. js-lingui-explicit-id
@@ -23613,6 +24201,12 @@ msgstr "Width and height must be at most {max} logical pixels."
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.colWinner"
 msgstr "Winner"
+
+#. Choice of a pagination style (cursor).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-loading.messages.ts
+msgid "designers.source.pagesCursor"
+msgstr "With the marker the last answer gave"
 
 #. Status word: the page is within its node budget.
 #. js-lingui-explicit-id
