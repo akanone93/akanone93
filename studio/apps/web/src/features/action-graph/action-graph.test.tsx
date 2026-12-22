@@ -138,6 +138,8 @@ describe("[STU-065] action graph editor", () => {
     expect(await screen.findByLabelText("kvGet1", {}, { timeout: 10_000 })).toBeTruthy();
     await waitFor(() => expect(screen.getByText("1 problem")).toBeTruthy());
     expect(screen.getByText("key is empty")).toBeTruthy();
+    // The surface is a flex row: a canvas that does not grow is zero wide and shows no step.
+    expect(document.querySelector(".react-flow")?.parentElement?.className).toContain("flex-1");
   }, 40_000);
 
   test("a step is a form: a literal input becomes a PXL expression, a port connects by keyboard-reachable lists, and a step removes", async () => {
