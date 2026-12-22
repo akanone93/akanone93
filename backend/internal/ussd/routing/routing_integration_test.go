@@ -70,7 +70,7 @@ func newFixture(t *testing.T, codesPerOrg int64) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if f.res, err = routing.NewResolver(w.DB, w.Clock); err != nil {
+	if f.res, err = routing.NewResolver(w.DB, w.Log, w.Clock); err != nil {
 		t.Fatal(err)
 	}
 	return f
@@ -445,6 +445,9 @@ func TestDialProof_USSD_012(t *testing.T) {
 	list, err := f.svc.List(f.ctx, f.Owner, storage.Cursor{}, 10)
 	if err != nil || len(list) != 1 || list[0].State != routing.StateProven || list[0].Proof != routing.ProofDial || !list[0].ProvenAt.Equal(f.Now) {
 		t.Fatalf("the proven code = %+v, %v", list, err)
+	}
+	if rows := f.Audit(t, audit.ShortCodeProven); len(rows) != 1 || rows[0].TargetID != c.ID || strings.Contains(rows[0].Detail, number(second)) {
+		t.Errorf("the entry of the dial = %+v", rows)
 	}
 	if _, err := f.svc.Decide(f.ctx, f.admin, c.ID, true, ""); err != nil {
 		t.Fatal(err)

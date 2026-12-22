@@ -49,11 +49,12 @@ CREATE FUNCTION plux_ussd_grants() RETURNS void
         GRANT UPDATE (state, proof, proof_reference, proven_at) ON short_codes TO plux_ussd;
         GRANT UPDATE (attempts), DELETE ON short_code_proofs TO plux_ussd;
 
-        -- Appending to the audit log. Extending the chain reads the entry
-        -- before the new one, and the statements of the log return whole
-        -- rows, so the role reads every column. The policy of the table
-        -- keeps it to the organisation of the transaction.
-        GRANT SELECT, INSERT ON audit_log TO plux_ussd;
+        -- Appending to the audit log. Extending the chain reads the place and
+        -- the hash of the entry before the new one, and nothing of what it
+        -- says. The policy of the table keeps it to the organisation of the
+        -- transaction.
+        GRANT INSERT ON audit_log TO plux_ussd;
+        GRANT SELECT (organization_id, sequence, entry_hash) ON audit_log TO plux_ussd;
 
         -- What the row-level policies of these tables call.
         -- plux_app_restricted() looks for restrictions of a signed-in person,

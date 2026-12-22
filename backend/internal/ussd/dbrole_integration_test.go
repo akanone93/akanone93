@@ -29,7 +29,7 @@ import (
 var rights = []string{
 	"apps SELECT deleted_at,id,name",
 	"audit_log INSERT",
-	"audit_log SELECT",
+	"audit_log SELECT entry_hash,organization_id,sequence",
 	"memberships SELECT organization_id,team_id,user_id",
 	"restriction_policies SELECT app_id,environment,organization_id,patterns,subject_kind,team_id,user_id",
 	"short_code_proofs DELETE",
@@ -186,7 +186,7 @@ func TestDatabaseRole_ServesDials_DEP_063(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	resolver, err := routing.NewResolver(db, w.Clock)
+	resolver, err := routing.NewResolver(db, w.Log, w.Clock)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -327,7 +327,7 @@ func TestDatabaseRole_AppendsToTheAuditLog_DEP_063(t *testing.T) {
 			t.Errorf("an entry for %s: %v, want a refusal", name, err)
 		}
 	}
-	for _, sql := range []string{`UPDATE audit_log SET detail = 'changed'`, `DELETE FROM audit_log`, `TRUNCATE audit_log`} {
+	for _, sql := range []string{`SELECT detail FROM audit_log`, `UPDATE audit_log SET detail = 'changed'`, `DELETE FROM audit_log`, `TRUNCATE audit_log`} {
 		if err := db.InTx(ctx, tenant, func(ctx context.Context, tx pgx.Tx) error {
 			_, err := tx.Exec(ctx, sql)
 			return err //nolint:wrapcheck // a test

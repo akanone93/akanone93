@@ -716,7 +716,7 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h 127.0.0.1 -U postgres -d plux_test -v ON_ERROR_STOP=1 -c \
-            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux;"
+            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux; CREATE ROLE plux_ussd NOLOGIN; GRANT plux_ussd TO plux;"
       # The database lives only for this job, and every test migrates a
       # schema of its own: without durability the checkpoints that took
       # minutes per test run no longer hold the tests up.
@@ -1060,7 +1060,7 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h 127.0.0.1 -U postgres -d plux_test -v ON_ERROR_STOP=1 -c \
-            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux;"
+            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux; CREATE ROLE plux_ussd NOLOGIN; GRANT plux_ussd TO plux;"
       # Verifies: FN-001, FN-004.
       - name: Format, lint and test the SDK
         run: make rust-check
@@ -1227,7 +1227,7 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h 127.0.0.1 -U postgres -d plux_test -v ON_ERROR_STOP=1 -c \
-            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux;"
+            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux; CREATE ROLE plux_ussd NOLOGIN; GRANT plux_ussd TO plux;"
       # Verifies: QA-006, QA-010.
       - name: Starter flows and the compatibility matrix
         run: make compat | tee -a "$GITHUB_STEP_SUMMARY"
@@ -1422,7 +1422,7 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h 127.0.0.1 -U postgres -d plux_test -v ON_ERROR_STOP=1 -c \
-            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux;"
+            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux; CREATE ROLE plux_ussd NOLOGIN; GRANT plux_ussd TO plux;"
       # Verifies: QA-006, RT-002, HST-033.
       - name: The shard's flows on the emulator
         env:
@@ -1539,7 +1539,7 @@ jobs:
           psql() { "$(brew --prefix postgresql@16)/bin/psql" -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 "$@"; }
           psql -d postgres -c "CREATE DATABASE plux_test;"
           psql -d plux_test -c \
-            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux;"
+            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux; CREATE ROLE plux_ussd NOLOGIN; GRANT plux_ussd TO plux;"
       # No Xcode build cache: a fresh checkout gives every source file a new
       # modification time, so a restored DerivedData was rebuilt anyway; a
       # restored cache never made a shard faster (runs 38776124984,
@@ -1779,7 +1779,7 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h 127.0.0.1 -U postgres -d plux_test -v ON_ERROR_STOP=1 -c \
-            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux;"
+            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux; CREATE ROLE plux_ussd NOLOGIN; GRANT plux_ussd TO plux;"
       # Verifies: QA-007, NFR-007.
       - name: Sync on the simulated slow network
         run: make bench-sync
@@ -1840,7 +1840,7 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h 127.0.0.1 -U postgres -d plux_test -v ON_ERROR_STOP=1 -c \
-            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux;"
+            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux; CREATE ROLE plux_ussd NOLOGIN; GRANT plux_ussd TO plux;"
       # Verifies: NFR-030, DEV-010.
       - name: Edit-to-device latency over good_wifi
         run: make bench-devloop
@@ -1952,7 +1952,7 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h 127.0.0.1 -U postgres -d plux_test -v ON_ERROR_STOP=1 -c \
-            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux;"
+            "CREATE ROLE plux LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'plux'; GRANT CONNECT, CREATE, TEMPORARY ON DATABASE plux_test TO plux; ALTER SCHEMA public OWNER TO plux; CREATE ROLE plux_ussd NOLOGIN; GRANT plux_ussd TO plux;"
       # Verifies: DEV-041, DEV-021, DEV-020, FN-036.
       - name: Scripted debugging session
         run: make devloop-session

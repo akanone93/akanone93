@@ -75,7 +75,7 @@ func openUSSD(ctx context.Context, cfg *config.Config, log *slog.Logger, shared 
 // unavailable.
 func (s *Server) buildUSSD(db *storage.DB) error {
 	u := s.cfg.USSD
-	routes, err := routing.NewResolver(db, nil)
+	routes, err := routing.NewResolver(db, audit.NewLog(NewIDs(), nil), nil)
 	if err != nil {
 		return fmt.Errorf("server: ussd: %w", err)
 	}

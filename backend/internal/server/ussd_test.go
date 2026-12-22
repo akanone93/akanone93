@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/config"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/storage"
@@ -144,7 +145,7 @@ func TestUSSDGatewayTLS_USSD_011(t *testing.T) {
 func TestUSSDRoleWithoutSessions_CHN_012(t *testing.T) {
 	t.Parallel()
 	db := storagetest.Open(t)
-	routes, err := routing.NewResolver(db, nil)
+	routes, err := routing.NewResolver(db, audit.NewLog(NewIDs(), nil), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

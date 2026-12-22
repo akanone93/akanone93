@@ -8,6 +8,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
+	"net"
 	"reflect"
 	"strings"
 	"testing"
@@ -225,11 +226,12 @@ func TestParamsFromProfile(t *testing.T) {
 
 func TestParams_check(t *testing.T) {
 	t.Parallel()
-	good := Params{Host: "h", Port: 1, SystemID: "s", BindMode: BindModeTransceiver, SessionBy: SessionByITS}
+	good := Params{Dial: (&net.Dialer{}).DialContext, Host: "h", Port: 1, SystemID: "s", BindMode: BindModeTransceiver, SessionBy: SessionByITS}
 	if err := good.check(); err != nil {
 		t.Fatal(err)
 	}
 	for name, edit := range map[string]func(*Params){
+		"dial": func(p *Params) { p.Dial = nil },
 		"host": func(p *Params) { p.Host = "" }, "port": func(p *Params) { p.Port = 0 },
 		"system ID": func(p *Params) { p.SystemID = "" }, "password": func(p *Params) { p.Password = "123456789" },
 		"system type": func(p *Params) { p.SystemType = strings.Repeat("a", 13) },

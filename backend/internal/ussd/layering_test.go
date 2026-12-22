@@ -26,7 +26,7 @@ func TestLayering_USSD_001(t *testing.T) {
 	// the data plane and appends to the audit log, whose package signs
 	// checkpoints. So signing is allowed there and nowhere else.
 	role := []string{module + "pkcs11", module + "gateway", module + "release", module + "document", module + "api"}
-	text := append([]string{module + "signing", module + "storage", module + "ussd", "github.com/jackc/pgx", "net/http"}, role...)
+	text := append([]string{module + "signing", module + "storage", module + "ussd", "github.com/jackc/pgx"}, role...)
 	for _, tc := range []struct {
 		name      string
 		packages  []string
@@ -35,7 +35,9 @@ func TestLayering_USSD_001(t *testing.T) {
 	}{
 		{"the role and its adapters", []string{module + "ussd", module + "ussd/adapter/..."}, append([]string{module + "signing"}, role...), 50},
 		{"the short codes", []string{module + "ussd/routing"}, role, 50},
-		{"the text runtime", []string{module + "textrt/...", module + "textchan/..."}, text, 10},
+		{"the text runtime", []string{module + "textrt/..."}, append([]string{"net/http"}, text...), 10},
+		// Its metrics bring net/http along; the engine itself opens nothing.
+		{"the session engine", []string{module + "textchan/..."}, text, 10},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

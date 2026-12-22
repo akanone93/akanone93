@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
@@ -87,6 +87,7 @@ const (
 // Resolver finds what a dial opens. It is safe for concurrent use.
 type Resolver struct {
 	db       *storage.DB
+	audit    *audit.Log
 	now      func() time.Time
 	codes    *cache[dialled, *served]
 	settings *cache[AppRef, Settings]
@@ -103,17 +104,18 @@ type served struct {
 	subs map[string]Target
 }
 
-// NewResolver returns a resolver over a pool that may write; now is the clock,
-// nil for time.Now.
-func NewResolver(db *storage.DB, now func() time.Time) (*Resolver, error) {
-	if db == nil {
-		return nil, errors.New("routing: the resolver needs a database")
+// NewResolver returns a resolver over a pool that may write. A dial that
+// proves a code is written to the audit log; now is the clock, nil for
+// time.Now.
+func NewResolver(db *storage.DB, log *audit.Log, now func() time.Time) (*Resolver, error) {
+	if db == nil || log == nil {
+		return nil, errors.New("routing: the resolver needs a database and the audit log")
 	}
 	if now == nil {
 		now = time.Now
 	}
 	return &Resolver{
-		db: db, now: now,
+		db: db, audit: log, now: now,
 		codes: newCache[dialled, *served](cacheItems, cacheTTL, now), settings: newCache[AppRef, Settings](cacheItems, cacheTTL, now),
 	}, nil
 }
@@ -152,7 +154,7 @@ func (r *Resolver) Resolve(ctx context.Context, d Dial) (Target, error) {
 	case State(code.State) == StateActive:
 		return Target{}, plxerr.New(plxerr.ShortCodeProviderMissing, "no active connection serves the short code")
 	case State(code.State) == StateUnproven && code.AdapterID.Valid:
-		return r.prove(ctx, code.ID, d.SubCode)
+		return r.prove(ctx, code, d.SubCode)
 	}
 	return Target{}, unavailable()
 }
@@ -221,7 +223,7 @@ func (s *served) target(sub string) (Target, error) {
 // prove compares a dial with the number the code waits for and marks the code
 // proven when they agree. A dial that is not such a number, as an ordinary
 // customer's, does not use up an attempt.
-func (r *Resolver) prove(ctx context.Context, code pgtype.UUID, number string) (Target, error) {
+func (r *Resolver) prove(ctx context.Context, code dbgen.ShortCode, number string) (Target, error) {
 	if len(number) != proofDigits || strings.ContainsFunc(number, func(c rune) bool { return c < '0' || c > '9' }) {
 		return Target{}, unavailable()
 	}
@@ -243,10 +245,10 @@ func (r *Resolver) prove(ctx context.Context, code pgtype.UUID, number string) (
 // useProof reports whether the number is the one the code waits for, and
 // stores what follows from it: the proven code, or one more wrong attempt. A
 // wrong number is not an error, because its transaction must be committed.
-func (r *Resolver) useProof(ctx context.Context, tx pgx.Tx, code pgtype.UUID, number string) (bool, error) {
+func (r *Resolver) useProof(ctx context.Context, tx pgx.Tx, code dbgen.ShortCode, number string) (bool, error) {
 	q := dbgen.New(tx)
 	// The lock makes the attempts of concurrent dials count one by one.
-	pending, err := q.LockShortCodeProof(ctx, code)
+	pending, err := q.LockShortCodeProof(ctx, code.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -257,16 +259,28 @@ func (r *Resolver) useProof(ctx context.Context, tx pgx.Tx, code pgtype.UUID, nu
 		return false, nil
 	}
 	if got := proofHash(number); subtle.ConstantTimeCompare(got[:], pending.TokenHash) != 1 {
-		if err := q.CountShortCodeProofAttempt(ctx, code); err != nil {
+		if err := q.CountShortCodeProofAttempt(ctx, code.ID); err != nil {
 			return false, fmt.Errorf("count the attempt: %w", err)
 		}
 		return false, nil
 	}
-	if _, err := q.ProveShortCode(ctx, dbgen.ProveShortCodeParams{ID: code, Proof: string(ProofDial), ProvenAt: storage.Timestamp(r.now())}); err != nil {
+	if _, err := q.ProveShortCode(ctx, dbgen.ProveShortCodeParams{ID: code.ID, Proof: string(ProofDial), ProvenAt: storage.Timestamp(r.now())}); err != nil {
 		return false, fmt.Errorf("mark the code proven: %w", err)
 	}
-	if err := q.DeleteShortCodeProof(ctx, code); err != nil {
+	if err := q.DeleteShortCodeProof(ctx, code.ID); err != nil {
 		return false, fmt.Errorf("remove the used proof: %w", err)
+	}
+	// The log belongs to the organisation, which the dial did not name.
+	org := storage.ID(code.OrganizationID)
+	if err := storage.Rescope(ctx, tx, storage.Tenant{OrganizationID: org, Scope: storage.ScopeUSSD}); err != nil {
+		return false, fmt.Errorf("prove the code: %w", err)
+	}
+	if _, err := r.audit.Append(ctx, tx, audit.Entry{
+		OrganizationID: org, Actor: audit.Actor{Kind: "system", Display: "ussd role"},
+		Action: audit.ShortCodeProven, TargetKind: "short_code", TargetID: storage.ID(code.ID),
+		Detail: "a dial through adapter " + storage.ID(code.AdapterID),
+	}); err != nil {
+		return false, fmt.Errorf("prove the code: %w", err)
 	}
 	return true, nil
 }
