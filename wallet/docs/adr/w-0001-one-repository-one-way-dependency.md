@@ -8,7 +8,7 @@ The plugin platform delivers and protects screens and logic. The wallet system h
 
 ## Decision
 
-1. Both live in this repository. The wallet system is the folder `wallet/`, with its own documents, Go module, Dart packages and web workspace.
+1. Both live in this repository. The wallet system is the folder `wallet/`, with its own documents, Rust workspaces, Dart packages and web workspace.
 2. Code in `wallet/` uses the platform only through published network contracts, published packages and documents. No file outside `wallet/` imports from it or needs it to build, test or run.
 3. Work that is needed in the platform is written down as a request in `coordination/requests/` and done by the sessions that own the platform.
 4. The wallet system pins the platform version it was tested with. A contract suite runs against that version.

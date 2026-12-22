@@ -1,6 +1,6 @@
 # W-0009 Two portals, one look, one kit
 
-**Status:** Accepted, 2026-12-22
+**Status:** Accepted, 2026-12-22. Point 1 (one origin and one sign-in with Studio) is replaced by [W-0017](w-0017-neutral-platform.md)
 
 ## Context
 

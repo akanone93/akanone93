@@ -8,7 +8,7 @@ A shared installation serves many institutions. A mistake must never show the da
 
 ## Decision
 
-1. Each institution has two PostgreSQL databases: `core` for money, movements, products and work, and `vault` for persons, credentials and consents. The installation has one small database `directory`.
+1. Each institution has two PostgreSQL databases: `core` for money, movements, products and work, and `vault` for persons, credentials and consents. The installation has one small database `directory`. (Since [W-0015](w-0015-cells-and-parts.md) the guard has a third database of its own, and there is no common `directory` at run time.)
 2. `core` refers to a person only by the party ID. Names, phone numbers, identity numbers and images never enter it.
 3. Each party has a data key, wrapped by the institution's key. Destroying the data key erases the person, also in backups.
 4. A connection belongs to one institution for its whole life. The institution is chosen from a verified source before a connection is taken.

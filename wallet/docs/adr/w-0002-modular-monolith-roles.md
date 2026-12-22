@@ -1,6 +1,6 @@
 # W-0002 One backend program with roles; no broker, no workflow product
 
-**Status:** Accepted, 2026-12-22
+**Status:** Partly replaced, 2026-12-22. Points 1 and 3 on programs are replaced by [W-0015](w-0015-cells-and-parts.md), the language by [W-0014](w-0014-backend-in-rust.md). Modules, transactions, outbox and jobs stay as decided here
 
 ## Context
 

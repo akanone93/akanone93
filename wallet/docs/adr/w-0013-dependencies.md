@@ -1,44 +1,94 @@
 # W-0013 Allowed dependencies
 
-**Status:** Proposed. §1 and §2 repeat what the platform already approved. The additions in §3 need the maintainer's approval before use.
+**Status:** Proposed. Nothing of §1 to §4 may be used before the maintainer has approved this record. Versions and licences were read on crates.io on 2026-12-22.
 
 ## Context
 
-The platform allows only listed dependencies ([dependencies](../../../docs/engineering/dependencies.md)). The wallet system follows the same rule.
+The platform allows only listed dependencies ([dependencies](../../../docs/engineering/dependencies.md)). The wallet system follows the same rule, with a list of its own because its backend is written in Rust ([W-0014](w-0014-backend-in-rust.md)). Every library runs inside a part and has its abilities. A library is therefore a supplier with access, and the shortest list is the safest.
 
 ## Decision
 
-### 1. Backend (Go), already approved in the platform
+### 1. Backend and tools (Rust)
 
-Standard library, `connectrpc.com/connect`, `google.golang.org/protobuf`, `github.com/jackc/pgx/v5`, `github.com/riverqueue/river`, `github.com/aws/aws-sdk-go-v2` (object storage), OpenTelemetry, Prometheus client, `github.com/go-jose/go-jose/v4`, `github.com/santhosh-tekuri/jsonschema/v6`, `sigs.k8s.io/yaml`, `golang.org/x/crypto`, `golang.org/x/text`, `pgregory.net/rapid` (tests). `github.com/miekg/pkcs11` only in the separate helper program for hardware devices.
+| Library | Version | Licence | Used for |
+|---|---|---|---|
+| `tokio`, `tokio-util`, `bytes` | 1.55, 0.7, 1.12 | MIT | Run time and buffers |
+| `hyper`, `hyper-util`, `http-body-util`, `tower`, `tower-http` | 1.13, 0.1, 0.1, 0.5, 0.7 | MIT | HTTP |
+| `connectrpc`, `connectrpc-codegen`, `buffa` | 0.10, 0.10, 0.9 | Apache-2.0 | Interfaces and Protocol Buffers |
+| `rustls`, `tokio-rustls`, `rustls-webpki`, `aws-lc-rs` | 0.23, 0.26, 0.103, 1.20 | Apache-2.0 or MIT, ISC | TLS and all cryptography |
+| `x509-parser`, `hpke`, `ciborium` | 0.18, 0.15, 0.2 | MIT or Apache-2.0 | Certificates, sealing, security keys |
+| `cryptoki` | 0.12 | Apache-2.0 | Key devices through PKCS#11 |
+| `zeroize`, `subtle` | 1.9, 2.6 | MIT or Apache-2.0, BSD-3-Clause | Handling of secrets |
+| `spiffe` | 0.20 | Apache-2.0 | Identity of programs |
+| `tokio-postgres`, `deadpool-postgres`; `cornucopia` (generator) | 0.7, 0.15, 1.1 | MIT or Apache-2.0 | Database |
+| `postgres-protocol` | 0.6 | MIT or Apache-2.0 | Change stream in `tap` |
+| `object_store` | 0.14 | MIT or Apache-2.0 | Object storage |
+| `serde`, `serde_json`, `jsonschema`, `quick-xml`, `csv` | 1.0, 1.0, 0.67, 0.43, 1.4 | MIT or Apache-2.0 | Formats |
+| `uuid`, `jiff`, `icu` | 1.29, 1.1, 2.4 | MIT or Apache-2.0, MIT, Unicode-3.0 | IDs, time zones, calendars and texts of people |
+| `thiserror`, `arc-swap` | 2.0, 1.9 | MIT or Apache-2.0 | Error types; exchange of configuration while running |
+| `rustix`, `landlock`, `seccompiler`, `caps` | 1.1, 0.4, 0.5, 0.5 | MIT or Apache-2.0 | Giving up abilities at start (`ARC-081`) |
+| `tracing`, `tracing-opentelemetry`, `opentelemetry`, `opentelemetry-otlp`, `prometheus-client` | 0.1, 0.34, 0.33, 0.33, 0.26 | MIT, Apache-2.0 | Diagnosis |
+| `clap` | 4.6 | MIT or Apache-2.0 | Command-line tools only |
 
-HPKE for the sealed PIN uses `crypto/hpke` of the standard library. Load tests use k6 in CI, as the platform does.
+### 2. Only inside `worker` and named connectors
 
-### 2. App (Dart), already approved in the platform
+| Library | Version | Licence | Used for |
+|---|---|---|---|
+| `image`, `zune-jpeg` | 0.25, 0.5 | MIT or Apache-2.0 | Reading and re-drawing pictures |
+| `hayro` | 0.10 | MIT or Apache-2.0 | Drawing uploaded PDF pages as pictures |
+| `calamine` | 0.40 | MIT | Reading spreadsheets of companies |
+| `typst`, `typst-pdf` | 0.15 | Apache-2.0 | Receipts, statements and letters with right-to-left text and accessible structure |
+| `qrcode` | 0.15 | MIT or Apache-2.0 | QR codes on printed material |
+| `russh`, `russh-sftp` | 0.66, 4.0 | Apache-2.0 | Connector `iso20022-file` |
 
-The packages of the platform and their dependencies. `wallet_identity` adds no third-party package: secure storage, keys, biometrics and the sealing of the PIN use the interfaces of Android and iOS through native code in the package.
+### 3. Tests and supply chain, never in a program
 
-### 3. Additions that need approval
+`proptest`, `turmoil`, `shuttle`, `loom`, `kani-verifier`, `cargo-fuzz`, `insta`, `criterion`, `testcontainers`, `cargo-nextest`, `cargo-mutants`, `cargo-llvm-cov`, `cargo-deny`, `cargo-vet`, `cargo-auditable`, `rcgen`, `ml-dsa`; TLA+ with its checker TLC (MIT) for the models; k6 for load, as in the platform.
 
-| Package | Where | Need |
+### 4. Services and portals
+
+| Item | Licence | Used for |
 |---|---|---|
-| React, React Router, Tailwind CSS, Base UI, TanStack Query, Zustand, Framer Motion, Lucide, cmdk, IBM Plex fonts | `wallet/portal/` | Fixed by the supplied portal standard |
-| TanStack Table and TanStack Virtual | `wallet/portal/` | Tables of 10,000 rows (`QLT-009`) |
-| A PDF writer for Go, chosen by a small comparison of maintained, permissively licensed libraries | `worker` | Receipts, statements and letters with embedded fonts and right-to-left text |
-| An SFTP client for Go (`github.com/pkg/sftp`, BSD-2-Clause) | Connector `iso20022-file` only | Statement and payment files |
+| PostgreSQL 18 | PostgreSQL | Databases |
+| SPIRE | Apache-2.0 | Issues the identities of programs and checks machines |
+| An S3-compatible object store of the operator | — | Files, archive |
+| React, React Router, Tailwind CSS, Base UI, TanStack Query, Zustand, Framer Motion, Lucide, IBM Plex fonts | MIT, ISC, OFL-1.1 | Fixed by the supplied portal standard |
 
-### 4. Rules
+The app adds no third-party package: `wallet_identity` uses the interfaces of Android and iOS for storage, keys and sealing.
 
-- A new dependency needs a row here, its licence, its maintenance state, and the reason why the standard library does not suffice.
-- Versions are pinned. Updates run the full suite.
-- Nothing under AGPL, GPL or a source-available licence.
+### 5. Shorter lists
+
+| Program | May use |
+|---|---|
+| `proofs` | `aws-lc-rs`, `ciborium`, `zeroize`, `subtle` |
+| `wallet-guard`, `wallet-pin`, `wallet-tap` | `proofs`; from §1 the rows for run time, HTTP, interfaces, TLS, key devices, secrets, identity, database, giving up abilities; no other library |
+| `wallet-watch` | As the guard, and `object_store`, `serde_json`, `quick-xml` |
+
+### 6. What is written here instead of taken from outside
+
+| Subject | Reason |
+|---|---|
+| Money, percentages, rates | Small; must be understood completely |
+| Durable jobs, outbox, idempotency | Part of the same transactions as the data |
+| Statements of [proofs](../contracts/proofs.md) and the check of security keys | One fixed form is about 300 lines; general libraries accept more forms than allowed, and the usual one is under MPL-2.0 and needs OpenSSL |
+| Reading the change stream of PostgreSQL | Small, and part of the evidence |
+| Rate counters, breakers, slots | Small |
+
+### 7. Rules
+
+- A new library needs a row here with licence, state of maintenance, unsafe code, and the reason why own code does not suffice.
+- Versions and hashes are pinned. All libraries are kept in the repository's own mirror; a build never fetches from the Internet.
+- A new version is used 14 days after its release at the earliest, except for a security correction, and only after its difference was read and recorded (`cargo vet`).
+- Allowed licences: MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, OFL-1.1, PostgreSQL. No AGPL, GPL, LGPL or source-available licence. MPL-2.0 only by a new record.
 
 ## Consequences
 
-Most of the backend has no new dependency. Work packages for the portals, documents and the file connector wait for the approval of §3.
+The first work package builds the mirror and the checks. Without the approval of this record no code is written.
 
 ## Alternatives considered
 
 | Alternative | Reason against |
 |---|---|
-| Money, rule-engine and workflow libraries | The needed parts are small, must be fully understood, and are covered by own property tests |
+| `sqlx` | Larger; needs a running database while building, or stored answers |
+| `tonic` for interfaces | Mature, but no plain HTTP with JSON for app, portals and partners; it is the replacement for `connectrpc` |
+| Libraries for money, rules, workflows and jobs | The needed parts are small and decide about money |

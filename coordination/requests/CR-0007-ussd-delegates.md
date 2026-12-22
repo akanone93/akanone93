@@ -1,4 +1,4 @@
-# CR-0007 Early contracts of the USSD delegates
+# CR-0007 USSD: secret input and delegates
 
 | | |
 |---|---|
@@ -10,20 +10,20 @@
 
 ## Need
 
-The plan for USSD lets the institution verify the PIN and store the data of the channel, through two delegates. The wallet system is that institution's side. Requirements `PLT-040` to `PLT-043`.
+USSD is a function of the platform: the same plugins, shown as text menus, for any application. Some inputs are secrets (a PIN, a one-time code). An application with a high security level wants the platform never to see them, not even for a moment. It also wants to recognise the caller and to keep the data of the channel itself. Requirements `PLT-040` to `PLT-044`.
 
 ## Proposal
 
-1. The contract files of both delegates (sign-in, storage) are merged before their implementation, with example messages, error codes, time limits and the rules for signatures.
-2. The sign-in delegate has two steps. `Start` gets the phone number confirmed by the operator and answers without a PIN, so that the menu opens at once. `Verify` gets the PIN, either for private pages of this session or for one action with the hash of its summary. Both answer with: result, token, lifetime, user context (`roles`, `active_role`, `level`, `language`, `features`), remaining attempts, time of unlock, and a text key for the refusal.
-3. The PIN travels encrypted to the institution (HPKE to a public key of the institution), so that the platform's memory holds it only between keypad and encryption.
-4. The storage delegate has versions, size limit, expiry per entry, and an operation that deletes everything of one person.
-5. An operation with which the institution ends running USSD sessions of a person (emergency stop, blocked access).
-6. An example adapter of the platform's side in its test kit, so that both sides can be tested without an operator.
+1. **Secret input.** A step of a USSD page can be marked `secret`. The platform then sends with the page: `secret: true`, an ID of the step, and the SHA-256 of the text shown on the page. It accepts as the answer an opaque token instead of digits, passes it to the sign-in delegate or data source, and neither logs nor shows it.
+2. **Relay in front.** The interface between the operator's line and the platform is a documented contract with example messages. The application may place its own relay between both, which passes everything on, seals a secret input with a key of the application, and puts the token in its place. Without a relay the platform itself seals the input to a public key that the application has registered (HPKE), so that its memory holds the digits only until then.
+3. **Sign-in delegate** in two steps. `Start` gets the phone number confirmed by the operator and answers without a secret, so that the menu opens at once. `Verify` gets the token of a secret input, either for private pages of this session or for one action together with the hash of the page shown before. Both answer with: result, token of the application, lifetime, user context, remaining attempts, time of unlock, and a text key for the refusal.
+4. **Storage delegate** with versions, size limit, expiry per entry, and an operation that deletes everything of one person.
+5. **End of sessions:** an operation with which the application ends running USSD sessions of a person.
+6. The contract files of 2 to 5 are merged before their implementation, with example messages, error codes, time limits and the rules for signatures. A test kit plays the platform's side, so that both sides can be tested without an operator.
 
 ## Not asked
 
-No change of the menu model.
+No change of the menu model. No word about payments or banks in the contract.
 
 ## Until then
 
@@ -31,7 +31,7 @@ The wallet system builds against an own simulator with the expected contract, an
 
 ## Acceptance
 
-The contract suite of the wallet system passes against the platform's test kit.
+The contract suite of the wallet system passes against the platform's test kit. A search of the platform's logs, traces and memory after a session finds no digit of the PIN.
 
 ## Answer
 
@@ -42,3 +42,4 @@ The contract suite of the wallet system passes against the platform's test kit.
 | Date | By | Entry |
 |---|---|---|
 | 2026-12-22 | wallet | Written |
+| 2026-12-22 | wallet | Secret input and the relay added; wording made neutral, because the platform does not know what the input is for |

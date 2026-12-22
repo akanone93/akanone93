@@ -29,7 +29,7 @@ Only documents are merged. They start no job except the always-running ones.
 
 ## Acceptance
 
-A pull request that changes only `wallet/backend/x.go` starts the wallet workflow and the always-running jobs, and nothing else. `make trace` passes with a test file that names `LED-012`.
+A pull request that changes only `wallet/backend/kit/money/src/lib.rs` starts the wallet workflow and the always-running jobs, and nothing else. `make trace` passes with a test file that names `LED-012`.
 
 ## Answer
 
@@ -40,3 +40,4 @@ A pull request that changes only `wallet/backend/x.go` starts the wallet workflo
 | Date | By | Entry |
 |---|---|---|
 | 2026-12-22 | wallet | Written |
+| 2026-12-22 | wallet | The backend of the wallet system is written in Rust ([ADR W-0014](../../wallet/docs/adr/w-0014-backend-in-rust.md)). Only the example under "Acceptance" changed; the request is the same |

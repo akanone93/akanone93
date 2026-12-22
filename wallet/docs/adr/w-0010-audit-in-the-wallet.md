@@ -1,6 +1,6 @@
 # W-0010 The audit log of the wallet system stays in the wallet system
 
-**Status:** Accepted, 2026-12-22
+**Status:** Accepted, 2026-12-22. Point 3 (joint view with the platform) is replaced by [W-0017](w-0017-neutral-platform.md); sealing is extended by [W-0018](w-0018-causes-witnesses-replay.md)
 
 ## Context
 

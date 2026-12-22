@@ -5,7 +5,7 @@
 | From | wallet, `claude/cool-cerf-suik3f` |
 | To | platform |
 | Date | 2026-12-22 |
-| State | open |
+| State | withdrawn |
 | Needed before | Operations portal in `live` (package W3-08) |
 
 ## Need
@@ -40,3 +40,4 @@ The contract suite signs in a staff member, issues the token, checks signature, 
 | Date | By | Entry |
 |---|---|---|
 | 2026-12-22 | wallet | Written |
+| 2026-12-22 | wallet | Withdrawn. The platform stays neutral ([ADR W-0017](../../wallet/docs/adr/w-0017-neutral-platform.md)); the wallet system has its own accounts, rights and sign-in for staff ([staff](../../wallet/docs/modules/staff.md)). Nothing of this request needs to be built. For one sign-in in Studio see CR-0005 |

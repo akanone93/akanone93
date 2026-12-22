@@ -5,7 +5,7 @@
 | From | wallet, `claude/cool-cerf-suik3f` |
 | To | platform |
 | Date | 2026-12-22 |
-| State | open |
+| State | withdrawn |
 | Needed before | Configuration changes in `live` (package W1-07) |
 
 ## Need
@@ -41,3 +41,4 @@ The contract suite creates a request, sees that the preparer cannot approve, app
 | Date | By | Entry |
 |---|---|---|
 | 2026-12-22 | wallet | Written |
+| 2026-12-22 | wallet | Withdrawn. The wallet system needs approvals that every part can check by itself from the signatures of the staff, and has its own ([staff](../../wallet/docs/modules/staff.md)). The approvals of the platform keep protecting releases of plugins and apps, also those of the wallet system |

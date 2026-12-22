@@ -23,4 +23,4 @@ Fees, limits, commission, risk rules, approval rules and movement definitions ar
 | Alternative | Reason against |
 |---|---|
 | Expression language (CEL, Lua, the platform's own) | Powerful, but gaps and contradictions cannot be found; hard for staff; a new attack surface |
-| Rules in Go code | Every change of a fee would be a release |
+| Rules in program code | Every change of a fee would be a release |

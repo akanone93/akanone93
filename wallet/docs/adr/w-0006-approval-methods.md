@@ -1,6 +1,6 @@
 # W-0006 Approval by payment signature or sealed PIN; the PIN stays outside plugins
 
-**Status:** Accepted, 2026-12-22
+**Status:** Replaced, 2026-12-22, by [W-0016](w-0016-confirmation-evidence.md)
 
 ## Context
 

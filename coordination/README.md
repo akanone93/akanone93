@@ -29,12 +29,15 @@ A session edits only its own area. The exceptions are files named in a request t
 |---|---|---|---|
 | [CR-0001](requests/CR-0001-register-wallet-component.md) Register the wallet system in the platform documents | wallet → platform | First code in `wallet/` | open |
 | [CR-0002](requests/CR-0002-traceability-scope.md) Leave `wallet/` out of the platform's checks | wallet → platform | First test in `wallet/` | open |
-| [CR-0003](requests/CR-0003-staff-permissions-and-assertion.md) Staff rights and staff identity for the wallet system | wallet → platform | Operations portal in `live` | open |
-| [CR-0004](requests/CR-0004-external-approval-resources.md) Approvals for changes outside the platform | wallet → platform | Configuration changes in `live` | open |
-| [CR-0005](requests/CR-0005-portal-shell-and-look.md) One portal with two workspaces and one look | wallet → platform | Joint delivery | open |
-| [CR-0006](requests/CR-0006-payments-phase-scope.md) Scope of the platform's payments phase | wallet → platform | Start of that phase | open |
-| [CR-0007](requests/CR-0007-ussd-delegates.md) Early contracts of the USSD delegates | wallet → platform | USSD in the wallet system | open |
-| [CR-0008](requests/CR-0008-mini-app-host-hooks.md) Hooks for mini apps of partners | wallet → platform | Marketplace | open |
+| [CR-0003](requests/CR-0003-staff-permissions-and-assertion.md) Staff rights and staff identity for the wallet system | wallet → platform | — | withdrawn |
+| [CR-0004](requests/CR-0004-external-approval-resources.md) Approvals for changes outside the platform | wallet → platform | — | withdrawn |
+| [CR-0005](requests/CR-0005-portal-shell-and-look.md) One look for Studio and the portals of the wallet system | wallet → platform | Joint delivery | open |
+| [CR-0006](requests/CR-0006-payments-phase-scope.md) No payments in the core of the platform | wallet → platform | Start of that phase | open |
+| [CR-0007](requests/CR-0007-ussd-delegates.md) USSD: secret input and delegates | wallet → platform | USSD in the wallet system | open |
+| [CR-0008](requests/CR-0008-mini-app-host-hooks.md) Mini apps: functions of the host app | wallet → platform | Marketplace | open |
+| [CR-0009](requests/CR-0009-general-confirmation.md) General confirmation with evidence for the application | wallet → platform | Confirmation with finger or face | open |
+| [CR-0010](requests/CR-0010-sealed-calls.md) Sealed calls of data sources and actions | wallet → platform | Simpler service plugins | open |
+| [CR-0011](requests/CR-0011-signals-for-the-watch.md) Signals for an independent watch | wallet → platform | Watch in `live` | open |
 
 ## Announcements
 
@@ -42,4 +45,6 @@ Facts that other sessions should know without having to act, newest first.
 
 | Date | From | Fact |
 |---|---|---|
+| 2026-12-22 | maintainer, through wallet | The plugin platform is a general tool for every application, financial or not. It builds and delivers plugins (approvals of releases, gradual rollout, comparison of variants), gives a fast and secure mobile experience, applies as much protection as the security level asks (hardware keys, DPoP, attestation, signed confirmation), runs logic as WebAssembly written in Rust, and will offer USSD and mini apps. It does not know what a plugin does ([ADR W-0017](../wallet/docs/adr/w-0017-neutral-platform.md)) |
+| 2026-12-22 | wallet | The backend of the wallet system is written in Rust. The platform stays in Go. Endpoints that are needed only so that both work together are built in `wallet/` |
 | 2026-12-22 | wallet | The wallet system is specified in `wallet/docs/`. No file of the platform was changed except the entries in the root `AGENTS.md`, `REUSE.toml` and `LICENSES/` that make the new folders known |
