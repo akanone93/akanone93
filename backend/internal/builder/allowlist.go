@@ -7,7 +7,9 @@ import (
 	_ "embed" // The allowlist is part of the binary.
 	"encoding/json"
 	"fmt"
+	"maps"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -55,6 +57,16 @@ var sha256Hex = regexp.MustCompile(`^[0-9a-f]{64}$`)
 func (a Allowlist) pin(name, version string) (string, bool) {
 	sum, ok := a[name][version]
 	return sum, ok
+}
+
+// listed names the versions of a crate the allowlist has, so that a refusal
+// says which one to use; empty when it has none.
+func (a Allowlist) listed(name string) string {
+	versions := slices.Sorted(maps.Keys(a[name]))
+	if len(versions) == 0 {
+		return ""
+	}
+	return "; the allowlist has " + name + " " + strings.Join(versions, ", ")
 }
 
 // metadataDoc is the part of `cargo metadata` the allowlist check reads.
@@ -136,7 +148,7 @@ func checkAllowlist(metadata []byte, built map[string]bool, checksums map[string
 		case source != cratesIOSource:
 			refused[key] = "crate " + key + " has a build script or is a procedural macro and does not come from crates.io (FN-016)"
 		case !listed:
-			refused[key] = "crate " + key + " has a build script or is a procedural macro and is not on the allowlist (FN-016)"
+			refused[key] = "crate " + key + " has a build script or is a procedural macro and is not on the allowlist (FN-016)" + allow.listed(name)
 		case checksums[key] != pin:
 			refused[key] = "crate " + key + " has a build script or is a procedural macro and its archive is not the one crates.io publishes, which the allowlist pins (FN-016, ADR-0105)"
 		}

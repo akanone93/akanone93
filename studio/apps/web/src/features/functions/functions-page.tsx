@@ -7,6 +7,7 @@ import { StatusPill } from "@plux/ui";
 import { Link, useParams } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { PageEmpty } from "../../components/page.tsx";
+import { EnvironmentPicker } from "../releases/environment-picker.tsx";
 import { Table } from "../security/parts.tsx";
 import { useEnvironment, useScope } from "../security/use-security.ts";
 import { Frame } from "./frame.tsx";
@@ -25,6 +26,7 @@ export function FunctionsPage(): ReactElement {
     <Frame
       id="functions-title"
       title={m.listTitle}
+      actions={<EnvironmentPicker />}
       loading={environment.loading || functions.isPending}
       failed={environment.failed || functions.isError}
       error={functions.error}

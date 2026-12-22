@@ -44,6 +44,7 @@ import {
   IdentityService,
   InboxItemSchema,
   InstallationService,
+  KillSwitchScope,
   LanguageServerService,
   LicenseService,
   LockSchema,
@@ -265,6 +266,7 @@ export interface ReleasesFixture {
   releases: { sequence: number; notes?: string; rollbackOf?: number }[];
   rollouts?: {
     id: string;
+    channel?: string;
     candidate: number;
     state: number;
     basisPoints: number;
@@ -273,6 +275,15 @@ export interface ReleasesFixture {
     lastCheck?: unknown;
   }[];
   killed?: string[];
+  /** Switches of another scope than a plugin, as scope and target. */
+  switches?: { scope: number; target: string }[];
+  /** The channels of every environment beside `production`, and the release `production` serves. */
+  channels?: string[];
+  live?: number;
+  /** The plugin versions of every release. */
+  versions?: { pluginKey: string; version: number; bundleSha256: string }[];
+  /** The server's refusal of a roll back or a kill switch, as its message. */
+  refuseAction?: string;
   calls?: string[];
   failing?: boolean;
   /** The server's refusal of a promotion, as its message (e.g. a PLX-8001 approval hold). */
@@ -826,8 +837,9 @@ export function createUpstream(state: UpstreamData) {
             id: "ch",
             environmentId: "env-prod",
             key: "production",
-            releaseSequence: state.productionRelease === true ? 3n : 0n,
+            releaseSequence: state.productionRelease === true ? 3n : BigInt(state.releases?.live ?? 0),
           },
+          ...(state.releases?.channels ?? []).map((key) => ({ id: `ch-${key}`, environmentId: "env-dev", key })),
         ],
       }),
       createApp: (req) => {
@@ -1800,12 +1812,21 @@ function releaseHandlers(data: ReleasesFixture | undefined) {
     getRelease: (req: { sequence: bigint }) => {
       fail();
       const found = data?.releases.find((r) => BigInt(r.sequence) === req.sequence);
-      return { release: found === undefined ? undefined : releaseOf(found), versions: [] };
+      if (found === undefined) {
+        throw new ConnectError("PLX-8031 the release does not exist", Code.NotFound);
+      }
+      return {
+        release: releaseOf(found),
+        versions: (data?.versions ?? []).map((v) => ({ id: v.pluginKey, ...v, version: BigInt(v.version) })),
+      };
     },
     getChangelog: () => ({ entries: [{ kind: "page", change: "added", pluginKey: "loans", name: "home" }], notes: "" }),
     rollbackRelease: (req: { toSequence: bigint; channelKey: string }) => {
       data?.calls?.push(`rollback:${req.toSequence}:${req.channelKey}`);
-      return {};
+      if (data?.refuseAction !== undefined) {
+        throw new ConnectError(data.refuseAction, Code.FailedPrecondition);
+      }
+      return { release: releaseOf({ sequence: 1 + Math.max(0, ...(data?.releases ?? []).map((r) => r.sequence)) }) };
     },
     promoteRelease: (req: { sequence: bigint; environmentId: string; channelKey: string }) => {
       data?.calls?.push(`promote:${req.sequence}:${req.environmentId}:${req.channelKey}`);
@@ -1855,7 +1876,7 @@ function releasesServices(
     create(RolloutSchema, {
       id: r.id,
       environmentKey: "development",
-      channel: "production",
+      channel: r.channel ?? "production",
       candidateSequence: BigInt(r.candidate),
       state: r.state,
       basisPoints: r.basisPoints,
@@ -1882,14 +1903,28 @@ function releasesServices(
   const control = () => create(ControlSchema, { killSwitchPlugins: data.killed ?? [] });
   service(ControlService, {
     getControl: () => ({ control: control() }),
+    getControlDocument: () => ({
+      document: {
+        killSwitches: [
+          ...(data.killed ?? []).map((target) => ({ scope: KillSwitchScope.PLUGIN, target })),
+          ...(data.switches ?? []),
+        ],
+      },
+    }),
     setKillSwitch: (req) => {
-      data.calls?.push(`kill:${req.killSwitch?.target}`);
+      if (data.refuseAction !== undefined) {
+        throw new ConnectError(data.refuseAction, Code.FailedPrecondition);
+      }
+      data.calls?.push(`kill:${req.killSwitch?.target}${req.channelKey === "production" ? "" : `:${req.channelKey}`}`);
       data.killed = [...(data.killed ?? []), req.killSwitch?.target ?? ""];
       return {};
     },
     clearKillSwitch: (req) => {
       data.calls?.push(`unkill:${req.killSwitch?.target}`);
       data.killed = (data.killed ?? []).filter((k) => k !== req.killSwitch?.target);
+      data.switches = (data.switches ?? []).filter(
+        (k) => k.target !== req.killSwitch?.target || k.scope !== req.killSwitch.scope,
+      );
       return {};
     },
   });

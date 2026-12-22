@@ -23,7 +23,7 @@ func TestEveryCommandAnswersHelp(t *testing.T) {
 	t.Setenv("PLUX_TOKEN", "")
 	t.Setenv("PLUX_SERVER", "http://127.0.0.1:1")
 	t.Chdir(t.TempDir())
-	cmds := []string{"validate", "build", "codegen", "test"}
+	cmds := []string{"validate", "build", "codegen", "test", "version"}
 	for c := range newEnv(nil, nil).commands() {
 		cmds = append(cmds, c)
 	}
@@ -40,7 +40,7 @@ func TestEveryCommandAnswersHelp(t *testing.T) {
 			if code != exitOK || !strings.Contains(out, "Usage") {
 				t.Errorf("plux %s: exit %d, output %q", strings.Join(args, " "), code, firstLine(out))
 			}
-			if args[0] == "help" && (!strings.Contains(stdout.String(), "Usage") || stderr.Len() != 0) {
+			if !strings.Contains(stdout.String(), "Usage") || stderr.Len() != 0 {
 				t.Errorf("plux %s: the usage is not on standard output alone", strings.Join(args, " "))
 			}
 		}

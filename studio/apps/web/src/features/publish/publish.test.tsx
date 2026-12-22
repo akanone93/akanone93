@@ -469,12 +469,12 @@ describe("[STU-100] build evidence and diffs", () => {
     expect(screen.getByText("+2.0 KiB against the version before")).toBeTruthy();
     expect(screen.getByText("0.5 KiB")).toBeTruthy();
     expect(screen.getByText("First version")).toBeTruthy();
-    expect(screen.getByText("1 accessibility findings")).toBeTruthy();
+    expect(screen.getByText("1 accessibility finding")).toBeTruthy();
     expect(screen.getByText("PLX-1403")).toBeTruthy();
     // Another warning is not an accessibility finding: it is listed apart, with the server's words (SRV-051).
     const warnings = screen.getByRole("list", { name: "Warnings" });
     expect(within(warnings).getByText(/Unrelated finding/)).toBeTruthy();
-    expect(screen.getByText("1 accessibility findings")).toBeTruthy();
+    expect(screen.getByText("1 accessibility finding")).toBeTruthy();
     expect(screen.getByText("No accessibility findings")).toBeTruthy();
   });
 

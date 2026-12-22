@@ -37,6 +37,18 @@ const page = (handler: unknown) => ({
     root: { id: "btn", type: "ElevatedButton", events: handler === undefined ? {} : { onPressed: handler } },
   },
 });
+const screenPage = {
+  kind: "page",
+  path: pagePath,
+  json: {
+    id: "home",
+    key: "home",
+    route: "home",
+    kind: "page",
+    pageKind: "screen",
+    root: { id: "root", type: "Scaffold", slots: {} },
+  },
+};
 const plugin = {
   kind: "plugin",
   path: "plugin.json",
@@ -195,5 +207,20 @@ describe("[STU-065] action graph editor", () => {
       name: "Add pop to the graph",
     });
     expect(add.matches(":disabled, [aria-disabled=true]")).toBe(true);
+  }, 40_000);
+
+  test("the screen itself offers its page lifecycle events first, and edits them in the page (ACT-002)", async () => {
+    const s = await openEditor(undefined, { documents: [plugin, screenPage] });
+    s.store.setState({ selection: { ids: ["root"], anchor: "root", scope: null } });
+    const picker = await screen.findByRole("combobox", { name: "Event" }, { timeout: 10_000 });
+    expect(picker.textContent).toContain("onInit");
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "Actions" })).getByRole("button", { name: "Add pop to the graph" }),
+    );
+    await waitFor(() =>
+      expect(s.store.getState().docs[pagePath]?.content).toHaveProperty("lifecycle", {
+        onInit: { steps: [{ id: "pop1", action: "pop" }] },
+      }),
+    );
   }, 40_000);
 });

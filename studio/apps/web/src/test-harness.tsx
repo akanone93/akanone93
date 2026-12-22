@@ -131,7 +131,12 @@ function compileIcu(text: string): Compiled {
 
 /** The English source catalogue, parsed from the extracted PO file, in Lingui's compiled form. */
 export function loadSourceCatalogue(): Messages {
-  const text = readFileSync(new URL("./locales/en/messages.po", import.meta.url), "utf-8");
+  return loadCatalogue("en");
+}
+
+/** A committed catalogue, compiled: a test of another language reads the real translations. */
+export function loadCatalogue(locale: "en" | "de" | "ar"): Messages {
+  const text = readFileSync(new URL(`./locales/${locale}/messages.po`, import.meta.url), "utf-8");
   const out: Messages = {};
   for (const m of text.matchAll(/msgid "([^"]+)"\nmsgstr "((?:[^"\\]|\\.)*)"/g)) {
     const id = m[1];
