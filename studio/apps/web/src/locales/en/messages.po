@@ -6426,6 +6426,18 @@ msgstr "Discard"
 msgid "apps.settings.discard"
 msgstr "Discard"
 
+#. Button that closes the designer and drops the unapplied changes.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/designers.messages.ts
+msgid "designers.discardConfirm"
+msgstr "Discard changes"
+
+#. Title of the question asked when a designer is closed while its changes were not applied.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/designers.messages.ts
+msgid "designers.discardTitle"
+msgstr "Discard the unapplied changes?"
+
 #. Button that drops a failed upload.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -9647,6 +9659,12 @@ msgstr "Justification"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.field.jwks"
 msgstr "JWKS URL (HTTPS)"
+
+#. Button that returns to the designer.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/designers.messages.ts
+msgid "designers.discardKeep"
+msgstr "Keep editing"
 
 #. Button: keep the lock despite the request.
 #. js-lingui-explicit-id
@@ -20571,6 +20589,12 @@ msgstr "These items were left out. Pasted elements no longer refer to them."
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.caption"
 msgstr "These settings are compiled into the Flutter project that is built and published to the stores. Changing one needs a new store build; everything else updates over the air."
+
+#. Explains what closing a designer without applying loses.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/designers.messages.ts
+msgid "designers.discardBody"
+msgstr "They are not in the document until you apply them."
 
 #. Problems list: a Row, Column or Flex whose flexible children (Expanded, Flexible) get no space to share because its height or width is unbounded, for example inside a scroll view. Flutter's debug builds fail on it; release builds and the canvas lay the children out at their own size. {type} is the widget type (Column, Row, Flex); Expanded and Flexible are widget names and stay in English.
 #. js-lingui-explicit-id

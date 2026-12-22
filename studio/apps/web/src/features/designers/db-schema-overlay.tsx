@@ -10,7 +10,7 @@ import { jsonEqual } from "../editor/json-patch.ts";
 import type { LoadPublished } from "../json-editor/use-published.ts";
 import type { ValidatorClient } from "../problems/validator-client.ts";
 import { type DesignerMessages, designerMessages } from "./designers.messages.ts";
-import { ProblemList, Status } from "./parts.tsx";
+import { ProblemList, Status, useDiscardGuard } from "./parts.tsx";
 import {
   type DesignerDocument,
   hasErrors,
@@ -425,12 +425,13 @@ export function DbSchemaOverlay(props: DbSchemaOverlayProps) {
     ]);
     setSelected(collections.length);
   };
+  const guard = useDiscardGuard(changed && canEdit, props.onClose, m);
   return (
     <Dialog
       open={props.open}
       onOpenChange={(open) => {
         if (!open) {
-          props.onClose();
+          guard.requestClose();
         }
       }}
       size="full"
@@ -531,6 +532,7 @@ export function DbSchemaOverlay(props: DbSchemaOverlayProps) {
           />
         )}
       </SheetLayout>
+      {guard.confirm}
     </Dialog>
   );
 }
