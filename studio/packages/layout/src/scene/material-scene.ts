@@ -12,7 +12,7 @@
 
 import { BoxConstraints } from "../flutter/constraints.ts";
 import type { TextDirection } from "../flutter/geometry.ts";
-import { EdgeInsets, EdgeInsetsDirectional } from "../flutter/geometry.ts";
+import { EdgeInsetsDirectional } from "../flutter/geometry.ts";
 import {
   appBarPreferredHeight,
   buildAppBar,
@@ -25,7 +25,6 @@ import { type ButtonKind, buildButton, buildFab, type FabKind } from "../flutter
 import { buildChip } from "../flutter/material/chip.ts";
 import { buildAlertDialog } from "../flutter/material/dialog.ts";
 import { buildInputDecorator, decoratorIcon, RenderEditableLine } from "../flutter/material/input-decorator.ts";
-import { buildListTile } from "../flutter/material/list-tile.ts";
 import {
   buildDestination,
   buildNavigationBar,
@@ -64,6 +63,7 @@ import { dropdownFieldProps } from "../paint/fields.ts";
 import { leafBuilders } from "./material-leaves.ts";
 import { moreBuilders, safeBottom } from "./material-more.ts";
 import type { SceneNode, SceneText, TextDefaults, ViewPadding } from "./scene.ts";
+import { tileBuilders } from "./tiles.ts";
 
 /** The theme's font family, as `ThemeData(fontFamily:)` in the golden writer. */
 export const materialFontFamily = "NotoSans";
@@ -91,7 +91,7 @@ export function slot(node: SceneNode, name: string): SceneNode[] {
   return (node.children ?? []).filter((c) => (c.slot ?? "child") === name);
 }
 
-function only(node: SceneNode, name: string): SceneNode | null {
+export function only(node: SceneNode, name: string): SceneNode | null {
   const found = slot(node, name);
   if (found.length > 1) {
     throw new Error(`node "${node.id}": slot ${name} takes one child`);
@@ -99,7 +99,7 @@ function only(node: SceneNode, name: string): SceneNode | null {
   return found[0] ?? null;
 }
 
-function required(node: SceneNode, name: string): SceneNode {
+export function required(node: SceneNode, name: string): SceneNode {
   const found = only(node, name);
   if (found === null) {
     throw new Error(`node "${node.id}" of type ${node.type} needs a ${name} child`);
@@ -478,81 +478,12 @@ function buildPopupMenuNode(node: SceneNode, ctx: MaterialContext): RenderBox {
   return buildPopupMenu(items, ctx.direction);
 }
 
-/** A control of a list tile, a box of the size the Flutter control takes inside the tile. */
-function control(width: number, height: number): RenderBox {
-  return new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width, height }) });
-}
-
-/** The box a list tile keeps for its checkbox, switch or radio, reported as `<id>#control` to a canvas that draws it. */
-function tileControl(node: SceneNode, ctx: MaterialContext, width: number, height: number): RenderBox {
-  const box = control(width, height);
-  box.debugId = ctx.text?.parts === true ? `${node.id}#control` : null;
-  return box;
-}
-
-/** The `secondary` widget of a `CheckboxListTile`, `SwitchListTile` or `RadioListTile`, or null. */
-function secondary(node: SceneNode, ctx: MaterialContext): RenderBox | null {
-  const part = only(node, "secondary");
-  return part === null ? null : ctx.build(part, style("labelSmall"));
-}
-
-/** A `ListTile`'s layout: `leading` and `trailing` already built, the title and subtitle from their slots. */
-function buildTile(
-  node: SceneNode,
-  ctx: MaterialContext,
-  leading: RenderBox | null,
-  trailing: RenderBox | null,
-): RenderBox {
-  const p = node.props;
-  const dense = prop(p, "dense") === true;
-  const withSize = (role: TextRole, size: number | null): TextStyle =>
-    size === null ? style(role) : { ...style(role), fontSize: size };
-  const sub = only(node, "subtitle");
-  return buildListTile({
-    leading,
-    title: ctx.build(required(node, "title"), withSize("bodyLarge", dense ? 13 : null)),
-    subtitle: sub === null ? null : ctx.build(sub, withSize("bodyMedium", dense ? 12 : null)),
-    trailing,
-    isDense: dense,
-    isThreeLine: prop(p, "isThreeLine") === true,
-    visualDensity: density(p),
-    textDirection: ctx.direction,
-  });
-}
-
 const builders: Record<string, Builder> = {
   Icon: (node) => {
     const given = prop(node.props, "size");
     const size = typeof given === "number" ? given : 24;
     return new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width: size, height: size }) });
   },
-  ListTile: (node, ctx) => {
-    const lead = only(node, "leading");
-    const trail = only(node, "trailing");
-    return buildTile(
-      node,
-      ctx,
-      lead === null ? null : ctx.build(lead, style("labelSmall")),
-      trail === null ? null : ctx.build(trail, style("labelSmall")),
-    );
-  },
-  // The tile and its 1-px border above and below; the trailing arrow is a 24-px icon.
-  ExpansionTile: (node, ctx) => {
-    const lead = only(node, "leading");
-    return new RenderPadding({
-      padding: EdgeInsets.symmetric({ vertical: 1 }),
-      child: buildTile(
-        node,
-        ctx,
-        lead === null ? null : ctx.build(lead, style("labelSmall")),
-        prop(node.props, "showTrailingIcon") === false ? null : control(24, 24),
-      ),
-    });
-  },
-  CheckboxListTile: (node, ctx) => buildTile(node, ctx, secondary(node, ctx), tileControl(node, ctx, 40, 48)),
-  SwitchListTile: (node, ctx) => buildTile(node, ctx, secondary(node, ctx), tileControl(node, ctx, 60, 48)),
-  // The radio is the leading part, 40 wide; the secondary widget trails.
-  RadioListTile: (node, ctx) => buildTile(node, ctx, tileControl(node, ctx, 40, 40), secondary(node, ctx)),
   PreferredSize: (node, ctx) => ctx.build(required(node, "child")),
   AppBar: (node, ctx) => {
     const p = node.props;
@@ -636,6 +567,7 @@ const builders: Record<string, Builder> = {
   ActionChip: buildChipNode,
   ChoiceChip: buildChipNode,
   ...leafBuilders,
+  ...tileBuilders,
   ...moreBuilders,
   FilterChip: buildChipNode,
   InputChip: buildChipNode,

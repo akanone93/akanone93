@@ -125,7 +125,11 @@ const everywhere: readonly { readonly why: string; readonly names: readonly stri
 const names = new Set(everywhere.flatMap((group) => group.names));
 
 /** Properties without a look on one widget, each with why. */
-const onWidget: Readonly<Record<string, Readonly<Record<string, string>>>> = {};
+const onWidget: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  ListTile: { style: "`ListTileStyle` only picks Material 2's title type; the runtime's theme is Material 3" },
+  CheckboxListTile: { checkboxSemanticLabel: "read by assistive technology only" },
+  RadioListTile: { toggleable: "what a tap on the selected radio does" },
+};
 
 /** Whether `prop` of `widget` has no look of its own. */
 export function hasNoLook(widget: string, prop: string): boolean {

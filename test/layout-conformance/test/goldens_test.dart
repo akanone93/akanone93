@@ -620,6 +620,41 @@ VisualDensity _density(Map<String, Object?> props) =>
       _ => VisualDensity.standard,
     };
 
+double? _optional(Object? value) => value == null ? null : _number(value);
+
+EdgeInsetsGeometry? _insets(Object? value) =>
+    value == null ? null : _padding(value);
+
+/// A tile's text style, in the scene's font: it replaces the style the tile
+/// gives the text, so it names the family the goldens load.
+TextStyle? _tileStyle(Object? value) {
+  if (value == null) {
+    return null;
+  }
+  final Map<String, Object?> style = value as Map<String, Object?>;
+  return TextStyle(
+    fontFamily: 'NotoSans',
+    fontSize: _optional(style['fontSize']),
+    fontWeight: style['fontWeight'] == 'w700' ? FontWeight.w700 : null,
+  );
+}
+
+VisualDensity? _tileDensity(Map<String, Object?> props) =>
+    props['visualDensity'] == null
+    ? null
+    : _density(<String, Object?>{'density': props['visualDensity']});
+
+ListTileTitleAlignment? _titleAlignment(Object? value) => value == null
+    ? null
+    : ListTileTitleAlignment.values.byName(value as String);
+
+ListTileControlAffinity? _affinity(Object? value) => value == null
+    ? null
+    : ListTileControlAffinity.values.byName(value as String);
+
+MaterialTapTargetSize? _tapTargetSize(Object? value) =>
+    value == null ? null : MaterialTapTargetSize.values.byName(value as String);
+
 /// The slot children of [node] built, keyed by slot name.
 Map<String, List<Widget>> _buildSlots(
   Map<String, Object?> node,
@@ -1122,7 +1157,18 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         trailing: one('trailing'),
         dense: props['dense'] == true ? true : null,
         isThreeLine: props['isThreeLine'] == true,
-        visualDensity: _density(props),
+        visualDensity: _tileDensity(props) ?? _density(props),
+        contentPadding: _insets(props['contentPadding']),
+        horizontalTitleGap: _optional(props['horizontalTitleGap']),
+        minLeadingWidth: _optional(props['minLeadingWidth']),
+        minVerticalPadding: _optional(props['minVerticalPadding']),
+        minTileHeight: _optional(props['minTileHeight']),
+        titleAlignment: _titleAlignment(props['titleAlignment']),
+        titleTextStyle: _tileStyle(props['titleTextStyle']),
+        subtitleTextStyle: _tileStyle(props['subtitleTextStyle']),
+        leadingAndTrailingTextStyle: _tileStyle(
+          props['leadingAndTrailingTextStyle'],
+        ),
       );
     case 'SearchBar':
       return SearchBar(
@@ -1186,6 +1232,11 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         subtitle: one('subtitle'),
         dense: props['dense'] == true ? true : null,
         isThreeLine: props['isThreeLine'] == true,
+        controlAffinity: _affinity(props['controlAffinity']),
+        materialTapTargetSize: _tapTargetSize(props['materialTapTargetSize']),
+        visualDensity: _tileDensity(props),
+        contentPadding: _insets(props['contentPadding']),
+        horizontalTitleGap: _optional(props['horizontalTitleGap']),
       );
     case 'SwitchListTile':
       return SwitchListTile(
@@ -1197,6 +1248,11 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         subtitle: one('subtitle'),
         dense: props['dense'] == true ? true : null,
         isThreeLine: props['isThreeLine'] == true,
+        controlAffinity: _affinity(props['controlAffinity']),
+        materialTapTargetSize: _tapTargetSize(props['materialTapTargetSize']),
+        visualDensity: _tileDensity(props),
+        contentPadding: _insets(props['contentPadding']),
+        horizontalTitleGap: _optional(props['horizontalTitleGap']),
       );
     case 'RadioListTile':
       return RadioGroup<int>(
@@ -1210,6 +1266,11 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
           subtitle: one('subtitle'),
           dense: props['dense'] == true ? true : null,
           isThreeLine: props['isThreeLine'] == true,
+          controlAffinity: _affinity(props['controlAffinity']),
+          materialTapTargetSize: _tapTargetSize(props['materialTapTargetSize']),
+          visualDensity: _tileDensity(props),
+          contentPadding: _insets(props['contentPadding']),
+          horizontalTitleGap: _optional(props['horizontalTitleGap']),
         ),
       );
   }

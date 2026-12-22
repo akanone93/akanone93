@@ -141,6 +141,15 @@ export interface Base {
 const content = /label|title|text|value|data|name|icon|status|message/i;
 const on = /^(value|selected|checked|filled|initiallyExpanded|expanded)$/;
 
+/**
+ * Further states one widget is seen in, with icons and every action: a tile that is not selected (its icons take its
+ * own colour), and a radio tile whose narrow `secondary` leads.
+ */
+const extraProps: Readonly<Record<string, readonly Props[]>> = {
+  ListTile: [{}],
+  RadioListTile: [{ controlAffinity: "trailing" }],
+};
+
 /** The states a property is tried in: bare, filled and switched on, and filled without any action. */
 export function basesOf(d: Descriptor): readonly Base[] {
   const pick = (test: (p: Field) => boolean): Props =>
@@ -150,7 +159,9 @@ export function basesOf(d: Descriptor): readonly Base[] {
     (p) => /^list</.test(p.type) || (/^(string|money|IconData|double)\??$/.test(p.type) && content.test(p.name)),
   );
   const switched = pick((p) => p.type === "bool" && on.test(p.name));
+  const more = extraProps[d.name]?.map((props) => ({ props: { ...required, ...props }, acts: true, icons: true }));
   return [
+    ...(more ?? []),
     { props: required, acts: true, icons: false },
     { props: { ...required, ...filled, ...switched }, acts: true, icons: true },
     { props: { ...required, ...filled }, acts: false, icons: false },

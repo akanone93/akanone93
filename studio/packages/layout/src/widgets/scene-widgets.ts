@@ -20,7 +20,8 @@ import type { RenderBox } from "../flutter/render-box.ts";
 import { TextScaler, type TextStyle } from "../flutter/text-style.ts";
 import { fieldModel, fieldSceneProps } from "../paint/fields.ts";
 import { type PaintTheme, resolveColor } from "../paint/paint.ts";
-import { ownTextStyle, resolveTextStyle } from "../paint/text-style.ts";
+import { ownTextStyle, resolveTextStyle, typeRoleOf } from "../paint/text-style.ts";
+import { TILE_TYPES } from "../paint/tiles.ts";
 import { materialFontFamily } from "../scene/material-scene.ts";
 import {
   buildNode,
@@ -437,9 +438,11 @@ function convert(node: WidgetNode, bridge: Bridge, deep: boolean): SceneNode {
     }
     return faithfulScene(node, literal, sceneChildren(node, bridge, inner));
   }
+  // A list tile's insets and sizes may be dimension tokens.
+  const source = paint !== undefined && TILE_TYPES.has(type) ? (literalProps(raw, paint) as typeof raw) : raw;
   const props = withScrollPadding(
     type,
-    type === "Text" ? textProps(node, sceneProps(type, raw), bridge) : sceneProps(type, raw),
+    type === "Text" ? textProps(node, sceneProps(type, raw), bridge) : sceneProps(type, source),
     bridge.ctx.viewPadding,
   );
   const children = sceneChildren(node, bridge, inner);
@@ -502,7 +505,9 @@ function literalProps(value: unknown, paint: PaintTheme): unknown {
     return value;
   }
   if (typeof value["$token"] === "string") {
-    return paint.dimensions?.[value["$token"]] ?? resolveColor(value, paint);
+    // A typography token stays as it is: the composite that takes the style reads it.
+    const typography = typeRoleOf(value["$token"]) !== undefined || paint.textTokens?.[value["$token"]] !== undefined;
+    return paint.dimensions?.[value["$token"]] ?? resolveColor(value, paint) ?? (typography ? value : undefined);
   }
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(value)) {
@@ -865,6 +870,7 @@ function sceneBuild(node: WidgetNode, ctx: WidgetContext): RenderBox {
     ...(ctx.viewPadding === undefined ? {} : { viewPadding: ctx.viewPadding }),
     // A painted screen draws the texts a composite makes up itself (a field's hint, a segment's label).
     parts: ctx.paint !== undefined,
+    ...(ctx.paint === undefined ? {} : { paint: ctx.paint }),
     onText: (id, style) => {
       const text = bridge.texts.get(id);
       if (text !== undefined) {

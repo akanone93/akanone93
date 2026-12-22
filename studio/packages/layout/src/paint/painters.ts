@@ -11,7 +11,7 @@
 
 import type { ColorRole } from "../material-color/scheme.ts";
 import { barPainters, barSurface } from "./bars.ts";
-import { buttonGlyph, checkboxMark, controlForeground, controlPainters } from "./controls.ts";
+import { buttonGlyph, checkboxMark, controlForeground, controlPainters, disabledControl } from "./controls.ts";
 import { cupertinoForeground, cupertinoPainterOf, cupertinoPainters } from "./cupertino.ts";
 import {
   dropdownFieldProps,
@@ -50,6 +50,7 @@ import {
 import { pickerPaint, securePinPadPaint } from "./secure-pickers.ts";
 import { segmentedPaint } from "./segmented.ts";
 import { stepperPaint } from "./stepper.ts";
+import { TILE_TYPES, tileForeground, tilePaint } from "./tiles.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -322,7 +323,7 @@ const painters: ReadonlyMap<string, Painter> = new Map<string, Painter>([
 
 /** Widgets that place, scroll, animate or listen, and draw nothing of their own. */
 const LAYOUT_ONLY: ReadonlySet<string> = new Set([
-  // List tiles have no surface of their own in Material 3.
+  // A list tile without a surface of its own draws nothing.
   "ListTile",
   "ExpansionTile",
   "CheckboxListTile",
@@ -436,6 +437,8 @@ interface IconContext {
   readonly color: Rgba;
   readonly size: number;
   readonly text?: Rgba;
+  /** The colour a list tile gives the icon buttons in it (its `IconButtonTheme`). */
+  readonly button?: Rgba;
 }
 
 /** The text colour of the components that set one for the texts below them. */
@@ -449,7 +452,6 @@ const ICON_THEMES: Readonly<Record<string, readonly [ColorRole, number]>> = {
   NavigationBar: ["onSurfaceVariant", 24],
   NavigationRail: ["onSurfaceVariant", 24],
   NavigationDrawer: ["onSurfaceVariant", 24],
-  ListTile: ["onSurfaceVariant", 24],
   SearchBar: ["onSurfaceVariant", 24],
   TextField: ["onSurfaceVariant", 24],
 };
@@ -462,7 +464,10 @@ function ownForeground(node: PaintNode, theme: PaintTheme, above: IconContext): 
   const control = controlForeground(node, theme) ?? cupertinoForeground(node, theme);
   if (control !== undefined) {
     return {
-      color: control.icon ?? above.color,
+      color:
+        (node.type === "IconButton" && !disabledControl(node) ? above.button : undefined) ??
+        control.icon ??
+        above.color,
       size: control.iconSize ?? above.size,
       ...(control.text === undefined ? {} : { text: control.text }),
     };
@@ -474,12 +479,15 @@ function ownForeground(node: PaintNode, theme: PaintTheme, above: IconContext): 
 
 /** The icon theme `node`'s child in `slot` sees: its component's, an app bar's leading icon in `onSurface`. */
 function iconContextOf(node: PaintNode, slot: string | undefined, theme: PaintTheme, above: IconContext): IconContext {
+  if (TILE_TYPES.has(node.type ?? "")) {
+    return tileForeground(node, slot, theme);
+  }
   const own = ownForeground(node, theme, above);
   if (own !== undefined) {
     return own;
   }
   const entry = ICON_THEMES[node.type ?? ""];
-  const text = node.type === "ListTile" && slot === "subtitle" ? "onSurfaceVariant" : TEXT_THEMES[node.type ?? ""];
+  const text = TEXT_THEMES[node.type ?? ""];
   const withText = text === undefined ? above : { ...above, text: roleColor(theme, text) };
   if (entry === undefined) {
     return withText;
@@ -720,35 +728,6 @@ function routeSurface(id: string, theme: PaintTheme, rects: ReadonlyMap<string, 
     : [{ ...sheet, fill: roleColor(theme, "surfaceContainerLow"), radii: [28, 28, 0, 0] }];
 }
 
-/** The control a list tile draws in the box its layout keeps for it (`<id>#control`), by tile type. */
-const TILE_CONTROLS: ReadonlyMap<string, string> = new Map([
-  ["CheckboxListTile", "Checkbox"],
-  ["SwitchListTile", "Switch"],
-  ["RadioListTile", "Radio"],
-]);
-
-/**
- * A list tile's checkbox, switch or radio, drawn as the control itself with the tile's props in the box the layout kept
- * for it (#70); undefined for any other widget, or where the scene reported no such box.
- */
-function tileControlPaint(node: PaintNode, theme: PaintTheme, rects: ReadonlyMap<string, Rect>): Painted | undefined {
-  const type = TILE_CONTROLS.get(node.type ?? "");
-  const r = type === undefined ? undefined : rects.get(`${node.id}#control`);
-  const paint = type === undefined ? undefined : controlPainters.get(type);
-  if (type === undefined || r === undefined || paint === undefined) {
-    return undefined;
-  }
-  const control = { ...node, type };
-  const mark = checkboxMark(control, theme);
-  const tick = { x: r.x + (r.w - 18) / 2, y: r.y + (r.h - 18) / 2, w: 18, h: 18 };
-  return {
-    boxes: paint(control, r, theme),
-    ...(mark === undefined
-      ? {}
-      : { glyphs: [{ ...tick, name: mark.name, set: "material" as const, size: 18, color: mark.color }] }),
-  };
-}
-
 /** What a widget paints in its box `r`: its parts, a surface, a Layer 2 component's, a control's, or its painter's. */
 /** `ProductCard`'s picture: covering the 4:3 top of its card (`AspectRatio` in the runtime's card). */
 function productPicture(node: PaintNode, card: BoxPaint | undefined): readonly BoxPaint[] {
@@ -768,7 +747,7 @@ function ownPaintOf(node: PaintNode, r: Rect, theme: PaintTheme, rects: Readonly
   const control = controlPainters.get(type);
   return (
     partsPaintOf(node, r, theme, rects) ??
-    tileControlPaint(node, theme, rects) ??
+    tilePaint(node, r, theme, rects.get(`${node.id}#control`)) ??
     (surface === undefined ? undefined : { boxes: surface }) ??
     (layer2 === undefined
       ? undefined
@@ -846,8 +825,8 @@ class TreePainter {
       // A drawer or a page on a route paints its scrim and surface, whatever it is.
       return "paint";
     }
-    if (TILE_CONTROLS.has(type) && this.rects.has(`${node.id}#control`)) {
-      // A tile draws its control (#70); without the box it is layout only.
+    if (TILE_TYPES.has(type) && (painted.boxes?.length ?? 0) > 0) {
+      // A tile draws its control (#70) and its surface; without either it is layout only.
       return "paint";
     }
     const sourceless = type === "Image" && (painted.boxes?.length ?? 0) === 0;
