@@ -10,12 +10,14 @@ Per-requirement implementation status is **not** tracked here; it lives only in 
 
 | Item | Value |
 |---|---|
-| Phase | P11 — Plux Studio, **in progress on `feat/phase-11` (started 2026-10-24)**; P10 is merged to `main` ([#44](https://github.com/nightCode42/plux3/pull/44)) |
-| Active branch | `feat/phase-11`, pushed; agent worktrees under `.claude/worktrees/` (branches `p11/<slice>`) |
-| Active work | Session 3: PR [#45](https://github.com/nightCode42/plux3/pull/45) green; manual-check guide layers 1 and 2 written; the exit report remains (P11 at ~99 %) |
-| Requirement IDs | P11: [plans/p11.md](plans/p11.md) §3, §5; statuses set in S9.7 (82 DONE, 15 WIP, 2 withdrawn of 99 P11 rows) |
+| Phase | **P17 — Full USSD, in progress (approved 2026-12-22)**, before P12. P11 is merged to `main` ([#45](https://github.com/nightCode42/plux3/pull/45)); its open rows and the Apply Register fixes continue in the maintainer's own sessions |
+| Active branch | `claude/magical-goldberg-isfxbm`, cut from `claude/e2e-testing` (`1855c6a4`); `plux_cld` is merged in when it exists (P17 decision D-33) |
+| Active work | Milestone U0: specification, ADRs, contracts and registries ([plans/pre-12-full-ussd.md](plans/pre-12-full-ussd.md) §6) |
+| Requirement IDs | P17: the plan's §3 (`CHN-001`–`033`, `USSD-001`–`040` and rows in `STU`, `CLI`, `DEP`, `NFR`) |
 
 ## Next up
+
+**P17 (current):** [plans/pre-12-full-ussd.md](plans/pre-12-full-ussd.md) with its decision record [plans/pre-12-full-ussd-decisions.md](plans/pre-12-full-ussd-decisions.md); milestones U0–U16 in the seven waves of §6.2. The texts below belong to earlier phases.
 
 **P11 (in progress):** [plans/p11.md](plans/p11.md) on `feat/phase-11`; agents per [sub-agents.md](engineering/sub-agents.md) with the model tiers of M-10; the latest hand-off note says what is merged and what runs.
 

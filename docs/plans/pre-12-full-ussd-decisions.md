@@ -75,7 +75,7 @@ exceptions with compensating controls.
 - **Decision:** every widget descriptor (`schema/widgets`) and action descriptor
   (`schema/actions`) declares a **USSD class**, generated into the registry like the other
   descriptor fields. Widget descriptors already carry `platforms` (`["android","ios"]` for all
-  207); actions carry `category` and `effects`. Four classes:
+  208); actions carry `category` and `effects`. Four classes:
 
   | Class | Behaviour | Examples (from the current catalogue) |
   |---|---|---|
@@ -453,6 +453,17 @@ The spec was swept section by section for USSD impact. Each item below becomes r
   and applies its own policy (`SEC-032`). Available only under the D-14 exception. An ADR
   records it (security, `AGENTS.md` §7).
 
+### D-33. Approval, base branch and numbers (maintainer, 2026-12-22)
+
+- **Decision:** the plan is approved with every item its §2.3 lists: L-10, L-12, L-13 and L-14,
+  the security-setting and limit defaults of §2.4, the new CI jobs and the coverage floors.
+- **Base:** the phase picks up from the maintainer's branch `plux_cld`, which will hold the
+  latest commits. It does not exist yet on 2026-12-22, so the work starts from
+  `claude/e2e-testing` (`1855c6a4`), which contains every platform branch, and `plux_cld` is
+  merged in when it appears. This replaces the branch named in D-1.
+- **Numbers:** ADRs 0104–0112, migrations 0068–0073 and the spec versions up to 1.35.0 were taken
+  after this record was written. The plan's §2.4 holds the new allocation.
+
 ---
 
 ## 3. Questions found in the re-analysis
@@ -467,8 +478,8 @@ The spec was swept section by section for USSD impact. Each item below becomes r
   (`^PLX-[0-9]{4}$`). USSD takes unused hundred-blocks inside the existing areas: text-channel
   rendering and sessions `PLX-4500`–`4699`; user-data store and storage delegate
   `PLX-5600`–`5699`; identity, PIN delegate, SIM swap, exceptions and push `PLX-6300`–`6399`;
-  short codes, routing and adapters `PLX-3200`–`3299`; Studio and CLI `PLX-9400`–`9499`
-  (all unused on 2026-11-10).
+  short codes, routing and adapters `PLX-3200`–`3299`; Studio and CLI `PLX-9500`–`9599`
+  (unused on 2026-12-22; `9400`–`9499`, chosen first, belongs to Studio's BFF).
 - **Q-4. Protocols — answered (maintainer 2026-11-11):** all three adapters are implemented
   fully without a contract, over the known gateway interfaces (D-6); the SMPP choice is D-31.
 - **Q-5. Payments — withdrawn (maintainer 2026-11-11).** Payments are not special: a payment
@@ -494,6 +505,16 @@ The spec was swept section by section for USSD impact. Each item below becomes r
 
 - **Q-8 to Q-11 — answered (maintainer 2026-11-11):** the recommendations, recorded as D-29 to
   D-32.
+
+- **Q-12. The wallet system's request CR-0007 — open (maintainer).** The wallet sessions ask the
+  USSD platform for a `secret` input that reaches Plux only as an opaque token, a relay in front
+  of the gateway, a sign-in delegate in two steps (`Start`, `Verify`), erasure of one person's
+  data in the storage delegate, and an operation that ends a person's sessions
+  (`coordination/requests/CR-0007-ussd-delegates.md` on `claude/cool-cerf-suik3f`). It is
+  addressed to this phase and is not accepted yet; only the maintainer accepts a request. L-11
+  and D-12 already seal the PIN and define the delegates. Until it is decided, the delegate
+  contracts are designed so that these points can be added without breaking them, and nothing
+  of the request itself is built.
 
 ---
 

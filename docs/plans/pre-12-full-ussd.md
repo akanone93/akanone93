@@ -8,9 +8,9 @@ SPDX-License-Identifier: Apache-2.0
 | Item | Value |
 |---|---|
 | Phase | P17 — Full USSD; scheduled after P11 and **before P12**, so it is part of milestone M3 — Plux 1.0 |
-| Status | Proposed 2026-11-11; every decision taken in [pre-12-full-ussd-decisions.md](pre-12-full-ussd-decisions.md) (D-1 to D-32); §2.3 lists what the maintainer approves with this plan |
-| Branch | `feat/pre-12-full-ussd`, cut from `claude/handoff-studio-fixes` (maintainer, 2026-11-11) |
-| Specification | 1.14.0 → 1.15.0 in milestone U0 (§4.1) |
+| Status | **Approved** (maintainer, 2026-12-22), with every item of §2.3. Proposed 2026-11-11; every decision is in [pre-12-full-ussd-decisions.md](pre-12-full-ussd-decisions.md) (D-1 to D-33). Brought up to date with the code on 2026-12-22 |
+| Branch | The session branch `claude/magical-goldberg-isfxbm`, cut from `claude/e2e-testing` at `1855c6a4`, which holds every platform branch merged so far. The maintainer keeps the latest commits on `plux_cld`: it is merged into this branch as soon as it exists, and the phase is delivered against it (D-33) |
+| Specification | 1.35.0 → 1.36.0 in milestone U0 (§4.1) |
 | Previous plans | [p11.md](p11.md); decision record [pre-12-full-ussd-decisions.md](pre-12-full-ussd-decisions.md) |
 
 P17 lets one development serve two channels. A developer designs plugins, pages, actions, API
@@ -30,7 +30,7 @@ WhatsApp or IVR can follow without a redesign.
 ## 0. For the session that starts P17
 
 1. Read `AGENTS.md`, `docs/WORKLOG.md`, the decision record and this plan; run `git status` and
-   `git branch --show-current` (expected: `feat/pre-12-full-ussd`).
+   `git branch --show-current` (expected: the branch named above).
 2. Read the component `AGENTS.md` of every area a milestone touches (`backend/`, `packages/`,
    `studio/`, `tools/`), and the handbook pages of the routing table (AGENTS §4). Studio work
    follows `studio/AGENTS.md` and ADR-0103 (shadcn/ui as it ships); load the shadcn skill before
@@ -101,9 +101,9 @@ and are not repeated here. Summary for orientation:
 | L-7 | Parity | Action semantics are pinned by **action conformance vectors** run by both engines, exactly as PXL is pinned (`PXL-007`). Every action the Go executor implements has vectors; a Dart change that breaks a vector fails the Dart job. | Two implementations must not drift; vectors are cheaper and stricter than prose. |
 | L-8 | Layering rule L-8 | The `ussd` role: holds **no signing capability** (keys only through `signing/`, L-3); calls customer APIs **only through the `gateway` role** over internal mutual TLS (it never holds upstream credentials); uses a **restricted database role** granted only its own tables (short codes, routes, menus, adapters, exceptions, push consents, user data, metering) plus audit inserts and configuration reads; fetches releases **like a device** from the `api` role (never from the release tables). | Smallest blast radius at the internet- and operator-facing edge. |
 | L-9 | Gateway caller | The gateway gains a second caller kind beside `device.Identity`: a **server-runtime caller** (runtime ID, organisation, app, environment, channel, session ID, end-user token, verified factors). Every gateway check (upstream registry, operation allowlist, capability, rate, assurance, SCA) runs unchanged; the `Plux-Assertion` names the channel and the factors. | Reuses the audited path (`SEC-030`–`SEC-032`, ADR-0056) instead of a parallel one. |
-| L-10 | Session-bound tokens | D-12 asked for a per-session key in KMS or an HSM. Generating one HSM key per session cannot reach 1,000 sessions per second. Instead each **runtime holds one sender-constraint key** in the signing backend; the institution's token is bound to that key's thumbprint (`cnf.jkt`, RFC 7800/RFC 9449) **and** to the session ID (`sid` claim). Every call carries a proof signed through `signing/` that names the session; a token presented for another session, another runtime or after expiry is refused. **Needs the maintainer's approval (§2.3).** | Same guarantee (a stolen token is useless without the runtime's key and the live session), at HSM-friendly key counts. |
+| L-10 | Session-bound tokens | D-12 asked for a per-session key in KMS or an HSM. Generating one HSM key per session cannot reach 1,000 sessions per second. Instead each **runtime holds one sender-constraint key** in the signing backend; the institution's token is bound to that key's thumbprint (`cnf.jkt`, RFC 7800/RFC 9449) **and** to the session ID (`sid` claim). Every call carries a proof signed through `signing/` that names the session; a token presented for another session, another runtime or after expiry is refused. Approved 2026-12-22 (§2.3). | Same guarantee (a stolen token is useless without the runtime's key and the live session), at HSM-friendly key counts. |
 | L-11 | PIN envelope | The PIN never travels in clear beyond the `ussd` process: it is sealed to the institution's registered public key with ECDH-ES (P-256) + HKDF-SHA-256 + AES-256-GCM (the primitive family of ADR-0055, standard library only, no JOSE dependency), bound to the session ID and a nonce, inside an mTLS call. Plux holds no key that can open it. | A TLS-terminating proxy or a compromised log pipeline on either side still sees no PIN. |
-| L-12 | Runtime key-agreement keys | Server runtimes unwrap confidential content keys through `signing/`. The PKCS#11 helper gains an ECDH-derive operation (`CKM_ECDH1_DERIVE`); the Vault backend keeps the runtime's key-agreement key enveloped under a Transit key and decrypts it only inside `signing/`; the file backend is for development. A new security setting `runtimeKeyBackend` refuses the file backend under `strict` and `maximum` and requires PKCS#11 under `maximum`. **Needs the maintainer's approval (§2.3).** | Vault Transit has no ECDH; the setting makes the stronger backend the rule where it matters. |
+| L-12 | Runtime key-agreement keys | Server runtimes unwrap confidential content keys through `signing/`. The PKCS#11 helper gains an ECDH-derive operation (`CKM_ECDH1_DERIVE`); the Vault backend keeps the runtime's key-agreement key enveloped under a Transit key and decrypts it only inside `signing/`; the file backend is for development. A new security setting `runtimeKeyBackend` refuses the file backend under `strict` and `maximum` and requires PKCS#11 under `maximum`. Approved 2026-12-22 (§2.3). | Vault Transit has no ECDH; the setting makes the stronger backend the rule where it matters. |
 | L-13 | Assurance on USSD | A USSD session has no device, so its device assurance is `AL0`. A route guard or gateway operation that needs `AL1`+ refuses it, unless an **exception** (D-14) lists the `ussd` channel and the factors it accepts (`sim` = operator-passed number with the SIM-swap policy satisfied, `pin` = institution-verified PIN, `inapp` = approval in the registered app at `AL2`). The factors travel in the assertion; nothing silently upgrades a USSD session to an AL. | Explicit, auditable, and the upstream sees exactly what was verified. |
 | L-14 | SIM swap when unsupported | A security setting `ussdSimSwapUnknown` decides what happens when the adapter cannot answer: `allow` (standard), `limits` (strict: sensitive actions only within reduced risk limits), `deny` (maximum: sensitive actions refused unless the exception explicitly accepts `unknown`). | Ethiopian operators may not offer SIM-swap data yet (decision record D-12). |
 | L-15 | MSISDN trust | The caller's number is trusted only from an authenticated gateway connection (mTLS or SMPP bind credentials, plus the adapter's IP allowlist, plus signed callbacks where the provider signs). It is validated with `internal/pxl/phone` and normalised to E.164. Telemetry and metering carry a keyed hash (per app), never the number. | The number is the possession factor; it must not be spoofable from the internet. |
@@ -119,26 +119,29 @@ and are not repeated here. Summary for orientation:
 
 | Item | Status |
 |---|---|
-| Phase P17, spec 1.15.0, `spec-lint` accepting P17 (CI gate) | Approved (D-1) |
+| Phase P17, spec 1.36.0, `spec-lint` accepting P17 (CI gate) | Approved (D-1) |
 | New server role `ussd` (`SRV-001`, ADR-0006 revision) | Approved (Q-1) |
-| PIN delegate, session-bound tokens, SIM-swap policy, exceptions under `maximum`, USSD SCA, push controls (security defaults and controls) | Approved in principle (D-12 to D-14, D-18, D-32); **L-10, L-12, L-13, L-14 and the security-setting defaults of §2.4 need the maintainer's approval with this plan** |
-| Server-runtime identity and confidential bundles for runtimes (key handling) | Approved (D-19); the PKCS#11 helper protocol change of L-12 needs approval with this plan |
+| PIN delegate, session-bound tokens, SIM-swap policy, exceptions under `maximum`, USSD SCA, push controls (security defaults and controls) | Approved in principle (D-12 to D-14, D-18, D-32); L-10, L-12, L-13, L-14 and the security-setting defaults of §2.4 approved with this plan (2026-12-22) |
+| Server-runtime identity and confidential bundles for runtimes (key handling) | Approved (D-19); the PKCS#11 helper protocol change of L-12 approved with this plan (2026-12-22) |
 | §3 non-goal exception for the Plux-hosted user-data mode | Approved (D-9) |
 | `HST-010` extended to the server-side auth delegate; `GEN-001` conditional for USSD-only apps; `SEC-027`/`SEC-032` gain the USSD mapping | Approved (D-12, D-29, D-32); each `MUST` change gets its ADR (§4.2) |
 | Dependencies | **None.** SMPP is an own implementation on the standard library (D-31); Africa's Talking is plain HTTP; the PIN envelope uses the standard library (L-11) |
-| New CI jobs (`bench-ussd`, the `test/ussd` session suite, the nightly Africa's Talking sandbox job when a credential exists) | Needs approval with this plan |
-| Coverage floors (§8) | Needs approval with this plan |
-| Limit defaults and security-setting defaults (§2.4) | Needs approval with this plan |
+| New CI jobs (`bench-ussd`, the `test/ussd` session suite, the nightly Africa's Talking sandbox job when a credential exists) | Approved with this plan (2026-12-22) |
+| Coverage floors (§8) | Approved with this plan (2026-12-22) |
+| Limit defaults and security-setting defaults (§2.4) | Approved with this plan (2026-12-22) |
 
-### 2.4 Registry allocations for parallel work (lead, 2026-11-11)
+### 2.4 Registry allocations for parallel work (lead, 2026-11-11; renumbered 2026-12-22)
+
+The numbers follow the code at `1855c6a4`. They are checked again when `plux_cld` is merged, and
+a number another session took first is moved here before the merge.
 
 | Registry | Allocation |
 |---|---|
-| Spec | 1.14.0 → 1.15.0 (U0) |
-| ADRs | 0104 text channels and the USSD channel (model, classes, role; revises ADR-0006 and ADR-0010); 0105 server-side execution of signed bundles and action conformance; 0106 server runtimes: identity, enrolment, keys and confidential bundles (revises ADR-0055, ADR-0060); 0107 identity on USSD: auth delegate, PIN envelope, session-bound tokens, SIM swap, USSD SCA (revises ADR-0056; extends `HST-010`); 0108 USSD under the `maximum` profile: audited exceptions and factors; 0109 the user-data store: Plux-hosted and institution-hosted modes (§3 exception); 0110 gateway adapters, the SMPP client, profiles and provider switching; 0111 USSD push, SMS and `sendSms`; 0112 short codes, routing, menus and the app-to-USSD handoff |
+| Spec | 1.35.0 → 1.36.0 (U0) |
+| ADRs | 0123 text channels and the USSD channel (model, classes, role; revises ADR-0006 and ADR-0010); 0124 server-side execution of signed bundles and action conformance; 0125 server runtimes: identity, enrolment, keys and confidential bundles (revises ADR-0055, ADR-0060); 0126 identity on USSD: auth delegate, PIN envelope, session-bound tokens, SIM swap, USSD SCA (revises ADR-0056; extends `HST-010`); 0127 USSD under the `maximum` profile: audited exceptions and factors; 0128 the user-data store: Plux-hosted and institution-hosted modes (§3 exception); 0129 gateway adapters, the SMPP client, profiles and provider switching; 0130 USSD push, SMS and `sendSms`; 0131 short codes, routing, menus and the app-to-USSD handoff |
 | Requirement IDs | `CHN-001`–`CHN-040`, `USSD-001`–`USSD-060` (§3.1); `STU-135`–`STU-160`; `CLI-009`–`CLI-014`; `DEP-061`–`DEP-066`; `NFR-050`–`NFR-054`; `LIM` rows as needed |
-| Error codes (four digits, Q-3; all blocks unused on 2026-11-11) | `PLX-2400`–`2499` channel validation (compiler); `PLX-3200`–`3299` short codes, routing, adapters, gateway sessions; `PLX-4500`–`4699` text-channel execution, rendering and sessions; `PLX-5600`–`5699` user-data store and storage delegate; `PLX-6300`–`6399` identity, PIN, SIM swap, exceptions, SCA, push, runtimes; `PLX-9400`–`9499` Studio and CLI. First codes in §5.13. |
-| Migrations | From `0068` (next free on this branch): 0068 short codes, ownership proofs, routes and menus; 0069 adapters, provider configurations and standby; 0070 server runtimes, runtime keys and enrolment; 0071 auth delegates, storage delegates and institution keys; 0072 channel exceptions and approvals; 0073 user-data store (Plux-hosted); 0074 push consents and quiet hours; 0075 SMS templates and message metadata; 0076 usage metering counters |
+| Error codes (four digits, Q-3; all blocks unused on 2026-12-22) | `PLX-2400`–`2499` channel validation (compiler); `PLX-3200`–`3299` short codes, routing, adapters, gateway sessions; `PLX-4500`–`4699` text-channel execution, rendering and sessions; `PLX-5600`–`5699` user-data store and storage delegate; `PLX-6300`–`6399` identity, PIN, SIM swap, exceptions, SCA, push, runtimes; `PLX-9500`–`9599` Studio and CLI (moved from `9400`, which Appendix F gives to Studio's BFF). First codes in §5.13. |
+| Migrations | From `0074` (next free on this branch): 0074 short codes, ownership proofs, routes and menus; 0075 adapters, provider configurations and standby; 0076 server runtimes, runtime keys and enrolment; 0077 auth delegates, storage delegates and institution keys; 0078 channel exceptions and approvals; 0079 user-data store (Plux-hosted); 0080 push consents and quiet hours; 0081 SMS templates and message metadata; 0082 usage metering counters |
 | Permissions | `ussd.view`; `ussd.manage` (channel enablement, menus, settings); `ussd.shortcodes.manage`; `ussd.adapters.manage`; `ussd.exceptions.request` (approval through the approval engine, step-up); `ussd.push.manage` (approval, step-up); `ussd.runtimes.manage` (installation admin, step-up); `ussd.simulate`; `ussd.debug` (test-number streams); `sms.templates.manage` |
 | Capabilities (plugin, `SEC-080`) | `sms` (send to the caller's own number); `sms.anyRecipient` (approval); `ussd.push` |
 | Limit keys (defaults confirmed at U0 review) | `ussd.screenChars.gsm7` (182), `ussd.screenChars.ucs2` (80), `ussd.menuItemsPerScreen` (8), `ussd.inputChars` (64), `ussd.apiBudgetMs` (5000), `ussd.responseBudgetMs` (2000, Plux's own share per key press), `ussd.sessionSeconds` (180), `ussd.screensPerSession` (60), `ussd.stepsPerKeypress` (500), `ussd.sessionStateBytes` (16 KiB), `ussd.releasesCached` (3), `ussd.sessionsPerNumberPerHour` (30), `ussd.homeMenuItems` (9), `ussd.subCodeDepth` (4), `ussd.shortCodesPerOrganization` (20), `ussd.pushPerNumberPerDay` (5), `sms.perNumberPerDay` (10), `sms.perAppPerMinute` (600), `sms.templateChars` (459), `sms.segmentsPerMessage` (3), `userData.bytesPerUser` (256 KiB), `userData.recordsPerCollection` (1000), `userData.retentionDays` (365), `userData.delegateTimeoutMs` (2000) |
@@ -265,20 +268,20 @@ or check that will carry the ID (`make trace`).
 
 | ID / section | Change | ADR |
 |---|---|---|
-| `SRV-001` | Adds the role `ussd`. | 0104 |
-| `HST-010` | Plux still implements no end-user login; on text channels the app's server-side auth delegate supplies the token. | 0107 |
-| `HST-001` | Notes that text channels take user context and consent from the auth delegate. | 0107 |
-| `GEN-001` | Applies to apps with the Flutter channel; USSD-only apps generate no project. | 0112 |
-| `SEC-007` | Notes that text-channel sessions are `AL0` on the device dimension, with factors (L-13). | 0108 |
-| `SEC-027`, `SEC-032` | Gain the USSD SCA mapping. | 0107 |
-| `SEC-053` | Confidential content keys may be wrapped to enrolled server runtimes. | 0106 |
-| `SEC-080` | Lists the capabilities `sms`, `sms.anyRecipient`, `ussd.push`. | 0111 |
-| `SEC-161` | Consent on text channels (`CHN-021`). | 0107 |
-| `ANL-001`, `ANL-002` | Channel tag; device budgets do not apply to the role. | 0104 |
-| `WGT` descriptor rows, `ACT` catalogue | The text-channel class per element (Appendix C, D). | 0104 |
-| §3.2 non-goals | Written exception for the Plux-hosted user-data mode. | 0109 |
+| `SRV-001` | Adds the role `ussd`. | 0123 |
+| `HST-010` | Plux still implements no end-user login; on text channels the app's server-side auth delegate supplies the token. | 0126 |
+| `HST-001` | Notes that text channels take user context and consent from the auth delegate. | 0126 |
+| `GEN-001` | Applies to apps with the Flutter channel; USSD-only apps generate no project. | 0131 |
+| `SEC-007` | Notes that text-channel sessions are `AL0` on the device dimension, with factors (L-13). | 0127 |
+| `SEC-027`, `SEC-032` | Gain the USSD SCA mapping. | 0126 |
+| `SEC-053` | Confidential content keys may be wrapped to enrolled server runtimes. | 0125 |
+| `SEC-080` | Lists the capabilities `sms`, `sms.anyRecipient`, `ussd.push`. | 0130 |
+| `SEC-161` | Consent on text channels (`CHN-021`). | 0126 |
+| `ANL-001`, `ANL-002` | Channel tag; device budgets do not apply to the role. | 0123 |
+| `WGT` descriptor rows, `ACT` catalogue | The text-channel class per element (Appendix C, D). | 0123 |
+| §3.2 non-goals | Written exception for the Plux-hosted user-data mode. | 0128 |
 | §5 | P17 row, milestone M3 lists P17, the flowchart shows P11 → P17 → P12, and the phase count. | — |
-| §6 | The `ussd` role in the component diagram; layering rule L-8. | 0104 |
+| §6 | The `ussd` role in the component diagram; layering rule L-8. | 0123 |
 | §30.1 | A `ussd` node (2 vCPU, 4 GiB) in the reference deployment. | — |
 | §31 | Ethiopia's Personal Data Protection Proclamation No. 1321/2024 (articles checked against the gazette before citing). | — |
 | §34 | Risks: operator contracts, PIN exposure on the channel, SIM swap. | — |
@@ -288,7 +291,7 @@ or check that will carry the ID (`make trace`).
 
 ## 4. Specification, ADRs, contracts and dependencies (milestone U0)
 
-### 4.1 Specification (1.14.0 → 1.15.0)
+### 4.1 Specification (1.35.0 → 1.36.0)
 
 - `tools/internal/spec/lint.go` and its test accept P17 (`phasePattern`); the conventions table
   gains the areas `CHN` and `USSD` (which `spec-lint` reads).
@@ -298,7 +301,7 @@ or check that will carry the ID (`make trace`).
 
 ### 4.2 ADRs
 
-0104–0112 (§2.4), each `Accepted` before the milestone that implements it merges. Revisions:
+0123–0131 (§2.4), each `Accepted` before the milestone that implements it merges. Revisions:
 ADR-0006 (role), ADR-0010 (descriptor channel classes), ADR-0055 (runtimes as recipients),
 ADR-0056 (server-runtime caller, USSD SCA), ADR-0060 (PKCS#11 `Derive`).
 
@@ -329,7 +332,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 
 ## 5. Architecture
 
-### 5.0 Starting point (surveyed 2026-11-11)
+### 5.0 Starting point (surveyed 2026-11-11, checked again 2026-12-22)
 
 - `plux-server` has the roles `api`, `worker`, `gateway`, `fnrunner`, `egress` and `builder`
   (`internal/config/config.go`); `NoDataAccess()` already models roles without database access.
@@ -350,9 +353,9 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
   `internal/reconstruct`), action conformance vectors, any USSD, SMPP or SMS code, any channel
   concept in descriptors, documents or Studio.
 
-### 5.1 Classification and document fields (U1, U2) — ADR-0104
+### 5.1 Classification and document fields (U1, U2) — ADR-0123
 
-- U1 classifies all 207 widget descriptors and 58 action descriptors per the decision record's
+- U1 classifies all 208 widget descriptors and 58 action descriptors per the decision record's
   D-3 table (`unsubscribe` is Silent, since `subscribe` is Blocked; `startPayment`, a P13 action,
   is Blocked until P13 classifies it); each mapped entry names its mapping (`menu`, `choice`, `input:<type>`, `text`,
   `paged-text`, `screen`, `line-next-screen`, `pin-step`, `sms-link`, `sms-content`, `sca`), each
@@ -360,7 +363,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 - Classification is reviewed by the lead entry by entry; disputed entries are Blocked (safe
   default).
 
-### 5.2 Compiler (U2) — ADR-0104
+### 5.2 Compiler (U2) — ADR-0123
 
 - Channel validation is part of the pure compiler (L-5): per enabled channel it walks the
   reachable flow graph from the channel's entry points (home menu, deep links) through
@@ -373,7 +376,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 - Output stays byte-identical for the same input (`CMP-002`); channel data are additive
   sections.
 
-### 5.3 The `ussd` role (U6) — ADR-0104
+### 5.3 The `ussd` role (U6) — ADR-0123
 
 - `internal/config`: `RoleUSSD`, its section (listeners for HTTP gateways, SMPP outbound binds,
   internal mTLS to `api` and `gateway`, Valkey, the restricted database DSN), validation with
@@ -383,7 +386,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
   packages; the database role's grants are tested in the integration suite.
 - Graceful shutdown drains sessions to Valkey; health and readiness reflect adapter binds.
 
-### 5.4 Server runtimes and confidential bundles (U7) — ADR-0106
+### 5.4 Server runtimes and confidential bundles (U7) — ADR-0125
 
 - `internal/runtimes`: identity (ID, installation, allowed organisations/apps, mTLS
   certificate fingerprint, workload identity), enrolment (installation admin, step-up,
@@ -399,7 +402,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 - In the role: verify (`SEC-052`), decrypt in memory (never disk, `SEC-053`), cache decoded
   releases (`CHN-033`), drop keys on revocation within the control propagation target.
 
-### 5.5 The Go executor (U3) — ADR-0105
+### 5.5 The Go executor (U3) — ADR-0124
 
 - `internal/textrt`: loads a verified release; resolves the app, plugin, page and component
   tables from `bundle/fbs`; instantiates state scopes (app, plugin, page, component) with the
@@ -418,7 +421,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
   responses, expected state, branches, traces, errors) run by a Go runner and a new Dart runner
   in `packages/plux_flutter/test/actions/`.
 
-### 5.6 USSD rendering (U4) — ADR-0104
+### 5.6 USSD rendering (U4) — ADR-0123
 
 - `internal/ussd/render`: screen model → screens: title, body, one input or a numbered choice
   list, control lines; splitting long text and lists by the budget (`USSD-015`, `USSD-016`);
@@ -429,7 +432,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 - Property test: no generated screen exceeds its budget for any locale and content; render
   vectors in `schema/testdata/ussd/`.
 
-### 5.7 The session engine (U5) — ADR-0104
+### 5.7 The session engine (U5) — ADR-0123
 
 - `internal/textchan`: a channel-neutral state machine (begin, step, end, abort, timeout) keyed by
   (channel, gateway session ID); state encrypted per app (L-18) in Valkey with a TTL of
@@ -440,7 +443,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
   detached under `ACT-004` rules) or an error screen.
 - The test-only second channel (`CHN-028`) lives in `textchan/testchan`.
 
-### 5.8 Gateway adapters (U10, U11) — ADR-0110
+### 5.8 Gateway adapters (U10, U11) — ADR-0129
 
 - `internal/ussd/adapter`: the interface (§3.1 `USSD-002`) with capability flags; adapters are
   stateless and horizontally redundant; provider switching per short code is configuration with
@@ -457,23 +460,23 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 - `profiles`: Ethio Telecom and Safaricom Ethiopia over SMPP and HTTP, every operator value
   configurable, validated by `schema/ussd/profiles` (D-6).
 
-### 5.9 Routing, short codes and menus (U6) — ADR-0112
+### 5.9 Routing, short codes and menus (U6) — ADR-0131
 
-- Tables (migration 0068): short codes per organisation with ownership proof (a verification
+- Tables (migration 0074): short codes per organisation with ownership proof (a verification
   dial through the adapter, or the provider API confirming the route) and installation-admin
   approval; routes (code → app or organisation menu; sub-codes → plugin or page through the app);
   menus (generated, edited overrides).
 - A route resolver cached in the role, invalidated through the control channel; validation that
   no root code opens a bare plugin (`USSD-013`).
 
-### 5.10 Identity, PIN, SIM swap, exceptions and SCA (U8) — ADR-0107, ADR-0108
+### 5.10 Identity, PIN, SIM swap, exceptions and SCA (U8) — ADR-0126, ADR-0127
 
 - `internal/ussd/identity`: auth delegate registration (endpoint with mTLS, or a Plux Function),
   the institution's PIN-envelope public key (rotation supported), the PIN envelope (L-11), token
   validation and binding (L-10), user context and consent (`CHN-021`).
 - Lockout and rate limits per number and app in Valkey with durable audit; SIM-swap query through
   the adapter capability with the `ussdSimSwap*` settings; risk limits per app (`USSD-025`).
-- Exceptions: stored per app and guard (migration 0072), requested with
+- Exceptions: stored per app and guard (migration 0078), requested with
   `ussd.exceptions.request`, approved through the approval engine with step-up, listing accepted
   factors (L-13), shown with a distinct warning in Studio and in the audit.
 - SCA (`USSD-027`): the SCA challenge of `internal/gateway` gains a USSD path: the summary
@@ -483,9 +486,9 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 - Optional in-app approval (`USSD-028`): a push to the registered `AL2` device through the
   existing push channel, with the same summary; the USSD session waits within its budget.
 
-### 5.11 The user-data store (U9) — ADR-0109
+### 5.11 The user-data store (U9) — ADR-0128
 
-- `internal/userdata`: one interface, two implementations. Plux-hosted (migration 0073):
+- `internal/userdata`: one interface, two implementations. Plux-hosted (migration 0079):
   partitioned by app, per-app data keys (L-18), versioned records, retention sweeps, DSR export
   and erasure through `internal/dsr`. Institution-hosted: the storage-delegate client over mTLS
   through `egress`, with timeouts (`userData.delegateTimeoutMs`), versions and typed errors
@@ -493,12 +496,12 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 - The store mode is per app with an organisation default; switching is audited and never
   migrates data silently (an explicit export/import tool is out of scope; noted in §11).
 
-### 5.12 Push, SMS and `sendSms` (U12) — ADR-0111
+### 5.12 Push, SMS and `sendSms` (U12) — ADR-0130
 
 - `internal/ussd/push`: push requests from actions and server events, every sub-feature gated
-  (D-18), consent and quiet hours (migration 0074), rate limits, the registered app name, the
+  (D-18), consent and quiet hours (migration 0080), rate limits, the registered app name, the
   PIN window, audit.
-- `internal/messaging`: SMS through the app's adapter, templates (migration 0075), segments and
+- `internal/messaging`: SMS through the app's adapter, templates (migration 0081), segments and
   encodings, delivery reports, limits, audit with metadata only (no message bodies stored beyond
   delivery).
 - `sendSms`: a new action descriptor (`category: messaging`), native on both channels; on the
@@ -538,10 +541,10 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 | `PLX-6308` | Push not allowed (sub-feature off, consent, quiet hours, rate) |
 | `PLX-6309` | Server runtime not enrolled or revoked |
 | `PLX-6310` | Risk limit exceeded |
-| `PLX-9400` | Simulator profile invalid |
-| `PLX-9401` | Short-code ownership proof failed |
+| `PLX-9500` | Simulator profile invalid |
+| `PLX-9501` | Short-code ownership proof failed |
 
-### 5.14 Studio (U14) — ADR-0104, ADR-0112
+### 5.14 Studio (U14) — ADR-0123, ADR-0131
 
 - `features/simulator/`: a phone-shaped USSD simulator beside the canvas (operator profile,
   encoding, budget meter per screen, PIN notice, test-number debug stream), driven by
@@ -561,7 +564,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 - CLI commands of §3.1 (`CLI-009`–`CLI-014`), sharing the simulator.
 - Dev tools: test-number sessions emit dev events with the P10 redaction (`USSD-038`).
 - Telemetry with the channel tag and keyed number hash; funnels and drop-off per screen in the
-  analytics area; metering counters (migration 0076).
+  analytics area; metering counters (migration 0082).
 
 ### 5.16 Flutter runtime (U13)
 
@@ -587,7 +590,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 
 | # | Milestone | Closes | Depends on | Size | Model |
 |---|---|---|---|---|---|
-| U0 | Spec 1.15.0, ADRs 0104–0112, contracts, registries, `spec-lint` P17 | prerequisite | decisions | L | lead |
+| U0 | Spec 1.36.0, ADRs 0123–0131, contracts, registries, `spec-lint` P17 | prerequisite | decisions | L | lead |
 | U1 | Descriptor and document classification, schema fields, generators | `CHN-002`, `CHN-003` (tables), `CHN-006`, `CHN-032` | U0 (schemas) | M | Haiku for entries, Sonnet low for generators; lead reviews every class |
 | U2 | Compiler channel validation and reports | `CHN-005`, `CHN-007`, `CHN-015` (compile part), `PLX-24xx` | U1 | M | Sonnet |
 | U3 | Go executor and action conformance vectors (Go and Dart runners) | `CHN-004`, `CHN-009`, `CHN-010`, `CHN-011`, `CHN-025`, `CHN-033`, `NFR-053` | U1 | XL | Sonnet medium; split into executor core, actions by category, vectors |
@@ -615,7 +618,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 6. U13, U14.
 7. U16.
 
-A wave starts once the previous wave's code is merged on `feat/pre-12-full-ussd`; the full gate
+A wave starts once the previous wave's code is merged on the phase branch; the full gate
 runs once per wave and in U16 (as in P11). Briefs are written by the lead from §5 and §2.4,
 self-contained and middle-sized.
 

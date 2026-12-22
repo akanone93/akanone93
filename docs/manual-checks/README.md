@@ -16,7 +16,7 @@ system.
 |---|---|---|---|
 | **1. WIP requirements** | One check per requirement still `WIP` in the [specification](../requirements.md): what it needs, how to verify it by hand, and what moves it to `DONE`. | Now | [layer-1-wip/](layer-1-wip/README.md) |
 | **2. Functional** | High-level checks of every feature as a user, an operator and a developer meets it: a guided tour of the whole system that builds one app from nothing to a device. | Now | [layer-2-functional/](layer-2-functional/README.md) |
-| **3. Confidence** | Thousands of detailed checks, scenario by scenario and implementation by implementation (UI, API, logs, keys, workers, packages, canvas…), after which you know the system. | After the AI (P12), USSD and mini-app (P16) phases | [layer-3-confidence/](layer-3-confidence/README.md) |
+| **3. Confidence** | Thousands of detailed checks, scenario by scenario and implementation by implementation (UI, API, logs, keys, workers, packages, canvas…), after which you know the system. | After the USSD (P17, before P12), AI (P12) and mini-app (P16) phases | [layer-3-confidence/](layer-3-confidence/README.md) |
 
 Run layer 1 first (its results move rows to `DONE`), then layer 2 from start to end.
 
