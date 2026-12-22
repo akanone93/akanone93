@@ -183,3 +183,28 @@ func TestSendSMS_unreachable(t *testing.T) {
 		}
 	}
 }
+
+// A dial with extra digits arrives as the reply of a session nobody has seen:
+// the event carries the code and everything typed, so that the handler can
+// begin the session with it.
+//
+// Verifies: USSD-006, USSD-013.
+func TestDialWithSubCode_USSD_013(t *testing.T) {
+	t.Parallel()
+	a, err := africastalking.New(config(), africastalking.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := &adaptertest.Handler{}
+	w := post(a.HTTPHandler(h), "/at/"+secret, url.Values{
+		"sessionId": {"ATUid_9"}, "serviceCode": {"*847#"}, "phoneNumber": {adaptertest.MSISDN}, "text": {"1*5"},
+	})
+	events := h.Events()
+	if w.Code != http.StatusOK || len(events) != 1 {
+		t.Fatalf("%d, %d events", w.Code, len(events))
+	}
+	e := events[0]
+	if e.Kind != adapter.EventContinue || e.ShortCode != "847" || e.History != "1*5" || e.Text != "5" || e.Sequence != 2 {
+		t.Errorf("kind %d, code %q, history %q, text %q, sequence %d", e.Kind, e.ShortCode, e.History, e.Text, e.Sequence)
+	}
+}

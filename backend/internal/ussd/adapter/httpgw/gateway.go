@@ -78,8 +78,9 @@ func New(cfg adapter.Config, opts Options) (*Gateway, error) {
 	g := &Gateway{
 		id: cfg.ID, country: p.Country, mapping: mapping,
 		maxBytes: set.Get(limits.UssdGatewayRequestBytes),
-		budget:   time.Duration(set.Get(limits.UssdResponseBudget)) * time.Millisecond,
-		logger:   cfg.Logger, now: cfg.Now,
+		// The upstream's share comes on top of Plux's own (USSD-019).
+		budget: time.Duration(set.Get(limits.UssdResponseBudget)+set.Get(limits.UssdAPIBudget)) * time.Millisecond,
+		logger: cfg.Logger, now: cfg.Now,
 	}
 	if g.logger == nil {
 		g.logger = slog.New(slog.DiscardHandler)
@@ -356,7 +357,10 @@ func (g *Gateway) event(v fields, endCallback bool) (adapter.Event, error) {
 		e.ShortCode, e.SubCode, _ = strings.Cut(strings.TrimSuffix(strings.TrimPrefix(dialled, "*"), "#"), "*")
 	case g.mapping.TextMode == "cumulative" && text != "":
 		parts := strings.Split(text, "*")
-		e.Text = parts[len(parts)-1]
+		e.Text, e.History = parts[len(parts)-1], text
+		if m.Code != "" {
+			e.ShortCode, _, _ = strings.Cut(strings.TrimSuffix(strings.TrimPrefix(v[m.Code], "*"), "#"), "*")
+		}
 		// The count tells "1" then "1" from one reply delivered twice.
 		if e.Sequence == 0 {
 			e.Sequence = uint64(len(parts))
