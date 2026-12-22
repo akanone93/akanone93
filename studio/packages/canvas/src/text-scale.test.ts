@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * A screen previewed at another text scale draws its texts at the size they were measured at (build log row 514):
- * every text the layout scales, each at the scale it was laid out with, and none it does not.
+ * The canvas draws a screen's texts as they were measured: at another text scale at the size they were laid out with
+ * (build log rows 514 and 516), and at any scale cut where the device cuts them (row 516).
  */
 
 import { beforeAll, describe, expect, test } from "bun:test";
@@ -51,7 +51,7 @@ const plain: ScreenStyle = {
   overflowStroke: 0x99,
 };
 const icons: IconNames = {
-  material: { star: 0xe838 },
+  material: { star: 0xe838, search: 0xe8b6, check: 0xe5ca, backspace: 0xe14a },
   cupertino: {},
   families: { material: ["M"], cupertino: ["C"] },
   mirrored: [],
@@ -96,8 +96,8 @@ function measured(root: WidgetNode, id: string, textScale: number): Placed {
   return box;
 }
 
-/** The paragraph the renderer draws `spec` with: its height, lines and whether lines were cut. */
-function drawn(spec: TextSpec): { height: number; lines: number; cut: boolean } {
+/** The paragraph the renderer draws `spec` with: its height, longest line, lines and whether lines were cut. */
+function drawn(spec: TextSpec): { height: number; width: number; lines: number; cut: boolean } {
   const families = [...(spec.families ?? ["Noto Sans"])];
   const builder = ck.ParagraphBuilder.Make(new ck.ParagraphStyle(paragraphStyleOf(ck, spec, families)), fonts);
   if (spec.spans === undefined) {
@@ -110,9 +110,10 @@ function drawn(spec: TextSpec): { height: number; lines: number; cut: boolean } 
   }
   const paragraph = builder.build();
   builder.delete();
-  paragraph.layout(textLayoutWidth(spec.w));
+  paragraph.layout(textLayoutWidth(spec.w, spec.softWrap));
   const out = {
     height: paragraph.getHeight(),
+    width: paragraph.getLongestLine(),
     lines: paragraph.getNumberOfLines(),
     cut: paragraph.didExceedMaxLines(),
   };
@@ -173,14 +174,9 @@ describe("a painted text is drawn at the size it was measured at [A11Y-005] [STU
     expect(textAt(root, "s/body", 2).size).toBe(28);
   });
 
-  test("what the layout does not scale is not drawn larger: an icon, a search bar's hint in its fixed bar", () => {
-    const root = column(
-      { id: "i", type: "Icon", props: { icon: { name: "star", set: "material" }, size: 24 } },
-      { id: "sb", type: "SearchBar", props: { hintText: "Search" } },
-    );
-    for (const id of ["s/i#paintglyph", "s/sb#paintt0"]) {
-      expect(textAt(root, id, 2)).toEqual(textAt(root, id));
-    }
+  test("what the layout does not scale is not drawn larger: an icon", () => {
+    const root = column({ id: "i", type: "Icon", props: { icon: { name: "star", set: "material" }, size: 24 } });
+    expect(textAt(root, "s/i#paintglyph", 2)).toEqual(textAt(root, "s/i#paintglyph"));
   });
 
   test("an icon that asks for text scaling is drawn at the size its box was scaled to, as the runtime draws it", () => {
@@ -323,8 +319,120 @@ describe("a painted text is drawn at the size it was measured at [A11Y-005] [STU
     expect(review?.size).toBe(32);
     expect(review?.y).toBeCloseTo(at.y, 5);
     expect(texts.find((t) => t.text === "Who applies")?.size).toBe(24);
-    // The number in the circle is not laid out, so it is drawn as it was.
-    expect(texts.find((t) => t.text === "1")?.size).toBe(12);
+  });
+
+  // The numbers of the four tests below are what the runtime's widgets measured on Flutter 3.47.5 (build log row 516).
+  test("a stepper's numbers are drawn as the device draws them in their circles, cut where the circle ends", () => {
+    const steps = Array.from({ length: 10 }, (_, i) => ({ title: `Step ${i}` }));
+    for (const type of ["vertical", "horizontal"]) {
+      const root = column({ id: "st", type: "Stepper", props: { type, currentStep: 0, controls: "none", steps } });
+      const number = (label: string, scale?: number) =>
+        [...itemsOf(root, scale).values()].find(
+          (i): i is TextSpec => i.kind === "text" && i.id.startsWith("s/st#paintt") && i.text === label,
+        ) as TextSpec;
+      const [once, twice] = [number("1"), number("1", 2)];
+      expect([once.size, twice.size]).toEqual([12, 24]);
+      // A 34-high line from the top of the 24-high circle, so the digit's foot is cut.
+      expect(drawn(twice).height).toBeCloseTo(24 * (20 / 14), 0);
+      expect(twice.clips?.at(-1)).toMatchObject({ x: twice.x, y: twice.y, w: 24, h: 24 });
+      // Two digits are too wide for the circle: the second is on a line below it, and no ellipsis stands for it.
+      expect(number("10", 2)).toMatchObject({ size: 24, maxLines: 1, overflow: "clip" });
+    }
+  });
+
+  test("a chart's labels are as large as the device draws them, apart from each other and inside the chart", () => {
+    const labels = ["January", "February", "March", "April", "May", "June"];
+    const series = [{ name: "a", values: [3, 5, 2, 4, 6, 1] }];
+    for (const type of ["BarChart", "LineChart"]) {
+      for (const title of [undefined, "Requests"]) {
+        const root = column({
+          id: "c",
+          type,
+          props: { series, labels, ...(title === undefined ? {} : { title }) },
+        });
+        const axisOf = (scale?: number) =>
+          [...itemsOf(root, scale).values()].filter(
+            (i): i is TextSpec => i.kind === "text" && i.id.startsWith("s/c#paintt"),
+          );
+        expect(axisOf().map((t) => [t.text, t.size])).toEqual(labels.map((l) => [l, 11]));
+        const axis = axisOf(2);
+        // As the runtime's painter does, every second label is left out where they would not fit side by side.
+        expect(axis.map((t) => [t.text, t.size])).toEqual([
+          ["January", 22],
+          ["March", 22],
+          ["May", 22],
+        ]);
+        const box = measured(root, "c", 2);
+        const marks = [...itemsOf(root, 2).values()].flatMap((i) =>
+          i.kind === "rect" && /^s\/c#paint\d/.test(i.id) ? [i.y + i.h] : [],
+        );
+        for (const [i, label] of axis.entries()) {
+          const { width, height, lines, cut } = drawn(label);
+          expect({ lines, cut }).toEqual({ lines: 1, cut: false });
+          expect(label.x + width).toBeLessThan(axis[i + 1]?.x ?? box.x + box.w);
+          expect(label.y + height).toBeLessThanOrEqual(box.y + box.h + 0.1);
+          // The bars, or the line's dots, stand above the labels.
+          expect(label.y).toBeGreaterThanOrEqual(Math.max(...marks) - 3);
+        }
+      }
+    }
+  });
+
+  test("a search bar's hint is as large as the device draws it, in a bar that grows where its line passes 56", () => {
+    const root = column({ id: "sb", type: "SearchBar", props: { hintText: "Search" } });
+    const bar = measured(root, "sb", 2);
+    const hint = textAt(root, "s/sb#paintt0", 2);
+    expect([textAt(root, "s/sb#paintt0").size, hint.size, bar.h]).toEqual([16, 32, 56]);
+    expect(hint.y - bar.y).toBeCloseTo(4, 5);
+    expect(measured(root, "sb", 3).h).toBe(72);
+    const anchor = column({ id: "sa", type: "SearchAnchor", props: { hintText: "Search", suggestions: [] } });
+    expect(textAt(anchor, "s/sa#paintt0", 2).size).toBe(32);
+  });
+
+  test("a PIN pad's digits and its delete key are as large as the device draws them in their fixed keys", () => {
+    const root = column({ id: "pin", type: "SecurePinPad", props: { length: 4 } });
+    const pad = measured(root, "pin", 2);
+    expect([pad.w, pad.h]).toEqual([measured(root, "pin", 1).w, 282]);
+    const one = textAt(root, "s/pin#paintt0", 2);
+    expect([textAt(root, "s/pin#paintt0").size, one.text, one.size]).toEqual([24, "1", 48]);
+    // The digit's 64-high line starts at the top of its 60-high key, below the dots and their gap.
+    expect(one.y - pad.y).toBeCloseTo(26 + 16, 5);
+    expect([textAt(root, "s/pin#paintg0").size, textAt(root, "s/pin#paintg0", 2).size]).toEqual([24, 48]);
+  });
+
+  test("a picker's rows and search field are as large as the device draws them, as many as fit its fixed box", () => {
+    const props = { currencies: ["CHF", "EUR", "GBP"], value: "EUR", searchHint: "Find" };
+    for (const [type, codes] of [
+      ["CurrencyPicker", ["GBP", "EUR"]],
+      ["CountryPicker", ["AT", "FR"]],
+    ] as const) {
+      const root = column({ id: "p", type, props });
+      const box = measured(root, "p", 2);
+      expect(box.h).toBe(360);
+      const texts = [...itemsOf(root, 2).values()].filter(
+        (i): i is TextSpec => i.kind === "text" && i.id.startsWith("s/p#paintt"),
+      );
+      // The hint in a field 64 high; then two rows 104 high, each its lead, its name and under it its code.
+      expect(texts.map((t) => [t.size, Math.round(t.y - box.y)])).toEqual([
+        [32, 16],
+        [22, 116],
+        [32, 88],
+        [28, 136],
+        [22, 220],
+        [32, 192],
+        [28, 240],
+      ]);
+      expect([texts[1]?.text, texts[4]?.text]).toEqual([...codes]);
+      const lead = texts[1] as TextSpec;
+      expect(texts[2]?.x).toBeCloseTo(16 + drawn(lead).width + 16, 0);
+      for (const t of texts) {
+        expect(drawn(t)).toMatchObject({ lines: 1, cut: false });
+      }
+    }
+    const checked = column({ id: "p", type: "CurrencyPicker", props });
+    // The search icon, then the check in the middle of the selected row, both as large as ever.
+    expect(textAt(checked, "s/p#paintg0", 2)).toMatchObject({ size: 24, x: 20, y: 28 });
+    expect(textAt(checked, "s/p#paintg1", 2)).toMatchObject({ size: 24, x: 342, y: 224 });
   });
 
   test("a Layer 2 component's texts scale and keep the colours of their role", () => {
@@ -371,5 +479,83 @@ describe("a painted text is drawn at the size it was measured at [A11Y-005] [STU
       { id: "cc", type: "ConsentCheckbox", props: { label: "I agree" } },
     );
     expect([...itemsOf(root, 1)]).toEqual([...itemsOf(root)]);
+  });
+});
+
+describe("a text past a limit its component sets is cut where the device cuts it [STU-006] [STU-005]", () => {
+  const page = (title: string): WidgetNode => ({
+    id: "page",
+    type: "Scaffold",
+    slots: {
+      appBar: { id: "bar", type: "AppBar", slots: { title: text("title", title) } },
+      body: column({ id: "c", type: "Chip", slots: { label: text("chip", title) } }),
+    },
+  });
+
+  test("an app bar's title too long for its bar ends in an ellipsis on its one line", () => {
+    const title = textAt(page(LONG), "s/title");
+    expect(title).toMatchObject({ size: 22, maxLines: 1, overflow: "ellipsis" });
+    expect(drawn(title)).toMatchObject({ lines: 1, cut: true });
+    expect(drawn(title).height).toBeCloseTo(measured(page(LONG), "title", 1).h, 1);
+  });
+
+  test("a chip's label too long for its chip runs on to the label's edge and is cut there, not at a word", () => {
+    for (const scale of [1, 2]) {
+      const label = textAt(page(LONG), "s/chip", scale);
+      const box = measured(page(LONG), "chip", scale);
+      expect(label).toMatchObject({ maxLines: 1, overflow: "fade", softWrap: false });
+      expect(label.clips?.at(-1)).toEqual({ x: box.x, y: box.y, w: box.w, h: box.h });
+      expect(drawn(label).lines).toBe(1);
+      expect(drawn(label).width).toBeGreaterThan(box.w);
+      expect(drawn(label).height).toBeCloseTo(box.h, 1);
+    }
+  });
+
+  test("a text's own softWrap and ellipsis reach the canvas in the same way; a visible one runs past its box", () => {
+    const root = column(
+      text("cut", LONG, { softWrap: false }),
+      text("dots", LONG, { overflow: "ellipsis" }),
+      text("runs", LONG, { softWrap: false, overflow: "visible" }),
+    );
+    expect(textAt(root, "s/cut")).toMatchObject({ maxLines: 1, softWrap: false });
+    expect(textAt(root, "s/cut").clips).toHaveLength(1);
+    expect(textAt(root, "s/dots")).toMatchObject({ maxLines: 1, overflow: "ellipsis" });
+    expect(textAt(root, "s/runs")).toMatchObject({ maxLines: 1, softWrap: false, overflow: "visible" });
+    expect(textAt(root, "s/runs").clips).toBeUndefined();
+    for (const id of ["cut", "dots", "runs"]) {
+      expect([id, drawn(textAt(root, `s/${id}`)).height]).toEqual([id, measured(root, id, 1).h]);
+    }
+  });
+
+  test("a text within its limits is drawn as it was: a short title and label, a text that wraps, one with maxLines", () => {
+    const short = page("Inbox");
+    const root = column(text("wraps", LONG), text("two", LONG, { maxLines: 2 }));
+    for (const item of [textAt(short, "s/title"), textAt(short, "s/chip"), textAt(root, "s/wraps")]) {
+      expect(Object.keys(item)).not.toContain("maxLines");
+      expect(Object.keys(item)).not.toContain("softWrap");
+      expect(Object.keys(item)).not.toContain("overflow");
+    }
+    expect(Object.keys(textAt(root, "s/two"))).not.toContain("overflow");
+    expect(textAt(root, "s/two").maxLines).toBe(2);
+  });
+
+  test("a cut text that crosses the edge of a list keeps its faded copy, cut at its own box too [STU-056]", () => {
+    const card = (i: number): WidgetNode => ({
+      id: `card${i}`,
+      type: "SizedBox",
+      props: { width: 200, height: 40 },
+      slots: { child: text(`t${i}`, LONG, { softWrap: false }) },
+    });
+    const strip: WidgetNode = {
+      id: "strip",
+      type: "SingleChildScrollView",
+      props: { scrollDirection: "horizontal" },
+      slots: { child: { id: "row", type: "Row", children: [card(0), card(1), card(2)] } },
+    };
+    const own = textAt(strip, "s/t1");
+    const copy = textAt(strip, "s/t1~ghost0");
+    expect([own.clips?.length, copy.clips?.length]).toEqual([2, 2]);
+    expect(copy.clips?.[1]).toEqual(own.clips?.[1] as never);
+    expect(copy.clips?.[0]?.x).toBeGreaterThan(own.clips?.[0]?.x ?? 0);
   });
 });

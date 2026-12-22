@@ -126,6 +126,8 @@ export interface PlacedText {
   readonly align?: "center" | "end" | "justify";
   readonly maxLines?: number;
   readonly overflow?: "clip" | "ellipsis" | "fade" | "visible";
+  /** False where its lines do not wrap and are longer than its box: they run on to the box's edge. */
+  readonly softWrap?: false;
   /** A rich text's runs, each in its own style. */
   readonly spans?: readonly PlacedRun[];
 }
@@ -919,19 +921,24 @@ function backdropFeet(
 }
 
 /**
- * What a box's text takes from its measure at a text scale: the scale, and the lines its component limits it to (an app
- * bar's title, a chip's label stay on one) where the text sets no `maxLines` of its own.
+ * What a box's text takes from its measure: the text scale, the lines its component limits it to (an app bar's title,
+ * a chip's label stay on one) where the text sets no `maxLines` of its own, and that its lines run on past its box.
  */
 function drawnAsMeasured(style: PlacedText | undefined, measure: TextMeasure | undefined): Partial<Placed> {
   if (measure === undefined) {
     return {};
   }
-  const { scale, lines, overflow } = measure;
-  const limited = style !== undefined && style.maxLines === undefined && lines !== undefined;
-  return { textScale: scale, ...(limited ? { textStyle: { ...style, maxLines: lines, overflow } } : {}) };
+  const { scale, lines, overflow, unwrapped } = measure;
+  const scaled = scale === 1 ? {} : { textScale: scale };
+  if (style === undefined) {
+    return scaled;
+  }
+  const limit = style.maxLines === undefined && lines !== undefined ? { maxLines: lines, overflow } : {};
+  const cut = unwrapped === true ? { softWrap: false as const } : {};
+  return { ...scaled, textStyle: { ...style, ...limit, ...cut } };
 }
 
-/** `rects` for the painters, each measured text's with the text scale it was laid out with. */
+/** `rects` for the painters, each scaled text's with the text scale it was laid out with. */
 function paintRects(
   rects: ReadonlyMap<string, Rect>,
   measures: ReadonlyMap<string, TextMeasure>,
@@ -942,7 +949,7 @@ function paintRects(
   const out = new Map(rects);
   for (const [id, { scale }] of measures) {
     const r = rects.get(id);
-    if (r !== undefined) {
+    if (r !== undefined && scale !== 1) {
       out.set(id, { ...r, textScale: scale });
     }
   }
@@ -1203,7 +1210,7 @@ function placedResult(
   options: LayoutScreenOptions,
 ): ScreenLayout {
   const rects = globalRects(view);
-  const measures = ctx.textScale === 1 ? new Map<string, TextMeasure>() : measuredTexts(view);
+  const measures = measuredTexts(view);
   const paints =
     options.paint === undefined
       ? undefined

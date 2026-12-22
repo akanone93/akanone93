@@ -9,7 +9,7 @@
  * it, from the steps the document or the design-time evaluation gives (ADR-0112).
  */
 
-import { asMeasured, type PaintText, type PlacedGlyph } from "./fields.ts";
+import { asMeasured, atScale, type PaintText, type PlacedGlyph } from "./fields.ts";
 import { type BoxPaint, type PaintTheme, type Rect, type Rgba, roleColor, withOpacity } from "./paint.ts";
 import { M3_TYPE_SCALE, type ResolvedText, typeScaleOf } from "./text-style.ts";
 
@@ -65,6 +65,8 @@ interface Frame {
   readonly title: ResolvedText;
   readonly subtitle: ResolvedText;
   readonly number: ResolvedText;
+  /** The page's text, whose line height and tracking the number has on the device. */
+  readonly body: ResolvedText;
   /** The rect of a part the scene laid out (`title0`, `step0`), by name. */
   readonly part: (name: string) => Rect | undefined;
 }
@@ -106,16 +108,24 @@ function drawCircle(step: Step, index: number, cx: number, cy: number, f: Frame,
     out.glyphs.push({ name: icon, set: "material", size: 18, color: on, x: cx - 9, y: cy - 9, w: 18, h: 18 });
     return;
   }
-  const h = f.number.size * f.number.height;
-  out.texts.push({
-    text: String(index + 1),
-    x: box.x,
-    y: cy - h / 2,
-    w: CIRCLE,
-    style: f.number,
-    color: on,
-    align: "center",
-  });
+  out.texts.push(numberText(index, box, on, f));
+}
+
+/**
+ * A step's number in its circle. At the text scale its title was laid out with it is drawn as the device draws it: a
+ * line of the page's text that starts at the circle's top once it is higher than the circle, which cuts it.
+ */
+function numberText(index: number, circle: Rect, color: Rgba, f: Frame): PaintText {
+  const text = String(index + 1);
+  const title = f.part(`title${index}`) ?? f.part(`htitle${index}`);
+  const centred = (h: number): number => circle.y + (circle.h - h) / 2;
+  const place = { text, x: circle.x, w: circle.w, color, align: "center" as const };
+  if (title?.textScale === undefined) {
+    return { ...place, y: centred(f.number.size * f.number.height), style: f.number };
+  }
+  const style = atScale({ ...f.number, height: f.body.height, letterSpacing: f.body.letterSpacing }, title);
+  const h = Math.min(circle.h, style.size * style.height);
+  return { ...place, y: centred(h), style, cut: { ...circle, y: centred(h), h } };
 }
 
 /**
@@ -208,6 +218,7 @@ export function stepperPaint(
     title: { ...(scale.bodyLarge ?? M3_TYPE_SCALE.bodyLarge), italic: false },
     subtitle: { ...bodySmall, italic: false },
     number: { ...bodySmall, size: 12, height: 1, letterSpacing: 0, italic: false },
+    body: { ...(scale.bodyMedium ?? M3_TYPE_SCALE.bodyMedium), italic: false },
     part: part ?? (() => undefined),
   };
   if (props["type"] === "horizontal") {

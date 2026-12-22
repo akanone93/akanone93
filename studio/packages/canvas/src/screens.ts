@@ -139,6 +139,15 @@ function clipsOf(s: ScreenDocument, paint: NodePaint): { clips?: ClipSpec[] } {
       };
 }
 
+/** The clips of a text's item: its widget's and, where its lines run on past its box, the box the device cuts them at. */
+function textClipsOf(s: ScreenDocument, b: Placed, paint: NodePaint): { clips?: ClipSpec[] } {
+  const own = clipsOf(s, paint);
+  if (b.textStyle?.softWrap !== false || b.textStyle.overflow === "visible") {
+    return own;
+  }
+  return { clips: [...(own.clips ?? []), { x: s.x + b.x, y: s.y + b.y, w: b.w, h: b.h }] };
+}
+
 function sidesOf(border: Extract<BorderPaint, { kind: "sides" }>): SidesSpec {
   const { top, right, bottom, left } = border;
   return {
@@ -170,6 +179,7 @@ function textStyleOf(b: Placed, style: ScreenStyle) {
     ...(t.align === undefined ? {} : { align: t.align }),
     ...(t.maxLines === undefined ? {} : { maxLines: t.maxLines }),
     ...(t.overflow === undefined ? {} : { overflow: t.overflow }),
+    ...(t.softWrap === undefined ? {} : { softWrap: t.softWrap }),
     ...(t.spans === undefined ? {} : { spans: t.spans.map((r) => runOf(r, scale)) }),
   };
 }
@@ -365,7 +375,7 @@ function paintedItems(
         ...textStyleOf(b, style),
         color: paint.textColor ?? style.text,
         ...(paint.opacity < 1 ? { opacity: paint.opacity } : {}),
-        ...clipsOf(s, paint),
+        ...textClipsOf(s, b, paint),
       },
     ];
   }
@@ -412,7 +422,7 @@ function textPartItem(
     text: b.text,
     ...textStyleOf(b, style),
     color,
-    ...(owner === undefined ? {} : { z: PAINT_Z + owner.order + 0.5, ...clipsOf(s, owner) }),
+    ...(owner === undefined ? {} : { z: PAINT_Z + owner.order + 0.5, ...textClipsOf(s, b, owner) }),
     ...(b.y >= style.frameHeight ? {} : { frame: frameId(s.id) }),
     z: PAINT_Z + (owner?.order ?? 0) + 0.5,
   } as ItemSpec;
@@ -446,6 +456,12 @@ function partItems(
       ...(t.align === undefined ? {} : { align: t.align }),
       color: t.color,
       ...fade,
+      ...(t.cut === undefined
+        ? {}
+        : {
+            overflow: "clip",
+            clips: [...(fade.clips ?? []), { x: s.x + t.cut.x, y: s.y + t.cut.y, w: t.cut.w, h: t.cut.h }],
+          }),
       z,
       ...frame,
     }),
@@ -813,9 +829,10 @@ function ghostItems(s: ScreenDocument, paint: NodePaint | undefined, made: reado
     rect: { x: s.x + b.rect.x, y: s.y + b.rect.y, w: b.rect.w, h: b.rect.h },
   }));
   return made.flatMap((item) => {
-    // An item clipped as its widget's paint says, one clip for each: the list's clip is at the same place.
+    // An item clipped as its widget's paint says, one clip for each: the list's clip is at the same place. A text cut
+    // at its own box has that clip after them.
     const kind = item.kind === "rect" || item.kind === "text";
-    if (!kind || item.clips === undefined || item.clips.length !== paint?.clips.length) {
+    if (!kind || item.clips === undefined || item.clips.length < (paint?.clips.length ?? 0)) {
       return [];
     }
     const { frame: _frame, ...free } = item;

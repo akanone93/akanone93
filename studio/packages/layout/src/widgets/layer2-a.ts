@@ -25,6 +25,7 @@ import { RenderSingleChildScroll } from "../flutter/single-child-scroll.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
 import { RenderWrap, WrapAlignment } from "../flutter/wrap.ts";
 import { formatMoney, moneyOf } from "./layer2.ts";
+import { chartDrawing, pickerBox } from "./scaled-parts.ts";
 import type { WidgetBuilder, WidgetContext, WidgetNode } from "./screen.ts";
 import { withNextPage } from "./structural.ts";
 
@@ -193,7 +194,7 @@ const filterBar: WidgetBuilder = (node, ctx) => {
 const imageGallery: WidgetBuilder = (node, ctx) => named(node, sized(ctx.available(), (ctx.available() * 3) / 4));
 
 /** `CountryPicker` and `CurrencyPicker`: a search field over a list, in a box 360 high. */
-const picker: WidgetBuilder = (node, ctx) => named(node, sized(ctx.available(), 360));
+const picker: WidgetBuilder = (node, ctx) => named(node, pickerBox(node, ctx));
 
 /**
  * A `TextField` with a label: one line of `bodyLarge` under the default underline decoration, drawn empty, as the
@@ -426,7 +427,7 @@ const barChart: WidgetBuilder = (node, ctx) => {
       new RenderPadding({ padding: EdgeInsets.only({ bottom: 8 }), child: line(ctx, title, "titleMedium") }),
     );
   }
-  children.push(sized(0, 220));
+  children.push(chartDrawing(node, ctx));
   return named(
     node,
     new RenderFlex({
