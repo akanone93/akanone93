@@ -512,9 +512,9 @@ function unlink(step: Obj, id: string): void {
   }
 }
 
-/** Removes a step and every edge that led to it. */
+/** Removes a step and every edge that led to it; with the last step goes the event's handler (ACT-001). */
 export function removeStepRecipe(loc: GraphLocation, id: string): Recipe {
-  return withSteps(loc, (steps) => {
+  const remove = withSteps(loc, (steps) => {
     const at = steps.findIndex((s) => s["id"] === id);
     if (at < 0) {
       return;
@@ -524,6 +524,23 @@ export function removeStepRecipe(loc: GraphLocation, id: string): Recipe {
       unlink(s, id);
     }
   });
+  return (doc) => {
+    remove(doc);
+    if (ensureSteps(doc, loc)?.length === 0) {
+      dropHandler(doc, loc);
+    }
+  };
+}
+
+/** Deletes an event's handler; a graph of its own keeps its empty list, as it has no event to leave. */
+function dropHandler(doc: Parameters<Recipe>[0], loc: GraphLocation): void {
+  if (loc.kind === "inline") {
+    const node = findNodeIn((doc as Obj)["root"], loc.nodeId);
+    delete (node?.["events"] as Obj | undefined)?.[loc.event];
+  } else if (loc.kind === "handler") {
+    const [event] = loc.pointer.slice(-1);
+    delete objectAt(doc as Obj, loc.pointer.slice(0, -1), false)?.[event ?? ""];
+  }
 }
 
 /** Makes a step the entry: the first step of a graph is where it starts (§5). */
