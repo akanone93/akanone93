@@ -206,7 +206,7 @@ describe("[STU-111] A13 localisation grid", () => {
     await waitFor(() => expect(off(approve)).toBe(false));
     fireEvent.click(approve);
     const dialog = await screen.findByRole("alertdialog");
-    expect(within(dialog).getByText("Apply this to 1 messages?")).toBeTruthy();
+    expect(within(dialog).getByText("Apply this to 1 message?")).toBeTruthy();
     expect(within(table).queryByText("Approved")).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(within(table).getByText("Approved")).toBeTruthy());
