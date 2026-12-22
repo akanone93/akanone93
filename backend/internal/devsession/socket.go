@@ -285,11 +285,17 @@ func (k *socket) event(ctx context.Context, ev *pluxv1.DevEvent) error {
 	if ev.GetConnection() != nil || ev.GetJoinRequest() != nil {
 		return k.room.refuse(k.b.DeviceID, k.link, deviceSeq, pluxv1.DevDropReason_DEV_DROP_REASON_NOT_ALLOWED)
 	}
-	if !k.room.duplicate(k.b.DeviceID, deviceSeq) {
+	fresh := !k.room.duplicate(k.b.DeviceID, deviceSeq)
+	if fresh {
 		k.s.mergeFunctionLogs(ctx, k.b, ev, k.lim.eventBytes)
 	}
 	if err := k.room.publish(k.b.DeviceID, k.link, ev); err != nil {
 		return err
+	}
+	if fresh && ev.GetError() != nil {
+		if manifest, ok := k.room.takeRetry(k.b.DeviceID, deviceSeq); ok {
+			go k.s.resend(k.b, manifest) //nolint:contextcheck // the hub's lifetime, not the socket's
+		}
 	}
 	return k.touch(ctx)
 }

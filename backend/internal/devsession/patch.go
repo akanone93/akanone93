@@ -149,11 +149,11 @@ type draftState struct {
 	// applied is the sequence number of the last entry of the patch log
 	// that files hold.
 	applied int64
-	// sent holds, per session device, the bundle references of the last
-	// push this replica sent it, the only ones the device holds: a device
-	// joining later, or starting afresh, holds none of them and is sent
-	// every bundle, and a replica that did not push them sends them again.
-	sent map[string]map[string]bool
+	// sent holds, per session device, the bundles of the last push this
+	// replica sent it, the only ones the device can hold; heldBundles.at
+	// says whether it still does. A device joining later is sent every
+	// bundle, and a replica that did not push them sends them again.
+	sent map[string]heldBundles
 	// last is this replica's last signed push, which a device that connects
 	// afresh is sent again while the stored draft is unchanged (#275).
 	last *signedPush
@@ -167,21 +167,6 @@ type signedPush struct {
 	optsKey [sha256.Size]byte
 	frame   *pluxv1.DevBundleFrame
 	bundles map[string][]byte
-}
-
-// forgetDevice drops what this replica sent to a device, so that its next
-// frame carries every bundle: the device connected without any frame (a
-// fresh pairing or a restarted app) and holds none of them.
-func (s *Service) forgetDevice(sessionID, deviceID string) {
-	s.draftsMu.Lock()
-	st, ok := s.drafts[sessionID]
-	s.draftsMu.Unlock()
-	if !ok {
-		return
-	}
-	st.mu.Lock()
-	defer st.mu.Unlock()
-	delete(st.sent, deviceID)
 }
 
 // CanPush reports whether this service has what pushing a patch needs.
@@ -324,28 +309,9 @@ func (s *Service) compileAndPush(ctx context.Context, p auth.Principal, plan pus
 	}
 	st.files, st.revs = files, revs
 	frame, pages := bundleFrame(seq, manifest, res.Pages)
-	// Each device is sent the bundles it does not hold yet: one that paired
-	// after the earlier pushes, or started afresh, gets every bundle. A
-	// device holds only the bundles of the release it last applied, so it
-	// then holds this push's alone: a bundle that comes back (an undo) is
-	// sent again.
-	frameFor := func(deviceID string) *pluxv1.DevBundleFrame {
-		held := st.sent[deviceID]
-		f := proto.CloneOf(frame)
-		f.Sections = map[string][]byte{}
-		now := make(map[string]bool, len(bundles))
-		for ref, b := range bundles {
-			if !held[ref] {
-				f.Sections[ref] = b.Data
-			}
-			now[ref] = true
-		}
-		st.sent[deviceID] = now
-		return f
-	}
 	out.BundleSHA256, out.BundleSequence = digestOf(signed), seq
 	started = time.Now()
-	out.Results = s.deliver(plan.session.ID, devices, frameFor, frame.GetIncompatibleScopes(), pages)
+	out.Results = s.deliver(st, plan.session.ID, devices, s.framesFor(st, plan.session.ID, frame, bundles), frame.GetIncompatibleScopes(), pages)
 	out.Timings.Deliver = time.Since(started)
 	last := &signedPush{files: files, optsKey: st.optsKey, frame: frame, bundles: make(map[string][]byte, len(bundles))}
 	for ref, b := range bundles {
@@ -353,6 +319,36 @@ func (s *Service) compileAndPush(ctx context.Context, p auth.Principal, plan pus
 	}
 	st.last = last
 	return out, nil
+}
+
+// framesFor returns what gives each device its frame of a push: the bundles
+// it does not hold yet. A device that paired after the earlier pushes,
+// started afresh or refused the last one gets every bundle. A device holds
+// only the bundles of the release it last applied, so it then holds this
+// push's alone: a bundle that comes back (an undo) is sent again. The
+// caller holds the state's lock.
+func (s *Service) framesFor(st *draftState, sessionID string, frame *pluxv1.DevBundleFrame, bundles map[string]*compiler.Bundle) func(string) *pluxv1.DevBundleFrame {
+	room := s.hub.room(sessionID, nil)
+	known := room.catchUp() == nil
+	manifest := digestOf(frame.GetManifest())
+	return func(deviceID string) *pluxv1.DevBundleFrame {
+		now := room.standing(deviceID)
+		var held map[string]bool
+		if known {
+			held = st.sent[deviceID].at(now)
+		}
+		f := proto.CloneOf(frame)
+		f.Sections = map[string][]byte{}
+		refs := make(map[string]bool, len(bundles))
+		for ref, b := range bundles {
+			if !held[ref] {
+				f.Sections[ref] = b.Data
+			}
+			refs[ref] = true
+		}
+		st.sent[deviceID] = heldBundles{refs: refs, manifest: manifest, doubts: now.doubts}
+		return f
+	}
 }
 
 // sameFiles reports whether two drafts hold the same files, byte for byte.
@@ -719,8 +715,10 @@ func bundleFrame(seq uint64, manifest []byte, pages []incremental.PageVerdict) (
 	return f, changed
 }
 
-// deliver sends each device its frame and reports what happened to each.
-func (s *Service) deliver(sessionID string, devices []Device, frameFor func(deviceID string) *pluxv1.DevBundleFrame, scopes map[string]*pluxv1.DevScopeList, pages []string) []*pluxv1.DevPatchResult {
+// deliver sends each device its frame and reports what happened to each. A
+// device whose frame did not go out holds none of its bundles. The caller
+// holds the state's lock.
+func (s *Service) deliver(st *draftState, sessionID string, devices []Device, frameFor func(deviceID string) *pluxv1.DevBundleFrame, scopes map[string]*pluxv1.DevScopeList, pages []string) []*pluxv1.DevPatchResult {
 	var reset []string
 	for _, l := range scopes {
 		reset = append(reset, l.GetScopes()...)
@@ -731,7 +729,11 @@ func (s *Service) deliver(sessionID string, devices []Device, frameFor func(devi
 	for _, d := range devices {
 		frame := &pluxv1.DevServerFrame{Payload: &pluxv1.DevServerFrame_Bundle{Bundle: frameFor(d.ID)}}
 		r := &pluxv1.DevPatchResult{DeviceId: d.ID}
-		switch err := s.o.Deliverer.Deliver(sessionID, d.ID, frame); {
+		err := s.o.Deliverer.Deliver(sessionID, d.ID, frame)
+		if err != nil {
+			delete(st.sent, d.ID)
+		}
+		switch {
 		case err == nil && len(reset) > 0:
 			r.Status, r.PagesApplied, r.ScopesReset = pluxv1.DevPatchStatus_DEV_PATCH_STATUS_APPLIED_WITH_RESET, pages, reset
 		case err == nil:

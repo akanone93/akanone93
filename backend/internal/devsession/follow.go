@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"testing/fstest"
 	"time"
@@ -174,16 +175,19 @@ func (s *Service) welcome(b DeviceBinding) {
 	if !s.CanPush() {
 		return
 	}
-	s.forgetDevice(b.SessionID, b.DeviceID)
 	ctx, cancel := context.WithTimeout(s.hub.ctx, welcomeTimeout)
 	defer cancel()
 	p := auth.System(b.OrganizationID)
-	var (
-		plan pushPlan
-		ok   bool
-	)
+	if plan, ok := s.studioPlan(ctx, p, b.SessionID); ok {
+		s.welcomeDraft(ctx, p, plan, b.DeviceID)
+	}
+}
+
+// studioPlan reads what a push to a Studio session needs; ok is false for a
+// session of another kind and for one that cannot be pushed to.
+func (s *Service) studioPlan(ctx context.Context, p auth.Principal, sessionID string) (plan pushPlan, ok bool) {
 	_ = s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
-		row, err := dbgen.New(tx).GetDevSession(ctx, storage.MustUUID(b.SessionID))
+		row, err := dbgen.New(tx).GetDevSession(ctx, storage.MustUUID(sessionID))
 		if err != nil {
 			return err //nolint:wrapcheck // dropped: the device keeps what it shows
 		}
@@ -195,9 +199,7 @@ func (s *Service) welcome(b DeviceBinding) {
 		ok = err == nil
 		return err
 	})
-	if ok {
-		s.welcomeDraft(ctx, p, plan, b.DeviceID)
-	}
+	return plan, ok
 }
 
 // welcomeDraft sends a device that connected afresh the stored draft. While
@@ -222,20 +224,68 @@ func (s *Service) welcomeDraft(ctx context.Context, p auth.Principal, plan pushP
 		return
 	}
 	if last := st.last; last != nil && sameFiles(last.files, files) && last.optsKey == optionsKey(plan.opts) {
-		held := map[string]bool{}
-		st.sent[deviceID] = held
-		whole := func(string) *pluxv1.DevBundleFrame {
-			f := proto.CloneOf(last.frame)
-			f.Sections = make(map[string][]byte, len(last.bundles))
-			for ref, data := range last.bundles {
-				f.Sections[ref] = data
-				held[ref] = true
-			}
-			return f
-		}
-		s.deliver(plan.session.ID, []Device{{ID: deviceID}}, whole, nil, nil)
+		s.sendWhole(st, plan.session.ID, deviceID)
 		return
 	}
 	out, err := s.compileAndPush(ctx, p, plan, st, files, st.revs, nil, nil)
 	s.reportDraft(plan, out, err)
+}
+
+// sendWhole sends a device this replica's last signed push with every
+// bundle. The caller holds the state's lock.
+func (s *Service) sendWhole(st *draftState, sessionID, deviceID string) {
+	last := st.last
+	f := proto.CloneOf(last.frame)
+	f.Sections = maps.Clone(last.bundles)
+	refs := make(map[string]bool, len(last.bundles))
+	for ref := range last.bundles {
+		refs[ref] = true
+	}
+	st.sent[deviceID] = heldBundles{refs: refs, manifest: digestOf(f.GetManifest()), doubts: s.hub.room(sessionID, nil).standing(deviceID).doubts}
+	s.deliver(st, sessionID, []Device{{ID: deviceID}}, func(string) *pluxv1.DevBundleFrame { return f }, nil, nil)
+}
+
+// resend sends a device the set it refused once more, with every bundle
+// (takeRetry decides when). The replica that signed it sends the signed
+// bundle again. Another replica does not have it: in a Studio session it
+// compiles the stored draft and pushes it as an edit is, under a number the
+// device has not seen; in a CLI session, whose files the client pushes, the
+// next push carries every bundle.
+func (s *Service) resend(b DeviceBinding, manifest string) {
+	if !s.CanPush() || s.resendSigned(b, manifest) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(s.hub.ctx, welcomeTimeout)
+	defer cancel()
+	p := auth.System(b.OrganizationID)
+	if plan, ok := s.studioPlan(ctx, p, b.SessionID); ok && s.isNewest(b, manifest) {
+		s.followDraft(ctx, p, plan, nil)
+	}
+}
+
+// resendSigned sends the refused set again when it is this replica's last
+// push; it reports whether nothing is left to do.
+func (s *Service) resendSigned(b DeviceBinding, manifest string) bool {
+	s.draftsMu.Lock()
+	st, ok := s.drafts[b.SessionID]
+	s.draftsMu.Unlock()
+	if !ok {
+		return false
+	}
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	if !s.isNewest(b, manifest) {
+		return true // an edit was pushed meanwhile, with every bundle
+	}
+	if st.last == nil || digestOf(st.last.frame.GetManifest()) != manifest {
+		return false
+	}
+	s.sendWhole(st, b.SessionID, b.DeviceID)
+	return true
+}
+
+// isNewest reports whether a manifest is that of the newest bundle frame
+// for a device.
+func (s *Service) isNewest(b DeviceBinding, manifest string) bool {
+	return s.hub.room(b.SessionID, nil).standing(b.DeviceID).manifest == manifest
 }
