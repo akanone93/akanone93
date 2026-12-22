@@ -149,6 +149,22 @@ a number another session takes first is moved here before each later merge.
 | Proto | One service per slice, so that each mounts on its own as its slice lands (lead, 2026-12-22). `proto/plux/v1/ussd.proto`: `UssdService` (short codes, ownership proof, routes, menus, app settings; U6). Added by their slices, each with its handler and its rows in the authorisation matrix: `UssdAdapterService` (adapters, provider switch, gateway profiles; U10), `ServerRuntimeService` (enrolment, rotation, revocation, residency; U7), `UssdIdentityService` (delegates, exceptions, push settings; U8, U12), `UssdSimulatorService` (`SimulateStart`, `SimulateStep`, debug stream for test numbers; U10), `proto/plux/v1/messaging.proto` (`MessagingService.SendSms`, templates; U12); internal `runtimepb` (runtime sync and key delivery over mTLS; U7); `pkcs11pb` gains `Derive` (U7) |
 | Packages | `backend/internal/textrt` (executor), `textrt/screen` (screen model), `textchan` (channel-neutral session engine), `ussd` (role wiring), `ussd/render`, `ussd/routing`, `ussd/adapter` (+ `sim`, `httpgw`, `africastalking`, `smpp`, `profiles`), `ussd/identity`, `ussd/push`, `userdata`, `messaging`, `runtimes`; `schema/channels/`, `schema/testdata/actions/`, `schema/testdata/ussd/`, `schema/ussd/profiles/`; `test/ussd/`; Studio `features/ussd/`, `features/simulator/`; `packages/plux_flutter` `src/channels/` (handoff), `src/actions/` (`sendSms`) |
 
+### 2.5 Decisions taken while building (lead, from 2026-12-22)
+
+Each follows from the documents or closes a gap they left. The maintainer may change any of them at review.
+
+| Topic | Decision |
+|---|---|
+| Sensitive inputs | L-18 holds literally: a sensitive value lives for one request. The executor therefore asks a form's sensitive field last and submits in the same request, and the compiler refuses a form that asks for two on USSD (`PLX-2404`). A new PIN with its confirmation cannot be one form there; see §11. |
+| Session lifetime | `ussd.sessionLifetime` counts from the last step. The length of a session is bounded by `ussd.screensPerSession`. |
+| Session state | A run in progress is a stack of frames that can be stored, never a goroutine; parallel lanes run one after another. Values that a data source loaded are part of the sealed state, so that a choice means what was shown; state beyond `ussd.sessionStateBytes` ends the session. |
+| Cumulative gateways | A gateway that repeats everything typed so far (`History`) may continue a session the engine does not know, which is then a new dial with that sub-code. |
+| Response time | An HTTP adapter answers within `ussd.responseBudget` + `ussd.apiBudget`. |
+| Dialogs | A dialog or sheet is a page on top of the stack; the run that opened it is parked and goes on with its result. |
+| Keys | One 32-byte channel key per app, sealed by the `api` role (`SEC-106`) and delivered to an enrolled runtime wrapped to its agreement key. HKDF gives one key per use: session state, number hash, user data. |
+| GSM-7 | One package, `internal/ussd/gsm7`, for the renderer that counts and the adapters that encode. |
+| Test numbers | Their allowlist and stream (`USSD-038`) come with the dev tools (U15). |
+
 ---
 
 ## 3. Requirements
@@ -507,7 +523,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 - `sendSms`: a new action descriptor (`category: messaging`), native on both channels; on the
   Flutter channel it calls `MessagingService.SendSms` with DPoP (L-19).
 
-### 5.13 Errors (first allocations)
+### 5.13 Errors
 
 | Code | Meaning |
 |---|---|
@@ -517,19 +533,25 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 | `PLX-2403` | Plugin uses device storage but the app has no user-data store mode |
 | `PLX-2404` | USSD-only page or home-menu entry is invalid |
 | `PLX-2405` | `sendSms` template undeclared or invalid |
+| `PLX-2406` | Channel settings incomplete, such as no auth delegate |
 | `PLX-3200` | Short code not registered or not approved |
 | `PLX-3201` | Route points at a bare plugin |
 | `PLX-3202` | Gateway connection not authenticated |
 | `PLX-3203` | Adapter capability missing (push, SMS, SIM swap) |
 | `PLX-3204` | No active provider for the short code |
+| `PLX-3205` | Short code held by another organisation or adapter |
 | `PLX-4500` | Session expired or unknown |
 | `PLX-4501` | Session state unavailable (fail closed) |
 | `PLX-4502` | Release not available to this runtime |
+| `PLX-4503` | Session replaced by a newer one |
 | `PLX-4510` | Blocked element reached at runtime |
 | `PLX-4511` | Response budget exceeded |
+| `PLX-4512` | Step budget of one key press exceeded |
+| `PLX-4513` | Overloaded; the new session was ended |
 | `PLX-5600` | Storage delegate unavailable or timed out |
 | `PLX-5601` | User-data version conflict |
 | `PLX-5602` | User-data quota exceeded |
+| `PLX-5603` | Store mode of the app not chosen |
 | `PLX-6300` | PIN verification failed |
 | `PLX-6301` | PIN locked out |
 | `PLX-6302` | SIM swapped within the block window |
@@ -541,8 +563,12 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 | `PLX-6308` | Push not allowed (sub-feature off, consent, quiet hours, rate) |
 | `PLX-6309` | Server runtime not enrolled or revoked |
 | `PLX-6310` | Risk limit exceeded |
+| `PLX-6311` | Auth delegate failed |
+| `PLX-6312` | Endpoint outside the data-residency region (warning) |
+| `PLX-6313` | SMS not allowed |
 | `PLX-9500` | Simulator profile invalid |
 | `PLX-9501` | Short-code ownership proof failed |
+| `PLX-9502` | Scripted session differs from what was expected |
 
 ### 5.14 Studio (U14) — ADR-0123, ADR-0131
 
@@ -714,6 +740,8 @@ the render splitter; ASVS checks for the new endpoints recorded in `docs/securit
 - P14 (Collaboration): channel settings in co-editing and comments.
 - P15 (Multi-tenant): short codes per tenant, tenant keys for user data and session state.
 - P16 (Super-app): whether partner mini-apps appear in a host's USSD menu.
+- Later: two sensitive values in one form on USSD, such as a new PIN and its confirmation (§2.5); it needs
+  sealed storage for a value that is not a PIN, or a delegate call that takes the first value on its own.
 - Later: SMS bots, WhatsApp, IVR as text channels; an export/import tool between store modes.
 
 ## 12. Risks
