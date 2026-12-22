@@ -19335,6 +19335,12 @@ msgstr "Die bereitgestellten Funktionen konnten nicht gelesen werden: Wer was au
 msgid "functions.placementDevice"
 msgstr "dem Gerät"
 
+#. Shown when the device cannot highlight the widget selected in Studio. {reason} is the device's reason.
+#. js-lingui-explicit-id
+#: apps/web/src/features/devices/devices.messages.ts
+msgid "devices.highlightFailed"
+msgstr "Das Gerät konnte das ausgewählte Widget nicht hervorheben: {reason}"
+
 #. Below the web address field of the image picker.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/style.messages.ts

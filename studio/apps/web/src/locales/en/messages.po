@@ -19335,6 +19335,12 @@ msgstr "The deployed functions could not be read: what calls what is shown witho
 msgid "functions.placementDevice"
 msgstr "the device"
 
+#. Shown when the device cannot highlight the widget selected in Studio. {reason} is the device's reason.
+#. js-lingui-explicit-id
+#: apps/web/src/features/devices/devices.messages.ts
+msgid "devices.highlightFailed"
+msgstr "The device could not highlight the selected widget: {reason}"
+
 #. Below the web address field of the image picker.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/style.messages.ts

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
-import type { DevEvent } from "@plux/api";
+import { DevCommandStatus, type DevEvent } from "@plux/api";
 import { Button, Icon, Tooltip } from "@plux/ui";
 import { Tabs as ShadcnTabs, TabsContent, TabsList, TabsTrigger } from "@plux/ui/components/tabs";
 import {
@@ -256,6 +256,46 @@ function useConsoleStage(box: RefObject<HTMLElement | null>, shown: boolean, hei
 }
 
 /**
+ * The reason the device gave for not highlighting the selection, once per selection (STU-131). The answer arrives as
+ * a command result in the event stream, matched by the id the send returned; a refused send says the request failed.
+ */
+function useHighlightNote(refused: string) {
+  const [note, setNote] = useState<string | undefined>(undefined);
+  const mine = useRef(new Set<string>());
+  const failures = useRef(new Map<string, string>());
+  const settle = useCallback((id: string) => {
+    const reason = failures.current.get(id);
+    if (reason !== undefined && mine.current.delete(id)) {
+      failures.current.delete(id);
+      setNote(reason);
+    }
+  }, []);
+  const track = useCallback(
+    (sent: Promise<{ commandId: string }>) => {
+      setNote(undefined);
+      sent.then(
+        (r) => {
+          mine.current.add(r.commandId);
+          settle(r.commandId);
+        },
+        () => setNote(refused),
+      );
+    },
+    [settle, refused],
+  );
+  const onResult = useCallback(
+    (id: string, reason: string | undefined) => {
+      if (reason !== undefined) {
+        failures.current.set(id, reason);
+        settle(id);
+      }
+    },
+    [settle],
+  );
+  return { note, track, onResult };
+}
+
+/**
  * What the device stream tells the bay: a tap to inspect, a screenshot, when an autosave was applied, and a layout
  * overflow at a node of the session `session` (build log row 423).
  */
@@ -265,6 +305,7 @@ function useBayEvents(
   onCapture: () => void,
   session: string | undefined,
   onOverflow: ((overflow: DeviceOverflow) => void) | undefined,
+  onResult: (commandId: string, reason: string | undefined) => void,
 ) {
   const [capture, setCapture] = useState<Capture | undefined>(undefined);
   const [latency, setLatency] = useState<number | undefined>(undefined);
@@ -292,9 +333,13 @@ function useBayEvents(
         onCapture();
       } else if (body.case === "hotApply") {
         setLatency(meter.applied());
+      } else if (body.case === "commandResult") {
+        const r = body.value;
+        const ok = r.status === DevCommandStatus.OK;
+        onResult(r.commandId, ok ? undefined : r.error?.message || r.error?.reason || r.error?.code || "?");
       }
     },
-    [onInspect, meter, onCapture, session, onOverflow],
+    [onInspect, meter, onCapture, session, onOverflow, onResult],
   );
   useDevLinkEvents(onEvent);
   return { capture, latency };
@@ -360,7 +405,9 @@ function Bay(props: DeviceBayProps & { readonly onAsk: () => void }): ReactNode 
     setShown(true);
     setTab("screenshot");
   }, []);
-  const { capture, latency } = useBayEvents(onInspect, meter, showShot, sessionId, props.onDeviceOverflow);
+  const m = devicesMessages(useLingui().i18n);
+  const { note, track, onResult } = useHighlightNote(m.failed);
+  const { capture, latency } = useBayEvents(onInspect, meter, showShot, sessionId, props.onDeviceOverflow, onResult);
   useDeviceLink(link, props.onDeviceLink);
   const status = link?.status ?? { kind: "idle" };
   const first = useRef(accepted);
@@ -377,13 +424,15 @@ function Bay(props: DeviceBayProps & { readonly onAsk: () => void }): ReactNode 
   }, [request]);
   useEffect(() => {
     if (sessionId !== undefined && highlight && selectedPath !== undefined) {
-      void client.sendCommand({
-        sessionId,
-        deviceId: "",
-        command: { case: "inspectSelect", value: { nodePath: selectedPath } },
-      });
+      track(
+        client.sendCommand({
+          sessionId,
+          deviceId: "",
+          command: { case: "inspectSelect", value: { nodePath: selectedPath } },
+        }),
+      );
     }
-  }, [client, sessionId, highlight, selectedPath]);
+  }, [client, sessionId, highlight, selectedPath, track]);
   const takeShot = () => {
     if (sessionId !== undefined) {
       void client.sendCommand({ sessionId, deviceId: "", command: { case: "captureScreenshot", value: {} } });
@@ -391,7 +440,6 @@ function Bay(props: DeviceBayProps & { readonly onAsk: () => void }): ReactNode 
   };
   const box = useRef<HTMLElement>(null);
   useConsoleStage(box, shown, height);
-  const m = devicesMessages(useLingui().i18n);
   return (
     <section
       ref={box}
@@ -400,6 +448,11 @@ function Bay(props: DeviceBayProps & { readonly onAsk: () => void }): ReactNode 
       data-open={shown || undefined}
     >
       {props.linkShown !== false && <DevLinkPrompts />}
+      {note !== undefined && (
+        <p role="alert" className="text-body">
+          {m.highlightFailed(note)}
+        </p>
+      )}
       <div className="canvas-panel glass dev-console-panel" style={shown ? { blockSize: height } : undefined}>
         {shown && <ConsoleGrip height={height} onHeight={setHeight} />}
         <ConsoleBar

@@ -16,6 +16,14 @@ export function devicesMessages(i18n: I18n) {
       message: "The request failed. Try again.",
       comment: "Shown when a device request fails.",
     }),
+    highlightFailed: (reason: string) =>
+      i18n._({
+        id: "devices.highlightFailed",
+        message: "The device could not highlight the selected widget: {reason}",
+        values: { reason },
+        comment:
+          "Shown when the device cannot highlight the widget selected in Studio. {reason} is the device's reason.",
+      }),
     pairTitle: i18n._({
       id: "devices.pairTitle",
       message: "Pair a device",
