@@ -1838,6 +1838,57 @@ type SessionReplay struct {
 	ExpiresAt       pgtype.Timestamptz
 }
 
+type ShortCode struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	Code           string
+	Country        string
+	State          string
+	Proof          *string
+	ProofReference string
+	AdapterID      pgtype.UUID
+	Description    string
+	DecisionNote   string
+	CreatedBy      string
+	DecidedBy      string
+	CreatedAt      pgtype.Timestamptz
+	ProvenAt       pgtype.Timestamptz
+	DecidedAt      pgtype.Timestamptz
+}
+
+type ShortCodeProof struct {
+	ShortCodeID    pgtype.UUID
+	OrganizationID pgtype.UUID
+	TokenHash      []byte
+	ExpiresAt      pgtype.Timestamptz
+	Attempts       int32
+	CreatedAt      pgtype.Timestamptz
+}
+
+type ShortCodeRoute struct {
+	ID             pgtype.UUID
+	ShortCodeID    pgtype.UUID
+	OrganizationID pgtype.UUID
+	Kind           string
+	SubCode        string
+	Position       int32
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	PluginKey      string
+	Route          string
+	Label          []byte
+	Hidden         bool
+}
+
+type ShortCodeRouteSet struct {
+	ShortCodeID    pgtype.UUID
+	OrganizationID pgtype.UUID
+	Version        int64
+	MenuTitle      []byte
+	UpdatedAt      pgtype.Timestamptz
+	UpdatedBy      string
+}
+
 type Snapshot struct {
 	ID              pgtype.UUID
 	OrganizationID  pgtype.UUID
@@ -2018,6 +2069,17 @@ type UserPreference struct {
 	UserID         pgtype.UUID
 	Preferences    []byte
 	UpdatedAt      pgtype.Timestamptz
+}
+
+type UssdSetting struct {
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	OrganizationID pgtype.UUID
+	Version        int64
+	Paused         bool
+	PausedMessage  []byte
+	UpdatedAt      pgtype.Timestamptz
+	UpdatedBy      string
 }
 
 type VisualDiffJob struct {

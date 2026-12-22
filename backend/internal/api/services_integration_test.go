@@ -72,6 +72,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/telemetry"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 	"github.com/nightCode42/plux3/backend/internal/testrun"
+	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
 type uuids struct{ g *uuid7.Generator }
@@ -300,6 +301,10 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
+	shortCodes, err := routing.New(routing.Options{DB: db, Audit: log, IDs: gen, Limits: effective, Drafts: docs, Now: cfg.Now})
+	if err != nil {
+		t.Fatal(err)
+	}
 	emergencies, err := breakglass.New(breakglass.Options{DB: db, Audit: log, IDs: gen, Limits: effective, Now: cfg.Now})
 	if err != nil {
 		t.Fatal(err)
@@ -493,7 +498,7 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		Archives: archives, Shells: shells,
 		Edition:     cfg.Edition,
 		DevSessions: devSessions, Library: libraryService,
-		Emergencies: emergencies, Freezes: freezes, Reports: reports,
+		Emergencies: emergencies, Freezes: freezes, Reports: reports, ShortCodes: shortCodes,
 		Approvals: approvals, Notify: notifier, AuditExport: auditExport, DataSubjects: dataSubjects, Rollouts: rollouts, Experiments: experiments, Reconstruction: reconstruction, Functions: functions, FunctionHosting: fnrt.host, FunctionInvoker: fnrt.invoker,
 		Upstreams: upstreams, Configs: configs, LiveConfig: resolver,
 		Auth: authService, Authenticator: authService, Tenancy: tenancyService, Documents: docs, Releases: releases, Devices: devices, Events: events, Replays: replays, Analytics: analyticsService,
@@ -545,6 +550,7 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		func() (string, http.Handler) { return pluxv1connect.NewDevPhoneServiceHandler(h.DevPhone(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewFreezeServiceHandler(h.Freeze(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewComplianceServiceHandler(h.Compliance(), opts) },
+		func() (string, http.Handler) { return pluxv1connect.NewUssdServiceHandler(h.Ussd(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewSearchServiceHandler(h.Search(), opts) },
 		func() (string, http.Handler) {
 			return pluxv1connect.NewStudioEventsServiceHandler(h.StudioEvents(), opts)

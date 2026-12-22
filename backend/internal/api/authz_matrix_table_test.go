@@ -498,6 +498,34 @@ var matrix = map[string]entry{
 		return &pluxv1.DeleteFreezeRequest{Id: unknownID}
 	})),
 
+	// UssdService (USSD-012 to USSD-014, CHN-024): reading needs ussd.view,
+	// changing codes and routes ussd.shortcodes.manage and changing settings
+	// ussd.manage; confirming and deciding are for an installation
+	// administrator. The domain refuses each change after the permission is
+	// checked, so that nothing is written.
+	"UssdService/RegisterShortCode": atPerm(auth.USSDShortCodesManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.RegisterShortCodeRequest{OrgId: f.org}
+	})),
+	"UssdService/ListShortCodes": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListShortCodesRequest{OrgId: f.org}
+	})),
+	"UssdService/StartShortCodeProof": atPerm(auth.USSDShortCodesManage, anyone(&pluxv1.StartShortCodeProofRequest{ShortCodeId: unknownID})),
+	"UssdService/ConfirmShortCode":    {kind: installation, build: anyone(&pluxv1.ConfirmShortCodeRequest{ShortCodeId: unknownID, Reference: "x"})},
+	"UssdService/DecideShortCode":     {kind: installation, build: anyone(&pluxv1.DecideShortCodeRequest{ShortCodeId: unknownID, Approve: true})},
+	"UssdService/ReleaseShortCode":    atPerm(auth.USSDShortCodesManage, anyone(&pluxv1.ReleaseShortCodeRequest{ShortCodeId: unknownID})),
+	"UssdService/GetShortCodeRoutes":  atPerm(auth.USSDView, anyone(&pluxv1.GetShortCodeRoutesRequest{ShortCodeId: unknownID})),
+	"UssdService/SetShortCodeRoutes": atPerm(auth.USSDShortCodesManage, anyone(&pluxv1.SetShortCodeRoutesRequest{
+		Routes: &pluxv1.ShortCodeRoutes{ShortCodeId: unknownID},
+	})),
+	"UssdService/GetUssdSettings": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.GetUssdSettingsRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdService/SetUssdSettings": atPerm(auth.USSDManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.SetUssdSettingsRequest{Settings: &pluxv1.UssdSettings{
+			AppId: f.app, Environment: "development", PausedMessage: map[string]string{"no language": "x"},
+		}}
+	})),
+
 	// ComplianceService (GOV-026): every call needs compliance.report.
 	"ComplianceService/CreateComplianceReport": atPerm(auth.ComplianceReport, anyone(&pluxv1.CreateComplianceReportRequest{})),
 	"ComplianceService/GetComplianceReport": atPerm(auth.ComplianceReport, fixed(func(*matrixFixture) proto.Message {

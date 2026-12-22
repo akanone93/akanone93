@@ -179,6 +179,12 @@ const (
 	// and apps of every organisation for the installation page. Only
 	// memberships and apps admit it, and only for reading.
 	ScopeOverview Scope = "overview"
+	// ScopeUSSD is what the ussd role runs under: a dial names a short code
+	// and not an organisation, so it reads the short codes, their routes and
+	// the channel's settings of every organisation, and writes only the
+	// result of a dial that proves a code (USSD-012, ADR-0131). An
+	// installation administrator finds a code of any organisation with it.
+	ScopeUSSD Scope = "ussd"
 )
 
 // InTx runs f in a transaction bound to a tenant. The settings are set
