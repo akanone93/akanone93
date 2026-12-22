@@ -31,6 +31,8 @@ type unit struct {
 	diags   plxerr.Diagnostics
 	// a11y collects the accessibility checks' findings (A11Y-008).
 	a11y a11yState
+	// channelReports are the text-channel reports (CHN-005).
+	channelReports []ChannelReport
 	// l10n collects the localisation report's findings (I18N-008).
 	l10n l10nState
 	// focus holds the document files the checking stages check: they then

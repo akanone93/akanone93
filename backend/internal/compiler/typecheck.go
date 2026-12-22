@@ -376,7 +376,7 @@ func (t *typer) node(n *node, s *scope) {
 		}
 	}
 	if n.alternative != nil {
-		t.node(n.alternative, s)
+		t.u.unused(!t.u.channelOn(n.owner.plugin()), func() { t.node(n.alternative, s) })
 	}
 }
 
@@ -639,6 +639,11 @@ func (t *typer) flow(g *graph, base *scope) {
 // RangeSlider's RangeValues: widget payloads come from the registry, and
 // a component's declared payload was checked where it was declared.
 func (t *typer) graph(g *graph, s *scope) {
+	t.u.unused(g.unwritten, func() { t.writtenGraph(g, s) })
+}
+
+// writtenGraph types a graph's steps.
+func (t *typer) writtenGraph(g *graph, s *scope) {
 	if g.eventTypes != nil {
 		s = s.withTypes(g.eventTypes)
 	}
@@ -674,7 +679,9 @@ func (t *typer) graph(g *graph, s *scope) {
 	entries := stepEntries(g)
 	compileStep := func(i int, s *scope) {
 		t.stepInputs(g, i, s.narrow(entries[i]), from)
-		t.stepChannelInputs(g, i, s.narrow(entries[i]), from)
+		if stepSettings(g.steps[i]) != nil {
+			t.u.unused(!t.u.channelOn(g.plugin), func() { t.stepChannelInputs(g, i, s.narrow(entries[i]), from) })
+		}
 	}
 	t.loops(g, s, compileStep)
 	g.scope = s
