@@ -1153,6 +1153,9 @@ final class PluxRuntime with WidgetsBindingObserver {
     failure: (e) => unawaited(failure(e)),
     imageCacheDirectory: '$_root/images',
     httpClient: _httpClient,
+    // The sync isolate holds the device's token. A reconstruction runs as
+    // no device: it registers none and fetches public files only (SEC-142).
+    objects: reconstructing ? null : _worker,
     statePersistence: statePersistence,
     experiments: experiments,
     assets: assets,

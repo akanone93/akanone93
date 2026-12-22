@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:plux_flutter/src/data/failure.dart';
 import 'package:plux_flutter/src/data/gateway.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/store/release_store.dart';
 import 'package:plux_flutter/src/sync/api_client.dart';
 import 'package:plux_flutter/src/sync/sync_engine.dart';
 import 'package:plux_flutter/src/sync/sync_event.dart';
@@ -20,6 +21,32 @@ import 'fake_device.dart';
 import 'fake_server.dart';
 
 bool _all(String _) => true;
+
+/// A worker over the store at [root] that talks to [server].
+SyncWorkerConfig _config(FakePluxServer server, String root) =>
+    SyncWorkerConfig(
+      storeRoot: root,
+      endpoint: server.endpoint,
+      httpClient: http.Client.new,
+      credentials: MemoryCredentialStore.new,
+      deviceKeys: FakeDeviceKeys.new,
+      attestation: FakeAttestation.new,
+      sync: SyncConfig(
+        appId: FakePluxServer.app,
+        environment: FakePluxServer.environment,
+        channel: FakePluxServer.channel,
+        keys: [server.trustedKey],
+        device: const DeviceInfo(
+          platform: 'android',
+          osVersion: '14',
+          runtimeVersion: '0.1.0',
+          hostBuild: '1',
+        ),
+        supportsFeature: _all,
+        verifierLimits: const VerifierLimits(maxDepth: 64, maxVisits: 1000000),
+      ),
+      baseline: (_) async => null,
+    );
 
 void main() {
   // The platform's HTTP client starts slowly the first time in a process
@@ -179,6 +206,113 @@ void main() {
       await worker.close();
       final r = await run.timeout(const Duration(seconds: 10));
       expect(r.outcome, SyncOutcome.staged, reason: '${r.error}');
+    } finally {
+      await server.close();
+      Directory(root).deleteSync(recursive: true);
+    }
+  });
+
+  test('closing gives up a sync whose download waits for the allowance '
+      '[SYN-010] [DEP-041]', () async {
+    final goldens = Goldens.load();
+    final server = await FakePluxServer.start();
+    final root = Directory.systemTemp.createTempSync('plux_worker').path;
+    final demo = goldens.bundles['loan-calculator/demo.pxb']!;
+    final path = server.serveObject(
+      'bundles',
+      demo,
+      name: Goldens.hashOf(demo),
+    );
+    server
+      ..release = FakeRelease(10, demo, const {})
+      ..privateObjects.add(path)
+      ..faults[path] = [
+        const StatusFault(404),
+        const StatusFault(429, retryAfter: '300'),
+      ];
+    final worker = await SyncWorker.start(_config(server, root));
+    try {
+      final run = worker.sync((_) {});
+      while (server.objectRequests.length < 2) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      final closing = Stopwatch()..start();
+      await worker.close(grace: const Duration(seconds: 60));
+      expect(closing.elapsed, lessThan(const Duration(seconds: 30)));
+      final r = await run.timeout(const Duration(seconds: 10));
+      expect(r.outcome, SyncOutcome.failed);
+      expect(server.objectRequests, hasLength(2));
+    } finally {
+      await server.close();
+      Directory(root).deleteSync(recursive: true);
+    }
+  });
+
+  test(
+    'gives a download on another isolate the two headers of each request, '
+    'and what kept it from them as a typed failure [DEP-041] [SEC-021]',
+    () async {
+      final server = await FakePluxServer.start();
+      final root = Directory.systemTemp.createTempSync('plux_worker').path;
+      final worker = await SyncWorker.start(_config(server, root));
+      final object = (kind: ObjectKind.assets, hash: 'ab' * 32);
+      try {
+        final first = await worker.objectRequest(object);
+        expect(
+          first.url,
+          server.endpoint.resolve('v1/objects/assets/ab/${'ab' * 32}'),
+        );
+        expect(first.headers.keys, ['Authorization', 'DPoP']);
+        worker.objectAnswered(first, nonce: 'n-1', refused: true);
+        final second = await worker.objectRequest(object);
+        expect(second.headers['DPoP'], isNot(first.headers['DPoP']));
+        expect(server.tokensIssued, 2, reason: 'the refused token is replaced');
+        worker.objectAnswered(second, refused: true);
+        const down = StatusFault(500);
+        server.faults['/plux.v1.TokenService/RefreshDeviceToken'] = [down];
+        await expectLater(
+          worker.objectRequest(object),
+          throwsA(isA<ApiError>().having((e) => e.status, 'status', 500)),
+        );
+      } finally {
+        await worker.close();
+        await server.close();
+        Directory(root).deleteSync(recursive: true);
+      }
+    },
+  );
+
+  test('a download elsewhere gets its headers while a sync waits for the '
+      'allowance [AST-005] [DEP-041]', () async {
+    final goldens = Goldens.load();
+    final server = await FakePluxServer.start();
+    final root = Directory.systemTemp.createTempSync('plux_worker').path;
+    final demo = goldens.bundles['loan-calculator/demo.pxb']!;
+    final path = server.serveObject(
+      'bundles',
+      demo,
+      name: Goldens.hashOf(demo),
+    );
+    server
+      ..release = FakeRelease(10, demo, const {})
+      ..privateObjects.add(path)
+      ..faults[path] = [
+        const StatusFault(404),
+        const StatusFault(429, retryAfter: '300'),
+      ];
+    final worker = await SyncWorker.start(_config(server, root));
+    try {
+      final run = worker.sync((_) {});
+      while (server.objectRequests.length < 2) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      final request = await worker
+          .objectRequest((kind: ObjectKind.assets, hash: 'ab' * 32))
+          .timeout(const Duration(seconds: 20));
+      expect(request.headers.keys, ['Authorization', 'DPoP']);
+      expect(server.tokensIssued, 1, reason: "the sync's token is shared");
+      await worker.close(grace: const Duration(seconds: 60));
+      expect((await run).outcome, SyncOutcome.failed);
     } finally {
       await server.close();
       Directory(root).deleteSync(recursive: true);
