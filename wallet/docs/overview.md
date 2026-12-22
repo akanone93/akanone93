@@ -68,7 +68,7 @@ All areas below are part of the first release and have the same priority. The bu
 | 15 | Reach: languages, accessibility, low-end phones, USSD, Islamic finance | [reach](modules/reach.md) |
 | 16 | Bank back office | [operations](modules/operations.md), [staff](modules/staff.md), [reporting](modules/reporting.md), [settlement](modules/settlement.md) |
 | 17 | Money movement engine | [movement](modules/movement.md), [pricing-limits](modules/pricing-limits.md) |
-| 18 | Integration and simulators | [connectors](modules/connectors.md), [connector contracts](contracts/connectors.md) |
+| 18 | Integration and simulators | [connectors](modules/connectors.md), [connector contract](contracts/connectors.md), [connector types](contracts/connector-types.md) |
 | 19 | Consent and privacy | [consent](modules/consent.md) |
 | 20 | Risk, fraud and money-laundering checks | [risk](modules/risk.md) |
 | 21 | Bank configuration and branding | [configuration](modules/configuration.md), [countries](countries/README.md) |

@@ -269,13 +269,14 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `MOV-110` | Every movement **MUST** have one proof class that its definition permits, and **MUST** name the hash of its proof in the cause of the transaction that authorises it. A definition without a class **MUST** be refused. | U, I | High | SPEC |
-| `MOV-111` | Where money leaves, the engine **MUST** sign exactly one instruction, ask the guard for a permit with the evidence, and hand the request to the connector only together with both. | I, S | High | SPEC |
+| `MOV-111` | Where money leaves, the engine **MUST** sign exactly one instruction for each exit concerned, ask the guard for a permit with the evidence, and hand the request to the connector only together with both. In connected mode this includes every posting in the bank's wallet system ([guard](guard.md) §4.9). | I, S | High | SPEC |
 | `MOV-112` | If the guard refuses, then the engine **MUST** release the hold and end the movement as `failed` with `WLT-1120`. It **MUST NOT** ask again with the same confirmation. | I, S | High | SPEC |
 | `MOV-113` | While guard, gate or exit are closed, the movement **MUST** stay `authorised` with its hold, the customer **MUST** see that it will be sent later and **MUST** be able to cancel. When `not_after` passes, it **MUST** end as `failed` with `WLT-1113`. | F, E | High | SPEC |
 | `MOV-114` | `not_after` **MUST** be at most `movement.sendWindow` after the authorisation and **MUST NOT** be moved. A further attempt **MUST** need a new instruction and the proof that the first was not executed (`GRD-006`). | P, F | High | SPEC |
 | `MOV-115` | For the exit `cash` the movement **MUST** complete with the permit, and the permit **MUST** be part of the answer to the agent's phone, which checks it before it shows that cash may be handed over. | E, S | High | SPEC |
 | `MOV-116` | The engine **MUST** treat stop orders and the service level of the cell as the first check of every step, also for movements that are already running: what has not left stays, with its hold. | F, S | High | SPEC |
 | `MOV-117` | Time, IDs, random values, rates, decisions and statements that a movement uses **MUST** be stored before they are used, so that the same movement can be computed again with the same result (`ARC-092`). | P, M | High | SPEC |
+| `MOV-119` | `movement.ApproveOnlineCard` **MUST** check the evidence of the holder, sign the instruction `online_approval`, get the permit and have the connector send the approval, without posting anything. A refusal of the guard **MUST** be handed to `cards`, which declines. | I, S | High | SPEC |
 | `MOV-118` | `movement.Replay` **MUST** apply a movement from its stored inputs and genuine proof with its old ID, reference, times and state, exactly once, and **MUST** be possible only while the cell is `closed` and only for the procedure `cell.replay` of [recovery](../recovery.md) §6. | P, F, S | High | SPEC |
 
 ### 5.9 Working reliably
@@ -324,13 +325,14 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `movement.ApproveWithPin` | same | Submit with a sealed PIN instead of finished evidence; `identity` has the PIN service open it. Saves one round trip and serves USSD | `approve` |
 | `movement.Get`, `movement.GetByReference` | parties involved, `staff` | State and details | `session`, `permission` |
 | `movement.List` | same | Movements of a principal or by filter | `session`, `permission` |
-| `movement.Cancel` | initiator, `staff` | Stop before sending | `session`, `permission+reason` |
+| `movement.Cancel` | initiator, `staff`, `system` (`trust`, with the emergency stop of the person) | Stop before sending | `session`, `permission+reason` |
 | `movement.DecideApproval` | second person, claimant, `system` (`business`) | Approve, decline or claim | `approve` |
 | `movement.Resolve` | `staff` | Settle an unknown outcome with evidence | `four-eyes+reason` |
 | `movement.Reverse` | `staff` | Undo a completed movement | `four-eyes+reason` |
 | `movement.SubmitContainer`, `GetContainer` | `business`, `system` | Many movements at once | `approve+` |
 | `movement.ReportResult` | `connector`, `system` (`cards`) | Result of an external system: `confirmed`, `refused`, `unknown`, `captured` (amount, final or not), `released` (amount) | `none` |
 | `movement.ReceivePayment` | `connector` | Incoming payment with its signed statement | `none` |
+| `movement.ApproveOnlineCard` | `system` (`cards`) | Send the approval of an online card payment with instruction and permit; no posting | `approve` |
 | `movement.Replay` | `system` (recovery) | Applies a proven movement again | `four-eyes+reason` |
 
 ## 7. Events

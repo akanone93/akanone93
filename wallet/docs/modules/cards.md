@@ -5,7 +5,7 @@ The module manages the life of the cards of a customer: request, delivery, activ
 | | |
 |---|---|
 | Module | `cards` · prefix `CRD` · risk High |
-| Depends on | `movement`, `wallets`, `connectors`, `parties`, `messages`, `risk` (through `movement`), `configuration` |
+| Depends on | `movement`, `wallets`, `connectors`, `parties`, `messages`, `risk` (through `movement`), `reach` (blocked categories), `configuration` |
 | Used by | `support`, `trust`, `onboarding` (closing), `operations`, `settlement` |
 | Package and schema | `wallet/backend/modules/cards`, package `card`, schema `card` in `core` |
 | Errors | `WLT-1900` to `WLT-1949` |
@@ -337,18 +337,18 @@ sequenceDiagram
 | `CRD-046` | A hold **MUST** end after `card.holdLifetime`, or `card.holdLifetimeLong` for the categories of `card.longHoldCategories`, releasing the money. | U, F | High | SPEC |
 | `CRD-047` | If clearing arrives without a matching authorisation, after its expiry, or above the available balance, then the module **MUST** book it, post the missing part to account `1320` as a `debt`, publish `card.debtBooked` and **MUST NOT** refuse it. | I, F | High | SPEC |
 | `CRD-048` | While a debt is `open`, the module **MUST** refuse new authorisations of that holder with reason `debt`, and **MUST** recover the debt from money arriving in the wallet, oldest debt first, never below zero and never twice, with movements of the type `debt_recovery`. | P, I | High | SPEC |
-| `CRD-049` | The processor **MUST** be given stand-in limits of `card.standInPaymentMax` and `card.standInDayMax`, used only when this system gives no answer; stand-in is never used for a frozen or blocked card. | C | High | SPEC |
+| `CRD-049` | The processor **MUST** be given stand-in limits of `card.standInPaymentMax` and `card.standInDayMax`, which are 0 as delivered, so that it declines while this system gives no answer. If an institution raises them, then stand-in **MUST** never be used for a frozen or blocked card. | C | High | SPEC |
 | `CRD-050` | When stand-in reports arrive, the module **MUST** book them in the order of their decision time at the processor, mark them `stand_in`, and treat a shortfall as in `CRD-047`. | F, C | High | SPEC |
 
 ### 5.6 Online payments, phone wallets, recurring payments
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CRD-060` | When `card_processor.OnlineApprovalRequested` arrives, the module **MUST** publish `card.onlineApprovalRequested` with amount, shop, currency and deadline, and **MUST** send the answer with `card_processor.AnswerOnlineApproval` only after the holder approved that exact content. | E, S | High | SPEC |
+| `CRD-060` | When `card_processor.OnlineApprovalRequested` arrives, the module **MUST** publish `card.onlineApprovalRequested` with amount, shop, currency and deadline, and **MUST** send the answer with `card_processor.AnswerOnlineApproval` only after the holder approved that exact content. An approval **MUST** go through `movement.ApproveOnlineCard`, so that the gate sends it only with a permit; a decline needs none. | E, S | High | SPEC |
 | `CRD-061` | If no answer is given within `card.onlineApprovalLifetime`, or the answer comes twice or late, then the module **MUST** decline and answer the caller `WLT-1912`; the first final answer **MUST** win. | F, P | High | SPEC |
 | `CRD-062` | When the holder chooses "This was not me", the module **MUST** decline, freeze the card with reason `not_me`, and publish `card.fraudSuspected` for `trust` and `risk`. | E | High | SPEC |
 | `CRD-063` | If the holder has no usable app, then the module **MUST** use the method that `card.onlineFallback` allows; `sms_code` **MUST** be offered only where the country pack permits it. | U, S | High | SPEC |
-| `CRD-064` | To add a card to a phone wallet, the module **MUST** require an approval and an active card, then start `card_processor.StartWalletProvisioning`; otherwise `WLT-1916`. The holder **MUST** be able to list and remove tokens, and a removal **MUST** take effect at the processor. | E, S | High | SPEC |
+| `CRD-064` | To add a card to a phone wallet, the module **MUST** require an approval and an active card, then start `card_processor.StartWalletProvisioning`; otherwise `WLT-1916`. The holder **MUST** be able to list and remove tokens, and a removal **MUST** take effect at the processor (`card_processor.RemoveToken`). A token that the phone wallet, scheme or processor adds or removes **MUST** be taken over from `TokenChanged`, and the holder is told of every new one. | E, S | High | SPEC |
 | `CRD-065` | When a card is replaced, tokens **MUST** move to the new card where the scheme allows and be removed otherwise; on `cancelled`, `expired`, `lost` or `stolen` all tokens of the old card **MUST** be removed. | I, C | High | SPEC |
 | `CRD-066` | For a payment in another currency the module **MUST** show the original amount, the amount in the card currency, the rate, the fee and the margin, and **MUST** give a statement of exchange cost for any period. | E | Medium | SPEC |
 | `CRD-067` | The module **MUST** list the shops that store the card, with the next expected amount and date from earlier payments, and **MUST** let the holder block one shop; later authorisations of that shop are refused with reason `merchant_blocked`. | I, E | Medium | SPEC |
@@ -375,7 +375,7 @@ Staff operations carry the permission of §10.
 | `card.List`, `card.Get` | `customer`, `staff` | Cards, state, controls, payments | `session`, `permission` |
 | `card.Request` | `customer` | Ask for a card | `approve` |
 | `card.Activate` | `customer` | Activate a physical card | `approve` |
-| `card.Freeze` | `customer` | Freeze | `session` |
+| `card.Freeze` | `customer`, `system` (`trust`) | Freeze | `session` |
 | `card.Unfreeze` | `customer` | Lift a freeze | `approve` |
 | `card.Replace` | `customer`, `staff` | Loss, theft, damage | `session` for loss and theft, `approve` otherwise; `permission+reason` |
 | `card.Cancel` | `customer`, `staff` | End a card | `approve`, `permission+reason` |
@@ -390,7 +390,7 @@ Staff operations carry the permission of §10.
 | `card.PrepareTopUp` | `customer` | Quote a top-up by an outside card | `session` |
 | `card.Block`, `card.Unblock`, `card.ReleaseActivation` | `staff` | Block, lift, reset attempts | `permission+reason`; `four-eyes+reason` for `card.Unblock` |
 | `card.HandleAuthorisation`, `card.HandleReversal`, `card.HandleClearing` | `connector` | Authorisation traffic, including stand-in reports | `none` |
-| `card.HandleOnlineApprovalRequest`, `card.HandleStateChange`, `card.HandleDisputeChange` | `connector` | Other callbacks | `none` |
+| `card.HandleOnlineApprovalRequest`, `card.HandleStateChange`, `card.HandleTokenChange`, `card.HandleDisputeChange` | `connector` | Other callbacks | `none` |
 
 ## 7. Events
 
@@ -458,7 +458,7 @@ Staff operations carry the permission of §10.
 | `card.holdLifetimeLong` | 30 d | 7–30 d, not above `ledger.holdMaxLifetime` | Institution | Four-eyes |
 | `card.longHoldCategories` | hotels, car hire | any list | Institution | Four-eyes |
 | `card.clearingTolerance` | 20% | 0–100% | Institution, Product | Four-eyes |
-| `card.standInPaymentMax`, `card.standInDayMax` | product value | not above the card limits | Institution, Product | Four-eyes |
+| `card.standInPaymentMax`, `card.standInDayMax` | 0 | not above the card limits | Institution, Product | Four-eyes |
 | `card.onlineApprovalLifetime` | 5 min | 1–10 min | Institution | Live |
 | `card.onlineFallback` | `refuse` | `refuse`, `device_of_processor`, `sms_code` | Country, Institution | Four-eyes |
 | `card.disputeWindow` | 120 d | 30–540 d, not below the country value | Country, Institution | Four-eyes |

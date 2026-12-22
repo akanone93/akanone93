@@ -94,6 +94,7 @@ The content is called `approval_summary` in every interface. It is a canonical o
 | Change | `subject`, `new_value`, and `old_value` where it helps |
 | Document | `document`, `pages`; `hash` is the hash of the document |
 | Payer code | `purpose`, `most`, and `to_account` where only one place may use it |
+| Online card payment | `card` (last four digits), `amount`, `to_name` (name of the shop as the processor sent it), `country`, and `total` in the currency of the card where it differs |
 | Phone | `phone`, `keys` (thumbprints, §2.3) |
 
 `to_name` is the name that the receiving side gave. `name_check` says whether the name was confirmed, differs from what the person typed, or could not be checked. Names and the words of a person are the only parts that a checking function cannot compute. The name of an outside payee is compared with the signed payee statement of §8.2, every other one with the value stored with the quote.
@@ -200,8 +201,8 @@ What the engine wants a connector to do. One instruction, one effect outside.
 | Member | Content |
 |---|---|
 | `jti` | `itr_` ID |
-| `movement`, `act` | Movement ID and type |
-| `exit` | `bank`, `network`, `abroad`, `biller`, `partner`, `card`, `cash`, `settlement` |
+| `movement`, `act` | Movement ID and type; for an online card payment to be approved, the ID of the approval and `online_approval` |
+| `exit` | `bank`, `network`, `abroad`, `biller`, `partner`, `card`, `cash`, `settlement`; in connected mode also `wallet` |
 | `connector`, `op` | Registered connector and operation; empty for `cash` |
 | `request_key` | The key of the call, equal on every repeat |
 | `amount`, `currency` | Smallest units |
@@ -237,7 +238,8 @@ A connector program signs what it has seen outside. The statement goes with the 
 | `payee` | The answer to a name check | `to_hash`, `name_hash`, `match` (`exact`, `close`, `none`, `not_checked`) | §8.2 |
 | `outcome` | What became of an instruction | `instruction`, `permit`, `result` (`executed`, `not_executed`, `unknown`), `network_time` | §8.3 |
 | `hold` | Connected mode: the bank's system has reserved money | `account`, `movement`, `amount`, `currency`, `until` | — |
-| `card` | The processor asks for a card payment | `card`, `amount`, `currency`, `merchant_code`, `entry` (chip, contactless, online with or without check of the person) | — |
+| `card` | The processor asks for a card payment, or for the approval of an online one | `asks` (`payment`, `approval`), `card`, `amount`, `currency`, `merchant_code`, `merchant_hash` (SHA-256 of the name of the shop), `entry` (chip, contactless, online with or without check of the person) | — |
+| `person` | A person was recognised | `subject`, `content`, `way` (`face`, `sign_in`, `code`), `network_time` | §8.4 |
 
 ### 8.1 Inbound
 
@@ -251,7 +253,11 @@ The engine books incoming money only with this statement. It counts as `proven` 
 
 `not_executed` is given only when the external system has said so, or when the time after which it can no longer execute has passed and its own statement does not contain the reference. A new permit for the same movement needs this statement and a gate statement that does not contradict it (`GRD-006`).
 
-### 8.4 Gate statement
+### 8.4 Person
+
+Given only when the check was passed, never for a doubt. `subject` is the party ID and `content` the SHA-256 of the content for which the check was asked, for example of a recovery ([identity](../modules/identity.md) §4.6). The PIN service refuses it for another person, another content, or 15 min after `network_time`. A check outside a recovery has an empty `content` and can never set a PIN.
+
+### 8.5 Gate statement
 
 The gate signs what really went out and came in: `instruction`, `permit`, `request_hash`, `answer_hash`, `status` (value of the registered status field), `sent_at`, `answered_at`. The messages themselves are stored encrypted for the watch. A connector program that invents, hides or changes a message contradicts its gate.
 
@@ -278,6 +284,8 @@ How much money of an account is proven. The watch computes it from proven moveme
 
 `stop` and `tighten` act as soon as they are read. `lift` and every step to a wider level act only together with two staff signatures of the kind `stop_lift` that the receiving part checks itself.
 
+One exception: a stop with the scope `party:<id>` and the reason `own_stop`, which the person has asked for, is also lifted by the evidence of this person: `approve+` over the content of the lift, given with a phone whose key was active before the stop. The order carries the evidence, and every receiving part checks it itself. The app of the person checks the signature of the order in the same way before it shows a stop as confirmed.
+
 ## 11. Cause and record
 
 ### 11.1 Cause
@@ -303,8 +311,8 @@ What a part did, sent to the collector of the watch while it happens. IDs, codes
 |---|---|
 | `seq`, `prev` | Number within the instance, hash of the record before |
 | `at`, `part`, `instance` | |
-| `kind` | `start`, `stop`, `call`, `denied`, `read`, `change`, `key`, `permit`, `outside`, `staff`, `config`, `decoy` |
-| `op`, `peer` | Operation and the other side |
+| `kind` | `start`, `stop`, `call`, `denied`, `read`, `change`, `key`, `permit`, `outside`, `staff`, `config`, `signal`, `decoy` |
+| `op`, `peer` | Operation and the other side; for `signal` its code from [security](../security.md) §5 |
 | `subjects` | IDs concerned, at most 20, otherwise their number |
 | `purpose` | For `read` of personal data |
 | `result`, `size` | Code; bytes or rows |
@@ -356,12 +364,15 @@ A class says whose word is needed before a movement counts as genuine. "Exit" ma
 | `bank_transfer_in`, `float_topup` | `person` where the wallet system starts the debit, otherwise `inbound` | `bank` where it starts the debit |
 | `instant_in`, `remit_in`, `merchant_payment_in`, `card_topup`, `partner_payout`, `return`, `chargeback` | `inbound` | — |
 | `card_payment`, `card_withdrawal` | `card` | `card` |
+| `online_approval` (no movement: the holder approves an online card payment) | `person`, with the statement `card` of the request | `card` |
 | `fee`, `interest`, `loan_provision`, `commission_credit`, `commission_payout`, `promotion_credit`, `points_earn`, `dormancy_transfer`, `debt_recovery`, `probe` | `rule` | — |
 | `points_redeem`, `group_payout` | `person`; for a group the members its rule asks for | — |
 | `deposit_close` | `person`, or `rule` at the end of the term to the wallet of the owner | — |
 | `dispute_credit`, `dispute_credit_back` | `rule` below the limit of `support`, otherwise `staff` | — |
 | `reversal`, `adjustment`, `loan_writeoff` | `staff` | — |
 | `network_settlement`, `network_cost`, `income_withdrawal` | `staff`, to a registered account | `settlement` |
+
+**Connected mode.** The balances of customers lie in a system outside the cell. Every movement that changes a wallet therefore needs a permit of the exit `wallet` for its posting there, in the class of its row, also `inbound`; a second permit follows where the row names an exit ([guard](../modules/guard.md) §4.9).
 
 A new movement type names its class in its definition. A definition without a class is refused.
 

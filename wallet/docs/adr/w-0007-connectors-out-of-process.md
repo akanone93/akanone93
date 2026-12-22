@@ -8,13 +8,13 @@ Every bank has other systems around it. Connectors are written by different team
 
 ## Decision
 
-1. A connector is its own program with its own identity and credentials. It speaks the contract `connector.v1` ([connectors](../contracts/connectors.md)) over an encrypted, mutually authenticated connection.
+1. A connector is its own program with its own identity. It speaks the contract `connector.v1` ([connectors](../contracts/connectors.md)) over an encrypted, mutually authenticated connection. It holds no credential of the external system: that lies in the gate, which alone can send ([W-0015](w-0015-cells-and-parts.md)).
 2. Only the part `connector` talks to connector programs.
 3. Every connector type has a simulator that can be slow, fail, repeat and lose answers, and a conformance suite. A connector is used in `live` only with a passed report for its exact version.
 
 ## Consequences
 
-- A fault, a memory leak or a stolen credential of one connector does not reach the ledger or the personal data. A connector program that moves money needs the permit of the guard for every request ([W-0015](w-0015-cells-and-parts.md)).
+- A fault, a memory leak or a break-in in one connector does not reach the ledger or the personal data. For every request that moves money the gate needs the permit of the guard and compares it with the finished message.
 - A bank's team can use its own language and release schedule.
 - Development and tests need no bank system.
 - One more network step: about 2 ms within a zone.

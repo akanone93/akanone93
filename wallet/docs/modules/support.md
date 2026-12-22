@@ -335,7 +335,7 @@ sequenceDiagram
 | `support.StartCall`, `RequestCallback`, `GetCallState` | `customer`, `agent`, `merchant`, `business` | Calls | `session` |
 | `support.AnswerCallConfirmation` | `customer` | Confirm to the caller | `approve` |
 | `support.OpenComplaint`, `GetComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion` | `customer`, `merchant`, `business`, `agent` | Own complaints | `session` |
-| `support.OpenDispute`, `GetDispute`, `AppealDispute`, `WithdrawDispute` | `customer`, `merchant`, `business`, `agent` | Own disputes and answers of the other side | `session` |
+| `support.OpenDispute`, `GetDispute`, `AppealDispute`, `WithdrawDispute` | `customer`, `merchant`, `business`, `agent`; the first also `system` (`trust`, with the pass of the person who reports) | Own disputes and answers of the other side | `session` |
 | `support.AnswerDispute` | `customer`, `merchant`, `agent` | Statement of the other side | `session` |
 | `support.OpenComplaintFor` | `agent` | Complaint for a customer at the outlet | `session` |
 | `support.RegisterComplaint` | `staff` | Branch and letter entry | `permission` |
@@ -476,7 +476,7 @@ Queues `complaints` and `disputes`, conversations, case view with customer histo
 | The complaint clock never stops | A stopped clock hides delay; legal deadlines rarely allow it | New requirement with a country value |
 | Provisional credit is an `adjustment` booked by two persons, not by the system | Automatic money on a claim invites abuse | `support.provisionalCredit`, `support.provisionalTime` |
 | Conversation items share the queue `complaints` with kind `conversation` | The fixed queue list has no separate queue | Add a queue in `operations` |
-| Files are scanned by the connector type `file_scan` | The institution chooses the scanner; the delivered one runs inside the installation | [Connector contract](../contracts/connectors.md) |
+| Files are scanned by the connector type `file_scan` | The institution chooses the scanner; the delivered one runs inside the cell | [Connector types](../contracts/connector-types.md) §24 |
 | The assistant uses the connector type `assistant` and is off by default | No provider is assumed; wrong answers about money are harmful | `support.assistant` |
 | Known faults are entities of this module; planned work stays in `configuration` | Faults need publishing within minutes without a release | — |
 

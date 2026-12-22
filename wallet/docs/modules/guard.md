@@ -138,7 +138,7 @@ Steps 1 to 8 read; only step 9 writes. A refusal is written as well. The guard n
 | `origin` | Inbound statement of the original payment; destination equals its origin; sum of refunds not above the original |
 | `rule` | Only to a registered `destination`, only for the types of [proofs](../contracts/proofs.md) §13.2, within the cap of the destination |
 | `staff` | Two signatures of different staff with the right for this type, over the digest of this content; only to a registered destination or back to the origin |
-| `inbound` | No exit has this class |
+| `inbound` | Only the exit `wallet` of the connected mode has this class (§4.9): statement of the connector, genuine and used once; the money goes to the wallet that it names |
 
 A payee's name cannot be computed. For an outside destination the evidence contains the signed payee statement of the connector that was asked ([proofs](../contracts/proofs.md) §8.2). The guard compares its hash with the name that the person confirmed. A name that no connector has confirmed must be marked so in the content.
 
@@ -152,7 +152,7 @@ cover = proven available amount − sum of permits with n > permits_contained
 
 - If the cover is too low, the guard waits up to `guard.coverWait` for a newer statement. This is the usual case when somebody receives money and sends it on in the same second.
 - If it is still too low, an allowance of `guard.coverAllowance` for each person and day may be used, once.
-- In connected mode the bank's own system holds the balances. The cover is then the signed hold statement of its connector.
+- In connected mode the bank's own system holds the balances. The cover is then the signed hold statement of its connector (§4.9).
 - If no cover statement has arrived for `guard.watchSilence`, the reduced caps of §4.5 apply to everybody. After `guard.watchSilenceStop` only the service level `safe` of [recovery](../recovery.md) §5 is possible.
 
 Money that was created in the ledger without a proof therefore never leaves, even with a perfect confirmation.
@@ -186,7 +186,9 @@ The amounts are computed once, shown to two staff, signed and then fixed. They d
 
 **Cash.** When an agent is to hand over cash, the package on the agent's phone checks the permit with the guard's public key before it shows "Hand over the cash" with the amount. On USSD the part `ussd` makes the check and shows the text.
 
-**Cards.** The processor asks for each card payment and gets its answer within `guard.cardDeadline`. The guard gives the permit in the same way. If it cannot answer in time, the answer to the processor is a refusal; the processor's own stand-in rules are set to zero.
+**Cards.** The processor asks for each card payment and gets its answer within `guard.cardDeadline`. The guard gives the permit in the same way. If it cannot answer in time, the answer to the processor is a refusal. The limits up to which the processor may decide by itself are 0 as delivered (`CRD-049`). An institution that raises them accepts that such payments are seen only afterwards.
+
+**Online card payments.** When the holder approves one, this answer lets money leave as well. The guard compares card, amount, currency and shop in the confirmed content with the signed statement `card` of the request, and counts the amount in the caps of the person.
 
 ### 4.7 The gate
 
@@ -221,6 +223,21 @@ The registration is part of the connector's version and needs class `S4` ([staff
 
 There is no way around the guard. `walletctl` has none either.
 
+### 4.9 Connected mode
+
+In connected mode the wallets of the customers lie in the bank's own system ([ADR W-0005](../adr/w-0005-native-or-connected.md)). A posting between two customers then leaves the cell, and a taken-over connector program could change balances there. Every posting therefore needs instruction and permit of the exit `wallet`.
+
+| Subject | Rule |
+|---|---|
+| Form | One paying and one receiving wallet, named in the instruction as `from` and `to`. All other lines, such as fees, go to a collecting wallet of the institution, registered as the only one permitted at its place |
+| Money that goes on to another system | Two instructions of one movement: the posting to the collecting wallet, and the payment outside. The confirmation is used once, and the amount counts once in the caps of the person |
+| Money that has come in | Class `inbound`: from the collecting wallet to the wallet that the signed statement names |
+| Cover | The signed statement `hold` for this account, movement and amount. A posting without a hold is permitted only from a collecting wallet |
+| Taking back | A reversal is a posting of its own, of the class `staff`, or `origin` where the payment outside has proven not to be executed |
+| Caps | The caps of an exit are counted for `wallet` on their own, because it carries the whole traffic |
+
+The check costs the same as at every other exit. In native mode the exit `wallet` is closed: an instruction for it is refused.
+
 ## 5. Requirements
 
 ### 5.1 Decision
@@ -248,6 +265,7 @@ There is no way around the guard. `walletctl` has none either.
 | `GRD-015` | When a person starts the emergency stop, no permit for this person **MUST** be given from 5 s afterwards. | E, F | High | SPEC |
 | `GRD-016` | The register of staff keys **MUST** be built only from entries with two valid signatures of access administrators, starting from the list of the key ceremony. | S, U | High | SPEC |
 | `GRD-017` | More new approval keys in an hour than the cap `new_keys_hour` **MUST** put all of them in a waiting list and raise an alarm; the keys known before continue. | S, L | High | SPEC |
+| `GRD-018` | The guard **MUST** accept the lift of an emergency stop only with evidence that it checks itself: two staff signatures, or `approve+` of this person with a key that was active before the stop. | S, U | High | SPEC |
 
 ### 5.3 Cover and caps
 
@@ -259,6 +277,8 @@ There is no way around the guard. `walletctl` has none either.
 | `GRD-023` | While no cover statement has arrived for `guard.watchSilence`, the reduced values **MUST** apply. While the watch orders the level `tightened`, they **MUST** apply too. | F, S | High | SPEC |
 | `GRD-024` | When a cap other than one of a single person is reached, the guard **MUST** refuse, tell the watch within 1 s, and keep refusing until the window ends or the policy changes. | S, L | High | SPEC |
 | `GRD-025` | A refusal because of a person's cap **MUST** give the engine the time from which it is possible again, so that the app can show it. | E | Medium | SPEC |
+| `GRD-026` | In connected mode the guard **MUST** give a permit for a posting only with the rules of §4.9, and **MUST** use the confirmation and the caps of the person once for all instructions of one movement. In native mode it **MUST** refuse every instruction for the exit `wallet`. | P, S, C | High | SPEC |
+| `GRD-027` | The approval of an online card payment **MUST** get a permit only if card, amount, currency and shop of the confirmed content equal the signed statement of the request, and at most once. | S, P | High | SPEC |
 
 ### 5.4 Policy
 
@@ -277,7 +297,7 @@ There is no way around the guard. `walletctl` has none either.
 | `GRD-071` | The gate **MUST** read amount, currency, destination and reference in the finished message and compare them with the permit. If a place is missing, occurs twice, or a value differs, then it **MUST** refuse and send nothing. | U, P, S | High | SPEC |
 | `GRD-072` | The gate **MUST** use each permit once, count number and amount for each minute itself, and refuse above the registered values. | P, F, S | High | SPEC |
 | `GRD-073` | An operation, address, method or message type that is not registered **MUST** be refused. A registration **MUST** name every operation with money; the conformance suite **MUST** try to send money through each operation registered without it. | C, S | High | SPEC |
-| `GRD-074` | The gate **MUST** sign what it sent and received, and store the messages encrypted for the watch, before it hands the answer to the connector program. | I, F | High | SPEC |
+| `GRD-074` | The gate **MUST** sign what it sent and received, and store the messages encrypted for the watch, before it hands the answer to the connector program. Of a message without money that is registered with `record: hash` it **MUST** store only size and hash. | I, F | High | SPEC |
 | `GRD-075` | The gate **MUST** act on stop orders itself, also when the connector program does not. | S, F | High | SPEC |
 | `GRD-076` | The gate **MUST NOT** contain code for a single external system. What differs between systems **MUST** be registration. | R, U | Medium | SPEC |
 
@@ -416,6 +436,9 @@ They are part of the signed policy of the guard, not of the configuration of the
 | `GRD-020/b` | An intruder uses his own confirmation with the account of another customer | The instruction arrives | `NOT_OWNER` |
 | `GRD-021/a` | A person receives ETB 300 and sends ETB 300 one second later | The first request finds the old cover | The guard waits, the new cover arrives after 0.8 s and the permit is given |
 | `GRD-024/a` | The cap of the exit `network` for one minute is reached | Further instructions arrive | They are refused until the next minute; the watch was told within 1 s |
+| `GRD-026/a` | Connected mode; the engine is taken over | It asks for a posting from the wallet of a customer to one of the attacker, with an old confirmation | `ALREADY_USED`; the bank's system has received nothing |
+| `GRD-026/b` | Connected mode; a transfer of ETB 500 to another bank | Posting and payment are asked for, one after the other | Two permits of one movement; the cap of the person has counted ETB 500, not ETB 1,000 |
+| `GRD-027/a` | A holder approved an online payment of ETB 900 to `Shop A` | A taken-over module sends the approval for a request of `Shop B` | `CONTENT_DIFFERS`; the processor gets a refusal |
 | `GRD-031/a` | Two staff sign a policy that doubles `party_day` | One of the other signers objects after 5 h | The policy never acts; the objection is recorded with name and reason |
 | `GRD-052/a` | Every instance of the guard is stopped for 4 min | Customers send money inside and outside the bank | Transfers inside complete. The others show "will be sent shortly" and complete after the return, each once |
 | `GRD-071/a` | A connector program that is taken over has a permit for ETB 500 to account A | It hands the gate a message with ETB 500 to account B | The gate reads B, refuses, and the network receives nothing |
