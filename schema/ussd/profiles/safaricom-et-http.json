@@ -1,0 +1,288 @@
+{
+  "id": "safaricom-et-http",
+  "title": "Safaricom Ethiopia (HTTP)",
+  "description": "Template for Safaricom Ethiopia's HTTP interface. The operator's values are not public: every one comes from the onboarding document. Not verified against the operator.",
+  "kind": "http",
+  "country": "ET",
+  "capabilities": [],
+  "limits": {},
+  "fields": [
+    {
+      "name": "requestFormat",
+      "label": "Request format",
+      "description": "Format of the request: json, xml, form or query. Take the value from the operator's onboarding document.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "sessionField",
+      "label": "Session field",
+      "description": "Name or dot path of the session ID. Take the value from the operator's onboarding document.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "msisdnField",
+      "label": "Number field",
+      "description": "Name or dot path of the caller's number. Take the value from the operator's onboarding document.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "codeField",
+      "label": "Code field",
+      "description": "Name or dot path of the dialled code. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "textField",
+      "label": "Text field",
+      "description": "Name or dot path of what was typed. Take the value from the operator's onboarding document.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "sequenceField",
+      "label": "Sequence field",
+      "description": "Name or dot path of the message number, when there is one. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "typeField",
+      "label": "Type field",
+      "description": "Name or dot path of the event kind, when there is one. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "networkField",
+      "label": "Network field",
+      "description": "Name or dot path of the network name, when there is one. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "beginValue",
+      "label": "Begin value",
+      "description": "Value of the type field for a new session. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "continueEventValue",
+      "label": "Continue value of requests",
+      "description": "Value of the type field for a reply. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "endEventValue",
+      "label": "End value of requests",
+      "description": "Value of the type field for an ended session. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "abortValue",
+      "label": "Abort value",
+      "description": "Value of the type field for a failed session. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "firstRequest",
+      "label": "First request rule",
+      "description": "How a new session is told without a type field: emptyText or flag. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "flagField",
+      "label": "Flag field",
+      "description": "Field that marks a new session, for the flag rule. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "flagValue",
+      "label": "Flag value",
+      "description": "Value of the flag field on a new session. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "textMode",
+      "label": "Text mode",
+      "description": "last when the text is only the last reply, cumulative when it is all replies joined by an asterisk. Take the value from the operator's onboarding document.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "replyFormat",
+      "label": "Reply format",
+      "description": "Format of the reply: json, xml, form or text. Take the value from the operator's onboarding document.",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "replyTextField",
+      "label": "Reply text field",
+      "description": "Field of the screen text. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "replyActionField",
+      "label": "Reply action field",
+      "description": "Field that says whether the session goes on. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "continueValue",
+      "label": "Continue marker",
+      "description": "Value that keeps the session open. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "endValue",
+      "label": "End marker",
+      "description": "Value that closes the session. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "continuePrefix",
+      "label": "Continue prefix",
+      "description": "Prefix of a text reply that keeps the session open. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "endPrefix",
+      "label": "End prefix",
+      "description": "Prefix of a text reply that closes the session. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "replyRoot",
+      "label": "Reply root element",
+      "description": "Root element of an XML reply. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "contentType",
+      "label": "Reply content type",
+      "description": "Content type of the reply, when not the format's usual one. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "endPath",
+      "label": "End callback path",
+      "description": "Last path segment of a separate end-of-session callback, when there is one. Take the value from the operator's onboarding document.",
+      "type": "string"
+    },
+    {
+      "name": "ucs2",
+      "label": "UCS-2",
+      "description": "Whether the connection shows UCS-2 screens. Take the value from the operator's onboarding document.",
+      "type": "boolean",
+      "default": "false"
+    },
+    {
+      "name": "charsGsm",
+      "label": "GSM characters",
+      "description": "Characters of a screen in the GSM alphabet. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "charsUcs2",
+      "label": "UCS-2 characters",
+      "description": "Characters of a screen in UCS-2. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "responseMs",
+      "label": "Response time",
+      "description": "Milliseconds the operator waits for a screen. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "sessionMs",
+      "label": "Session time",
+      "description": "Milliseconds the operator keeps a session. Take the value from the operator's onboarding document.",
+      "type": "integer"
+    },
+    {
+      "name": "clientCertFingerprint",
+      "label": "Client certificate fingerprint",
+      "description": "SHA-256 of the certificate the operator presents, in hex. Set this, the subject or an HMAC secret.",
+      "type": "string"
+    },
+    {
+      "name": "clientCertSubject",
+      "label": "Client certificate subject",
+      "description": "Subject common name of the certificate the operator presents. Use it only with a listener that verifies the chain.",
+      "type": "string"
+    },
+    {
+      "name": "hmacSecret",
+      "label": "HMAC secret",
+      "description": "Secret of the HMAC-SHA-256 signature over the timestamp, a dot and the body (the query string of a GET).",
+      "type": "secret"
+    },
+    {
+      "name": "hmacHeader",
+      "label": "Signature header",
+      "description": "Header that carries the signature in hex.",
+      "type": "string",
+      "default": "X-Signature"
+    },
+    {
+      "name": "hmacTimestampHeader",
+      "label": "Timestamp header",
+      "description": "Header that carries the signing time in Unix seconds.",
+      "type": "string",
+      "default": "X-Timestamp"
+    },
+    {
+      "name": "bearerToken",
+      "label": "Bearer token",
+      "description": "Extra bearer token the operator sends, when it sends one.",
+      "type": "secret"
+    },
+    {
+      "name": "basicUser",
+      "label": "Basic user",
+      "description": "Extra basic authentication user, when the operator sends one.",
+      "type": "string"
+    },
+    {
+      "name": "basicPassword",
+      "label": "Basic password",
+      "description": "Password of the basic user.",
+      "type": "secret"
+    }
+  ],
+  "http": {
+    "request": {
+      "format": "${requestFormat}",
+      "session": "${sessionField}",
+      "msisdn": "${msisdnField}",
+      "code": "${codeField}",
+      "text": "${textField}",
+      "sequence": "${sequenceField}",
+      "type": "${typeField}",
+      "network": "${networkField}"
+    },
+    "events": {
+      "begin": "${beginValue}",
+      "continue": "${continueEventValue}",
+      "end": "${endEventValue}",
+      "abort": "${abortValue}",
+      "firstRequest": "${firstRequest}",
+      "flag": "${flagField}",
+      "flagValue": "${flagValue}"
+    },
+    "textMode": "${textMode}",
+    "reply": {
+      "format": "${replyFormat}",
+      "textField": "${replyTextField}",
+      "actionField": "${replyActionField}",
+      "continueValue": "${continueValue}",
+      "endValue": "${endValue}",
+      "continuePrefix": "${continuePrefix}",
+      "endPrefix": "${endPrefix}",
+      "root": "${replyRoot}",
+      "contentType": "${contentType}"
+    },
+    "endPath": "${endPath}"
+  }
+}

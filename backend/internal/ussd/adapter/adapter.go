@@ -71,10 +71,15 @@ type Event struct {
 	// it appears in no log, metric or trace.
 	MSISDN string
 	// ShortCode is the code without its star and hash, such as "847", and
-	// SubCode what followed it, such as "1*5"; both only on EventBegin.
+	// SubCode what followed it, such as "1*5", on EventBegin.
 	ShortCode, SubCode string
 	// Text is the reply to the last screen, on EventContinue.
 	Text string
+	// History is everything typed in the session so far, joined by stars, from
+	// a gateway that sends it. Such a gateway reports a dial with extra digits
+	// as a reply, so an EventContinue with a History may be the first event of
+	// its session; ShortCode is then set as well. It can hold a PIN.
+	History string
 	// Network names the operator's network when the gateway serves several.
 	Network string
 	// ReceivedAt is when the server had the message.
