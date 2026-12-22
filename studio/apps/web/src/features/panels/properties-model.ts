@@ -70,6 +70,9 @@ export function editorKind(type: string, enumNames: ReadonlySet<string>): Editor
   if (t === "Alignment") {
     return "alignment";
   }
+  if (t === "money") {
+    return "object";
+  }
   if (t.startsWith("list<")) {
     return "list";
   }
