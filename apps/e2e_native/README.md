@@ -16,6 +16,9 @@ Its content is the [routing conformance project](../../schema/testdata/documents
 `lib/src/host.dart` is the host's one registration point: the native route `profile`, the
 slot `Counter`, the action `scan` and the auth delegate.
 
+`lib/plux/plux.g.dart` is the typed API `plux codegen` writes from that project (`make gen`
+regenerates it).
+
 ## Tests
 
 ```bash
