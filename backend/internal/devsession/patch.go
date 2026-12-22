@@ -305,6 +305,10 @@ func (s *Service) compileAndPush(ctx context.Context, p auth.Principal, plan pus
 		return out, err
 	}
 	bundles := bundlesOf(res.Result)
+	named, err := filesOf(bundles, plan.set)
+	if err != nil {
+		return out, err
+	}
 	build := func(seq uint64) ([]byte, error) {
 		signed, err := release.CanonicalManifest(manifestOf(plan, files, res.Result, seq, s.now(), s.channel()))
 		if err != nil {
@@ -313,7 +317,7 @@ func (s *Service) compileAndPush(ctx context.Context, p auth.Principal, plan pus
 		return signed, nil
 	}
 	started = time.Now()
-	signed, manifest, seq, devices, err := s.sign(ctx, p, plan, build, ids, then)
+	signed, manifest, seq, devices, err := s.sign(ctx, p, plan, build, ids, named, then)
 	out.Timings.Sign = time.Since(started)
 	if err != nil {
 		return out, err
@@ -633,9 +637,10 @@ func minRuntimeOf(files fstest.MapFS) string {
 }
 
 // sign numbers the next bundle of the session, builds its manifest, signs
-// it, runs then and audits the push in one transaction, and lists the
-// devices to deliver to.
-func (s *Service) sign(ctx context.Context, p auth.Principal, plan pushPlan, build func(uint64) ([]byte, error), ids []string,
+// it, records the files the draft names from now on, which the paired
+// devices may download (DeviceAsset), runs then and audits the push in one
+// transaction, and lists the devices to deliver to.
+func (s *Service) sign(ctx context.Context, p auth.Principal, plan pushPlan, build func(uint64) ([]byte, error), ids []string, files [][]byte,
 	then func(context.Context, *dbgen.Queries) error,
 ) (signed, manifest []byte, seq uint64, devices []Device, err error) {
 	err = s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
@@ -645,11 +650,10 @@ func (s *Service) sign(ctx context.Context, p auth.Principal, plan pushPlan, bui
 				return err
 			}
 		}
-		n, err := q.NextDevSessionBundle(ctx, storage.MustUUID(plan.session.ID))
-		if err != nil {
-			return fmt.Errorf("devsession: number the bundle: %w", err)
+		var err error
+		if seq, err = nextBundle(ctx, q, plan.session.ID, files); err != nil {
+			return err
 		}
-		seq = uint64(n) //nolint:gosec // a counter from one
 		if signed, err = build(seq); err != nil {
 			return err
 		}
@@ -681,6 +685,16 @@ func (s *Service) sign(ctx context.Context, p auth.Principal, plan pushPlan, bui
 		return nil
 	})
 	return signed, manifest, seq, devices, err
+}
+
+// nextBundle numbers the session's next bundle and makes files the ones its
+// draft names; the row it numbers with orders the pushes of a session.
+func nextBundle(ctx context.Context, q *dbgen.Queries, sessionID string, files [][]byte) (uint64, error) {
+	n, err := q.NextDevSessionBundle(ctx, storage.MustUUID(sessionID))
+	if err != nil {
+		return 0, fmt.Errorf("devsession: number the bundle: %w", err)
+	}
+	return uint64(n), recordFiles(ctx, q, sessionID, files) //nolint:gosec // a counter from one
 }
 
 // bundleFrame builds the frame of a push without its sections, which each

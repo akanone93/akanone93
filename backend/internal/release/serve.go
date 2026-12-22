@@ -518,10 +518,18 @@ func (s *Service) computeDelta(ctx context.Context, org string, from, to []byte)
 		Size: int64(len(d)), FullSize: int64(len(compressed)),
 	}
 	err = s.o.DB.InTx(ctx, storage.Tenant{OrganizationID: org}, func(ctx context.Context, tx pgx.Tx) error {
-		return dbgen.New(tx).InsertDelta(ctx, dbgen.InsertDeltaParams{ //nolint:wrapcheck // one statement
+		q := dbgen.New(tx)
+		if err := q.InsertDelta(ctx, dbgen.InsertDeltaParams{
 			OrganizationID: row.OrganizationID, FromSha256: from, ToSha256: to, DeltaSha256: row.DeltaSha256,
 			Size: row.Size, FullSize: row.FullSize,
-		})
+		}); err != nil {
+			return err //nolint:wrapcheck // wrapped below
+		}
+		// Whoever may have the new bundle may have the delta to it.
+		if err := q.LockObjectAccess(ctx, row.OrganizationID); err != nil {
+			return err //nolint:wrapcheck // wrapped below
+		}
+		return q.PublishDelta(ctx, dbgen.PublishDeltaParams{OrganizationID: row.OrganizationID, DeltaSha256: row.DeltaSha256, ToSha256: to}) //nolint:wrapcheck // wrapped below
 	})
 	if err != nil {
 		return dbgen.Delta{}, false, fmt.Errorf("release: %w", err)

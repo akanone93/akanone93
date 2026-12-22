@@ -244,6 +244,8 @@ var nonTenantTables = map[string]string{ //nolint:gosec // table names, not cred
 	"imported_keys":         "keys an issuer generated for the installation, sealed",
 	"idempotency_keys":      "keyed by the credential's subject, which may act in no organisation; responses are sealed",
 	"plux_migrations":       "schema bookkeeping",
+	"public_objects":        "hashes anyone may download, and no organisation, app or release they belong to (ADR-0117)",
+	"object_access":         "since when the installation refuses downloads, one row",
 }
 
 // Verifies: SRV-022.

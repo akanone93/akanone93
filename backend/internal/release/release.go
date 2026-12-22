@@ -17,6 +17,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -172,6 +173,9 @@ type Service struct {
 	metadata  *metadataCache
 	// rollouts decides which release a device receives; see UseRollouts.
 	rollouts RolloutSelector
+	// accessEnforced remembers that object_access says so; see
+	// ObjectAccessEnforced.
+	accessEnforced atomic.Bool
 	// validator checks uploaded native catalogues.
 	validator *schema.Validator
 }

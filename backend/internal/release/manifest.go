@@ -194,7 +194,11 @@ func (s *Service) SignManifest(ctx context.Context, job ManifestJob) error {
 			return err
 		}
 		if !enrolled {
-			return s.signAndStore(ctx, q, channel, env, 0)
+			signed, err := s.signAndStore(ctx, q, channel, env, 0)
+			if err != nil {
+				return err
+			}
+			return s.placeSigned(ctx, q, env, signed)
 		}
 		return s.publishMetadata(ctx, q, channel, env, root)
 	})
@@ -212,30 +216,33 @@ func (s *Service) SignManifest(ctx context.Context, job ManifestJob) error {
 // records the public key it was signed with. For each host build that
 // cannot run the channel's release it also signs a manifest of the newest
 // release the build can run, which its devices receive instead (REL-080).
-func (s *Service) signAndStore(ctx context.Context, q *dbgen.Queries, channel dbgen.Channel, env dbgen.Environment, version int64) error {
+// It returns every release it signed for.
+func (s *Service) signAndStore(ctx context.Context, q *dbgen.Queries, channel dbgen.Channel, env dbgen.Environment, version int64) ([]dbgen.Release, error) {
 	at := s.now()
 	rel, err := q.GetRelease(ctx, dbgen.GetReleaseParams{AppID: env.AppID, Sequence: channel.ReleaseSequence})
 	if err != nil {
-		return failure(err, "release")
+		return nil, failure(err, "release")
 	}
 	own, err := s.signRelease(ctx, q, channel, env, rel, signAt{at: at, version: version}, "", pgtype.UUID{}, pgtype.UUID{})
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if err := s.signRollouts(ctx, q, channel, env, signAt{at: at, version: version}); err != nil {
-		return err
+	candidates, err := s.signRollouts(ctx, q, channel, env, signAt{at: at, version: version})
+	if err != nil {
+		return nil, err
 	}
+	signed := append([]dbgen.Release{rel}, candidates...)
 	builds, err := catalogues(ctx, q, env.AppID)
 	if err != nil || len(builds) == 0 {
-		return err
+		return signed, err
 	}
 	uses, err := nativeUses(rel.NativeUses)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	all, err := q.ListAllReleases(ctx, env.AppID)
 	if err != nil {
-		return failure(err, "release")
+		return nil, failure(err, "release")
 	}
 	for _, b := range builds {
 		if compiler.Compatible(uses, b.catalogue) {
@@ -243,17 +250,18 @@ func (s *Service) signAndStore(ctx context.Context, q *dbgen.Queries, channel db
 		}
 		fb, err := fallbackFor(all, rel.Sequence, env.Production, b.catalogue)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		i := slices.IndexFunc(all, func(r dbgen.Release) bool { return r.Sequence == fb })
 		if i < 0 {
 			continue // no release the build can run: it gets the channel's
 		}
 		if _, err := s.signRelease(ctx, q, channel, env, all[i], signAt{at: at, version: version}, b.build, own, pgtype.UUID{}); err != nil {
-			return err
+			return nil, err
 		}
+		signed = append(signed, all[i])
 	}
-	return nil
+	return signed, nil
 }
 
 // signAt is when a manifest is signed and the targets version it carries,
@@ -363,7 +371,7 @@ func (s *Service) manifestDocument(ctx context.Context, q *dbgen.Queries, ch dbg
 		return SignedManifest{}, err
 	}
 	doc := newManifest(env, ch, rel.Sequence, appVersion, versions, control, when.at)
-	sealed, err := s.deliveredSealed(ctx, env, rel)
+	sealed, err := s.deliveredSealed(ctx, q, env, rel)
 	if err != nil {
 		return SignedManifest{}, err
 	}
@@ -472,24 +480,29 @@ func (s *Service) PurgeManifests(ctx context.Context, org string) (int64, error)
 // EnqueueEnvironmentManifests asks the worker to sign the manifests of
 // every channel of an environment, in the transaction that changed what
 // they say; a change of the security configuration needs it (SEC-182).
+// What the change seals is not public from that transaction on (SEC-053).
 func (s *Service) EnqueueEnvironmentManifests(ctx context.Context, tx pgx.Tx, organizationID, environmentID string) error {
-	if s.o.Jobs == nil {
-		return nil
-	}
+	q := dbgen.New(tx)
 	env, err := storage.UUID(environmentID)
 	if err != nil {
 		return fmt.Errorf("release: %w", err)
 	}
-	channels, err := dbgen.New(tx).ListEnvironmentChannelIDs(ctx, env)
-	if err != nil {
-		return failure(err, "channel")
-	}
-	for _, c := range channels {
-		if err := s.o.Jobs.Enqueue(ctx, tx, ManifestJob{OrganizationID: organizationID, ChannelID: storage.ID(c)}); err != nil {
-			return fmt.Errorf("release: %w", err)
+	if s.o.Jobs != nil {
+		channels, err := q.ListEnvironmentChannelIDs(ctx, env)
+		if err != nil {
+			return failure(err, "channel")
+		}
+		for _, c := range channels {
+			if err := s.o.Jobs.Enqueue(ctx, tx, ManifestJob{OrganizationID: organizationID, ChannelID: storage.ID(c)}); err != nil {
+				return fmt.Errorf("release: %w", err)
+			}
 		}
 	}
-	return nil
+	org, err := storage.UUID(organizationID)
+	if err != nil {
+		return fmt.Errorf("release: %w", err)
+	}
+	return s.resealEnvironment(ctx, q, org, env)
 }
 
 // enqueueManifest asks the worker to sign a channel's manifest, in the

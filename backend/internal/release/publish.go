@@ -803,6 +803,11 @@ func (s *Service) recordVersionTx(ctx context.Context, tx pgx.Tx, p auth.Princip
 	if err := q.SetVersionNativeUses(ctx, dbgen.SetVersionNativeUsesParams{ID: storage.MustUUID(id), NativeUses: uses}); err != nil {
 		return false, failure(err, "version")
 	}
+	// Who may download the version's files follows from the releases that
+	// will hold it (ADR-0117).
+	if err := s.recordAssets(ctx, q, storage.MustUUID(id), b.Data); err != nil {
+		return false, err
+	}
 	if err := s.finishTx(ctx, q, row, StateSucceeded, diags, next); err != nil {
 		return false, err
 	}

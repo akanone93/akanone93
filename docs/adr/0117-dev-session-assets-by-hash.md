@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # 0117. A dev session's assets come from the session, by hash, as a release's do
 
-- **Status:** Accepted (maintainer, 2026-12-06: option A; who may download, §Decision, is decided and parked as build log row 368)
+- **Status:** Accepted (maintainer, 2026-12-06: option A; who may download, §Decision, landed with build log row 368, see the revision of 2026-12-22)
 - **Date:** 2026-12-06
 - **Requirements:** `DEV-010`, `AST-001`, `SEC-052`, `SEC-056`, `DEP-041`, `LIM-001`
 - **Revises:** [ADR-0089](0089-incremental-compilation-and-hot-apply.md) (what a hot-applied dev bundle brings with it), [ADR-0091](0091-devtools-in-host-apps-and-release-absence.md) (the overlay's assets)
@@ -108,3 +108,16 @@ again on each fresh connection.
 ## Revision (2026-12-08: kept dev bundles, ADR-0118)
 
 "The Dev app holds no release" stands. It now keeps, per app, the last dev bundle set it applied and the asset files those bundles index ([ADR-0118](0118-dev-app-keeps-the-last-dev-bundles.md)): the files stay plain in the overlay's store, as a confidential release's assets do, and a kept app opened without Studio uses the files it holds.
+
+## Revision (2026-12-22: who may download, build log row 368)
+
+"Who may download" is in force, and "Until that lands, A1 stands" no longer applies. As built:
+
+1. **Public** is what a release sealed in no environment names: its bundles, the deltas to them and every file of their asset indexes. The current setting decides: a release delivered in an environment whose `confidentialBundles` is `required` is sealed there whatever its own flag says ([ADR-0055](0055-confidential-bundles.md)), and one sealed environment is enough. Sealed copies are ciphertext and stay public. A source map is never served.
+2. **A dev session's files** go to a device paired with the live session, under the key it proves, and only those the current draft names; the next push replaces them.
+3. **A confidential release's asset files** go to a device of the environment that would be given the release's content key. Its plain bundles and the deltas to them go to no device.
+4. **A person** gets the files and bundles of the apps they may read, with the authentication of every other call, CSRF token included. `plux pull` and Studio use this.
+5. **The route is the same.** A public object is answered before any credential is looked at. Whoever may not have an object is told what they would be told of one that does not exist, and that answer is not cacheable.
+6. **The record** is written in the transaction that publishes, releases, promotes, signs, or changes the setting. The public lookup reads a table of hashes that names no organisation. An upgraded installation enforces once the worker has made the record from its stored bundles ([server.md](../reference/server.md#who-may-download-an-object)); from then on a failing lookup serves nothing.
+
+A CDN must front the server's route: one that reads the bucket directly knows none of this. What was public may stay in a cache after it stops being so.

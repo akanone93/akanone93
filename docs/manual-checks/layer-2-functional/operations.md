@@ -126,9 +126,9 @@ The Kubernetes checks need Docker, `kind` and `kubectl`, and take a long time; e
 ### L2-OPS-012 — Object storage holds bundles
 
 - **Needs:** R-STACK
-- **Do:** after a publish, list the bucket through SeaweedFS's S3 port (see `compose.yaml`) or fetch a bundle at `https://localhost:8080/v1/objects/bundles/<hash>`.
-- **Expect:** content-addressed objects; the fetched bundle has `Cache-Control: public, max-age=31536000, immutable`.
-- **Why:** bundles are immutable and cacheable at a CDN (DEP-041).
+- **Do:** after a publish, list the bucket through SeaweedFS's S3 port (see `compose.yaml`) or fetch a released bundle at `https://localhost:8080/v1/objects/bundles/<hh>/<hash>` (`<hh>`: the hash's first two digits). Then fetch an asset uploaded to a draft and in no release, without signing in.
+- **Expect:** content-addressed objects; the released bundle has `Cache-Control: public, max-age=31536000, immutable`; the draft's asset is answered as a hash that does not exist: 404 with `private, no-store`.
+- **Why:** bundles are immutable and cacheable at a CDN (DEP-041); a file in no release is only for those who may read the app (ADR-0117).
 - **Look at:** the name is the content hash.
 - **Result:** ☐ pass ☐ fail — notes:
 
