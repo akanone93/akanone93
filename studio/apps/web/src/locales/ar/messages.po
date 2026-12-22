@@ -53,19 +53,19 @@ msgstr "{app}، الشاشة {screen}"
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/library.messages.ts
 msgid "library.usage.app"
-msgstr "{app}: {n} نسخة"
+msgstr "{app}: {n, plural, zero {لا نسخ} one {نسخة واحدة} two {نسختان} few {# نسخ} many {# نسخة} other {# نسخة}}"
 
 #. Short description of a requirement.
 #. js-lingui-explicit-id
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.simDescribe"
-msgstr "{approvers} موافقة"
+msgstr "{approvers, plural, zero {لا موافقات} one {موافقة واحدة} two {موافقتان} few {# موافقات} many {# موافقة} other {# موافقة}}"
 
 #. Second line of the home headline; devices is the formatted number of active devices.
 #. js-lingui-explicit-id
 #: apps/web/src/features/home/home.messages.ts
 msgid "home.hero.count"
-msgstr "{apps, plural, zero {لا تطبيقات} one {تطبيق واحد} two {تطبيقان} few {# تطبيقات} many {# تطبيقًا} other {# تطبيق}} على {devices} جهاز."
+msgstr "{apps, plural, zero {لا تطبيقات} one {تطبيق واحد} two {تطبيقان} few {# تطبيقات} many {# تطبيقًا} other {# تطبيق}} على {count, plural, zero {{devices} جهاز} one {جهاز واحد} two {جهازين} few {{devices} أجهزة} many {{devices} جهازًا} other {{devices} جهاز}}."
 
 #. Note under the total of active devices.
 #. js-lingui-explicit-id
@@ -127,6 +127,18 @@ msgstr "{count, plural, =0 {لا توجد تغييرات غير محفوظة} ze
 msgid "state.uses"
 msgstr "{count, plural, zero {غير مستخدم} one {مستخدم مرة واحدة} two {مستخدم مرتين} few {مستخدم # مرات} many {مستخدم # مرة} other {مستخدم # مرة}}"
 
+#. Active devices on a layer of the home picture; devices is a compact number such as 184K.
+#. js-lingui-explicit-id
+#: apps/web/src/features/home/home.messages.ts
+msgid "home.stack.devices"
+msgstr "{count, plural, zero {{devices} جهاز} one {جهاز واحد} two {جهازان} few {{devices} أجهزة} many {{devices} جهازًا} other {{devices} جهاز}}"
+
+#. Count of accessibility diagnostics of a build.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/evidence.messages.ts
+msgid "publish.evidence.a11yFindings"
+msgstr "{count, plural, zero {لا ملاحظات على إمكانية الوصول} one {ملاحظة واحدة على إمكانية الوصول} two {ملاحظتان على إمكانية الوصول} few {# ملاحظات على إمكانية الوصول} many {# ملاحظة على إمكانية الوصول} other {# ملاحظة على إمكانية الوصول}}"
+
 #. js-lingui-explicit-id
 #: apps/web/src/features/notifications/notification-kinds.ts
 msgid "notify.type.alert.fired"
@@ -176,6 +188,18 @@ msgstr "{count, plural, zero {لا مصادر بيانات} one {مصدر بيا
 #: apps/web/src/features/new-app/new-app.messages.ts
 msgid "newApp.done.documents"
 msgstr "{count, plural, zero {لا مستندات مكتوبة} one {كُتب مستند واحد} two {كُتب مستندان} few {كُتبت # مستندات} many {كُتب # مستندًا} other {كُتب # مستند}}"
+
+#. Announced to screen readers when several elements are selected on the canvas.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
+msgid "pluginCanvas.selectionMany"
+msgstr "{count, plural, zero {لم يتم تحديد عناصر} one {تم تحديد عنصر واحد} two {تم تحديد عنصرين} few {تم تحديد # عناصر} many {تم تحديد # عنصرًا} other {تم تحديد # عنصر}}"
+
+#. Error count of a plugin in the reports.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.reportErrors"
+msgstr "{count, plural, zero {لا أخطاء} one {خطأ واحد} two {خطآن} few {# أخطاء} many {# خطأً} other {# خطأ}}"
 
 #. Accessible name of the error count in the action bar.
 #. js-lingui-explicit-id
@@ -316,17 +340,41 @@ msgstr "{count, plural, zero {لا استخدامات أو روابط إليه} 
 msgid "newApp.done.errors"
 msgstr "{count, plural, zero {لا أخطاء تحقق للإصلاح} one {خطأ تحقق واحد للإصلاح} two {خطآ تحقق للإصلاح} few {# أخطاء تحقق للإصلاح} many {# خطأ تحقق للإصلاح} other {# خطأ تحقق للإصلاح}}"
 
+#. Count of acknowledged warnings.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.acknowledged"
+msgstr "{count, plural, zero {لم يتم الإقرار بأي تحذير} one {تم الإقرار بتحذير واحد} two {تم الإقرار بتحذيرين} few {تم الإقرار بـ # تحذيرات} many {تم الإقرار بـ # تحذيرًا} other {تم الإقرار بـ # تحذير}}"
+
+#. Warning count of a plugin in the reports.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.reportWarnings"
+msgstr "{count, plural, zero {لا تحذيرات} one {تحذير واحد} two {تحذيران} few {# تحذيرات} many {# تحذيرًا} other {# تحذير}}"
+
 #. Accessible name of the warning count in the action bar.
 #. js-lingui-explicit-id
 #: apps/web/src/features/problems/problems.messages.ts
 msgid "problems.warnings"
 msgstr "{count, plural, zero {لا تحذيرات} one {تحذير واحد} two {تحذيران} few {# تحذيرات} many {# تحذيرًا} other {# تحذير}}"
 
+#. Shown when several widgets are selected.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/panels.messages.ts
+msgid "panels.multi"
+msgstr "{count, plural, zero {لم يتم تحديد عناصر} one {تم تحديد عنصر واحد} two {تم تحديد عنصرين} few {تم تحديد # عناصر} many {تم تحديد # عنصرًا} other {تم تحديد # عنصر}}؛ تُعرض الخصائص المشتركة."
+
 #. Title of the inspector's header while several widgets are selected.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panel.multiTitle"
 msgstr "{count, plural, zero {لا عناصر واجهة} one {عنصر واجهة واحد} two {عنصرا واجهة} few {# عناصر واجهة} many {# عنصر واجهة} other {# عنصر واجهة}}"
+
+#. Title of the confirmation dialog of a bulk action.
+#. js-lingui-explicit-id
+#: apps/web/src/features/localisation/area.messages.ts
+msgid "l10n.area.bulkTitle"
+msgstr "{count, plural, zero {تطبيق هذا على # رسالة؟} one {تطبيق هذا على نص واحد؟} two {تطبيق هذا على نصين؟} few {تطبيق هذا على # نصوص؟} many {تطبيق هذا على # نصًا؟} other {تطبيق هذا على # نص؟}}"
 
 #. Question that asks to confirm archiving several plugins.
 #. js-lingui-explicit-id
@@ -394,24 +442,6 @@ msgstr "{count, plural, zero {غير مستخدم} one {مستخدم في مست
 msgid "appCanvas.search.usedIn"
 msgstr "{count, plural, zero {غير مستخدم} one {مستخدم في موضع واحد} two {مستخدم في موضعين} few {مستخدم في # مواضع} many {مستخدم في # موضعًا} other {مستخدم في # موضع}}"
 
-#. Count of accessibility diagnostics of a build.
-#. js-lingui-explicit-id
-#: apps/web/src/features/publish/evidence.messages.ts
-msgid "publish.evidence.a11yFindings"
-msgstr "{count} ملاحظات على إمكانية الوصول"
-
-#. Announced to screen readers when several elements are selected on the canvas.
-#. js-lingui-explicit-id
-#: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
-msgid "pluginCanvas.selectionMany"
-msgstr "تم تحديد {count} عناصر"
-
-#. Error count of a plugin in the reports.
-#. js-lingui-explicit-id
-#: apps/web/src/features/publish/publish.messages.ts
-msgid "publish.reportErrors"
-msgstr "{count} أخطاء"
-
 #. Reading of the node budget meter: nodes used of the allowed nodes.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -435,24 +465,6 @@ msgstr "تم تحديد {count}"
 #: apps/web/src/features/shell/notify.messages.ts
 msgid "notify.unread"
 msgstr "{count} غير مقروءة"
-
-#. Warning count of a plugin in the reports.
-#. js-lingui-explicit-id
-#: apps/web/src/features/publish/publish.messages.ts
-msgid "publish.reportWarnings"
-msgstr "{count} تحذيرات"
-
-#. Count of acknowledged warnings.
-#. js-lingui-explicit-id
-#: apps/web/src/features/publish/publish.messages.ts
-msgid "publish.acknowledged"
-msgstr "تم الإقرار بـ {count} تحذيرات"
-
-#. Shown when several widgets are selected.
-#. js-lingui-explicit-id
-#: apps/web/src/features/panels/panels.messages.ts
-msgid "panels.multi"
-msgstr "تم تحديد {count} عناصر؛ تُعرض الخصائص المشتركة."
 
 #. An animation curve, as Flutter's Curves name them; Standard is Material's fastOutSlowIn; Cubic Bézier is a curve given by its control points.
 #. js-lingui-explicit-id
@@ -489,12 +501,6 @@ msgstr "{delivery, select, bundled {مع الإصدار} other {عند الطل�
 #: apps/web/src/features/publish/evidence.messages.ts
 msgid "publish.evidence.sizeDelta"
 msgstr "{delta} كيبي بايت مقارنةً بالإصدار السابق"
-
-#. Active devices on a layer of the home picture; devices is a compact number such as 184K.
-#. js-lingui-explicit-id
-#: apps/web/src/features/home/home.messages.ts
-msgid "home.stack.devices"
-msgstr "{devices} جهاز"
 
 #. Toast when the server refuses a save. The whole change is undone (in every document it touched), so nothing is half saved. reason is the server's explanation.
 #. js-lingui-explicit-id
@@ -776,7 +782,7 @@ msgstr "{level, select, none {بلا ظل} custom {ظل مخصّص} other {ار�
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/area.messages.ts
 msgid "l10n.area.importPreview"
-msgstr "سيُستورد {matched} من النصوص؛ و{unknown} من مفاتيح الملف ليست من مفاتيح هذا التطبيق وسيتم تخطيها."
+msgstr "{matched, plural, zero {لن يُستورد أي نص} one {سيُستورد نص واحد} two {سيُستورد نصان} few {سيُستورد # نصوص} many {سيُستورد # نصًا} other {سيُستورد # نص}}؛ {unknown, plural, zero {ولا توجد في الملف مفاتيح غريبة عن هذا التطبيق} one {ومفتاح واحد في الملف ليس من مفاتيح هذا التطبيق وسيتم تخطيه} two {ومفتاحان في الملف ليسا من مفاتيح هذا التطبيق وسيتم تخطيهما} few {و# مفاتيح في الملف ليست من مفاتيح هذا التطبيق وسيتم تخطيها} many {و# مفتاحًا في الملف ليست من مفاتيح هذا التطبيق وسيتم تخطيها} other {و# مفتاح في الملف ليست من مفاتيح هذا التطبيق وسيتم تخطيها}}."
 
 #. Text in a sample app screen drawn beside the sign-in form. Minutes until the delivery arrives; {minutes} is a number.
 #. js-lingui-explicit-id
@@ -825,6 +831,18 @@ msgstr "{n, plural, =0 {بلا تجاوزات} zero {بلا تجاوزات} one 
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.count"
 msgstr "{n, plural, zero {لا تطبيقات} one {تطبيق واحد} two {تطبيقان} few {# تطبيقات} many {# تطبيقًا} other {# تطبيق}}"
+
+#. Result.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.simRequired"
+msgstr "{n, plural, zero {لا موافقات مطلوبة.} one {المطلوب موافقة واحدة في المجموع.} two {المطلوب موافقتان في المجموع.} few {المطلوب # موافقات في المجموع.} many {المطلوب # موافقة في المجموع.} other {المطلوب # موافقة في المجموع.}}"
+
+#. The number of approvals a policy requires.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.requires"
+msgstr "{n, plural, zero {لا موافقات} one {موافقة واحدة} two {موافقتان} few {# موافقات} many {# موافقة} other {# موافقة}}"
 
 #. Under a screen: the errors of its page document.
 #. js-lingui-explicit-id
@@ -927,18 +945,6 @@ msgstr "{n, plural, zero {جارٍ رفع # أيقونة…} one {جارٍ رف�
 #: apps/web/src/features/panels/theme-card.messages.ts
 msgid "themeCard.usedBy"
 msgstr "{n, plural, zero {لا يستخدمه أي عنصر} one {يستخدمه عنصر واحد} two {يستخدمه عنصران} few {تستخدمه # عناصر} many {يستخدمه # عنصرًا} other {يستخدمه # عنصر}}"
-
-#. The number of approvals a policy requires.
-#. js-lingui-explicit-id
-#: apps/web/src/features/approvals/approvals.messages.ts
-msgid "approvals.requires"
-msgstr "{n} موافقات"
-
-#. Result.
-#. js-lingui-explicit-id
-#: apps/web/src/features/approvals/approvals.messages.ts
-msgid "approvals.simRequired"
-msgstr "المطلوب {n} موافقات في المجموع."
 
 #. Accessible name of the plain value field of a step input; name is the input's name.
 #. js-lingui-explicit-id
@@ -1202,7 +1208,7 @@ msgstr "{plugin} / {screen} على {device}"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/evidence.messages.ts
 msgid "publish.evidence.jsonDiffSummary"
-msgstr "{plugin}: {count} مستندات متغيّرة"
+msgstr "{plugin}: {count, plural, zero {لا مستندات متغيّرة} one {مستند متغيّر واحد} two {مستندان متغيّران} few {# مستندات متغيّرة} many {# مستندًا متغيّرًا} other {# مستند متغيّر}}"
 
 #. Under the app's name in the left dock: how many plugins and frames the canvas has.
 #. js-lingui-explicit-id
@@ -1304,7 +1310,7 @@ msgstr "{role} في {where}، عبر الفريق {team}"
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.costTimelines"
-msgstr "{running} خطوط زمنية تعمل معًا، أكثر من {limit}"
+msgstr "{running, plural, zero {لا مخططات زمنية تعمل} one {مخطط زمني واحد يعمل} two {مخططان زمنيان يعملان} few {# مخططات زمنية تعمل} many {# مخططًا زمنيًا تعمل} other {# مخطط زمني تعمل}} معًا، أكثر من {limit}"
 
 #. Body of the confirmation that opens the canvas of the plugin a ghost screen belongs to.
 #. js-lingui-explicit-id
@@ -2943,12 +2949,6 @@ msgstr "تطبيق"
 msgid "admin.applyNow"
 msgstr "تطبيق فوري"
 
-#. Title of the confirmation dialog of a bulk action.
-#. js-lingui-explicit-id
-#: apps/web/src/features/localisation/area.messages.ts
-msgid "l10n.area.bulkTitle"
-msgstr "تطبيق هذا على {count} نصوص؟"
-
 #. Name of the approval publish step.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -4342,7 +4342,7 @@ msgstr "اختر لغة واحدة على الأقل."
 #. js-lingui-explicit-id
 #: apps/web/src/features/new-app/new-app.messages.ts
 msgid "newApp.locales.too-many"
-msgstr "اختر {max} لغات على الأكثر."
+msgstr "اختر {max, plural, zero {# لغة} one {لغة واحدة} two {لغتين} few {# لغات} many {# لغة} other {# لغة}} على الأكثر."
 
 #. Label prefix of the checkbox that picks a snapshot for comparison.
 #. js-lingui-explicit-id
@@ -4360,7 +4360,7 @@ msgstr "اختر لقطتين لمقارنتهما."
 #. js-lingui-explicit-id
 #: apps/web/src/features/new-app/new-app.messages.ts
 msgid "newApp.locales.hint"
-msgstr "اختر ما يصل إلى {max} لغات. اللغة الافتراضية مدعومة دائمًا."
+msgstr "اختر ما يصل إلى {max, plural, zero {# لغة} one {لغة واحدة} two {لغتين} few {# لغات} many {# لغة} other {# لغة}}. اللغة الافتراضية مدعومة دائمًا."
 
 #. Description of the notification settings in the profile.
 #. js-lingui-explicit-id
@@ -6444,6 +6444,18 @@ msgstr "تجاهل"
 msgid "apps.settings.discard"
 msgstr "تجاهل"
 
+#. Button that closes the designer and drops the unapplied changes.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/designers.messages.ts
+msgid "designers.discardConfirm"
+msgstr "تجاهل التغييرات"
+
+#. Title of the question asked when a designer is closed while its changes were not applied.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/designers.messages.ts
+msgid "designers.discardTitle"
+msgstr "هل تريد تجاهل التغييرات غير المطبَّقة؟"
+
 #. Button that drops a failed upload.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -7395,7 +7407,7 @@ msgstr "الأخطاء حسب النوع"
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.health.trend-up"
-msgstr "الأخطاء تتراجع، {points} نقطة"
+msgstr "الأخطاء تتراجع، {count, plural, zero {{points} نقطة} one {نقطة واحدة} two {نقطتان} few {{points} نقاط} many {{points} نقطة} other {{points} نقطة}}"
 
 #. Caption of the errors page.
 #. js-lingui-explicit-id
@@ -7413,7 +7425,7 @@ msgstr "الأخطاء فقط"
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.health.trend-down"
-msgstr "الأخطاء تتزايد، {points} نقطة"
+msgstr "الأخطاء تتزايد، {count, plural, zero {{points} نقطة} one {نقطة واحدة} two {نقطتان} few {{points} نقاط} many {{points} نقطة} other {{points} نقطة}}"
 
 #. Error trend: crash-free rate did not change against the seven days before.
 #. js-lingui-explicit-id
@@ -9683,6 +9695,12 @@ msgstr "المبرر"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.field.jwks"
 msgstr "عنوان JWKS (HTTPS)"
+
+#. Button that returns to the designer.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/designers.messages.ts
+msgid "designers.discardKeep"
+msgstr "متابعة التحرير"
 
 #. Button: keep the lock despite the request.
 #. js-lingui-explicit-id
@@ -19213,7 +19231,7 @@ msgstr "يتوسع الأرشيف إلى {size}؛ ولا يمكن لأي مؤس�
 #. js-lingui-explicit-id
 #: apps/web/src/features/new-app/new-app.messages.ts
 msgid "newApp.archive.too-many-files"
-msgstr "يحتوي الأرشيف على {count} ملفًا؛ ولا يمكن لأي مؤسسة استيراد أكثر من {max}."
+msgstr "يحتوي الأرشيف على {count, plural, zero {{count} ملف} one {ملف واحد} two {ملفين} few {{count} ملفات} many {{count} ملفًا} other {{count} ملف}}؛ ولا يمكن لأي مؤسسة استيراد أكثر من {max}."
 
 #. Shown when listing the archived apps failed.
 #. js-lingui-explicit-id
@@ -20673,6 +20691,12 @@ msgstr "تم استبعاد هذه العناصر. لم تعد العناصر ا
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.caption"
 msgstr "هذه الإعدادات مُترجَمة داخل مشروع Flutter الذي يُبنى وينشر في المتاجر. يتطلب تغيير أي منها إصدارًا جديدًا للمتجر؛ وكل ما عدا ذلك يُحدَّث عبر الهواء."
+
+#. Explains what closing a designer without applying loses.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/designers.messages.ts
+msgid "designers.discardBody"
+msgstr "لن تكون في المستند حتى تطبّقها."
 
 #. Problems list: a Row, Column or Flex whose flexible children (Expanded, Flexible) get no space to share because its height or width is unbounded, for example inside a scroll view. Flutter's debug builds fail on it; release builds and the canvas lay the children out at their own size. {type} is the widget type (Column, Row, Flex); Expanded and Flexible are widget names and stay in English.
 #. js-lingui-explicit-id

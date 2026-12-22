@@ -18,6 +18,7 @@ package codegen
 
 //go:generate go run ../../cmd/plux codegen --host ../../../apps/starter ../../../schema/testdata/documents/starter
 //go:generate go run ../../cmd/plux codegen --host ../../../apps/plux_bank ../../../schema/testdata/documents/plux_bank
+//go:generate go run ../../cmd/plux codegen --host ../../../apps/e2e_native ../../../schema/testdata/documents/routing
 //go:generate go run ../../cmd/plux codegen --host ../../../apps/plux_express ../../../schema/testdata/documents/plux_express
 
 import (

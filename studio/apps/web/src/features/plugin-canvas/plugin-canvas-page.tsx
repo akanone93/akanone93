@@ -95,6 +95,7 @@ import { ContextToolbar } from "./context-toolbar.tsx";
 import { designScopes, formKey } from "./design-scope.ts";
 import { DeviceBayHost } from "./device-bay-host.tsx";
 import { useDeviceFonts } from "./device-fonts.ts";
+import { DropThrough } from "./drop-through.tsx";
 import { dynamicAssetsOf } from "./dynamic-assets.ts";
 import { ExtraOverlays } from "./extra-overlays.tsx";
 import { GhostLeaveDialog } from "./ghost-dialog.tsx";
@@ -1136,7 +1137,10 @@ function PluginCanvasView({
   });
   const declared = useMemo(() => declaredNativeRoutes(appDocs.data ?? []), [appDocs.data]);
   const nativeRoutes = useNativeRoutes(params.app ?? "", declared);
-  const appScreens = useMemo(() => readAppScreens(appDocs.data ?? []), [appDocs.data]);
+  const appScreens = useMemo(
+    () => titledScreens(readAppScreens(appDocs.data ?? []), titleMessages),
+    [appDocs.data, titleMessages],
+  );
   // Lane titles name the screens as they show (a translated title in the previewed locale).
   const own = useMemo(
     () => (docs.data === undefined ? [] : titledScreens(readPlugin(live).screens, titleMessages)),
@@ -2113,7 +2117,7 @@ function PluginCanvasView({
                             }}
                             {...interaction.handlers}
                           />
-                          {interaction.element}
+                          <DropThrough handlers={dropHandlers}>{interaction.element}</DropThrough>
                           <CanvasTimeline
                             timeline={timeline}
                             page={timelinePage}
@@ -2127,68 +2131,70 @@ function PluginCanvasView({
                             onClose={() => setOpenTimeline(undefined)}
                           />
                           <LiveHint on={tool === "interact"} text={m.liveHint} />
-                          <SpacingHandles
-                            store={overlay}
-                            surface={() => surfaceRef.current}
-                            selection={selection}
-                            index={index}
-                            boxOf={(id) => boxRef.current?.(id)}
-                            nodeOf={(id) => nodeIn(screens, screenOf, id)}
-                            docOf={(id) => screenOf.get(id)}
-                            edit={edit}
-                            canEdit={canEdit}
-                            locked={locked}
-                            dims={dimensionsOf(paint)}
-                            rtl={look.direction === "rtl"}
-                          />
-                          <ContextToolbar
-                            active={tool === "select"}
-                            store={overlay}
-                            surface={() => surfaceRef.current}
-                            selectionStore={store}
-                            ids={selection.ids}
-                            index={index}
-                            boxOf={(id) => boxRef.current?.(id)}
-                            nodeOf={(id) => nodeIn(screens, screenOf, id)}
-                            docOf={(id) => screenOf.get(id)}
-                            edit={edit}
-                            canEdit={canEdit}
-                            locked={locked}
-                            onAction={() => setDockTab((r) => tabRequest("actions", r))}
-                            onDelete={interaction.remove}
-                          />
-                          <TargetLabels
-                            store={overlay}
-                            surface={() => surfaceRef.current}
-                            targets={ghostLayer.placed}
-                            shownAt={ghostLayer.shownTarget}
-                            onMoved={ghostLayer.onTargetMoved}
-                          />
-                          <InlineTextHost
-                            editing={inlineEdit}
-                            onDone={() => setInlineEdit(null)}
-                            store={overlay}
-                            surface={() => surfaceRef.current}
-                            boxOf={(id) => boxRef.current?.(id)}
-                            screens={screens}
-                            edit={edit}
-                            schemaVersion={stateTarget.schemaVersion}
-                            announce={setFocusNote}
-                          />
-                          <PagePartsHost
-                            store={overlay}
-                            surface={() => surfaceRef.current}
-                            roots={roots}
-                            screens={screens}
-                            selection={selection}
-                            selectionStore={store}
-                            screenOf={screenOf}
-                            edit={edit}
-                            canEdit={canEdit}
-                            look={look}
-                            drawers={drawers}
-                            onToggleDrawer={toggleDrawer}
-                          />
+                          <DropThrough handlers={dropHandlers}>
+                            <SpacingHandles
+                              store={overlay}
+                              surface={() => surfaceRef.current}
+                              selection={selection}
+                              index={index}
+                              boxOf={(id) => boxRef.current?.(id)}
+                              nodeOf={(id) => nodeIn(screens, screenOf, id)}
+                              docOf={(id) => screenOf.get(id)}
+                              edit={edit}
+                              canEdit={canEdit}
+                              locked={locked}
+                              dims={dimensionsOf(paint)}
+                              rtl={look.direction === "rtl"}
+                            />
+                            <ContextToolbar
+                              active={tool === "select"}
+                              store={overlay}
+                              surface={() => surfaceRef.current}
+                              selectionStore={store}
+                              ids={selection.ids}
+                              index={index}
+                              boxOf={(id) => boxRef.current?.(id)}
+                              nodeOf={(id) => nodeIn(screens, screenOf, id)}
+                              docOf={(id) => screenOf.get(id)}
+                              edit={edit}
+                              canEdit={canEdit}
+                              locked={locked}
+                              onAction={() => setDockTab((r) => tabRequest("actions", r))}
+                              onDelete={interaction.remove}
+                            />
+                            <TargetLabels
+                              store={overlay}
+                              surface={() => surfaceRef.current}
+                              targets={ghostLayer.placed}
+                              shownAt={ghostLayer.shownTarget}
+                              onMoved={ghostLayer.onTargetMoved}
+                            />
+                            <InlineTextHost
+                              editing={inlineEdit}
+                              onDone={() => setInlineEdit(null)}
+                              store={overlay}
+                              surface={() => surfaceRef.current}
+                              boxOf={(id) => boxRef.current?.(id)}
+                              screens={screens}
+                              edit={edit}
+                              schemaVersion={stateTarget.schemaVersion}
+                              announce={setFocusNote}
+                            />
+                            <PagePartsHost
+                              store={overlay}
+                              surface={() => surfaceRef.current}
+                              roots={roots}
+                              screens={screens}
+                              selection={selection}
+                              selectionStore={store}
+                              screenOf={screenOf}
+                              edit={edit}
+                              canEdit={canEdit}
+                              look={look}
+                              drawers={drawers}
+                              onToggleDrawer={toggleDrawer}
+                            />
+                          </DropThrough>
                           <CanvasLoading label={m.loading} shown={firstLoad} />
                           {docs.isError && (
                             <p role="alert" className="absolute start-4 top-4 text-body">
@@ -2253,14 +2259,16 @@ function PluginCanvasView({
                             onOpenData={() => overlays.show("data")}
                             assets={assetsTab}
                           />
-                          <LinkLayer
-                            surface={() => surfaceRef.current}
-                            canvas={() => canvasRef.current}
-                            widget={linkWidget}
-                            screens={linkScreens}
-                            canEdit={canEdit}
-                            edit={edit}
-                          />
+                          <DropThrough handlers={dropHandlers}>
+                            <LinkLayer
+                              surface={() => surfaceRef.current}
+                              canvas={() => canvasRef.current}
+                              widget={linkWidget}
+                              screens={linkScreens}
+                              canEdit={canEdit}
+                              edit={edit}
+                            />
+                          </DropThrough>
                           {lane !== null && (
                             <LaneDialog
                               title={lane.title}

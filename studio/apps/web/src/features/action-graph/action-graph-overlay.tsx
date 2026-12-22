@@ -9,6 +9,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { SheetEmpty, SheetLayout, SheetNavHead } from "../../components/editor-sheet.tsx";
 import { useCanEdit, useEditor, useEditSession } from "../editor/editor-provider.tsx";
 import { JSON_DEBOUNCE_MS } from "../json-editor/json-editor-overlay.tsx";
+import { lifecycleEvents } from "../panels/page-settings-model.ts";
 import { pointerOf } from "../panels/properties-model.ts";
 import { PXL_SCOPE_TTL_MS } from "../panels/pxl-source.ts";
 import { eventsOf } from "../plugin-canvas/links.ts";
@@ -31,6 +32,7 @@ import {
   type Obj,
   type Point,
   type Recipe,
+  resolveLifecycle,
   resolveLocation,
   type Step,
   type StepField,
@@ -207,7 +209,11 @@ function useVerdict(
   return verdict;
 }
 
-/** A page node's events: the selected widget's, the chosen one or its first, and where its steps live. */
+/**
+ * A page node's events: the selected widget's, the chosen one or its first, and where its steps live. The page's
+ * root node is the screen itself, so it also offers the page's lifecycle events (ACT-002); on a scaffold, whose own
+ * events are only its drawers, the lifecycle leads.
+ */
 function nodeTarget(
   props: Pick<ActionGraphOverlayProps, "pagePath" | "nodeId">,
   docs: Readonly<Record<string, unknown>>,
@@ -220,12 +226,18 @@ function nodeTarget(
 } {
   const page = props.pagePath === undefined ? undefined : docs[props.pagePath];
   const node = props.nodeId === undefined || !isObj(page) ? undefined : findNodeIn(page["root"], props.nodeId);
-  const events = eventsOf(typeof node?.["type"] === "string" ? node["type"] : undefined);
+  const screen = node !== undefined && isObj(page) && page["kind"] === "page" && page["root"] === node;
+  const lifecycle: readonly string[] = screen ? lifecycleEvents : [];
+  const type = typeof node?.["type"] === "string" ? node["type"] : undefined;
+  const own = eventsOf(type);
+  const events = type?.endsWith("Scaffold") ? [...lifecycle, ...own] : [...own, ...lifecycle];
   const event = chosen !== undefined && events.includes(chosen) ? chosen : events[0];
-  const location =
-    props.pagePath === undefined || props.nodeId === undefined || event === undefined
-      ? undefined
+  let location: GraphLocation | undefined;
+  if (props.pagePath !== undefined && props.nodeId !== undefined && event !== undefined) {
+    location = lifecycle.includes(event)
+      ? resolveLifecycle(docs, props.pagePath, event)
       : resolveLocation(docs, props.pagePath, props.nodeId, event);
+  }
   return { node, events, event, location };
 }
 

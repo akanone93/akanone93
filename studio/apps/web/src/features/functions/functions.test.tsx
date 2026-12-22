@@ -67,6 +67,23 @@ describe("[STU-110] functions list (A10)", () => {
   });
 });
 
+describe("[STU-110] the environment of the list (E-B3-02)", () => {
+  test("is named on the page and can be changed there", async () => {
+    const { router } = open("", { functions: { functions } });
+    const picker = await screen.findByRole("combobox", { name: "Environment" });
+    expect(picker.textContent).toContain("development");
+    fireEvent.click(picker);
+    const production = await screen.findByRole("option", { name: "production" });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    fireEvent.pointerDown(production);
+    fireEvent.mouseDown(production);
+    fireEvent.pointerUp(production);
+    fireEvent.mouseUp(production);
+    fireEvent.click(production);
+    await waitFor(() => expect(router.state.location.search).toEqual({ env: "production" }));
+  });
+});
+
 describe("[STU-110] function detail (A11)", () => {
   test("shows versions and aliases, and points an alias only after the step-up", async () => {
     stubAssertion();

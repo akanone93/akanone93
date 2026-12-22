@@ -8,7 +8,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 import { PageHeader } from "../../components/page.tsx";
 import { dataMessages } from "./data.messages.ts";
-import { DataScope, useDataContext, usePluginIds } from "./scope.tsx";
+import { DataScope, useDataContext, usePluginChoices } from "./scope.tsx";
 
 /** The heading, caption and a link back, around the content of a page of the area. */
 function Body(props: {
@@ -25,7 +25,7 @@ function Body(props: {
   const ctx = useDataContext();
   const search = { env: ctx.env, plugin: ctx.plugin };
   const navigate = useNavigate();
-  const ids = usePluginIds(ctx.app).data ?? [ctx.plugin];
+  const plugins = usePluginChoices(ctx.app).data ?? [{ id: ctx.plugin, name: ctx.plugin }];
   return (
     <section className="page-frame" aria-labelledby={props.id}>
       <PageHeader
@@ -36,7 +36,7 @@ function Body(props: {
           <div className="w-56">
             <Select
               label={m.pickPlugin}
-              options={ids.map((id) => ({ value: id, label: id }))}
+              options={plugins.map((p) => ({ value: p.id, label: p.name }))}
               value={ctx.plugin}
               onValueChange={(plugin) =>
                 void navigate({ to: ".", resetScroll: false, search: (prev: object) => ({ ...prev, plugin }) })

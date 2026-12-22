@@ -43,6 +43,43 @@ const devices = [
 
 const open = (path: string, state: Upstream) => renderApp(`${base}${path}`, { permissions: manage, ...state });
 
+/** Opens the environment picker and chooses an environment as a pointer does. */
+async function pickEnvironment(name: string) {
+  fireEvent.click(await screen.findByRole("combobox", { name: "Environment" }));
+  const option = await screen.findByRole("option", { name });
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  for (const fire of [
+    fireEvent.pointerDown,
+    fireEvent.mouseDown,
+    fireEvent.pointerUp,
+    fireEvent.mouseUp,
+    fireEvent.click,
+  ]) {
+    fire(option);
+  }
+}
+
+describe("[STU-115] the environment of a page is named and can be changed (E-B3-02)", () => {
+  for (const path of ["/devices", "/security", "/security/keys"]) {
+    test(`${path} offers the app's environments and keeps the choice in the address`, async () => {
+      const { router } = open(path, { security: { devices } });
+      expect((await screen.findByRole("combobox", { name: "Environment" })).textContent).toContain("development");
+      await pickEnvironment("production");
+      await waitFor(() => expect(router.state.location.search).toEqual({ env: "production" }));
+    });
+  }
+
+  test("a profile chosen for one environment is not carried to the next [SEC-180]", async () => {
+    const { router } = open("/security", { security: { devices } });
+    fireEvent.click(await screen.findByRole("button", { name: "Strict" }));
+    expect(screen.getByRole("button", { name: "Change profile" }).getAttribute("aria-disabled")).not.toBe("true");
+    await pickEnvironment("production");
+    await waitFor(() => expect(router.state.location.search).toEqual({ env: "production" }));
+    const strict = await screen.findByRole("button", { name: "Strict" });
+    expect(strict.getAttribute("aria-pressed")).toBe("false");
+  });
+});
+
 describe("[STU-115] devices", () => {
   test("A31 lists devices and filters by ?q", async () => {
     open("/devices?q=ios", { security: { devices } });

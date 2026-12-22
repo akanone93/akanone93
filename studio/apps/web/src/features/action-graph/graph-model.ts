@@ -618,8 +618,28 @@ export function resolveLocation(
   const inline: GraphLocation = { kind: "inline", path: pagePath, nodeId, event };
   const node = findNodeIn(isObj(docs[pagePath]) ? (docs[pagePath] as Obj)["root"] : undefined, nodeId);
   const handler = node !== undefined && isObj(node["events"]) ? node["events"][event] : undefined;
+  return locate(docs, handler, inline);
+}
+
+/** A page lifecycle event's steps (ACT-002, SCH-022): in the page's `lifecycle`, or the graph its handler names. */
+export function resolveLifecycle(
+  docs: Readonly<Record<string, unknown>>,
+  pagePath: string,
+  event: string,
+): GraphLocation | undefined {
+  const page = docs[pagePath];
+  const lifecycle = isObj(page) && isObj(page["lifecycle"]) ? page["lifecycle"] : undefined;
+  return locate(docs, lifecycle?.[event], { kind: "handler", path: pagePath, pointer: ["lifecycle", event] });
+}
+
+/** `own`, unless the handler names an action graph document with `$graph`. */
+function locate(
+  docs: Readonly<Record<string, unknown>>,
+  handler: unknown,
+  own: GraphLocation,
+): GraphLocation | undefined {
   if (!isObj(handler) || typeof handler["$graph"] !== "string") {
-    return inline;
+    return own;
   }
   const ref = handler["$graph"];
   const found = Object.entries(docs).find(

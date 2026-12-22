@@ -11,7 +11,7 @@ import { LockBanner } from "../editor/lock-ui.tsx";
 import type { AppSession } from "../localisation/l10n-sessions.tsx";
 import type { ValidatorClient } from "../problems/validator-client.ts";
 import { type DesignerMessages, designerMessages } from "./designers.messages.ts";
-import { ProblemList, Status } from "./parts.tsx";
+import { ProblemList, Status, useDiscardGuard } from "./parts.tsx";
 import {
   type DesignerDocument,
   findDocument,
@@ -342,12 +342,13 @@ export function DataSourceOverlay(props: DataSourceOverlayProps) {
     d.setTypes((all) => (all.length === 0 ? all : []));
     setNote(m.applied);
   };
+  const guard = useDiscardGuard((changed || staged) && canEdit, props.onClose, m);
   return (
     <Dialog
       open={props.open}
       onOpenChange={(open) => {
         if (!open) {
-          props.onClose();
+          guard.requestClose();
         }
       }}
       size="full"
@@ -427,6 +428,7 @@ export function DataSourceOverlay(props: DataSourceOverlayProps) {
           }}
         />
       </SheetLayout>
+      {guard.confirm}
     </Dialog>
   );
 }

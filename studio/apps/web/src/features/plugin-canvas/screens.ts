@@ -74,11 +74,17 @@ export function takenNames(pages: readonly { readonly json: unknown }[]): Screen
 /** A page's kind (SCH-022). */
 export type NewPageKind = "screen" | "dialog" | "bottomSheet" | "fullscreenDialog";
 
-/** A title in the type scale's `role` (a `typography.<role>` token, THM-004). */
-const titleText = (newId: IdSource, title: string, role: string): JsonValue => ({
+/** Whether the app's theme defines the text style `typography.<role>`; a theme need not have any (THM-001). */
+export type HasTextRole = (role: string) => boolean;
+
+/**
+ * A title in the type scale's `role` (a `typography.<role>` token, THM-004), unstyled when the theme has no such
+ * token: a reference to a token the theme lacks is an error (PLX-1102).
+ */
+const titleText = (newId: IdSource, title: string, role: string, has: HasTextRole): JsonValue => ({
   id: newId(),
   type: "Text",
-  props: { data: title, style: { $token: `typography.${role}` } },
+  props: { data: title, ...(has(role) && { style: { $token: `typography.${role}` } }) },
 });
 
 /**
@@ -86,12 +92,12 @@ const titleText = (newId: IdSource, title: string, role: string): JsonValue => (
  * (the runtime puts it in a `Dialog`); a sheet's padded column inside a `SafeArea` that keeps the home indicator clear;
  * a full-screen dialog's `Scaffold` with an app bar and its close button.
  */
-function rootOf(kind: NewPageKind, title: string, newId: IdSource): JsonValue {
+function rootOf(kind: NewPageKind, title: string, newId: IdSource, has: HasTextRole): JsonValue {
   const column = (role: string): JsonValue => ({
     id: newId(),
     type: "Column",
     props: { mainAxisSize: "min", crossAxisAlignment: "start" },
-    children: [titleText(newId, title, role)],
+    children: [titleText(newId, title, role, has)],
   });
   switch (kind) {
     case "dialog":
@@ -146,6 +152,7 @@ export function blankPage(
   names: ScreenNames,
   newId: IdSource = uuidv7,
   kind: NewPageKind = "screen",
+  has: HasTextRole = () => true,
 ): PageDoc {
   const key = uniqueName(slug(title), names.keys);
   return {
@@ -156,7 +163,7 @@ export function blankPage(
     route: uniqueName(key, names.routes),
     pageKind: kind,
     title,
-    root: rootOf(kind, title, newId),
+    root: rootOf(kind, title, newId, has),
   };
 }
 

@@ -161,7 +161,7 @@ Positions are read-only while someone else is editing the app.
    page the selection is on: its title, description, kind, route name (a new name takes this plugin's links with it;
    links from other plugins block it), key, whether it is the plugin's entry, a dialog's result type, its typed
    parameters with defaults and design-time mocks, its state and data sources (each opens its editor), its lifecycle
-   handlers, its transition, timeline and guards, and whether it blocks screenshots or needs an assurance level. A
+   handlers (edited in the action graph editor with the screen selected, whose event list has them), its transition, timeline and guards, and whether it blocks screenshots or needs an assurance level. A
    text field there changes the page when you leave it or press Enter; Escape takes the change back. **Properties** lists one property per
    row — its name, a dot when it is set, and its editor — in folding sections: **Content**, the list, **Layout** (with
    how the widget sits in its row, column or stack and how it lays out its children), **Appearance**, **Theme**,
@@ -273,7 +273,7 @@ bar on each side of the child, and a row or column one in each gap between its c
 padding (with Alt both sides of the axis, with Shift all four) or the gap, live and as one undo step. A value near one
 of the theme's spacing tokens snaps to it and is saved as that token (`space.md`), so the design keeps to the theme;
 resizing a widget snaps its width and height to a dimension token near them the same way. A bar of quick actions stands
-above the selected widget: **Wrap in** a container (a column, a row, a container, a padding, a card…), **Convert to** a
+above the selected widget: **Wrap in** a container (a column, a row, a container, a padding, a card, or a scroll view for content that runs past the screen…), **Convert to** a
 related widget (a column to a row, a filled button to an outlined one; the props both have and the children are kept),
 **Add after** it a text, a button, an icon, a space, a divider, an image or a box, **Align in row or column** to line up
 the children of the row or column it is in, **Duplicate**, **Add an action** (opens **Actions**) and **Delete**. Drag a widget anywhere: among its siblings, into

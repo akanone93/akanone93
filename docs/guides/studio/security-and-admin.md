@@ -55,6 +55,9 @@ page and action needs the matching permission; Studio says so when you lack it.
 
 ## Devices and security profile
 
+**Devices**, **Security profile** and **Signing keys** are about one environment: choose it under
+**Environment** at the top right. The address keeps the choice.
+
 - **Devices** (under *Security*) lists registered devices with platform, app build, assurance and
   last attestation. Open one for its key storage, key thumbprint and attestation provider, and
   choose **Revoke device**: it loses access at once and the reason is kept in the audit log
