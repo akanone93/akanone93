@@ -154,8 +154,18 @@ registry-lock-check: ## Fail if a permanent ID recorded in the lock at LOCK_BASE
 catalogue-check: ## Fail when Appendix C/D and the widget and action registries disagree (plan p8 §5.12)
 	cd tools && $(GO) run ./cmd/catalogue -root .. -phase $(CATALOGUE_PHASE) $(CATALOGUE_FLAGS)
 
-go-test: ## Run Go unit tests
-	@for m in $(GO_MODULES); do (cd $$m && $(GO) test ./...); done
+# Three tests start the Flutter SDK (a `pub get`, then a tester process per
+# scenario). Run beside the other packages they took 10 to 40 minutes on a
+# shared machine and reached Go's ten-minute limit; alone they take 1 to 5.
+# So the backend's other packages run first and these three then run one at
+# a time (-p 1), under the limit and without a longer timeout or a skip.
+GO_FLUTTER_PKGS := ./cmd/plux ./internal/plxtest ./internal/renderworker
+GO_FLUTTER_RE   := /(cmd/plux|internal/plxtest|internal/renderworker)$$
+
+go-test: ## Run Go unit tests (the Flutter-starting packages one at a time, last)
+	@for m in $(GO_MODULES); do (cd $$m && if [ "$$m" = backend ]; then \
+		$(GO) test $$($(GO) list ./... | grep -v -E '$(GO_FLUTTER_RE)') && $(GO) test -p 1 $(GO_FLUTTER_PKGS); \
+		else $(GO) test ./...; fi) || exit 1; done
 
 # The race detector and coverage run as two passes, and as two parallel jobs
 # in CI: together the instrumentations cost more than each pass alone
