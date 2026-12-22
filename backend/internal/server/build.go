@@ -370,6 +370,7 @@ func buildWork(ctx context.Context, cfg *config.Config, log *slog.Logger, metric
 	addWorkers(workers, services, deps, log)
 	periodic := append(MaintenanceJobs(workers, services, log),
 		CheckpointJobs(workers, services, cfg.Audit.CheckpointInterval.Duration(), log)...)
+	periodic = append(periodic, ObjectAccessJobs(workers, services, log)...)
 	periodic = append(periodic, AttestationStatusJobs(workers, services, log)...)
 	periodic = append(periodic, AuditExportJobs(workers, services, o.edition, log)...)
 	periodic = append(periodic, AnalyticsJobs(workers, services, o.edition, log)...)
