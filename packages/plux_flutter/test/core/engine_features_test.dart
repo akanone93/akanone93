@@ -14,7 +14,11 @@ const _vector = '../../schema/testdata/features/engine.json';
 /// Features the compiler can require that this runtime deliberately does not
 /// support yet, each with the runtime version that brings it. Empty: a
 /// feature appears here only by a decision, never to make this test pass.
-const Map<String, String> _notYet = {};
+const Map<String, String> _notYet = {
+  // The runtime has no handler for `sendSms` yet; milestone U13 of P17 adds
+  // both (CHN-027), and until then it refuses a bundle that uses the action.
+  'messaging.sms.v1': 'P17',
+};
 
 void main() {
   final features =
