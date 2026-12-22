@@ -14,6 +14,7 @@ import { Dialog, Field, Input, Select, Textarea } from "@plux/ui";
 import { Checkbox } from "@plux/ui/components/checkbox";
 import { type ReactElement, useId, useState } from "react";
 import { DataTable } from "../../components/page.tsx";
+import { withReason } from "../../components/refusal.tsx";
 import { type GatewayMessages, gatewayMessages } from "./gateway.messages.ts";
 import { type OperationDraft, OperationsEditor, operationDraft } from "./operations-editor.tsx";
 import { ChangeButton, GatewayFrame, linesOf, RemoveDialog, useGatewayScope } from "./parts.tsx";
@@ -168,9 +169,16 @@ export function UpstreamsPage(): ReactElement {
     oauthClientCredentials: m.authOAuth,
     mtls: m.authMtls,
   };
-  const run = (work: Promise<unknown>) => {
+  const run = (work: Promise<unknown>, refused?: () => void) => {
     setSaveError(undefined);
-    work.catch((e: unknown) => setSaveError(e));
+    work.catch((e: unknown) => {
+      setSaveError(e);
+      refused?.();
+    });
+  };
+  const edit = (d: UpstreamDraft) => {
+    setSaveError(undefined);
+    setDraft(d);
   };
   const upstreams = list.data?.upstreams ?? [];
   return (
@@ -184,7 +192,7 @@ export function UpstreamsPage(): ReactElement {
       saveError={saveError}
     >
       <div>
-        <ChangeButton can={can} label={m.addUpstream} onClick={() => setDraft(emptyDraft)} />
+        <ChangeButton can={can} label={m.addUpstream} onClick={() => edit(emptyDraft)} />
       </div>
       <DataTable
         caption={m.upstreamsTitle}
@@ -204,7 +212,7 @@ export function UpstreamsPage(): ReactElement {
             u.allowedMethods.join(", "),
             String(u.operations.length),
             <span key="a" className="inline-flex gap-1">
-              <ChangeButton can={can} size="sm" variant="ghost" label={m.edit} onClick={() => setDraft(draftOf(u))} />
+              <ChangeButton can={can} size="sm" variant="ghost" label={m.edit} onClick={() => edit(draftOf(u))} />
               <ChangeButton can={can} size="sm" variant="ghost" label={m.remove} onClick={() => setRemoving(u)} />
             </span>,
           ],
@@ -213,11 +221,13 @@ export function UpstreamsPage(): ReactElement {
       {draft !== undefined && environmentId !== undefined && (
         <UpstreamDialog
           draft={draft}
+          refusal={saveError}
           m={m}
           onClose={() => setDraft(undefined)}
-          onSave={(u) => {
+          onSave={(u, typed) => {
+            // The form makes way for the security key; a refused change brings it back as it was typed.
             setDraft(undefined);
-            run(changes.saveUpstream(u));
+            run(changes.saveUpstream(u), () => setDraft(typed));
           }}
           app={app}
           environmentId={environmentId}
@@ -279,11 +289,13 @@ function AuthFields(props: {
 /** The dialog that adds or edits an upstream. */
 function UpstreamDialog(props: {
   readonly draft: UpstreamDraft;
+  /** Why the server refused the change this form was sent for. */
+  readonly refusal: unknown;
   readonly m: GatewayMessages;
   readonly app: string;
   readonly environmentId: string;
   readonly onClose: () => void;
-  readonly onSave: (upstream: Upstream) => void;
+  readonly onSave: (upstream: Upstream, typed: UpstreamDraft) => void;
 }): ReactElement {
   const { m } = props;
   const [d, setD] = useState(props.draft);
@@ -296,7 +308,7 @@ function UpstreamDialog(props: {
       setError(made.error);
       return;
     }
-    props.onSave(made.upstream);
+    props.onSave(made.upstream, d);
   };
   const toggle = (method: string) =>
     set({ methods: d.methods.includes(method) ? d.methods.filter((x) => x !== method) : [...d.methods, method] });
@@ -315,7 +327,7 @@ function UpstreamDialog(props: {
       <Field label={m.fieldName} {...(error === "required" && d.name.trim() === "" ? { error: m.required } : {})}>
         <Input value={d.name} onChange={(e) => set({ name: e.target.value })} />
       </Field>
-      <Field label={m.fieldBaseUrl}>
+      <Field label={m.fieldBaseUrl} {...(error === "required" && d.baseUrl.trim() === "" ? { error: m.required } : {})}>
         <Input dir="ltr" value={d.baseUrl} onChange={(e) => set({ baseUrl: e.target.value })} />
       </Field>
       <Field label={m.fieldAuth}>
@@ -346,6 +358,11 @@ function UpstreamDialog(props: {
             </span>
           ))}
         </div>
+        {error === "required" && d.methods.length === 0 && (
+          <p role="alert" className="text-caption text-danger">
+            {m.required}
+          </p>
+        )}
       </fieldset>
       <Field label={m.fieldAssurance}>
         <Select
@@ -386,9 +403,9 @@ function UpstreamDialog(props: {
         m={m}
         onChange={(operations) => set({ operations })}
       />
-      {error === "required" && (
-        <p role="alert" className="text-caption text-danger">
-          {m.required}
+      {props.refusal !== undefined && (
+        <p role="alert" className="text-body text-danger">
+          {withReason(m.saveFailed, props.refusal)}
         </p>
       )}
       <div className="flex justify-end gap-2">

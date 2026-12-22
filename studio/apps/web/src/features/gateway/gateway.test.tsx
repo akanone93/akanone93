@@ -90,6 +90,34 @@ describe("[SEC-030] the gateway's upstreams (build log row 199)", () => {
     expect(g.calls).toEqual([]);
   });
 
+  test("a refused change brings the form back as it was typed, with the reason (E-B3-07)", async () => {
+    const refuse = "PLX-1005: the name of an upstream is a letter followed by letters and digits";
+    renderApp(base, { permissions: manage, security: { gateway: gateway({ upstreams: [], refuse }) } });
+    fireEvent.click(await screen.findByRole("button", { name: "Add upstream" }));
+    type("Name", "Echo Api");
+    type("Base URL", "https://echo.example");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const dialog = await screen.findByRole("dialog", { name: "Upstream" });
+    await waitFor(() => expect(within(dialog).getByRole("alert").textContent).toContain("PLX-1005"));
+    expect((within(dialog).getByLabelText("Name") as HTMLInputElement).value).toBe("Echo Api");
+    expect((within(dialog).getByLabelText("Base URL") as HTMLInputElement).value).toBe("https://echo.example");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add upstream" }));
+    const fresh = await screen.findByRole("dialog", { name: "Upstream" });
+    expect(within(fresh).queryByRole("alert") === null).toBe(true);
+    expect((within(fresh).getByLabelText("Name") as HTMLInputElement).value).toBe("");
+  });
+
+  test("each missing field says so itself", async () => {
+    renderApp(base, { permissions: manage, security: { gateway: gateway({ upstreams: [] }) } });
+    fireEvent.click(await screen.findByRole("button", { name: "Add upstream" }));
+    type("Name", "cards");
+    type("Base URL", "");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Required.");
+    expect(screen.getByLabelText("Base URL").getAttribute("aria-invalid")).toBe("true");
+  });
+
   test("without gateway.manage every change is disabled", async () => {
     renderApp(base, { permissions: ["app.read"], security: { gateway: gateway() } });
     const add = await screen.findByRole("button", { name: "Add upstream" });
@@ -206,6 +234,18 @@ describe("[DAT-090] the environment's configuration values (build log row 199)",
     fireEvent.click(within(again).getByRole("button", { name: "Remove" }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(g.calls.at(-1)).toBe("unset:apiRegion"));
+  });
+
+  test("a refused value brings the form back as it was typed (E-B3-07)", async () => {
+    const g = gateway({ refuse: "PLX-1320: too many configuration values" });
+    renderApp(`${base}/config`, { permissions: manage, security: { gateway: g } });
+    fireEvent.click(await screen.findByRole("button", { name: "Add value" }));
+    type("Key (a letter, then letters, digits and underscores)", "apiRegion");
+    type("Value", "eu");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() => expect(within(dialog).getByRole("alert").textContent).toContain("PLX-1320"));
+    expect((within(dialog).getByLabelText("Value") as HTMLInputElement).value).toBe("eu");
   });
 
   test("a key that is not one is refused before it is sent", async () => {

@@ -8740,16 +8740,16 @@ msgstr "Hand over"
 msgid "shell.api.haptics"
 msgstr "Haptics"
 
-#. Place of a value in the request.
-#. js-lingui-explicit-id
-#: apps/web/src/features/gateway/gateway.messages.ts
-msgid "gateway.bind.header"
-msgstr "Header"
-
 #. Field of the header that carries an API key.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.field.header"
+msgstr "Header"
+
+#. Place of a value in the request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.bind.header"
 msgstr "Header"
 
 #. Checkbox that marks the widget as a heading.

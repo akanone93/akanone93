@@ -8740,17 +8740,17 @@ msgstr "تسليم"
 msgid "shell.api.haptics"
 msgstr "اللمس الاهتزازي"
 
-#. Place of a value in the request.
-#. js-lingui-explicit-id
-#: apps/web/src/features/gateway/gateway.messages.ts
-msgid "gateway.bind.header"
-msgstr "ترويسة"
-
 #. Field of the header that carries an API key.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.field.header"
 msgstr "الترويسة"
+
+#. Place of a value in the request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.bind.header"
+msgstr "ترويسة"
 
 #. Checkbox that marks the widget as a heading.
 #. js-lingui-explicit-id

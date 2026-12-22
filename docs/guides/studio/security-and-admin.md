@@ -86,8 +86,9 @@ key (step-up).
   credentials or a client certificate), the HTTP methods it forwards and its named operations. **Add
   upstream** and **Edit** open one form: credentials are named after the environment's secrets, never
   typed here; **Allow private and loopback addresses** is off by default and warns when turned on, because
-  the gateway could then reach the server's own network; the operations are a JSON list, empty to allow
-  any path.
+  the gateway could then reach the server's own network. **Add operation** adds a row with a name, path,
+  methods, assurance level, plugins and, for a payment, the transaction's fields; with no operation, any
+  path is allowed. A change the server refuses leaves the form open with the reason and what you typed.
 - **Configuration values** lists the values the gateway binds into requests (*Gateway, server-bound*) or
   devices read (*Devices, live*), with their type and version. A sensitive value is sealed when saved and
   only ever shown as *Sealed*; to change it, type it again. A change is refused when someone changed the
