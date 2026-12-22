@@ -6,6 +6,7 @@ import { Button, Dialog, Field, FileDrop, Icon, Input, Select, Textarea, Tooltip
 import type { Problem } from "@plux/validator";
 import { useEffect, useMemo, useState } from "react";
 import { FieldGrid, SheetEmpty, SheetLayout, SheetNavHead, SheetSection } from "../../components/editor-sheet.tsx";
+import { whileOpen } from "../../lib/steady.ts";
 import { jsonEqual } from "../editor/json-patch.ts";
 import { LockBanner } from "../editor/lock-ui.tsx";
 import type { AppSession } from "../localisation/l10n-sessions.tsx";
@@ -293,7 +294,7 @@ export function ImportSection(props: {
 }
 
 /** The data source designer V6 (STU-063): edit a plugin's data sources and mocks (DAT-080), or import them from OpenAPI or GraphQL (DAT-002); applied through the edit pipeline once the validator accepts them. */
-export function DataSourceOverlay(props: DataSourceOverlayProps) {
+export const DataSourceOverlay = whileOpen(function DataSourceOverlay(props: DataSourceOverlayProps) {
   const { i18n } = useLingui();
   const m = useMemo(() => designerMessages(i18n), [i18n]);
   const { path, value } = useDocumentValue(props.documents, "plugin.json");
@@ -431,4 +432,4 @@ export function DataSourceOverlay(props: DataSourceOverlayProps) {
       {guard.confirm}
     </Dialog>
   );
-}
+});

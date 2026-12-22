@@ -3,6 +3,7 @@
 
 import { useParams } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { whileOpen } from "../../lib/steady.ts";
 import { useEditor } from "../editor/editor-provider.tsx";
 import { documentJson } from "../plugin-canvas/plugin-model.ts";
 import type { Validation } from "../problems/use-validation.ts";
@@ -23,7 +24,7 @@ export interface ActionGraphHostProps {
 const NO_DOCUMENTS: readonly GraphDocument[] = [];
 
 /** The action graph editor of the plugin canvas: it opens on the selected widget, with the project's actions, functions and flows. */
-export function ActionGraphHost(props: ActionGraphHostProps) {
+export const ActionGraphHost = whileOpen(function ActionGraphHost(props: ActionGraphHostProps) {
   const { app } = useParams({ strict: false }) as { app?: string };
   const first = useEditor((st) => st.selection.ids[0]);
   const custom = useNativeActions(app ?? "");
@@ -51,4 +52,4 @@ export function ActionGraphHost(props: ActionGraphHostProps) {
       language={checked?.language}
     />
   );
-}
+});

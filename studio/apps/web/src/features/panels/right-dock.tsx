@@ -9,10 +9,21 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@plux/ui/component
 import { Switch } from "@plux/ui/components/switch";
 import { TooltipProvider } from "@plux/ui/components/tooltip";
 import type { Problem } from "@plux/validator";
-import { Fragment, lazy, type ReactNode, Suspense, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  lazy,
+  memo,
+  type ReactNode,
+  Suspense,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { actionGraphMessages } from "../action-graph/action-graph.messages.ts";
 import { designerMessages } from "../designers/designers.messages.ts";
-import { useCanEdit, useEditor } from "../editor/editor-provider.tsx";
+import { useCanEdit, useContents, useEditor } from "../editor/editor-provider.tsx";
 import type { JsonValue } from "../editor/json-patch.ts";
 import { jsonEditorMessages } from "../json-editor/json-editor.messages.ts";
 import { InstanceOverrides } from "../library/canvas/instance-overrides.tsx";
@@ -764,13 +775,13 @@ const isTranslatable = (prop: PropDescriptor): boolean => prop.translatable === 
 
 /** The selection's nodes from the edited documents (the session's), falling back to the server's screens. */
 function useLiveNodes(p: DockProps): Map<string, Obj> {
-  const docs = useEditor((st) => st.docs);
+  const docs = useContents();
   return useMemo(
     () =>
       nodesById(
         p.screens.map((s) => {
           const file = p.pathOf.get(s.id);
-          const content = file === undefined ? undefined : docs[file]?.content;
+          const content = file === undefined ? undefined : docs[file];
           return isObj(content) && "root" in content ? (content as Obj).root : s.root;
         }),
       ),
@@ -1261,7 +1272,7 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
   });
   const types = ids.map((id) => p.index.type.get(id) ?? "");
   const props = sharedProps(types);
-  const docsState = useEditor((st) => st.docs);
+  const contents = useContents();
   const { tokens, curves, keys } = useMemo(
     () => projectSources(p.sourceDocuments ?? p.documents ?? []),
     [p.sourceDocuments, p.documents],
@@ -1286,7 +1297,7 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
     }
   };
   const makeCheck = (name: string): Check | undefined =>
-    pageCheck(p.validatePage, file, file === undefined ? undefined : docsState[file]?.content, first, bp, name);
+    pageCheck(p.validatePage, file, file === undefined ? undefined : contents[file], first, bp, name);
 
   const labels: Record<Breakpoint, string> = { compact: m.compact, medium: m.medium, expanded: m.expanded };
   const groupLabels: Record<PropGroup, string> = {
@@ -1306,7 +1317,7 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
   // One widget, unfiltered: its own panels and layout editors join the sections (MR-3).
   const single =
     ids.length === 1 && q === "" && !setOnly
-      ? singleOf(first, selected[0], types[0], canEdit, file === undefined ? undefined : docsState[file]?.content)
+      ? singleOf(first, selected[0], types[0], canEdit, file === undefined ? undefined : contents[file])
       : undefined;
   return (
     <div className="prop-pane">
@@ -1374,7 +1385,7 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
                 pxlSource(
                   p.language,
                   file,
-                  file === undefined ? undefined : docsState[file]?.content,
+                  file === undefined ? undefined : contents[file],
                   first,
                   bp,
                   prop.name,
@@ -1590,7 +1601,7 @@ function ActionsPanel(p: DockProps & { ids: readonly string[] }) {
     return routeOptions(own, readPlugin(p.appDocuments ?? []).screens);
   }, [p.documents, p.appDocuments, p.screens]);
   const doc = id === undefined ? undefined : p.screenOf.get(id);
-  const docsState = useEditor((st) => st.docs);
+  const contents = useContents();
   const file = doc === undefined ? undefined : p.pathOf.get(doc);
   if (id === undefined || node === undefined || doc === undefined) {
     return <p className="text-body text-muted-foreground">{m.nothing}</p>;
@@ -1603,7 +1614,7 @@ function ActionsPanel(p: DockProps & { ids: readonly string[] }) {
       routes={routes}
       canEdit={canEdit}
       apply={(recipe) => p.edit(doc, recipe)}
-      forms={formsOf(file === undefined ? undefined : docsState[file]?.content).map((f) => f.name)}
+      forms={formsOf(file === undefined ? undefined : contents[file]).map((f) => f.name)}
     />
   );
 }
@@ -1846,7 +1857,7 @@ function firstRoot(screens: DockProps["screens"]): readonly string[] {
  * Editors (the full-screen editors, STU-063), Actions, JSON, Code, Localisation, Accessibility, Performance and Docs —
  * beside a header naming the selection, as the left dock does on its side. The open pane takes the dock's whole height.
  */
-export function RightDock(props: DockProps) {
+export const RightDock = memo(function RightDock(props: DockProps) {
   const { i18n } = useLingui();
   const m = panelMessages(i18n);
   const ids = useEditor((st) => st.selection.ids);
@@ -1993,4 +2004,4 @@ export function RightDock(props: DockProps) {
       </TooltipProvider>
     </aside>
   );
-}
+});

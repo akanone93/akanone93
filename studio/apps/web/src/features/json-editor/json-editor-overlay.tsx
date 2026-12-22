@@ -7,7 +7,7 @@ import type { Problem } from "@plux/validator";
 import { type ReactElement, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { SheetLayout, SheetNavHead } from "../../components/editor-sheet.tsx";
 import type { EditSession } from "../editor/edit-session.ts";
-import { useCanEdit, useEditor, useEditSession } from "../editor/editor-provider.tsx";
+import { useCanEdit, useContents, useEditSession } from "../editor/editor-provider.tsx";
 import type { JsonValue } from "../editor/json-patch.ts";
 import { type JsonEditorMessages, jsonEditorMessages } from "./json-editor.messages.ts";
 import { MonacoView } from "./lazy-view.tsx";
@@ -129,7 +129,7 @@ type Published =
 
 /** The buffer the user edits: seeded from the document each time the overlay opens or another document is chosen. */
 function useBuffer(props: JsonEditorOverlayProps) {
-  const local = useEditor((st) => st.docs);
+  const local = useContents();
   const appLocal = useAppDocs(props.app?.session);
   const paths = useMemo(() => props.documents.map((d) => d.path).sort(), [props.documents]);
   const appPaths = useMemo(() => (props.app?.documents ?? []).map((d) => d.path).sort(), [props.app?.documents]);
@@ -146,7 +146,7 @@ function useBuffer(props: JsonEditorOverlayProps) {
             props.app?.documents.find((d) => d.path === path),
           )
         : documentText(
-            local[path]?.content,
+            local[path],
             props.documents.find((d) => d.path === path),
           ),
     [isApp, appLocal, local, path, props.documents, props.app?.documents],
