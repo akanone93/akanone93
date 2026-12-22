@@ -3,15 +3,18 @@
 
 import type { Transport } from "@connectrpc/connect";
 import {
+  CSRF_HEADER,
   createStudioTransport,
   DevPhoneService,
   NotificationService,
+  ORGANIZATION_HEADER,
   PreferencesService,
   StudioEventsService,
   withStudioHeaders,
 } from "@plux/api";
 import { QueryClient } from "@tanstack/react-query";
 import { type StepUpBroker, withStepUp } from "./step-up-transport.ts";
+import { createStoredObjects, type StoredObjects, type StoredObjectsOptions } from "./stored-objects.ts";
 
 /**
  * The browser session: the transport, the query cache, and the CSRF token and active organisation
@@ -20,6 +23,11 @@ import { type StepUpBroker, withStepUp } from "./step-up-transport.ts";
 export interface Session {
   readonly transport: Transport;
   readonly queryClient: QueryClient;
+  /**
+   * The stored objects of the page (pictures, fonts), read with the session's headers and kept in memory only. They
+   * are dropped on sign-out, when another session's token arrives and when the organisation changes.
+   */
+  readonly objects: StoredObjects;
   readonly setCsrfToken: (token: string | undefined) => void;
   /** Names the organisation of the page in every request; undefined on a page outside any. */
   readonly setOrganization: (id: string | undefined) => void;
@@ -52,8 +60,12 @@ const personal: ReadonlySet<string> = new Set([
   DevPhoneService.typeName,
 ]);
 
-/** Creates the session; tests pass their own transport, which gets the same headers. */
-export function createSession(baseUrl: string, transport?: Transport): Session {
+/** Creates the session; tests pass their own transport and object store, which get the same headers. */
+export function createSession(
+  baseUrl: string,
+  transport?: Transport,
+  fetchObject?: StoredObjectsOptions["fetch"],
+): Session {
   let csrf: string | undefined;
   let organization: string | undefined;
   let home: string | undefined;
@@ -64,13 +76,34 @@ export function createSession(baseUrl: string, transport?: Transport): Session {
   };
   const base =
     transport === undefined ? createStudioTransport({ baseUrl, ...headers }) : withStudioHeaders(transport, headers);
+  const objects = createStoredObjects({
+    headers: () => {
+      const h = new Headers();
+      if (csrf !== undefined && csrf !== "") {
+        h.set(CSRF_HEADER, csrf);
+      }
+      if (organization !== undefined) {
+        h.set(ORGANIZATION_HEADER, organization);
+      }
+      return h;
+    },
+    ...(fetchObject !== undefined && { fetch: fetchObject }),
+  });
   return {
     transport: withStepUp(base, () => stepUp),
+    objects,
     queryClient: new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } }),
     setCsrfToken: (token) => {
+      // A session keeps its token for life: another one, or none, is another person or nobody.
+      if (csrf !== undefined && token !== csrf) {
+        objects.clear();
+      }
       csrf = token;
     },
     setOrganization: (id) => {
+      if (id !== organization) {
+        objects.clear();
+      }
       organization = id;
       if (id !== undefined) {
         home = id;
