@@ -360,7 +360,7 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 | `AGT-064` | Where the amount is at or above `agent.cashOutIdThreshold`, the module **MUST** require the actor to confirm that an identity document was compared, before cash may be confirmed. Until the movement is `completed`, the screen of the outlet **MUST** show that no cash may be given; `agent.ConfirmHandover` in any other state **MUST** be refused with `WLT-2061`. | E, S | High | SPEC |
 | `AGT-065` | While the hand-over is `awaiting` or `unconfirmed`, the customer **MUST** be able to report that no cash was received; the hand-over becomes `disputed`, an item goes to `agent_review`, and the outlet sees the report. | E, I | High | SPEC |
 | `AGT-066` | If no confirmation arrives within `agent.handoverTimeout`, then the module **MUST** set `unconfirmed` and ask both sides; with no answer within `agent.handoverAnswerLimit` it **MUST** send an item to `agent_review` and publish `agent.cashHandoverQuestioned`. | F, E | High | SPEC |
-| `AGT-067` | A dispute **MUST** be decided by staff on evidence of location, times, shift counts, code use and messages; money goes back only by `movement.Reverse` with two people. The agent and an assistant **MUST NOT** reverse a movement. | S, I | High | SPEC |
+| `AGT-067` | A dispute **MUST** be decided with `agent.DecideHandOver` by two staff on evidence of location, times, shift counts, code use and messages. The decision **MUST NOT** move money itself; money goes back only by `movement.Reverse` with two people. The agent and an assistant **MUST NOT** reverse a movement. | S, I | High | SPEC |
 | `AGT-068` | If a cash service is refused or fails, then nothing **MUST** remain reserved for it, the customer and the outlet **MUST** be told the reason at once, and no cash record or commission arises. | F, I | High | SPEC |
 
 ### 5.8 Fees, commission and limits
@@ -434,13 +434,17 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 | `agent.SetOutletStatus` | `agent`, `staff` | Pause, close, suspend; lift a suspension | `session`, `permission+reason`, `four-eyes+reason` to lift |
 | `agent.SetAgentStatus`, `Terminate` | `staff`, `agent` | Suspend at once; lift; end | `approve`, `permission+reason` to suspend, `four-eyes+reason` otherwise |
 | `agent.AddAssistant`, `UpdateAssistant`, `RemoveAssistant` | `agent` | Assistants | `approve` |
-| `agent.OpenShift`, `CloseShift`, `RecordCashEntry`, `CloseDay`, `GetCashBook` | `agent` | Shifts and cash | `session` |
+| `agent.OpenShift`, `CloseShift`, `RecordCashEntry`, `CloseDay` | `agent` | Shifts and cash | `session` |
+| `agent.GetCashBook` | `agent`, `staff` | Cash book of an outlet with shifts and differences | `session`, `permission` |
 | `agent.PrepareCashIn` | `agent` | Quote a deposit | `session` |
 | `agent.PrepareCashOut` | `customer`, `agent` | Quote a withdrawal | `session` |
 | `agent.ConfirmHandover` | `agent` | Cash was given | `session` |
 | `agent.ReportNoCash`, `SetStrangerDeposits` | `customer` | Protect the customer | `session` |
 | `agent.PrepareFloatTransfer`, `PrepareFloatWithdrawal` | `agent` | Move float | `session` |
 | `agent.GetFloat`, `GetCommission`, `GetStatement` | `agent`, `staff` | Figures | `session`, `permission` |
+| `agent.ListAgents`, `ListOutlets`, `ListVisits` | `staff` | Lists by state, class, place, end of training and next visit | `permission` |
+| `agent.GetHandOver` | `staff` | Evidence of a hand-over: location, times, shift counts, code, messages, answers of both sides | `permission+reason` |
+| `agent.DecideHandOver` | `staff` | Decide a disputed or unanswered hand-over: cash was given, or was not | `four-eyes+reason` |
 | `agent.RequestFloat`, `AcceptRequest`, `UpdateRequest`, `ConfirmCash`, `CancelRequest` | `agent` | Rebalancing | `session` |
 | `agent.PrintBalance`, `RecordCardHandout` | `agent` | Assisted services with the customer's code | `approve` |
 | `agent.FindOutlets`, `CheckOutlet` | `customer`, `system` | Finder and genuine check | `none` |
@@ -584,6 +588,7 @@ Agent applications, review queue `agent_review`, agents and outlets, visits, cla
 | `AGT-061/a` | A payer code already used once | The agent enters it again | Refused; no movement |
 | `AGT-064/a` | A cash-out still `checking` | The actor presses "Cash given" | `WLT-2061` |
 | `AGT-065/a` | A completed cash-out, not confirmed | The customer reports no cash | Hand-over `disputed`, item in `agent_review` |
+| `AGT-067/a` | Shift count, location and the customer's messages show that no cash was given for ETB 2,000.00 | Two staff decide with `agent.DecideHandOver` | Hand-over `resolved`, both sides are told; the money returns only when `movement.Reverse` is signed as well |
 | `AGT-073/a` | Daily rhythm, ETB 45.00 accrued, the payout job runs twice after a crash | Both runs finish | One `commission_payout` of ETB 45.00 |
 | `AGT-091/a` | An assistant with an open shift at outlet one | Opens a shift at outlet two | `WLT-2063` |
 | `AGT-092/a` | Opening 2,000, cash-in 500, cash-out 800 | The shift closes with count 1,650 | Expected 1,700, difference -50 |

@@ -190,6 +190,7 @@ Example: balance 3,000.00, `d` = 100.00, `s` = 40.00, rent of 2,500.00 due in 5 
 | `insight.GetCreditScore` | `customer` | Score view | `session` |
 | `insight.GetYearSummary` | `customer` | Year, saved months, tips | `session` |
 | `insight.Recalculate` | `system`, `staff` | Rebuild results of a party | `permission` |
+| `insight.GetQuality` | `staff` | Share of corrected categories, result of the test set, forecast errors; nothing about a person | `permission` |
 
 ## 7. Events
 

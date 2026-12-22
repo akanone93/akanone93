@@ -165,6 +165,7 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 | `pricing.SetOwnLimit`, `CancelLimitRaise` | `customer` | Own limits | `approve` |
 | `pricing.TrialRules` | `staff`, `system` | Trial run of a draft; the result is stored with its content hash and shown to the approver. Drafts, approval and activation are operations of `config` | `permission` |
 | `pricing.GrantTemporaryLimit` | `staff` | Exception for one customer | `four-eyes+reason` |
+| `pricing.ListRates` | `staff` | Rates with source, age, margin and history; rates that wait for a confirmation | `permission` |
 | `pricing.ConfirmRate`, `EnterRate` | `staff` | Handle rates by hand | `four-eyes` |
 
 ## 7. Events

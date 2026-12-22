@@ -593,6 +593,7 @@ The screening of a payment has its own time limit, because the answer comes from
 | `risk.ApproveSuspicionReport` | `staff` | Second approval of a report of suspicion | `four-eyes+reason` |
 | `risk.GetSuspicionReport` | `staff`, `system` | Read; `reporting` takes it over and gives its report ID | `permission`, `none` |
 | `risk.PutStaffLink` | `staff` | Persons related to a member of staff | `four-eyes+reason` |
+| `risk.ListStaffLinks`, `ListSuspicionReports` | `staff` | Only for holders of `wallet.risk.insider` and of `wallet.risk.aml` | `permission` |
 | `risk.ReceiveListUpdate`, `ReceiveScreeningResult` | `connector` | Callbacks of the connector `screening` | `none` |
 
 Operations for customers need the assurance level `AL1`.

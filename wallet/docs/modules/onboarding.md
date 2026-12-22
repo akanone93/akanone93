@@ -231,7 +231,7 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 | `ONB-024` | The `identity_verification` connector contract **MUST** require a certified supplier that detects pictures, videos, masks and injected camera streams; a connector without this declaration **MUST NOT** be enabled in `live`. | C, R | High | SPEC |
 | `ONB-025` | If the device assurance is below `AL2` in the channel `app`, then the module **MUST** refuse remote identity steps with `WLT-1456` and offer assisted registration. | S, E | High | SPEC |
 | `ONB-026` | The module **MUST** store face images and liveness records encrypted and delete them at `delete_after`, also when the relationship continues. | I, S | High | SPEC |
-| `ONB-027` | Staff access to an image **MUST** need `wallet.onboarding.view_documents` and be recorded with the reason. | S | High | SPEC |
+| `ONB-027` | Staff access to an image **MUST** need `wallet.onboarding.view_documents`, go through `onboarding.OpenImage` one image at a time, and be recorded with the reason. | S | High | SPEC |
 | `ONB-028` | If a connector is not available, then the module **MUST** set the step `waiting`, let the applicant leave, and repeat the request every `onboarding.enquiryInterval` until it succeeds or `onboarding.checkWait` ends; it **MUST** inform the applicant when the journey can continue. | F, E | High | SPEC |
 | `ONB-029` | When a callback of a finished check is repeated or arrives after the verification is final, the module **MUST** ignore it and have no second effect. | C, P | High | SPEC |
 | `ONB-030` | If an image upload is interrupted, too large, unreadable or of another type, then the module **MUST** refuse it with `WLT-1457`, keep the step open and keep earlier completed steps. | E, F | Medium | SPEC |
@@ -307,9 +307,12 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 | `onboarding.StartUpgrade` | `customer` | Raise the level | `session` |
 | `onboarding.StartAssisted` | `agent`, `staff` | Capture for another person | `session`, `permission` |
 | `onboarding.DecideApplication` | `staff` | Decide a case of `identity_review` | `permission+reason`, `four-eyes+reason` |
+| `onboarding.OpenImage` | `staff` | One image of an application, with watermark, for one viewing | `permission+reason` |
+| `onboarding.ListApplications`, `ListClosures` | `staff` | By state, kind, channel and deadline, masked | `permission` |
 | `onboarding.RequestClosure` | `customer`, `staff` | Ask to close | `approve`, `four-eyes+reason` |
 | `onboarding.GetClosure`, `CancelClosure` | `customer`, `staff` | State and undo | `session`, `permission+reason` |
 | `onboarding.PutJourney` | `staff` | Edit a journey | `four-eyes` |
+| `onboarding.ListJourneys`, `GetMeasures` | `staff` | Journeys with their versions; funnel, time and reasons by journey and channel, without persons | `permission` |
 
 Before sign-in, a token bound to the application and device, issued after the phone proof, authorises the application operations.
 

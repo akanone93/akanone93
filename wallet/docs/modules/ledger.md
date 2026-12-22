@@ -245,7 +245,8 @@ Internal interface of the package. Nothing here is reachable from outside; `oper
 | `ledger.Post` | `system` | One journal, with optional captures of holds | `none` |
 | `ledger.PostAll` | `system` | Several journals and hold changes in one transaction | `none` |
 | `ledger.PlaceHold`, `CaptureHold`, `ReleaseHold`, `ExtendHold` | `system` | Reserve and use funds | `none` |
-| `ledger.GetBalance`, `GetBalances`, `GetBalanceAt` | `system` | Balances of up to 100 accounts | `none` |
+| `ledger.GetBalance`, `GetBalances`, `GetBalanceAt` | `system`, `staff` | Balances of up to 100 accounts, now or at the end of an earlier business day | `none`, `permission` |
+| `ledger.ListAccounts` | `system`, `staff` | Accounts by code, class, owner, currency and state | `none`, `permission` |
 | `ledger.ListLines`, `GetJournal` | `system`, `staff` | Entries | `permission` |
 | `ledger.RunProof`, `GetProof` | `system`, `staff` | Proof on demand and its results | `permission` |
 | `ledger.GetDay`, `ListDays`, `ExportDay` | `system`, `staff` | Business days | `permission` |

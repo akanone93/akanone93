@@ -514,25 +514,32 @@ All rules whose conditions match are combined: the required total is the largest
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
+| `business.ListAccounts` | `staff` | Company accounts by state, mode and region, with the number of users and of waiting orders | `permission` |
 | `business.GetAccount`, `ListUsers`, `GetAudit` | `business`, `staff` | Company, team, record of actions | `session`, `permission` |
 | `business.AddUser`, `ChangeUser`, `RemoveUser`, `SetSubstitute` | `business` | Manage users; second administrator confirms through `business.DecideChange` | `approve+` |
 | `business.AcceptInvitation` | `customer` | Join a company | `approve` |
 | `business.SetRules` | `business` | Propose approval rules | `approve+` |
 | `business.DecideChange`, `WithdrawChange` | `business` | Second administrator, or owner during the wait | `approve+`, `session` |
 | `business.PreparePayment` | `business` | Resolve rules and supplier, return a quote | `session` |
-| `business.ListWaiting`, `GetOrder` | `business` | Waiting for me and details | `session` |
+| `business.ListWaiting` | `business` | Orders that wait for this person | `session` |
+| `business.ListOrders`, `GetOrder` | `business`, `staff` | Orders with content, votes and comments; for staff with masked names | `session`, `permission` |
+| `business.ListChanges` | `business` | Changes of users, rules, suppliers and delivery that wait for a second person, and those of the last 90 days | `session` |
 | `business.DecideApproval` | `business` | Approve or decline an order | `approve` |
 | `business.WithdrawOrder`, `AddComment` | `business` | Withdraw or comment | `session` |
 | `business.UploadFile`, `CheckFile`, `CorrectLine` | `business` | Upload and check a file | `session` |
 | `business.SubmitFile` | `business` | Send a checked file for approval | `approve` |
-| `business.StopFile`, `RepeatFailedLines`, `GetFile` | `business` | Manage a file | `session` |
+| `business.StopFile`, `RepeatFailedLines` | `business` | Manage a file | `session` |
+| `business.ListFiles`, `GetFile` | `business`, `staff` | Files with checks, lines and results; for staff without names and accounts | `session`, `permission` |
+| `business.ListSuppliers` | `business` | Suppliers with state and masked account | `session` |
 | `business.AddSupplier`, `ChangeSupplier` | `business` | Supplier list | `approve` |
 | `business.ConfirmSupplier` | `business` | Second person | `approve+` |
+| `business.ListInvoices`, `GetInvoice` | `business` | Invoices and credit notes with open amounts | `session` |
 | `business.CreateInvoice`, `SendInvoice`, `CancelInvoice`, `CreateCreditNote`, `MatchPayment` | `business` | Invoices | `session` |
 | `business.OpenInvoice` | anyone | Read an invoice through its link | `none` |
-| `business.CreateCollection`, `CloseCollection`, `GetCollection` | `business` | Collections | `session` |
+| `business.CreateCollection`, `CloseCollection`, `ListCollections`, `GetCollection` | `business` | Collections | `session` |
 | `business.RequestExport`, `GetExport` | `business` | Statements and exports | `session` |
 | `business.SetDelivery`, `CreateTechnicalUser`, `RevokeTechnicalUser` | `business` | Delivery and interface | `approve+` |
+| `business.ListDeliveries`, `ListTechnicalUsers` | `business` | Targets with their last result; technical users with fingerprint, rights and last use | `session` |
 | `business.ApiCreatePayment`, `ApiUploadFile`, `ApiGetStatus` | `business` | Interface for company software, with the technical user as principal | `session` |
 | `business.GetPosition`, `SetAlertFloor` | `business` | Cash position | `session` |
 | `business.RequestClosure` | `business` | Close the company account | `approve+` |

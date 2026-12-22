@@ -340,6 +340,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | `guard.RegisterMandate`, `EndMandate` | `system` (`engine`) | Mandates with their confirmation | `none` |
 | `guard.RegisterCompanyRule` | `system` (`business`) | Approval rule of a company with its evidence | `none` |
 | `guard.RegisterDestination`, `EndDestination` | `system` (`engine`), `staff` | Payout accounts | `four-eyes` |
+| `guard.ListDestinations` | `staff` | Payout accounts with owner, evidence, waiting time and state; the account masked | `permission` |
 | `guard.ApplyStaffKeys` | `system` (`staff`) | Entries of the staff key list | `none` |
 | `guard.PutCover` | `system` (watch) | Cover statements | `none` |
 | `guard.PutStop` | `system` (watch) | Stop orders | `none` |

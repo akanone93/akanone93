@@ -358,11 +358,11 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `LND-080` | The module **MUST** count days late from the pay date of the oldest unpaid amount and set the class `late_1_30`, `late_31_60`, `late_61_90` or `late_90_plus`. | U, P | High | SPEC |
-| `LND-081` | At each day-end the module **MUST** compute the allowance on principal and interest of each class by `lending.provisionRates` and book the change since the last run as one `loan_provision` movement per currency; a change above `lending.provisionReview` **MUST** wait for a staff member before it is booked. | I | High | SPEC |
+| `LND-081` | At each day-end the module **MUST** compute the allowance on principal and interest of each class by `lending.provisionRates` and book the change since the last run as one `loan_provision` movement per currency; a change above `lending.provisionReview` **MUST** wait for `lending.ReleaseAllowance` before it is booked. | I | High | SPEC |
 | `LND-082` | A penalty **MUST** start only after `grace_days`, follow the product, stop at `lending.penaltyCap` and, for Islamic products, be booked to `2510` and never to income. | U, P | High | SPEC |
 | `LND-083` | Reminders **MUST** follow `lending.reminderPlan` through `message.Send`, only within `lending.reminderWindow` of the institution's time, one per loan and step. | U, F | High | SPEC |
 | `LND-084` | A message of arrears **MUST NOT** go to any person other than the borrower and an accepted guarantor, and its template **MUST** state facts and ways to get help without threats. | S, R | High | SPEC |
-| `LND-085` | When staff contact a borrower, the module **MUST** record time, kind and outcome, and **MUST** refuse to record a contact with a third person about the debt. | I, S | Medium | SPEC |
+| `LND-085` | When staff contact a borrower about arrears, the module **MUST** record time, kind and outcome, **MUST** give the telephone number for it only within `lending.reminderWindow`, and **MUST** refuse to record a contact with a third person about the debt. | I, S | Medium | SPEC |
 | `LND-086` | While a hardship request is open or agreed with the option `pause`, penalties and reminders **MUST** stop, and a second request while one is open **MUST** be refused with `WLT-1968`; staff **MUST** also be able to stop penalties with a reason. | U, I | High | SPEC |
 | `LND-087` | When `party.statusChanged` shows `deceased`, the module **MUST** end permissions, stop interest, penalties and reminders, and put the loan in the queue `loan_review` for the claim against the estate or insurer. | I | High | SPEC |
 
@@ -411,7 +411,9 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | `lending.ListProducts` | `customer`, `merchant`, `business` | Products available for this party and channel | `session` |
 | `lending.CheckEligibility` | `customer`, `merchant`, `business` | Whether and how much, without a bureau request | `session` |
 | `lending.CheckCover` | `customer` | Cover offer for a lacking amount | `session` |
-| `lending.StartApplication`, `SaveStep`, `SubmitApplication`, `WithdrawApplication`, `GetApplication` | `customer`, `merchant`, `business` | Application | `session` |
+| `lending.StartApplication`, `SaveStep`, `SubmitApplication`, `WithdrawApplication` | `customer`, `merchant`, `business` | Application | `session` |
+| `lending.GetApplication` | `customer`, `merchant`, `business`, `staff` | State, offer and reasons; for staff with all inputs of the decision | `session`, `permission` |
+| `lending.ListApplications` | `staff` | By state, product and deadline | `permission` |
 | `lending.OpenOffer` | `customer`, `merchant`, `business` | Fact sheet and contract | `session` |
 | `lending.AcceptOffer` | `customer`, `merchant`, `business` | Accept the contract | `approve` |
 | `lending.RequestReview` | `customer`, `merchant`, `business` | A person looks at a refusal | `session` |
@@ -429,6 +431,8 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | `lending.StopPenalty`, `RecordContact` | `staff` | Arrears work | `permission+reason` |
 | `lending.WriteOff`, `ConfirmFraud` | `staff` | Write-off and fraud | `four-eyes+reason` |
 | `lending.DecideDispute` | `staff` | Bureau record dispute | `permission+reason` |
+| `lending.GetAllowance` | `staff` | Allowance by class and currency with the change since the last run | `permission` |
+| `lending.ReleaseAllowance` | `staff` | Book a large change of the allowance | `four-eyes+reason` |
 | `lending.RunDayEnd` | `system` | Day-end of one business date | `none` |
 
 ## 7. Events
@@ -518,7 +522,7 @@ A customer value of `lending.protectedAmount` can only be higher than the instit
 | `wallet.lending.decide` | Decide applications and disputes |
 | `wallet.lending.arrears` | Record contacts, stop penalties |
 | `wallet.lending.hardship` | Propose and approve options |
-| `wallet.lending.writeoff` | Prepare and approve write-off and fraud |
+| `wallet.lending.writeoff` | Prepare and approve write-off and fraud; release a large change of the allowance |
 
 ## 11. App pages
 

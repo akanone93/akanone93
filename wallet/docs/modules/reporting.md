@@ -205,7 +205,7 @@ Events fill the operational read models; a nightly job after the day closing reb
 | `RPT-050` | After each day closing the module **MUST** map the day export of LED-085 with `report.glMapping` and deliver it through `general_ledger` with the control sum. | I, C | High | SPEC |
 | `RPT-051` | If an account code has no mapping or the mapped control sum differs, then the delivery **MUST NOT** be sent and **MUST** fail with `WLT-2555` and an alert. | U, I | High | SPEC |
 | `RPT-052` | A delivery **MUST** be repeated until a receipt, with the same date and file, so that a repeat has no second effect; an institution **MUST** be able to repeat a date. | F, C | High | SPEC |
-| `RPT-053` | Every management figure **MUST** be calculated exactly as defined in §15, and the same definition **MUST** be used on every page and report. | U, C | Medium | SPEC |
+| `RPT-053` | Every management figure **MUST** be calculated exactly as defined in §15, and the same definition **MUST** be used on every page and report. The answer **MUST** carry definition, source, filter and time of the data for each figure. | U, C | Medium | SPEC |
 | `RPT-054` | Drill-down **MUST NOT** show a group of fewer than `report.minGroupSize` persons without the right for personal data, and small groups **MUST** be combined. | S, P | High | SPEC |
 | `RPT-055` | The warehouse extract **MUST** carry pseudonymous IDs, never party IDs or personal values, a schema version and a control sum per file. | S, C | High | SPEC |
 | `RPT-056` | On `consent.dataErased` the module **MUST** remove the person from read models and files still held and add the pseudonym to the deletion list sent with the next extract. | I | High | SPEC |
@@ -219,11 +219,12 @@ Events fill the operational read models; a nightly job after the day closing reb
 | `report.ListReports` | `staff` | Definitions and runs the person may see | `permission` |
 | `report.RequestReport`, `CancelReport` | `staff`, `system` | Start or cancel a run | `permission+reason` |
 | `report.GetReport`, `DownloadReport` | `staff` | State and file | `permission+reason` |
-| `report.ListObligations`, `PrepareSubmission` | `staff` | Calendar and preparation | `permission` |
+| `report.ListObligations`, `GetSubmission`, `PrepareSubmission` | `staff` | Calendar, one submission with its checks, preparation | `permission` |
 | `report.ApproveSubmission` | `staff` | Compliance approval | `four-eyes` |
 | `report.SubmitReport` | `staff` | Send or record hand-over | `permission` |
 | `report.PrepareSuspiciousReport` | `staff` | From a risk case | `permission+reason` |
 | `report.RepeatDelivery` | `staff` | General ledger or warehouse again | `permission+reason` |
+| `report.ListDeliveries` | `staff` | Deliveries to general ledger and warehouse by day, with sums, receipt and state | `permission` |
 | `report.GetFigures` | `staff` | Management pages | `permission` |
 
 ## 7. Events

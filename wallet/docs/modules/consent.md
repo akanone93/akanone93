@@ -330,6 +330,7 @@ The last three are final.
 | `consent.LiftHold` | `staff` | Lift a hold | `four-eyes+reason` |
 | `consent.GetRetentionReport`, `consent.GetRegister` | `staff` | Runs and register | `permission` |
 | `consent.RecordIncident`, `consent.UpdateIncident`, `consent.ListAffected` | `staff` | Incidents | `permission+reason` |
+| `consent.ListHolds`, `consent.ListIncidents` | `staff` | Legal holds with their review date; incidents with state and deadline | `permission` |
 
 ## 7. Events
 

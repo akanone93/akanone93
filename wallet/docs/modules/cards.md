@@ -383,6 +383,7 @@ Staff operations carry the permission of §10.
 | `card.StartPinChange`, `card.StartDetailsView` | `customer` | Session of the processor component | `approve` |
 | `card.StartWalletProvisioning` | `customer` | Add to the phone wallet | `approve` |
 | `card.ListTokens` | `customer`, `staff` | Tokens of a card | `session`, `permission` |
+| `card.ListAuthorisations` | `staff` | Authorisations of a card with decision, reason, hold and state; open debts | `permission` |
 | `card.RemoveToken` | `customer`, `staff` | Remove a token | `session`, `permission+reason` |
 | `card.ListRecurring`, `card.BlockMerchant` | `customer` | Stored-card shops | `session` |
 | `card.AnswerOnlineApproval` | `customer` | Approve, decline, "not me" | `approve` to approve, `session` otherwise |

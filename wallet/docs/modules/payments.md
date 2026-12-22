@@ -329,7 +329,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `payment.ListBillers`, `ListProducts` | `customer`, `agent`, `business`, `system` | Catalogue and search | `session` |
+| `payment.ListBillers`, `ListProducts` | `customer`, `agent`, `business`, `system`, `staff` | Catalogue and search | `session`, `permission` |
 | `payment.GetBill`, `ReportBillMismatch` | `customer`, `agent`, `business` | Check reference and bill; report | `session` |
 | `payment.PrepareBill`, `PrepareAirtime` | `customer`, `agent`, `business`, `system` | Quote | `session` |
 | `payment.PrepareMerchant` | `customer`, `business` | Resolve and quote | `session` |

@@ -254,6 +254,7 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 | `SAF-042` | No program of the cell **MUST** be able to tell a decoy from a real entry. A review **MUST** try it before each release. | S, R | High | SPEC |
 | `SAF-043` | For an action marked "second look", the acting part **MUST** refuse unless at least one approval carries the web origin of the safety console. | S, E | High | SPEC |
 | `SAF-044` | The safety console **MUST** compute the digest and the shown text itself from the complete content, and **MUST** show all fields that change, with old and new value. | S, E | High | SPEC |
+| `SAF-045` | `watch.GetVerdicts` **MUST** answer only `proven` or `not yet proven`. Reasons, checks, findings and decoys **MUST NOT** leave the watch on this way, and no part of the cell **MUST** decide anything with the answer. | S, R | High | SPEC |
 
 ### 5.6 Report
 
@@ -283,6 +284,7 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 | `watch.WatchOrders`, `ConfirmOrder` | `system` (every part) | Stop orders and levels; confirmation | `none` |
 | `watch.RequestStop` | `system` (`trust`, `risk`) | Stop of one person, account or card; for an emergency stop with the pass of the person's phone. Answers with the signed order | `none` |
 | `watch.RequestLift` | `system` (`trust`) | Lift of an emergency stop with the evidence of the person | `none` |
+| `watch.BeginSignIn`, `FinishSignIn`, `EndSession` | `staff` | Sign-in to the console with a security key against the watch's own copy of the key list (`SAF-064`) | `none` |
 | `watch.Stop` | `staff` | Stop anything at once | `permission`+`reason` |
 | `watch.ProposeLift`, `SignLift` | `staff` | Lift or wider level | `four-eyes` |
 | `watch.GetState` | `staff` | Level, stops, delays, exits against caps | `permission` |
@@ -290,7 +292,11 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 | `watch.GetChange`, `SignChange` | `staff` | Second look | `permission` |
 | `watch.StartReport`, `GetReport` | `staff` | Damage report | `permission`+`reason` |
 | `watch.GetRoots`, `VerifyRange` | `staff`, `system` (second place) | Roots, proof of a range | `permission` |
+| `watch.ListMovements`, `GetDay` | `staff` | Movements by verdict with their checks; comparison of a day with the statements | `permission` |
+| `watch.GetRecovery`, `ConfirmStep` | `staff` | Steps of [recovery](../recovery.md) §4 with state, time and persons; confirm one step | `permission`, `four-eyes` |
+| `watch.ListDrills` | `staff` | Plan and results of the drills | `permission` |
 | `watch.StartDrill` | `staff` | Planned test of a stop or a taken part | `four-eyes` |
+| `watch.GetVerdicts` | `system` (`movement`) | `proven` or `not yet proven` for up to 100 movements, only to be shown | `none` |
 
 ## 7. Events
 

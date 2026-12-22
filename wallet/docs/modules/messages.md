@@ -247,10 +247,12 @@ sequenceDiagram
 | `message.ConfirmEmail` | `customer` | Enter the email code | `session` |
 | `message.ReportDelivery` | `connector` | Receipts and replies of providers | `none` |
 | `message.GetStatus` | `staff` | Deliveries of a person or message | `permission` |
+| `message.GetReport` | `staff` | Deliveries, failures and cost by provider, channel and template | `permission` |
 | `message.PreviewTemplate`, `TestTemplate` | `staff` | Preview and test | `permission` |
 | `message.PrepareCampaign`, `StartTrial` | `staff` | Audience, estimate, trial | `permission` |
 | `message.ApproveCampaign` | `staff` | Release the rest | `four-eyes` |
 | `message.PauseCampaign`, `ResumeCampaign`, `StopCampaign` | `staff` | Control | `permission+reason` |
+| `message.ListCampaigns`, `GetCampaign` | `staff` | Campaigns with audience size, trial result, cost and complaints | `permission` |
 
 ## 7. Events
 

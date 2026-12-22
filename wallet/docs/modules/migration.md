@@ -258,7 +258,7 @@ A run reads files into staged rows, checks them, and creates objects through the
 | `MIG-074` | `migration.StopRollout` **MUST** be available to the named roles at any time, with a reason. | S, E | High | SPEC |
 | `MIG-075` | For `migration.hypercarePeriod` after the last wave, the module **MUST** show a daily report of success rate, complaints, differences and support load to the deciding roles. | I | Low | SPEC |
 | `MIG-076` | A notice about the move **MUST** be sent by the plan with a way for the customer to check that it comes from the institution; it **MUST NOT** contain a link that asks for a PIN, password or code. | S, E | High | SPEC |
-| `MIG-077` | No wave **MUST** open unless every point of §14 marked as required for it has a stored proof. | I, E | High | SPEC |
+| `MIG-077` | No wave **MUST** open unless every point of §14 marked as required for it has a stored proof and the signature of its responsible role with `migration.SignLaunchPoint`. | I, E | High | SPEC |
 
 ### 5.9 Mode change and leaving
 
@@ -274,7 +274,9 @@ A run reads files into staged rows, checks them, and creates objects through the
 |---|---|---|---|
 | `migration.StartRun`, `UploadFile`, `CheckRun`, `StartTrial` | `staff` | Prepare and try a run | `permission+reason` |
 | `migration.ApproveRun` | `staff` | Approve | `four-eyes+reason` |
-| `migration.GetRun`, `GetErrorFile`, `GetQualityReport` | `staff` | Results | `permission` |
+| `migration.ListRuns`, `GetRun`, `GetErrorFile`, `GetQualityReport` | `staff` | Runs and their results | `permission` |
+| `migration.ListMatches`, `ListWaves`, `GetWave` | `staff` | Match proposals; waves with watched figures and limits | `permission` |
+| `migration.GetLaunchList`, `SignLaunchPoint` | `staff` | Checklist of §14; confirm one point with its proof | `permission`, `permission+reason` |
 | `migration.PauseRun`, `ResumeRun` | `staff` | Pause and continue | `permission+reason` |
 | `migration.RollbackRun`, `AcceptRun`, `SignOpeningBalances` | `staff` | Undo or accept | `four-eyes+reason` |
 | `migration.LinkParty`, `DecideMatch` | `staff` | Decide matches | `four-eyes+reason` |

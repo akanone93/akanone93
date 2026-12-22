@@ -248,6 +248,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `staff.RequestEmergency`, `ApproveEmergency`, `CheckEmergency` | `staff` | Emergency access | `four-eyes`+`reason` |
 | `staff.ListReviews`, `DecideReview` | `staff` | Quarterly confirmation of rights | `permission` |
 | `staff.PutClient` | `staff` | Tools that use the sign-in | `four-eyes` |
+| `staff.ListRoles`, `ListClients`, `ListEmergencies` | `staff` | Roles with rights, holders, conflicts and unused rights; tools; emergency access with its record | `permission` |
 
 ## 7. Events
 
@@ -275,7 +276,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `WLT-2756` | `CHANGE_DIFFERS` | The content no longer has the signed digest | — (staff) |
 | `WLT-2757` | `CHANGE_OVER` | Expired, withdrawn, objected or already applied | — (staff) |
 | `WLT-2758` | `CHANGE_WAITING` | The waiting time has not passed | — (staff, with the time) |
-| `WLT-2759` | `SECOND_LOOK_MISSING` | No signature from the safety console | — (staff, link to the console) |
+| `WLT-2759` | `SECOND_LOOK_MISSING` | No signature from the safety console | — (staff, names the console) |
 | `WLT-2760` | `PERSON_NOT_ACTIVE` | Invited, suspended or left | — (staff) |
 | `WLT-2761` | `TWO_KEYS_NEEDED` | Activation or removal would leave fewer than two keys | — (staff) |
 | `WLT-2762` | `GROUPS_SEPARATED` | A person of one group for a task of another | — (staff) |

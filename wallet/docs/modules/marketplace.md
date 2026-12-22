@@ -426,8 +426,11 @@ The mini app never receives the result from the host as proof; it asks its own s
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
 | `market.ApplyAsPartner` | `business` | Apply as partner | `approve+` |
+| `market.GetPartner` | `partner`, `staff` | Record, contract, contacts, limits and service levels of a partner | `session`, `permission` |
+| `market.ListPartners` | `staff` | By state and next review | `permission` |
 | `market.DecidePartner` | `staff` | Approve, refuse, suspend, restore, end | `four-eyes+reason` |
 | `market.PutMiniApp`, `SubmitVersion`, `StartRollout` | `partner` | Versions | `session` |
+| `market.ListVersions`, `GetVersion` | `partner`, `staff` | Versions with test results, review and share of the rollout | `session`, `permission` |
 | `market.ReviewVersion` | `staff` | Checklist and decision | `four-eyes+reason` |
 | `market.StopMiniApp` | `staff` | Immediate stop | `permission+reason` |
 | `market.ResumeMiniApp` | `staff` | Restart | `four-eyes+reason` |
@@ -440,9 +443,11 @@ The mini app never receives the result from the host as proof; it asks its own s
 | `market.PreparePayment` | `customer` | Quote for the review sheet, with coupon | `session` |
 | `market.ApproveMandate` | `customer` | Accept a mandate | `approve` |
 | `market.ChargeMandate` | `partner` | Charge under a mandate | `none` |
+| `market.ListPayments`, `ListDataRequests` | `partner`, `staff` | Payment requests and refunds; open requests to delete data. The customer appears only as `customer_no` | `session`, `permission` |
 | `market.EndMandate` | `customer`, `partner`, `staff` | End a mandate | `session`, `permission+reason` |
 | `market.ListOffers` | `customer` | Offers for the person | `session` |
-| `market.PutOffer`, `PauseOffer`, `GetOfferReport` | `staff` | Campaigns | `four-eyes`, `permission+reason`, `permission` |
+| `market.PutOffer`, `PauseOffer` | `staff` | Campaigns | `four-eyes`, `permission+reason` |
+| `market.ListAllOffers`, `GetOfferReport` | `staff` | Campaigns with budget, use and result | `permission` |
 | `market.GetPoints`, `RedeemPoints` | `customer` | Points | `session`, `approve` |
 | `market.CreateReferral` | `customer` | Referral link | `session` |
 | `market.GetHealth`, `GetStatement`, `RotateKey` | `partner`, `staff` | Partner pages | `session`, `permission` |

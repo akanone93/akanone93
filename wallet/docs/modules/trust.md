@@ -345,7 +345,8 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `trust.KeepStop` | `customer`, `business` | End a running lift, or undo within `trust.undoTime` | `none`, `approve` for the undo |
 | `trust.LiftEmergencyStop` | `customer`, `business`, `staff` | Lift | `approve+`, `four-eyes+reason` |
 | `trust.CreateStopCode`, `EndStopCode` | `customer` | New stop code, shown once; end it | `approve`, `session` |
-| `trust.GetProtection`, `SetProtection` | `customer`, `business` | Read; choose for first payments | `session`, `approve+` when looser |
+| `trust.GetProtection` | `customer`, `business`, `staff` | Stop, trusted persons, choice for first payments; for staff also the answers to warnings | `session`, `permission` |
+| `trust.SetProtection` | `customer`, `business` | Choose for first payments | `session`, `approve+` when looser |
 | `trust.InviteTrustedPerson`, `RemoveTrustedPerson` | `customer` | Name, change or remove a trusted person | `approve+` |
 | `trust.AnswerInvitation`, `Resign` | `customer` | The trusted person accepts, declines, resigns | `approve`, `session` |
 | `trust.GetWarning`, `AnswerWarning` | `customer`, `agent`, `business`, `system` (`reach`) | Text for a quote; answer | `session` |

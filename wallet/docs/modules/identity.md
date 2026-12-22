@@ -742,6 +742,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `identity.UnblockAccess` | `staff` | Lift a block | `four-eyes+reason` |
 | `identity.ExpectPerson` | `system` (`migration`, `onboarding`) | Person who has money before the first PIN | `none` |
 | `identity.SetConfirmer` | `staff` | Enter or end an agent who may confirm persons | `four-eyes+reason` |
+| `identity.ListConfirmers`, `GetMonitor` | `staff` | Agents who may confirm persons; state of the sign-in without persons: keys with their next change, PIN service, refusals by cause and hour, limits reached | `permission` |
 | `identity.GetSecurityState` | `system` | Cooling-off, latest security event, change of SIM, state of the PIN, possible methods | `none` |
 
 ## 7. Events

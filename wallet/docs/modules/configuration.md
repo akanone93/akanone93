@@ -333,6 +333,7 @@ sequenceDiagram
 | `config.SetFeature` | `staff` | Off at once; on after a second person | `permission+reason`, `four-eyes+reason` |
 | `config.AnnounceMaintenance`, `EndMaintenance` | `staff` | Notices | `permission+reason` |
 | `config.SetInstitutionStatus` | `staff` | Move through §3.3 | `four-eyes+reason` |
+| `config.GetInstitution` | `staff` | State and checklist of the institution, features with their switches, notices, business calendar | `permission` |
 | `config.GetSnapshot`, `WatchSnapshots` | `system` (every part) | Documents with the evidence of their signatures | `none` |
 
 ## 7. Events

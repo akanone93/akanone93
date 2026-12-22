@@ -251,6 +251,7 @@ The module calls only the modules it depends on. A page that shows amounts of ot
 | `account.Share` | `customer` | Details to receive money | `session` |
 | `account.PrepareTopUp` | `customer` | Quote between wallet and bank account | `session` |
 | `account.ImportEntries` | `system` (`migration`) | Take over the history of an earlier system, in batches with a key | `none` |
+| `account.RebuildIndex` | `staff`, `system` | Build the history index of one link again from its sources | `permission+reason`, `none` |
 
 The page that verifies a receipt is served by `business` without sign-in; it calls only `account.VerifyDocument`. All other customer operations arrive as sealed calls through `api`.
 

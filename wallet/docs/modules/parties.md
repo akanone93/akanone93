@@ -458,12 +458,14 @@ stateDiagram-v2
 | `party.Create` | `system` | Create a person or organisation in `prospect` | `none` |
 | `party.Get` | `system`, `customer`, `staff` | Full values of registered fields for a purpose | `session`, `permission+reason` |
 | `party.GetMasked` | `system`, `customer`, `agent`, `merchant`, `business`, `staff` | Masked view | `session`, `permission` |
+| `party.GetHistory` | `staff` | Changes of a field with source, evidence, person and time; old values masked | `permission` |
 | `party.FindByValue`, `party.SearchByName` | `system`, `staff` | Look up by keyed hash | `permission+reason` |
 | `party.Update` | `customer`, `staff`, `system` | Change fields | `session`, `permission+reason`; `four-eyes+reason` for verified data |
 | `party.AddDocument`, `party.SetIdentityNumber`, `party.AddContact` | `system`, `staff` | Record verified data | `permission` |
 | `party.ChangePhone`, `party.CancelPhoneChange` | `system`, `staff`, `customer` | Change of number; `identity` calls after approval | `approve`, `four-eyes+reason` |
 | `party.ClaimNumber`, `party.ConfirmNumber` | `system`, `customer` | Reassigned number | `session` |
 | `party.DecideNumberClaim` | `staff` | Give or keep the number | `four-eyes+reason` |
+| `party.ListCases` | `staff` | Open duplicates, number claims and reports of death with their deadline | `permission` |
 | `party.AddRelation`, `party.AcceptRelation`, `party.EndRelation`, `party.ListRelations` | `system`, `customer`, `business`, `agent`, `staff` | Relations | `session`, `approve`, `permission+reason` |
 | `party.CheckRight` | `system` | Whether a party may act for another | `none` |
 | `party.SetOwnership`, `party.PutNominee` | `system`, `customer`, `staff` | Owners and nominees | `approve`, `permission` |

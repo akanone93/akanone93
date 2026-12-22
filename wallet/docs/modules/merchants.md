@@ -354,7 +354,9 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `merchant.Apply`, `GetMerchant`, `Upgrade` | `customer`, `merchant`, `business` | Start, read, upgrade | `session` |
+| `merchant.Apply`, `Upgrade` | `customer`, `merchant`, `business` | Start, upgrade | `session` |
+| `merchant.GetMerchant` | `customer`, `merchant`, `business`, `staff` | Record with state, shops, tills and persons | `session`, `permission` |
+| `merchant.ListMerchants` | `staff` | By state, category, place and reason | `permission` |
 | `merchant.AcceptContract` | `merchant`, `business` | Accept the contract | `approve` |
 | `merchant.DecideApplication`, `ApproveContract`, `ApproveName` | `staff` | Checks | `four-eyes+reason` |
 | `merchant.AddShop`, `AddTill`, `UpdateShop`, `UpdateTill`, `AddCashier`, `UpdateAccess`, `RemoveAccess` | `merchant`, `business` | Structure and persons | `approve` |
@@ -366,9 +368,12 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 | `merchant.StartCardPayment` | `merchant` | Card on phone or terminal | `session` |
 | `merchant.ListPayments`, `GetPayment`, `CheckReceipt` | `merchant`, `business`, `partner` | Payments and proof | `session` |
 | `merchant.PrepareRefund` | `merchant`, `business` | Quote a refund | `session` |
-| `merchant.GetSettlement`, `GetReport`, `PutPriceList` | `merchant`, `business`, `partner` | Money and reports | `session` |
+| `merchant.GetSettlement`, `PutPriceList` | `merchant`, `business`, `partner` | Money, price list | `session` |
+| `merchant.GetReport` | `merchant`, `business`, `partner`, `staff` | Totals by shop, till, person, method and time | `session`, `permission` |
+| `merchant.ListDisputes` | `merchant`, `business`, `staff` | Dispute notices with deadline and evidence | `session`, `permission` |
 | `merchant.SubmitEvidence`, `AcceptDispute` | `merchant`, `business` | Disputes | `session` |
 | `merchant.CreateKey`, `RevokeKey`, `PutWebhook` | `merchant`, `business` | Partner access | `approve+` |
+| `merchant.ListKeys`, `ListWebhooks` | `merchant`, `business`, `staff` | Keys by name and fingerprint with last use; web addresses with the state of their deliveries. Never a secret | `session`, `permission` |
 | `merchant.CreateOnlinePayment`, `GetOnlinePayment`, `CancelOnlinePayment`, `RefundOnlinePayment` | `partner` | Online shop (§15) | `none` |
 | `merchant.SetStatus` | `staff` | Restrict or suspend at once; lift | `permission+reason`, `four-eyes+reason` to lift |
 | `merchant.Close` | `merchant`, `business`, `staff` | End the merchant | `approve`, `four-eyes+reason` |

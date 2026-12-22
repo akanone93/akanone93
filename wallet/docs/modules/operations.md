@@ -255,6 +255,7 @@ stateDiagram-v2
 | `OPS-066` | A wrong adjustment **MUST** be corrected only by `movement.Reverse` of its movement; a posted adjustment **MUST NOT** be edited. | M, S | High | SPEC |
 | `OPS-067` | An approval **MUST** have one effect only: a repeat or a second approver at the same time **MUST** receive the state already reached. | P, F | High | SPEC |
 | `OPS-068` | The module **MUST** produce a daily report of all adjustments prepared, posted, rejected and expired, with persons and reasons, for the finance controller and the auditor. | I | Medium | SPEC |
+| `OPS-069` | While an adjustment waits for signatures, `ops.GetAdjustment` **MUST** leave out amount, lines and balances for a person who may sign, until this person has entered the same amount from the evidence with `ops.EnterAmount`. The module **MUST** compare the entry itself, **MUST** allow `ops.amountTries` entries, and then **MUST** refuse the signature of this person with `WLT-2520`. The safety console shows the complete content (`SAF-044`). | S, I | High | SPEC |
 
 ### 5.6 Audit log
 
@@ -268,7 +269,7 @@ stateDiagram-v2
 | `OPS-075` | `ops.ListAudit` **MUST** search by time, actor, role, action, subject, party, result and reason, in pages, and every search by party **MUST** itself be audited. | I, S | High | SPEC |
 | `OPS-076` | An export of audit entries **MUST** need the class `S3`, a reason and the right `wallet.ops.audit.export`. | S, E | High | SPEC |
 | `OPS-077` | Entries of customers **MUST** be opened only with a customer view reason. | S, E | Medium | SPEC |
-| `OPS-078` | Entries about a suspicious-activity report **MUST** be returned only to the authorised group of `reporting`. | S | High | SPEC |
+| `OPS-078` | Entries about a suspicious-activity report or a case of the kind `aml` or `insider` **MUST** be returned only to holders of the right for them. For everybody else list, number, order and answer time **MUST** give no sign that an entry was left out; `seq` is not part of the answer. | S | High | SPEC |
 
 ### 5.7 System pages and emergency access
 
@@ -323,14 +324,20 @@ stateDiagram-v2
 | `ops.ClaimItem`, `TakeNext`, `ReleaseItem`, `HandOverItem`, `EscalateItem`, `CommentItem`, `LinkItems` | `staff` | Work on items | `permission` |
 | `ops.DecideItem` | `staff` | Decide or propose a decision | `permission+reason` |
 | `ops.ApproveDecision`, `ReturnItem` | `staff` | Second step of a proposal | `four-eyes+reason` |
+| `ops.ListAdjustments`, `GetAdjustment` | `staff` | Adjustments with journal, evidence, signatures and state | `permission` |
 | `ops.PrepareAdjustment`, `WithdrawAdjustment` | `staff` | Prepare money correction | `permission+reason` |
+| `ops.EnterAmount` | `staff` | Own entry of the amount before signing in the portal; the answer is equal or not equal, with the tries left | `permission` |
 | `ops.ApproveAdjustment`, `RejectAdjustment` | `staff` | Approve or refuse | `four-eyes+reason` |
 | `ops.ListAudit`, `VerifyAudit` | `staff` | Read and check the audit log | `permission` |
-| `ops.RequestExport`, `GetExport`, `DownloadExport` | `staff` | Exports | `permission+reason`, `four-eyes+reason` |
+| `ops.ListExports`, `GetExport` | `staff` | Own exports; with the right to approve also those of others, without content | `permission` |
+| `ops.RequestExport`, `DownloadExport` | `staff` | Exports | `permission+reason`, `four-eyes+reason` |
+| `ops.ListBulk`, `GetBulk` | `staff` | Bulk actions with result by row | `permission` |
 | `ops.PrepareBulk`, `ApproveBulk` | `staff` | Bulk actions | `permission+reason`, `four-eyes+reason` |
 | `ops.GetSystemState` | `staff` | System pages | `permission` |
 | `ops.RepeatJob`, `StopJob` | `staff` | Failed jobs and events | `permission+reason` |
 | `ops.SignChecklist`, `WriteShiftNote`, `AcknowledgeShiftNote`, `PublishAnnouncement`, `DeclareStaffLink` | `staff` | Daily work | `permission` |
+| `ops.GetDay` | `staff` | Checklists, hand-over notes, announcements and end of the shift for the own roles | `permission` |
+| `ops.ListFilters`, `PutFilter`, `EndFilter` | `staff` | Saved filters of the person: name, page and filter codes, no personal value | `permission` |
 
 `four-eyes` means a change with the signatures of its class (§17).
 
@@ -365,6 +372,7 @@ stateDiagram-v2
 | `WLT-2517` | `TRAINING_NOT_HERE` | Training mode asked in `live` | — (staff) |
 | `WLT-2518` | `EXPORT_NOT_AVAILABLE` | Expired or another person | — (staff) |
 | `WLT-2519` | `CUSTOMER_NOT_PRESENT` | Assisted service without proof of presence | The request needs the person to be present with identification |
+| `WLT-2520` | `AMOUNT_NOT_CONFIRMED` | The own entry of the amount is missing, or the tries are used up | — (staff) |
 
 A missing session, right or signature is answered by the shared request layer with the errors of [staff](staff.md) §8. The numbers 2500 to 2502 and 2515 are not used.
 
@@ -382,6 +390,7 @@ A missing session, right or signature is answered by the shared request layer wi
 | `ops.queueDeadlines` | §18 | within the law of the country | Country, Institution | Four-eyes |
 | `ops.adjustmentLimit` | country value | 0 – the country maximum | Country, Institution, by currency | Four-eyes |
 | `ops.adjustmentPairs` | §16 | subset of §16 plus country additions | Country, Institution | Four-eyes |
+| `ops.amountTries` | 2 | 1–5 | Institution | Four-eyes |
 | `ops.auditRetention` | country value | not below the law | Country, Institution | Dated |
 | `ops.checklistDue` | 18:00 | any time of the business day | Institution, by role | Live |
 | `ops.exportMaxRows` | 10,000 | 1–100,000 | Institution | Four-eyes |
@@ -449,6 +458,7 @@ The page shows, from the newest, date and time, the role in plain words, the rea
 | `OPS-064/a` | A wallet with 300 available | A debit of 500 is prepared | `WLT-2513`; no adjustment exists |
 | `OPS-065/a` | A merchant payment within the refund time | An adjustment is prepared for it | `WLT-2514` naming the refund |
 | `OPS-067/a` | An adjustment in `prepared` | Two approvers sign at the same moment | One movement exists; the second receives state `approved` or `posted` |
+| `OPS-069/a` | An adjustment of ETB 12,000.00; the letter of the customer says ETB 1,200.00 | The second person reads the letter and enters 1,200.00 twice | "Not equal" both times, `WLT-2520` for this person's signature, and the amount was in no answer before |
 | `OPS-072/a` | An intruder with the rights of the database removes one audit entry and computes the chain again | Verification runs | The root of the minute differs from the witnessed one; the minute is named and the entry is found in the archive |
 | `OPS-094/a` | A `live` environment | Training mode is asked | `WLT-2517` |
 | `OPS-102/a` | An export file with a lifetime of 24 h | A download is asked after 25 h | `WLT-2518` and the attempt is audited |
@@ -593,6 +603,7 @@ This table is the reference for principle P-11. The classes are defined in [staf
 | Write off a loan | `lending.WriteOff` | loan_officer | finance_controller | `S2`, `S3` | Letter |
 | Pay the share of a deceased member | `savings.ReleaseDeceasedShare` | finance_operator | finance_controller | `S2`, `S3` | To the heir |
 | Decide an agent application | `agent.DecideApplication` | agent_manager | second person | `S2` | Result |
+| Decide a disputed hand-over of cash | `agent.DecideHandOver` | agent_manager | finance_controller | `S2` | To customer and agent |
 | Suspend an agent or outlet | `agent.SetAgentStatus`, `agent.SetOutletStatus` | agent_manager | — | `S0` | To the agent |
 | Lift a suspension of an agent or outlet, end a contract | `agent.SetAgentStatus`, `agent.Terminate` | agent_manager | finance_controller | `S2` | To the agent |
 | Decide a merchant application | `merchant.DecideApplication` | merchant_manager | second person | `S2` | Result |

@@ -379,12 +379,12 @@ wallet/
 │   ├── tools/{walletctl,wallet-sim,reqcheck}/
 │   └── migrations/{core,vault}/
 ├── guard/                    # Cargo workspace: wallet-guard, wallet-pin, wallet-gate
-├── watch/                    # Cargo workspace: wallet-watch, wallet-tap
+├── watch/                    # Cargo workspace: wallet-watch, wallet-tap; console/ is the safety console with its own copy of the portal kit
 ├── connectors/<name>/        # connector programs
 ├── models/                   # formal models of movement, settlement, guard, stop orders, replay
 ├── plugins/<plugin>/         # platform documents of the service plugins
 ├── app/{wallet_identity,superapp}/
-├── portal/{kit,operations,business}/
+├── portal/{kit,operations,business}/   # parts of ui/portal-ui-extensions.md §4 and the two portals
 ├── countries/<code>/         # country packs
 ├── movements/<type>.json     # movement definitions with posting rules
 ├── deploy/{compose,helm,machines,observability}/

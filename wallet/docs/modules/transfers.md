@@ -413,7 +413,8 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
 | `transfer.ResolveReceiver` | `customer`, `merchant`, `business`, `system` | Find a receiver from a number, account, alias or code | `session` |
-| `transfer.ListPayees`, `AddPayee`, `RemovePayee` | `customer`, `business` | Payee list | `session` |
+| `transfer.ListPayees` | `customer`, `business`, `staff` | Payee list, masked | `session`, `permission` |
+| `transfer.AddPayee`, `RemovePayee` | `customer`, `business` | Change the list | `session` |
 | `transfer.CheckPayee` | `customer`, `business` | Name check | `session` |
 | `transfer.Prepare` | `customer`, `merchant`, `business`, `system` | Quote of a transfer, request payment, return | `session` |
 | `transfer.ListCorridors` | `customer` | Corridors, methods and required fields | `session` |
@@ -427,6 +428,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `transfer.SetInstantPayments` | `customer` | Switch instant payments off or on | `approve+` |
 | `transfer.RequestRecall`, `AnswerRecall`, `EscalateRecall` | `customer`; the first also `system` (`trust`, reason `fraud`, with the pass of the person who reports) | Recall; acceptance inside returns a quote for the return | `session` |
 | `transfer.ListEvidence` | `staff` | Name checks and choices of a movement | `permission+reason` |
+| `transfer.ListRecalls` | `customer`, `business`, `staff` | Recalls of a person or a movement with their state | `session`, `permission` |
 
 ## 7. Events
 
