@@ -178,4 +178,180 @@ void main() {
       expect(problems(), isEmpty);
     },
   );
+
+  testWidgets(
+    "the app's and a plugin's computed state read data and device, and follow a source's change [STA-004] [DAT-001] (Appendix E.2)",
+    (tester) async {
+      tester.view
+        ..physicalSize = const Size(800, 1200)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final bundles = await tester.runAsync(
+        () => compileDocuments('widgets', (dir) {
+          addPage(dir, 'gallery', {
+            ..._page,
+            'state': <Object?>[],
+            'dataSources': <Object?>[],
+            'root': _text(30, {
+              r'$expr': '"app " + (app.top ?? "-") + " " + app.mode + " plugin " + (plugin.pick ?? "-") + " " + plugin.mode',
+            }),
+          });
+          editJson('$dir/plugins/gallery/plugin.json', (d) {
+            d['dataSources'] = [...d['dataSources']! as List<Object?>, _picks];
+            d['state'] = [
+              ...(d['state'] as List<Object?>? ?? const []),
+              {
+                'id': _uuid(31),
+                'name': 'pick',
+                'type': 'string?',
+                'computed': {r'$expr': 'first(data.picks.value ?? [])'},
+              },
+              {
+                'id': _uuid(32),
+                'name': 'mode',
+                'type': 'string',
+                'computed': {r'$expr': 'device.darkMode ? "dark" : "light"'},
+              },
+            ];
+          });
+          editJson('$dir/app.json', (d) {
+            d['dataSources'] = [
+              ...(d['dataSources'] as List<Object?>? ?? const []),
+              {
+                'id': _uuid(33),
+                'name': 'tops',
+                'kind': 'static',
+                'type': 'list<string>',
+                'config': {
+                  'value': ['top'],
+                },
+                'mock': ['top'],
+              },
+            ];
+            d['state'] = [
+              ...(d['state'] as List<Object?>? ?? const []),
+              {
+                'id': _uuid(34),
+                'name': 'top',
+                'type': 'string?',
+                'computed': {r'$expr': 'first(data.tops.value ?? [])'},
+              },
+              {
+                'id': _uuid(35),
+                'name': 'mode',
+                'type': 'string',
+                'computed': {r'$expr': 'device.darkMode ? "dark" : "light"'},
+              },
+            ];
+          });
+        }),
+      );
+      await tester.runAsync(
+        () => h.startFrom(bundles!['']!, {'gallery': bundles['gallery']!}),
+      );
+      await tester.pumpWidget(
+        const MaterialApp(home: PluxScope(child: PluxView('computed'))),
+      );
+      await settle(tester);
+      Iterable<PluxException> problems() =>
+          h.errors.where((e) => e.code != PluxErrorCode.syncFailed);
+
+      expect(problems(), isEmpty);
+      expect(find.text('app top light plugin one light'), findsOneWidget);
+
+      h.runtime.dataMocks.replaceAll({
+        'tops': DataMockState.empty,
+        'picks': DataMockState.empty,
+      });
+      await settle(tester);
+      expect(find.text('app - light plugin - light'), findsOneWidget);
+      h.runtime.dataMocks.replaceAll({});
+      await settle(tester);
+      expect(find.text('app top light plugin one light'), findsOneWidget);
+
+      Plux.setThemeMode(ThemeMode.dark);
+      await settle(tester);
+      expect(find.text('app top dark plugin one dark'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(problems(), isEmpty);
+    },
+  );
+
+  testWidgets(
+    "the app's and a plugin's device root follows the platform, with nothing else changing [STA-004] (Appendix E.2)",
+    (tester) async {
+      tester.view
+        ..physicalSize = const Size(400, 800)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      Map<String, Object?> entry(int id, String name, String expr) => {
+        'id': _uuid(id),
+        'name': name,
+        'type': 'string',
+        'computed': {r'$expr': expr},
+      };
+      const dark = 'device.darkMode ? "dark" : "light"';
+      const size = 'device.sizeClass == "expanded" ? "wide" : "narrow"';
+      const scale = 'device.textScale > 1.2 ? "big" : "small"';
+      final bundles = await tester.runAsync(
+        () => compileDocuments('widgets', (dir) {
+          addPage(dir, 'gallery', {
+            ..._page,
+            'state': <Object?>[],
+            'dataSources': <Object?>[],
+            'root': _text(40, {
+              r'$expr': 'app.dark + " " + app.size + " " + app.scale + " | " + plugin.dark + " " + plugin.size + " " + plugin.scale',
+            }),
+          });
+          editJson('$dir/plugins/gallery/plugin.json', (d) {
+            d['state'] = [
+              ...(d['state'] as List<Object?>? ?? const []),
+              entry(41, 'dark', dark),
+              entry(42, 'size', size),
+              entry(43, 'scale', scale),
+            ];
+          });
+          editJson('$dir/app.json', (d) {
+            d['state'] = [
+              ...(d['state'] as List<Object?>? ?? const []),
+              entry(44, 'dark', dark),
+              entry(45, 'size', size),
+              entry(46, 'scale', scale),
+            ];
+          });
+        }),
+      );
+      await tester.runAsync(
+        () => h.startFrom(bundles!['']!, {'gallery': bundles['gallery']!}),
+      );
+      await tester.pumpWidget(
+        const MaterialApp(home: PluxScope(child: PluxView('computed'))),
+      );
+      await settle(tester);
+      expect(
+        find.text('light narrow small | light narrow small'),
+        findsOneWidget,
+      );
+
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      await settle(tester);
+      expect(
+        find.text('dark narrow small | dark narrow small'),
+        findsOneWidget,
+      );
+
+      tester.view.physicalSize = const Size(1000, 800);
+      await settle(tester);
+      expect(find.text('dark wide small | dark wide small'), findsOneWidget);
+
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      await settle(tester);
+      expect(find.text('dark wide big | dark wide big'), findsOneWidget);
+      expect(
+        h.errors.where((e) => e.code != PluxErrorCode.syncFailed),
+        isEmpty,
+      );
+    },
+  );
 }
