@@ -109,6 +109,16 @@ function useDraft(open: boolean, value: Json | undefined) {
   return { sources, setSources, types, setTypes, variables, setVariables, selected, setSelected };
 }
 
+/** The first free lowerCamelCase name: the compiler refuses any other shape (PLX-1005). */
+function freshName(sources: readonly Json[]): string {
+  const taken = new Set(sources.map((s) => s["name"]));
+  let n = sources.length + 1;
+  while (taken.has(`source${n}`)) {
+    n += 1;
+  }
+  return `source${n}`;
+}
+
 function SourceFields(props: { source: Json; onChange: (patch: Json) => void; canEdit: boolean; m: DesignerMessages }) {
   const { source, onChange, canEdit, m } = props;
   const [mock, setMock] = useState("");
@@ -317,10 +327,7 @@ export function DataSourceOverlay(props: DataSourceOverlayProps) {
   const current = d.sources[d.selected];
   const change = (patch: Json) => d.setSources((all) => all.map((s, i) => (i === d.selected ? { ...s, ...patch } : s)));
   const add = () => {
-    d.setSources((all) => [
-      ...all,
-      { id: uuid7(), name: `source-${all.length + 1}`, kind: "rest", type: "string", mock: "" },
-    ]);
+    d.setSources((all) => [...all, { id: uuid7(), name: freshName(all), kind: "rest", type: "string", mock: "" }]);
     d.setSelected(d.sources.length);
   };
   const remove = () => {
