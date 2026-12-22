@@ -3,7 +3,7 @@
 
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useLingui } from "@lingui/react";
-import type { Release, Rollout } from "@plux/api";
+import type { Channel, Release, Rollout } from "@plux/api";
 import { StatusPill } from "@plux/ui";
 import { Link, useParams } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
@@ -28,7 +28,7 @@ export function ReleasesPage(): ReactElement {
   const releases = useReleases(app, environment.environment?.id);
   const rollouts = useRollouts(app);
   const channels = useChannels(app, environment.environment?.id);
-  const live = channels.data?.find((c) => c.key === channel)?.releaseSequence ?? 0n;
+  const served = channels.data?.find((c) => c.key === channel);
   const here = (rollouts.data?.rollouts ?? []).filter((r) => r.environmentKey === env && r.channel === channel);
   return (
     <Frame
@@ -64,7 +64,7 @@ export function ReleasesPage(): ReactElement {
               ...releaseCells(
                 m,
                 r,
-                live,
+                served,
                 here.find((x) => x.candidateSequence === r.sequence),
               ),
             ],
@@ -75,15 +75,28 @@ export function ReleasesPage(): ReactElement {
   );
 }
 
+/**
+ * The channel's release is live once its manifest is signed, which the worker does just after a promotion: until then
+ * devices keep the release before it, for good when the signing backend refuses the environment (SEC-056).
+ */
+function LivePill({ channel }: { readonly channel: Channel }): ReactElement {
+  const m = releasesMessages(useLingui().i18n);
+  return channel.signedReleaseSequence === channel.releaseSequence ? (
+    <StatusPill status="success" label={m.live} />
+  ) : (
+    <StatusPill status="warning" label={m.notSigned} />
+  );
+}
+
 /** What the timeline says about a release after its number: whether it is live, when, why, and its rollout. */
 function releaseCells(
   m: ReturnType<typeof releasesMessages>,
   r: Release,
-  live: bigint,
+  served: Channel | undefined,
   rollout: Rollout | undefined,
 ): ReactNode[] {
   return [
-    r.sequence === live ? <StatusPill key="l" status="success" label={m.live} /> : "",
+    r.sequence === served?.releaseSequence ? <LivePill key="l" channel={served} /> : "",
     r.createdAt === undefined ? m.never : timestampDate(r.createdAt).toLocaleString(),
     r.rollbackOf > 0n ? m.rollbackOf(String(r.rollbackOf)) : r.notes,
     rollout === undefined ? (

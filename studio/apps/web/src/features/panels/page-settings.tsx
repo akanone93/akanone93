@@ -5,7 +5,7 @@ import { useLingui } from "@lingui/react";
 import { Button, Icon, type IconName, Input, Select } from "@plux/ui";
 import { Switch } from "@plux/ui/components/switch";
 import { type ReactElement, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useCanEdit, useEditor, useEditSession } from "../editor/editor-provider.tsx";
+import { useCanEdit, useContents, useEditSession } from "../editor/editor-provider.tsx";
 import { pluginCanvasMessages } from "../plugin-canvas/plugin-canvas.messages.ts";
 import { documentJson } from "../plugin-canvas/plugin-model.ts";
 import { uuidv7 } from "../plugin-canvas/screens.ts";
@@ -518,13 +518,13 @@ interface RouteRename {
 
 /** Parses every document, the session's copy first. */
 function useLiveDocs(docs: readonly Doc[] | undefined): { path: string; kind: string; json: unknown }[] {
-  const local = useEditor((st) => st.docs);
+  const local = useContents();
   return useMemo(
     () =>
       (docs ?? []).map((d) => ({
         path: d.path,
         kind: d.kind,
-        json: local[d.path]?.content ?? documentJson(d),
+        json: local[d.path] ?? documentJson(d),
       })),
     [docs, local],
   );
@@ -678,7 +678,14 @@ export function PageSettingsTab(props: {
           set={timelinesOf(pageJson).length}
           count={timelinesOf(pageJson).length}
         >
-          <TimelinesSection pageId={page.id} page={pageJson} canEdit={canEdit} change={change} newId={uuidv7} />
+          <TimelinesSection
+            pageId={page.id}
+            page={pageJson}
+            selected={props.ids.length === 1 ? first : undefined}
+            canEdit={canEdit}
+            change={change}
+            newId={uuidv7}
+          />
         </Section>
       </div>
     </FoldList>

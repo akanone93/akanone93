@@ -389,7 +389,8 @@ staging, `plux fn promote … --to production`, `plux release promote --env prod
 ## 8. Call it from an app
 
 A plugin lists the functions it may call in its `functions` grants (`FunctionGrant`): the dotted
-`function` name, an optional `alias` and an optional `requiresAssurance`. An action graph then
+`function` name, an optional `alias` and an optional `requiresAssurance`. In Studio, add the function
+under **Security › Plugin requests**; the action list then offers it. An action graph
 calls the function with the `invokeFunction` step, whose input and output are typed by the
 function's schemas ([actions guide](actions.md)):
 

@@ -86,6 +86,7 @@ const routes: readonly { name: string; path: string; ready?: (p: Page) => Promis
   { name: "security keys", path: `${app}/security/keys` },
   { name: "security pins", path: `${app}/security/pins` },
   { name: "security capabilities", path: `${app}/security/capabilities` },
+  { name: "security plugin grants", path: `${app}/security/plugins` },
   ...[
     "",
     "/members",

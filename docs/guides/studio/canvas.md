@@ -133,7 +133,8 @@ Positions are read-only while someone else is editing the app.
    widgets the rectangle meets (Alt: only those inside it). Right-click a widget, a screen or the empty canvas for its
    actions: copy, cut, paste, duplicate, wrap, unwrap, select the parent or the first child, zoom to the selection
    (Shift+2) and delete (Delete or Backspace); a screen's rename, duplicate, move and delete; a new screen and fit all
-   (Shift+1). The current screen in the top bar follows the selection.
+   (Shift+1). The current screen in the top bar follows the selection. Where the browser does not let Studio read
+   the clipboard, paste uses what you last copied or cut here, or says why nothing was pasted.
 3. Insert a widget from **Insert**: search it, choose a kind under **Categories** (**Layout**, **Content**,
    **Inputs**, **Interaction**, **Navigation**, **Motion**, **Platform**, **More**) to show it, or open a kind's
    section or **Recently used**. In every pane of both docks only the first folding section is open at first (in
@@ -282,7 +283,7 @@ onto another screen, where it lands at the drop as one undo step across both pag
 onto an image or an avatar replaces its picture; dropped anywhere else it adds an image. An app bar shows the button it implies on the
 device: the menu with a drawer, back on a page another opens, close on a full-screen dialog. Screens are drawn in the app theme's colours: switch **Theme** to **Dark**, or choose a **Brand** under
 **Preview**, and they recolour. A colour property opens a picker with the theme's colours, its colour tokens and a
-custom colour with its opacity; a decoration has its own editor for fill, gradient, corners (or a circle), border and
+custom colour with its opacity, which takes a pasted code such as `#CC0000`; a decoration has its own editor for fill, gradient, corners (or a circle), border and
 a shadow by Material elevation. A property set per interaction state — a button's background, content colour,
 outline, shape, elevation or padding — shows a chip for each state (**Default**, **Pressed**, **Hovered**,
 **Focused**, **Disabled**, **Selected**, **Error**, **Dragged**), marked in its colour when it is set: pick one to edit
@@ -353,7 +354,10 @@ canvas, as the device would — **Animate changes** (its numbers and colours ani
 with a duration, a delay and a curve; a curve is one of Flutter's or a **Cubic Bézier** you set by its four
 control points), a **Hero tag** (widgets of other screens with the same tag are outlined while
 it is selected: it flies to them when one opens the other), and what it does when the device asks to **Reduce
-motion**. A page's timelines are under **Page › Timelines**: **Add a timeline**, or open one on the canvas. Its strip
+motion**. A page's timelines are under **Page › Timelines**: **Add a timeline**, or open one on the canvas. A new timeline starts with
+one track on the selected widget, or on the page's root: an opacity fade where the widget has an opacity, else one of its
+numbers or colours held at its value, ready to change. A timeline always keeps a track with two keyframes; to remove it,
+use the bin beside its name. Its strip
 over the canvas plays and pauses it and scrubs it with the **Playhead** — the canvas draws the page at that moment — and
 lists a row per track with its keyframes: click one to go to it, Shift+click to remove it. Select a widget, pick a
 property and a value, and **Add keyframe** at the playhead; a new track starts from the widget's value. Its settings set

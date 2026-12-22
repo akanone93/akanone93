@@ -79,6 +79,7 @@ export function SecurityTabs(): ReactElement {
       tabs={[
         { href: base, label: m.profileTitle, icon: "shield", exact: true },
         { href: `${base}/capabilities`, label: m.capsTitle, icon: "plug" },
+        { href: `${base}/plugins`, label: m.pluginGrantsTitle, icon: "puzzle-piece" },
         { href: `${base}/keys`, label: m.keysTitle, icon: "key" },
         { href: `${base}/pins`, label: m.pinsTitle, icon: "push-pin" },
       ]}

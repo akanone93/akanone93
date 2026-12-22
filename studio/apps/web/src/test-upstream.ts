@@ -109,6 +109,8 @@ export interface SecurityData {
   profiles?: { profile: string; environmentId: string; expectedVersion: bigint; overrides: string }[];
   /** The step-up RPCs the Studio called, in order. */
   stepUps?: string[];
+  /** The account has no security key, so no step-up can begin. */
+  noKey?: boolean;
   putDocuments?: { path: string; content: string; ifRevision: bigint }[];
   /** Every read fails. */
   failing?: boolean;
@@ -118,6 +120,8 @@ export interface SecurityData {
     values: GatewayValue[];
     provider?: GatewayProvider | undefined;
     calls: string[];
+    /** Creating an upstream and setting a value are refused with this reason. */
+    refuse?: string;
   };
 }
 
@@ -280,6 +284,8 @@ export interface ReleasesFixture {
   /** The channels of every environment beside `production`, and the release `production` serves. */
   channels?: string[];
   live?: number;
+  /** The release the newest signed manifest of `production` names; that of `live` when absent. */
+  signed?: number;
   /** The plugin versions of every release. */
   versions?: { pluginKey: string; version: number; bundleSha256: string }[];
   /** The server's refusal of a roll back or a kill switch, as its message. */
@@ -700,6 +706,12 @@ export function createUpstream(state: UpstreamData) {
       ...identityAdmin(admin),
       beginStepUp: () => {
         state.security?.stepUps?.push("begin");
+        if (state.security?.noKey === true) {
+          throw new ConnectError(
+            "PLX-8033: a step-up needs a security key; register one first",
+            Code.FailedPrecondition,
+          );
+        }
         return { requestId: "su-1", optionsJson: JSON.stringify({ challenge: "AQ", userVerification: "required" }) };
       },
       completeStepUp: (req) => {
@@ -838,6 +850,7 @@ export function createUpstream(state: UpstreamData) {
             environmentId: "env-prod",
             key: "production",
             releaseSequence: state.productionRelease === true ? 3n : BigInt(state.releases?.live ?? 0),
+            signedReleaseSequence: BigInt(state.releases?.signed ?? state.releases?.live ?? 0),
           },
           ...(state.releases?.channels ?? []).map((key) => ({ id: `ch-${key}`, environmentId: "env-dev", key })),
         ],
@@ -1497,6 +1510,11 @@ function rustServices(service: Parameters<Parameters<typeof createRouterTranspor
 
 /** The gateway's part of the security-admin RPCs (build log row 199), in memory: what it holds and each change. */
 function gatewayAdmin(data: SecurityData): Partial<ServiceImpl<typeof SecurityAdminService>> {
+  const refuse = () => {
+    if (data.gateway?.refuse !== undefined) {
+      throw new ConnectError(data.gateway.refuse, Code.InvalidArgument);
+    }
+  };
   const g = () => {
     if (data.gateway === undefined) {
       throw new ConnectError("no gateway fixture", Code.Unimplemented);
@@ -1506,6 +1524,7 @@ function gatewayAdmin(data: SecurityData): Partial<ServiceImpl<typeof SecurityAd
   return {
     listUpstreams: (req) => ({ upstreams: g().upstreams.filter((u) => u.environmentId === req.environmentId) }),
     createUpstream: (req) => {
+      refuse();
       const upstream = { ...(req.upstream as GatewayUpstream), id: `up-${g().upstreams.length + 1}` };
       g().upstreams.push(upstream);
       g().calls.push(`create:${upstream.name}`);
@@ -1524,6 +1543,7 @@ function gatewayAdmin(data: SecurityData): Partial<ServiceImpl<typeof SecurityAd
     },
     listConfigValues: () => ({ values: g().values.map((v) => (v.sensitive ? { ...v, value: "" } : v)) }),
     setConfigValue: (req) => {
+      refuse();
       const value = { ...(req.value as GatewayValue), version: (req.expectedVersion ?? 0n) + 1n };
       g().values = [...g().values.filter((v) => v.key !== value.key), value];
       g().calls.push(`set:${value.key}:${String(req.expectedVersion ?? "")}`);
@@ -1698,6 +1718,7 @@ function releaseRequestHandlers(fx: ReleaseFixture): Partial<ServiceImpl<typeof 
     }
     if (step.case === "target") {
       fx.target = { environmentId: step.value.environmentId, channel: step.value.channel };
+      r.environmentId = step.value.environmentId;
     }
     if (step.case === "rollout") {
       fx.plan = JSON.parse(new TextDecoder().decode(step.value.plan));

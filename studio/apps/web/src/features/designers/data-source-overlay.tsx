@@ -6,6 +6,7 @@ import { Button, Dialog, Field, FileDrop, Icon, Input, Select, Textarea, Tooltip
 import type { Problem } from "@plux/validator";
 import { useEffect, useMemo, useState } from "react";
 import { FieldGrid, SheetEmpty, SheetLayout, SheetNavHead, SheetSection } from "../../components/editor-sheet.tsx";
+import { whileOpen } from "../../lib/steady.ts";
 import { jsonEqual } from "../editor/json-patch.ts";
 import { LockBanner } from "../editor/lock-ui.tsx";
 import type { AppSession } from "../localisation/l10n-sessions.tsx";
@@ -107,6 +108,16 @@ function useDraft(open: boolean, value: Json | undefined) {
     }
   }, [open]);
   return { sources, setSources, types, setTypes, variables, setVariables, selected, setSelected };
+}
+
+/** The first free lowerCamelCase name: the compiler refuses any other shape (PLX-1005). */
+function freshName(sources: readonly Json[]): string {
+  const taken = new Set(sources.map((s) => s["name"]));
+  let n = sources.length + 1;
+  while (taken.has(`source${n}`)) {
+    n += 1;
+  }
+  return `source${n}`;
 }
 
 function SourceFields(props: { source: Json; onChange: (patch: Json) => void; canEdit: boolean; m: DesignerMessages }) {
@@ -293,7 +304,7 @@ export function ImportSection(props: {
 }
 
 /** The data source designer V6 (STU-063): edit a plugin's data sources and mocks (DAT-080), or import them from OpenAPI or GraphQL (DAT-002); applied through the edit pipeline once the validator accepts them. */
-export function DataSourceOverlay(props: DataSourceOverlayProps) {
+export const DataSourceOverlay = whileOpen(function DataSourceOverlay(props: DataSourceOverlayProps) {
   const { i18n } = useLingui();
   const m = useMemo(() => designerMessages(i18n), [i18n]);
   const { path, value } = useDocumentValue(props.documents, "plugin.json");
@@ -317,10 +328,7 @@ export function DataSourceOverlay(props: DataSourceOverlayProps) {
   const current = d.sources[d.selected];
   const change = (patch: Json) => d.setSources((all) => all.map((s, i) => (i === d.selected ? { ...s, ...patch } : s)));
   const add = () => {
-    d.setSources((all) => [
-      ...all,
-      { id: uuid7(), name: `source-${all.length + 1}`, kind: "rest", type: "string", mock: "" },
-    ]);
+    d.setSources((all) => [...all, { id: uuid7(), name: freshName(all), kind: "rest", type: "string", mock: "" }]);
     d.setSelected(d.sources.length);
   };
   const remove = () => {
@@ -431,4 +439,4 @@ export function DataSourceOverlay(props: DataSourceOverlayProps) {
       {guard.confirm}
     </Dialog>
   );
-}
+});

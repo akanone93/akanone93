@@ -749,7 +749,6 @@ function tileControlPaint(node: PaintNode, theme: PaintTheme, rects: ReadonlyMap
   };
 }
 
-/** What a widget paints in its box `r`: its parts, a surface, a Layer 2 component's, a control's, or its painter's. */
 /** `ProductCard`'s picture: covering the 4:3 top of its card (`AspectRatio` in the runtime's card). */
 function productPicture(node: PaintNode, card: BoxPaint | undefined): readonly BoxPaint[] {
   const source = node.type === "ProductCard" ? node.props?.["image"] : undefined;
@@ -761,6 +760,7 @@ function productPicture(node: PaintNode, card: BoxPaint | undefined): readonly B
   return [{ x: card.x, y: card.y, w: card.w, h, radii: [12, 12, 0, 0], image }];
 }
 
+/** What a widget paints in its box `r`: its parts, a surface, a Layer 2 component's, a control's, or its painter's. */
 function ownPaintOf(node: PaintNode, r: Rect, theme: PaintTheme, rects: ReadonlyMap<string, Rect>): Painted {
   const type = node.type ?? "";
   const surface = barSurface(node, r, theme);

@@ -2,13 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
-import { widget } from "@plux/schema";
 import { Button, Icon, Select, Tooltip } from "@plux/ui";
 import { Input } from "@plux/ui/components/input";
 import { Switch } from "@plux/ui/components/switch";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 import { type TimelineMessages, timelineMessages } from "./timelines.messages.ts";
-import { playedMs, type Timeline, trackValue } from "./timelines.ts";
+import { animatableProps, isLastKeyframePair, playedMs, type Timeline, type Track, trackValue } from "./timelines.ts";
 import "./timeline-strip.css";
 
 /**
@@ -19,10 +18,7 @@ import "./timeline-strip.css";
 
 type Obj = Record<string, unknown>;
 
-/** The props of a widget a track can animate: numbers, colours and offsets. */
-const ANIMATABLE: ReadonlySet<string> = new Set(["double", "int", "color", "Offset"]);
-export const animatableProps = (type: string | undefined): string[] =>
-  (widget(type ?? "")?.props ?? []).filter((p) => ANIMATABLE.has(p.type.replace(/\?$/, ""))).map((p) => p.name);
+export { animatableProps };
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
 
@@ -69,6 +65,11 @@ function usePlayer(timeline: Timeline, setMs: (ms: number) => void) {
 
 function Tracks(p: TimelineStripProps & { readonly m: TimelineMessages }) {
   const { timeline, m } = p;
+  const [refused, setRefused] = useState(false);
+  const remove = (t: Track, atMs: number) => {
+    setRefused(isLastKeyframePair(timeline, t));
+    p.removeKeyframe(t.node, t.prop, atMs);
+  };
   if (timeline.tracks.length === 0) {
     return <p className="tl-empty">{m.noTracks}</p>;
   }
@@ -92,15 +93,14 @@ function Tracks(p: TimelineStripProps & { readonly m: TimelineMessages }) {
                   data-at={Math.abs(k.atMs - p.ms) < 1 || undefined}
                   style={{ insetInlineStart: `${(k.atMs / timeline.durationMs) * 100}%` }}
                   aria-label={`${t.prop} ${seconds(k.atMs)}`}
-                  onClick={(e) =>
-                    e.shiftKey && p.canEdit ? p.removeKeyframe(t.node, t.prop, k.atMs) : p.setMs(k.atMs)
-                  }
+                  onClick={(e) => (e.shiftKey && p.canEdit ? remove(t, k.atMs) : p.setMs(k.atMs))}
                 />
               </Tooltip>
             ))}
           </div>
         </div>
       ))}
+      {refused && <output className="tl-empty">{m.lastTrack}</output>}
     </div>
   );
 }

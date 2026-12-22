@@ -15,7 +15,8 @@ guide covers Studio's screens.
 1. Choose **Publish** on the plugin canvas or in the app's navigation. Studio resumes the app's open
    release request, wherever its target step sent it (opened from a page with an environment, that
    environment's request), and opens a new one only when none is open. If none is open and neither a
-   plugin nor the app's own documents have unpublished changes, it says so.
+   plugin nor the app's own documents have unpublished changes, it says so and links to **Releases**,
+   where a release you already have is promoted to another environment.
    Publishing needs your security key confirmed in the last five minutes (step-up, `SEC-103`): when it has
    not been, Studio asks you to confirm it is you (**Use security key or passkey**) and then carries on, at the
    start and at any later step.
@@ -45,8 +46,9 @@ guide covers Studio's screens.
    list shows added, removed and changed JSON paths per plugin. **Changelog** takes the release notes.
 6. **Target** chooses the environment and channel. **Approval** appears when a policy applies; the
    request is *Awaiting approval* until enough approvers decide ([approvals](security-and-admin.md#approvals)).
-7. **Rollout plan** sets the stages, the share of devices, and the health gate; **Release** creates
-   the release. The request ends *Released*, *Rejected*, *Expired* or *Cancelled*.
+7. **Rollout plan** sets the stages, the share of devices, and the health gate; **Release** names the
+   environment and channel and creates the release. The request ends *Released*, *Rejected*, *Expired* or
+   *Cancelled*; a released one links to that environment's **Releases**.
 
 You need the permission `release.publish` to change a request; without it you can view it. When the
 server refuses a step, Studio shows its reason ("The step failed: …") under the step.
@@ -55,6 +57,9 @@ server refuses a step, Studio shows its reason ("The step failed: …") under th
 
 - **Releases** lists every release of an environment, newest first, with its notes and its rollout on
   the chosen **Channel**; the one that channel serves is marked **Live**.
+  A promotion reaches devices once the server has signed it, a moment later; until then the release is marked
+  **Not signed yet**. It stays so in a production environment of an installation that signs with the `file`
+  backend, which never signs for production (`SEC-056`).
 - Open a release for its **Content**, **Changelog**, **Bundle SHA-256**, **Adoption** and **Health
   against the previous release** (sessions, crashed sessions and errors; metrics that regressed
   beyond the gate are named).
