@@ -8,6 +8,7 @@ import (
 	"context"
 	"crypto/aes"
 	"crypto/cipher"
+	"crypto/ecdh"
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/elliptic"
@@ -31,6 +32,10 @@ type fakeKey struct {
 	ed        ed25519.PrivateKey
 	ec        *ecdsa.PrivateKey
 	ambiguous bool
+	// id is the CKA_ID a selector may name instead of the label.
+	id []byte
+	// noDerive marks a key whose attributes do not permit derivation.
+	noDerive bool
 	// aes is a secret key for AES-GCM.
 	aes []byte
 	// bare returns the public point without its OCTET STRING wrapper.
@@ -51,6 +56,10 @@ type fakeToken struct {
 	// badLength makes Encrypt and Decrypt return a result of the wrong
 	// length.
 	badLength bool
+	// deriveErr, when set, fails every derivation.
+	deriveErr error
+	// derived counts the derivations and signed the signatures asked for.
+	derived, signed int
 	// gate, when set, makes every call wait until it is closed.
 	gate chan struct{}
 }
@@ -79,7 +88,7 @@ func (f *fakeToken) lookup(sel Selector) (fakeKey, error) {
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	key, ok := f.keys[sel.Label]
+	key, ok := f.keys[f.labelOf(sel)]
 	switch {
 	case !ok:
 		return fakeKey{}, ErrKeyNotFound
@@ -87,6 +96,54 @@ func (f *fakeToken) lookup(sel Selector) (fakeKey, error) {
 		return fakeKey{}, ErrAmbiguousKey
 	}
 	return key, nil
+}
+
+// labelOf is the label of the key a selector names; the caller holds mu.
+func (f *fakeToken) labelOf(sel Selector) string {
+	for label, key := range f.keys {
+		if sel.Label == "" && key.id != nil && bytes.Equal(key.id, sel.ID) {
+			return label
+		}
+	}
+	return sel.Label
+}
+
+func (f *fakeToken) PrivateLabel(sel Selector) (string, error) {
+	if _, err := f.lookup(sel); err != nil {
+		return "", err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.labelOf(sel), nil
+}
+
+func (f *fakeToken) Derive(sel Selector, peer []byte) ([]byte, error) {
+	key, err := f.lookup(sel)
+	if err != nil {
+		return nil, err
+	}
+	f.mu.Lock()
+	f.derived++
+	f.mu.Unlock()
+	switch {
+	case f.deriveErr != nil:
+		return nil, f.deriveErr
+	case key.noDerive:
+		return nil, ErrKeyUse
+	}
+	private, err := key.ec.ECDH()
+	if err != nil {
+		return nil, err
+	}
+	point, err := ecdh.P256().NewPublicKey(peer)
+	if err != nil {
+		return nil, err
+	}
+	secret, err := private.ECDH(point)
+	if f.badLength {
+		return secret[1:], err
+	}
+	return secret, err
 }
 
 func (f *fakeToken) PublicKey(sel Selector) (PublicAttributes, error) {
@@ -111,6 +168,9 @@ func (f *fakeToken) Sign(sel Selector, alg pkcs11pb.Algorithm, data []byte) ([]b
 	if err != nil {
 		return nil, err
 	}
+	f.mu.Lock()
+	f.signed++
+	f.mu.Unlock()
 	if f.signErr != nil {
 		return nil, f.signErr
 	}

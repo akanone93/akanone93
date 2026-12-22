@@ -8,8 +8,10 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/ecdh"
 	"crypto/ecdsa"
 	"crypto/ed25519"
+	"crypto/rand"
 	"crypto/sha256"
 	"crypto/x509"
 	"errors"
@@ -18,11 +20,13 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/miekg/pkcs11"
 
+	"github.com/nightCode42/plux3/backend/internal/bundle"
 	"github.com/nightCode42/plux3/backend/internal/pkcs11helper"
 	"github.com/nightCode42/plux3/backend/internal/pkcs11pb"
 	"github.com/nightCode42/plux3/backend/internal/pkcs11wire"
@@ -96,6 +100,9 @@ func provision(t *testing.T, library string) {
 	}
 	generate(t, ctx, session, ckmECEdwardsKeyPairGen, oidEd25519, "targets-test", []byte{1})
 	generate(t, ctx, session, pkcs11.CKM_EC_KEY_PAIR_GEN, oidP256, "plux-tokens-development", []byte{2})
+	generate(t, ctx, session, pkcs11.CKM_EC_KEY_PAIR_GEN, oidP256, "plux-runtime-proof", []byte{3})
+	generate(t, ctx, session, pkcs11.CKM_EC_KEY_PAIR_GEN, oidP256, "plux-runtime-agreement", []byte{4}, pkcs11.CKA_DERIVE)
+	generate(t, ctx, session, pkcs11.CKM_EC_KEY_PAIR_GEN, oidP256, "sign-only", []byte{5})
 	generateAES(t, ctx, session, "plux-secrets")
 	generateAES(t, ctx, session, "other-secrets")
 }
@@ -136,9 +143,13 @@ func generateAES(t *testing.T, ctx *pkcs11.Ctx, session pkcs11.SessionHandle, la
 	}
 }
 
-// generate creates a key pair that stays on the token.
-func generate(t *testing.T, ctx *pkcs11.Ctx, session pkcs11.SessionHandle, mechanism uint, params []byte, label string, id []byte) {
+// generate creates a key pair that stays on the token. Its private key
+// signs, unless uses names what it does instead.
+func generate(t *testing.T, ctx *pkcs11.Ctx, session pkcs11.SessionHandle, mechanism uint, params []byte, label string, id []byte, uses ...uint) {
 	t.Helper()
+	if len(uses) == 0 {
+		uses = []uint{pkcs11.CKA_SIGN}
+	}
 	public := []*pkcs11.Attribute{
 		pkcs11.NewAttribute(pkcs11.CKA_EC_PARAMS, params),
 		pkcs11.NewAttribute(pkcs11.CKA_TOKEN, true),
@@ -149,19 +160,24 @@ func generate(t *testing.T, ctx *pkcs11.Ctx, session pkcs11.SessionHandle, mecha
 	private := []*pkcs11.Attribute{
 		pkcs11.NewAttribute(pkcs11.CKA_TOKEN, true),
 		pkcs11.NewAttribute(pkcs11.CKA_PRIVATE, true),
-		pkcs11.NewAttribute(pkcs11.CKA_SIGN, true),
 		pkcs11.NewAttribute(pkcs11.CKA_SENSITIVE, true),
 		pkcs11.NewAttribute(pkcs11.CKA_EXTRACTABLE, false),
 		pkcs11.NewAttribute(pkcs11.CKA_LABEL, label),
 		pkcs11.NewAttribute(pkcs11.CKA_ID, id),
+	}
+	for _, use := range uses {
+		private = append(private, pkcs11.NewAttribute(use, true))
 	}
 	if _, _, err := ctx.GenerateKeyPair(session, []*pkcs11.Mechanism{pkcs11.NewMechanism(mechanism, nil)}, public, private); err != nil {
 		t.Fatalf("generate %s: %v", label, err)
 	}
 }
 
-// Verifies: SEC-120.
-func TestSoftHSMSignsThroughTheHelper(t *testing.T) {
+// serveSoftHSM provisions a token and serves it as the helper does. It
+// returns the module and the path of the socket, and skips the test when
+// there is no SoftHSM2 library.
+func serveSoftHSM(t *testing.T) (*module, string) {
+	t.Helper()
 	library := os.Getenv(softHSMEnv)
 	if library == "" {
 		t.Skipf("%s is not set; no SoftHSM2 module to run against", softHSMEnv)
@@ -171,7 +187,7 @@ func TestSoftHSMSignsThroughTheHelper(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer mod.close()
+	t.Cleanup(mod.close)
 	if _, err := openModule(library, "no-such-token", testUserPIN); err == nil {
 		t.Error("opened a token that does not exist")
 	}
@@ -180,7 +196,7 @@ func TestSoftHSMSignsThroughTheHelper(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = os.RemoveAll(dir) }()
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
 	socket := filepath.Join(dir, "h.sock")
 	l, err := pkcs11helper.Listen(t.Context(), socket)
 	if err != nil {
@@ -188,14 +204,28 @@ func TestSoftHSMSignsThroughTheHelper(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- pkcs11helper.NewServer(mod, pkcs11helper.Options{}).Serve(ctx, l) }()
-	defer func() {
+	opts := pkcs11helper.Options{AgreementKeys: []string{"plux-runtime-agreement", "sign-only"}}
+	go func() { done <- pkcs11helper.NewServer(mod, opts).Serve(ctx, l) }()
+	t.Cleanup(func() {
 		cancel()
 		if err := <-done; err != nil {
 			t.Errorf("Serve: %v", err)
 		}
-	}()
+	})
+	return mod, socket
+}
 
+// endSession closes the module's session, as an HSM ends an idle one; the
+// next call logs in again.
+func endSession(mod *module) {
+	mod.mu.Lock()
+	defer mod.mu.Unlock()
+	_ = mod.ctx.CloseSession(mod.session)
+}
+
+// Verifies: SEC-120.
+func TestSoftHSMSignsThroughTheHelper(t *testing.T) {
+	mod, socket := serveSoftHSM(t)
 	backend, err := signing.NewPKCS11(signing.PKCS11Options{Socket: socket, Timeout: 20 * time.Second})
 	if err != nil {
 		t.Fatal(err)
@@ -204,14 +234,24 @@ func TestSoftHSMSignsThroughTheHelper(t *testing.T) {
 	checkTokens(t, backend)
 	checkSelectors(t, socket)
 	checkWrap(t, backend, socket)
-
-	// An HSM ends an idle session; the next call logs in again.
-	mod.mu.Lock()
-	_ = mod.ctx.CloseSession(mod.session)
-	mod.mu.Unlock()
+	endSession(mod)
 	if _, _, err := backend.Sign(context.Background(), "targets-test", []byte("after the session closed")); err != nil {
 		t.Errorf("Sign after the session closed: %v", err)
 	}
+}
+
+// Verifies: USSD-032, USSD-033, SEC-053.
+func TestSoftHSMHoldsARuntimesKeys_USSD_032(t *testing.T) {
+	mod, socket := serveSoftHSM(t)
+	backend, err := signing.NewPKCS11(signing.PKCS11Options{Socket: socket, Timeout: 20 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkRuntime(t, backend, socket)
+	checkRuntimeUses(t, socket)
+	checkNothingLeft(t, mod)
+	endSession(mod)
+	checkRuntime(t, backend, socket)
 }
 
 // checkRelease signs and reads the Ed25519 key through the backend.
@@ -300,38 +340,148 @@ func checkWrap(t *testing.T, backend *signing.PKCS11, socket string) {
 	}
 }
 
+// checkRuntime signs a proof and opens a content key with a runtime's keys,
+// from several goroutines at once.
+func checkRuntime(t *testing.T, backend *signing.PKCS11, socket string) {
+	t.Helper()
+	bg, input := context.Background(), []byte("header.payload")
+	pub, err := backend.PublicKeys(bg)
+	if err != nil {
+		t.Fatalf("PublicKeys: %v", err)
+	}
+	sig, id, err := backend.SignProof(bg, input)
+	digest := sha256.Sum256(input)
+	if err != nil || id != pub.ProofID || !verifyRS(signing.TokenKey{Public: pub.Proof}, digest[:], sig) {
+		t.Errorf("the proof does not verify under %s (%s): %v", pub.ProofID, id, err)
+	}
+	contentKey := bytes.Repeat([]byte{9}, bundle.ContentKeySize)
+	runtime := bundle.RuntimeKeyInfo("id-1", "app-1", "production", 7)
+	device := bundle.KeyInfo("id-1", "app-1", "production", 7)
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			w, err := bundle.WrapContentKey(contentKey, pub.Agreement, runtime, nil)
+			if err != nil {
+				t.Errorf("WrapContentKey: %v", err)
+				return
+			}
+			peer, err := ecdh.P256().NewPublicKey(w.EphemeralPublicKey)
+			if err != nil {
+				t.Errorf("the ephemeral key: %v", err)
+				return
+			}
+			secret, err := backend.Agree(bg, peer)
+			if err != nil {
+				t.Errorf("Agree: %v", err)
+				return
+			}
+			if got, err := bundle.UnwrapWithSecret(w, pub.Agreement, secret, runtime); err != nil || !bytes.Equal(got, contentKey) {
+				t.Errorf("the content key does not open: %v", err)
+			}
+			if _, err := bundle.UnwrapWithSecret(w, pub.Agreement, secret, device); err == nil {
+				t.Error("a runtime's content key opened as a device's")
+			}
+		})
+	}
+	wg.Wait()
+	peer := &pkcs11pb.DeriveRequest{KeyRef: "pkcs11:object=plux-runtime-agreement", PeerPublicKey: make([]byte, 65)}
+	resp := ask(t, socket, &pkcs11pb.Request{Request: &pkcs11pb.Request_Derive{Derive: peer}})
+	if got := resp.GetError().GetCode(); got != pkcs11pb.ErrorCode_ERROR_CODE_INVALID_REQUEST {
+		t.Errorf("a point off the curve: %v, want INVALID_REQUEST", got)
+	}
+}
+
+// checkRuntimeUses asks each key for the other's use.
+func checkRuntimeUses(t *testing.T, socket string) {
+	t.Helper()
+	bg := context.Background()
+	peer, err := ecdh.P256().GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	open := func(proof, agreement string) *signing.PKCS11 {
+		p, err := signing.NewPKCS11(signing.PKCS11Options{
+			Socket: socket, Timeout: 20 * time.Second, RuntimeProofKey: proof, RuntimeAgreementKey: agreement,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	swapped := open("plux-runtime-agreement", "plux-runtime-proof")
+	if _, _, err := swapped.SignProof(bg, []byte("header.payload")); !errors.Is(err, signing.ErrKeyUse) {
+		t.Errorf("signing with the agreement key: %v, want ErrKeyUse", err)
+	}
+	if _, err := swapped.Agree(bg, peer.PublicKey()); !errors.Is(err, signing.ErrKeyUse) {
+		t.Errorf("agreeing with the proof key: %v, want ErrKeyUse", err)
+	}
+	// This one is on the helper's list, but the token itself says no.
+	if _, err := open("plux-runtime-proof", "sign-only").Agree(bg, peer.PublicKey()); !errors.Is(err, signing.ErrKeyUse) {
+		t.Errorf("agreeing with a key without CKA_DERIVE: %v, want ErrKeyUse", err)
+	}
+	// The label counts even when a reference names the key by its CKA_ID.
+	resp := ask(t, socket, &pkcs11pb.Request{Request: &pkcs11pb.Request_Sign{Sign: &pkcs11pb.SignRequest{
+		KeyRef: "pkcs11:id=%04", Digest: make([]byte, 32), Algorithm: pkcs11pb.Algorithm_ALGORITHM_ECDSA_P256_SHA256,
+	}}})
+	if got := resp.GetError().GetCode(); got != pkcs11pb.ErrorCode_ERROR_CODE_KEY_USE_REFUSED {
+		t.Errorf("signing with the agreement key by its identifier: %v, want KEY_USE_REFUSED", got)
+	}
+}
+
+// checkNothingLeft looks for derived secrets still in the session.
+func checkNothingLeft(t *testing.T, mod *module) {
+	t.Helper()
+	mod.mu.Lock()
+	defer mod.mu.Unlock()
+	if err := mod.ctx.FindObjectsInit(mod.session, []*pkcs11.Attribute{
+		pkcs11.NewAttribute(pkcs11.CKA_CLASS, pkcs11.CKO_SECRET_KEY),
+		pkcs11.NewAttribute(pkcs11.CKA_TOKEN, false),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = mod.ctx.FindObjectsFinal(mod.session) }()
+	if left, _, err := mod.ctx.FindObjects(mod.session, 10); err != nil || len(left) != 0 {
+		t.Errorf("%d derived secrets are left in the session, %v", len(left), err)
+	}
+}
+
+// ask sends one request to a helper, speaking the protocol directly.
+func ask(t *testing.T, socket string, req *pkcs11pb.Request) *pkcs11pb.Response {
+	t.Helper()
+	conn, err := (&net.Dialer{}).DialContext(t.Context(), "unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetDeadline(time.Now().Add(20 * time.Second))
+	if err := pkcs11wire.WriteMessage(conn, req); err != nil {
+		t.Fatal(err)
+	}
+	var resp pkcs11pb.Response
+	if err := pkcs11wire.ReadMessage(conn, &resp); err != nil {
+		t.Fatal(err)
+	}
+	return &resp
+}
+
 // checkSelectors reaches a key by its CKA_ID and refuses an unknown one,
 // speaking the protocol directly.
 func checkSelectors(t *testing.T, socket string) {
 	t.Helper()
-	ask := func(ref string) *pkcs11pb.Response {
-		conn, err := (&net.Dialer{}).DialContext(t.Context(), "unix", socket)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer func() { _ = conn.Close() }()
-		_ = conn.SetDeadline(time.Now().Add(20 * time.Second))
-		req := &pkcs11pb.Request{Request: &pkcs11pb.Request_PublicKey{PublicKey: &pkcs11pb.PublicKeyRequest{KeyRef: ref}}}
-		if err := pkcs11wire.WriteMessage(conn, req); err != nil {
-			t.Fatal(err)
-		}
-		var resp pkcs11pb.Response
-		if err := pkcs11wire.ReadMessage(conn, &resp); err != nil {
-			t.Fatal(err)
-		}
-		return &resp
+	public := func(ref string) *pkcs11pb.Response {
+		return ask(t, socket, &pkcs11pb.Request{Request: &pkcs11pb.Request_PublicKey{PublicKey: &pkcs11pb.PublicKeyRequest{KeyRef: ref}}})
 	}
-	byID := ask("pkcs11:id=%01").GetPublicKey()
+	byID := public("pkcs11:id=%01").GetPublicKey()
 	if byID == nil || byID.GetAlgorithm() != pkcs11pb.Algorithm_ALGORITHM_ED25519 {
 		t.Fatalf("by id = %v", byID)
 	}
 	if _, err := x509.ParsePKIXPublicKey(byID.GetPublicKeyDer()); err != nil {
 		t.Error(err)
 	}
-	if got := ask("pkcs11:id=%63").GetError().GetCode(); got != pkcs11pb.ErrorCode_ERROR_CODE_KEY_NOT_FOUND {
+	if got := public("pkcs11:id=%63").GetError().GetCode(); got != pkcs11pb.ErrorCode_ERROR_CODE_KEY_NOT_FOUND {
 		t.Errorf("unknown id: %v", got)
 	}
-	both := ask("pkcs11:object=targets-test;id=%02").GetError().GetCode()
+	both := public("pkcs11:object=targets-test;id=%02").GetError().GetCode()
 	if both != pkcs11pb.ErrorCode_ERROR_CODE_KEY_NOT_FOUND {
 		t.Errorf("a label and an id of different keys: %v, want KEY_NOT_FOUND", both)
 	}
