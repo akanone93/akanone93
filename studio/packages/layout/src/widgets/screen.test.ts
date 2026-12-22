@@ -187,6 +187,99 @@ describe("layoutScreen [STU-005] [STU-006]", () => {
     expect(below?.y ?? 0).toBeGreaterThanOrEqual(200);
   });
 
+  describe("a value that is not evaluated yet leaves the widget at its default, not undrawn [ADR-0112] (row 520)", () => {
+    const paint = { scheme: colorSchemeFromSeed(0xff6750a4, false) };
+    const layoutOf = (root: WidgetNode) => layoutScreen(root, { engine, theme, paint });
+    const expr = (src: string) => ({ $expr: src });
+    /** A home page: a collapsing bar over a text and a grid of two tiles, its sizes as given. */
+    const home = (expandedHeight: unknown, mainAxisExtent: unknown): WidgetNode =>
+      ({
+        id: "scroll",
+        type: "CustomScrollView",
+        slots: {
+          slivers: [
+            {
+              id: "bar",
+              type: "SliverAppBar",
+              props: { pinned: true, expandedHeight },
+              slots: { title: text("title", "Apply Register") },
+            },
+            { id: "box", type: "SliverToBoxAdapter", slots: { child: text("search", "Search") } },
+            {
+              id: "grid",
+              type: "SliverGrid",
+              props: { crossAxisCount: 2, mainAxisExtent },
+              children: [text("one", "Education"), text("two", "Finance")],
+            },
+          ],
+        },
+        // A list slot (`slivers`) holds an array, which the node type does not spell out.
+      }) as unknown as WidgetNode;
+    const at = (root: WidgetNode, id: string) => layoutOf(root).boxes.find((b) => b.id === id);
+
+    test("a sliver app bar and a grid sized by the device's text scale draw before the engine answers", () => {
+      const pending = home(expr("120.0 + 80.0 * device.textScale"), expr("64.0 + 36.0 * device.textScale"));
+      expect(layoutOf(pending).unbuilt).toBeUndefined();
+      for (const id of ["title", "search", "one", "two"]) {
+        expect(at(pending, id)?.text).toBeDefined();
+      }
+      // The bar is as high as its toolbar, as a SliverAppBar without an expandedHeight is; answered, it is 200.
+      expect(at(pending, "search")?.y).toBe(at(home(undefined, undefined), "search")?.y ?? -1);
+      const answered = home(200, 100);
+      expect((at(answered, "search")?.y ?? 0) - (at(pending, "search")?.y ?? 0)).toBe(200 - 56);
+    });
+
+    test("so do a grid view, an animated opacity and an alignment", () => {
+      const grid: WidgetNode = {
+        id: "grid",
+        type: "GridView",
+        props: { crossAxisCount: 2, mainAxisExtent: expr("112.0 * max(1.0, device.textScale)") },
+        children: [text("one", "Education")],
+      };
+      const faded: WidgetNode = {
+        id: "faded",
+        type: "AnimatedOpacity",
+        props: { opacity: expr("data.status.value.open ? 1.0 : 0.6"), duration: 200 },
+        slots: { child: text("status", "Open") },
+      };
+      const placed: WidgetNode = {
+        id: "stack",
+        type: "Stack",
+        children: [
+          {
+            id: "runner",
+            type: "AnimatedAlign",
+            props: { alignment: { start: expr("plugin.distance / 42.2 * 2.0 - 1.0"), y: 0 }, duration: 200 },
+            slots: { child: text("distance", "10k") },
+          },
+        ],
+      };
+      for (const [root, id] of [
+        [grid, "one"],
+        [faded, "status"],
+        [placed, "distance"],
+      ] as const) {
+        expect(layoutOf(root).unbuilt).toBeUndefined();
+        expect(at(root, id)?.text).toBeDefined();
+      }
+    });
+
+    test("a button's label without its words yet takes no room for them", () => {
+      const button: WidgetNode = {
+        id: "go",
+        type: "FilledButton",
+        slots: { child: text("l", expr("string(app.unreadCount)") as never) },
+      };
+      // It was measured as the words "[object Object]".
+      expect(at(button, "l")).toMatchObject({ text: "", w: 0 });
+    });
+
+    test("a literal the widget cannot take is still refused by name", () => {
+      const [refused] = layoutOf(home("tall", 100)).unbuilt ?? [];
+      expect(refused?.reason).toBe('expandedHeight: expected a number or "infinity", got "tall"');
+    });
+  });
+
   test("list tiles draw their checkbox, switch and radio, and close and back buttons their glyph (#69, #70)", () => {
     const tile = (id: string, type: string, props: Record<string, unknown>): WidgetNode => ({
       id,
