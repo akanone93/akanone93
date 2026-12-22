@@ -8,7 +8,8 @@ SPDX-License-Identifier: Apache-2.0
 > **Status:** Decision record, built up question by question in a preparation session with the
 > maintainer (2026-11-02 to 2026-11-10), before the phase is written into the specification.
 > Binding input for the spec change, the phase plan, its ADRs and every session of the phase.
-> Nothing here is implemented, and no other document has been changed yet.
+> Approved on 2026-12-22 (D-33) and written into the specification (1.36.0, §36) and ADR-0123 to
+> ADR-0131; the implementation follows [the plan](pre-12-full-ussd.md).
 
 - **Purpose:** settle the scope and the technical questions of the USSD phase up front, so the
   spec change and the implementing sessions start from decisions instead of reopening them.
@@ -458,10 +459,10 @@ The spec was swept section by section for USSD impact. Each item below becomes r
 - **Decision:** the plan is approved with every item its §2.3 lists: L-10, L-12, L-13 and L-14,
   the security-setting and limit defaults of §2.4, the new CI jobs and the coverage floors.
 - **Base:** the phase picks up from the maintainer's branch `plux_cld`, which will hold the
-  latest commits. It does not exist yet on 2026-12-22, so the work starts from
-  `claude/e2e-testing` (`1855c6a4`), which contains every platform branch, and `plux_cld` is
-  merged in when it appears. This replaces the branch named in D-1.
-- **Numbers:** ADRs 0104–0112, migrations 0068–0073 and the spec versions up to 1.35.0 were taken
+  latest commits. The work started from `claude/e2e-testing` (`1855c6a4`), which contains every
+  platform branch; the maintainer pushed the branch as `plux3_cld`, and it was merged in the
+  same day (`b15544e4`). This replaces the branch named in D-1.
+- **Numbers:** ADRs 0104–0122, migrations 0068–0074 and the spec versions up to 1.35.0 were taken
   after this record was written. The plan's §2.4 holds the new allocation.
 
 ---

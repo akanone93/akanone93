@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
 |---|---|
 | Phase | P17 — Full USSD; scheduled after P11 and **before P12**, so it is part of milestone M3 — Plux 1.0 |
 | Status | **Approved** (maintainer, 2026-12-22), with every item of §2.3. Proposed 2026-11-11; every decision is in [pre-12-full-ussd-decisions.md](pre-12-full-ussd-decisions.md) (D-1 to D-33). Brought up to date with the code on 2026-12-22 |
-| Branch | The session branch `claude/magical-goldberg-isfxbm`, cut from `claude/e2e-testing` at `1855c6a4`, which holds every platform branch merged so far. The maintainer keeps the latest commits on `plux_cld`: it is merged into this branch as soon as it exists, and the phase is delivered against it (D-33) |
+| Branch | The session branch `claude/magical-goldberg-isfxbm`, cut from `claude/e2e-testing` at `1855c6a4`. The maintainer's branch with the latest commits, `plux3_cld` (announced as `plux_cld`), was merged in on 2026-12-22 at `b15544e4` and is merged again whenever it moves (D-33) |
 | Specification | 1.35.0 → 1.36.0 in milestone U0 (§4.1) |
 | Previous plans | [p11.md](p11.md); decision record [pre-12-full-ussd-decisions.md](pre-12-full-ussd-decisions.md) |
 
@@ -132,8 +132,8 @@ and are not repeated here. Summary for orientation:
 
 ### 2.4 Registry allocations for parallel work (lead, 2026-11-11; renumbered 2026-12-22)
 
-The numbers follow the code at `1855c6a4`. They are checked again when `plux_cld` is merged, and
-a number another session took first is moved here before the merge.
+The numbers follow the code at `1855c6a4`. They were checked again when `plux3_cld` was merged (2026-12-22), and
+a number another session takes first is moved here before each later merge.
 
 | Registry | Allocation |
 |---|---|
@@ -141,12 +141,12 @@ a number another session took first is moved here before the merge.
 | ADRs | 0123 text channels and the USSD channel (model, classes, role; revises ADR-0006 and ADR-0010); 0124 server-side execution of signed bundles and action conformance; 0125 server runtimes: identity, enrolment, keys and confidential bundles (revises ADR-0055, ADR-0060); 0126 identity on USSD: auth delegate, PIN envelope, session-bound tokens, SIM swap, USSD SCA (revises ADR-0056; extends `HST-010`); 0127 USSD under the `maximum` profile: audited exceptions and factors; 0128 the user-data store: Plux-hosted and institution-hosted modes (§3 exception); 0129 gateway adapters, the SMPP client, profiles and provider switching; 0130 USSD push, SMS and `sendSms`; 0131 short codes, routing, menus and the app-to-USSD handoff |
 | Requirement IDs | `CHN-001`–`CHN-040`, `USSD-001`–`USSD-060` (§3.1); `STU-135`–`STU-160`; `CLI-009`–`CLI-014`; `DEP-061`–`DEP-066`; `NFR-050`–`NFR-054`; `LIM` rows as needed |
 | Error codes (four digits, Q-3; all blocks unused on 2026-12-22) | `PLX-2400`–`2499` channel validation (compiler); `PLX-3200`–`3299` short codes, routing, adapters, gateway sessions; `PLX-4500`–`4699` text-channel execution, rendering and sessions; `PLX-5600`–`5699` user-data store and storage delegate; `PLX-6300`–`6399` identity, PIN, SIM swap, exceptions, SCA, push, runtimes; `PLX-9500`–`9599` Studio and CLI (moved from `9400`, which Appendix F gives to Studio's BFF). First codes in §5.13. |
-| Migrations | From `0074` (next free on this branch): 0074 short codes, ownership proofs, routes and menus; 0075 adapters, provider configurations and standby; 0076 server runtimes, runtime keys and enrolment; 0077 auth delegates, storage delegates and institution keys; 0078 channel exceptions and approvals; 0079 user-data store (Plux-hosted); 0080 push consents and quiet hours; 0081 SMS templates and message metadata; 0082 usage metering counters |
+| Migrations | From `0075` (next free after the merge of `plux3_cld`, which took 0074): 0075 short codes, ownership proofs, routes and menus; 0076 adapters, provider configurations and standby; 0077 server runtimes, runtime keys and enrolment; 0078 auth delegates, storage delegates and institution keys; 0079 channel exceptions and approvals; 0080 user-data store (Plux-hosted); 0081 push consents and quiet hours; 0082 SMS templates and message metadata; 0083 usage metering counters |
 | Permissions | `ussd.view`; `ussd.manage` (channel enablement, menus, settings); `ussd.shortcodes.manage`; `ussd.adapters.manage`; `ussd.exceptions.request` (approval through the approval engine, step-up); `ussd.push.manage` (approval, step-up); `ussd.runtimes.manage` (installation admin, step-up); `ussd.simulate`; `ussd.debug` (test-number streams); `sms.templates.manage` |
 | Capabilities (plugin, `SEC-080`) | `sms` (send to the caller's own number); `sms.anyRecipient` (approval); `ussd.push` |
 | Limit keys (`schema/limits.json`, set in U0) | The 34 keys `ussd.*`, `sms.*` and `userData.*` with phase `P17`. The registry allows one dot and no digit in a key, so the first draft's names became `ussd.screenCharsGsm` (182), `ussd.screenCharsUnicode` (80), and durations are in milliseconds (`ussd.apiBudget`, `ussd.responseBudget`, `ussd.sessionLifetime`, `userData.delegateTimeout`) |
 | Security settings (`schema/security/settings.json`, set in U0; standard / strict / maximum) | `ussdChannel` (allowed / allowed / exceptionOnly); `ussdPinMaxAttempts` (5 / 3 / 3); `ussdPinLockoutSeconds` (1800 / 3600 / 86400); `ussdSessionTokenLifetime` (300 / 180 / 120 s); `ussdSimSwapBlockHours` (24 / 48 / 72); `ussdSimSwapUnknown` (allow / limits / deny); `ussdPushPinWindowSeconds` (120 / 60 / 0 = no PIN in push); `ussdInAppApproval` (off / optional / optional); `runtimeKeyBackend` (any / noFile / pkcs11); `smsAnyRecipient` (approval / approval / off); `confidentialMinAssurance` unchanged, runtimes eligible only when enrolled and not revoked |
-| Proto | `proto/plux/v1/ussd.proto` (`UssdService`: short codes, ownership proof, routes, menus, adapters and provider switch, exceptions, push settings, runtimes, residency, simulator `SimulateStart`/`SimulateStep`, debug stream for test numbers); `proto/plux/v1/messaging.proto` (`MessagingService.SendSms`, templates); internal `runtimepb` (runtime sync and key delivery over mTLS); `pkcs11pb` gains `Derive` |
+| Proto | One service per slice, so that each mounts on its own as its slice lands (lead, 2026-12-22; an unmounted service answers `Unimplemented`). `proto/plux/v1/ussd.proto`: `UssdService` (short codes, ownership proof, routes, menus, app settings; U6) and `UssdAdapterService` (adapters, provider switch, gateway profiles; U10). Added by their slices: `ServerRuntimeService` (enrolment, rotation, revocation, residency; U7), `UssdIdentityService` (delegates, exceptions, push settings; U8, U12), `UssdSimulatorService` (`SimulateStart`, `SimulateStep`, debug stream for test numbers; U10), `proto/plux/v1/messaging.proto` (`MessagingService.SendSms`, templates; U12); internal `runtimepb` (runtime sync and key delivery over mTLS; U7); `pkcs11pb` gains `Derive` (U7) |
 | Packages | `backend/internal/textrt` (executor), `textrt/screen` (screen model), `textchan` (channel-neutral session engine), `ussd` (role wiring), `ussd/render`, `ussd/routing`, `ussd/adapter` (+ `sim`, `httpgw`, `africastalking`, `smpp`, `profiles`), `ussd/identity`, `ussd/push`, `userdata`, `messaging`, `runtimes`; `schema/channels/`, `schema/testdata/actions/`, `schema/testdata/ussd/`, `schema/ussd/profiles/`; `test/ussd/`; Studio `features/ussd/`, `features/simulator/`; `packages/plux_flutter` `src/channels/` (handoff), `src/actions/` (`sendSms`) |
 
 ---
@@ -462,7 +462,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 
 ### 5.9 Routing, short codes and menus (U6) — ADR-0131
 
-- Tables (migration 0074): short codes per organisation with ownership proof (a verification
+- Tables (migration 0075): short codes per organisation with ownership proof (a verification
   dial through the adapter, or the provider API confirming the route) and installation-admin
   approval; routes (code → app or organisation menu; sub-codes → plugin or page through the app);
   menus (generated, edited overrides).
@@ -476,7 +476,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
   validation and binding (L-10), user context and consent (`CHN-021`).
 - Lockout and rate limits per number and app in Valkey with durable audit; SIM-swap query through
   the adapter capability with the `ussdSimSwap*` settings; risk limits per app (`USSD-025`).
-- Exceptions: stored per app and guard (migration 0078), requested with
+- Exceptions: stored per app and guard (migration 0079), requested with
   `ussd.exceptions.request`, approved through the approval engine with step-up, listing accepted
   factors (L-13), shown with a distinct warning in Studio and in the audit.
 - SCA (`USSD-027`): the SCA challenge of `internal/gateway` gains a USSD path: the summary
@@ -488,7 +488,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 
 ### 5.11 The user-data store (U9) — ADR-0128
 
-- `internal/userdata`: one interface, two implementations. Plux-hosted (migration 0079):
+- `internal/userdata`: one interface, two implementations. Plux-hosted (migration 0080):
   partitioned by app, per-app data keys (L-18), versioned records, retention sweeps, DSR export
   and erasure through `internal/dsr`. Institution-hosted: the storage-delegate client over mTLS
   through `egress`, with timeouts (`userData.delegateTimeoutMs`), versions and typed errors
@@ -499,9 +499,9 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 ### 5.12 Push, SMS and `sendSms` (U12) — ADR-0130
 
 - `internal/ussd/push`: push requests from actions and server events, every sub-feature gated
-  (D-18), consent and quiet hours (migration 0080), rate limits, the registered app name, the
+  (D-18), consent and quiet hours (migration 0081), rate limits, the registered app name, the
   PIN window, audit.
-- `internal/messaging`: SMS through the app's adapter, templates (migration 0081), segments and
+- `internal/messaging`: SMS through the app's adapter, templates (migration 0082), segments and
   encodings, delivery reports, limits, audit with metadata only (no message bodies stored beyond
   delivery).
 - `sendSms`: a new action descriptor (`category: messaging`), native on both channels; on the
@@ -564,7 +564,7 @@ None (§2.3). Every new capability uses the Go standard library, the existing pa
 - CLI commands of §3.1 (`CLI-009`–`CLI-014`), sharing the simulator.
 - Dev tools: test-number sessions emit dev events with the P10 redaction (`USSD-038`).
 - Telemetry with the channel tag and keyed number hash; funnels and drop-off per screen in the
-  analytics area; metering counters (migration 0082).
+  analytics area; metering counters (migration 0083).
 
 ### 5.16 Flutter runtime (U13)
 

@@ -11,7 +11,7 @@ Per-requirement implementation status is **not** tracked here; it lives only in 
 | Item | Value |
 |---|---|
 | Phase | **P17 — Full USSD, in progress (approved 2026-12-22)**, before P12. P11 is merged to `main` ([#45](https://github.com/nightCode42/plux3/pull/45)); its open rows and the Apply Register fixes continue in the maintainer's own sessions |
-| Active branch | `claude/magical-goldberg-isfxbm`, cut from `claude/e2e-testing` (`1855c6a4`); `plux_cld` is merged in when it exists (P17 decision D-33) |
+| Active branch | `claude/magical-goldberg-isfxbm`, cut from `claude/e2e-testing` (`1855c6a4`); `plux3_cld` (the announced `plux_cld`) merged at `b15544e4` (P17 decision D-33) |
 | Active work | Milestone U0: specification, ADRs, contracts and registries ([plans/pre-12-full-ussd.md](plans/pre-12-full-ussd.md) §6) |
 | Requirement IDs | P17: the plan's §3 (`CHN-001`–`033`, `USSD-001`–`040` and rows in `STU`, `CLI`, `DEP`, `NFR`) |
 
