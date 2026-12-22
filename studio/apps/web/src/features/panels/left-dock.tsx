@@ -5,7 +5,16 @@ import { useLingui } from "@lingui/react";
 import type { WidgetDescriptor } from "@plux/schema";
 import { Icon, type IconName, layerFolders } from "@plux/ui";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@plux/ui/components/input-group";
-import { type ComponentProps, type ReactElement, useCallback, useContext, useMemo, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  memo,
+  type ReactElement,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { DesignerDocument } from "../designers/use-document.ts";
 import { dropNoticeMessage, dropRefusalMessage } from "../plugin-canvas/plugin-canvas.messages.ts";
 import type { PlacedScreen } from "../plugin-canvas/scene.ts";
@@ -88,7 +97,7 @@ export function reveal(
  * screens and the selection), Assets and Data (state and data sources). Writes go through `edit` and stop when
  * read-only.
  */
-export function LeftDock(props: LeftDockProps): ReactElement {
+export const LeftDock = memo(function LeftDock(props: LeftDockProps): ReactElement {
   const { i18n } = useLingui();
   const m = panelsMessages(i18n);
   const tm = tabMessages(i18n);
@@ -290,4 +299,4 @@ export function LeftDock(props: LeftDockProps): ReactElement {
       />
     </aside>
   );
-}
+});

@@ -21,7 +21,7 @@ import {
   tokenPaths,
   valueAt,
 } from "./properties-model.ts";
-import { type EditorProps, ValueEditor } from "./right-dock.tsx";
+import { BoundValueEditor, type EditorProps, ValueEditor } from "./right-dock.tsx";
 
 afterEach(cleanup);
 
@@ -190,6 +190,28 @@ describe("[STU-121] panels: editors", () => {
       sources: { tokens: [], keys: [{ id: "k1", key: "home.title" }], check: undefined },
     });
     expect((screen.getByLabelText("data") as HTMLInputElement).value).toBe("Hi");
+  });
+
+  test("a number, a switch, a choice and a list can be given by a PXL expression as a text can ([STU-062])", () => {
+    for (const type of ["bool", "int", "double", "list<string>"]) {
+      render(
+        <BoundValueEditor
+          type={type}
+          name="condition"
+          value={{ $expr: "state.ready" }}
+          mixed={false}
+          unit=""
+          readOnly={false}
+          sources={{ tokens: [], keys: [], check: undefined }}
+          m={m}
+          onChange={() => undefined}
+          onEnd={() => undefined}
+        />,
+      );
+      expect(document.querySelector('button.prop-mode[data-mode="expr"]')).not.toBeNull();
+      expect((screen.getByLabelText("condition: PXL expression") as HTMLInputElement).value).toBe("state.ready");
+      cleanup();
+    }
   });
 
   test("a PXL expression opens the inline editor with the language service and reports its edits", async () => {

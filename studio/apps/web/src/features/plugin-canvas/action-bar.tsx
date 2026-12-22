@@ -13,14 +13,13 @@ import {
 } from "@plux/ui/components/select";
 import { Separator } from "@plux/ui/components/separator";
 import { ToggleGroup, ToggleGroupItem } from "@plux/ui/components/toggle-group";
-import type { KeyboardEvent, ReactNode } from "react";
+import { type KeyboardEvent, memo, type ReactNode, useMemo } from "react";
 import { commandMessages } from "../../lib/commands/commands.messages.ts";
 import { useOptionalCommands } from "../../lib/commands/index.ts";
 import { appCanvasMessages } from "../app-canvas/app-canvas.messages.ts";
 import { FollowedZoomControls } from "../app-canvas/canvas-chrome.tsx";
 import { devicesMessages } from "../devices/devices.messages.ts";
 import { historyMessages } from "../history/history.messages.ts";
-import type { Validation } from "../problems/use-validation.ts";
 import { navigationMessages } from "./navigation.messages.ts";
 import { pluginCanvasMessages } from "./plugin-canvas.messages.ts";
 
@@ -42,8 +41,6 @@ export interface ActionBarProps {
   readonly onBadges?: ((on: boolean) => void) | undefined;
   /** Arrange by flow (#241): the screens laid out from the entry along the links, as the app canvas's Arrange. */
   readonly onArrange?: (() => void) | undefined;
-  /** The validation of the plugin; its counts are part of `status`. */
-  readonly validation: Validation;
   readonly percent: number;
   /** The canvas, whose zoom the percentage follows as it changes; `percent` stands until it starts. */
   readonly surface?: (() => { readonly viewport: { readonly zoom: number } } | null) | undefined;
@@ -205,171 +202,201 @@ function ToolsAndViews(props: ActionBarProps) {
   );
 }
 
+/** A command as the registry has it now, for the buttons that run one: only they render as commands come, go and turn. */
+function useBarCommand(id: string) {
+  return useOptionalCommands()?.states.find((s) => s.command.id === id);
+}
+
+/** A button of the bar that runs a registered command. With `available`, that decides rather than the command's state. */
+function BarCommand(props: {
+  readonly icon: IconName;
+  readonly label: string;
+  readonly command: string;
+  readonly available?: boolean;
+}) {
+  const state = useBarCommand(props.command);
+  const on = props.available === undefined ? state?.enabled === true : props.available && state !== undefined;
+  return <BarButton icon={props.icon} label={props.label} disabled={!on} onClick={() => void state?.command.run()} />;
+}
+
+/** Send to device: the paired devices show the plugin as it stands. */
+function SendButton({ canSend }: { readonly canSend: boolean }) {
+  const { i18n } = useLingui();
+  const send = useBarCommand("device.send");
+  const label = devicesMessages(i18n).sendAction;
+  const off = !canSend || send === undefined;
+  return (
+    <Tooltip
+      content={canSend ? label : commandMessages(i18n).missing("devsession.create")}
+      side="bottom"
+      disabledTrigger={off}
+    >
+      <Button size="sm" variant="secondary" aria-label={label} disabled={off} onClick={() => void send?.command.run()}>
+        <Icon name="paper-plane-tilt" size="capsule" />
+        <span className="bar-label">{pluginCanvasMessages(i18n).send}</span>
+      </Button>
+    </Tooltip>
+  );
+}
+
+type BarToolsProps = Omit<
+  ActionBarProps,
+  "identity" | "status" | "viewMap" | "percent" | "surface" | "onZoom" | "onZoomReset" | "onFit"
+>;
+
+/** The tools in the centre of the bar; what stands beside them, and the zoom, change without them. */
+const BarTools = memo(function BarTools(props: BarToolsProps) {
+  const { i18n } = useLingui();
+  const m = pluginCanvasMessages(i18n);
+  const history = historyMessages(i18n).open;
+  const devices = devicesMessages(i18n);
+  const publishReason = props.canPublish ? undefined : commandMessages(i18n).missing("release.publish");
+  const items = useMemo(() => props.screens.map((s) => ({ value: s.id, label: s.title })), [props.screens]);
+  return (
+    <div
+      role="toolbar"
+      aria-label={m.actionBar}
+      onKeyDown={rove}
+      className="plugin-topbar-tools canvas-panel canvas-bar glass pointer-events-auto flex min-w-0 items-center gap-0.5 p-1.5"
+    >
+      {props.tool !== undefined && props.onTool !== undefined && <ToolsAndViews {...props} />}
+      <BarButton icon="plus" label={m.newScreen} onClick={props.onNewScreen} />
+      {props.screens.length > 0 && (
+        <ShadcnSelect
+          items={items}
+          modal={false}
+          value={props.current ?? ""}
+          onValueChange={(v) => {
+            if (typeof v === "string") {
+              props.onCurrent(v);
+            }
+          }}
+        >
+          <SelectTrigger aria-label={m.currentScreen} size="sm" className="screen-picker">
+            <Icon name="device-mobile" size="pill" />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent alignItemWithTrigger={false}>
+            <SelectGroup>
+              {items.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </ShadcnSelect>
+      )}
+      {props.onScreenAction !== undefined && props.current !== undefined && (
+        <Menu
+          trigger={
+            <Button size="sm" variant="ghost" aria-label={m.screenMenu}>
+              <Icon name="pencil-simple" size="capsule" />
+            </Button>
+          }
+          entries={[
+            { kind: "item", id: "rename", label: m.renameScreen, onSelect: () => props.onScreenAction?.("rename") },
+            { kind: "item", id: "move", label: m.moveScreen, onSelect: () => props.onScreenAction?.("move") },
+            ...(props.canExperiment === true
+              ? [
+                  {
+                    kind: "item" as const,
+                    id: "experiment",
+                    label: m.experimentOnScreen,
+                    onSelect: () => props.onScreenAction?.("experiment"),
+                  },
+                ]
+              : []),
+            { kind: "separator", id: "danger" },
+            { kind: "item", id: "delete", label: m.deleteScreen, onSelect: () => props.onScreenAction?.("delete") },
+          ]}
+        />
+      )}
+      <Divider />
+      <BarCommand icon="arrow-counter-clockwise" label={m.undo} command="edit.undo" />
+      <BarCommand icon="arrow-clockwise" label={m.redo} command="edit.redo" />
+      <Divider />
+      {props.preview !== undefined && (
+        <Popover
+          title={m.preview}
+          trigger={
+            <Button size="sm" variant="ghost" aria-label={m.preview}>
+              <Icon name="monitor" size="capsule" />
+              <span className="bar-label">{m.preview}</span>
+              <Icon name="caret-down" size="pill" />
+            </Button>
+          }
+        >
+          <div className="flex flex-col gap-3">{props.preview}</div>
+        </Popover>
+      )}
+      {props.onHistory !== undefined && <BarButton icon="history" label={history} onClick={props.onHistory} />}
+      <BarCommand icon="plug" label={devices.pairAction} command="device.pair" available={props.canSend === true} />
+      <Divider />
+      <span className="flex items-center gap-1.5">
+        <SendButton canSend={props.canSend === true} />
+        <Tooltip content={publishReason ?? m.publish} side="bottom" disabledTrigger={!props.canPublish}>
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={!props.canPublish}
+            aria-label={m.publish}
+            onClick={props.onPublish}
+          >
+            <Icon name="rocket-launch" size="capsule" />
+            <span className="bar-label">{m.publish}</span>
+          </Button>
+        </Tooltip>
+      </span>
+    </div>
+  );
+});
+
+/** The zoom controls at the bottom start, following the canvas's zoom. */
+const BarZoom = memo(function BarZoom(
+  props: Pick<ActionBarProps, "percent" | "surface" | "onZoom" | "onZoomReset" | "onFit">,
+) {
+  return (
+    <FollowedZoomControls
+      surface={props.surface}
+      zoom={props.percent / 100}
+      messages={appCanvasMessages(useLingui().i18n)}
+      className="pointer-events-auto"
+      onZoomIn={() => props.onZoom(1.25)}
+      onZoomOut={() => props.onZoom(1 / 1.25)}
+      onReset={() => (props.onZoomReset === undefined ? props.onZoom(100 / props.percent) : props.onZoomReset())}
+      onFit={props.onFit}
+    />
+  );
+});
+
 /**
  * The plugin canvas's top bar (STU-060) in three parts on the canvas's glass: at the start who and where (`identity`),
  * in the centre the tools as one toolbar — the screens (new, the current one, its menu), history (undo, redo), the
  * preview switches in a popover, the history overlay and pairing, then Send to device and Publish side by side — and
  * at the end what the editor reports (`status`). The zoom sits apart, at the bottom start, as on the app canvas.
  */
-export function ActionBar(props: ActionBarProps) {
-  const { i18n } = useLingui();
-  const m = pluginCanvasMessages(i18n);
-  const zoomLabels = appCanvasMessages(i18n);
-  const history = historyMessages(i18n).open;
-  const states = useOptionalCommands()?.states ?? [];
-  const command = (id: string) => states.find((s) => s.command.id === id);
-  const undo = command("edit.undo");
-  const redo = command("edit.redo");
-  const send = command("device.send");
-  const pair = command("device.pair");
-  const devices = devicesMessages(i18n);
-  const needs = commandMessages(i18n).missing;
-  const publishReason = props.canPublish ? undefined : needs("release.publish");
-  const items = props.screens.map((s) => ({ value: s.id, label: s.title }));
+export function ActionBar({
+  identity,
+  status,
+  viewMap,
+  percent,
+  surface,
+  onZoom,
+  onZoomReset,
+  onFit,
+  ...tools
+}: ActionBarProps) {
   return (
     <>
       <div className="plugin-topbar pointer-events-none absolute inset-x-3 top-3 z-10 gap-3">
-        <div className="plugin-topbar-start pointer-events-auto flex min-w-0">{props.identity}</div>
-        <div
-          role="toolbar"
-          aria-label={m.actionBar}
-          onKeyDown={rove}
-          className="plugin-topbar-tools canvas-panel canvas-bar glass pointer-events-auto flex min-w-0 items-center gap-0.5 p-1.5"
-        >
-          {props.tool !== undefined && props.onTool !== undefined && <ToolsAndViews {...props} />}
-          <BarButton icon="plus" label={m.newScreen} onClick={props.onNewScreen} />
-          {props.screens.length > 0 && (
-            <ShadcnSelect
-              items={items}
-              modal={false}
-              value={props.current ?? ""}
-              onValueChange={(v) => {
-                if (typeof v === "string") {
-                  props.onCurrent(v);
-                }
-              }}
-            >
-              <SelectTrigger aria-label={m.currentScreen} size="sm" className="screen-picker">
-                <Icon name="device-mobile" size="pill" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false}>
-                <SelectGroup>
-                  {items.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </ShadcnSelect>
-          )}
-          {props.onScreenAction !== undefined && props.current !== undefined && (
-            <Menu
-              trigger={
-                <Button size="sm" variant="ghost" aria-label={m.screenMenu}>
-                  <Icon name="pencil-simple" size="capsule" />
-                </Button>
-              }
-              entries={[
-                { kind: "item", id: "rename", label: m.renameScreen, onSelect: () => props.onScreenAction?.("rename") },
-                { kind: "item", id: "move", label: m.moveScreen, onSelect: () => props.onScreenAction?.("move") },
-                ...(props.canExperiment === true
-                  ? [
-                      {
-                        kind: "item" as const,
-                        id: "experiment",
-                        label: m.experimentOnScreen,
-                        onSelect: () => props.onScreenAction?.("experiment"),
-                      },
-                    ]
-                  : []),
-                { kind: "separator", id: "danger" },
-                { kind: "item", id: "delete", label: m.deleteScreen, onSelect: () => props.onScreenAction?.("delete") },
-              ]}
-            />
-          )}
-          <Divider />
-          <BarButton
-            icon="arrow-counter-clockwise"
-            label={m.undo}
-            disabled={undo?.enabled !== true}
-            onClick={() => void undo?.command.run()}
-          />
-          <BarButton
-            icon="arrow-clockwise"
-            label={m.redo}
-            disabled={redo?.enabled !== true}
-            onClick={() => void redo?.command.run()}
-          />
-          <Divider />
-          {props.preview !== undefined && (
-            <Popover
-              title={m.preview}
-              trigger={
-                <Button size="sm" variant="ghost" aria-label={m.preview}>
-                  <Icon name="monitor" size="capsule" />
-                  <span className="bar-label">{m.preview}</span>
-                  <Icon name="caret-down" size="pill" />
-                </Button>
-              }
-            >
-              <div className="flex flex-col gap-3">{props.preview}</div>
-            </Popover>
-          )}
-          {props.onHistory !== undefined && <BarButton icon="history" label={history} onClick={props.onHistory} />}
-          <BarButton
-            icon="plug"
-            label={devices.pairAction}
-            disabled={!props.canSend || pair === undefined}
-            onClick={() => void pair?.command.run()}
-          />
-          <Divider />
-          <span className="flex items-center gap-1.5">
-            <Tooltip
-              content={props.canSend ? devices.sendAction : needs("devsession.create")}
-              side="bottom"
-              disabledTrigger={!props.canSend || send === undefined}
-            >
-              <Button
-                size="sm"
-                variant="secondary"
-                aria-label={devices.sendAction}
-                disabled={!props.canSend || send === undefined}
-                onClick={() => void send?.command.run()}
-              >
-                <Icon name="paper-plane-tilt" size="capsule" />
-                <span className="bar-label">{m.send}</span>
-              </Button>
-            </Tooltip>
-            <Tooltip content={publishReason ?? m.publish} side="bottom" disabledTrigger={!props.canPublish}>
-              <Button
-                size="sm"
-                variant="primary"
-                disabled={!props.canPublish}
-                aria-label={m.publish}
-                onClick={props.onPublish}
-              >
-                <Icon name="rocket-launch" size="capsule" />
-                <span className="bar-label">{m.publish}</span>
-              </Button>
-            </Tooltip>
-          </span>
-        </div>
-        <div className="plugin-topbar-end pointer-events-auto flex min-w-0 justify-end">{props.status}</div>
+        <div className="plugin-topbar-start pointer-events-auto flex min-w-0">{identity}</div>
+        <BarTools {...tools} />
+        <div className="plugin-topbar-end pointer-events-auto flex min-w-0 justify-end">{status}</div>
       </div>
       <div className="plugin-zoom pointer-events-none absolute bottom-3 z-10 flex flex-col items-start gap-2">
-        {props.viewMap}
-        <FollowedZoomControls
-          surface={props.surface}
-          zoom={props.percent / 100}
-          messages={zoomLabels}
-          className="pointer-events-auto"
-          onZoomIn={() => props.onZoom(1.25)}
-          onZoomOut={() => props.onZoom(1 / 1.25)}
-          onReset={() => (props.onZoomReset === undefined ? props.onZoom(100 / props.percent) : props.onZoomReset())}
-          onFit={props.onFit}
-        />
+        {viewMap}
+        <BarZoom percent={percent} surface={surface} onZoom={onZoom} onZoomReset={onZoomReset} onFit={onFit} />
       </div>
     </>
   );

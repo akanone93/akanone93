@@ -143,11 +143,25 @@ const entryAt = (d: DocumentDraft, id: string): Obj | undefined => {
   return list.find((e): e is Obj => isObj(e) && e["id"] === id);
 };
 
-/** The recipe that appends an entry to a plugin's `state`. */
+/** The default a new or retyped entry holds; `undefined` when the type has no obvious empty value. */
+export function emptyDefault(type: string): unknown {
+  if (type.endsWith("?")) {
+    return null;
+  }
+  if (type.startsWith("list<")) {
+    return [];
+  }
+  if (type.startsWith("map<")) {
+    return {};
+  }
+  return { string: "", bool: false, int: 0, double: 0 }[type];
+}
+
+/** The recipe that appends an entry to a plugin's `state`; the schema wants a default (STA-002). */
 export function addEntryRecipe(entry: { id: string; name: string; type: string }): (d: DocumentDraft) => void {
   return (d) => {
     const list = Array.isArray(d["state"]) ? (d["state"] as unknown[]) : [];
-    d["state"] = [...list, { ...entry, persistence: "memory" }];
+    d["state"] = [...list, { ...entry, default: emptyDefault(entry.type), persistence: "memory" }];
   };
 }
 
@@ -157,6 +171,13 @@ export function setFieldRecipe(id: string, field: string, value: unknown): (d: D
     const e = entryAt(d, id);
     if (e === undefined) {
       return;
+    }
+    // A default nobody has changed follows the type.
+    if (field === "type" && JSON.stringify(e["default"]) === JSON.stringify(emptyDefault(String(e["type"])))) {
+      const next = emptyDefault(String(value));
+      if (next !== undefined) {
+        e["default"] = next;
+      }
     }
     if (value === undefined) {
       delete e[field];

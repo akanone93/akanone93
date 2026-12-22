@@ -7,7 +7,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@plux/ui/component
 import { type Problem, scopeAt } from "@plux/validator";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { SheetEmpty, SheetLayout, SheetNavHead } from "../../components/editor-sheet.tsx";
-import { useCanEdit, useEditor, useEditSession } from "../editor/editor-provider.tsx";
+import { useCanEdit, useContents, useEditSession } from "../editor/editor-provider.tsx";
 import { JSON_DEBOUNCE_MS } from "../json-editor/json-editor-overlay.tsx";
 import { lifecycleEvents } from "../panels/page-settings-model.ts";
 import { pointerOf } from "../panels/properties-model.ts";
@@ -163,11 +163,11 @@ const groupIcon: Readonly<Record<string, IconName>> = {
 
 /** The documents as the editor shows them: the session's unsaved content over the server's. */
 function useDocs(documents: readonly GraphDocument[]): Readonly<Record<string, unknown>> {
-  const local = useEditor((st) => st.docs);
+  const local = useContents();
   return useMemo(() => {
     const out: Record<string, unknown> = {};
     for (const d of documents) {
-      out[d.path] = local[d.path]?.content ?? documentJson(d);
+      out[d.path] = local[d.path] ?? documentJson(d);
     }
     return out;
   }, [documents, local]);

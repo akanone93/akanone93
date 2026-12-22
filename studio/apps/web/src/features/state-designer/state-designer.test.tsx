@@ -93,9 +93,12 @@ describe("[STU-063] state designer V5", () => {
     const { state } = setup();
     fireEvent.click(await screen.findByRole("button", { name: "Add state entry" }));
     expect(state().map((e) => e["name"])).toEqual(["count", "label", "value1"]);
-    expect(state()[2]).toMatchObject({ id: "s3", type: "string" });
+    // The schema wants a default or a computed expression: without one the server refuses the edit (STA-002).
+    expect(state()[2]).toMatchObject({ id: "s3", type: "string", default: "" });
     fireEvent.click(screen.getByLabelText("May be empty"));
-    expect(state()[2]?.["type"]).toBe("string?");
+    expect(state()[2]).toMatchObject({ type: "string?", default: null });
+    // The field shows the default that followed the type, so an edit does not write the old one back.
+    expect((screen.getByLabelText("Default (JSON)") as HTMLInputElement).value).toBe("null");
   });
 
   test("renames only to a valid, unused name", async () => {

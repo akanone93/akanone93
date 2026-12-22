@@ -7,7 +7,8 @@ import type { Problem } from "@plux/validator";
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import { FieldGrid, SheetEmpty, SheetLayout, SheetNavHead, SheetSection } from "../../components/editor-sheet.tsx";
-import type { EditSession } from "../editor/index.ts";
+import { whileOpen } from "../../lib/steady.ts";
+import { type EditSession, useSessionContents } from "../editor/index.ts";
 import {
   BlockedDeletePanel,
   buildWhereUsed,
@@ -97,14 +98,14 @@ function useVerdict(
 }
 
 /** The state designer V5 (STU-063): the plugin's state entries, edited through the plugin's edit pipeline. */
-export function StateDesignerOverlay(props: StateDesignerOverlayProps) {
+export const StateDesignerOverlay = whileOpen(function StateDesignerOverlay(props: StateDesignerOverlayProps) {
   const { i18n } = useLingui();
   const m = useMemo(() => stateMessages(i18n), [i18n]);
   const { session } = props;
   const canEdit = props.editable && props.pluginPath !== undefined;
   const path = props.pluginPath;
   const doc = useStore(session.store, (st) => (path === undefined ? undefined : st.docs[path]?.content));
-  const local = useStore(session.store, (st) => st.docs);
+  const local = useSessionContents(session);
   const entries = useMemo(() => readState(doc), [doc]);
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const [blocked, setBlocked] = useState<readonly Use[] | null>(null);
@@ -115,7 +116,7 @@ export function StateDesignerOverlay(props: StateDesignerOverlayProps) {
     () =>
       buildWhereUsed(
         props.documents.map((d) => {
-          const edited = local[d.path]?.content;
+          const edited = local[d.path];
           return edited === undefined ? d : { ...d, json: edited };
         }),
       ),
@@ -245,7 +246,7 @@ export function StateDesignerOverlay(props: StateDesignerOverlayProps) {
       />
     </Dialog>
   );
-}
+});
 
 interface FormProps {
   readonly entry: StateEntry;
@@ -261,6 +262,9 @@ interface FormProps {
 function EntryForm({ entry, others, types, canEdit, m, verdict, onEdit, onRemove }: FormProps) {
   const [name, setName] = useState(entry.name);
   const [text, setText] = useState(entry.defaultText);
+  // A change of type can replace the default in the document; typing leaves the text as typed.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-seeded only when the type changes
+  useEffect(() => setText(entry.defaultText), [entry.type]);
   const nameIssue = nameProblem(name, others);
   const parsedDefault = parseDefault(text);
   const parts = parseType(entry.type);

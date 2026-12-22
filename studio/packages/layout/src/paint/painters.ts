@@ -750,6 +750,17 @@ function tileControlPaint(node: PaintNode, theme: PaintTheme, rects: ReadonlyMap
 }
 
 /** What a widget paints in its box `r`: its parts, a surface, a Layer 2 component's, a control's, or its painter's. */
+/** `ProductCard`'s picture: covering the 4:3 top of its card (`AspectRatio` in the runtime's card). */
+function productPicture(node: PaintNode, card: BoxPaint | undefined): readonly BoxPaint[] {
+  const source = node.type === "ProductCard" ? node.props?.["image"] : undefined;
+  const image = imageOf(source, "cover", "center", "cover");
+  if (image === undefined || card === undefined) {
+    return [];
+  }
+  const h = Math.min(card.h, (card.w * 3) / 4);
+  return [{ x: card.x, y: card.y, w: card.w, h, radii: [12, 12, 0, 0], image }];
+}
+
 function ownPaintOf(node: PaintNode, r: Rect, theme: PaintTheme, rects: ReadonlyMap<string, Rect>): Painted {
   const type = node.type ?? "";
   const surface = barSurface(node, r, theme);
@@ -759,7 +770,9 @@ function ownPaintOf(node: PaintNode, r: Rect, theme: PaintTheme, rects: Readonly
     partsPaintOf(node, r, theme, rects) ??
     tileControlPaint(node, theme, rects) ??
     (surface === undefined ? undefined : { boxes: surface }) ??
-    (layer2 === undefined ? undefined : { boxes: layer2.boxes, parts: layer2.parts }) ??
+    (layer2 === undefined
+      ? undefined
+      : { boxes: [...layer2.boxes, ...productPicture(node, layer2.boxes[0])], parts: layer2.parts }) ??
     (control === undefined ? undefined : { boxes: control(node, r, theme) }) ??
     painters.get(type)?.(node.props ?? {}, r, theme, (name) => rects.get(`${node.id}#${name}`)) ??
     {}
