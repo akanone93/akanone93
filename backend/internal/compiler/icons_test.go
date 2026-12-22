@@ -92,3 +92,30 @@ func TestIconFontsAreIndexed(t *testing.T) {
 	opts.IconFont = func(icons.Set, []string) ([]byte, error) { return nil, errors.New("broken") }
 	wantDiag(t, Compile(m, opts), plxerr.InternalCompilerError, "", "")
 }
+
+// Verifies: THM-005.
+// The icons of the items of a list prop (an icon-only segment of a
+// SegmentedButton, build log row 300) reach the plugin's icon font like any
+// other icon.
+func TestListItemIconsReachTheFont(t *testing.T) {
+	t.Parallel()
+	node := `{"id": "%ID%", "type": "SegmentedButton", "props": {"segments": [{"value": "list", "icon": {"name": "view_list"}, "tooltip": "List"}, {"value": "map", "icon": {"name": "map"}, "tooltip": "Map"}], "selected": ["list"]}}`
+	m := a11yProject(t, "standard", "#000000", "#FFFFFF", "["+node+"]")
+	opts := DefaultOptions()
+	var asked []string
+	opts.IconFont = func(set icons.Set, names []string) ([]byte, error) {
+		if set == icons.Material {
+			asked = names
+		}
+		return []byte("font of " + string(set)), nil
+	}
+	res := Compile(m, opts)
+	if res.Diagnostics.HasErrors() {
+		t.Fatal(list(res.Diagnostics))
+	}
+	for _, want := range []string{"view_list", "map"} {
+		if !slices.Contains(asked, want) {
+			t.Errorf("the font was asked for %v, not %q", asked, want)
+		}
+	}
+}

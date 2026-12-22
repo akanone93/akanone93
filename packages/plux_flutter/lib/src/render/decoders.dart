@@ -370,7 +370,10 @@ WidgetStateProperty<OutlinedBorder?>? decodeWidgetStateShapeBorder(
 
 // ── Generic entries (their value is a string, ADR-0031) ────────────────────
 
-/// A segment of a segmented button.
+/// A segment of a segmented button. An icon-only segment whose icon cannot
+/// be drawn (the release has no font for it, reported) keeps the empty
+/// square the `Icon` widget draws then (THM-005), since Flutter asserts that
+/// a segment has an icon or a label (build log row 300).
 ButtonSegment<String>? decodeButtonSegment(Decoding d, Object? v) {
   final f = Fields.of(d, v);
   final value = f == null
@@ -378,9 +381,12 @@ ButtonSegment<String>? decodeButtonSegment(Decoding d, Object? v) {
       : asString(d, f.get(ButtonSegmentFields.value, 'value'));
   if (f == null || value == null) return null;
   final label = asString(d, f.get(ButtonSegmentFields.label, 'label'));
+  final named = f.get(ButtonSegmentFields.icon, 'icon');
   return ButtonSegment<String>(
     value: value,
-    icon: decodeIconWidget(d, f.get(ButtonSegmentFields.icon, 'icon')),
+    icon:
+        decodeIconWidget(d, named) ??
+        (named != null && label == null ? const PluxIcon(null) : null),
     label: label == null ? null : Text(label),
     tooltip: asString(d, f.get(ButtonSegmentFields.tooltip, 'tooltip')),
     enabled: asBool(d, f.get(ButtonSegmentFields.enabled, 'enabled')) ?? true,
