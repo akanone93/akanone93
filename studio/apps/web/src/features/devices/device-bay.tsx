@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
-import { DevCommandStatus, type DevEvent } from "@plux/api";
+import { type CommandResultEvent, DevCommandStatus, type DevEvent } from "@plux/api";
 import { Button, Icon, Tooltip } from "@plux/ui";
 import { Tabs as ShadcnTabs, TabsContent, TabsList, TabsTrigger } from "@plux/ui/components/tabs";
 import {
@@ -295,6 +295,14 @@ function useHighlightNote(refused: string) {
   return { note, track, onResult };
 }
 
+/** Why the device refused a command, in the most readable form it gave; undefined when it ran. */
+function refusalOf(result: CommandResultEvent): string | undefined {
+  if (result.status === DevCommandStatus.OK) {
+    return undefined;
+  }
+  return result.error?.message || result.error?.reason || result.error?.code || "?";
+}
+
 /**
  * What the device stream tells the bay: a tap to inspect, a screenshot, when an autosave was applied, and a layout
  * overflow at a node of the session `session` (build log row 423).
@@ -334,9 +342,7 @@ function useBayEvents(
       } else if (body.case === "hotApply") {
         setLatency(meter.applied());
       } else if (body.case === "commandResult") {
-        const r = body.value;
-        const ok = r.status === DevCommandStatus.OK;
-        onResult(r.commandId, ok ? undefined : r.error?.message || r.error?.reason || r.error?.code || "?");
+        onResult(body.value.commandId, refusalOf(body.value));
       }
     },
     [onInspect, meter, onCapture, session, onOverflow, onResult],
