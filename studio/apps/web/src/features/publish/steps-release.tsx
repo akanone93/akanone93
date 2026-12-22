@@ -4,6 +4,7 @@
 import { useLingui } from "@lingui/react";
 import type { VisualDiffJob } from "@plux/api";
 import { Button, Field, Input, Select, StatusPill, Textarea } from "@plux/ui";
+import { Link, useParams } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
 import { StepUpDialog } from "../../components/dialogs/index.ts";
 import { useEnvironments } from "../functions/use-functions.ts";
@@ -199,6 +200,7 @@ export function ApprovalPanel({ request, editable, busy, api, run }: PanelProps)
   return (
     <div className="flex flex-col gap-3">
       {waiting && <StatusPill status="warning" label={m.holdAwaiting} />}
+      {editable && !waiting && !approved && <p className="text-body text-muted-foreground">{m.approvalExplained}</p>}
       {waiting && <p className="text-body text-muted-foreground">{m.approvalWaiting}</p>}
       {approved && <p className="text-body">{m.approvalDone(request.approvedHash.slice(0, 12))}</p>}
       {note !== undefined && (
@@ -239,6 +241,33 @@ export function RolloutPanel({ request, editable, busy, api, run }: PanelProps):
   );
 }
 
+/** Where the release goes, or went: its environment and channel, and the ways on from a finished release. */
+function ReleaseTarget({ request }: { readonly request: PanelProps["request"] }): ReactElement {
+  const m = publishMessages(useLingui().i18n);
+  const { org } = useParams({ strict: false }) as { org: string };
+  const environment = useEnvironments(request.appId).data?.environments.find((e) => e.id === request.environmentId);
+  const names = {
+    environment: environment?.name || environment?.key || request.environmentId,
+    channel: request.channel,
+  };
+  if (request.state !== "released") {
+    return <p className="text-body">{m.releasesTo(names)}</p>;
+  }
+  return (
+    <>
+      <p className="text-body">{m.releasedAs({ sequence: String(request.releaseSequence), ...names })}</p>
+      <Link
+        to="/o/$org/apps/$app/releases"
+        params={{ org, app: request.appId } as never}
+        search={{ env: environment?.key, channel: request.channel } as never}
+        className="self-start text-body underline"
+      >
+        {m.openReleases}
+      </Link>
+    </>
+  );
+}
+
 /** Step 9: the release itself; the WebAuthn step-up D3 comes first and a cancelled dialog sends nothing (SEC-103). */
 export function ReleasePanel({ request, editable, busy, api, run }: PanelProps): ReactElement {
   const m = publishMessages(useLingui().i18n);
@@ -251,7 +280,7 @@ export function ReleasePanel({ request, editable, busy, api, run }: PanelProps):
   };
   return (
     <div className="flex flex-col gap-3">
-      {request.state === "released" && <p className="text-body">{m.releasedAs(String(request.releaseSequence))}</p>}
+      {(request.state === "released" || request.state === "release") && <ReleaseTarget request={request} />}
       {failed && (
         <p role="alert" className="text-body text-danger">
           {m.stepUpFailed}

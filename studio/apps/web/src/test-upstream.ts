@@ -1701,6 +1701,7 @@ function releaseRequestHandlers(fx: ReleaseFixture): Partial<ServiceImpl<typeof 
     }
     if (step.case === "target") {
       fx.target = { environmentId: step.value.environmentId, channel: step.value.channel };
+      r.environmentId = step.value.environmentId;
     }
     if (step.case === "rollout") {
       fx.plan = JSON.parse(new TextDecoder().decode(step.value.plan));

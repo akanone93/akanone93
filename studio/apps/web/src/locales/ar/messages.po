@@ -13211,6 +13211,12 @@ msgstr "فتح إدارة المؤسسة"
 msgid "appCanvas.open-plugin"
 msgstr "فتح الإضافة"
 
+#. Link to the releases of an environment, where a release is promoted, followed and rolled back.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.openReleases"
+msgstr "فتح الإصدارات"
+
 #. Button that leaves this plugin's canvas and opens the ghost screen on its own plugin's canvas.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -15166,11 +15172,11 @@ msgstr "أصدِر لعدد قليل من الأجهزة أولًا، وراقب
 msgid "publish.ended_released"
 msgstr "تم الإصدار"
 
-#. Result of the release.
+#. Result of the release. {channel} is a key.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.releasedAs"
-msgstr "تم الإصدار برقم {sequence}."
+msgstr "نُشر إلى {environment}، القناة {channel}، بصفته الإصدار {sequence}."
 
 #. Entry of the app-area navigation; names one area of an app.
 #. js-lingui-explicit-id
@@ -15189,6 +15195,12 @@ msgstr "الإصدارات"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.releases.heading"
 msgstr "الإصدارات"
+
+#. Shown above the Release button: where the release goes. {channel} is a key.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.releasesTo"
+msgstr "يُنشر إلى {environment}، القناة {channel}."
 
 #. Button that reloads the page.
 #. js-lingui-explicit-id
@@ -19551,6 +19563,12 @@ msgstr "يجب أن يكون الانتهاء بعد البدء."
 msgid "admin.licenseCaption"
 msgstr "ترخيص المؤسسة لهذا التثبيت، يُتحقق منه دون اتصال."
 
+#. Shown above the Request approval button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.approvalExplained"
+msgstr "تحدد سياسات الموافقة في البيئة من يجب أن يوافق. إذا لم تنطبق أي سياسة، يتابع الطلب فورًا."
+
 #. Shown when the function declares no assurance level of its own.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
@@ -21213,6 +21231,12 @@ msgstr "إلى"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.filterTo"
 msgstr "إلى (تاريخ)"
+
+#. Under the empty state of the publish page, above a link to Releases.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.nothingHint"
+msgstr "لنقل إصدار موجود إلى بيئة أخرى، رقِّه من صفحة الإصدارات."
 
 #. Status word: the step is not done yet.
 #. js-lingui-explicit-id

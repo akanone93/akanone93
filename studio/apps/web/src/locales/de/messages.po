@@ -13211,6 +13211,12 @@ msgstr "Organisationsverwaltung öffnen"
 msgid "appCanvas.open-plugin"
 msgstr "Plugin öffnen"
 
+#. Link to the releases of an environment, where a release is promoted, followed and rolled back.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.openReleases"
+msgstr "Releases öffnen"
+
 #. Button that leaves this plugin's canvas and opens the ghost screen on its own plugin's canvas.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -15166,11 +15172,11 @@ msgstr "Erst für wenige Geräte freigeben, die Wirkung beobachten, dann für al
 msgid "publish.ended_released"
 msgstr "Veröffentlicht"
 
-#. Result of the release.
+#. Result of the release. {channel} is a key.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.releasedAs"
-msgstr "Als Release {sequence} veröffentlicht."
+msgstr "In {environment} veröffentlicht, Kanal {channel}, als Release {sequence}."
 
 #. Entry of the app-area navigation; names one area of an app.
 #. js-lingui-explicit-id
@@ -15189,6 +15195,12 @@ msgstr "Releases"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.releases.heading"
 msgstr "Releases"
+
+#. Shown above the Release button: where the release goes. {channel} is a key.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.releasesTo"
+msgstr "Wird in {environment} veröffentlicht, Kanal {channel}."
 
 #. Button that reloads the page.
 #. js-lingui-explicit-id
@@ -19551,6 +19563,12 @@ msgstr "Das Ende muss nach dem Start liegen."
 msgid "admin.licenseCaption"
 msgstr "Die Enterprise-Lizenz dieser Installation, offline geprüft."
 
+#. Shown above the Request approval button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.approvalExplained"
+msgstr "Die Freigaberichtlinien der Umgebung bestimmen, wer freigeben muss. Gilt keine, geht die Anfrage sofort weiter."
+
 #. Shown when the function declares no assurance level of its own.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
@@ -21213,6 +21231,12 @@ msgstr "Bis"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.filterTo"
 msgstr "Bis (Datum)"
+
+#. Under the empty state of the publish page, above a link to Releases.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.nothingHint"
+msgstr "Um ein vorhandenes Release in eine andere Umgebung zu bringen, übertragen Sie es unter Releases."
 
 #. Status word: the step is not done yet.
 #. js-lingui-explicit-id
