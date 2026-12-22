@@ -1136,7 +1136,10 @@ function PluginCanvasView({
   });
   const declared = useMemo(() => declaredNativeRoutes(appDocs.data ?? []), [appDocs.data]);
   const nativeRoutes = useNativeRoutes(params.app ?? "", declared);
-  const appScreens = useMemo(() => readAppScreens(appDocs.data ?? []), [appDocs.data]);
+  const appScreens = useMemo(
+    () => titledScreens(readAppScreens(appDocs.data ?? []), titleMessages),
+    [appDocs.data, titleMessages],
+  );
   // Lane titles name the screens as they show (a translated title in the previewed locale).
   const own = useMemo(
     () => (docs.data === undefined ? [] : titledScreens(readPlugin(live).screens, titleMessages)),

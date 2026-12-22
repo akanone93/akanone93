@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:e2e_native/e2e_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_flutter/plux_flutter.dart';
@@ -168,4 +170,34 @@ void main() {
       contains(PluxErrorCode.deepLinkUnmapped),
     );
   });
+
+  testWidgets(
+    'missing or unknown names from native code never crash: an error fallback and the not-found page [NAV-007] [NAV-011]',
+    (tester) async {
+      await pumpNative(tester, h, host);
+      final context = host.navigatorKey.currentContext!;
+      unawaited(Plux.open<void>(context, 'detail'));
+      await rest(tester);
+      expect(shown('fallback PLX-4101'), findsOneWidget);
+      await back(tester);
+      unawaited(Plux.open<void>(context, 'no-such-page'));
+      await rest(tester);
+      expect(shown('No such page'), findsOneWidget);
+      await back(tester);
+      expect(shown('Open detail 7'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'a page behind a feature flag that is off shows its fallback instead [NAV-009]',
+    (tester) async {
+      await pumpNative(tester, h, host);
+      final context = host.navigatorKey.currentContext!;
+      unawaited(Plux.open<void>(context, 'beta'));
+      await rest(tester);
+      expect(shown('Beta'), findsNothing);
+      await back(tester);
+      expect(shown('Open detail 7'), findsOneWidget);
+    },
+  );
 }
