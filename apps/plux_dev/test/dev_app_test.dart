@@ -1339,6 +1339,47 @@ void main() {
     },
   );
 
+  testWidgets(
+    '[DEV-030] back with the sheet open, after it turned inspect mode off, '
+    'closes only the sheet and leaves the app page (build log row 508)',
+    (tester) async {
+      await tester.pumpWidget(app(phones: FakeDirectory(stored: FakePhone())));
+      await settle(tester);
+      await tester.tap(find.text('Shop'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('number-42')));
+      await settle(tester);
+      final control = find.byKey(const Key('inspect'));
+      Future<void> toggle() async {
+        await tester.tap(find.byKey(const Key('dev-button')));
+        await settle(tester);
+        await tester.ensureVisible(control);
+        await settle(tester);
+        await tester.tap(control);
+        await settle(tester);
+      }
+
+      await toggle(); // on: the sheet closes
+      await toggle(); // off: the sheet stays open
+      expect(find.byKey(const Key('dev-scrim')), findsOneWidget);
+      final page = find.byKey(const Key('dev-button')); // dev-button stays
+      expect(page, findsOneWidget);
+      final before = tester
+          .widgetList<Text>(find.byType(Text, skipOffstage: false))
+          .map((t) => t.data)
+          .toSet();
+
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.byKey(const Key('dev-scrim')), findsNothing);
+      final after = tester
+          .widgetList<Text>(find.byType(Text, skipOffstage: false))
+          .map((t) => t.data)
+          .toSet();
+      expect(after.containsAll(before.difference({null})), isTrue);
+    },
+  );
+
   testWidgets('[DEV-005] a release or profile build offers no stand-in user', (
     tester,
   ) async {

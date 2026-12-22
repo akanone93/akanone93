@@ -1,9 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:plux_dev/dev.dart';
 
 void main() {
@@ -133,6 +136,79 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(pill);
     await tester.pumpAndSettle();
+
+    Future<void> gesture(String method, [Object? args]) async {
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        'flutter/backgesture',
+        const StandardMethodCodec().encodeMethodCall(MethodCall(method, args)),
+        (_) {},
+      );
+      await tester.pump();
+    }
+
+    await gesture('startBackGesture', {
+      'touchOffset': [5.0, 300.0],
+      'progress': 0.0,
+      'swipeEdge': 0,
+    });
+    await gesture('commitBackGesture');
+    await tester.pumpAndSettle();
+    expect(panel.hitTestable(), findsNothing);
+    expect(find.text('pushed'), findsOneWidget);
+    await stop(tester);
+  });
+
+  testWidgets('[DEV-002] on a go_router app with a shell a predictive back '
+      'closes the sheet and keeps the page pushed over Home (build log row '
+      '508)', (tester) async {
+    tester.view
+      ..physicalSize = const Size(400, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    gate = DevBackGate();
+    addTearDown(gate.dispose);
+    final key = GlobalKey<NavigatorState>();
+    tooling = DevTooling(
+      rootKeys: const [],
+      navigatorKey: key,
+      deviceName: 'Pixel 8',
+    );
+    final router = GoRouter(
+      navigatorKey: key,
+      routes: [
+        ShellRoute(
+          builder: (_, _, child) => Scaffold(body: child),
+          routes: [
+            GoRoute(path: '/', builder: (_, _) => const Text('app home')),
+            GoRoute(
+              path: '/rl-campaign',
+              builder: (_, _) => const Text('pushed'),
+            ),
+          ],
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: router,
+        builder: (context, child) => DevRunOverlay(
+          tooling: tooling,
+          appName: 'Shop',
+          onLeave: () {},
+          backGate: gate,
+          child: child!,
+        ),
+      ),
+    );
+    await tester.pump();
+    unawaited(router.push('/rl-campaign'));
+    await tester.pumpAndSettle();
+    expect(find.text('pushed'), findsOneWidget);
+    await tester.tap(pill);
+    await tester.pumpAndSettle();
+    expect(panel.hitTestable(), findsOneWidget);
 
     Future<void> gesture(String method, [Object? args]) async {
       await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
