@@ -52,6 +52,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/telemetry"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 	"github.com/nightCode42/plux3/backend/internal/testrun"
+	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
 // Handlers are the ConnectRPC services of this phase. They authenticate
@@ -79,6 +80,9 @@ type Handlers struct {
 	DevSessions *devsession.Service
 	// Freezes serves FreezeService (GOV-025); nil leaves it unmounted.
 	Freezes *freeze.Service
+	// ShortCodes serves UssdService (USSD-012 to USSD-014, CHN-024); nil
+	// leaves it unmounted.
+	ShortCodes *routing.Service
 	// Reports serves ComplianceService (GOV-026); nil leaves it
 	// unmounted.
 	Reports *compliance.Service

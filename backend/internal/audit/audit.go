@@ -353,6 +353,30 @@ const (
 	ComplianceReportCreated Action = "compliance.report_created"
 )
 
+// The actions of USSD short codes and settings (USSD-012 to USSD-014,
+// CHN-024, ADR-0131).
+const (
+	// ShortCodeRegistered and ShortCodeReleased: an organisation claimed a
+	// short code or gave it up.
+	ShortCodeRegistered Action = "ussd.short_code_registered"
+	ShortCodeReleased   Action = "ussd.short_code_released"
+	// ShortCodeProofStarted: a one-time number to dial was issued. The entry
+	// does not hold it.
+	ShortCodeProofStarted Action = "ussd.short_code_proof_started"
+	// ShortCodeConfirmed: an installation administrator recorded the
+	// operator's confirmation in place of a dial.
+	ShortCodeConfirmed Action = "ussd.short_code_confirmed"
+	// ShortCodeApproved and ShortCodeRefused: an installation administrator
+	// decided on a proven short code.
+	ShortCodeApproved Action = "ussd.short_code_approved"
+	ShortCodeRefused  Action = "ussd.short_code_refused"
+	// ShortCodeRoutesSet: what a short code opens was replaced.
+	ShortCodeRoutesSet Action = "ussd.short_code_routes_set"
+	// USSDSettingsSet: an app's settings on the channel were replaced, such
+	// as pausing it.
+	USSDSettingsSet Action = "ussd.settings_set"
+)
+
 // The actions of dev sessions (DEV-002, DEV-003, ADR-0087).
 const (
 	// DevSessionCreated: a dev session was opened for a non-production
@@ -536,6 +560,8 @@ var actions = sorted(
 	ExperimentStarted, ExperimentStopped, ExperimentPromoted, ExperimentHoldoutChanged,
 	ApprovalPolicySet, ApprovalPolicyDeleted, ApprovalRequested, ApprovalApproved, ApprovalRejected, ApprovalUsed,
 	BreakGlassInvoked, BreakGlassReviewed, BreakGlassOverdue, FreezeSet, FreezeDeleted, ComplianceReportCreated,
+	ShortCodeRegistered, ShortCodeReleased, ShortCodeProofStarted, ShortCodeConfirmed, ShortCodeApproved, ShortCodeRefused,
+	ShortCodeRoutesSet, USSDSettingsSet,
 	DevSessionCreated, DevSessionPaired, DevSessionEnded, DevSessionCommandSent, DevSessionPatched,
 	DevSessionJoined, DevPhoneSignedIn, DevPhoneRevoked,
 	LibraryItemCreated, LibraryVersionAdded, LibraryVisibilitySet, LibraryVersionAdopted,
