@@ -2014,6 +2014,12 @@ msgstr "Feld hinzufügen"
 msgid "forms.addForm"
 msgstr "Formular hinzufügen"
 
+#. Label and placeholder of the choice that grants a deployed function.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.addFunction"
+msgstr "Funktion hinzufügen"
+
 #. Select placeholder.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -2408,6 +2414,12 @@ msgstr "Alias"
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.aliasLabel"
 msgstr "Alias"
+
+#. Label of the alias field of a granted function.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.functionAlias"
+msgstr "Alias von {name}"
 
 #. One point of the alignment grid; start and end follow the reading direction.
 #. js-lingui-explicit-id
@@ -6958,6 +6970,12 @@ msgstr "Leer"
 #: apps/web/src/features/home/home.messages.ts
 msgid "home.stack.empty-label"
 msgstr "Leere Ebenen, die auf die erste App warten."
+
+#. Help of the alias field: which version an empty alias means.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.functionAliasHint"
+msgstr "Leer: die neueste Version."
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -12971,6 +12989,12 @@ msgstr "Nacheinander"
 msgid "experiments.segmentConditionsHelp"
 msgstr "Eine Bedingung pro Zeile, die alle erfüllt sein müssen: ein Attribut, ein Operator und ein Wert, etwa user.segment eq beta oder region in DE, AT."
 
+#. Help of the network domains field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.networkDomainsHint"
+msgstr "Eine Domain pro Zeile, etwa api.example.com oder *.example.com."
+
 #. Description of the dialog.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -14069,6 +14093,12 @@ msgstr "Abspielen, wenn die Seite erscheint"
 msgid "timeline.scrub"
 msgstr "Abspielposition"
 
+#. Label of the plugin choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.plugin"
+msgstr "Plugin"
+
 #. Name of the top level of the layer tree.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
@@ -14146,6 +14176,12 @@ msgstr "Plugin-Schlüssel"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panel.overview"
 msgstr "Plugin-Übersicht"
+
+#. Heading and tab: what each plugin asks for.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.pluginGrantsTitle"
+msgstr "Anforderungen der Plugins"
 
 #. Button and dialog title: change a plugin's name, description, owner and tags.
 #. js-lingui-explicit-id
@@ -15142,6 +15178,12 @@ msgstr "Bildschirm neu laden"
 msgid "publish.evidence.opRemove"
 msgstr "entfernen"
 
+#. Button that removes a function grant.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.remove"
+msgstr "Entfernen"
+
 #. Button: remove one scenario.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -15189,6 +15231,12 @@ msgstr "{action} entfernen"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.hostFontRemove"
 msgstr "{family} entfernen"
+
+#. Accessible name of the button that removes a function grant.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.removeFunction"
+msgstr "{name} entfernen"
 
 #. Accessible name of the button that removes the crate {name} from the dependencies.
 #. js-lingui-explicit-id
@@ -19389,6 +19437,12 @@ msgstr "Die Auslieferung wurde nicht geändert."
 msgid "appCanvas.functions.unavailable"
 msgstr "Die bereitgestellten Funktionen konnten nicht gelesen werden: Wer was aufruft, wird ohne sie gezeigt."
 
+#. Shown instead of the choice when every deployed function is granted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.noMoreFunctions"
+msgstr "Die Entwicklungsumgebung hat keine weitere bereitgestellte Funktion."
+
 #. Placement value.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
@@ -20926,6 +20980,12 @@ msgstr "Dieses Plugin hat noch keine Bildschirme."
 msgid "state.none"
 msgstr "Dieses Plugin hat noch keine Statuseinträge."
 
+#. Shown while a plugin has no function grant.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.noFunctionGrants"
+msgstr "Dieses Plugin darf keine Funktion aufrufen."
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -22354,6 +22414,12 @@ msgstr "Was sich geändert hat"
 msgid "library.adopt.diff"
 msgstr "Was sich ändert"
 
+#. Caption of the page.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.pluginGrantsCaption"
+msgstr "Was jedes Plugin nutzen darf: nur, was hier steht. Die App muss es unter „Berechtigungen für Fähigkeiten“ freigeben, sonst wird ein Release abgelehnt."
+
 #. Caption under the analytics heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
@@ -22370,7 +22436,7 @@ msgstr "Was seine Ereignisse ausführen"
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.capsCaption"
-msgstr "Was Plugins dieser App tun dürfen (SEC-080)."
+msgstr "Was die App ihren Plugins freigibt. Geräte-APIs müssen aufgeführt sein; ohne Liste der Domains oder Funktionen darf ein Plugin beliebige anfordern."
 
 #. Caption of the table of the app's limits and their usage.
 #. js-lingui-explicit-id

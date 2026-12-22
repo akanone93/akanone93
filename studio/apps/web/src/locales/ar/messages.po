@@ -2014,6 +2014,12 @@ msgstr "إضافة حقل"
 msgid "forms.addForm"
 msgstr "إضافة نموذج"
 
+#. Label and placeholder of the choice that grants a deployed function.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.addFunction"
+msgstr "إضافة دالة"
+
 #. Select placeholder.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -2408,6 +2414,12 @@ msgstr "الاسم المستعار"
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.aliasLabel"
 msgstr "الاسم المستعار"
+
+#. Label of the alias field of a granted function.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.functionAlias"
+msgstr "الاسم المستعار لـ {name}"
 
 #. One point of the alignment grid; start and end follow the reading direction.
 #. js-lingui-explicit-id
@@ -6958,6 +6970,12 @@ msgstr "فارغ"
 #: apps/web/src/features/home/home.messages.ts
 msgid "home.stack.empty-label"
 msgstr "طبقات فارغة بانتظار التطبيق الأول."
+
+#. Help of the alias field: which version an empty alias means.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.functionAliasHint"
+msgstr "فارغ: أحدث إصدار."
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -12971,6 +12989,12 @@ msgstr "واحدًا بعد الآخر"
 msgid "experiments.segmentConditionsHelp"
 msgstr "شرط واحد في كل سطر، ويجب أن تتحقق جميعها: سمة وعامل وقيمة، مثل user.segment eq beta أو region in DE, AT."
 
+#. Help of the network domains field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.networkDomainsHint"
+msgstr "نطاق واحد في كل سطر، مثل api.example.com أو *.example.com."
+
 #. Description of the dialog.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -14069,6 +14093,12 @@ msgstr "التشغيل عند ظهور الصفحة"
 msgid "timeline.scrub"
 msgstr "رأس التشغيل"
 
+#. Label of the plugin choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.plugin"
+msgstr "الإضافة"
+
 #. Name of the top level of the layer tree.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
@@ -14146,6 +14176,12 @@ msgstr "مفتاح الإضافة"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panel.overview"
 msgstr "نظرة عامة على الإضافة"
+
+#. Heading and tab: what each plugin asks for.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.pluginGrantsTitle"
+msgstr "طلبات الإضافات"
 
 #. Button and dialog title: change a plugin's name, description, owner and tags.
 #. js-lingui-explicit-id
@@ -15142,6 +15178,12 @@ msgstr "إعادة تحميل الشاشة"
 msgid "publish.evidence.opRemove"
 msgstr "إزالة"
 
+#. Button that removes a function grant.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.remove"
+msgstr "إزالة"
+
 #. Button: remove one scenario.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -15189,6 +15231,12 @@ msgstr "إزالة {action}"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.hostFontRemove"
 msgstr "إزالة {family}"
+
+#. Accessible name of the button that removes a function grant.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.removeFunction"
+msgstr "إزالة {name}"
 
 #. Accessible name of the button that removes the crate {name} from the dependencies.
 #. js-lingui-explicit-id
@@ -19389,6 +19437,12 @@ msgstr "لم يتغيّر التسليم."
 msgid "appCanvas.functions.unavailable"
 msgstr "تعذرت قراءة الدوال المنشورة: يُعرض ما يستدعي ماذا دونها."
 
+#. Shown instead of the choice when every deployed function is granted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.noMoreFunctions"
+msgstr "لا توجد في بيئة التطوير دالة منشورة أخرى يمكن إضافتها."
+
 #. Placement value.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
@@ -20926,6 +20980,12 @@ msgstr "لا تحتوي هذه الإضافة على شاشات بعد."
 msgid "state.none"
 msgstr "لا تحتوي هذه الإضافة على عناصر حالة بعد."
 
+#. Shown while a plugin has no function grant.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.noFunctionGrants"
+msgstr "لا يجوز لهذه الإضافة استدعاء أي دالة."
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -22354,6 +22414,12 @@ msgstr "ما الذي تغيّر"
 msgid "library.adopt.diff"
 msgstr "ما الذي يتغير"
 
+#. Caption of the page.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.pluginGrantsCaption"
+msgstr "ما يجوز لكل إضافة استخدامه: المدرج هنا فقط. يجب أن يوافق عليه التطبيق ضمن «منح القدرات»، وإلا رُفض الإصدار."
+
 #. Caption under the analytics heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
@@ -22370,7 +22436,7 @@ msgstr "ما تشغّله أحداثه"
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.capsCaption"
-msgstr "ما يُسمح لإضافات هذا التطبيق بفعله (SEC-080)."
+msgstr "ما يوافق عليه التطبيق لإضافاته. يجب إدراج واجهات الجهاز؛ ومن دون قائمة للنطاقات أو الدوال يجوز للإضافة طلب أي منها."
 
 #. Caption of the table of the app's limits and their usage.
 #. js-lingui-explicit-id

@@ -7,23 +7,10 @@ import type { ShellSettings } from "@plux/api";
 import { Button, Field, Input, Select } from "@plux/ui";
 import { type FormEvent, type ReactElement, useState } from "react";
 import { Choice } from "../new-app/choice.tsx";
+import { DeviceApiChoices } from "./device-api-choices.tsx";
 import { IconPicker } from "./icon-picker.tsx";
 import { shellSettingsMessages } from "./shell-settings.messages.ts";
 import { useSaveShell } from "./use-shell.ts";
-
-/** The device APIs the generator knows, in the order the form lists them (permissions.go of the generator). */
-const deviceApis = [
-  "camera",
-  "photos",
-  "files",
-  "location",
-  "contacts",
-  "biometrics",
-  "notifications",
-  "clipboard",
-  "share",
-  "haptics",
-] as const;
 
 const routers = ["none", "go_router", "auto_route"] as const;
 
@@ -135,18 +122,6 @@ export function ShellForm({
       />
     </Field>
   );
-  const apiNames: Readonly<Record<(typeof deviceApis)[number], string>> = {
-    camera: m.deviceCamera,
-    photos: m.devicePhotos,
-    files: m.deviceFiles,
-    location: m.deviceLocation,
-    contacts: m.deviceContacts,
-    biometrics: m.deviceBiometrics,
-    notifications: m.deviceNotifications,
-    clipboard: m.deviceClipboard,
-    share: m.deviceShare,
-    haptics: m.deviceHaptics,
-  };
   return (
     <form
       noValidate
@@ -185,23 +160,11 @@ export function ShellForm({
         disabled={!canManage}
         onChange={(iconAssetId) => set({ iconAssetId })}
       />
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-label font-medium text-foreground">{m.fieldDeviceApis}</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {deviceApis.map((api) => (
-            <Choice
-              key={api}
-              type="checkbox"
-              checked={values.deviceApis.includes(api)}
-              disabled={!canManage}
-              label={apiNames[api]}
-              onChange={(on) =>
-                set({ deviceApis: on ? [...values.deviceApis, api] : values.deviceApis.filter((a) => a !== api) })
-              }
-            />
-          ))}
-        </div>
-      </fieldset>
+      <DeviceApiChoices
+        value={values.deviceApis}
+        disabled={!canManage}
+        onChange={(deviceApis) => set({ deviceApis })}
+      />
       <Choice
         type="checkbox"
         checked={values.push}

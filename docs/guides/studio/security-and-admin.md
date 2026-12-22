@@ -67,8 +67,12 @@ page and action needs the matching permission; Studio says so when you lack it.
   as they were.
   See the [configuration guide](../configuration.md).
 - **Signing keys** and **Certificate pins** are read-only: they change in the offline key ceremony
-  ([Key ceremony](../../runbooks/key-ceremony.md)). **Capabilities** lists the network domains and functions the app grants its plugins; **Edit
-  grants** changes them, one entry per line, and a release is published only when every plugin
+  ([Key ceremony](../../runbooks/key-ceremony.md)). **Capability grants** lists the device APIs, network domains and functions the app
+  approves for its plugins; **Edit grants** changes them, one entry per line.
+- **Plugin requests** is what one plugin asks for, chosen at the top: the deployed functions it may call, each
+  with an optional alias, the device APIs, and the network domains, one per line. Nothing is granted that is not
+  listed. **Apply** writes it into the plugin's draft, after the same check as any other edit: what the app does not
+  approve under **Capability grants** is refused with the reason, and a release is published only when every plugin
   requests a subset.
 
 ## Gateway
