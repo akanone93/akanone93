@@ -82,7 +82,10 @@ final class PageRef {
 
   /// The page's document UUID in canonical text, which a page kill switch
   /// names (REL-060).
-  String get id {
+  String get id => idOf(section);
+
+  /// The document UUID of a page's [section] in canonical text.
+  static String idOf(Section section) {
     final b = ByteData.sublistView(section.id);
     return uuidString((b.getUint64(0), b.getUint64(8)));
   }

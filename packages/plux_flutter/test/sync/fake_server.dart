@@ -256,6 +256,10 @@ final class FakePluxServer {
   /// The server's base URL.
   Uri get endpoint => Uri.parse('http://127.0.0.1:${_server.port}/');
 
+  /// Answers a request itself, before anything here does, and says whether
+  /// it did: a dev session's pairing and socket.
+  Future<bool> Function(HttpRequest request)? intercept;
+
   /// The app, environment and channel it serves.
   static const app = 'app_fake',
       environment = 'production',
@@ -541,6 +545,7 @@ final class FakePluxServer {
 
   Future<void> _handle(HttpRequest req) async {
     requests.add(req.uri.path);
+    if (await intercept?.call(req) ?? false) return;
     SeenObject? seen;
     if (req.uri.path.startsWith('/v1/objects/')) {
       objectRequests.add(

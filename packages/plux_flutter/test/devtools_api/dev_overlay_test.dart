@@ -646,15 +646,16 @@ void main() {
         app: app,
         plugin: changed,
         incompatible: {
-          pageId: ['page', 'session'],
+          pageId: ['page.count', 'page.label', 'page.nothing', 'session'],
         },
       ),
     );
     expect(second.refused, isFalse);
-    expect(second.scopesReset, ['$pageId/page', '$pageId/session']);
+    // The scopes the page declares, as the compiler names them.
+    expect(second.scopesReset, ['$pageId/page.count', '$pageId/page.label']);
     expect(second.error, _code(PluxErrorCode.hotApplyRefused));
     expect(resets.single.$1, pageId);
-    expect(resets.single.$2, ['page', 'session']);
+    expect(resets.single.$2, ['page.count', 'page.label']);
     // Nothing of the second bundle changed a page.
     expect(second.pagesApplied, isEmpty);
     expect(active.value!.sequence, 8);

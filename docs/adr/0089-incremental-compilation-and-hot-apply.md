@@ -85,3 +85,20 @@ behind. Rejected.
 
 Simplest, but a developer then re-creates the state after every save, which defeats the point of
 a fast loop.
+
+## Revision (2026-12-22: how the device keeps and resets state, build log row 523)
+
+Every release builds its pages anew, and a dev bundle is a release of its own, so each edit lost what the shown pages held
+in memory, and the runtime never read the frame's `incompatible_scopes`. In a live dev session, and only there:
+
+- a page takes over the memory values of the page it replaces in the same view, for the entries declared the same (ID,
+  name, type, sensitivity, neither computed nor stored) whose value still fits. The device compares the declarations
+  itself, so a frame that was lost never leaves a value under another meaning;
+- the scopes a frame names, `page.<entry>` by page ID, start from their defaults and are reported with `PLX-9231`. A frame
+  says what changed since the one before it, so the scopes of a refused frame are added to the next one that applies. The
+  list is outside the bundle's signature: a scope that neither the new page nor the one before it declares is ignored;
+- stored values (`session`, `persisted`, `secure`) follow `STA-040` as in any release: used, migrated or started again. A
+  named scope of a stored entry is reported, though a rename keeps its value.
+
+A form's fields and the state of the components inside a page still start again with each edit; the verdict does not cover
+them.
