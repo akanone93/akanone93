@@ -346,12 +346,19 @@ func (a DeviceAuth) url(path string) string {
 // names what failed (SEC-021, SEC-024). The device's own rate is the
 // caller's to apply.
 func (a DeviceAuth) AuthenticateRequest(ctx context.Context, w http.ResponseWriter, r *http.Request) (device.Identity, error) {
+	d, _, err := a.authenticateRequest(ctx, w, r)
+	return d, err
+}
+
+// authenticateRequest is AuthenticateRequest with the verified proof, whose
+// key a dev session's pairing is checked against.
+func (a DeviceAuth) authenticateRequest(ctx context.Context, w http.ResponseWriter, r *http.Request) (device.Identity, dpop.Proof, error) {
 	w.Header().Set(nonceHeader, a.Nonces.Current())
-	d, _, err := a.authenticateWith(ctx, r.Header, r.Method, a.url(r.URL.EscapedPath()))
+	d, proof, err := a.authenticateWith(ctx, r.Header, r.Method, a.url(r.URL.EscapedPath()))
 	if err != nil {
-		return device.Identity{}, a.refuse(ctx, Call{ResponseHeader: w.Header()}, err)
+		return device.Identity{}, dpop.Proof{}, a.refuse(ctx, Call{ResponseHeader: w.Header()}, err)
 	}
-	return d, nil
+	return d, proof, nil
 }
 
 // AuthenticateProofRequest checks the DPoP proof of an HTTP request that

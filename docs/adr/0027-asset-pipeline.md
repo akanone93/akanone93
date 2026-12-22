@@ -187,8 +187,9 @@ document; the maintainer kept one image for all roles (2026-09-29).
 - Asset bytes are **not** inside bundles: the `assets-index` section names each asset and
   variant by SHA-256, and the api role serves asset objects by that address at
   `/v1/objects/assets/…` with the same immutable caching and range support as bundles
-  (`REL-024`). A device downloads each referenced asset once per release set, checks it
-  against the hash in the signed bundle, and stores it content-addressed, shared by every
+  (`REL-024`), to those who may have them
+  ([ADR-0117](0117-dev-session-assets-by-hash.md), revision of 2026-12-22). A device downloads
+  each referenced asset once per release set, checks it against the hash in the signed bundle, and stores it content-addressed, shared by every
   plugin (`AST-001`, ADR-0021). `plux pull` writes them into the baseline too.
 - **Which variant.** The runtime chooses per asset: the `vector_graphics` variant for SVG;
   for raster images the density nearest above the device pixel ratio, as AVIF when the

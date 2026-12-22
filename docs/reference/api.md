@@ -341,5 +341,16 @@ content-addressed objects served over plain HTTP from object storage, a CDN
 or the server itself, with `Cache-Control: public, max-age=31536000,
 immutable` and range support (`SRV-023`, `REL-024`, `DEP-041`). The API
 returns their hashes, sizes and URLs; the manifest signs the hashes.
-Without a CDN the api role serves bundles and deltas itself at
+Without a CDN the api role serves them itself at
 `GET /v1/objects/<kind>/<xx>/<sha256>`.
+
+That route serves the objects of a release sealed in no environment to
+anyone. Any other object needs the caller's credentials, sent as on every
+call: a device's access token with a DPoP proof (`htm` is `GET`, `htu` the
+object's URL), a person's access token, or their session cookie with
+`X-CSRF-Token`; and it is then answered with `Cache-Control: private,
+no-store`. A 404 says that the object does not exist or that this caller
+may not have it, and not which. A refused credential is 401, a missing CSRF
+token 403, a spent allowance 429 with `Retry-After`; these carry the code,
+the reason and the message as JSON.
+[server.md](server.md#who-may-download-an-object) lists who may have what.

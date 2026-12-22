@@ -52,7 +52,7 @@ Chosen option: **1**.
   marks it (`Asset.on_demand`, additive).
 - **Sync.** A sync downloads no on-demand file, and a release is complete without them.
 - **Shown.** When a widget shows an on-demand asset, the runtime downloads its file from the endpoint a sync uses
-  (`/v1/objects/assets/<hh>/<hash>`), checks it against the SHA-256 the signed bundle lists before anything reads it,
+  (`/v1/objects/assets/<hh>/<hash>`; [ADR-0117](0117-dev-session-assets-by-hash.md) says to whom it is served), checks it against the SHA-256 the signed bundle lists before anything reads it,
   and keeps it in the asset store, so it is fetched once; widgets asking at once share one download. Not yet fetched
   and offline, the widget shows its error state and the runtime reports it.
 - **Naming.** The media widgets take `url: "asset:<key>"` for an asset their plugin lists in `dynamicAssets`, which now
