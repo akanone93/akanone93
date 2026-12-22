@@ -425,7 +425,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `transfer.CreateSplit`, `CloseSplit` | `customer` | Splits | `session` |
 | `transfer.BlockSender`, `UnblockSender`, `SetFindable` | `customer` | Protection | `session` |
 | `transfer.SetInstantPayments` | `customer` | Switch instant payments off or on | `approve+` |
-| `transfer.RequestRecall`, `AnswerRecall`, `EscalateRecall` | `customer` | Recall; acceptance inside returns a quote for the return | `session` |
+| `transfer.RequestRecall`, `AnswerRecall`, `EscalateRecall` | `customer`; the first also `system` (`trust`, reason `fraud`, with the pass of the person who reports) | Recall; acceptance inside returns a quote for the return | `session` |
 | `transfer.ListEvidence` | `staff` | Name checks and choices of a movement | `permission+reason` |
 
 ## 7. Events

@@ -327,7 +327,7 @@ Languages and texts with length preview, USSD menu with simulator, Islamic produ
 
 ## 15. USSD menu tree
 
-The menu opens without a PIN for a registered number. Pages marked ● show private data: page `P` comes before the first of them in a session. Pages that block or stop something need no PIN. Every page also offers `0` back and `00` start. Texts are the first-language defaults in English; `{…}` are values. Pages with "Enter PIN" end an action and ask for it every time.
+The menu opens without a PIN for a registered number. Pages marked ● show private data: page `P` comes before the first of them in a session. Page `W` comes before the page with the PIN when the quote carries a warning (`TRS-047`). Pages that block or stop something need no PIN. Every page also offers `0` back and `00` start. Texts are the first-language defaults in English; `{…}` are values. Pages with "Enter PIN" end an action and ask for it every time.
 
 | Path | Text (first language, English) | Input | Module operation | Role |
 |---|---|---|---|---|
@@ -338,6 +338,7 @@ The menu opens without a PIN for a registered number. Pages marked ● show priv
 | `0.3` | Enter area name | text | `agent.FindOutlets` | customer |
 | `0.4` | Choose language: {list} | choice | `reach.GetLanguages` | customer |
 | `P` | Enter PIN to see this page | PIN | `identity.VerifyUssdPin` | customer, agent |
+| `W` | {warning}. 1 Stop 2 Go on | choice | `trust.AnswerWarning` | customer |
 | `1` | 1 Send 2 Pay 3 Cash 4 Balance 5 Airtime 98 More | choice | `reach.StepUssdSession` | customer |
 | `1.1` | Send to: 1 Saved 2 Phone 3 Bank account | choice | `transfer.ListPayees` | customer |
 | `1.1.1` | Choose receiver: {list} | choice | `transfer.ListPayees` | customer |
@@ -370,7 +371,7 @@ The menu opens without a PIN for a registered number. Pages marked ● show priv
 | `1.98.4.2` | Pay group {name} {amount}. Enter PIN | PIN | `savings.PrepareContribution` | customer |
 | `1.98.5` | 1 Change PIN 2 Stop all 3 Limits 4 Language | choice | — | customer |
 | `1.98.5.1` | Old PIN, then new PIN twice | PIN | `identity.ChangePin` | customer |
-| `1.98.5.2` | Stop all payments now? 1 Yes | choice | `trust.SetEmergencyStop` | customer |
+| `1.98.5.2` | Stop all payments now? 1 Yes. With an active stop: Stopped since {time}. 1 Keep the stop | choice | `trust.SetEmergencyStop`, `trust.KeepStop` | customer |
 | `1.98.5.3` ● | {remaining limits} | end | `pricing.GetRemainingLimits` | customer |
 | `1.98.5.4` | Choose language: {list} | choice | `party.Update` | customer |
 | `1.98.6` | 1 Complaint state 2 Call me back 3 Messages 4 Points | choice | `support.GetServiceState` | customer |

@@ -368,7 +368,7 @@ sequenceDiagram
 | `WLT-1568` | `UNKNOWN_KEY` | Key not in any schema | — (fault) |
 | `WLT-1569` | `RELEASE_NOT_SIGNED` | A part received a release without the signatures of its class, with another digest or number | — (fault, signal to the watch) |
 
-Missing signatures are answered with the errors of [staff](staff.md) §8. `WLT-1554` and `WLT-1564` are not used.
+Missing signatures are answered with the errors of [staff](staff.md) §8. The numbers 1554 and 1564 are not used.
 
 ## 9. Settings
 
@@ -468,7 +468,6 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | `movement_definitions` | Settings of movement types | movement | High |
 | `routes` | Route rules | movement | Medium |
 | `risk_rules` | Rules and thresholds | risk | High |
-| `risk_lists` | Own lists of blocked and trusted items, as keyed hashes or IDs | risk | High |
 | `templates` | Message rules and templates | messages | Medium |
 | `texts` | Other texts in all languages | reach | Low |
 | `terms` | Terms and privacy notices | consent | High |

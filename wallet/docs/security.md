@@ -401,7 +401,7 @@ The tables of this section are data in `wallet/deploy/network.json`. The rules o
 
 ## 5. Security signals
 
-A signal is a record of the class `security` ([proofs](contracts/proofs.md) §12) that a part writes about something it noticed. It goes to the watch like every record, at once and in the chain. The watch acts by itself where its rules say so ([watch](modules/watch.md) §15), calls people, and passes the signal on to the monitoring of the institution. A test causes each signal and finds it at both places (`SCR-120`).
+A signal is a record of the kind `signal` ([proofs](contracts/proofs.md) §11.2) that a part writes about something it noticed. It goes to the watch like every record, at once and in the chain. The watch acts by itself where its rules say so ([watch](modules/watch.md) §15), calls people, and passes the signal on to the monitoring of the institution. A test causes each signal and finds it at both places (`SCR-120`).
 
 | Severity | A person starts work |
 |---|---|

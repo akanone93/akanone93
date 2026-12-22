@@ -5,7 +5,7 @@ A company uses one account together with several people, each with their own rig
 | | |
 |---|---|
 | Module | `business` · prefix `BUS` · risk High |
-| Depends on | `movement`, `wallets`, `parties`, `identity`, `transfers`, `payments`, `messages`, `configuration` |
+| Depends on | `movement`, `wallets`, `parties`, `identity`, `transfers`, `payments`, `guard` (rules of companies), `messages`, `configuration` |
 | Used by | The business portal, the plugin `business_tools`, company software through the interface of the module, `support`, `operations` |
 | Package and schema | `wallet/backend/modules/business`, schema `business` in `core` |
 | Errors | `WLT-2150` to `WLT-2199` |
@@ -607,7 +607,7 @@ All rules whose conditions match are combined: the required total is the largest
 | `business.technicalDailyLimit` | zero | zero to the country limit | Institution, Customer | Four-eyes |
 | `business.reminderPlan` | 3, 10 and 20 days after due date | 0–5 reminders | Institution, Customer | Live |
 
-A company (role Customer) may only make a setting stricter than the institution. `business.approvalRules` of one company is data of §2.4, not a setting.
+A company (role Customer) may only make a setting stricter than the institution. The approval rules of one company are data of §2.4, not a setting.
 
 ## 10. Permissions
 

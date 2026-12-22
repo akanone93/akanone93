@@ -103,9 +103,9 @@ Fields marked `personal` are encrypted with a data key of the party (§4): names
 | Field | Type | Notes |
 |---|---|---|
 | `id` | `rel_` | |
-| `kind` | `owner_of`, `director_of`, `operates_outlet`, `assistant_of`, `cashier_of`, `business_user_of`, `guardian_of`, `joint_holder_of`, `member_of`, `nominee_of`, `super_agent_of` | |
+| `kind` | `owner_of`, `director_of`, `operates_outlet`, `assistant_of`, `cashier_of`, `business_user_of`, `guardian_of`, `joint_holder_of`, `member_of`, `nominee_of`, `super_agent_of`, `trusted_person_of` | |
 | `from`, `to` | `pty_` or outlet ID | `from` holds the role towards `to` |
-| `rights` | set of codes | Given by the owning service, for example `view`, `operate`, `approve`, `manage` |
+| `rights` | set of codes | Given by the owning service, for example `view`, `operate`, `approve`, `manage`; `trusted_person_of` has only `confirm_payment` |
 | `valid_from`, `valid_to` | instant | `valid_to` may be empty |
 | `evidence` | references | `personal` |
 | `state` | state of §3.2 | |
@@ -408,7 +408,7 @@ stateDiagram-v2
 | `PTY-060` | `party.CheckRight` **MUST** answer yes only for a relation that is `active`, within its validity, between parties neither `deceased`, `closed` nor `erased`, and whose rights include the asked right; otherwise the action **MUST** be refused with `WLT-1318`. | U, P | High | SPEC |
 | `PTY-061` | `identity` calls `party.CheckRight` at every switch of role, and every service calls it at every approval made for another party; the answer **MUST** be read from current data and **MUST NOT** be cached longer than 5 s. | I, S | High | SPEC |
 | `PTY-062` | When a relation is ended or suspended, the module **MUST** publish `party.relationEnded` or `party.statusChanged` in the same transaction, and `party.CheckRight` **MUST** refuse from that moment. | I, F | High | SPEC |
-| `PTY-063` | A relation that carries rights to act **MUST** need evidence, and for `joint_holder_of`, `member_of` and `nominee_of` the acceptance of the other party; without them it stays `proposed`. | I | High | SPEC |
+| `PTY-063` | A relation that carries rights to act **MUST** need evidence, and for `joint_holder_of`, `member_of`, `nominee_of` and `trusted_person_of` the acceptance of the other party; without them it stays `proposed`. | I | High | SPEC |
 | `PTY-064` | If a relation would give a party rights to itself, a second active relation of the same kind between the same two, or an ownership cycle, then the module **MUST** refuse with `WLT-1315`. | U, P | Medium | SPEC |
 | `PTY-065` | A guardian relation **MUST** end at the start of the birthday on which the ward reaches `party.majorityAge`, in the time zone of the institution, and `party.guardianshipEnding` **MUST** be published once, `party.majorityNoticeDays` before. | U, F | High | SPEC |
 

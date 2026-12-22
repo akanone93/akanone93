@@ -37,7 +37,7 @@ Which module does what, in which part it runs, and whom it may call. The tables 
 |---|---|---|---|---|---|---|
 | [staff](modules/staff.md) | `STF` | `staff` (vault) | `staff` | 2750–2799 | guard | Staff persons, security keys, rights, changes with signatures |
 | [configuration](modules/configuration.md) | `CFG` | `config` | `staff` | 1550–1599 | staff | Institutions, country packs, products, features, brand, versions |
-| [risk](modules/risk.md) | `RSK` | `risk` | `risk` | 1700–1749 | parties, connectors | Decisions on fraud and money laundering, screening, cases |
+| [risk](modules/risk.md) | `RSK` | `risk` | `risk` | 1700–1749 | parties, wallets (kept amounts only), connectors, watch (stop of a person) | Decisions on fraud and money laundering, screening, cases |
 | [watch](modules/watch.md) | `SAF` | `watch` (own database) | `watch` (safety zone), `tap` | 2700–2749 | — | Second bookkeeping, evidence, stop orders, damage report |
 
 ### Services
@@ -50,17 +50,17 @@ Each runs in its own process of the part `service`, or `staff` where noted.
 | [onboarding](modules/onboarding.md) | `ONB` | `onboarding` (vault) | 1450–1499 | parties, identity, consent, risk, wallets, connectors, messages | Registration, identity checks, levels, closing |
 | [accounts](modules/accounts.md) | `ACC` | `account` (core; names for the search in vault) | 1750–1799 | wallets, movement, connectors, parties | One view of everything held; history, statements |
 | [transfers](modules/transfers.md) | `TRF` | `transfer` | 1800–1849 | movement, parties, wallets, connectors, messages | Payees, transfers, schedules, requests, splits |
-| [payments](modules/payments.md) | `PMT` | `payment` | 1850–1899 | movement, merchants, connectors, wallets, parties, messages | Bills, airtime, prepaid, merchant payment by the customer |
-| [cards](modules/cards.md) | `CRD` | `card` | 1900–1949 | movement, wallets, connectors, parties, messages | Card life cycle, controls, online approval |
+| [payments](modules/payments.md) | `PMT` | `payment` | 1850–1899 | movement, merchants, connectors, wallets, parties, messages, reach (blocked categories) | Bills, airtime, prepaid, merchant payment by the customer |
+| [cards](modules/cards.md) | `CRD` | `card` | 1900–1949 | movement, wallets, connectors, parties, messages, reach (blocked categories) | Card life cycle, controls, online approval |
 | [lending](modules/lending.md) | `LND` | `lending` | 1950–1999 | movement, wallets, ledger, risk, consent, connectors, parties, messages | Loan products, application, schedule, collection |
 | [savings](modules/savings.md) | `SAV` | `savings` | 2000–2049 | movement, wallets, ledger, connectors, parties, messages | Goals, deposits, groups, insurance, investments view |
 | [agents](modules/agents.md) | `AGT` | `agent` | 2050–2099 | movement, wallets, parties, onboarding, risk, settlement, messages | Agent network, cash services, float, commission |
 | [merchants](modules/merchants.md) | `MER` | `merchant` | 2100–2149 | movement, wallets, parties, onboarding, risk, settlement, connectors, messages | Merchants, shops, tills, QR, links, refunds |
 | [business](modules/business.md) | `BUS` | `business` | 2150–2199 | movement, wallets, parties, identity, transfers, payments, guard, messages | Company users, approval rules, bulk payments, invoices |
 | [marketplace](modules/marketplace.md) | `MKT` | `market` | 2200–2249 | movement, wallets, ledger, merchants, consent, parties, messages | Partners, mini apps, offers, points |
-| [support](modules/support.md) | `SUP` | `support` | 2300–2349 | movement, accounts, parties, messages, risk | Help, chat, complaints, disputes |
-| [insights](modules/insights.md) | `INS` | `insight` | 2350–2399 | accounts, connectors, consent, parties, messages | Categories, budgets, forecasts, credit score view |
-| [trust](modules/trust.md) | `TRS` | `trust` | 2400–2449 | identity, risk, movement, cards, messages | Security centre, warnings, fraud report, emergency stop |
+| [support](modules/support.md) | `SUP` | `support` | 2300–2349 | movement, accounts, parties, messages, risk, connectors | Help, chat, complaints, disputes |
+| [insights](modules/insights.md) | `INS` | `insight` | 2350–2399 | accounts, connectors, consent, parties, messages; for upcoming items also transfers, payments, cards, lending, savings | Categories, budgets, forecasts, credit score view |
+| [trust](modules/trust.md) | `TRS` | `trust` | 2400–2449 | identity, risk, movement, cards, transfers, support, parties, messages, watch | Security centre, warnings, fraud report, emergency stop |
 | [reach](modules/reach.md) | `RCH` | `reach` | 2450–2499 | parties | Languages, accessibility, light mode, USSD, Islamic finance |
 | [operations](modules/operations.md) | `OPS` | `ops` (part `staff`) | 2500–2549 | every module of the cell, only with the pass of the staff person who asks | Staff work: search, queues, adjustments, approvals |
 | [reporting](modules/reporting.md) | `RPT` | `report` (part `staff`) | 2550–2599 | every module of the cell, only operations that return totals or rows without names | Regulatory, financial and management reports |

@@ -109,10 +109,10 @@ A **part** is a program with one identity, one set of rights and one set of secr
 | Work | `staff`, one process per module | staff, operations, configuration, reporting, migration | The tables of its own module; the module `staff` also the signed lists of staff keys and rights | `portal` |
 | Work | `worker` | — | Nothing: no network, no database. Reads and writes files of foreign origin | The part that hands it one file |
 | Persons | `people` | parties, consent | Personal data | Parts with a stated purpose |
-| Persons | `identity` | identity | Sessions; token key | `api`, `ussd`, `business` |
+| Persons | `identity` | identity | Sessions; token key | `api`, `ussd`, `business`; `engine` (check of confirmations); services named in the module map |
 | Persons | `pin` | PIN service of [identity](modules/identity.md) | PIN verifiers; PIN keys | `identity` |
-| Money | `engine` | ledger, wallets, movement, pricing-limits, settlement | The ledger; instruction key, chain key | Services, `staff`, `connector` |
-| Exit | `guard` | [guard](modules/guard.md) | Register of approval keys, used approvals, counters; permit key | `engine` |
+| Money | `engine` | ledger, wallets, movement, pricing-limits, settlement | The ledger; instruction key, chain key | Services, `risk` (kept amounts), `staff`, `connector` |
+| Exit | `guard` | [guard](modules/guard.md) | Register of approval keys, used approvals, counters; permit key | `engine`; for its registers `identity`, `pin`, `business`, `staff` (`GRD-042`) |
 | Exit | `connector` | connectors | Call log | `engine`, services, `callback` |
 | Exit | connector programs, one per external system | — | Nothing. They translate and read foreign data | `connector` |
 | Exit | `gate`, one per external system | — | The credential of this system, its address, an own count. Lets a request with money out only with a permit that fits the final message | Its connector program |

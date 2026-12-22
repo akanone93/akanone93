@@ -5,7 +5,7 @@ Who works for the institution, what each person may do, and what two of them hav
 | | |
 |---|---|
 | Module | `staff` · prefix `STF` · risk High |
-| Depends on | `configuration` (settings); statements of [proofs](../contracts/proofs.md) §4 |
+| Depends on | `configuration` (settings), `guard` (list of staff keys); statements of [proofs](../contracts/proofs.md) §4 |
 | Used by | The operations portal and every module with staff operations; [guard](guard.md) and [watch](watch.md) through the staff key list; Studio of the plugin platform as an optional sign-in client |
 | Package and schema | `wallet/backend/modules/staff`, schema `staff` in `vault` |
 | Errors | `WLT-2750` to `WLT-2799` |

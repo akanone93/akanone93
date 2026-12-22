@@ -176,7 +176,7 @@ An order names what stops: the cell, an exit, a connector, a part, a module, a p
 
 If a part does not confirm within `watch.stopAck`, the watch has it cut off at the network and its certificate withdrawn. This path does not run through the part.
 
-Every person with the right `wallet.watch.stop` can stop anything alone, with a reason. Software may stop within the rules of §15. Nobody can lift alone.
+Every person with the right `wallet.watch.stop` can stop anything alone, with a reason. Software may stop within the rules of §15. Nobody can lift alone, with one exception: the emergency stop that a person has set on the own account is lifted by the person's own evidence ([trust](trust.md) §4.3).
 
 ### 4.8 Second look
 
@@ -240,9 +240,10 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 | `SAF-031` | A part that does not confirm within `watch.stopAck` **MUST** be cut off at the network and lose its certificate, without its own help. | F, S | High | SPEC |
 | `SAF-032` | The watch **MUST** carry out the reactions of §15 without a person. Each **MUST** be tested with the real order and a planted intruder. | S, E | High | SPEC |
 | `SAF-033` | Lifting a stop or choosing a wider service level **MUST** need the signatures of two different staff with the right `wallet.watch.lift` over the same content, and **MUST** wait `watch.liftWait` when the finding was confirmed. Every part **MUST** check both signatures itself. | S, U | High | SPEC |
-| `SAF-034` | A stop that was ordered by software for a single person or account **MUST** end by itself after `watch.stopMaxLife` unless staff have confirmed it; a stop of anything else **MUST NOT** end by itself. | I, F | Medium | SPEC |
+| `SAF-034` | A stop that was ordered by software for a single person or account **MUST** end by itself after `watch.stopMaxLife` unless staff have confirmed it or the person has asked for it with a request signed by the own phone; a stop of anything else **MUST NOT** end by itself. | I, F | Medium | SPEC |
 | `SAF-035` | A stop **MUST NOT** destroy work: movements keep their state, holds stay, and after the lift everything continues from its last recorded step. | F, E | High | SPEC |
-| `SAF-036` | More than `watch.autoStopLimit` stops of persons by software within an hour **MUST** turn into one finding for staff instead of further single stops, so that false signals cannot close the bank. | S, L | High | SPEC |
+| `SAF-036` | More than `watch.autoStopLimit` stops of persons by software within an hour **MUST** turn into one finding for staff instead of further single stops, so that false signals cannot close the bank. A stop with the signature of the person's own phone **MUST** always act and **MUST NOT** count. | S, L | High | SPEC |
+| `SAF-037` | A stop with the reason `own_stop` **MUST** be lifted only with two staff signatures or with evidence of `approve+` of this person from a phone whose key was active before the stop, and not before the time that the evidence names. The watch and every part **MUST** check this themselves. | S, U | High | SPEC |
 
 ### 5.5 Decoys and second look
 
@@ -280,7 +281,8 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 | `watch.PutRoot` | `system` (every part with a chain) | Last hash of a chain | `none` |
 | `watch.PutChanges` | `system` (`tap`) | Change stream | `none` |
 | `watch.WatchOrders`, `ConfirmOrder` | `system` (every part) | Stop orders and levels; confirmation | `none` |
-| `watch.RequestStop` | `system` (`trust`, `risk`) | Stop of one person, account or card | `none` |
+| `watch.RequestStop` | `system` (`trust`, `risk`) | Stop of one person, account or card; for an emergency stop with the pass of the person's phone. Answers with the signed order | `none` |
+| `watch.RequestLift` | `system` (`trust`) | Lift of an emergency stop with the evidence of the person | `none` |
 | `watch.Stop` | `staff` | Stop anything at once | `permission`+`reason` |
 | `watch.ProposeLift`, `SignLift` | `staff` | Lift or wider level | `four-eyes` |
 | `watch.GetState` | `staff` | Level, stops, delays, exits against caps | `permission` |

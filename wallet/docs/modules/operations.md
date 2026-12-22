@@ -366,7 +366,7 @@ stateDiagram-v2
 | `WLT-2518` | `EXPORT_NOT_AVAILABLE` | Expired or another person | — (staff) |
 | `WLT-2519` | `CUSTOMER_NOT_PRESENT` | Assisted service without proof of presence | The request needs the person to be present with identification |
 
-A missing session, right or signature is answered by the shared request layer with the errors of [staff](staff.md) §8. `WLT-2500` to `WLT-2502` and `WLT-2515` are not used.
+A missing session, right or signature is answered by the shared request layer with the errors of [staff](staff.md) §8. The numbers 2500 to 2502 and 2515 are not used.
 
 ## 9. Settings
 
@@ -461,10 +461,10 @@ Every role also holds `wallet.ops.daily`. "Read" below means the view rights of 
 
 | Role | Rights of this module | Rights in other modules |
 |---|---|---|
-| `support_agent` | search, view, action.prepare, queue.work, assist | `wallet.party.view`, `wallet.account.view`, `wallet.movement.view`, `wallet.message.view`, `wallet.consent.view`; conversations and complaints of `support` |
-| `support_lead` | As support agent, plus action.approve, queue.approve, queue.manage, export | As support agent, plus `wallet.party.reveal`, `wallet.movement.cancel`; disputes of `support` |
+| `support_agent` | search, view, action.prepare, queue.work, assist | `wallet.party.view`, `wallet.account.view`, `wallet.movement.view`, `wallet.message.view`, `wallet.consent.view`, `wallet.trust.view`, `wallet.trust.stop`, `wallet.trust.report`; conversations and complaints of `support` |
+| `support_lead` | As support agent, plus action.approve, queue.approve, queue.manage, export | As support agent, plus `wallet.party.reveal`, `wallet.movement.cancel`, `wallet.trust.lift`; disputes of `support` |
 | `kyc_reviewer` | search, view, queue.work, queue.approve | `wallet.onboarding.view`, `wallet.onboarding.view_documents`, `wallet.onboarding.decide`, `wallet.onboarding.approve`, `wallet.party.view`, `wallet.party.claim`, `wallet.party.merge` |
-| `fraud_analyst` | search, view, action.prepare, queue.work | Rules and cases of `risk`; reports of `trust`; `wallet.movement.view` |
+| `fraud_analyst` | search, view, action.prepare, queue.work | Rules and cases of `risk`; `wallet.trust.view`, `wallet.trust.stop`, `wallet.trust.lift`, `wallet.trust.notice`; `wallet.movement.view` |
 | `aml_officer` | search, view, view.protected, queue.work, queue.approve, export | Cases, screening and ratings of `risk`; suspicious-activity reports of `reporting`; `wallet.party.reveal` |
 | `finance_operator` | adjust.prepare, queue.work, export, system.view | `wallet.ledger.view`, `wallet.ledger.export`, `wallet.movement.view`, `wallet.movement.resolve`; batches and reconciliation of `settlement`; `wallet.pricing.rates` |
 | `finance_controller` | adjust.approve, adjust.approve_high, queue.approve, audit.view | `wallet.ledger.view`, `wallet.ledger.prove`, `wallet.ledger.export`, `wallet.movement.resolve`, `wallet.movement.reverse`; approval of batches of `settlement` |
@@ -530,9 +530,12 @@ This table is the reference for principle P-11. The classes are defined in [staf
 | Action | Operation | Prepares | Approves | Class | Message |
 |---|---|---|---|---|---|
 | Block access | `identity.BlockAccess` | support_agent | — | `S0` | Access blocked, how to restore |
+| Set an emergency stop for a customer | `trust.SetEmergencyStop` | support_agent | — | `S0` | Stop set, how to end it |
 | Unblock access | `identity.UnblockAccess` | support_agent | support_lead | `S2` | Access restored |
 | Start recovery | `identity.StartRecovery` | support_agent | — | `S1` | Recovery started, warning |
 | Decide a recovery | `identity.DecideRecovery` | kyc_reviewer | second reviewer | `S2` | Result |
+| Confirm a person in a branch | `identity.ConfirmPerson` | support_agent | second person of the branch | `S2` | Access restored |
+| Name or end a confirmer among agents | `identity.SetConfirmer` | agent_manager | compliance_officer | `S3` | none |
 | End sessions | `identity.EndSession` | support_agent | — | `S0` | Signed out |
 | Remove device | `identity.RemoveDevice` | support_agent | — | `S0` | Device removed |
 | Resend message | `message.Send` | support_agent | — | `S1` | The message itself |
@@ -554,6 +557,7 @@ This table is the reference for principle P-11. The classes are defined in [staf
 | Block a wallet | `wallet.SetRestriction` | fraud_analyst | — | `S0` | Wallet blocked and contact |
 | Unblock a wallet | `wallet.LiftRestriction` | fraud_analyst | support_lead or aml_officer | `S2` | Wallet restored |
 | Close a wallet | `wallet.Close` | support_lead | finance_operator | `S2` | Closed, where the money went |
+| Pay unclaimed money, an estate or a hand-over to an authority | `wallet.DecideClaim`, `wallet.ReleaseEstate`, `wallet.ReleaseHandOver` | finance_operator | finance_controller | `S2`, `S3` | To the owner or heir |
 | Start a ledger proof | `ledger.RunProof` | finance_controller | — | `S0` | none |
 | Temporary limit for one customer | `pricing.GrantTemporaryLimit` | support_lead | second lead or fraud_analyst | `S2` | New limit and end date |
 | Change fees, limits or risk rules; release configuration | `config.Submit`, `config.Activate` | product_manager, fraud_analyst | compliance_officer or holder of `wallet.pricing.approve` | `S2`, `S4` if it loosens | Notice where the law asks |
@@ -571,9 +575,14 @@ This table is the reference for principle P-11. The classes are defined in [staf
 | Approve a settlement batch | `settlement.ApproveBatch` | finance_operator | finance_controller | `S2`, `S3` | none |
 | Pay out at once | `settlement.PayOutNow` | finance_operator | finance_controller | `S2`, `S3` | To the merchant or agent |
 | Resolve a reconciliation exception | `settlement.ResolveException` | finance_operator | finance_controller | `S2`, `S3` | none |
+| Pay a counterparty of the settlement | `settlement.PayCounterparty` | finance_operator | finance_controller | `S3` | none |
+| Enter a bank statement by hand | `settlement.ImportStatement` | finance_operator | finance_controller | `S3` | none |
+| Enter an exchange rate by hand | `pricing.EnterRate`, `pricing.ConfirmRate` | finance_operator | holder of `wallet.pricing.approve` | `S2`; `S4` outside the permitted deviation | none |
 | Release a held payment | `risk.DecideCase` | fraud_analyst | aml_officer above the threshold of `risk` | `S1`, `S2`, `S3` | Sent |
 | Reject a held payment | `risk.DecideCase` | fraud_analyst | — | `S1` | Not sent |
 | Decide a screening hit | `risk.DecideCase` | aml_officer | second officer | `S2` | none |
+| Keep a received amount longer | `risk.KeepAmount` | fraud_analyst | aml_officer | `S2` | To the receiver, or none where the law forbids |
+| Return a kept amount to the payer | `risk.ReleaseAmount` | fraud_analyst | aml_officer | `S2`, `S3` | To both sides |
 | Decide a dispute | `support.DecideDispute` | card_operator or support_agent | support_lead above `support.fourEyesAmount` and for `not_me` | `S1`, `S2` | Result |
 | Answer a complaint | `support.AnswerComplaint` | support_agent | — ; money goes only by an adjustment | `S1` | Answer |
 | Block a card | `card.Block` | card_operator | — | `S0` | Card state |
@@ -595,6 +604,8 @@ This table is the reference for principle P-11. The classes are defined in [staf
 | Lift an emergency stop for a customer | `trust.LiftEmergencyStop` | support_lead | fraud_analyst | `S2` | Stop lifted |
 | Approve a report to an authority | `report.ApproveSubmission` | finance_operator | compliance_officer | `S2` | none |
 | Approve a migration run or wave | `migration.ApproveRun`, `migration.AdvanceWave` | finance_operator | finance_controller | `S3` | Notice of the plan |
+| Sign opening balances; go back; delete the data of an institution | `migration.SignOpeningBalances`, `migration.RollbackRun`, `migration.ConfirmDeletion` | finance_operator | finance_controller | `S3` | none |
+| Open, pause or end an institution | `config.SetInstitutionStatus` | product_manager | compliance_officer | `S3` | Notice where the law asks |
 | Export customer data | `ops.RequestExport` | support_lead | compliance_officer | `S2`, `S3` | none |
 
 An action of staff that is not in this table and changes state has the class that the mapping of [conventions](../conventions.md) §4.2 gives.
@@ -620,7 +631,7 @@ Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them 
 | `merchant_review` | `merchants` | 3 bd | approve, refuse, ask | always |
 | `partner_review` | `marketplace` | 10 bd | approve, refuse, ask | always |
 | `privacy_requests` | `consent` | the legal period | run, refuse, ask | for erasure |
-| `fraud_reports` | `trust` | 2 h | block, dismiss, recall | to dismiss |
+| `fraud_reports` | `risk`, for a report of `trust` | `trust.reportDeadline` | confirm, not confirmed, false report, ask | to dismiss, to give money back, to prolong a kept amount |
 | `migration_exceptions` | `migration` | 3 bd | link, keep separate, reject | to link |
 
 ## 19. Decisions taken here

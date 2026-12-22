@@ -60,10 +60,10 @@ They share one property: **none can order a payment.** They can ask the engine f
 | `marketplace` | Data that customers have allowed for partners | Partners get data only for signed consents; payments need the person | Allowed data of active customers goes to a wrong partner |
 | `insights` | Categories and forecasts of active customers | Reading only | These are read |
 | `support` | Open conversations; false words in the bank's name | Attachments are redrawn; a conversation cannot start an action; money offered needs two staff | Customers in open conversations are deceived; confirmation sheet and warning remain |
-| `trust` | False warnings; emergency stops for many | Stops of persons by software are limited to 0.05% an hour | Some hundred accounts blocked until staff decide |
+| `trust` | False or missing warnings; emergency stops for many; swallowed stops | An answer to a warning counts only with the pass of the phone; stops without a signed request are limited to 0.05% an hour; the app shows a stop only with the signed order of the watch; a lift needs evidence that every part checks | Some hundred accounts blocked until staff decide |
 | `messages` | Phone numbers and names of receivers; false messages | Only signed templates with typed values; no links except registered ones; the gate counts messages and compares them with the template | 600 persons a minute for at most 60 s get a true text with a false value |
 | `reach` | False texts of menus and languages | Texts are signed releases; every part and the phone check them | None beyond refusing service |
-| `risk` | Every answer "allow", or "hold" for everybody | Limits, caps, content and cover do not depend on it; rules are signed; answers are sampled and computed again | Fraud on single customers is not noticed for minutes; or payments wait |
+| `risk` | Every answer "allow", or "hold" for everybody | Limits, caps, content and cover do not depend on it; rules are signed; a fresh instance computes a sample of the answers again every night (`RSK-110`); less protection needs the person's evidence | Fraud on single customers is not noticed for minutes; or payments wait |
 | `worker` | One foreign file | No network, no database, one process per file, result is checked as foreign data | A false picture or document of this one case |
 
 ## 5. Work: staff and rules

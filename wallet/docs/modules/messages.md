@@ -367,74 +367,168 @@ On USSD: the last five messages of `money` and `security`, and the status of a c
 
 ## 15. Delivered rules
 
-Channel codes: I inbox, P push, S SMS, E email. "P→S" means SMS follows if push is not shown in time; "P+S" means both at once. "Off" says whether the person can switch off outside channels. All rows also write the inbox.
+Channel codes: I inbox, P push, S SMS, E email. "P→S" means SMS follows if push is not shown in time; "P+S" means both at once. "Off" says whether the person can switch off outside channels; "one" means to one channel only. All rows also write the inbox. An event of a module that has no row here produces no message.
 
 | Event or caller | Template key | Topic | Channels | Off | Placeholders |
 |---|---|---|---|---|---|
+| **Access and protection** | | | | | |
 | `message.Send` by `onboarding` | `code_registration` | security | S | No | code, purpose, institution |
 | `message.Send` by `identity` | `code_recovery` | security | S | No | code, purpose, institution |
 | `identity.signedIn` on a new device | `new_sign_in` | security | P+S | No | date, device kind |
-| `identity.deviceRegistered` | `device_added` | security | P+S | No | date, device kind |
+| `identity.deviceRegistered` | `device_added` | security | P+S | No | date, device kind, end of the lower caps, "this was not me" |
 | `identity.deviceRemoved` | `device_removed` | security | P→S | No | date |
 | `identity.pinChanged` | `pin_changed` | security | P+S | No | date |
 | `identity.pinLocked` | `pin_locked` | security | P+S | No | date, next step |
-| `identity.recoveryStarted` | `recovery_started` | security | P+S, E | No | date, how to stop |
+| `identity.recoveryStarted`, `identity.recoveryWaiting` | `recovery_started` | security | P+S, E | No | date, end of the wait, how to stop |
 | `identity.recoveryCompleted` | `recovery_done` | security | P+S, E | No | date |
 | `identity.accessBlocked` | `access_blocked` | security | S, E | No | date, next step |
 | `identity.accessUnblocked` | `access_unblocked` | security | P→S | No | date |
+| `identity.approvalRequested` | `question_waits` | security | P | No | kind of question, deadline |
 | `identity.approvalRefused` repeated | `approval_refused` | security | P→S | No | date |
+| `trust.emergencyStopSet` | `stop_set` | security | P+S, E | No | date, who, "keep the stop" |
+| `trust.stopLiftRequested` | `stop_lift` | security | P+S, E | No | time at which it ends, how to keep it |
+| `trust.emergencyStopLifted` | `stop_lifted` | security | P+S | No | date |
+| `trust.protectionChanged` | `protection_changed` | security | P→S | No | kind, start |
+| `trust.trustedPersonChanged` | `trusted_person` | security | P→S | No | party name, state |
+| `trust.fraudReported` | `report_received` | security | P→S | No | number, time of the answer |
+| `trust.fraudReportDecided` | `report_decided` | security | P→S | No | number, result, next step |
+| `trust.amountKept`, `trust.amountReleased`, to the receiver | `amount_kept` | money | P+S | No | money, end, how to explain the payment |
+| `ops.customerOpened`, not for the reason `audit` | `record_opened` | security | I | — | date, reason class |
+| `risk.informationRequested` | `information_wanted` | service | P→S | No | deadline |
+| **Person and relationship** | | | | | |
 | `party.phoneChanged` | `phone_changed` | security | S to old and new, E | No | masked number, date |
-| `party.relationAdded` | `relation_added` | security | P→S | No | party name, kind |
+| `party.relationAdded`, `party.relationEnded` | `relation_changed` | security | P→S | No | party name, kind, state |
 | `party.levelChanged` | `level_changed` | service | P | Yes | level, limits |
 | `party.statusChanged` | `account_restricted` | security | P+S | No | state, next step |
-| `consent.withdrawn` | `consent_withdrawn` | service | I | Yes | purpose, date |
+| `onboarding.reviewNeeded` | `application_review` | service | P→S | Yes | date of the answer |
+| `onboarding.completed` | `welcome` | service | P→S | Yes | next step |
+| `onboarding.refused` | `application_refused` | service | P→S, E | No | reason class, next step |
+| `onboarding.expired` | `application_expired` | service | S | Yes | next step |
+| `onboarding.closureRequested` | `closure_requested` | security | P+S, E | No | date, how to stop |
+| `onboarding.closureCancelled` | `closure_cancelled` | security | P→S | No | date |
+| `onboarding.closed` | `relationship_closed` | service | S, E | No | date, documents |
+| `consent.withdrawn`, `consent.expired` | `consent_ended` | service | I | — | purpose, date |
+| `consent.termsPublished` | `terms_changed` | service | P, E | No | document, date |
+| `consent.privacyRequestReceived` | `privacy_received` | service | P→S | Yes | reference, date of the answer |
 | `consent.privacyRequestFinished` | `privacy_done` | service | P, E | Yes | request kind, date |
-| `trust.emergencyStopSet` | `stop_set` | security | P+S | No | date |
-| `trust.emergencyStopLifted` | `stop_lifted` | security | P+S | No | date |
+| `migration.customerSwitched` | `switched` | service | P→S, E | No | date, next step |
+| `migration.customerReturned` | `returned` | service | P→S | No | date |
+| `reach.windowChanged` | `window_changed` | service | P, E | No | product, date |
+| **Limits and movements** | | | | | |
 | `pricing.ownLimitChanged` | `limit_raise` | security | P+S | No | money, start date |
 | `pricing.limitReached` | `limit_reached` | money | P | Yes | limit, date of reset |
-| `movement.completed`, outgoing | `money_sent` | money | P→S | To one channel only | money, party name, masked account, reference |
+| `movement.completed`, outgoing | `money_sent` | money | P→S | one | money, party name, masked account, reference |
+| `movement.completed` of the type `cash_in` | `cash_in_done` | money | P→S | No | money, outlet, reference |
 | `movement.received` | `money_received` | money | P→S | Yes | money, party name, reference |
-| `movement.failed` | `payment_failed` | money | P→S | To one channel only | money, reason, reference |
-| `movement.refused` | `payment_refused` | money | P | To one channel only | money, reason, reference |
-| `movement.pending` | `payment_pending` | money | P | To one channel only | money, expected date, reference |
-| `movement.held` | `payment_review` | money | P→S | To one channel only | money, reference |
-| `movement.awaitingApproval` | `approval_wanted` | money | P→S | To one channel only | money, party name, deadline |
-| `movement.linked` | `money_returned` | money | P→S | To one channel only | money, reference |
-| `movement.expired`, `movement.cancelled` | `payment_stopped` | money | P | To one channel only | money, reference |
+| `movement.failed` | `payment_failed` | money | P→S | one | money, reason, reference |
+| `movement.refused` | `payment_refused` | money | P | one | money, reason, reference |
+| `movement.pending` | `payment_pending` | money | P | one | money, expected date, reference |
+| `movement.held` | `payment_review` | money | P→S | one | money, reference |
+| `movement.awaitingApproval` | `approval_wanted` | money | P→S | one | money, party name, deadline |
+| `movement.linked` | `money_returned` | money | P→S | one | money, reference |
+| `movement.expired`, `movement.cancelled` | `payment_stopped` | money | P | one | money, reference |
+| `reach.ussdSessionEnded` with an open result | `ussd_result` | money | S | No | state, reference |
+| `ops.adjustmentPosted` | `correction` | money | P→S | No | money, reason, reference |
+| **Wallets and accounts** | | | | | |
 | `wallet.opened` | `wallet_opened` | service | P | Yes | product |
 | `wallet.statusChanged` | `wallet_status` | security | P→S | No | state, next step |
-| `wallet.becameDormant` | `wallet_dormant` | service | S, E | Yes | date, next step |
-| `account.linked` | `account_linked` | security | P→S | No | masked account |
+| `wallet.closed` | `wallet_closed` | service | P→S | No | date |
+| `wallet.dormancyNear`, `wallet.becameDormant` | `wallet_dormant` | service | P→S, E | No | date, next step |
+| `account.linked`, `account.unlinked` | `account_linked` | security | P→S | No | masked account, state |
 | `account.statementReady` | `statement_ready` | service | P, E | Yes | period |
+| `account.miniStatementRequested` | `mini_statement` | money | S | No | last entries, money |
+| **Transfers and payments** | | | | | |
+| `transfer.payeeAdded` | `payee_added` | security | P | No | party name |
 | `transfer.requestReceived` | `money_requested` | money | P | Yes | party name, money |
 | `transfer.requestAnswered` | `request_answered` | service | P | Yes | party name, answer |
-| `transfer.scheduleFailed` | `schedule_failed` | money | P→S | To one channel only | money, reason |
+| `transfer.scheduleFailed` | `schedule_failed` | money | P→S | one | money, reason |
+| `transfer.schedulePaused` | `schedule_paused` | money | P→S | one | party name, reason |
 | `transfer.claimWaiting` | `claim_waiting` | money | S | No | money, party name, deadline |
+| `transfer.recallChanged` | `recall_update` | money | P→S | one | money, state, next date |
 | `payment.billDue` | `bill_due` | service | P | Yes | biller, money, date |
-| `payment.tokenReady` | `token_ready` | money | P+S | To one channel only | token, money, reference |
-| `payment.autoPayFailed` | `autopay_failed` | money | P→S | To one channel only | biller, reason |
-| `card.issued` | `card_issued` | security | P→S | No | masked card |
-| `card.frozen`, `card.unfrozen` | `card_state` | security | P→S | No | masked card, state |
+| `payment.tokenReady` | `token_ready` | money | P+S | one | token, money, reference |
+| `payment.tokenMissing` | `token_missing` | money | P+S | one | money, reference, next date |
+| `payment.autoPayUpcoming` | `autopay_upcoming` | service | P→S | one | biller, money, date |
+| `payment.autoPayFailed` | `autopay_failed` | money | P→S | one | biller, reason |
+| **Cards** | | | | | |
+| `card.issued`, `card.activated` | `card_issued` | security | P→S | No | masked card, state |
+| `card.deliveryChanged` | `card_delivery` | service | P | Yes | state, date |
+| `card.activationDue`, `card.expiring` | `card_action` | service | P→S | Yes | masked card, date, next step |
+| `card.frozen`, `card.unfrozen`, `card.controlsChanged` | `card_state` | security | P→S | No | masked card, state |
+| `card.blocked` | `card_blocked` | security | P+S | No | masked card, next step |
 | `card.replaced`, `card.cancelled` | `card_replaced` | security | P→S | No | masked card |
 | `card.onlineApprovalRequested` | `card_approve` | security | P | No | money, shop, deadline |
+| `card.paymentRefused` | `card_refused` | money | P | one | money, shop, reason |
+| `card.debtBooked` | `card_debt` | money | P+S | No | money, date |
+| `card.fraudSuspected` | `card_suspicious` | security | P+S | No | money, shop, how to answer |
+| `card.disputeRaised`, `card.disputeChanged` | `card_dispute` | money | P→S | one | state, reference, date |
+| **Loans** | | | | | |
+| `lending.applicationReceived` | `loan_received` | service | P | Yes | reference, date of the answer |
 | `lending.offerMade` | `loan_offer` | service | P | Yes | money, deadline |
-| `lending.disbursed` | `loan_paid` | money | P→S | To one channel only | money, reference |
+| `lending.refused` | `loan_refused` | service | P | Yes | reason, next step |
+| `lending.disbursed` | `loan_paid` | money | P→S | one | money, reference |
+| `lending.disbursementFailed` | `loan_payout_failed` | money | P→S | one | money, next step |
 | `lending.instalmentDue` | `loan_due` | money | P→S | Yes | money, date |
 | `lending.overdue` | `loan_overdue` | money | P+S | No | money, date |
-| `lending.refused` | `loan_refused` | service | P | Yes | reason, next step |
+| `lending.repaid`, `lending.cancelled` | `loan_ended` | money | P→S | one | money, state, reference |
+| `lending.hardshipRequested`, `lending.hardshipDecided` | `hardship_update` | service | P→S, E | No | state, next step, date |
+| `lending.restructured` | `loan_changed` | money | P→S, E | No | money, first date |
+| `lending.guarantorNotice`, to the guarantor | `guarantor_notice` | money | P+S, E | No | party name, money, date |
+| **Savings and insurance** | | | | | |
 | `savings.goalReached` | `goal_reached` | service | P | Yes | money |
-| `savings.depositMatured` | `deposit_matured` | money | P→S | Yes | money, date |
+| `savings.ruleSkipped`, `savings.rulePaused` | `saving_skipped` | service | P | Yes | money, reason |
+| `savings.interestPosted` | `interest_posted` | service | I | — | money, period |
+| `savings.rateChanged` | `rate_changed` | service | P, E | No | rate, date |
+| `savings.depositOpened` | `deposit_opened` | money | P | one | money, rate, date |
+| `savings.depositMaturing`, `savings.depositMatured` | `deposit_matured` | money | P→S | one | money, date, choice |
+| `savings.exitRequested`, `savings.depositClosed` | `deposit_closed` | money | P→S | one | money, state, reference |
 | `savings.groupInvited` | `group_invite` | service | P | Yes | party name |
-| `savings.groupWithdrawalRequested` | `group_withdrawal` | money | P→S | To one channel only | money, party name |
+| `savings.groupChanged` | `group_changed` | service | P | Yes | kind |
+| `savings.groupContributionDue`, `savings.groupContributionMissed` | `group_due` | money | P→S | Yes | money, date |
+| `savings.groupVoteOpened` | `group_vote` | service | P→S | Yes | subject, deadline |
+| `savings.groupWithdrawalRequested`, `savings.groupPayoutDecided` | `group_withdrawal` | money | P→S | one | money, party name, state |
+| `savings.policyBought`, `savings.policyChanged` | `policy_changed` | service | P, E | No | product, state, date |
+| `savings.premiumFailed` | `premium_failed` | money | P+S | No | money, date, consequence |
 | `savings.claimChanged` | `claim_update` | service | P | Yes | state |
+| **Agents** | | | | | |
+| `agent.registered`, `agent.statusChanged` | `outlet_state` | security | P+S | No | state, next step |
 | `agent.floatLow` | `float_low` | money | P→S | Yes | money |
+| `agent.rebalanceRequested` | `rebalance_wanted` | money | P→S | Yes | outlet, money |
 | `agent.commissionPaid` | `commission_paid` | money | P | Yes | money, period |
-| `merchant.paymentReceived` | `shop_payment` | money | P | Yes | money, reference |
-| `business.approvalNeeded` | `business_approval` | money | P, E | To one channel only | number, money, deadline |
-| `business.bulkFinished` | `bulk_done` | service | P, E | Yes | number, money |
+| `agent.cashHandoverQuestioned`, to customer and outlet | `cash_question` | security | P+S | No | money, outlet, how to answer |
+| `agent.cardHandedOut` | `card_handed_out` | security | P→S | No | masked card, outlet |
+| **Merchants and companies** | | | | | |
+| `merchant.registered`, `merchant.statusChanged` | `shop_state` | security | P+S, E | No | state, next step |
+| `merchant.paymentReceived` | `shop_payment` | money | P→S | Yes | money, reference |
+| `merchant.refundMade`, to the owner | `shop_refund` | money | P | Yes | money, till, reference |
+| `settlement.batchPaid` | `payout_paid` | money | P, E | Yes | money, date |
+| `settlement.batchFailed` | `payout_failed` | money | P+S | No | money, next step |
+| `settlement.payoutAccountChanged` | `payout_account` | security | P+S, E | No | masked account, first day of use |
+| `business.userInvited` | `business_invite` | service | P→S, E | No | company, role, deadline |
+| `business.userRemoved`, `business.accountClosed` | `business_ended` | security | P, E | No | company, date |
+| `business.changeRequested`, `business.changeApplied` | `business_change` | security | P, E | No | kind, state, date |
+| `business.approvalNeeded` | `business_approval` | money | P, E | one | number, money, deadline |
+| `business.orderDecided` | `order_decided` | money | P, E | one | number, result |
+| `business.bulkChecked`, `business.bulkFinished` | `bulk_done` | service | P, E | Yes | number, money, errors |
+| `business.supplierChanged` | `supplier_changed` | security | P, E | No | party name, first day of use |
+| `business.invoicePaid` | `invoice_paid` | money | P, E | Yes | number, money |
+| `business.positionWarning` | `position_warning` | service | P, E | Yes | money, date |
+| **Partners and offers** | | | | | |
+| `market.accessRemoved` | `partner_removed` | security | P | No | partner, date |
+| `market.mandateChanged` | `mandate_changed` | security | P→S | No | partner, money, state |
+| `market.miniAppRemoved` | `mini_app_removed` | service | P | Yes | name, date |
+| `market.benefitGranted`, `market.referralCompleted` | `benefit_granted` | offers | P | Yes | offer, benefit |
+| `market.pointsEarned`, `market.pointsExpiring` | `points` | offers | P | Yes | number, date |
+| **Help and insight** | | | | | |
 | `support.complaintReceived` | `complaint_received` | service | P→S | Yes | reference, date of answer |
-| `support.complaintAnswered` | `complaint_answered` | service | P, E | Yes | reference |
-| `support.disputeDecided` | `dispute_decided` | money | P→S | To one channel only | money, result, reference |
-| `market.pointsEarned` | `points_earned` | offers | P | Yes | number |
+| `support.complaintDelayed` | `complaint_delayed` | service | P→S, E | No | reference, new date, reason |
+| `support.complaintAnswered`, `support.complaintEscalated` | `complaint_answered` | service | P, E | Yes | reference, state |
+| `support.disputeOpened` | `dispute_opened` | money | P→S | one | money, reference, date of answer |
+| `support.disputeDecided` | `dispute_decided` | money | P→S | one | money, result, reference |
+| `support.conversationReplied` | `support_reply` | service | P | Yes | — |
+| `support.callbackMissed` | `callback_missed` | service | P→S | Yes | next time |
+| `support.noticeOver`, to those who asked | `notice_over` | service | P | Yes | service |
+| `insight.balanceWarning` | `balance_warning` | service | P | Yes | money, date |
+| `insight.budgetReached` | `budget_reached` | service | P | Yes | category, share |
+| `insight.priceIncreased` | `price_increased` | service | P | Yes | party name, old and new money |
 | `config.maintenanceAnnounced` | `maintenance` | service | P | Yes | start, end |
