@@ -1,0 +1,692 @@
+# Business Banking (`BUS`)
+
+A company uses one account together with several people, each with their own rights. This module holds the company account, the users and their rights, the rules that say who must approve what, the approval of single payments and of payment files, suppliers, invoices, collections, the expected cash position and the exports for accounting. Money moves only through `movement`.
+
+| | |
+|---|---|
+| Module | `business` · prefix `BUS` · risk High |
+| Depends on | `movement`, `wallets`, `parties`, `identity`, `transfers`, `payments`, `messages`, `configuration` |
+| Used by | The business portal, the plugin `business_tools`, company software through the interface of the module, `support`, `operations` |
+| Package and schema | `wallet/backend/internal/business`, schema `business` in `core` |
+| Errors | `WLT-2150` to `WLT-2199` |
+
+## 1. Scope
+
+**In:** company account, users and rights, approval rules, substitutes, single payments waiting for approval, payment files (suppliers, salaries, refunds, collections), suppliers, invoices and credit notes, collections from many payers, statements and exports, cash position, technical users for company software, closing and change of owner.
+**Out:** onboarding of the organisation (`onboarding`), person records and relations (`parties`), sign-in, devices and approval proof (`identity`), life cycle and execution of money (`movement`), fees and limits (`pricing-limits`), payees of private customers (`transfers`), bills (`payments`), shop acceptance (`merchants`), delivery of messages and documents (`messages`).
+
+## 2. Data
+
+No field of this module is marked personal. Names, account numbers, addresses of suppliers, employees and invoice customers are stored in the vault by `parties` through `party.PutExternalAccount`, and free text through `party.PutNote`. This module keeps the reference, a masked display value and a keyed hash for comparison.
+
+### 2.1 `account`
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `biz_` ID | |
+| `party_id` | `pty_` | The organisation |
+| `mode` | `single_owner`, `team` | §4.1 |
+| `state` | §3.1 | |
+| `wallet_ids` | list of `wal_` | Company wallets, native or connected |
+| `owner_ids` | list of `pty_` | From `parties` relations `owner_of`, `director_of` |
+| `alert_floor` | `Money` or empty | Cash position alert |
+| `etag` | integer | |
+
+### 2.2 `user`
+
+| Field | Type | Notes |
+|---|---|---|
+| `account_id`, `party_id` | | One row per person and company |
+| `relation_id` | `rel_` of kind `business_user_of` | |
+| `state` | §3.2 | |
+| `group` | `A`, `B`, empty | Approval group |
+| `rights` | list of `right` | §2.3 |
+| `administer` | boolean | Right to change users and rules |
+| `external` | boolean | Outside accountant |
+| `last_review_at` | instant | |
+
+### 2.3 `right`
+
+| Field | Type | Notes |
+|---|---|---|
+| `service` | `payments`, `files`, `salary`, `suppliers`, `invoices`, `collections`, `statements`, `position` | |
+| `actions` | set of `view`, `create`, `approve`, `export` | `salary` with `view` shows names and amounts of salary files |
+| `account_scope` | list of `wal_` or all | |
+| `max_amount` | `Money` or empty | Largest payment or file line the person may create or approve; empty means no own ceiling |
+
+### 2.4 `rule`
+
+| Field | Type | Notes |
+|---|---|---|
+| `id`, `account_id`, `version` | | |
+| `when.payment_type` | list of movement types or all | |
+| `when.account` | list of `wal_` or all | |
+| `when.amount_from`, `when.amount_to` | `Money` | Band; upper bound included |
+| `when.new_supplier` | yes, no, any | |
+| `when.file` | yes, no, any | |
+| `required` | total number and minimum per group `A`, `B` | |
+| `order` | `free`, `fixed` | `fixed`: group `A` before group `B` |
+| `technical_auto` | boolean | Allows payments of a technical user without a person under §5.11 |
+
+### 2.5 `substitution`
+
+| Field | Type | Notes |
+|---|---|---|
+| `from_party`, `to_party` | `pty_` | The absent person and the substitute |
+| `from_date`, `to_date` | calendar date | Both days included, time zone of the institution |
+
+### 2.6 `order`
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID | Shown with the movement reference |
+| `account_id`, `creator_id` | | |
+| `kind` | `payment`, `file` | |
+| `movement_id` or `file_id` | `mov_`, `blk_` | |
+| `content_hash`, `content_version` | hash, integer | What approvers sign |
+| `requirement` | copy of the required approvers and order | Fixed when the order enters `waiting` |
+| `state`, `result` | §3.3 | `result`: `completed`, `failed`, `refused`, `partly` |
+| `urgent` | boolean | |
+| `expires_at` | instant | |
+
+### 2.7 `vote` and `comment`
+
+| Field | Type | Notes |
+|---|---|---|
+| `order_id`, `party_id`, `group` | | |
+| `decision` | `approved`, `declined` | |
+| `approval_id` | `apr_` | Proof from `identity` |
+| `content_hash`, `on_behalf_of` | hash, `pty_` or empty | |
+| `comment_ref` | note reference | Comments are `party.PutNote` references with author and time |
+
+### 2.8 `file` and `line`
+
+| Field | Type | Notes |
+|---|---|---|
+| `file.id` | `blk_` ID | |
+| `file.kind` | `suppliers`, `salaries`, `refunds`, `collections` | |
+| `file.format` | `template_csv`, `spreadsheet_csv`, `pain001` | |
+| `file.file_hash`, `file.items_hash` | hash | Of the upload; of the normalised lines |
+| `file.source_wallet`, `file.execute_on` | `wal_`, calendar date or empty | |
+| `file.number`, `file.total`, `file.fee_total` | integer, `Money` | |
+| `file.state` | §3.4 | |
+| `line.row` | integer | Row in the upload |
+| `line.target` | `xac_` or `pty_` ID, masked value, keyed hash | |
+| `line.amount`, `line.reference` | `Money`, text of up to 35 characters | |
+| `line.check` | `good`, `warning`, `faulty`, with codes | `name_mismatch`, `name_unavailable`, `account_invalid`, `amount_invalid`, `limit`, `duplicate_in_file`, `paid_recently`, `details_differ` |
+| `line.note_ref`, `line.left_out` | note reference, boolean | |
+| `line.movement_id`, `line.state` | `mov_`, `not_sent`, `sending`, `pending`, `completed`, `failed`, `refused`, `cancelled` | |
+
+The uploaded file itself is deleted when the check ends. Only the hashes, the lines and the references remain.
+
+### 2.9 `supplier`
+
+| Field | Type | Notes |
+|---|---|---|
+| `id`, `account_id` | | |
+| `external_ref`, `masked`, `hash` | `xac_`, text, keyed hash | |
+| `name_check` | `match`, `close`, `no_match`, `not_available` | |
+| `proposed_by`, `confirmed_by` | `pty_` | |
+| `usable_from` | instant | End of the waiting time |
+| `state` | §3.5 | |
+
+### 2.10 `invoice` and `credit_note`
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `inv_` ID | |
+| `number` | integer per company and series | Given at sending, without gaps |
+| `customer_ref` | `xac_` or `pty_` | |
+| `lines` | list of description, quantity, unit price, tax share in `Ppm` | |
+| `net`, `tax`, `gross`, `paid` | `Money` | |
+| `due_date` | calendar date | |
+| `reference` | 12 characters with a check character | Payment reference |
+| `state` | §3.6 | |
+| `reminder_plan`, `reminders_sent` | code, integer | |
+| `credit_note.number`, `credit_note.amount`, `credit_note.reason_ref` | | Own gap-free series |
+
+### 2.11 `collection`
+
+| Field | Type | Notes |
+|---|---|---|
+| `id`, `account_id`, `title_ref` | | |
+| `payer_ref`, `amount`, `reference`, `paid` | per payer | |
+| `due_date`, `state` | | §3.7 |
+
+### 2.12 `technical_user`, `delivery`, `download`, `audit`
+
+| Field | Type | Notes |
+|---|---|---|
+| `technical_user.id`, `key_fingerprint`, `rights`, `allowed_addresses`, `state` | | Credentials as for the merchant interface |
+| `delivery.target`, `format`, `kind` | `sftp` or `webhook`; format; daily | Target address and key are stored as secrets references |
+| `download.party_id`, `file_kind`, `period`, `at` | | |
+| `audit.actor`, `action`, `subject`, `at` | | Records in the audit store of the platform, listed per company |
+
+## 3. States
+
+### 3.1 Company account
+
+```mermaid
+stateDiagram-v2
+  [*] --> active
+  active --> suspended
+  suspended --> active
+  active --> closing
+  suspended --> closing
+  closing --> closed
+  closing --> active
+  closed --> [*]
+```
+
+| From | To | When |
+|---|---|---|
+| — | `active` | `onboarding.completed` with kind `business` |
+| `active` | `suspended` | The party is `restricted` or `deceased`, or no administrator remains usable |
+| `suspended` | `active` | The cause has ended |
+| `active`, `suspended` | `closing` | Closing was asked for (`BUS-120`) |
+| `closing` | `active` | The request was withdrawn while obligations remain |
+| `closing` | `closed` | All obligations are settled (final) |
+
+### 3.2 User
+
+```mermaid
+stateDiagram-v2
+  [*] --> invited
+  invited --> active
+  invited --> expired
+  invited --> removed
+  active --> suspended
+  suspended --> active
+  active --> removed
+  suspended --> removed
+  expired --> [*]
+  removed --> [*]
+```
+
+| From | To | When |
+|---|---|---|
+| — | `invited` | Two administrators (or the single owner) add a person |
+| `invited` | `active` | The person accepts with an approval |
+| `invited` | `expired` | `business.inviteLifetime` has passed (final) |
+| `active` | `suspended` | Annual review not done in time, or an administrator suspends |
+| `suspended` | `active` | An administrator confirms |
+| `invited`, `active`, `suspended` | `removed` | An administrator removes the person, or the relation ends (final) |
+
+### 3.3 Order
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft
+  draft --> waiting
+  draft --> withdrawn
+  waiting --> draft
+  waiting --> approved
+  waiting --> declined
+  waiting --> expired
+  waiting --> withdrawn
+  approved --> executing
+  approved --> withdrawn
+  approved --> declined
+  executing --> done
+  done --> [*]
+  declined --> [*]
+  expired --> [*]
+  withdrawn --> [*]
+```
+
+| From | To | When |
+|---|---|---|
+| — | `draft` | Created, not yet sent for approval |
+| `draft` | `waiting` | The creator sends it, or `movement.awaitingApproval` arrives |
+| `waiting` | `draft` | Content is changed; all votes are discarded |
+| `waiting` | `approved` | The requirement is met |
+| `waiting` | `declined` | An eligible approver declines (final) |
+| `waiting` | `expired` | `expires_at` has passed (final) |
+| `draft`, `waiting`, `approved` | `withdrawn` | The creator or an administrator withdraws before execution (final) |
+| `approved` | `declined` | A check at execution refuses the whole order (final) |
+| `approved` | `executing` | At once, or on the execution date |
+| `executing` | `done` | Every movement reached a final state (final) |
+
+### 3.4 Payment file
+
+```mermaid
+stateDiagram-v2
+  [*] --> uploaded
+  uploaded --> checking
+  checking --> rejected
+  checking --> checked
+  checked --> checking
+  checked --> submitted
+  checked --> discarded
+  submitted --> approved
+  submitted --> checked
+  submitted --> discarded
+  approved --> scheduled
+  approved --> executing
+  scheduled --> executing
+  scheduled --> discarded
+  executing --> finished
+  executing --> stopped
+  rejected --> [*]
+  finished --> [*]
+  stopped --> [*]
+  discarded --> [*]
+```
+
+| From | To | When |
+|---|---|---|
+| — | `uploaded` | The upload is complete |
+| `uploaded` | `checking` | Virus and format check start |
+| `checking` | `rejected` | Virus, unknown format, over a limit of size or lines, or no readable line (final) |
+| `checking` | `checked` | Every line has a result |
+| `checked` | `checking` | A line was corrected online |
+| `checked` | `submitted` | The creator sends it for approval; the order is `waiting` |
+| `submitted` | `checked` | A line is changed or the order expires |
+| `submitted` | `approved` | The order is `approved` |
+| `approved` | `scheduled` | An execution date lies ahead |
+| `approved`, `scheduled` | `executing` | The container is submitted |
+| `scheduled`, `submitted`, `checked` | `discarded` | Withdrawn or declined (final) |
+| `executing` | `finished` | Every line is final |
+| `executing` | `stopped` | Stopped by a person; unsent lines are `cancelled` (final) |
+
+### 3.5 Supplier
+
+```mermaid
+stateDiagram-v2
+  [*] --> proposed
+  proposed --> waiting_period
+  proposed --> removed
+  waiting_period --> active
+  waiting_period --> removed
+  active --> proposed
+  active --> removed
+  removed --> [*]
+```
+
+| From | To | When |
+|---|---|---|
+| — | `proposed` | A user adds a supplier |
+| `proposed` | `waiting_period` | A second person confirms after the name check |
+| `waiting_period` | `active` | `business.supplierWait` has passed |
+| `active` | `proposed` | Bank details are changed |
+| `proposed`, `waiting_period`, `active` | `removed` | A user with the right removes it (final) |
+
+### 3.6 Invoice
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft
+  draft --> sent
+  draft --> cancelled
+  sent --> seen
+  sent --> partly_paid
+  sent --> paid
+  seen --> partly_paid
+  seen --> paid
+  sent --> overdue
+  seen --> overdue
+  partly_paid --> overdue
+  partly_paid --> paid
+  overdue --> paid
+  overdue --> cancelled
+  sent --> cancelled
+  seen --> cancelled
+  paid --> [*]
+  cancelled --> [*]
+```
+
+| From | To | When |
+|---|---|---|
+| — | `draft` | Created |
+| `draft` | `sent` | Number given, PDF made, link or message issued |
+| `sent` | `seen` | The customer opens the link or the inbox entry |
+| `sent`, `seen`, `overdue` | `partly_paid` | A payment below the open amount arrives; an overdue invoice stays `overdue` |
+| `sent`, `seen`, `partly_paid`, `overdue` | `paid` | Paid plus credit notes reach the gross amount (final) |
+| `sent`, `seen`, `partly_paid` | `overdue` | The due date has passed and an amount is open |
+| `draft`, `sent`, `seen`, `overdue` | `cancelled` | Cancelled with a credit note where a number exists and nothing is paid (final) |
+
+### 3.7 Collection
+
+```mermaid
+stateDiagram-v2
+  [*] --> open
+  open --> closed
+  open --> cancelled
+  closed --> [*]
+  cancelled --> [*]
+```
+
+| From | To | When |
+|---|---|---|
+| — | `open` | The list is published |
+| `open` | `closed` | All payers are paid, or a user closes it (final) |
+| `open` | `cancelled` | A user cancels before any payment (final) |
+
+## 4. How it works
+
+### 4.1 Single payment
+
+1. The creator prepares a payment (`business.PreparePayment`, or a preparation of `transfers` or `payments` while acting for the company). The module finds the matching rules and calls `movement.Quote` with `second_person` (rule and number of approvers), which `movement` can add to but not remove (`MOV-054`).
+2. The creator submits with `movement.Submit` or `movement.ApproveWithPin`. Where a second person is needed, the movement enters `awaiting_approval` and the module creates the order from `movement.awaitingApproval`.
+3. Each approver calls `identity.PrepareApproval` with the order ID and content hash, then `business.DecideApproval`.
+4. When the requirement is met, the module calls `movement.DecideApproval`. All checks run again in `movement`.
+5. In `single_owner` mode the owner's submission with `approve+` is the only approval.
+
+### 4.2 Strictest rule
+
+All rules whose conditions match are combined: the required total is the largest total, the minimum per group is the largest minimum of that group, and the order is `fixed` if any matching rule says so. If no rule matches, two approvers of any group are required.
+
+## 5. Requirements
+
+### 5.1 Company account and users
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `BUS-001` | When `onboarding.completed` of kind `business` arrives, the module **MUST** create one company account, open its first wallet with `wallet.Open`, and make the owners named in the application administrators, once, however often the event is delivered. | I, F | High | SPEC |
+| `BUS-002` | The module **MUST** give a user only the rights of §2.3 for the company, per service, account and amount, and **MUST** refuse every action outside them with `WLT-2150`. The module **MUST** call `party.CheckRight` at every action made for a company, and **MUST** refuse with the error it returns. | U, I, S | High | SPEC |
+| `BUS-004` | A person **MUST** be able to be a user of several companies, and **MUST** act for one of them per session, changed only with `identity.SwitchRole`; data of another company **MUST NOT** appear in any list, export or message. | S, E | High | SPEC |
+| `BUS-005` | When an administrator adds a user, the module **MUST** invite the person with `business.AddUser`, and **MUST** give no access before the person accepts with an approval within `business.inviteLifetime`. | E, S | High | SPEC |
+| `BUS-006` | An outside accountant **MUST** get only `view` and `export`; an attempt to give `create`, `approve` or `administer` to an `external` user **MUST** be refused with `WLT-2151`. | U | High | SPEC |
+| `BUS-007` | While a company has exactly one person with `approve` rights, the module **MUST** use `single_owner` mode, in which that person creates and approves a payment in one step with `approve+`. When a second such person becomes active, the mode **MUST** change to `team`. | U, E | High | SPEC |
+| `BUS-008` | When an administrator removes a user, the module **MUST** end the relation, end the company sessions of the person within 10 s, discard the person's votes on orders that are not yet executing, and recalculate each such order. | I, E, S | High | SPEC |
+| `BUS-009` | If a change would leave a company without an active administrator, then the module **MUST** refuse it with `WLT-2152`, also when two removals arrive at the same time. | P, I | High | SPEC |
+
+### 5.2 Approval rules and changes
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `BUS-010` | The module **MUST** determine the required approvers of an order from the rules of §2.4 by combining all matching rules as in §4.2; with no matching rule it **MUST** require two approvers. | P, U | High | SPEC |
+| `BUS-011` | The creator of an order **MUST NOT** count as an approver, except in `single_owner` mode. A second vote of one person **MUST NOT** count. | P, S | High | SPEC |
+| `BUS-012` | A vote **MUST** count only from an active user with `approve` for the service and account and with a ceiling of at least the amount; for a file the amount is the file total. | U, S | High | SPEC |
+| `BUS-013` | Where the order is `fixed`, a vote of group `B` before the group `A` minimum is met **MUST** be refused with `WLT-2156`. | U | Medium | SPEC |
+| `BUS-014` | An administrator **MUST** be able to name a substitute with dates; the substitute **MUST** count in the group and with the ceiling of the absent person only within those dates, and never for an order the substitute created. | U, E | High | SPEC |
+| `BUS-015` | A change of rules, users, rights or substitutes **MUST** need a second administrator, both approving the same content; in `single_owner` mode it **MUST** need `approve+` of the owner and takes effect after `business.ownerChangeDelay`, during which it can be withdrawn. When a change of rules or users is asked for, takes effect or is withdrawn, the module **MUST** announce it to all administrators. | I, S | High | SPEC |
+| `BUS-017` | If a company has too few eligible approvers for the requirement of an order, then the module **MUST** refuse sending it for approval with `WLT-2153` and name what is missing. | U, E | Medium | SPEC |
+
+### 5.3 Orders
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `BUS-020` | Every approver **MUST** sign the content hash of the order, and the approval of one approver **MUST NOT** be usable for another order or version. | S | High | SPEC |
+| `BUS-021` | If anything in the content of an order changes after the first approval, then the module **MUST** discard all votes, raise the content version, return the order to `draft` and tell the earlier approvers. A change of rules **MUST NOT** alter the requirement of an order that is already `waiting`, unless the new requirement is stricter; then the order **MUST** return to `draft`. | U, M, I | High | SPEC |
+| `BUS-022` | When two approvers decide at the same time, the module **MUST** apply the votes one after another, meet the requirement at most once and call `movement.DecideApproval` or submit the container exactly once. If a decline and the last approval arrive at the same time, then exactly one **MUST** win; a decline after `executing` **MUST** be refused with `WLT-2154`. | P, I, F | High | SPEC |
+| `BUS-024` | If an order is not fully approved within `business.approvalLifetime`, or the movement expires first, then the module **MUST** set it `expired`, cancel the movement and tell the creator. When an approval given for an order that was withdrawn, expired or declined is presented, the module **MUST** refuse it with `WLT-2154` and **MUST NOT** move money. | I, S, F | High | SPEC |
+| `BUS-026` | The module **MUST** list per user the orders waiting for that person's decision, urgent first, then by expiry, and **MUST** hide orders on which the person cannot decide. An order created in the portal **MUST** be shown and decidable in the app with the same content, and an order created in the app **MUST** be decidable in the portal. | E | Medium | SPEC |
+| `BUS-027` | A creator **MUST** be able to mark an order urgent; users **MUST** be able to add comments; the module **MUST** remind eligible approvers after `business.reminderAfter` and again for urgent orders after `business.urgentReminderAfter`. | E | Low | SPEC |
+| `BUS-029` | If the module or `movement` crashes between the last vote and execution, then the module **MUST** continue from the stored votes, and each movement **MUST** be executed once. | F | High | SPEC |
+
+### 5.4 Upload and check of files
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `BUS-030` | The module **MUST** accept payment files of the kinds and formats of §2.8, in the portal, up to `business.maxFileLines` lines and `business.maxFileSize`; above either limit the upload **MUST** be refused with `WLT-2160`. | C, I | High | SPEC |
+| `BUS-031` | If a file fails the virus check or does not parse as one of the formats, then the module **MUST** set it `rejected`, delete it and name the first faults with their rows (`WLT-2161`, `WLT-2162`). | S, U | High | SPEC |
+| `BUS-032` | A cell that a spreadsheet would read as a formula **MUST** be made harmless on import and in every export, without changing its visible text. | S, P | High | SPEC |
+| `BUS-033` | The module **MUST** check every line for account format, name with a result per line through `transfer.CheckPayee`, amount, limits, currency and supplier details, and give it `good`, `warning` or `faulty`. If the name check is unavailable, then the line **MUST** be a `warning` with `name_unavailable`, never `good`. | I, C, F | High | SPEC |
+| `BUS-035` | The module **MUST** mark a line that repeats account and amount within the file, or that matches a completed or waiting payment of the company in the last `business.similarPaymentDays` days. | U, I | High | SPEC |
+| `BUS-036` | If a file with the same items hash and source wallet was submitted before, then the module **MUST** refuse submission with `WLT-2163` and name the earlier file, unless the creator confirms it with a reason and the approvers are shown that warning. | I, E | High | SPEC |
+| `BUS-037` | A user **MUST** be able to correct a line online or leave it out with a note; each correction **MUST** run the checks of the line again. A file with a `faulty` line that is neither corrected nor left out **MUST NOT** be submitted (`WLT-2164`). | U, E | High | SPEC |
+| `BUS-039` | Before submission the module **MUST** show the number of lines, total, fee total calculated with `movement.Quote`, number of warnings and lines left out. | E | High | SPEC |
+
+### 5.5 Execution of files
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `BUS-040` | When the order of a file is approved, the module **MUST** submit one container with `movement.SubmitContainer`, with one idempotency key per file, at once or on the execution date. | I, F | High | SPEC |
+| `BUS-041` | If at execution a line, limit, supplier state or content differs from what was approved, or the fee total is higher, then the module **MUST NOT** submit; the file returns to `checked`, the votes are discarded and the creator is told. | I | High | SPEC |
+| `BUS-042` | If the source wallet cannot cover the total plus fees at execution, then the module **MUST NOT** submit any line, **MUST** keep the file `scheduled`, tell the creator, and try again until the end of the execution day, then set it `discarded` with `WLT-2165`. | I, F | High | SPEC |
+| `BUS-043` | The module **MUST** show the state of each line and the number and sum per state at any time, from `movement` events. When a file finishes, the module **MUST** produce the answer in the format of the upload, `pain.002` for `pain001` and CSV otherwise, with the state and reason of every line. | I, C, E | Medium | SPEC |
+| `BUS-044` | When lines fail or are refused, the module **MUST** offer one action that creates a new file from exactly those lines, which needs a new check and approval. | E | Medium | SPEC |
+| `BUS-045` | A user with `create` or `approve` **MUST** be able to stop a file before or during execution; lines not yet sent **MUST** be `cancelled`, sent lines follow `movement` and the result names both numbers. | E, F | High | SPEC |
+
+### 5.6 Salaries
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `BUS-050` | Names and amounts of a salary file **MUST** be shown only to users with `view` of the service `salary`; others, also approvers without it, **MUST** see only number of lines and total. An approver **MUST** hold that right to approve a salary file. | S, E | High | SPEC |
+| `BUS-051` | The statement text of a salary payment **MUST** be a neutral text of the company with no amount of others and no word on the content of the file, and push messages **MUST NOT** name it salary on a locked screen. | U, S | Medium | SPEC |
+| `BUS-052` | The module **MUST** be able to make the next salary file from the last finished one, marking lines whose account or name check changed since. If a salary line names a person without a wallet, then the module **MUST** let a user with `create` invite the person by message, and **MUST NOT** pay until the person has a wallet or the line names a bank account. | E | Medium | SPEC |
+
+### 5.7 Suppliers
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `BUS-060` | The module **MUST** keep one supplier list per company; a new supplier or changed bank details **MUST** need a name check, confirmation by a second person with `approve+` rights or, in `single_owner` mode, `approve+` of the owner, and `business.supplierWait` before the first payment. If the name check answers `no_match`, then the second person **MUST** be shown the warning and give a reason before confirming. | I, E, S | High | SPEC |
+| `BUS-061` | If a payment is prepared to a supplier in `proposed` or `waiting_period`, then the module **MUST** refuse it with `WLT-2170` and name the time from which it is usable. | U | High | SPEC |
+| `BUS-062` | If bank details typed, read from a file or read from an invoice differ from the saved details of that supplier, then the module **MUST** warn with both masked values and the date of the last change, and **MUST** treat the line as a new supplier for the rules. | I, E | High | SPEC |
+
+### 5.8 Invoices
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `BUS-070` | The module **MUST** create invoices with customer, lines, tax, currency, due date and number without gaps per company and series, given in the same transaction that sends it, also when many are sent at once. | P, I, F | High | SPEC |
+| `BUS-071` | A sent invoice **MUST NOT** be changed or deleted; it is corrected only by a credit note with its own gap-free series. | U, S | High | SPEC |
+| `BUS-072` | The module **MUST** ask the role `worker` for a PDF in the company's look, and send it by link, QR code or to the inbox of a customer of the institution. | E | Medium | SPEC |
+| `BUS-073` | When an incoming payment carries the invoice reference, the module **MUST** set the invoice `partly_paid` or `paid` and publish `business.invoicePaid`, once per movement. If a payment with an unknown or wrong reference arrives, then the module **MUST** keep it unmatched and let a user match it by hand, with the record of who did so. | I, E, F | High | SPEC |
+| `BUS-074` | If more is paid than is open, then the module **MUST** keep the excess as received money of the company, mark the invoice `paid` with the excess amount and offer a refund; it **MUST NOT** pay back by itself. If a payment is returned or reversed, then the module **MUST** reopen the amount and set the state by the due date. | U, I, E | High | SPEC |
+| `BUS-077` | The module **MUST** send reminders by the reminder plan of the company, never more than one per day and invoice, none after `paid` or `cancelled`, and **MUST** list open amounts by age in bands of 30 days. | I, E | Medium | SPEC |
+
+### 5.9 Collections from many payers
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `BUS-080` | The module **MUST** make a collection from a list of payers, each with amount and reference, entered or uploaded, and show one page with paid, open and overdue counts and sums. | E | Medium | SPEC |
+| `BUS-081` | When a payment carries the reference of a payer, the module **MUST** book it to that payer only, once, including partial and excess amounts as for invoices. | I, F | High | SPEC |
+| `BUS-082` | Reminders **MUST** go only to payers with an open amount, and a payer **MUST** be able to see only the own line. If a user removes a payer who has paid, then the module **MUST** refuse with `WLT-2175`; money received stays recorded. | U, E, S | High | SPEC |
+
+### 5.10 Statements, exports and cash position
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `BUS-090` | The module **MUST** produce statements and exports of company wallets as `camt.053`, MT940, CSV with accounting columns and PDF, complete for the chosen period and consistent with `wallet.ListEntries`. | C, I | High | SPEC |
+| `BUS-091` | Where delivery is set up, the module **MUST** have the role `worker` deliver each business day's statement to the company's SFTP address or webhook, signed, retried for `business.deliveryRetry`, after which administrators are told; it **MUST NOT** skip a day. A statement **MUST** also be fetchable through the interface by period, and each download or delivery **MUST** be recorded per user or technical user. | I, C, F | Medium | SPEC |
+| `BUS-093` | The module **MUST** show all accounts, expected income from open invoices and collections, planned payments and a line for 90 days with the scenarios `expected`, `late` (income shifted by `business.lateShift`) and `cautious` (no unpaid income). If the line of a scenario falls below the alert floor, then the module **MUST** alert users with `view` of `position`, at most once per day and account. | U, I, E | Medium | SPEC |
+
+### 5.11 Interface for company software
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `BUS-100` | Company software **MUST** be authenticated with the same means as the merchant interface: a key held by the company, signed requests, allowed addresses, idempotency keys and replay refusal (`WLT-2180`). | S, C | High | SPEC |
+| `BUS-101` | A technical user **MUST** have own rights per service and account with a ceiling, **MUST NOT** approve or administer, and every payment it creates **MUST** need the approvals of persons. | S, U | High | SPEC |
+| `BUS-102` | Where a rule with `technical_auto` matches, a payment of a technical user below its amount band to an `active` supplier **MUST** be allowed without a person, up to `business.technicalDailyLimit`; a new supplier, changed details or a file **MUST NOT** use this way. | S, I | High | SPEC |
+
+### 5.12 Security
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `BUS-110` | Sign-in to the business portal **MUST** be by a QR code confirmed in the app or by a passkey; a session **MUST** end after `business.sessionIdle` without action. | S, E | High | SPEC |
+| `BUS-111` | Every release of money **MUST** need a new approval; an earlier approval or a signed-in session **MUST NOT** be enough. | S | High | SPEC |
+| `BUS-113` | Once per `business.userReviewPeriod` the module **MUST** ask administrators to confirm each user; users not confirmed within `business.userReviewGrace` **MUST** be `suspended`, never the last administrator. | I, F | Medium | SPEC |
+| `BUS-114` | The module **MUST** record every action of users and technical users with actor, content and time, show it to administrators and export it; nobody **MUST** be able to change or delete it. Administrators **MUST** see for each user the places and devices of sign-ins and be able to remove the user at once. | I, E, S | High | SPEC |
+
+### 5.13 Closing, owner and access by phone
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `BUS-120` | As a `ClosureParticipant`, the module **MUST** list as obligations waiting and executing orders, files, invoices and collections with open amounts, and wallet balances; at closing it **MUST** withdraw waiting orders, stop deliveries, revoke technical users and users, and keep records for the retention time. | I, E | High | SPEC |
+| `BUS-121` | When an owner changes, the module **MUST** apply the new relations only after `onboarding` confirms them, remove the rights of the former owner, and return every waiting order created or approved by that person to `draft`. | I | High | SPEC |
+| `BUS-122` | On USSD the module **MUST** let an eligible approver approve or decline a waiting payment, showing masked supplier and amount and verifying the PIN with `identity.VerifyUssdPin`; files and salary orders **MUST NOT** be decidable there. If a USSD session ends before the PIN is verified, then no vote **MUST** be stored. | E, S, F | High | SPEC |
+
+## 6. Operations
+
+| Operation | Caller | Purpose | Approval |
+|---|---|---|---|
+| `business.GetAccount`, `ListUsers`, `GetAudit` | `business`, `staff` | Company, team, record of actions | `session`, `permission` |
+| `business.AddUser`, `ChangeUser`, `RemoveUser`, `SetSubstitute` | `business` | Manage users; second administrator confirms through `business.DecideChange` | `approve+` |
+| `business.AcceptInvitation` | `customer` | Join a company | `approve` |
+| `business.SetRules` | `business` | Propose approval rules | `approve+` |
+| `business.DecideChange`, `WithdrawChange` | `business` | Second administrator, or owner during the wait | `approve+`, `session` |
+| `business.PreparePayment` | `business` | Resolve rules and supplier, return a quote | `session` |
+| `business.ListWaiting`, `GetOrder` | `business` | Waiting for me and details | `session` |
+| `business.DecideApproval` | `business` | Approve or decline an order | `approve` |
+| `business.WithdrawOrder`, `AddComment` | `business` | Withdraw or comment | `session` |
+| `business.UploadFile`, `CheckFile`, `CorrectLine` | `business` | Upload and check a file | `session` |
+| `business.SubmitFile` | `business` | Send a checked file for approval | `approve` |
+| `business.StopFile`, `RepeatFailedLines`, `GetFile` | `business` | Manage a file | `session` |
+| `business.AddSupplier`, `ChangeSupplier` | `business` | Supplier list | `approve` |
+| `business.ConfirmSupplier` | `business` | Second person | `approve+` |
+| `business.CreateInvoice`, `SendInvoice`, `CancelInvoice`, `CreateCreditNote`, `MatchPayment` | `business` | Invoices | `session` |
+| `business.OpenInvoice` | anyone | Read an invoice through its link | `none` |
+| `business.CreateCollection`, `CloseCollection`, `GetCollection` | `business` | Collections | `session` |
+| `business.RequestExport`, `GetExport` | `business` | Statements and exports | `session` |
+| `business.SetDelivery`, `CreateTechnicalUser`, `RevokeTechnicalUser` | `business` | Delivery and interface | `approve+` |
+| `business.ApiCreatePayment`, `ApiUploadFile`, `ApiGetStatus` | `business` | Interface for company software, with the technical user as principal | `session` |
+| `business.GetPosition`, `SetAlertFloor` | `business` | Cash position | `session` |
+| `business.RequestClosure` | `business` | Close the company account | `approve+` |
+| `business.ListObligations`, `Close` | `system` | `ClosureParticipant` | `none` |
+
+## 7. Events
+
+| Event | When | Content |
+|---|---|---|
+| `business.userInvited` | A person was invited | Company ID, party ID |
+| `business.userRemoved` | A user was removed or suspended | Company ID, party ID, reason code |
+| `business.changeRequested`, `business.changeApplied` | Change of rules or users asked for or in force | Company ID, change ID, kind, effective time |
+| `business.approvalNeeded` | An order waits for persons, also on reminders | Company ID, order ID, eligible party IDs, total, number, deadline, urgent |
+| `business.orderDecided` | Approved, declined, expired or withdrawn | Order ID, outcome |
+| `business.bulkChecked` | Lines of a file have results | File ID, counts per result |
+| `business.bulkFinished` | A file is finished or stopped | File ID, counts and sums per state |
+| `business.supplierChanged` | Supplier added, confirmed, changed or removed | Company ID, supplier ID, state |
+| `business.invoicePaid` | A payment matched an invoice or collection line | Invoice or collection ID, amount, open amount, movement ID |
+| `business.positionWarning` | A scenario falls below the floor | Company ID, wallet ID, date, scenario |
+| `business.accountClosed` | Company account closed | Company ID |
+
+## 8. Errors
+
+| Code | Reason | When | Customer sees |
+|---|---|---|---|
+| `WLT-2150` | `RIGHT_MISSING` | Service, account or amount outside the rights | The rights of this user do not allow this |
+| `WLT-2151` | `EXTERNAL_USER_LIMITED` | Outside accountant given more than view and export | An outside accountant can only view and export |
+| `WLT-2152` | `LAST_ADMINISTRATOR` | Removal or change of the last administrator | A company needs at least one administrator |
+| `WLT-2153` | `APPROVERS_MISSING` | Not enough eligible approvers | The missing approvers, by group |
+| `WLT-2154` | `ORDER_NOT_OPEN` | Order is decided, expired, withdrawn or executing | This payment can no longer be decided, with its state |
+| `WLT-2155` | `CONTENT_CHANGED` | Vote on an old content version | The payment has changed. Please check it again |
+| `WLT-2156` | `ORDER_OF_APPROVAL` | Fixed order not respected | Another approver has to approve first |
+| `WLT-2157` | `OWN_ORDER` | Creator votes on an own order | A second person has to approve this payment |
+| `WLT-2158` | `CHANGE_WAITING` | A change of the same item is open | A change is already waiting, with its date |
+| `WLT-2159` | `INVITATION_INVALID` | Expired, used or wrong person | The invitation is no longer valid |
+| `WLT-2160` | `FILE_TOO_LARGE` | Above lines or size | The largest number of lines and size |
+| `WLT-2161` | `FILE_UNSAFE` | Virus check failed | This file cannot be accepted |
+| `WLT-2162` | `FILE_UNREADABLE` | Format not recognised or invalid | The first faults with their rows |
+| `WLT-2163` | `FILE_ALREADY_SENT` | Same items hash and source wallet | A file with the same payments was sent on the date shown |
+| `WLT-2164` | `FAULTY_LINES` | Faulty lines not corrected or left out | Correct or leave out the marked lines |
+| `WLT-2165` | `FILE_NOT_COVERED` | No cover on the execution day | The file was not paid. Nothing was sent |
+| `WLT-2166` | `FILE_NOT_STOPPABLE` | All lines already sent | All payments of this file have been sent |
+| `WLT-2170` | `SUPPLIER_NOT_USABLE` | Proposed or waiting supplier | This supplier can be paid from the time shown |
+| `WLT-2171` | `SUPPLIER_SAME_PERSON` | Confirmation by the proposer | A second person has to confirm |
+| `WLT-2175` | `PAYER_HAS_PAID` | Removal of a payer with money | This payer has already paid |
+| `WLT-2176` | `INVOICE_LOCKED` | Change of a sent invoice | A sent invoice can be corrected only with a credit note |
+| `WLT-2177` | `CREDIT_TOO_HIGH` | Credit note above the invoice | The largest credit amount |
+| `WLT-2180` | `API_REQUEST_REFUSED` | Signature, address, time or replay | — (software) |
+| `WLT-2181` | `TECHNICAL_USER_LIMIT` | Payment outside the technical rights or daily limit | — (software) |
+| `WLT-2185` | `OBLIGATIONS_OPEN` | Closing with open items | The list of open items |
+
+## 9. Settings
+
+| Key | Default | Bounds | Set by | Change |
+|---|---|---|---|---|
+| `business.approvalLifetime` | 24 h | 1 h–30 d | Institution, Customer | Live |
+| `business.ownerChangeDelay` | 24 h | 24 h–7 d | Country, Institution | Four-eyes |
+| `business.supplierWait` | 24 h | 0–7 d | Institution, Customer | Four-eyes |
+| `business.inviteLifetime` | 7 d | 1 d–30 d | Institution | Live |
+| `business.reminderAfter` | 4 h | 30 min–72 h | Institution, Customer | Live |
+| `business.urgentReminderAfter` | 1 h | 15 min–24 h | Institution, Customer | Live |
+| `business.maxFileLines` | 10,000 | 100–100,000 | Institution | Four-eyes |
+| `business.maxFileSize` | 10 MB | 1 MB–100 MB | Installation, Institution | Four-eyes |
+| `business.similarPaymentDays` | 7 d | 1–90 d | Institution | Live |
+| `business.sessionIdle` | 15 min | 5–30 min | Country, Institution | Four-eyes |
+| `business.userReviewPeriod` | 365 d | 90–365 d | Country, Institution | Four-eyes |
+| `business.userReviewGrace` | 30 d | 7–90 d | Institution | Four-eyes |
+| `business.deliveryRetry` | 48 h | 1 h–7 d | Institution | Live |
+| `business.lateShift` | 14 d | 1–90 d | Customer | Live |
+| `business.technicalDailyLimit` | zero | zero to the country limit | Institution, Customer | Four-eyes |
+| `business.reminderPlan` | 3, 10 and 20 days after due date | 0–5 reminders | Institution, Customer | Live |
+
+A company (role Customer) may only make a setting stricter than the institution. `business.approvalRules` of one company is data of §2.4, not a setting.
+
+## 10. Permissions
+
+| Permission | Allows |
+|---|---|
+| `wallet.business.view` | Read company accounts, users, orders, files and actions, with personal values masked |
+| `wallet.business.suspend` | Suspend or restore a company account with a reason |
+| `wallet.business.reset` | Restore an administrator after proof from the organisation, with a second person |
+
+## 11. App pages
+
+The main place is the business portal. The plugin `business_tools` covers approvals, balances, file states, simple invoices and the team.
+
+| Plugin / page | Purpose | Guard | Special states |
+|---|---|---|---|
+| `business_tools` / `home` | Balances, waiting count, alerts, company switch | signed in, business role | Company suspended |
+| `business_tools` / `approvals` | Waiting for me | signed in, `approve` right | Nothing waiting |
+| `business_tools` / `order` | One payment or file summary; approve or decline | signed in, `approve` to decide | Changed, expired, already decided |
+| `business_tools` / `files` | State of files and lines | signed in, `session` | Executing with progress |
+| `business_tools` / `invoices` | List, create simple invoice, send | signed in, `invoices` right | No invoice |
+| `business_tools` / `team` | Users and rights, remove | signed in, `administer` | Change waiting |
+
+**Approvals.** A tab bar "Waiting" and "Done"; an `InfiniteList` of cards with amount (`MoneyText`), masked receiver, creator, urgency mark and time left. A tap opens the order.
+
+**Order.** Amount, receiver (`MaskedText`), charges, warnings, comments, approvers so far on a `StatusTimeline`. Actions "Approve" (host screen of `wallet_identity`) and "Decline" with a reason. A changed or expired order shows its state and no actions. A salary file without the `salary` right shows only number and total.
+
+**Invoices.** `WizardForm` with customer, lines and due date (`DualCalendarDatePicker`); then a preview and "Send" with a `QrCodeView` and a link.
+
+**Team.** `SettingsList` of users with rights and last sign-in; "Remove" opens a confirmation sheet.
+
+On USSD: list waiting payments, approve or decline one by PIN (`BUS-122`).
+
+## 12. Portal pages
+
+- Overview and cash position
+- Payments, waiting for me, order details
+- Payment files: upload, check results, execution
+- Suppliers
+- Invoices, credit notes and open amounts
+- Collections
+- Statements, exports and delivery
+- Team, rights, substitutes and approval rules
+- Technical users and interface keys
+- Record of actions
+
+Specification: [business portal](../ui/business-portal.md). Staff pages: [operations portal](../ui/operations-portal.md).
+
+## 13. Acceptance examples
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| `BUS-010/a` | Rules "above ETB 100,000: two approvers, one of group A" and "new supplier: one of group B" | A payment of ETB 250,000 to a new supplier is sent | Two approvers are required, at least one A and at least one B |
+| `BUS-010/b` | No rule matches a payment of ETB 500 | It is sent for approval | Two approvers are required |
+| `BUS-011/a` | The creator holds `approve` | The creator calls `business.DecideApproval` on the own order in `team` mode | `WLT-2157`, no vote |
+| `BUS-007/a` | A company with one owner | The owner submits ETB 1,000 with `approve+` | The movement completes without a second person |
+| `BUS-021/a` | An order of ETB 40,000 with one of two votes | The creator changes the amount to ETB 45,000 | Votes are discarded, state `draft`, the earlier approver is told |
+| `BUS-022/a` | One vote is missing | Two approvers send their vote in the same millisecond | One becomes the last vote, `movement.DecideApproval` is called once, the other gets `WLT-2154` |
+| `BUS-024/a` | An order with one of two votes and a lifetime of 24 h | 24 h pass | State `expired`, the movement is cancelled, the creator is told |
+| `BUS-008/a` | A user voted on a waiting order | The user is removed | The vote no longer counts, the sessions end within 10 s and the order waits again |
+| `BUS-009/a` | Two administrators remove each other at the same time | Both requests arrive | One succeeds, the other gets `WLT-2152` |
+| `BUS-030/a` | A limit of 10,000 lines | A file with 10,001 lines is uploaded | `WLT-2160`, nothing is stored |
+| `BUS-032/a` | A cell contains `=HYPERLINK("x")` | The file is imported and exported as CSV | The cell is exported as harmless text, not a formula |
+| `BUS-036/a` | A file of 120 lines was submitted yesterday | The same lines are uploaded again | Submission answers `WLT-2163` with the date of the first file |
+| `BUS-040/a` | A file of 500 lines approved, the process stops after 200 | It restarts | Each line has at most one movement, all 500 reach a final state |
+| `BUS-042/a` | A scheduled file of ETB 900,000 and a balance of ETB 500,000 on the date | Execution starts | No line is sent; the creator is told; at day end `discarded` with `WLT-2165` |
+| `BUS-044/a` | 3 of 100 lines failed | "Pay failed lines again" is chosen | A new file with exactly 3 lines needs a new approval |
+| `BUS-050/a` | An approver without the `salary` right | The salary order is opened | Only 80 lines and ETB 1,200,000 are shown; a vote is refused with `WLT-2150` |
+| `BUS-061/a` | A supplier confirmed at 09:00 with a wait of 24 h | A payment is prepared at 15:00 | `WLT-2170` naming 09:00 of the next day |
+| `BUS-062/a` | An invoice shows another account than saved | It is entered as a payment | A warning with both masked values; the rules treat it as new supplier |
+| `BUS-070/a` | Two users send invoices at the same moment | Both are sent | Numbers 41 and 42, no gap, none twice |
+| `BUS-073/a` | An invoice of ETB 1,000 | ETB 400 arrives with its reference, reported twice | State `partly_paid`, open ETB 600, one `business.invoicePaid` |
+| `BUS-074/a` | ETB 600 open | ETB 700 arrives | State `paid`, excess ETB 100 kept, refund offered |
+| `BUS-101/a` | A technical user creates a payment and no `technical_auto` rule matches | It is submitted | The order waits for persons |
+| `BUS-122/a` | A waiting payment of ETB 2,000 | The approver enters a wrong PIN on USSD | No vote; the PIN error of `identity` is shown |
+| `BUS-015/a` | The single owner changes a rule at 10:00 | A payment is made at 11:00 | The old rule applies; the new one from 10:00 the next day |
+
+## 14. Decisions taken here
+
+| Decision | Reason | How to change it |
+|---|---|---|
+| The order and its votes live in this module; `movement` receives one final `movement.DecideApproval` | The company rules with several approvers belong here; the engine needs only yes or no | Change `movement` to hold the rules |
+| Matching rules are combined by maximum, not chosen by order | No user can weaken a rule by adding another | Decision record |
+| Without a matching rule two approvers are needed | Missing configuration must not make payment easier | Decision record |
+| A file is approved as one content; a higher fee at execution stops it | Approvers see the total they approve | `BUS-041` |
+| The uploaded file is deleted after the check | It holds names and account numbers that belong in the vault | `consent.retention` |
+| Files and salary orders are not decidable on USSD | The screen cannot show what is approved | `BUS-122` |
+| Only the invoice reference matches payments automatically | Matching by amount alone books money to the wrong invoice | `BUS-073` |
