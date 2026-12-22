@@ -12,12 +12,12 @@ import 'package:plux_flutter/src/core/features.dart';
 const _vector = '../../schema/testdata/features/engine.json';
 
 /// Features the compiler can require that this runtime deliberately does not
-/// support yet, each with the runtime version that brings it. Empty: a
-/// feature appears here only by a decision, never to make this test pass.
+/// support yet, each with the runtime version that brings it. A feature
+/// appears here only by a decision, never to make this test pass.
 const Map<String, String> _notYet = {
-  // The runtime has no handler for `sendSms` yet; milestone U13 of P17 adds
-  // both (CHN-027), and until then it refuses a bundle that uses the action.
-  'messaging.sms.v1': 'P17',
+  // The plan of P17 brings `sendSms` to the server first and to the device in
+  // its milestone U13 (CHN-027); until then a device refuses the bundle.
+  'messaging.sms.v1': '0.7.0',
 };
 
 void main() {
