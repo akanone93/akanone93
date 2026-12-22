@@ -30,7 +30,7 @@ import type { SurfaceFactory } from "./features/plugin-canvas/surface.ts";
 import type { ValidatorFactory } from "./features/problems/validator-client.ts";
 import { publishSearchSchema } from "./features/publish/publish.schema.ts";
 import { releaseEnvSearchSchema, releasesSearchSchema } from "./features/releases/releases.schema.ts";
-import { devicesSearchSchema, envSearchSchema } from "./features/security/security.schema.ts";
+import { devicesSearchSchema, envSearchSchema, pluginGrantsSearchSchema } from "./features/security/security.schema.ts";
 import { FailurePage, ForbiddenPage, LicencePage, NotFoundPage } from "./features/shell/error-pages.tsx";
 import { CanvasLayout, PublicLayout } from "./features/shell/layouts.tsx";
 import { ShellLayout } from "./features/shell/shell-layout.tsx";
@@ -263,7 +263,11 @@ const notificationsRoute = createRoute({
 });
 
 /** A31-A36: the Devices and security area of one app (STU-115); every page needs `app.read` (F14). */
-function securityRoute(path: string, component: string, search: typeof envSearchSchema | typeof devicesSearchSchema) {
+function securityRoute(
+  path: string,
+  component: string,
+  search: typeof envSearchSchema | typeof devicesSearchSchema | typeof pluginGrantsSearchSchema,
+) {
   return createRoute({
     getParentRoute: () => orgRoute,
     path: `/apps/$app/${path}`,
@@ -279,6 +283,7 @@ const securityProfileRoute = securityRoute("security", "SecurityProfilePage", en
 const keysRoute = securityRoute("security/keys", "KeysPage", envSearchSchema);
 const pinsRoute = securityRoute("security/pins", "PinsPage", envSearchSchema);
 const capabilitiesRoute = securityRoute("security/capabilities", "CapabilitiesPage", envSearchSchema);
+const pluginGrantsRoute = securityRoute("security/plugins", "PluginGrantsPage", pluginGrantsSearchSchema);
 
 /** The Gateway area of one app (build log row 199): reading needs `app.read`; each change `gateway.manage` and a step-up. */
 function gatewayRoute(path: string, component: "UpstreamsPage" | "ConfigValuesPage" | "IdentityProviderPage") {
@@ -678,6 +683,7 @@ const routeTree = rootRoute.addChildren([
       keysRoute,
       pinsRoute,
       capabilitiesRoute,
+      pluginGrantsRoute,
       gatewayUpstreamsRoute,
       gatewayConfigRoute,
       gatewayIdentityRoute,

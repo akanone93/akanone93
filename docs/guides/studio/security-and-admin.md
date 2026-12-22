@@ -67,8 +67,12 @@ page and action needs the matching permission; Studio says so when you lack it.
   as they were.
   See the [configuration guide](../configuration.md).
 - **Signing keys** and **Certificate pins** are read-only: they change in the offline key ceremony
-  ([Key ceremony](../../runbooks/key-ceremony.md)). **Capabilities** lists the network domains and functions the app grants its plugins; **Edit
-  grants** changes them, one entry per line, and a release is published only when every plugin
+  ([Key ceremony](../../runbooks/key-ceremony.md)). **Capability grants** lists the device APIs, network domains and functions the app
+  approves for its plugins; **Edit grants** changes them, one entry per line.
+- **Plugin requests** is what one plugin asks for, chosen at the top: the deployed functions it may call, each
+  with an optional alias, the device APIs, and the network domains, one per line. Nothing is granted that is not
+  listed. **Apply** writes it into the plugin's draft, after the same check as any other edit: what the app does not
+  approve under **Capability grants** is refused with the reason, and a release is published only when every plugin
   requests a subset.
 
 ## Gateway
@@ -82,8 +86,9 @@ key (step-up).
   credentials or a client certificate), the HTTP methods it forwards and its named operations. **Add
   upstream** and **Edit** open one form: credentials are named after the environment's secrets, never
   typed here; **Allow private and loopback addresses** is off by default and warns when turned on, because
-  the gateway could then reach the server's own network; the operations are a JSON list, empty to allow
-  any path.
+  the gateway could then reach the server's own network. **Add operation** adds a row with a name, path,
+  methods, assurance level, plugins and, for a payment, the transaction's fields; with no operation, any
+  path is allowed. A change the server refuses leaves the form open with the reason and what you typed.
 - **Configuration values** lists the values the gateway binds into requests (*Gateway, server-bound*) or
   devices read (*Devices, live*), with their type and version. A sensitive value is sealed when saved and
   only ever shown as *Sealed*; to change it, type it again. A change is refused when someone changed the
@@ -98,8 +103,8 @@ reviews** and **Policies**. The **App** filter's **All apps** shows the organisa
 and those of every app you can read, newest first. Open a request for its summary, the policies that apply, its risk, the
 changes (for a promotion, each page, action or translation added, removed or changed; for a release
 request, each part with its version, bundle hash and acknowledged warnings), the reports, the golden-image differences and the audit records, then **Approve** or
-**Reject** with a comment. You need the permission to decide approvals, and a policy can exclude the
-author's own approval. A **Policy** names the resources, environments, actions and approvers and
+**Reject** with a comment. You need the permission to decide approvals, and nobody decides a change
+they asked for or made: Studio says so on your own requests, which **Requested by me** lists. A **Policy** names the resources, environments, actions and approvers and
 lets you try it against a sample change before saving. **Break-glass reviews** list emergency
 actions taken without prior approval, each with its justification and review due date; review them
 before they become overdue ([Approval deadlock and break-glass](../../runbooks/approval-deadlock-and-break-glass.md)).

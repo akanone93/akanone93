@@ -314,15 +314,17 @@ const curveEnum = "Curve"
 
 // tokenValue checks a design-token reference.
 func (u *unit) tokenValue(c vctx, path string, t *texpr) *value {
-	tok, ok := u.tokens[path]
-	if !ok {
+	typ := roleType(path)
+	if tok, ok := u.tokens[path]; ok {
+		typ = tok.typ
+	} else if typ == "" {
 		return nil // reported by resolve
 	}
-	if want := tokenPropType(tok.typ); want != t.name {
-		u.report(c.code, c.file, c.ptr+"/$token", "token %q is a %s token, which cannot be a %s", path, tok.typ, t)
+	if want := tokenPropType(typ); want != t.name {
+		u.report(c.code, c.file, c.ptr+"/$token", "token %q is a %s token, which cannot be a %s", path, typ, t)
 		return nil
 	}
-	if tok.typ == "cubicBezier" {
+	if typ == "cubicBezier" {
 		u.useRevision(animFeature, animRuntimes, 2, c)
 	}
 	return &value{kind: fbs.ValueKindToken, s: path}

@@ -90,29 +90,102 @@ describe("[SEC-030] the gateway's upstreams (build log row 199)", () => {
     expect(g.calls).toEqual([]);
   });
 
+  test("a refused change brings the form back as it was typed, with the reason (E-B3-07)", async () => {
+    const refuse = "PLX-1005: the name of an upstream is a letter followed by letters and digits";
+    renderApp(base, { permissions: manage, security: { gateway: gateway({ upstreams: [], refuse }) } });
+    fireEvent.click(await screen.findByRole("button", { name: "Add upstream" }));
+    type("Name", "Echo Api");
+    type("Base URL", "https://echo.example");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const dialog = await screen.findByRole("dialog", { name: "Upstream" });
+    await waitFor(() => expect(within(dialog).getByRole("alert").textContent).toContain("PLX-1005"));
+    expect((within(dialog).getByLabelText("Name") as HTMLInputElement).value).toBe("Echo Api");
+    expect((within(dialog).getByLabelText("Base URL") as HTMLInputElement).value).toBe("https://echo.example");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add upstream" }));
+    const fresh = await screen.findByRole("dialog", { name: "Upstream" });
+    expect(within(fresh).queryByRole("alert") === null).toBe(true);
+    expect((within(fresh).getByLabelText("Name") as HTMLInputElement).value).toBe("");
+  });
+
+  test("each missing field says so itself", async () => {
+    renderApp(base, { permissions: manage, security: { gateway: gateway({ upstreams: [] }) } });
+    fireEvent.click(await screen.findByRole("button", { name: "Add upstream" }));
+    type("Name", "cards");
+    type("Base URL", "");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Required.");
+    expect(screen.getByLabelText("Base URL").getAttribute("aria-invalid")).toBe("true");
+  });
+
   test("without gateway.manage every change is disabled", async () => {
     renderApp(base, { permissions: ["app.read"], security: { gateway: gateway() } });
     const add = await screen.findByRole("button", { name: "Add upstream" });
     expect(add.getAttribute("aria-disabled") ?? String((add as HTMLButtonElement).disabled)).toMatch(/true/);
   });
 
-  test("a draft keeps every field of a stored upstream, its operations as JSON", () => {
-    const stored = create(UpstreamSchema, {
-      ...loans,
-      timeoutMs: 2500,
-      requiresAssurance: "AL2",
-      operations: [
-        create(UpstreamOperationSchema, { name: "pay", methods: ["POST"], pathPrefix: "/v1/pay", plugins: ["bank"] }),
+  test("a draft keeps every field of a stored upstream and of its operations", () => {
+    const pay = create(UpstreamOperationSchema, {
+      name: "pay",
+      methods: ["POST"],
+      pathPrefix: "/v1/pay",
+      requiresAssurance: "AL3",
+      plugins: ["bank"],
+      transaction: { amount: "/amount", currency: "/currency", payee: "/to/iban", summary: "/note" },
+      bindings: [
+        { key: "debtor", location: { case: "jsonPointer", value: "/debtor" }, display: true, label: "From" },
+        { key: "region", location: { case: "header", value: "X-Region" } },
       ],
     });
+    const stored = create(UpstreamSchema, { ...loans, timeoutMs: 2500, requiresAssurance: "AL2", operations: [pay] });
     const d = draftOf(stored);
     expect(d).toMatchObject({ auth: "apiKey", header: "X-Key", secretRef: "loans-key", timeoutMs: "2500" });
-    const back = upstreamOf(d, "app1", "env-dev");
-    expect("upstream" in back && back.upstream.operations[0]?.pathPrefix).toBe("/v1/pay");
-    expect("upstream" in back && back.upstream.requiresAssurance).toBe("AL2");
-    expect(upstreamOf({ ...emptyDraft, name: "x", operations: "{" }, "app1", "env-dev")).toEqual({
+    expect(upstreamOf(d, "app1", "env-dev")).toEqual({ upstream: stored });
+    const unnamed = { key: "k", value: create(UpstreamOperationSchema) };
+    expect(upstreamOf({ ...emptyDraft, name: "x", operations: [unnamed] }, "app1", "env-dev")).toEqual({
       error: "operations",
     });
+  });
+
+  test("adds a transaction operation with its rules, without JSON (E-B3-09) [SEC-028]", async () => {
+    const values = [create(ConfigValueSchema, { key: "debtor", tier: ConfigTier.SERVER_BOUND, version: 1n })];
+    const g = gateway({ values });
+    renderApp(base, {
+      permissions: manage,
+      security: { gateway: g },
+      appsGrid: { apps: [], calls: [], plugins: [{ id: "pl", key: "bank", name: "Banking" }] },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add operation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Required.")).toBeTruthy();
+    expect(g.calls).toEqual([]);
+    type("Operation name", "transfer");
+    type("Path (empty: any path)", "/transfers");
+    const card = screen.getByRole("group", { name: "transfer" });
+    fireEvent.click(within(card).getByRole("checkbox", { name: "POST" }));
+    fireEvent.click(await within(card).findByRole("checkbox", { name: "Banking" }));
+    await choose("Assurance level of the operation", "AL2");
+    fireEvent.click(within(card).getByRole("checkbox", { name: /^Transaction/ }));
+    type("Amount", "/amount");
+    type("Currency", "/currency");
+    type("Payee", "/toIban");
+    fireEvent.click(await within(card).findByRole("button", { name: "Add a server-held value" }));
+    await choose("Configuration value", "debtor");
+    type("JSON Pointer", "/debtor");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(g.calls).toEqual(["update:loans"]));
+    expect(g.upstreams[0]?.operations).toEqual([
+      create(UpstreamOperationSchema, {
+        name: "transfer",
+        methods: ["POST"],
+        pathPrefix: "/transfers",
+        requiresAssurance: "AL2",
+        plugins: ["bank"],
+        transaction: { amount: "/amount", currency: "/currency", payee: "/toIban" },
+        bindings: [{ key: "debtor", location: { case: "jsonPointer", value: "/debtor" } }],
+      }),
+    ]);
   });
 });
 
@@ -161,6 +234,18 @@ describe("[DAT-090] the environment's configuration values (build log row 199)",
     fireEvent.click(within(again).getByRole("button", { name: "Remove" }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(g.calls.at(-1)).toBe("unset:apiRegion"));
+  });
+
+  test("a refused value brings the form back as it was typed (E-B3-07)", async () => {
+    const g = gateway({ refuse: "PLX-1320: too many configuration values" });
+    renderApp(`${base}/config`, { permissions: manage, security: { gateway: g } });
+    fireEvent.click(await screen.findByRole("button", { name: "Add value" }));
+    type("Key (a letter, then letters, digits and underscores)", "apiRegion");
+    type("Value", "eu");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() => expect(within(dialog).getByRole("alert").textContent).toContain("PLX-1320"));
+    expect((within(dialog).getByLabelText("Value") as HTMLInputElement).value).toBe("eu");
   });
 
   test("a key that is not one is refused before it is sent", async () => {
