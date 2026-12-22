@@ -45,3 +45,15 @@ type Cache interface {
 	// Close releases the backend's resources.
 	Close() error
 }
+
+// Swapper changes a value only if it is still the one the caller read. It is
+// how state that two instances may touch at once stays one state (CHN-012).
+type Swapper interface {
+	// CompareAndSwap stores value with a lifetime if the key holds old, and
+	// reports whether it did. A nil old means that the key must be absent;
+	// an empty one is an empty value.
+	CompareAndSwap(ctx context.Context, key string, old, value []byte, ttl time.Duration) (bool, error)
+	// CompareAndDelete removes the key if it holds old, and reports whether
+	// it did. A nil old matches nothing.
+	CompareAndDelete(ctx context.Context, key string, old []byte) (bool, error)
+}

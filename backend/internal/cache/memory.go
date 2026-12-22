@@ -4,6 +4,7 @@
 package cache
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"strconv"
@@ -114,6 +115,40 @@ func (m *Memory) SetNX(_ context.Context, key string, value []byte, ttl time.Dur
 	}
 	m.sweep()
 	m.entries[key] = entry{value: append([]byte(nil), value...), expires: m.now().Add(ttl)}
+	return true, nil
+}
+
+// CompareAndSwap stores a value if the key still holds old.
+func (m *Memory) CompareAndSwap(_ context.Context, key string, old, value []byte, ttl time.Duration) (bool, error) {
+	if ttl <= 0 {
+		return false, errors.New("cache: a value needs a lifetime")
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.closed {
+		return false, ErrClosed
+	}
+	e, ok := m.live(key)
+	if ok != (old != nil) || !bytes.Equal(e.value, old) {
+		return false, nil
+	}
+	m.sweep()
+	m.entries[key] = entry{value: append([]byte(nil), value...), expires: m.now().Add(ttl)}
+	return true, nil
+}
+
+// CompareAndDelete removes a key if it still holds old.
+func (m *Memory) CompareAndDelete(_ context.Context, key string, old []byte) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.closed {
+		return false, ErrClosed
+	}
+	e, ok := m.live(key)
+	if !ok || old == nil || !bytes.Equal(e.value, old) {
+		return false, nil
+	}
+	delete(m.entries, key)
 	return true, nil
 }
 
