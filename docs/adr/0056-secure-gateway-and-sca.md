@@ -148,3 +148,9 @@ and path. The typed fields are the headers `Plux-Operation`, `Plux-Plugin`,
 `Plux-User-Token`, `Plux-Challenge-Id` and `Plux-Transaction-Signature` (unpadded
 base64url). Private and loopback addresses are reached only by an upstream that allows
 them; link-local and metadata addresses never.
+
+## Revision (2026-12-22, P17: calls from text channels)
+
+The gateway knows a second kind of caller, the server runtime, and a second method of strong customer
+authentication, `ussd-pin` ([ADR-0126](0126-identity-on-ussd.md)). All checks of this record apply to both. The assertion
+states the channel and the verified factors.

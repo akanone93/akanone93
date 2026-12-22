@@ -46,3 +46,8 @@ Chosen option: **1**.
 
 - **`github.com/miekg/pkcs11`** (BSD-3-Clause, cgo): in the helper binary only.
 - **SoftHSM2** (BSD-2-Clause): CI test tool only.
+
+## Revision (2026-12-22, P17: key agreement)
+
+The backends gain key agreement on P-256 for server runtimes ([ADR-0125](0125-server-runtimes.md)): `Derive` in the
+PKCS#11 helper, and a key wrapped by Transit for Vault. The file backend stays for development.

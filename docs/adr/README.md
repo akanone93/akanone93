@@ -131,5 +131,14 @@ Files are named `NNNN-short-title.md` with a four-digit, never-reused number. Th
 | [0120](0120-bundle-the-cupertino-icon-font.md) | `plux_flutter` bundles the Cupertino icon font through `cupertino_icons` | P11 | Accepted |
 | [0121](0121-dev-session-stand-in-signed-in-user.md) | A dev session in the Dev app may stand in a signed-in user, with no token | P11 | Accepted |
 | [0122](0122-media-assets-on-demand.md) | Media assets come from Plux storage, fetched when shown | P11 | Accepted |
+| [0123](0123-text-channels-and-ussd.md) | Text channels: one design, a class per element, USSD first | P17 | Accepted |
+| [0124](0124-server-execution-of-signed-releases.md) | Signed releases run on the server, pinned by action conformance vectors | P17 | Accepted |
+| [0125](0125-server-runtimes.md) | Server runtimes: an identity of their own, keys in the signing backend, releases as devices get them | P17 | Accepted |
+| [0126](0126-identity-on-ussd.md) | Identity on USSD: auth delegate, sealed PIN, session-bound tokens and strong customer authentication | P17 | Accepted |
+| [0127](0127-ussd-under-the-maximum-profile.md) | USSD under the maximum profile needs an audited exception that names its factors | P17 | Accepted |
+| [0128](0128-user-data-store.md) | The user-data store of text channels: hosted by Plux or by the institution | P17 | Accepted |
+| [0129](0129-gateway-adapters-and-smpp.md) | Gateway adapters: two complete interfaces, a profile per operator, an SMPP client of our own | P17 | Accepted |
+| [0130](0130-ussd-push-and-sms.md) | USSD push, SMS and `sendSms`: off by default, templates only | P17 | Accepted |
+| [0131](0131-short-codes-routing-and-handoff.md) | Short codes belong to organisations, open apps, and can continue a flow from the app | P17 | Accepted |
 
 The decisions for planned ADRs are summarised in spec §32 and §34.1. Each is written in full before or alongside the first implementation that depends on it, and its status is updated here.

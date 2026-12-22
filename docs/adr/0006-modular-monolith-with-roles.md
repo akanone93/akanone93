@@ -110,3 +110,10 @@ else. The private key never leaves `signing/` (L-3 holds). The rule above narrow
 process without `worker` is never given the **release** signer, so a bug in an API handler
 cannot sign a release, update metadata or a bundle. Minting tokens in the `worker` instead
 was rejected: it puts the worker on the path of every refresh.
+
+## Revision (2026-12-22, P17: the role `ussd`)
+
+Text channels run in a role `ussd` of their own ([ADR-0123](0123-text-channels-and-ussd.md)): gateway traffic
+does not share a process with the API unless a single-node installation chooses so. The layering
+rule L-8 (spec §6.7) limits it: no signing capability, no upstream credentials, a restricted
+database role.
