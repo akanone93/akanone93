@@ -240,7 +240,7 @@ func (s *Server) Client(timeout time.Duration) (*http.Client, error) {
 		return nil, fmt.Errorf("delegatetest: client TLS: %w", err)
 	}
 	client, err := httpx.NewClient(httpx.Options{
-		Destination: httpx.KindGatewayUpstream, Policy: httpx.Policy{AllowLoopback: true}, Timeout: timeout, TLS: config,
+		Destination: httpx.KindAuthDelegate, Policy: httpx.Policy{AllowLoopback: true}, Timeout: timeout, TLS: config,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("delegatetest: client: %w", err)

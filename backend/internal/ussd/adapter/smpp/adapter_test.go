@@ -6,6 +6,7 @@ package smpp_test
 import (
 	"context"
 	"log/slog"
+	"net"
 	"strconv"
 	"strings"
 	"sync"
@@ -57,7 +58,7 @@ func params(port int) smpp.Params {
 	ops := smpp.DefaultOps()
 	ops.End, ops.Abort = 32, 33
 	return smpp.Params{
-		Host: "127.0.0.1", Port: port, SystemID: systemID, Password: password, TON: 1, NPI: 1,
+		Dial: (&net.Dialer{}).DialContext, Host: "127.0.0.1", Port: port, SystemID: systemID, Password: password, TON: 1, NPI: 1,
 		Ops: ops, DCSUCS2: 8, Country: "ET", Window: 4,
 		ReplyTimeout: 2 * time.Second, ReconnectMin: 5 * time.Millisecond, ReconnectMax: 40 * time.Millisecond,
 		Capabilities: adapter.CapabilityPush | adapter.CapabilitySMS | adapter.CapabilityDeliveryReports,
@@ -236,6 +237,7 @@ func TestContract_profiles_USSD_008(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
+					got.Dial = p.Dial
 					got.ReconnectMin, got.ReconnectMax = p.ReconnectMin, p.ReconnectMax
 					*p = got
 				})

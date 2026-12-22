@@ -97,7 +97,9 @@ type Params struct {
 	// Networks are the ranges the operator is reached in; a peer outside
 	// them is not spoken to (USSD-011). Empty leaves that to the address.
 	Networks []netip.Prefix
-	// Dial reaches the operator; nil dials directly.
+	// Dial reaches the operator. It is required and comes from
+	// httpx.GuardedDialer for httpx.KindUSSDOperator, so that a configured
+	// host cannot reach a service of the installation (SEC-163).
 	Dial func(ctx context.Context, network, address string) (net.Conn, error)
 }
 
@@ -164,6 +166,8 @@ func ParamsFromProfile(p profile.Profile, values, secrets map[string]string) (Pa
 func (p Params) check() error {
 	var wrong string
 	switch {
+	case p.Dial == nil:
+		wrong = "dial"
 	case p.Host == "":
 		wrong = "host"
 	case p.Port < 1 || p.Port > 65535:
