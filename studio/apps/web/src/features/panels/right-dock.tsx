@@ -1577,9 +1577,11 @@ function ActionsPanel(p: DockProps & { ids: readonly string[] }) {
   const id = p.ids.length === 1 ? p.ids[0] : undefined;
   const node = id === undefined ? undefined : nodes.get(id);
   const routes = useMemo(() => {
-    const own = readPlugin(p.documents ?? []).screens;
+    // The canvas's screens carry the titles as they show: a translated one reads as its text, not as the page's first.
+    const titles = new Map(p.screens.map((s) => [s.id, s.title]));
+    const own = readPlugin(p.documents ?? []).screens.map((s) => ({ ...s, title: titles.get(s.id) ?? s.title }));
     return routeOptions(own, readPlugin(p.appDocuments ?? []).screens);
-  }, [p.documents, p.appDocuments]);
+  }, [p.documents, p.appDocuments, p.screens]);
   const doc = id === undefined ? undefined : p.screenOf.get(id);
   const docsState = useEditor((st) => st.docs);
   const file = doc === undefined ? undefined : p.pathOf.get(doc);
