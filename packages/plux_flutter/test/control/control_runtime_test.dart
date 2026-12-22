@@ -498,6 +498,33 @@ void main() {
       expect(find.text('page result of 10'), findsOneWidget);
       expectStillWaiting();
     });
+
+    testWidgets('a release staged before activates once its page is left, '
+        'and neither an ordered rollback nor the next check waits [SYN-004] '
+        '[SYN-060] [REL-006]', (tester) async {
+      await opened(tester);
+      await tester.runAsync(() async {
+        server.release = FakeRelease(11, demo, {'loans': loans});
+        await rt().sync();
+      });
+      expect(rt().active.value!.sequence, 10, reason: 'its page is open');
+      await hold(tester, 12);
+
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, () => rt().active.value?.sequence == 11);
+
+      // Driven by the poll and by pumping: the page was left in the test's
+      // fake-async zone, and what waits for that goes on only when pumped.
+      await publish(3, rollback: rollbackTo(10));
+      timers.last.fire();
+      await settle(tester, () => rt().active.value?.sequence == 10);
+      await settle(tester, () => rt().controlCheckInFlight == null);
+
+      await publish(4, switches: [off(fbs.SwitchScope.Plugin, 'loans')]);
+      timers.last.fire();
+      await settle(tester, () => rt().control.value.snapshot?.version == 4);
+      expectStillWaiting();
+    });
   });
 
   group('when it asks', () {

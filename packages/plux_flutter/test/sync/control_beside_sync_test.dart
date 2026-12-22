@@ -201,6 +201,42 @@ void main() {
       expect(r.outcome, SyncOutcome.staged, reason: '${r.error}');
     });
 
+    test('stages its release beside one that was activated meanwhile '
+        '[SYN-004] [SYN-012]', () async {
+      final e = engine();
+      await install(e, 10);
+      server.release = FakeRelease(11, demo, {'loans': loans});
+      expect((await e.run((_) {})).outcome, SyncOutcome.staged);
+      serveWaiting(12);
+      final run = e.run((_) {});
+      await waiting.future;
+      e.store.activate();
+      allowed.complete();
+      final r = await run;
+      expect(r.outcome, SyncOutcome.staged, reason: '${r.error}');
+      final p = e.store.pointer;
+      expect((p.active, p.lastKnownGood, p.staged), (11, 10, 12));
+      for (final b in e.store.record(11)!.bundles) {
+        expect(e.store.hasObject(ObjectKind.bundles, b.hash), isTrue);
+      }
+    });
+
+    test('stages its release after the active one was reverted, and the '
+        'reverted one stays refused [SYN-006]', () async {
+      final e = engine();
+      await install(e, 10);
+      await install(e, 11);
+      serveWaiting(12);
+      final run = e.run((_) {});
+      await waiting.future;
+      expect(e.store.revert(), isTrue);
+      allowed.complete();
+      final r = await run;
+      expect(r.outcome, SyncOutcome.staged, reason: '${r.error}');
+      final p = e.store.pointer;
+      expect((p.active, p.rejected, p.staged), (10, 11, 12));
+    });
+
     test('stages its release after a feature was switched off: the switch '
         'holds in every release [REL-060]', () async {
       final e = engine();

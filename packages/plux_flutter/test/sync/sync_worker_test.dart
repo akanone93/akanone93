@@ -484,6 +484,22 @@ void main() {
       await soon(attesting);
     });
 
+    test(
+      "changes of the store's pointer are answered [SYN-004] [SYN-006]",
+      () async {
+        final p = await soon(worker.recordFailure());
+        expect(p.active, isNull, reason: 'nothing is on trial');
+        await expectLater(
+          soon(worker.activate()),
+          throwsStateError,
+          reason: 'nothing is staged',
+        );
+        expect((await soon(worker.markHealthy())).staged, isNull);
+        expect((await soon(worker.revert())).active, isNull);
+        expect(server.objectRequests, hasLength(2), reason: 'still waiting');
+      },
+    );
+
     test('closing answers the control check sent before it and ends the '
         'sync [SYN-060] [SYN-010]', () async {
       await killLoans(1);
