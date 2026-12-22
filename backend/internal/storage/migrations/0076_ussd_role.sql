@@ -5,9 +5,10 @@
 -- answers the phone networks connects as plux_ussd and holds only the rights
 -- below, so that taking it over gives nobody the rest of the database.
 --
--- plux_ussd_grants() is the complete list of these rights. A later migration
--- that gives the role a table replaces the function with the longer list and
--- calls it. It can be called again at any time.
+-- plux_ussd_grants() gives the role all its rights and can be called again at
+-- any time. A later migration that gives the role a table puts its part in a
+-- function of its own, named plux_ussd_grants_<table>, and calls
+-- plux_ussd_grants(), which runs every part.
 --
 -- A role belongs to the whole PostgreSQL server and creating one needs
 -- CREATEROLE, which the user of the api role usually does not have. An
@@ -33,6 +34,8 @@ $$;
 CREATE FUNCTION plux_ussd_grants() RETURNS void
     LANGUAGE plpgsql
     AS $$
+    DECLARE
+        part name;
     BEGIN
         IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'plux_ussd') THEN
             RAISE NOTICE 'the database role plux_ussd does not exist; nothing was granted';
@@ -63,6 +66,14 @@ CREATE FUNCTION plux_ussd_grants() RETURNS void
         GRANT EXECUTE ON FUNCTION plux_in_scope(text), plux_current_organization(), plux_current_user(), plux_app_restricted(uuid) TO plux_ussd;
         GRANT SELECT (organization_id, patterns, environment, app_id, subject_kind, user_id, team_id) ON restriction_policies TO plux_ussd;
         GRANT SELECT (organization_id, user_id, team_id) ON memberships TO plux_ussd;
+
+        FOR part IN
+            SELECT proname FROM pg_proc
+             WHERE pronamespace = current_schema()::regnamespace AND starts_with(proname, 'plux_ussd_grants_')
+             ORDER BY proname
+        LOOP
+            EXECUTE format('SELECT %I()', part);
+        END LOOP;
     END;
     $$;
 
