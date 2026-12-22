@@ -1480,6 +1480,62 @@
       "fix": "Reduce the variant, or split the page."
     },
     {
+      "code": "PLX-2400",
+      "reason": "CHANNEL_BLOCKED_ELEMENT",
+      "severity": "error",
+      "title": "Element not available on an enabled channel",
+      "cause": "A widget or action that a text channel cannot run is reachable on a channel the plugin enables (CHN-005).",
+      "fix": "Hide the element on the channel, give it an alternative for the channel, or exclude the page from the channel."
+    },
+    {
+      "code": "PLX-2401",
+      "reason": "CHANNEL_ALTERNATIVE_INVALID",
+      "severity": "error",
+      "title": "Channel alternative invalid",
+      "cause": "The alternative of an element for a text channel does not type-check like the element it replaces, or is itself not available on the channel (CHN-006).",
+      "fix": "Give the alternative the outputs and branches the original has, and build it from elements the channel can run."
+    },
+    {
+      "code": "PLX-2402",
+      "reason": "CHANNEL_LABEL_TOO_LONG",
+      "severity": "error",
+      "title": "Channel label too long",
+      "cause": "A label or text form for a text channel does not fit the smallest screen of the channel in one of the app's languages (USSD-016).",
+      "fix": "Shorten the label, or let the text wrap over several screens."
+    },
+    {
+      "code": "PLX-2403",
+      "reason": "CHANNEL_STORE_MODE_MISSING",
+      "severity": "error",
+      "title": "No user-data store chosen",
+      "cause": "The plugin uses device storage and is enabled on a text channel, and its app has not chosen where user data of text channels is kept (CHN-015).",
+      "fix": "Choose the Plux-hosted or the institution-hosted user-data store in the app's channel settings."
+    },
+    {
+      "code": "PLX-2404",
+      "reason": "CHANNEL_PAGE_INVALID",
+      "severity": "error",
+      "title": "Channel page or menu entry invalid",
+      "cause": "A home-menu entry names a page that does not exist or is excluded from the channel, or a page of a text channel only is the target of a route the Flutter channel can take (CHN-007).",
+      "fix": "Point the entry at an included page, and link pages of a text channel only from other pages of that channel."
+    },
+    {
+      "code": "PLX-2405",
+      "reason": "SMS_TEMPLATE_INVALID",
+      "severity": "error",
+      "title": "SMS template invalid",
+      "cause": "sendSms names a template the plugin does not declare, or the template's parameters, languages or length do not fit (CHN-027).",
+      "fix": "Declare the template with every parameter and language, within the limits sms.templateChars and sms.segmentsPerMessage."
+    },
+    {
+      "code": "PLX-2406",
+      "reason": "CHANNEL_NOT_PUBLISHABLE",
+      "severity": "error",
+      "title": "Channel settings incomplete",
+      "cause": "A text channel is enabled, and its settings lack something the channel needs, such as an auth delegate for a page that requires a signed-in user (USSD-020).",
+      "fix": "Complete the app's channel settings, or disable the channel for the plugin."
+    },
+    {
       "code": "PLX-3001",
       "reason": "MANIFEST_SIGNATURE_INVALID",
       "severity": "error",
@@ -1736,6 +1792,54 @@
       "fix": "Choose a time that does not overlap another rollout."
     },
     {
+      "code": "PLX-3200",
+      "reason": "SHORT_CODE_UNAVAILABLE",
+      "severity": "error",
+      "title": "Short code not in service",
+      "cause": "The dialled short code is not registered, its ownership is not proven, or an administrator has not approved it (USSD-012).",
+      "fix": "Register the code, finish its proof of ownership and have an installation administrator approve it."
+    },
+    {
+      "code": "PLX-3201",
+      "reason": "ROUTE_TARGET_INVALID",
+      "severity": "error",
+      "title": "Short-code route invalid",
+      "cause": "A route points at something a short code cannot open: a plugin without its app, a page that is excluded from USSD, or an app of another organisation (USSD-013).",
+      "fix": "Point the root code at an app or at the organisation's menu, and sub-codes at a plugin or page of that app."
+    },
+    {
+      "code": "PLX-3202",
+      "reason": "GATEWAY_NOT_AUTHENTICATED",
+      "severity": "error",
+      "title": "Gateway connection not authenticated",
+      "cause": "A gateway request came from an address outside the allowlist, without the configured client certificate, or with a missing, wrong or expired signature (USSD-011).",
+      "fix": "Compare the adapter's certificate, signature and address settings with those the operator uses."
+    },
+    {
+      "code": "PLX-3203",
+      "reason": "ADAPTER_CAPABILITY_MISSING",
+      "severity": "error",
+      "title": "Adapter capability missing",
+      "cause": "The active adapter of the short code does not support what was asked of it, such as push, SMS or a SIM-swap query (USSD-002).",
+      "fix": "Use an adapter that supports it, or switch the feature off for the app."
+    },
+    {
+      "code": "PLX-3204",
+      "reason": "SHORT_CODE_PROVIDER_MISSING",
+      "severity": "error",
+      "title": "No active provider for the short code",
+      "cause": "The short code has no active gateway adapter (USSD-010).",
+      "fix": "Activate an adapter for the short code."
+    },
+    {
+      "code": "PLX-3205",
+      "reason": "SHORT_CODE_CONFLICT",
+      "severity": "error",
+      "title": "Short code already registered",
+      "cause": "Another organisation of the installation, or another adapter, already holds the short code (USSD-012).",
+      "fix": "Ask an installation administrator who holds the code."
+    },
+    {
       "code": "PLX-3500",
       "reason": "BACKGROUND_SYNC_FAILED",
       "severity": "error",
@@ -1950,6 +2054,70 @@
       "title": "Widget package not registered",
       "cause": "A widget comes from an optional package that is not registered in this app, so the widget is not built (RT-060).",
       "fix": "Register the package in the host app, or remove the widget from the page."
+    },
+    {
+      "code": "PLX-4500",
+      "reason": "TEXT_SESSION_UNKNOWN",
+      "severity": "error",
+      "title": "Text session unknown or expired",
+      "cause": "A step arrived for a session that does not exist, has ended or has expired (CHN-012).",
+      "fix": "Dial the code again to start a new session."
+    },
+    {
+      "code": "PLX-4501",
+      "reason": "TEXT_SESSION_STATE_UNAVAILABLE",
+      "severity": "error",
+      "title": "Text session state unavailable",
+      "cause": "The session state could not be read or written, so the session ended instead of continuing with a state that may be wrong (CHN-012).",
+      "fix": "Check the shared cache; the user starts a new session."
+    },
+    {
+      "code": "PLX-4502",
+      "reason": "TEXT_RELEASE_UNAVAILABLE",
+      "severity": "error",
+      "title": "Release not available to the text channel",
+      "cause": "The server runtime has no verified release it can execute for this app and environment (CHN-010).",
+      "fix": "Check that a release is published, that the runtime is enrolled for the app, and that it supports the release's channel features."
+    },
+    {
+      "code": "PLX-4503",
+      "reason": "TEXT_SESSION_REPLACED",
+      "severity": "info",
+      "title": "Text session replaced by a newer one",
+      "cause": "The same person started another session with the app, so the older one ended (CHN-031).",
+      "fix": "Continue in the newer session."
+    },
+    {
+      "code": "PLX-4510",
+      "reason": "CHANNEL_ELEMENT_REFUSED",
+      "severity": "error",
+      "title": "Blocked element reached on a text channel",
+      "cause": "The executor reached an element that a text channel cannot run (CHN-005).",
+      "fix": "Publish the plugin again; the compiler reports the element and its fixes."
+    },
+    {
+      "code": "PLX-4511",
+      "reason": "RESPONSE_BUDGET_EXCEEDED",
+      "severity": "error",
+      "title": "Response budget exceeded",
+      "cause": "The screen was not ready within the time the channel allows, and the app's slow-call policy ended the session (CHN-020).",
+      "fix": "Make the called API faster, or choose the policy that reports the result by SMS."
+    },
+    {
+      "code": "PLX-4512",
+      "reason": "STEP_BUDGET_EXCEEDED",
+      "severity": "error",
+      "title": "Step budget exceeded",
+      "cause": "One key press ran more action steps than the limit ussd.stepsPerKeypress allows (CHN-011).",
+      "fix": "Shorten the action graph, or move the work into a function."
+    },
+    {
+      "code": "PLX-4513",
+      "reason": "CHANNEL_OVERLOADED",
+      "severity": "error",
+      "title": "Channel overloaded",
+      "cause": "A rate or connection limit of the channel was reached, so the new session ended with a short message (USSD-040).",
+      "fix": "Try again later; an administrator can raise the limit or add instances."
     },
     {
       "code": "PLX-5001",
@@ -2398,6 +2566,38 @@
       "title": "Host event payload invalid",
       "cause": "The payload of Plux.sendEvent lacks a field the app's hostEvents declaration requires, has a field it does not declare, or has a value that does not fit the field's type; nothing runs (HST-013).",
       "fix": "Send the declared fields with values of their types; plux codegen generates typed senders that make this a compile error."
+    },
+    {
+      "code": "PLX-5600",
+      "reason": "USER_DATA_DELEGATE_FAILED",
+      "severity": "error",
+      "title": "Storage delegate failed",
+      "cause": "The institution's storage delegate did not answer in time, or its reply does not follow the contract (CHN-017).",
+      "fix": "Check the delegate's address, certificate and logs, and run its contract test."
+    },
+    {
+      "code": "PLX-5601",
+      "reason": "USER_DATA_CONFLICT",
+      "severity": "error",
+      "title": "User data changed meanwhile",
+      "cause": "The record was changed after it was read, so the write was refused (CHN-031).",
+      "fix": "Read the record again and repeat the change."
+    },
+    {
+      "code": "PLX-5602",
+      "reason": "USER_DATA_QUOTA_EXCEEDED",
+      "severity": "error",
+      "title": "User-data quota exceeded",
+      "cause": "The write would exceed the size or record limits of the user-data store (CHN-016).",
+      "fix": "Store less, delete old records, or raise the limit."
+    },
+    {
+      "code": "PLX-5603",
+      "reason": "USER_DATA_MODE_UNSET",
+      "severity": "error",
+      "title": "No user-data store for the app",
+      "cause": "A storage action ran on a text channel of an app without a user-data store (CHN-015).",
+      "fix": "Choose the store mode in the app's channel settings."
     },
     {
       "code": "PLX-6001",
@@ -2870,6 +3070,118 @@
       "title": "Session absolute timeout",
       "cause": "The session reached the maximum lifetime the organisation allows.",
       "fix": "Sign in again."
+    },
+    {
+      "code": "PLX-6300",
+      "reason": "PIN_REJECTED",
+      "severity": "error",
+      "title": "PIN not accepted",
+      "cause": "The institution did not accept the PIN (USSD-020).",
+      "fix": "Enter the PIN again; the institution can reset a forgotten one."
+    },
+    {
+      "code": "PLX-6301",
+      "reason": "PIN_LOCKED_OUT",
+      "severity": "error",
+      "title": "Locked after wrong PINs",
+      "cause": "Too many wrong PINs were entered for this number and app (USSD-023).",
+      "fix": "Wait until the lock ends, or contact the institution."
+    },
+    {
+      "code": "PLX-6302",
+      "reason": "SIM_RECENTLY_SWAPPED",
+      "severity": "error",
+      "title": "SIM changed recently",
+      "cause": "The operator reports a SIM swap within the block window, so the sensitive action was refused (USSD-024).",
+      "fix": "Wait until the block window has passed, or approve the action in the registered app."
+    },
+    {
+      "code": "PLX-6303",
+      "reason": "SIM_SWAP_UNKNOWN",
+      "severity": "error",
+      "title": "SIM-swap status unknown",
+      "cause": "The operator gave no SIM-swap answer, and the security configuration refuses sensitive actions without one (USSD-024).",
+      "fix": "Check the adapter's SIM-swap query, or change ussdSimSwapUnknown."
+    },
+    {
+      "code": "PLX-6304",
+      "reason": "CHANNEL_NOT_ALLOWED",
+      "severity": "error",
+      "title": "Channel not allowed by the security profile",
+      "cause": "The app's security profile or a guard refuses the text channel, and no approved exception covers it (USSD-026).",
+      "fix": "Request a USSD exception for the app or the guard, or use the app."
+    },
+    {
+      "code": "PLX-6305",
+      "reason": "EXCEPTION_FACTORS_MISSING",
+      "severity": "error",
+      "title": "Factors of the exception not verified",
+      "cause": "An exception covers the action, and the session has not verified the factors it names (USSD-026).",
+      "fix": "Verify the PIN, or approve the action in the registered app, as the exception requires."
+    },
+    {
+      "code": "PLX-6306",
+      "reason": "SESSION_TOKEN_INVALID",
+      "severity": "error",
+      "title": "Session-bound token invalid",
+      "cause": "The end-user token has expired, belongs to another session or runtime, or its proof was missing, wrong or used before (USSD-022).",
+      "fix": "Start a new session and verify the PIN again."
+    },
+    {
+      "code": "PLX-6307",
+      "reason": "USSD_APPROVAL_INVALID",
+      "severity": "error",
+      "title": "USSD approval invalid",
+      "cause": "The institution's approval is not signed by its registered key, has expired, or does not match the amount and payee that were shown (USSD-027).",
+      "fix": "Repeat the transaction; check the institution's key if it happens again."
+    },
+    {
+      "code": "PLX-6308",
+      "reason": "PUSH_NOT_ALLOWED",
+      "severity": "error",
+      "title": "USSD push not allowed",
+      "cause": "This use of push is switched off, or consent, quiet hours, the daily limit or the PIN window do not allow it (USSD-029).",
+      "fix": "Switch the use on with approval, ask for consent, or send it at another time."
+    },
+    {
+      "code": "PLX-6309",
+      "reason": "SERVER_RUNTIME_REFUSED",
+      "severity": "error",
+      "title": "Server runtime not enrolled",
+      "cause": "The server runtime is unknown, revoked, or not enrolled for this app, or its certificate or proof does not match (USSD-031).",
+      "fix": "Enrol the runtime for the app, or rotate its certificate and keys."
+    },
+    {
+      "code": "PLX-6310",
+      "reason": "RISK_LIMIT_EXCEEDED",
+      "severity": "error",
+      "title": "Risk limit exceeded",
+      "cause": "The action exceeds the amount or the number per day the app allows on USSD (USSD-025).",
+      "fix": "Use the app for this action, or change the app's USSD risk limits."
+    },
+    {
+      "code": "PLX-6311",
+      "reason": "AUTH_DELEGATE_FAILED",
+      "severity": "error",
+      "title": "Auth delegate failed",
+      "cause": "The institution's auth delegate did not answer in time, or its reply does not follow the contract (USSD-020).",
+      "fix": "Check the delegate's address, certificate and logs, and run its test from the app's channel settings."
+    },
+    {
+      "code": "PLX-6312",
+      "reason": "DATA_RESIDENCY_MISMATCH",
+      "severity": "warning",
+      "title": "Endpoint outside the data-residency region",
+      "cause": "An adapter or delegate endpoint is declared in another region than the installation's data-residency region (USSD-037).",
+      "fix": "Use an endpoint inside the region, or record why the data may leave it."
+    },
+    {
+      "code": "PLX-6313",
+      "reason": "SMS_NOT_ALLOWED",
+      "severity": "error",
+      "title": "SMS not allowed",
+      "cause": "The app lacks the capability, the template is switched off, or consent or a daily limit does not allow the message (CHN-027).",
+      "fix": "Approve the capability, switch the template on, or send the message later."
     },
     {
       "code": "PLX-7001",
@@ -3758,6 +4070,30 @@
       "title": "Flutter SDK unavailable",
       "cause": "The Flutter SDK needed to run golden tests is not installed or not on the path, so the tests could not start (TST-003).",
       "fix": "Install the Flutter version pinned in the Makefile and make it available on the path."
+    },
+    {
+      "code": "PLX-9500",
+      "reason": "SIMULATOR_PROFILE_INVALID",
+      "severity": "error",
+      "title": "Simulator profile invalid",
+      "cause": "The operator profile for the USSD simulator does not match its schema (USSD-003).",
+      "fix": "Correct the profile; schema/ussd/profiles has complete examples."
+    },
+    {
+      "code": "PLX-9501",
+      "reason": "OWNERSHIP_PROOF_FAILED",
+      "severity": "error",
+      "title": "Ownership of the short code not proven",
+      "cause": "The verification dial did not arrive, carried another number, or came too late (USSD-012).",
+      "fix": "Start the proof again and dial the code shown within its time limit."
+    },
+    {
+      "code": "PLX-9502",
+      "reason": "USSD_SCRIPT_FAILED",
+      "severity": "error",
+      "title": "USSD script failed",
+      "cause": "A screen of the scripted session differs from what the script expects (CLI-009).",
+      "fix": "Compare the expected and the actual screen in the output."
     }
   ]
 }

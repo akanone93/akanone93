@@ -325,6 +325,14 @@ The catalogue is grouped as area, feature, action (`GOV-002`). A restriction pol
 |---|---|---|---|---|---|---|
 | `sessions.manage` | `manage` | List and revoke the sessions of other members. | high | yes | organization |  |
 
+### Area `sms`
+
+#### Feature `templates`
+
+| Permission | Action | Description | Risk | Step-up | Scope | Read-only |
+|---|---|---|---|---|---|---|
+| `sms.templates.manage` | `manage` | Set the SMS sender of an app and switch its SMS templates off or on. | medium |  | environment |  |
+
 ### Area `sso`
 
 #### Feature `sso`
@@ -365,6 +373,47 @@ The catalogue is grouped as area, feature, action (`GOV-002`). A restriction pol
 | Permission | Action | Description | Risk | Step-up | Scope | Read-only |
 |---|---|---|---|---|---|---|
 | `trash.manage` | `manage` | Restore and purge trashed items. | medium |  | app |  |
+
+### Area `ussd`
+
+#### Feature `adapters`
+
+| Permission | Action | Description | Risk | Step-up | Scope | Read-only |
+|---|---|---|---|---|---|---|
+| `ussd.adapters.manage` | `manage` | Configure USSD gateway adapters and switch the provider of a short code. | high | yes | organization |  |
+
+#### Feature `exceptions`
+
+| Permission | Action | Description | Risk | Step-up | Scope | Read-only |
+|---|---|---|---|---|---|---|
+| `ussd.exceptions.request` | `request` | Request or revoke a USSD exception to the security profile. | high | yes | environment |  |
+
+#### Feature `push`
+
+| Permission | Action | Description | Risk | Step-up | Scope | Read-only |
+|---|---|---|---|---|---|---|
+| `ussd.push.manage` | `manage` | Switch the uses of USSD push on or off. | high | yes | environment |  |
+
+#### Feature `runtimes`
+
+| Permission | Action | Description | Risk | Step-up | Scope | Read-only |
+|---|---|---|---|---|---|---|
+| `ussd.runtimes.manage` | `manage` | Enrol, rotate and revoke server runtimes; the call also needs an installation administrator. | high | yes | organization |  |
+
+#### Feature `shortcodes`
+
+| Permission | Action | Description | Risk | Step-up | Scope | Read-only |
+|---|---|---|---|---|---|---|
+| `ussd.shortcodes.manage` | `manage` | Register short codes, prove their ownership and change their routes. | high | yes | organization |  |
+
+#### Feature `ussd`
+
+| Permission | Action | Description | Risk | Step-up | Scope | Read-only |
+|---|---|---|---|---|---|---|
+| `ussd.debug` | `debug` | Follow the live USSD sessions of allowlisted test numbers. | medium |  | environment | yes |
+| `ussd.manage` | `manage` | Change the USSD settings, delegates, menus and user-data store of an app. | high | yes | environment |  |
+| `ussd.simulate` | `simulate` | Run an app in the USSD simulator. | low |  | app |  |
+| `ussd.view` | `view` | View USSD settings, short codes, adapters without secrets, exceptions and usage. | low |  | organization | yes |
 
 ### Area `webhooks`
 
@@ -441,10 +490,20 @@ A role holds exactly the permissions marked below; there is no inheritance.
 | `search.read` | ✓ |  | ✓ |  | ✓ |  | ✓ | ✓ | ✓ |  |
 | `secrets.manage` | ✓ | ✓ |  |  |  |  |  |  |  |  |
 | `sessions.manage` | ✓ |  |  |  |  |  |  |  |  |  |
+| `sms.templates.manage` | ✓ | ✓ |  |  |  |  |  |  |  |  |
 | `sso.manage` | ✓ |  |  |  |  |  |  |  |  |  |
 | `teams.manage` | ✓ |  |  |  |  |  |  |  |  |  |
 | `tokens.manage` | ✓ | ✓ |  |  |  |  |  |  |  |  |
 | `translations.approve` | ✓ | ✓ |  |  |  |  |  |  |  |  |
 | `translations.edit` | ✓ | ✓ |  | ✓ | ✓ | ✓ |  |  |  |  |
 | `trash.manage` | ✓ | ✓ |  |  |  |  |  |  |  |  |
+| `ussd.adapters.manage` | ✓ | ✓ |  |  |  |  |  |  |  |  |
+| `ussd.debug` | ✓ | ✓ |  | ✓ |  |  |  |  |  |  |
+| `ussd.exceptions.request` | ✓ | ✓ |  |  |  |  |  |  |  |  |
+| `ussd.manage` | ✓ | ✓ |  |  |  |  |  |  |  |  |
+| `ussd.push.manage` | ✓ | ✓ |  |  |  |  |  |  |  |  |
+| `ussd.runtimes.manage` | ✓ |  |  |  |  |  |  |  |  |  |
+| `ussd.shortcodes.manage` | ✓ | ✓ |  |  |  |  |  |  |  |  |
+| `ussd.simulate` | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ |  |  |  |
+| `ussd.view` | ✓ | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ | ✓ | ✓ |
 | `webhooks.manage` | ✓ |  |  |  |  |  |  |  |  |  |

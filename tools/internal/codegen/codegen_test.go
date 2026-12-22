@@ -81,7 +81,7 @@ func TestLoadLimitsValidatesEveryField_LIM_001(t *testing.T) {
 		"zero default":      entry("a.one", "default=0"),
 		"warning too high":  entry("a.one", "warning=10"),
 		"negative warning":  entry("a.one", "warning=-1"),
-		"bad phase":         entry("a.one", `phase="P16"`),
+		"bad phase":         entry("a.one", `phase="P18"`),
 		"no sentence":       entry("a.one", `description="things"`),
 		"no requirements":   entry("a.one", "requirements=[]"),
 		"bad requirement":   entry("a.one", `requirements=["x"]`),

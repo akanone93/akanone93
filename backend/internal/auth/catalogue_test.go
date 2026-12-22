@@ -18,11 +18,11 @@ import (
 )
 
 // permissionConstants reads the Permission constants the package declares in
-// rbac.go and rbac_p9.go.
+// rbac.go, rbac_p9.go and rbac_p17.go.
 func permissionConstants(t *testing.T) []string {
 	t.Helper()
 	var out []string
-	for _, file := range []string{"rbac.go", "rbac_p9.go"} {
+	for _, file := range []string{"rbac.go", "rbac_p9.go", "rbac_p17.go"} {
 		f, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
 		if err != nil {
 			t.Fatal(err)
@@ -75,8 +75,8 @@ func TestCatalogueEqualsTheConstants_GOV_002(t *testing.T) {
 func TestCatalogueEntries_GOV_002(t *testing.T) {
 	t.Parallel()
 	cat := auth.Catalogue()
-	if len(cat) != 56 {
-		t.Errorf("the catalogue has %d permissions, want 56 (24 existing, 26 of P9, 2 of P10, 4 of P11)", len(cat))
+	if len(cat) != 66 {
+		t.Errorf("the catalogue has %d permissions, want 66 (24 existing, 26 of P9, 2 of P10, 4 of P11, 10 of P17)", len(cat))
 	}
 	for i, e := range cat {
 		if e.Description == "" || !strings.HasSuffix(e.Description, ".") {
@@ -155,6 +155,9 @@ func TestStepUpOfExistingPermissionsIsUnchanged_GOV_002(t *testing.T) {
 // P11 adds the two library permissions, which the Admin holds (ADR-0098),
 // analytics.manage, which the Admin holds (ANL-020), and gateway.manage,
 // which the Admin holds (ADR-0108).
+// P17 adds the ten permissions of the USSD channel: the Admin holds all but
+// ussd.runtimes.manage, the Developer runs and follows simulated and test
+// sessions, and the Viewer reads the configuration (ADR-0123).
 func TestExistingRolesKeepTheirGrants_GOV_002(t *testing.T) {
 	t.Parallel()
 	held := map[auth.Role][]auth.Permission{
@@ -166,12 +169,15 @@ func TestExistingRolesKeepTheirGrants_GOV_002(t *testing.T) {
 			auth.TrashManage, auth.A11yWaive, auth.GoldensApprove, auth.TranslationsApprove, auth.TranslationsEdit,
 			auth.RestrictionsManage, auth.DevSessionCreate, auth.DevSessionObserve,
 			auth.LibraryManage, auth.LibraryPublish, auth.AnalyticsManage, auth.GatewayManage,
+			auth.SMSTemplatesManage, auth.USSDAdaptersManage, auth.USSDDebug, auth.USSDExceptionsRequest,
+			auth.USSDManage, auth.USSDPushManage, auth.USSDShortCodesManage, auth.USSDSimulate, auth.USSDView,
 		},
 		auth.RoleDeveloper: {
 			auth.AppRead, auth.FunctionDeploy, auth.FunctionRead, auth.OrganizationRead, auth.PluginEdit,
 			auth.PluginRead, auth.ReleasePublish, auth.TranslationsEdit, auth.DevSessionCreate, auth.DevSessionObserve,
+			auth.USSDDebug, auth.USSDSimulate, auth.USSDView,
 		},
-		auth.RoleViewer:     {auth.AppRead, auth.DevSessionObserve, auth.FunctionRead, auth.OrganizationRead, auth.PluginRead},
+		auth.RoleViewer:     {auth.AppRead, auth.DevSessionObserve, auth.FunctionRead, auth.OrganizationRead, auth.PluginRead, auth.USSDView},
 		auth.RoleTranslator: {auth.AppRead, auth.OrganizationRead, auth.PluginRead, auth.TranslationsEdit},
 	}
 	for role, want := range held {

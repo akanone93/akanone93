@@ -925,6 +925,41 @@ var registry = []Definition{
 		"Reduce the variant, or split the page.", false,
 	},
 	{
+		ChannelBlockedElement, "CHANNEL_BLOCKED_ELEMENT", SeverityError, "Element not available on an enabled channel",
+		"A widget or action that a text channel cannot run is reachable on a channel the plugin enables (CHN-005).",
+		"Hide the element on the channel, give it an alternative for the channel, or exclude the page from the channel.", false,
+	},
+	{
+		ChannelAlternativeInvalid, "CHANNEL_ALTERNATIVE_INVALID", SeverityError, "Channel alternative invalid",
+		"The alternative of an element for a text channel does not type-check like the element it replaces, or is itself not available on the channel (CHN-006).",
+		"Give the alternative the outputs and branches the original has, and build it from elements the channel can run.", false,
+	},
+	{
+		ChannelLabelTooLong, "CHANNEL_LABEL_TOO_LONG", SeverityError, "Channel label too long",
+		"A label or text form for a text channel does not fit the smallest screen of the channel in one of the app's languages (USSD-016).",
+		"Shorten the label, or let the text wrap over several screens.", false,
+	},
+	{
+		ChannelStoreModeMissing, "CHANNEL_STORE_MODE_MISSING", SeverityError, "No user-data store chosen",
+		"The plugin uses device storage and is enabled on a text channel, and its app has not chosen where user data of text channels is kept (CHN-015).",
+		"Choose the Plux-hosted or the institution-hosted user-data store in the app's channel settings.", false,
+	},
+	{
+		ChannelPageInvalid, "CHANNEL_PAGE_INVALID", SeverityError, "Channel page or menu entry invalid",
+		"A home-menu entry names a page that does not exist or is excluded from the channel, or a page of a text channel only is the target of a route the Flutter channel can take (CHN-007).",
+		"Point the entry at an included page, and link pages of a text channel only from other pages of that channel.", false,
+	},
+	{
+		SMSTemplateInvalid, "SMS_TEMPLATE_INVALID", SeverityError, "SMS template invalid",
+		"sendSms names a template the plugin does not declare, or the template's parameters, languages or length do not fit (CHN-027).",
+		"Declare the template with every parameter and language, within the limits sms.templateChars and sms.segmentsPerMessage.", false,
+	},
+	{
+		ChannelNotPublishable, "CHANNEL_NOT_PUBLISHABLE", SeverityError, "Channel settings incomplete",
+		"A text channel is enabled, and its settings lack something the channel needs, such as an auth delegate for a page that requires a signed-in user (USSD-020).",
+		"Complete the app's channel settings, or disable the channel for the plugin.", false,
+	},
+	{
 		ManifestSignatureInvalid, "MANIFEST_SIGNATURE_INVALID", SeverityError, "Manifest signature invalid",
 		"The manifest is not signed by a key the app trusts, is not in canonical form, or names another app, environment or channel (SEC-052, ADR-0029).",
 		"The device keeps its current release. Check that the app embeds the environment's keys from `plux pull`, and that the server signs with that environment's key.", false,
@@ -1087,6 +1122,36 @@ var registry = []Definition{
 		"Choose a time that does not overlap another rollout.", false,
 	},
 	{
+		ShortCodeUnavailable, "SHORT_CODE_UNAVAILABLE", SeverityError, "Short code not in service",
+		"The dialled short code is not registered, its ownership is not proven, or an administrator has not approved it (USSD-012).",
+		"Register the code, finish its proof of ownership and have an installation administrator approve it.", false,
+	},
+	{
+		RouteTargetInvalid, "ROUTE_TARGET_INVALID", SeverityError, "Short-code route invalid",
+		"A route points at something a short code cannot open: a plugin without its app, a page that is excluded from USSD, or an app of another organisation (USSD-013).",
+		"Point the root code at an app or at the organisation's menu, and sub-codes at a plugin or page of that app.", false,
+	},
+	{
+		GatewayNotAuthenticated, "GATEWAY_NOT_AUTHENTICATED", SeverityError, "Gateway connection not authenticated",
+		"A gateway request came from an address outside the allowlist, without the configured client certificate, or with a missing, wrong or expired signature (USSD-011).",
+		"Compare the adapter's certificate, signature and address settings with those the operator uses.", false,
+	},
+	{
+		AdapterCapabilityMissing, "ADAPTER_CAPABILITY_MISSING", SeverityError, "Adapter capability missing",
+		"The active adapter of the short code does not support what was asked of it, such as push, SMS or a SIM-swap query (USSD-002).",
+		"Use an adapter that supports it, or switch the feature off for the app.", false,
+	},
+	{
+		ShortCodeProviderMissing, "SHORT_CODE_PROVIDER_MISSING", SeverityError, "No active provider for the short code",
+		"The short code has no active gateway adapter (USSD-010).",
+		"Activate an adapter for the short code.", false,
+	},
+	{
+		ShortCodeConflict, "SHORT_CODE_CONFLICT", SeverityError, "Short code already registered",
+		"Another organisation of the installation, or another adapter, already holds the short code (USSD-012).",
+		"Ask an installation administrator who holds the code.", false,
+	},
+	{
 		BackgroundSyncFailed, "BACKGROUND_SYNC_FAILED", SeverityError, "Background sync failed",
 		"A sync that the operating system started in the background could not complete: the server was unreachable, a download failed, or the time the system grants a background task ran out (SYN-014). The cause is in the error's details.",
 		"The device keeps its current release and the next foreground start or background run tries again; check the device's connectivity and the server's health.", false,
@@ -1221,6 +1286,46 @@ var registry = []Definition{
 		WidgetPackageMissing, "WIDGET_PACKAGE_MISSING", SeverityError, "Widget package not registered",
 		"A widget comes from an optional package that is not registered in this app, so the widget is not built (RT-060).",
 		"Register the package in the host app, or remove the widget from the page.", false,
+	},
+	{
+		TextSessionUnknown, "TEXT_SESSION_UNKNOWN", SeverityError, "Text session unknown or expired",
+		"A step arrived for a session that does not exist, has ended or has expired (CHN-012).",
+		"Dial the code again to start a new session.", false,
+	},
+	{
+		TextSessionStateUnavailable, "TEXT_SESSION_STATE_UNAVAILABLE", SeverityError, "Text session state unavailable",
+		"The session state could not be read or written, so the session ended instead of continuing with a state that may be wrong (CHN-012).",
+		"Check the shared cache; the user starts a new session.", false,
+	},
+	{
+		TextReleaseUnavailable, "TEXT_RELEASE_UNAVAILABLE", SeverityError, "Release not available to the text channel",
+		"The server runtime has no verified release it can execute for this app and environment (CHN-010).",
+		"Check that a release is published, that the runtime is enrolled for the app, and that it supports the release's channel features.", false,
+	},
+	{
+		TextSessionReplaced, "TEXT_SESSION_REPLACED", SeverityInfo, "Text session replaced by a newer one",
+		"The same person started another session with the app, so the older one ended (CHN-031).",
+		"Continue in the newer session.", false,
+	},
+	{
+		ChannelElementRefused, "CHANNEL_ELEMENT_REFUSED", SeverityError, "Blocked element reached on a text channel",
+		"The executor reached an element that a text channel cannot run (CHN-005).",
+		"Publish the plugin again; the compiler reports the element and its fixes.", false,
+	},
+	{
+		ResponseBudgetExceeded, "RESPONSE_BUDGET_EXCEEDED", SeverityError, "Response budget exceeded",
+		"The screen was not ready within the time the channel allows, and the app's slow-call policy ended the session (CHN-020).",
+		"Make the called API faster, or choose the policy that reports the result by SMS.", false,
+	},
+	{
+		StepBudgetExceeded, "STEP_BUDGET_EXCEEDED", SeverityError, "Step budget exceeded",
+		"One key press ran more action steps than the limit ussd.stepsPerKeypress allows (CHN-011).",
+		"Shorten the action graph, or move the work into a function.", false,
+	},
+	{
+		ChannelOverloaded, "CHANNEL_OVERLOADED", SeverityError, "Channel overloaded",
+		"A rate or connection limit of the channel was reached, so the new session ended with a short message (USSD-040).",
+		"Try again later; an administrator can raise the limit or add instances.", false,
 	},
 	{
 		ActionTimeout, "ACTION_TIMEOUT", SeverityError, "Action timed out",
@@ -1510,6 +1615,26 @@ var registry = []Definition{
 	},
 
 	// Security.
+	{
+		UserDataDelegateFailed, "USER_DATA_DELEGATE_FAILED", SeverityError, "Storage delegate failed",
+		"The institution's storage delegate did not answer in time, or its reply does not follow the contract (CHN-017).",
+		"Check the delegate's address, certificate and logs, and run its contract test.", false,
+	},
+	{
+		UserDataConflict, "USER_DATA_CONFLICT", SeverityError, "User data changed meanwhile",
+		"The record was changed after it was read, so the write was refused (CHN-031).",
+		"Read the record again and repeat the change.", false,
+	},
+	{
+		UserDataQuotaExceeded, "USER_DATA_QUOTA_EXCEEDED", SeverityError, "User-data quota exceeded",
+		"The write would exceed the size or record limits of the user-data store (CHN-016).",
+		"Store less, delete old records, or raise the limit.", false,
+	},
+	{
+		UserDataModeUnset, "USER_DATA_MODE_UNSET", SeverityError, "No user-data store for the app",
+		"A storage action ran on a text channel of an app without a user-data store (CHN-015).",
+		"Choose the store mode in the app's channel settings.", false,
+	},
 	{
 		AttestationFailed, "ATTESTATION_FAILED", SeverityError, "Device attestation failed",
 		"The platform attestation presented at registration or re-attestation did not verify against the trusted roots, the challenge or the app identity (SEC-002, SEC-003, SEC-004, SEC-005).",
@@ -1807,6 +1932,76 @@ var registry = []Definition{
 		SessionAbsoluteTimeout, "SESSION_ABSOLUTE_TIMEOUT", SeverityError, "Session absolute timeout",
 		"The session reached the maximum lifetime the organisation allows.",
 		"Sign in again.", false,
+	},
+	{
+		PINRejected, "PIN_REJECTED", SeverityError, "PIN not accepted",
+		"The institution did not accept the PIN (USSD-020).",
+		"Enter the PIN again; the institution can reset a forgotten one.", false,
+	},
+	{
+		PINLockedOut, "PIN_LOCKED_OUT", SeverityError, "Locked after wrong PINs",
+		"Too many wrong PINs were entered for this number and app (USSD-023).",
+		"Wait until the lock ends, or contact the institution.", false,
+	},
+	{
+		SIMRecentlySwapped, "SIM_RECENTLY_SWAPPED", SeverityError, "SIM changed recently",
+		"The operator reports a SIM swap within the block window, so the sensitive action was refused (USSD-024).",
+		"Wait until the block window has passed, or approve the action in the registered app.", false,
+	},
+	{
+		SIMSwapUnknown, "SIM_SWAP_UNKNOWN", SeverityError, "SIM-swap status unknown",
+		"The operator gave no SIM-swap answer, and the security configuration refuses sensitive actions without one (USSD-024).",
+		"Check the adapter's SIM-swap query, or change ussdSimSwapUnknown.", false,
+	},
+	{
+		ChannelNotAllowed, "CHANNEL_NOT_ALLOWED", SeverityError, "Channel not allowed by the security profile",
+		"The app's security profile or a guard refuses the text channel, and no approved exception covers it (USSD-026).",
+		"Request a USSD exception for the app or the guard, or use the app.", false,
+	},
+	{
+		ExceptionFactorsMissing, "EXCEPTION_FACTORS_MISSING", SeverityError, "Factors of the exception not verified",
+		"An exception covers the action, and the session has not verified the factors it names (USSD-026).",
+		"Verify the PIN, or approve the action in the registered app, as the exception requires.", false,
+	},
+	{
+		SessionTokenInvalid, "SESSION_TOKEN_INVALID", SeverityError, "Session-bound token invalid",
+		"The end-user token has expired, belongs to another session or runtime, or its proof was missing, wrong or used before (USSD-022).",
+		"Start a new session and verify the PIN again.", false,
+	},
+	{
+		USSDApprovalInvalid, "USSD_APPROVAL_INVALID", SeverityError, "USSD approval invalid",
+		"The institution's approval is not signed by its registered key, has expired, or does not match the amount and payee that were shown (USSD-027).",
+		"Repeat the transaction; check the institution's key if it happens again.", false,
+	},
+	{
+		PushNotAllowed, "PUSH_NOT_ALLOWED", SeverityError, "USSD push not allowed",
+		"This use of push is switched off, or consent, quiet hours, the daily limit or the PIN window do not allow it (USSD-029).",
+		"Switch the use on with approval, ask for consent, or send it at another time.", false,
+	},
+	{
+		ServerRuntimeRefused, "SERVER_RUNTIME_REFUSED", SeverityError, "Server runtime not enrolled",
+		"The server runtime is unknown, revoked, or not enrolled for this app, or its certificate or proof does not match (USSD-031).",
+		"Enrol the runtime for the app, or rotate its certificate and keys.", false,
+	},
+	{
+		RiskLimitExceeded, "RISK_LIMIT_EXCEEDED", SeverityError, "Risk limit exceeded",
+		"The action exceeds the amount or the number per day the app allows on USSD (USSD-025).",
+		"Use the app for this action, or change the app's USSD risk limits.", false,
+	},
+	{
+		AuthDelegateFailed, "AUTH_DELEGATE_FAILED", SeverityError, "Auth delegate failed",
+		"The institution's auth delegate did not answer in time, or its reply does not follow the contract (USSD-020).",
+		"Check the delegate's address, certificate and logs, and run its test from the app's channel settings.", false,
+	},
+	{
+		DataResidencyMismatch, "DATA_RESIDENCY_MISMATCH", SeverityWarning, "Endpoint outside the data-residency region",
+		"An adapter or delegate endpoint is declared in another region than the installation's data-residency region (USSD-037).",
+		"Use an endpoint inside the region, or record why the data may leave it.", false,
+	},
+	{
+		SMSNotAllowed, "SMS_NOT_ALLOWED", SeverityError, "SMS not allowed",
+		"The app lacks the capability, the template is switched off, or consent or a daily limit does not allow the message (CHN-027).",
+		"Approve the capability, switch the template on, or send the message later.", false,
 	},
 	{
 		FunctionTimeout, "FUNCTION_TIMEOUT", SeverityError, "Function timed out",
@@ -2369,5 +2564,20 @@ var registry = []Definition{
 		FlutterSDKUnavailable, "FLUTTER_SDK_UNAVAILABLE", SeverityError, "Flutter SDK unavailable",
 		"The Flutter SDK needed to run golden tests is not installed or not on the path, so the tests could not start (TST-003).",
 		"Install the Flutter version pinned in the Makefile and make it available on the path.", false,
+	},
+	{
+		SimulatorProfileInvalid, "SIMULATOR_PROFILE_INVALID", SeverityError, "Simulator profile invalid",
+		"The operator profile for the USSD simulator does not match its schema (USSD-003).",
+		"Correct the profile; schema/ussd/profiles has complete examples.", false,
+	},
+	{
+		OwnershipProofFailed, "OWNERSHIP_PROOF_FAILED", SeverityError, "Ownership of the short code not proven",
+		"The verification dial did not arrive, carried another number, or came too late (USSD-012).",
+		"Start the proof again and dial the code shown within its time limit.", false,
+	},
+	{
+		USSDScriptFailed, "USSD_SCRIPT_FAILED", SeverityError, "USSD script failed",
+		"A screen of the scripted session differs from what the script expects (CLI-009).",
+		"Compare the expected and the actual screen in the output.", false,
 	},
 }
