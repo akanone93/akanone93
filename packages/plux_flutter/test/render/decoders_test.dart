@@ -482,6 +482,40 @@ void main() {
     expect(decodeDropdownMenuEntry(d, 1), isNull);
   });
 
+  // Build log row 300: explore's segments name an icon and no label; where
+  // the release has no glyph for it (the golden harness compiles without
+  // icon fonts), Flutter asserted the segment had neither.
+  test('an icon-only segment whose icon cannot be drawn keeps an empty '
+      'icon [THM-005] [RT-020]', () {
+    final seg = decodeButtonSegment(d, {
+      'value': 'list',
+      'icon': {'name': 'view_list'},
+      'tooltip': 'List',
+    })!;
+    expect(seg.label, isNull);
+    expect(
+      seg.icon,
+      isA<PluxIcon>().having((i) => i.icon, 'icon', isNull),
+      reason: 'an empty square of the icon size, as the Icon widget draws',
+    );
+    expect(
+      decodeButtonSegment(rtl, {
+        'value': 'a',
+        'icon': {'name': 'star'},
+      })!.icon,
+      isA<PluxIcon>().having((i) => i.icon?.name, 'icon', 'star'),
+    );
+    expect(
+      decodeButtonSegment(d, {
+        'value': 'a',
+        'label': 'A',
+        'icon': {'name': 'view_list'},
+      })!.icon,
+      isNull,
+      reason: 'a labelled segment shows its label alone',
+    );
+  });
+
   test('generated decoders read objects by ID or by name, with defaults', () {
     final side = decodeBorderSide(d, const _Object({2: 3.0}))!;
     expect(side.width, 3);
