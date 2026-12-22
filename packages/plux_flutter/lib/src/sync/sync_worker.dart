@@ -110,11 +110,6 @@ final class _Sync extends _Command {
   final SyncContext context;
 }
 
-/// Checks the signed control document once (SYN-060).
-final class _Control extends _Command {
-  const _Control(super.reply);
-}
-
 final class _Store extends _Command {
   const _Store(super.reply, this.op);
   final String op;
@@ -162,10 +157,9 @@ final class _Flush extends _Command {
 /// commands are read one after the other, and a sync can wait for minutes
 /// for the device's allowance.
 ///
-/// Only what shares nothing with a sync but the device's token goes here.
-/// The control check does not: it changes the metadata chain and the active
-/// release, as a sync does. Nor does the enrolment of a transaction key,
-/// which can register the device.
+/// What goes here shares only the device's token with a sync, or is made to
+/// run beside one, as the control check is ([SyncEngine.checkControl]). The
+/// enrolment of a transaction key is not: it can register the device.
 sealed class _Aside {
   const _Aside();
 }
@@ -174,6 +168,19 @@ sealed class _Aside {
 sealed class _AsideCall extends _Aside {
   const _AsideCall(this.reply);
   final SendPort reply;
+
+  /// Whether it waits for a re-attestation asked for before it, so that it
+  /// carries the token that follows (SEC-025).
+  bool get afterReattestation => true;
+}
+
+/// Checks the signed control document once (SYN-060). It waits for nothing:
+/// a re-attestation waits for a running sync, and a kill switch must not.
+final class _Control extends _AsideCall {
+  const _Control(super.reply);
+
+  @override
+  bool get afterReattestation => false;
 }
 
 /// A request through the gateway (SEC-030); replies a [DataResponse] or a
@@ -548,7 +555,9 @@ final class SyncWorker
     final port = ReceivePort();
     final message = command(port.sendPort);
     if (message is _AsideCall) {
-      if (_reattesting != null) await _reattested();
+      if (message.afterReattestation && _reattesting != null) {
+        await _reattested();
+      }
       _asides.send(message);
     } else {
       _commands.send(message);
@@ -737,8 +746,9 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
     unawaited(work.whenComplete(() => inFlight.remove(work)));
   }
 
-  // Gateway calls do not wait for a sync, or for each other: a sync can
-  // take long, and a transaction waits for the user.
+  // Neither gateway calls nor a control check wait for a sync, or for each
+  // other: a sync can take long, a transaction waits for the user, and a
+  // kill switch must work at once.
   asides.listen((message) {
     switch (message as _Aside) {
       case _Gateway(:final reply, :final request):
@@ -807,6 +817,8 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
         );
       case _ReadConfig(:final reply, :final key):
         track(_serve(reply, () => engine.gateway.live.read(key)));
+      case _Control(:final reply):
+        track(_serve(reply, engine.checkControl));
       case _ObjectRequest(:final reply, :final object):
         track(_authenticate(reply, () => engine.objects.objectRequest(object)));
       case _ObjectAnswered(:final request, :final nonce, :final refused):
@@ -911,8 +923,6 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
         } on Object catch (e) {
           reply.send(_Failure('$e'));
         }
-      case _Control(:final reply):
-        track(_serve(reply, engine.checkControl));
       case _EnrolSca(:final reply):
         track(_serve(reply, engine.gateway.ensureEnrolled));
       case _Sync(:final reply, :final context):

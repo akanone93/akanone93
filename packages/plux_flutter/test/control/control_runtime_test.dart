@@ -66,6 +66,7 @@ void main() {
   final goldens = Goldens.load();
   final demo = goldens.bundles['loan-calculator/demo.pxb']!;
   final loans = goldens.bundles['loan-calculator/loans.pxb']!;
+  final features = goldens.bundles['features/features.pxb']!;
 
   late FakePluxServer server;
   late ControlFixture control;
@@ -145,27 +146,16 @@ void main() {
     fbs.ForcedRollbackObjectBuilder? rollback,
     ControlFixture? signer,
     void Function(Map<String, Object?>)? afterSigning,
-  }) async {
-    final expires = DateTime.utc(2100);
-    server.controlEtag = '"c$version"';
-    server.controlFile = await control.file(
-      control.document(
-        version: version,
-        app: FakePluxServer.app,
-        channel: 'production',
-        expires: expires,
-        switches: switches,
-        mandatory: mandatory,
-        rollback: rollback,
-      ),
-      version: version,
-      app: FakePluxServer.app,
-      channel: 'production',
-      expires: expires,
-      signer: signer,
-      afterSigning: afterSigning,
-    );
-  }
+  }) => serveControl(
+    server,
+    control,
+    version,
+    switches: switches,
+    mandatory: mandatory,
+    rollback: rollback,
+    signer: signer,
+    afterSigning: afterSigning,
+  );
 
   Future<void> check(WidgetTester tester) async {
     await tester.runAsync(() => rt().checkControl());
@@ -447,6 +437,66 @@ void main() {
       'switches_changed': 1,
       'outcome': 'rolled_back',
       'rolled_back_to': 10,
+    });
+  });
+
+  group('while a sync waits for the allowance', () {
+    late String waiting;
+
+    /// Starts on release 10 with a page open.
+    Future<void> opened(WidgetTester tester) async {
+      await tester.runAsync(() async {
+        server.release = FakeRelease(10, demo, {'loans': loans});
+        await start();
+      });
+      await tester.pumpWidget(view);
+      expect(find.text('page result of 10'), findsOneWidget);
+    }
+
+    /// Starts a sync of release [sequence] whose download is told to wait
+    /// for five minutes.
+    Future<void> hold(WidgetTester tester, int sequence) async {
+      waiting = server.serveObject(
+        'bundles',
+        features,
+        name: Goldens.hashOf(features),
+      );
+      server
+        ..release = FakeRelease(sequence, features, {'loans': loans})
+        ..faults[waiting] = [const StatusFault(429, retryAfter: '300')];
+      await tester.runAsync(() async => unawaited(rt().sync()));
+      await settle(
+        tester,
+        () => server.objectRequests.any((r) => r.path == waiting),
+      );
+    }
+
+    void expectStillWaiting() => expect(
+      server.objectRequests.where((r) => r.path == waiting),
+      hasLength(1),
+    );
+
+    /// A check that ends in a time no sync of these tests ends in.
+    Future<void> checkSoon(WidgetTester tester) async {
+      await tester.runAsync(
+        () => rt().checkControl().timeout(const Duration(seconds: 20)),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('a kill switch shows the fallback at once, and so does the '
+        'next one [SYN-060] [REL-060] [NFR-024]', (tester) async {
+      await opened(tester);
+      await hold(tester, 11);
+
+      await publish(1, switches: [off(fbs.SwitchScope.Plugin, 'loans')]);
+      await checkSoon(tester);
+      expect(find.text('fallback PLX-4020'), findsOneWidget);
+
+      await publish(2);
+      await checkSoon(tester);
+      expect(find.text('page result of 10'), findsOneWidget);
+      expectStillWaiting();
     });
   });
 

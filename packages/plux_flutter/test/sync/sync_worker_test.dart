@@ -6,6 +6,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:plux_flutter/src/control/control_snapshot.dart';
+import 'package:plux_flutter/src/control/fbs/control_controlfbs_generated.dart'
+    as fbs;
 import 'package:plux_flutter/src/data/failure.dart';
 import 'package:plux_flutter/src/data/gateway.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
@@ -16,37 +19,42 @@ import 'package:plux_flutter/src/sync/sync_event.dart';
 import 'package:plux_flutter/src/sync/sync_worker.dart';
 import 'package:plux_flutter/src/verify/bundle_verifier.dart';
 
+import '../control/control_support.dart';
 import '../store/store_test_support.dart';
 import 'fake_device.dart';
 import 'fake_server.dart';
 
 bool _all(String _) => true;
 
-/// A worker over the store at [root] that talks to [server].
-SyncWorkerConfig _config(FakePluxServer server, String root) =>
-    SyncWorkerConfig(
-      storeRoot: root,
-      endpoint: server.endpoint,
-      httpClient: http.Client.new,
-      credentials: MemoryCredentialStore.new,
-      deviceKeys: FakeDeviceKeys.new,
-      attestation: FakeAttestation.new,
-      sync: SyncConfig(
-        appId: FakePluxServer.app,
-        environment: FakePluxServer.environment,
-        channel: FakePluxServer.channel,
-        keys: [server.trustedKey],
-        device: const DeviceInfo(
-          platform: 'android',
-          osVersion: '14',
-          runtimeVersion: '0.1.0',
-          hostBuild: '1',
-        ),
-        supportsFeature: _all,
-        verifierLimits: const VerifierLimits(maxDepth: 64, maxVisits: 1000000),
-      ),
-      baseline: (_) async => null,
-    );
+/// A worker over the store at [root] that talks to [server], and trusts
+/// the key of [control] for control documents.
+SyncWorkerConfig _config(
+  FakePluxServer server,
+  String root, [
+  ControlFixture? control,
+]) => SyncWorkerConfig(
+  storeRoot: root,
+  endpoint: server.endpoint,
+  httpClient: http.Client.new,
+  credentials: MemoryCredentialStore.new,
+  deviceKeys: FakeDeviceKeys.new,
+  attestation: FakeAttestation.new,
+  sync: SyncConfig(
+    appId: FakePluxServer.app,
+    environment: FakePluxServer.environment,
+    channel: FakePluxServer.channel,
+    keys: [server.trustedKey, ?control?.trusted()],
+    device: const DeviceInfo(
+      platform: 'android',
+      osVersion: '14',
+      runtimeVersion: '0.1.0',
+      hostBuild: '1',
+    ),
+    supportsFeature: _all,
+    verifierLimits: const VerifierLimits(maxDepth: 64, maxVisits: 1000000),
+  ),
+  baseline: (_) async => null,
+);
 
 /// Makes [server] hold a sync: its release's bundle is not public, and the
 /// device's allowance is spent for five minutes.
@@ -356,11 +364,13 @@ void main() {
 
   group('while a sync waits for the allowance', () {
     late FakePluxServer server;
+    late ControlFixture control;
     late String root;
     late SyncWorker worker;
     late Future<SyncResult> run;
     setUp(() async {
       server = await FakePluxServer.start();
+      control = await ControlFixture.create();
       server
         ..gatewayEnabled = true
         ..liveValues = [
@@ -373,7 +383,7 @@ void main() {
         ];
       _holdSync(server);
       root = Directory.systemTemp.createTempSync('plux_worker').path;
-      worker = await SyncWorker.start(_config(server, root));
+      worker = await SyncWorker.start(_config(server, root, control));
       run = worker.sync((_) {});
       await _held(server);
     });
@@ -447,6 +457,42 @@ void main() {
         throwsA(isA<DataFailure>()),
       );
       expect(server.objectRequests, hasLength(2), reason: 'still waiting');
+    });
+
+    Future<void> killLoans(int version) => serveControl(
+      server,
+      control,
+      version,
+      switches: [killSwitch(fbs.SwitchScope.Plugin, 'loans')],
+    );
+
+    test('the control document is checked, also behind a re-attestation '
+        'that waits [SYN-060] [NFR-024]', () async {
+      await killLoans(1);
+      final first = await soon(worker.control());
+      expect(first.fresh, isTrue);
+      expect(
+        first.snapshot!.isOff(SwitchKind.plugin, 'loans', () => const {}),
+        isTrue,
+      );
+
+      final attesting = worker.reattest();
+      await killLoans(2);
+      expect((await soon(worker.control())).snapshot!.version, 2);
+      expect(server.objectRequests, hasLength(2), reason: 'still waiting');
+      await worker.close();
+      await soon(attesting);
+    });
+
+    test('closing answers the control check sent before it and ends the '
+        'sync [SYN-060] [SYN-010]', () async {
+      await killLoans(1);
+      final answer = worker.control();
+      final closing = Stopwatch()..start();
+      await worker.close(grace: const Duration(seconds: 60));
+      expect(closing.elapsed, lessThan(const Duration(seconds: 30)));
+      expect((await soon(answer)).snapshot!.version, 1);
+      expect((await soon(run)).outcome, SyncOutcome.failed);
     });
 
     test('closing answers the gateway call sent before it and ends the sync '

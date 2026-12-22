@@ -19,6 +19,8 @@ import 'package:plux_flutter/src/verify/jcs.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
 import 'package:plux_flutter/src/verify/update_metadata.dart';
 
+import '../sync/fake_server.dart';
+
 final _ed = DartEd25519(sha512: const DartSha512());
 
 /// The moment the fixtures treat as now.
@@ -190,3 +192,43 @@ final class ControlFixture {
     );
   }
 }
+
+/// Signs document [version] of the fake server's app and channel with
+/// [control] and serves it from [server].
+Future<void> serveControl(
+  FakePluxServer server,
+  ControlFixture control,
+  int version, {
+  List<fbs.KillSwitchObjectBuilder> switches = const [],
+  fbs.MandatoryUpdateObjectBuilder? mandatory,
+  fbs.ForcedRollbackObjectBuilder? rollback,
+  ControlFixture? signer,
+  void Function(Map<String, Object?>)? afterSigning,
+}) async {
+  final expires = DateTime.utc(2100);
+  server.controlEtag = '"c$version"';
+  server.controlFile = await control.file(
+    control.document(
+      version: version,
+      app: FakePluxServer.app,
+      channel: FakePluxServer.channel,
+      expires: expires,
+      switches: switches,
+      mandatory: mandatory,
+      rollback: rollback,
+    ),
+    version: version,
+    app: FakePluxServer.app,
+    channel: FakePluxServer.channel,
+    expires: expires,
+    signer: signer,
+    afterSigning: afterSigning,
+  );
+}
+
+/// The order to go back to release [sequence].
+fbs.ForcedRollbackObjectBuilder rollbackTo(int sequence) =>
+    fbs.ForcedRollbackObjectBuilder(
+      releaseId: 'rel-$sequence',
+      releaseSequence: sequence,
+    );
