@@ -3,10 +3,14 @@
 
 /**
  * The canvas draws a screen's texts as they were measured: at another text scale at the size they were laid out with
- * (build log rows 514 and 516), and at any scale cut where the device cuts them (row 516).
+ * (build log rows 514 and 516), and at any scale cut where the device cuts them (row 516), in the weight they are
+ * drawn in (row 521).
  */
 
 import { beforeAll, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
 import {
   argbToRgba,
   colorSchemeFromSeed,
@@ -97,9 +101,12 @@ function measured(root: WidgetNode, id: string, textScale: number): Placed {
 }
 
 /** The paragraph the renderer draws `spec` with: its height, longest line, lines and whether lines were cut. */
-function drawn(spec: TextSpec): { height: number; width: number; lines: number; cut: boolean } {
+function drawn(
+  spec: TextSpec,
+  manager: FontMgr = fonts,
+): { height: number; width: number; lines: number; cut: boolean } {
   const families = [...(spec.families ?? ["Noto Sans"])];
-  const builder = ck.ParagraphBuilder.Make(new ck.ParagraphStyle(paragraphStyleOf(ck, spec, families)), fonts);
+  const builder = ck.ParagraphBuilder.Make(new ck.ParagraphStyle(paragraphStyleOf(ck, spec, families)), manager);
   if (spec.spans === undefined) {
     builder.addText(spec.text);
   }
@@ -557,5 +564,46 @@ describe("a text past a limit its component sets is cut where the device cuts it
     expect([own.clips?.length, copy.clips?.length]).toEqual([2, 2]);
     expect(copy.clips?.[1]).toEqual(own.clips?.[1] as never);
     expect(copy.clips?.[0]?.x).toBeGreaterThan(own.clips?.[0]?.x ?? 0);
+  });
+});
+
+/** Inter as one variable font file, the form an app's own font has; the web app ships it. */
+function variableFontBytes(): ArrayBuffer {
+  const web = createRequire(join(import.meta.dir, "../../../apps/web/package.json"));
+  const bytes = readFileSync(web.resolve("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"));
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+}
+
+describe("a text in a variable font is measured at the weight it is drawn in [STU-006] (row 521)", () => {
+  const family = "Inter";
+  const inter: ScreenStyle = { ...painted, theme: { ...theme, fontFamilies: [family] } };
+  let measuring: ParagraphEngine;
+  let drawing: FontMgr;
+  beforeAll(() => {
+    drawing = ck.FontMgr.FromData(variableFontBytes()) as FontMgr;
+    measuring = canvasParagraphEngine(ck, { fonts: [variableFontBytes()], fontFamily: family } as never);
+  });
+  const title = (fontWeight: number) =>
+    column(text("t", "What's new", { style: { fontSize: 24, height: 1.333, fontWeight } }));
+  /** The text item of `root`, measured in the variable font. */
+  const itemOf = (root: WidgetNode): TextSpec => {
+    const { ops } = new ScreenLayouts(icons).replaceAll([{ id: "s", title: "S", x: 0, y: 0, root }], inter, measuring);
+    const item = ops.flatMap((op) => (op.op === "add" && op.item.id === "s/t" ? [op.item] : []))[0];
+    if (item?.kind !== "text") {
+      throw new Error("no text item s/t");
+    }
+    return { ...item, families: [family] };
+  };
+
+  test("the font has a weight axis: heavier is wider", () => {
+    expect(drawing.getFamilyName(0)).toBe(family);
+    expect(itemOf(title(700)).w).toBeGreaterThan(itemOf(title(400)).w);
+  });
+
+  test.each([400, 500, 600, 700])("at weight %d the box holds the drawn title on one line", (weight) => {
+    const spec = itemOf(title(weight));
+    const paint = drawn(spec, drawing);
+    expect(paint.lines).toBe(1);
+    expect(Math.abs(spec.w - paint.width)).toBeLessThan(1);
   });
 });

@@ -56,6 +56,16 @@ const weightNames = [
   "Black",
 ] as const;
 
+/**
+ * The weight axis of a text style, as Flutter's engine sets it on every one (`paragraph_builder_skia.cc`): a variable
+ * font is one file for all weights, and by its weight alone Skia takes that file as it is, the regular one. A bold
+ * title measured so was narrower than it is drawn, and broke in two (build log row 521). A static font has no axis and
+ * ignores it.
+ */
+export function weightAxis(weight: number | undefined): NonNullable<TextStyle["fontVariations"]> {
+  return [{ axis: "wght", value: weight ?? 400 }];
+}
+
 /** A paragraph engine on one CanvasKit instance and the fonts registered with it. */
 export class CanvasKitParagraphEngine implements ParagraphEngine {
   private readonly _ck: CanvasKit;
@@ -201,6 +211,7 @@ export class CanvasKitParagraphEngine implements ParagraphEngine {
       fontFamilies: families(style.fontFamily, style.fontFamilyFallback),
       fontSize: style.fontSize ?? 14,
       fontStyle: this._fontStyle(style.fontWeight, style.fontStyle),
+      fontVariations: weightAxis(style.fontWeight),
       letterSpacing: style.letterSpacing ?? 0,
       wordSpacing: style.wordSpacing ?? 0,
       halfLeading: style.leadingDistribution === TextLeadingDistribution.even,
