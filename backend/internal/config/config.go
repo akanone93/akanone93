@@ -34,6 +34,10 @@ const (
 	// credential: the worker hands it a source and signs what it returns
 	// (FN-016, ADR-0063).
 	RoleBuilder Role = "builder"
+	// RoleUSSD serves USSD sessions to the gateways of the operators. It
+	// holds no signing key and no upstream credential, and a database role
+	// of its own (L-8, USSD-001, DEP-063).
+	RoleUSSD Role = "ussd"
 )
 
 // Config is the whole configuration (Appendix H.1).
@@ -68,6 +72,8 @@ type Config struct {
 	// Builder configures the builder role, and the worker's route to it
 	// (FN-016, ADR-0063).
 	Builder Builder `json:"builder"`
+	// USSD configures the ussd role (USSD-001, ADR-0123).
+	USSD USSD `json:"ussd"`
 	// RenderWorker configures the worker role's route to the render worker
 	// of the visual diffs (O-9, ADR-0097).
 	RenderWorker RenderWorker `json:"renderWorker"`
@@ -662,6 +668,21 @@ func (c *Config) NoDataAccess() bool {
 	}
 	for _, r := range c.Server.Roles {
 		if r != RoleEgress && r != RoleFnRunner && r != RoleBuilder {
+			return false
+		}
+	}
+	return true
+}
+
+// NoMainDatabase reports whether no role of the process uses the main
+// database, the object storage or a signing key: the roles of NoDataAccess,
+// and ussd, which connects with a database role of its own (L-8, DEP-063).
+func (c *Config) NoMainDatabase() bool {
+	if len(c.Server.Roles) == 0 {
+		return false
+	}
+	for _, r := range c.Server.Roles {
+		if r != RoleUSSD && r != RoleEgress && r != RoleFnRunner && r != RoleBuilder {
 			return false
 		}
 	}

@@ -40,6 +40,7 @@ var overrides = []override{
 	{"PLUX_SERVER_LISTEN", func(c *Config, v string) error { c.Server.Listen = v; return nil }},
 	{"PLUX_SERVER_PUBLIC_BASE_URL", func(c *Config, v string) error { c.Server.PublicBaseURL = v; return nil }},
 	{"PLUX_DATABASE_URL", func(c *Config, v string) error { c.Database.URL = Secret(v); return nil }},
+	{"PLUX_USSD_DATABASE_URL", func(c *Config, v string) error { c.USSD.DatabaseURL = Secret(v); return nil }},
 	{"PLUX_OBJECT_STORAGE_ENDPOINT", func(c *Config, v string) error { c.ObjectStorage.Endpoint = v; return nil }},
 	{"PLUX_OBJECT_STORAGE_BUCKET", func(c *Config, v string) error { c.ObjectStorage.Bucket = v; return nil }},
 	{"PLUX_OBJECT_STORAGE_ACCESS_KEY_ID", func(c *Config, v string) error { c.ObjectStorage.AccessKeyID = v; return nil }},

@@ -83,6 +83,9 @@ type Deps struct {
 	Metrics *observability.Metrics
 	Tracer  *observability.Tracer
 	DB      *storage.DB
+	// USSDDB is the database of the ussd role: connections of its own
+	// restricted user, or DB in a process that shares them (DEP-063).
+	USSDDB  *storage.DB
 	Objects objects.Store
 	Cache   cache.Cache
 	Jobs    *jobs.Client
@@ -128,22 +131,31 @@ func New(d Deps) (*Server, error) {
 	if s.cfg.Has(config.RoleWorker) && s.jobs != nil {
 		s.components = append(s.components, jobComponent{client: s.jobs})
 	}
-	if s.cfg.Has(config.RoleEgress) {
-		if err := s.buildEgress(); err != nil {
-			return nil, err
-		}
-	}
-	if s.cfg.Has(config.RoleFnRunner) {
-		if err := s.buildFnRunner(); err != nil {
-			return nil, err
-		}
-	}
-	if s.cfg.Has(config.RoleBuilder) {
-		if err := s.buildBuilder(); err != nil {
-			return nil, err
-		}
+	if err := s.buildRoles(d); err != nil {
+		return nil, err
 	}
 	return s, nil
+}
+
+// buildRoles prepares the roles that bring a listener of their own.
+func (s *Server) buildRoles(d Deps) error {
+	for _, r := range []struct {
+		role  config.Role
+		build func() error
+	}{
+		{config.RoleEgress, s.buildEgress},
+		{config.RoleFnRunner, s.buildFnRunner},
+		{config.RoleBuilder, s.buildBuilder},
+		{config.RoleUSSD, func() error { return s.buildUSSD(d.USSDDB) }},
+	} {
+		if !s.cfg.Has(r.role) {
+			continue
+		}
+		if err := r.build(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // useEdition installs the licence provider, the community one when p
