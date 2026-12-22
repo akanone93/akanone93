@@ -758,7 +758,7 @@ final class SyncEngine {
   Future<DeviceToken> recentToken() => _auth.token();
 
   /// Forgets the held token, after the server refused it.
-  void forgetToken() => _auth.forgetToken();
+  void forgetToken(DeviceToken? refused) => _auth.forgetToken(refused);
 
   /// Re-attests the device's key now, after a risk signal (SEC-006).
   Future<void> reattest() => _auth.reattestNow();

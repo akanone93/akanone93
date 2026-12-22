@@ -238,8 +238,12 @@ final class DeviceAuth {
   /// Starts a sync: registering again after a refusal is allowed once more.
   void beginSync() => _reregistered = false;
 
-  /// Forgets the held token, after the server refused it.
-  void forgetToken() => _token = null;
+  /// Forgets the held token, after the server refused it. With [refused],
+  /// the token the refused request carried, a newer one is kept: requests
+  /// run side by side, and another may have replaced the token already.
+  void forgetToken([DeviceToken? refused]) {
+    if (refused == null || identical(refused, _token)) _token = null;
+  }
 
   /// Offers the server fresh evidence for the registered key now, for a
   /// risk signal such as a RASP detection (SEC-006, SEC-025), and forgets
