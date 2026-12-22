@@ -14,6 +14,9 @@
 // The token PIN is read from the environment variable PLUX_PKCS11_PIN or
 // from the file named by --pin-file, which must not be readable by group
 // or others; it is never a flag value, so it never appears in a process
-// listing. The socket is created with mode 0600. The wire protocol is
+// listing. --agreement-key names, by label, a key that agrees on secrets
+// for a server runtime (USSD-032); it is repeated for each. The helper
+// derives with those keys only and never signs with them, and the token's
+// key needs CKA_DERIVE. The socket is created with mode 0600. The wire protocol is
 // described in package pkcs11wire.
 package main

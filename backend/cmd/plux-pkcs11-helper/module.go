@@ -274,6 +274,84 @@ func (m *module) Decrypt(sel pkcs11helper.Selector, iv, sealed []byte) ([]byte, 
 	return plaintext, err
 }
 
+// PrivateLabel reads the label of the private key a selector names.
+func (m *module) PrivateLabel(sel pkcs11helper.Selector) (string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var label string
+	err := m.retry(func() error {
+		obj, err := m.find(sel, pkcs11.CKO_PRIVATE_KEY)
+		if err != nil {
+			return err
+		}
+		values, err := m.ctx.GetAttributeValue(m.session, obj, []*pkcs11.Attribute{pkcs11.NewAttribute(pkcs11.CKA_LABEL, nil)})
+		if err != nil {
+			return fmt.Errorf("read a key's label: %w", err)
+		}
+		if len(values) != 1 {
+			return errors.New("read a key's label: the token returned no attribute")
+		}
+		label = string(values[0].Value)
+		return nil
+	})
+	return label, err
+}
+
+// Derive runs CKM_ECDH1_DERIVE with the private key a selector names. The
+// token can only hand the secret over as an object, so it is made one of
+// this session only, extractable because it is read once, and destroyed
+// before the call returns.
+func (m *module) Derive(sel pkcs11helper.Selector, peer []byte) ([]byte, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var secret []byte
+	err := m.retry(func() error {
+		obj, err := m.find(sel, pkcs11.CKO_PRIVATE_KEY)
+		if err != nil {
+			return err
+		}
+		params := pkcs11.NewECDH1DeriveParams(pkcs11.CKD_NULL, nil, peer)
+		derived, err := m.ctx.DeriveKey(m.session, []*pkcs11.Mechanism{pkcs11.NewMechanism(pkcs11.CKM_ECDH1_DERIVE, params)}, obj,
+			[]*pkcs11.Attribute{
+				pkcs11.NewAttribute(pkcs11.CKA_CLASS, pkcs11.CKO_SECRET_KEY),
+				pkcs11.NewAttribute(pkcs11.CKA_KEY_TYPE, pkcs11.CKK_GENERIC_SECRET),
+				pkcs11.NewAttribute(pkcs11.CKA_VALUE_LEN, pkcs11helper.SecretSize),
+				pkcs11.NewAttribute(pkcs11.CKA_TOKEN, false),
+				pkcs11.NewAttribute(pkcs11.CKA_PRIVATE, true),
+				pkcs11.NewAttribute(pkcs11.CKA_SENSITIVE, false),
+				pkcs11.NewAttribute(pkcs11.CKA_EXTRACTABLE, true),
+			})
+		if isCode(err, pkcs11.CKR_KEY_FUNCTION_NOT_PERMITTED) {
+			return pkcs11helper.ErrKeyUse
+		}
+		if err != nil {
+			return fmt.Errorf("derive a secret: %w", err)
+		}
+		secret, err = m.take(derived)
+		return err
+	})
+	return secret, err
+}
+
+// take reads a derived secret and destroys its object. A secret whose
+// object stays on the token is not handed out, so that the failure is
+// noticed.
+func (m *module) take(obj pkcs11.ObjectHandle) ([]byte, error) {
+	values, readErr := m.ctx.GetAttributeValue(m.session, obj, []*pkcs11.Attribute{pkcs11.NewAttribute(pkcs11.CKA_VALUE, nil)})
+	var secret []byte
+	if readErr == nil && len(values) == 1 {
+		secret = values[0].Value
+	}
+	if err := m.ctx.DestroyObject(m.session, obj); err != nil {
+		clear(secret)
+		return nil, fmt.Errorf("destroy a derived secret: %w", err)
+	}
+	if readErr != nil {
+		return nil, fmt.Errorf("read a derived secret: %w", readErr)
+	}
+	return secret, nil
+}
+
 // invalidCiphertext reports whether err is the token saying the
 // ciphertext or its tag is wrong. SoftHSM reports a failed GCM tag check
 // as CKR_GENERAL_ERROR, so that is read as a failed decryption too: only
