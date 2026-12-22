@@ -6,6 +6,7 @@ import { limitDefault } from "@plux/schema";
 import { useCallback, useRef } from "react";
 import { appAssetsQuery } from "../../lib/app-queries.ts";
 import { objectUrl } from "../../lib/object-url.ts";
+import type { Session } from "../../lib/session.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { fontFamilyName } from "./font-family.ts";
 
@@ -47,6 +48,15 @@ export async function deviceFontSources(
 }
 
 /**
+ * A stored font as the canvas loads it: its bytes are read with the session's headers and handed over as bytes, since
+ * Studio's CSP lets neither a `@font-face` nor a `fetch` read a `blob:` URL (`font-src 'self'`, `connect-src 'self'`).
+ */
+export const storedFont = (session: Pick<Session, "objects">, font: FontSource): FontSource => ({
+  ...font,
+  read: () => session.objects.bytes(font.url),
+});
+
+/**
  * A loader of the device fonts of `appId` for the canvas surface: it lists the app's assets when the surface
  * starts and answers with no fonts when the read fails, so the canvas still opens with Roboto and Noto.
  */
@@ -63,13 +73,8 @@ export function useDeviceFonts(appId: string | undefined): () => Promise<readonl
     try {
       // The app's one asset list, which the rest of the canvas reads too (AUD-API-08).
       const listed = await session.queryClient.fetchQuery(appAssetsQuery(session, id));
-      return await deviceFontSources(listed, async (url) => {
-        const response = await fetch(url);
-        if (!response.ok) {
-          throw new Error("font unavailable");
-        }
-        return new Uint8Array(await response.arrayBuffer());
-      });
+      const fonts = await deviceFontSources(listed, async (url) => new Uint8Array(await session.objects.bytes(url)));
+      return fonts.map((font) => storedFont(session, font));
       // refusal-ok: without the app's fonts the canvas draws in the default ones; nothing is lost or refused.
     } catch {
       return [];

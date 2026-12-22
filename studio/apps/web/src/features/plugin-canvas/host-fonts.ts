@@ -6,6 +6,7 @@ import { useCallback, useRef } from "react";
 import { appAssetsQuery, appQuery } from "../../lib/app-queries.ts";
 import { objectUrl } from "../../lib/object-url.ts";
 import { useApp } from "../../lib/use-app.tsx";
+import { storedFont } from "./device-fonts.ts";
 
 /** The slice of an app that names its host fonts. */
 export interface HostFontList {
@@ -52,7 +53,8 @@ export function useHostFonts(appId: string | undefined): () => Promise<readonly 
       if (app === undefined || app.hostFonts.length === 0) {
         return [];
       }
-      return hostFontSources(app, await session.queryClient.fetchQuery(appAssetsQuery(session, id)));
+      const assets = await session.queryClient.fetchQuery(appAssetsQuery(session, id));
+      return hostFontSources(app, assets).map((font) => storedFont(session, font));
       // refusal-ok: without the host fonts the canvas draws in the default ones; nothing is lost or refused.
     } catch {
       return [];
