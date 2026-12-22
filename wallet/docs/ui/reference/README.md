@@ -44,10 +44,14 @@ The sample shows form and behaviour. Which pages exist, what they show and who m
 |---|---|
 | ![Customer with masked values](pictures/customer.png) | ![Accounts with debit and credit balances](pictures/ledger.png) |
 
-| Business portal | Safety console |
+| Business portal | Asking the phone |
 |---|---|
-| ![Overview of a company](pictures/business.png) | ![Service level, findings, exits](pictures/safety.png) |
+| ![Overview of a company](pictures/business.png) | ![What the phone has to show, and the time left](pictures/asking.png) |
 
-| Damage report | Phone |
+| Safety console | Damage report |
 |---|---|
-| ![Parts of the system over time after an attack](pictures/report.png) | ![Four pages at 390 px](pictures/phone.png) |
+| ![Service level, findings, exits](pictures/safety.png) | ![Parts of the system over time after an attack](pictures/report.png) |
+
+| Four pages at 390 px |
+|---|
+| ![Today, queue, movement and a company's approvals on a phone](pictures/phone.png) |

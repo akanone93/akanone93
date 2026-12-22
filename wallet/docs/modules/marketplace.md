@@ -315,10 +315,11 @@ The mini app never receives the result from the host as proof; it asks its own s
 | `MKT-011` | A `plugin` mini app **MUST** have own state and storage, no access to state, storage or events of other plugins, data sources only of the partner's upstream and the partner interface, and device functions only from the approved list of the mini app. | S, C | High | SPEC |
 | `MKT-012` | A `web` mini app **MUST** run with own storage, reach only allow-listed addresses, have no platform function except `requestConsent`, `requestPayment` and `getProfile`, and show a frame of the host with the partner's name and a close button. The functions of `MKT-012` **MUST** be shown by the host, never by the mini app, and a call **MUST** be refused if it comes from an address or version that is not listed. | E, S | High | SPEC |
 | `MKT-014` | Every new version **MUST** pass automatic checks (signature, address list, forbidden calls, size, performance, accessibility) and a review with the checklist of §2.2 by a reviewer and a second reviewer, also for a change of one text. | C, S, R | High | SPEC |
-| `MKT-015` | The module **MUST** give every partner a test area with test customers and test money that cannot reach live data or live money. | S, I | High | SPEC |
+| `MKT-015` | The module **MUST** give every partner a test area with test customers and test money that cannot reach live data or live money. `market.GetTestArea` **MUST** show its addresses, its keys by fingerprint and its test customers, and `market.ResetTestArea` **MUST** bring back its first state. | S, I | High | SPEC |
 | `MKT-016` | A version **MUST** be rolled out in the shares of `market.rolloutSteps`, each step kept for at least `market.rolloutStepTime`, to customers chosen by a stable hash of party ID and version. | U, E | Medium | SPEC |
 | `MKT-017` | If the version served differs from the hash of the approved artifact, then the host **MUST** refuse to open it and the module **MUST** stop it and alert staff. | S, F | High | SPEC |
 | `MKT-018` | A live version **MUST** be opened only with `market.OpenMiniApp`, which refuses customers below the age limit (`WLT-2204`) and states opening hours when closed. | U, E | Medium | SPEC |
+| `MKT-019` | A partner **MUST** be able to stop the own mini app or one of its versions at once with `market.StopMiniApp`, with the effect of `MKT-020`. The restart **MUST** be the same as after a stop by staff. | E, S | Medium | SPEC |
 
 ### 5.3 Stopping
 
@@ -356,7 +357,7 @@ The mini app never receives the result from the host as proof; it asks its own s
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MKT-050` | A recurring payment **MUST** exist only as a mandate approved by the customer on a host sheet that shows partner, largest charge, largest sum per period, end date and how to end it. The customer **MUST** see all mandates in one list and end one with `session` only; a charge not yet submitted at that moment **MUST** be refused. | E, S, F | High | SPEC |
+| `MKT-050` | A recurring payment **MUST** exist only as a mandate approved by the customer on a host sheet that shows partner, largest charge, largest sum per period, end date and how to end it. The customer **MUST** see all mandates in one list and end one with `session` only; a charge not yet submitted at that moment **MUST** be refused. The module **MUST** hand it to the engine with `movement.PutMandate` and end it with `movement.EndMandate`. | E, S, F | High | SPEC |
 | `MKT-051` | A charge **MUST** be refused with `WLT-2210` if it exceeds the charge or period limit, the mandate has ended, the partner is not `active` or consent for the data is withdrawn where the charge needs it. | U, P | High | SPEC |
 | `MKT-052` | A charge **MUST** be a movement by role `system` that refers to the mandate approval, and two charges at the same moment **MUST NOT** together exceed the period limit. | P, I | High | SPEC |
 
@@ -415,7 +416,7 @@ The mini app never receives the result from the host as proof; it asks its own s
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MKT-120` | A partner user **MUST** see in the business portal only the own versions, tests, payments, data requests, reports and keys, and manage keys with two persons of the partner. | S, E | High | SPEC |
+| `MKT-120` | A user of a partner **MUST** see in the business portal only the own versions, tests, payments, data requests, statements and keys, by the rights `company.partner.view`, `company.partner.create` and `company.partner.approve` of [business](business.md) §10.2. A new key **MUST** be confirmed by two persons of the partner; ending a key needs one. | S, E | High | SPEC |
 | `MKT-121` | Partner servers **MUST** sign every call with a partner key, with time and idempotency key; replay, wrong signature or wrong address **MUST** be refused with `WLT-2230`. | S, C | High | SPEC |
 | `MKT-122` | As a `ClosureParticipant` for a person, the module **MUST** list open points, pending grants, open requests and active mandates as obligations; at closing it **MUST** offer to redeem points, forfeit the rest with notice, end mandates and withdraw access. | I, E | High | SPEC |
 | `MKT-123` | When a partnership ends, the module **MUST** notify customers who have access, a mandate or an open payment, end mandates and offers, keep refunds possible until `market.endRefundDays`, require deletion of data (`MKT-036`) and end the partner keys after that. | E, I | High | SPEC |
@@ -426,13 +427,15 @@ The mini app never receives the result from the host as proof; it asks its own s
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
 | `market.ApplyAsPartner` | `business` | Apply as partner | `approve+` |
-| `market.GetPartner` | `partner`, `staff` | Record, contract, contacts, limits and service levels of a partner | `session`, `permission` |
+| `market.GetPartner` | `partner`, `staff` | Record, contract, contacts, limits, service levels, mini apps, and keys by fingerprint with last use | `session`, `permission` |
+| `market.PutContacts` | `partner` | Contacts for incidents and complaints, opening hours | `approve` |
+| `market.GetTestArea`, `ResetTestArea` | `partner` | Test area with its customers and keys | `session` |
 | `market.ListPartners` | `staff` | By state and next review | `permission` |
 | `market.DecidePartner` | `staff` | Approve, refuse, suspend, restore, end | `four-eyes+reason` |
 | `market.PutMiniApp`, `SubmitVersion`, `StartRollout` | `partner` | Versions | `session` |
 | `market.ListVersions`, `GetVersion` | `partner`, `staff` | Versions with test results, review and share of the rollout | `session`, `permission` |
 | `market.ReviewVersion` | `staff` | Checklist and decision | `four-eyes+reason` |
-| `market.StopMiniApp` | `staff` | Immediate stop | `permission+reason` |
+| `market.StopMiniApp` | `partner`, `staff` | Immediate stop; a partner only its own | `approve`, `permission+reason` |
 | `market.ResumeMiniApp` | `staff` | Restart | `four-eyes+reason` |
 | `market.ListMiniApps` | `customer`, `system` | Listing and index | `none` |
 | `market.OpenMiniApp` | `customer` | Open a mini app | `session` |
@@ -450,7 +453,8 @@ The mini app never receives the result from the host as proof; it asks its own s
 | `market.ListAllOffers`, `GetOfferReport` | `staff` | Campaigns with budget, use and result | `permission` |
 | `market.GetPoints`, `RedeemPoints` | `customer` | Points | `session`, `approve` |
 | `market.CreateReferral` | `customer` | Referral link | `session` |
-| `market.GetHealth`, `GetStatement`, `RotateKey` | `partner`, `staff` | Partner pages | `session`, `permission` |
+| `market.GetHealth`, `GetStatement` | `partner`, `staff` | Partner pages | `session`, `permission` |
+| `market.RotateKey` | `partner`, `staff` | Add a key, end a key | `approve+`, `approve` to end a key, `permission` |
 | `market.ListObligations`, `Close` | `system` | `ClosureParticipant` | `none` |
 
 Server calls of partners carry the partner signature of `MKT-121`; `none` means no customer session.

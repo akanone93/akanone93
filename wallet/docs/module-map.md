@@ -11,8 +11,8 @@ Which module does what, in which part it runs, and whom it may call. The tables 
 | Module | Prefix | Package and schema | Part | Errors `WLT-` | May call | Responsible for |
 |---|---|---|---|---|---|---|
 | [ledger](modules/ledger.md) | `LED` | `ledger` | `engine` | 1000–1049 | — | Accounts, journals, holds, balances, proof, day closing |
-| [wallets](modules/wallets.md) | `WAL` | `wallet` | `engine` | 1050–1099 | ledger, connectors | Wallets of every kind, native or connected; safeguarded money |
-| [movement](modules/movement.md) | `MOV` | `movement` | `engine` | 1100–1199 | wallets, ledger, pricing-limits, risk, identity, guard, connectors, parties (accounts outside the system only) | Every instruction that moves money, from quote to final state |
+| [wallets](modules/wallets.md) | `WAL` | `wallet` | `engine` | 1050–1099 | ledger, connectors, parties (right of a person only) | Wallets of every kind, native or connected; safeguarded money |
+| [movement](modules/movement.md) | `MOV` | `movement` | `engine` | 1100–1199 | wallets, ledger, pricing-limits, risk, identity, guard, connectors, parties (accounts outside the system only), watch (verdicts, only to be shown) | Every instruction that moves money, from quote to final state |
 | [pricing-limits](modules/pricing-limits.md) | `PRL` | `pricing` | `engine` | 1200–1249 | connectors | Fees, taxes, commission, exchange rates, limits |
 | [settlement](modules/settlement.md) | `STL` | `settlement` | `engine` | 1250–1299 | movement, wallets, ledger, connectors | Settlement with agents, merchants, billers, networks; reconciliation |
 
@@ -139,10 +139,19 @@ The module `movement` calls `risk`, `identity` and `guard`; none of them calls `
 
 | From | Part | Modules behind it |
 |---|---|---|
-| The app, through the gateway of the platform or the second address | `api` | identity, consent, all services except operations, reporting, migration |
+| The app, through the gateway of the platform or the second address | `api` | identity, parties, consent, all services except operations, reporting, migration |
 | The operator's line for USSD | `ussd` | identity; the menus come from the platform |
-| Browsers of companies, merchants and partners | `business` | identity, business, accounts, transfers, payments, merchants, marketplace, support |
+| Browsers and software of companies, merchants and partners | `business` | identity, parties, business, accounts, transfers, payments, lending, merchants, marketplace, onboarding, support, trust, messages, reach |
 | Browsers of staff | `portal` | staff, operations, configuration, reporting, migration |
 | Browsers of safety staff | `watch` | — |
 | External systems that call back | `callback` | connectors |
 | Administrators of an installation (`walletctl`) | The release line | Procedures of [recovery](recovery.md) §6 |
+
+Some operations of inner parts have a person as caller, for example `movement.Submit`. The edge has no connection to `engine`, `risk` and `staff`. It hands such a call to one service, which passes it on unchanged with the same pass. The receiving part checks pass, right and evidence itself (`ARC-087`), so the service on the way can delay the call but not change it.
+
+| Operations of | Passed on by |
+|---|---|
+| movement, wallets, pricing-limits | accounts |
+| settlement | merchants or agents, by the role of the person |
+| risk, operations (`ops.ListViews`) | trust |
+| configuration (`config.GetCapabilities`, `config.GetBrand`) | Nobody: each part of the edge answers from its own signed copy |

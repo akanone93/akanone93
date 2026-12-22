@@ -522,6 +522,8 @@ An approval is bound to the operation and idempotency key of its use: the same r
 
 `approve+` needs two different proofs over the same content: approval key, PIN, another trusted phone of the person, or another person with the right to decide (second user of a company, guardian, trusted person that the customer chose). The first two travel in one request. Otherwise the answer is `WLT-1376`, `identity.RequestSecondProof` sends the question, and the app repeats its request when the answer is there. For a payment the second person decides with `movement.DecideApproval`.
 
+**From a browser.** A browser holds no approval key. `identity.PrepareApproval` therefore sends the question to the trusted phones of the same person, with browser, city and time. The page shows the content and waits with `identity.GetApproval`, which names the state and nothing else. When the state is `granted`, the page repeats its request with the approval ID, and the module fetches and checks the evidence with `identity.VerifyApproval` as always. The evidence never passes through the browser. What counts is what the phone shows: a page that lies about the content gets a signature for the true one or none. After a yes the phone waits until the browser has used it, and says whether that happened (`IDN-094`); somebody who has confirmed must not believe in a payment that never left the computer.
+
 ### 4.8 Sign-in to the business portal
 
 ```mermaid
@@ -657,6 +659,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-076` | `identity.ChangePhone` **MUST** need `approve+` and a code from an SMS to the new number, whose SIM passed `IDN-023`, and then call `party.ChangePhone`. More changes than `sim.phoneChangeMaxLifetime` of the country pack **MUST** be refused with `WLT-1397`. | S, E | High | SPEC |
 | `IDN-077` | The transaction that uses an approval **MUST** store its evidence twice, encrypted for the person and sealed to the proof key of the watch, and the answer **MUST** name its hash for the cause of the movement. If one copy cannot be made, then the approval **MUST NOT** be used. | I, F, S | High | SPEC |
 | `IDN-078` | `identity.GetEvidence` **MUST** answer only `engine` with the purpose `permit`, for the movement that used this approval and has not left yet. Each reading **MUST** be recorded; everything else is refused with `WLT-0005`. | S, I | High | SPEC |
+| `IDN-079` | An approval asked for in a browser **MUST** be answered only on a trusted phone of the same person, which **MUST** show the whole content with browser, city and time. The browser **MUST** learn only the state (`identity.GetApproval`), never evidence, method or phone. Several open questions of one browser session **MUST NOT** be answered with one confirmation. | S, E | High | SPEC |
 
 ### 5.6 Payer codes
 
@@ -676,6 +679,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-091` | After the scan, the app **MUST** show browser, city, country and time, and let the person choose among three two-digit numbers the one on the page. A wrong choice **MUST** end the sign-in with `WLT-1410`. | E, S | High | SPEC |
 | `IDN-092` | The session of a browser **MUST** be bound to a key that the browser cannot give away, and end after `business.sessionIdle` without action and at the latest after `identity.webSessionLifetime`. | S, E | High | SPEC |
 | `IDN-093` | For a release of money in the portal, only evidence from the app of the approver or the PIN on USSD (`BUS-122`) **MUST** count, for this content alone (`BUS-111`). A passkey or the session of the browser **MUST NOT** count. | S, C | High | SPEC |
+| `IDN-094` | After a yes to a question of a browser, the phone **MUST** show whether the browser has finished the request: "Done" with the state `used`, or "The computer did not finish it. Nothing was sent" with the state `expired` or `cancelled`. It **MUST NOT** say "sent" or "paid" before `used`. | E, F | High | SPEC |
 | `IDN-110` | `identity.StartUssdSession` **MUST** take the number only from the operator, through the part `ussd`. Its token **MUST** end with the operator's session, and a second session of the number **MUST** end the first. | S, C, F | High | SPEC |
 | `IDN-111` | A PIN with the purpose `view` **MUST** open private pages for the rest of this USSD session and **MUST NOT** count as an approval. One with `approve` **MUST** count for exactly one payment or change and **MUST NOT** open private pages. | S, E, M | High | SPEC |
 | `IDN-112` | The PIN **MUST** be asked on a page of its own. A PIN that came with the dial string or with another input **MUST** be refused with `WLT-1431`, neither checked nor stored. | S, E | High | SPEC |
@@ -719,13 +723,14 @@ Each question carries level and age of the phone, channel, city and country, met
 | `identity.WatchEnded` | `system` | Stream of ended sessions, persons and keys | `none` |
 | `identity.SwitchRole` | `customer` | New session for an outlet, shop, company or child, or for no one else | `session` |
 | `identity.RegisterDevice`, `ReplaceKey` | `customer` | Phone with its two keys; new approval key of this phone | `none`, `approve` |
-| `identity.ListDevices`, `ListSessions`, `ListSecurityEvents` | `customer`, `staff`, `system` (`trust`) | Phones, sessions, login history | `session`, `permission` |
+| `identity.ListDevices`, `ListSessions`, `ListSecurityEvents` | `customer`, `staff`, `system` (`trust`; `business` only for the sessions of one company) | Phones and passkeys, sessions, login history | `session`, `permission` |
 | `identity.RemoveDevice`, `EndSession` | `customer`, `staff`, `system` (`trust`, `business`) | Remove a phone; end one session, all others, or those for one company | `session`, `permission+reason` |
 | `identity.SetPin` | `customer` | First PIN in a registration or first access | `none` |
 | `identity.ChangePin` | `customer` | New PIN with the present one | `session` |
 | `identity.AddPasskey`, `RemovePasskey` | `customer` | Passkeys for the portal | `approve`, `session` |
-| `identity.PrepareApproval` | `customer` | Content, approval ID, level and methods for a change without money | `session` |
-| `identity.ListOpenApprovals`, `RequestSecondProof` | `customer` | Questions that wait; ask another phone or person | `session` |
+| `identity.PrepareApproval` | `customer` | Content, approval ID, level and methods for a change without money; from a browser for every action, with the question to the own phones (§4.7) | `session` |
+| `identity.ListOpenApprovals`, `RequestSecondProof` | `customer` | Questions that wait, and those answered in the last 10 min with their state (`IDN-094`); ask another phone or person | `session` |
+| `identity.GetApproval` | `customer` | State of a question that this session has asked | `session` |
 | `identity.AnswerApproval` | `customer` | Allow, deny or "This was not me" | `approve` to allow, `none` otherwise |
 | `identity.VerifyApproval` | `system` | Check evidence or envelope for one operation, and use the approval | `none` |
 | `identity.GetEvidence` | `system` (`engine`) | The evidence again, for the permit after a crash | `none` |
@@ -894,7 +899,7 @@ Every other page is a screen of the host package `wallet_identity`: part of the 
 
 **`approval`.** Title and every row of the content, a warning of `trust` above it, then dots and pad; with finger or face the sheet of the platform shows the same content. The confirm key says what happens ("Send 500.00 ETB"). Special states: attempts left, waiting time, locked, content expired with a new one to look at, second proof needed with its ways, offline: nothing can be confirmed or stored for later.
 
-**`request`.** One sentence says what is asked ("Somebody wants to register another phone"), then model or browser, city and country, time, countdown. "This is me" leads to the confirmation; "No" denies; "This was not me" blocks access at once without a PIN. Questions count towards `identity.attemptLimits`, so that nobody can tire a person with them.
+**`request`.** One sentence says what is asked ("Somebody wants to register another phone"), then model or browser, city and country, time, countdown. "This is me" leads to the confirmation, then to "The computer finishes it" until the state is final (`IDN-094`); "No" denies; "This was not me" blocks access at once without a PIN. Questions count towards `identity.attemptLimits`, so that nobody can tire a person with them.
 
 **`recovery_state`.** A `StatusTimeline` with every step and the end of the wait, the missing proofs, "Stop" always in view. It opens without sign-in on the phone of the recovery and on every registered phone.
 
@@ -917,12 +922,14 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | `IDN-003/a` | An envelope was used at 10:00:00 | A taken-over `identity` sends it again, and another one made for ETB 100.00 with the hash of ETB 9,000.00 | Twice `WLT-1356`; no PIN is compared, the counter is unchanged |
 | `IDN-006/a` | Counter 0, delivered settings | 20 wrong PINs arrive at the same moment on two instances | 3 are compared, the counter is 3, 17 receive `WLT-1352` |
 | `IDN-058/a` | **An attacker owns `identity`** | He makes 200 sessions of customers and signs tokens for them | No pass has the signature of a phone, so every part refuses. The watch finds sessions without evidence and stops the instance within 5 s |
+| `IDN-079/a` | **An attacker owns the part `business`** and changes the page of a company user | The page shows ETB 12,000 to a supplier; the attacker asks for ETB 900,000 to an account of his own | The phone shows ETB 900,000 and the true receiver. Without the confirmation of the person nothing is signed |
 | `IDN-027/a` | The same attacker | He hands his own keys to the guard as new phone of a customer | The guard refuses: no PIN proof names them. The customer's keys stay; no money leaves |
 | `IDN-014/a` | The same attacker | He asks the PIN service for a new PIN with "recovery approved", an old signature of the customer's phone and an invented face statement | `WLT-1365`; the PIN is unchanged; the watch has a signal within 1 s |
 | `IDN-013/a` | **An attacker owns the PIN service** | He signs PIN proofs for 1,000 app customers | `identity` refuses each: the signature of the phone key is missing. The watch reports PIN proofs without a call within 5 s |
 | `IDN-028/a` | **An attacker owns the gateway of the platform** | He states `AL3` and "confirmed" for his phone in the name of a customer, and repeats a recorded call | The first call has no signature of the customer's phone, the second a used nonce: both are refused |
 | `IDN-023/a` | **SIM swap:** the SIM changed 2 d ago; the attacker has the number and the PIN | He signs in on his phone | `WLT-1362`, no SMS; offered are old phone, branch, agent, or face check with 24 h of waiting. The owner is told at every address |
 | `IDN-107/a` | **A deep-fake call:** voice and picture of a customer ask the help line for a new PIN | The member of staff believes it and starts a recovery | It stays `proving`: no operation takes the call as a proof. Offered are a branch or the registered phone; the customer is told |
+| `IDN-094/a` | A person says yes on the phone to a payment; the computer has lost its connection | 2 min pass | The phone changes from "The computer finishes it" to "The computer did not finish it. Nothing was sent"; no movement exists |
 | `IDN-073/a` | One content for a new payee, with valid evidence | Two requests with different keys arrive in the same millisecond on two instances | One is carried out, the other receives `WLT-1391`; one row of `evidence` exists |
 | `IDN-072/a` | A quote of ETB 500.00 for one payee | Evidence arrives whose content names another payee | `WLT-0012`, no movement; the watch learns that the content differed |
 | `IDN-078/a` | The engine stopped after `identity.VerifyApproval`; the movement is `authorised` | It asks for the evidence now, and again after the movement is `completed` | First the evidence, recorded; then `WLT-0005` |

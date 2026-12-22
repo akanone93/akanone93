@@ -335,7 +335,7 @@ stateDiagram-v2
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `SAV-001` | When a customer creates a goal, the module **MUST** open a wallet of kind `pot` with `wallet.Open`, with the same key for every repeat, and **MUST** refuse more than `savings.maxGoals` with `WLT-2000`. | I, F | Medium | SPEC |
-| `SAV-002` | A saving rule **MUST** be approved with its kind, amounts and bounds, and every run **MUST** stay within `max_per_run` and `max_per_month` of that approval. A change that raises a bound **MUST** need a new approval; pausing **MUST** need only a session. | S, I | High | SPEC |
+| `SAV-002` | A saving rule **MUST** be approved with its kind, amounts and bounds, and every run **MUST** stay within `max_per_run` and `max_per_month` of that approval. A change that raises a bound **MUST** need a new approval; pausing **MUST** need only a session. The rule **MUST** be a mandate (`movement.PutMandate`) and end with `movement.EndMandate`. | S, I | High | SPEC |
 | `SAV-003` | A fixed plan **MUST** run once per period on its day; on a day that the month lacks, on the last day of the month. | U, P | Medium | SPEC |
 | `SAV-004` | A round-up rule **MUST** add the differences between each completed payment of the source wallet and the next multiple of the rounding unit, and collect them once a day in one movement; a payment that is returned or reversed **MUST** be left out if not yet collected. | U, P | Medium | SPEC |
 | `SAV-005` | An income-share rule **MUST** move its share once for each completed incoming movement from outside the own wallets and pots, and never for a return, reversal or own transfer. | I, P | High | SPEC |

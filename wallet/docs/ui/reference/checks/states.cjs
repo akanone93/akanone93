@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const { chromium, each, open, finish } = require('./lib.cjs');
 const button = (page, name) => page.getByRole('button', { name, exact: true }).click();
+const answer = async (page, name) => { await page.getByRole('combobox', { name: 'What the phone of the sample answers' }).click(); await page.getByRole('option', { name }).click(); };
 const JOBS = {
   find_by_number: ['today', 1280, async (p) => { await p.keyboard.press('Control+k'); await p.keyboard.type('mov_01jfq6y8t2m4x9pcv7wd3nt2m4'); }],
   find_an_action: ['today', 1280, async (p) => { await p.keyboard.press('Control+k'); await p.keyboard.type('block'); }],
@@ -21,6 +22,11 @@ const JOBS = {
   stop_something: ['safety', 1280, (p) => button(p, 'Stop something')],
   earlier_day: ['ledger', 1280, async (p) => { await p.getByText('Show an earlier day').click(); await p.getByLabel('Choose M2XA-77PQ-04D').click(); }],
   stop_an_exit: ['system', 1280, async (p) => { await p.getByRole('button', { name: 'Stop' }).first().click(); await p.getByRole('combobox').first().click(); await p.getByRole('option').first().click(); }],
+  phone_asked: ['waiting', 1280, async (p) => { await button(p, 'Ask my phone'); await p.getByText('Confirm on your phone').waitFor(); }],
+  phone_said_yes: ['waiting', 1280, async (p) => { await button(p, 'Ask my phone'); await p.getByText('Everyone needed has agreed, and').waitFor(); }],
+  phone_said_no: ['waiting', 1280, async (p) => { await answer(p, 'Sample: the phone refuses'); await button(p, 'Ask my phone'); await p.getByText('Refused on the phone').waitFor(); }],
+  phone_silent: ['waiting', 390, async (p) => { await p.getByText('All items').click(); await answer(p, 'Sample: nobody answers'); await p.getByText('Highland Fuel PLC').first().click(); await button(p, 'Ask my phone'); await p.getByText('No message on the phone?').click(); await p.getByText('No answer came in time').waitFor(); }],
+  next_after_yes: ['waiting', 1280, async (p) => { await p.keyboard.press('a'); await p.getByText('Everyone needed has agreed, and').waitFor(); await p.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).last().click(); await p.getByRole('heading', { name: 'Salaries, December', exact: true }).waitFor(); }],
   queue_on_a_phone: ['queue', 390, (p) => p.getByText('All items').click()],
 };
 

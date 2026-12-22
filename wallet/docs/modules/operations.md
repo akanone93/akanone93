@@ -226,7 +226,7 @@ stateDiagram-v2
 | `OPS-032` | An action of class `S1` or higher **MUST** act only on a change that is signed as its class asks. If the content or the state of the subject has changed since the first signature, then the module **MUST** refuse with `WLT-2509`, let the change end and tell the preparer. | I, S | High | SPEC |
 | `OPS-034` | If the owner module refuses the action, then the module **MUST** show its error, keep the item open and record the refusal. | I, E | Medium | SPEC |
 | `OPS-035` | If the answer of the owner module is lost, then the module **MUST** repeat the call with the same idempotency key until it receives an answer, and **MUST NOT** show success before that. | F | High | SPEC |
-| `OPS-036` | An action that only stops or blocks (class `S0`) **MUST** work at every service level of the cell, also when `staff`, `configuration` or the queue are down, as long as the signed lists are not older than `staff.listAge`. | F, S | High | SPEC |
+| `OPS-036` | An action that only stops or blocks (class `S0`) **MUST** work at every service level of the cell, also when `staff`, `configuration` or the queue are down and the signed lists are older than `staff.listAge` (`STF-025`). | F, S | High | SPEC |
 
 ### 5.4 Queues
 

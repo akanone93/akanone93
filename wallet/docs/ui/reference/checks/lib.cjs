@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const path = require('node:path');
 
-const VIEWS = ['today', 'list', 'queue', 'change', 'customer', 'movement', 'ledger', 'system', 'wall', 'business', 'safety', 'look', 'report', 'parts'];
+const VIEWS = ['today', 'list', 'queue', 'change', 'customer', 'movement', 'ledger', 'system', 'wall', 'business', 'waiting', 'safety', 'look', 'report', 'parts'];
 const FILE = `file://${path.resolve('dist/reference.html')}`;
 
 /** Runs `work` for every job, at most `at` at the same time. */

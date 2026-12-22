@@ -262,6 +262,7 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 | `MER-013` | A cashier **MUST** see only the own shift and payments of the own till in that shift; a manager sees the own shop; the owner sees all shops. | S | High | SPEC |
 | `MER-014` | A sale at a till with cashiers **MUST** need an open shift of the person, one open shift per person and till; otherwise `WLT-2103`. A shift open after `merchant.shiftMax` is closed and marked `not counted`. | I, F | Medium | SPEC |
 | `MER-015` | When a relation is ended or a device removed, the module **MUST** close the shift, unbind the till and refuse the person at once. | I, F | High | SPEC |
+| `MER-016` | Which right opens which operation **MUST** be taken from §10.2. An operation that no row names **MUST** be refused to every person of a merchant. The map in the programs **MUST** be generated from the table. | C, S | High | SPEC |
 
 ### 5.3 Public name and logo
 
@@ -284,6 +285,8 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 | `MER-037` | Card payments on phone or terminal **MUST** use `card_acceptance.StartPayment`; the module **MUST NOT** see or store card numbers, and books a successful result on `card_acceptance.PaymentFinished` as described in §14, once per processor reference. | C, S, F | High | SPEC |
 | `MER-038` | Payments arriving from another network by the national QR code **MUST** be received through `movement.ReceivePayment` for the till in the code and shown like any other payment. | C, E | High | SPEC |
 | `MER-043` | If `card_acceptance.PaymentFinished` does not arrive in time, then the module **MUST** ask with `card_acceptance.GetPayment` until the result is clear, keep the till at "not yet received" and never start the card payment a second time by itself. | F, C | High | SPEC |
+| `MER-044` | `merchant.ListLinks` **MUST** show every link with amount, uses, sum paid, end and state, and `merchant.GetPoster` **MUST** give the poster of a till only for its code in force. | E | Low | SPEC |
+| `MER-045` | `merchant.OpenCheckout` **MUST** give anyone who opens the address of a link or an online payment the approved public name, shop, amount or its bounds, description, state, end and the content of the QR code. It **MUST NOT** give anything about a payer or another payment, and **MUST** answer an unknown address like one that has ended. It **MUST** name the return address only for an online payment that is final. | S, C, E | High | SPEC |
 | `MER-039` | The price shown for the customer **MUST** be the amount charged; an amount in another currency is information only and marked as such; a surcharge for paying by wallet **MUST NOT** be added by the module where the country forbids it, and the contract **MUST** forbid it. | U, R | High | SPEC |
 | `MER-040` | A tip **MUST** be optional, chosen by the payer before approval, shown separately and credited with the payment. | E | Low | SPEC |
 | `MER-041` | `merchant.ReplaceCode` **MUST** issue a new static code for a till and set the old one `void`, so that a payment with it is refused with `WLT-2106`. | S, E | High | SPEC |
@@ -334,6 +337,7 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 | `MER-085` | When a merchant is `suspended`, new payments **MUST** be refused at once and codes show "not available"; money stays, payouts stop until staff decide, and `merchant.statusChanged` is published. A movement already authorised **MUST** finish. | F, E | High | SPEC |
 | `MER-086` | While `restricted`, the module **MUST** allow payments within the reduced limits and refunds, and refuse new tills, links and partner keys with `WLT-2111`. | I | High | SPEC |
 | `MER-087` | `merchant.Close` and the `ClosureParticipant` interface **MUST** list unsettled money, wallet balance, reserve, open disputes, pending payments, links and partner keys; closing voids codes and links, ends relations, pays out through `settlement.PayOutNow` and closes the wallet only when all are settled, else `WLT-2112`. | I, E | High | SPEC |
+| `MER-088` | A merchant **MUST** be able to have the notices of a web address that failed within `merchant.noticeKept` sent again with `merchant.RepeatNotices`. They **MUST** keep event ID and content. | I, E | Medium | SPEC |
 
 ### 5.9 Online shops and partners
 
@@ -343,7 +347,7 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 | `MER-091` | Each key **MUST** belong to one shop and one environment with scopes, optional address allow-list and limits; a `test` key **MUST NOT** reach live data or money. | S, I | High | SPEC |
 | `MER-092` | Two keys of one shop **MUST** be usable at once for `merchant.keyOverlapMax` so that replacement has no gap; `merchant.RevokeKey` stops a key at once. | E, S | High | SPEC |
 | `MER-093` | Every partner operation that changes state **MUST** use the idempotency rules of the request layer; the same order reference with other content **MUST** be refused with `WLT-2113`. | P, I | High | SPEC |
-| `MER-094` | The hosted checkout page **MUST** show the approved public name and amount, return the browser only to a registered return address with the order reference and no payment proof, and state that only the signed notice or `merchant.GetOnlinePayment` is proof. | S, E | High | SPEC |
+| `MER-094` | The hosted checkout page **MUST** show the approved public name and amount from `merchant.OpenCheckout`, return the browser only to a registered return address with the order reference and no payment proof, and state that only the signed notice or `merchant.GetOnlinePayment` is proof. | S, E | High | SPEC |
 | `MER-095` | A signed notice **MUST** be sent for each change of an online payment or refund, with event ID, state and amounts; delivery is repeated after `merchant.webhookSchedule` until a success answer or the last attempt, and may arrive more than once or out of order. | C, F | High | SPEC |
 | `MER-096` | An online refund **MUST** be allowed only with the scope `refund` within the key limits, under the authority given when the key was approved, and follow `MER-060` to `MER-065`. | S, I | High | SPEC |
 | `MER-097` | Settlement files of `merchant.GetSettlement` **MUST** list each movement with reference, order reference, gross, fee, tax and net, and add up to the payout. | P, C | High | SPEC |
@@ -363,17 +367,22 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 | `merchant.ChangeName`, `ChangeCategory` | `merchant`, `business` | Checked changes | `approve` |
 | `merchant.OpenShift`, `CloseShift` | `merchant` | Shifts | `session` |
 | `merchant.CreateDynamicCode`, `CreateLink`, `CancelLink`, `ReplaceCode` | `merchant`, `business` | Acceptance | `session` |
+| `merchant.ListLinks`, `GetPoster` | `merchant`, `business` | Links with use and state; poster of a till as PDF | `session` |
 | `merchant.RequestByCustomerCode` | `merchant` | Payment by scanned customer code | `session` |
 | `merchant.ResolveCode` | `system` | Name and amount behind a code | `none` |
 | `merchant.StartCardPayment` | `merchant` | Card on phone or terminal | `session` |
 | `merchant.ListPayments`, `GetPayment`, `CheckReceipt` | `merchant`, `business`, `partner` | Payments and proof | `session` |
 | `merchant.PrepareRefund` | `merchant`, `business` | Quote a refund | `session` |
-| `merchant.GetSettlement`, `PutPriceList` | `merchant`, `business`, `partner` | Money, price list | `session` |
+| `merchant.GetSettlement` | `merchant`, `business`, `partner` | Batches, reserve and held amounts, with file | `session` |
+| `merchant.GetPriceList`, `PutPriceList` | `merchant`, `business` | Price list | `session` |
 | `merchant.GetReport` | `merchant`, `business`, `partner`, `staff` | Totals by shop, till, person, method and time | `session`, `permission` |
 | `merchant.ListDisputes` | `merchant`, `business`, `staff` | Dispute notices with deadline and evidence | `session`, `permission` |
 | `merchant.SubmitEvidence`, `AcceptDispute` | `merchant`, `business` | Disputes | `session` |
-| `merchant.CreateKey`, `RevokeKey`, `PutWebhook` | `merchant`, `business` | Partner access | `approve+` |
+| `merchant.CreateKey`, `PutWebhook` | `merchant`, `business` | Partner access | `approve+` |
+| `merchant.RevokeKey` | `merchant`, `business` | End a key at once | `approve` |
+| `merchant.RepeatNotices` | `merchant`, `business` | Send failed notices of a web address again | `session` |
 | `merchant.ListKeys`, `ListWebhooks` | `merchant`, `business`, `staff` | Keys by name and fingerprint with last use; web addresses with the state of their deliveries. Never a secret | `session`, `permission` |
+| `merchant.OpenCheckout` | anyone | What the page of a link or an online payment shows | `none` |
 | `merchant.CreateOnlinePayment`, `GetOnlinePayment`, `CancelOnlinePayment`, `RefundOnlinePayment` | `partner` | Online shop (§15) | `none` |
 | `merchant.SetStatus` | `staff` | Restrict or suspend at once; lift | `permission+reason`, `four-eyes+reason` to lift |
 | `merchant.Close` | `merchant`, `business`, `staff` | End the merchant | `approve`, `four-eyes+reason` |
@@ -428,9 +437,12 @@ A refund is carried out by `movement.Submit` or `movement.ApproveWithPin` with t
 | `merchant.evidencePeriod` | 7 d | 2–45 d, scheme rule first | Country, Institution | Four-eyes |
 | `merchant.keyOverlapMax` | 30 d | 1–90 d | Institution | Live |
 | `merchant.webhookSchedule` | 1 min, 5 min, 30 min, 2 h, 12 h, 24 h | 3–15 attempts within 72 h | Institution | Live |
+| `merchant.noticeKept` | 30 d | 7–90 d | Institution | Live |
 | `merchant.ussdHistory` | 5 | 3–10 | Institution | Live |
 
 ## 10. Permissions
+
+### 10.1 Rights of staff
 
 | Permission | Allows | Operations |
 |---|---|---|
@@ -440,6 +452,19 @@ A refund is carried out by `movement.Submit` or `movement.ApproveWithPin` with t
 | `wallet.merchant.restrict` | Restrict, suspend and lift | `merchant.SetStatus`, `Close` |
 | `wallet.merchant.configure` | Edit categories and thresholds | Drafts of `merchant_categories` |
 
+### 10.2 Rights inside a merchant
+
+Given with `merchant.AddCashier` and `merchant.UpdateAccess` (§2.3), for one shop, and for `shop.sell` one till and the own shift (`MER-013`). They hold for the operations of every module. `shop.user` is held by every active person. The owner holds `shop.owner` and all other rights of the table for every shop; `shop.user` and `shop.owner` cannot be given. A company with shops uses the rights of [business](business.md) §10.2 for everything that is not named here.
+
+| Right | Allows | Operations |
+|---|---|---|
+| `shop.user` | See the merchant, messages, help; report fraud | `merchant.GetMerchant`, `config.GetBrand`, `GetCapabilities`, `party.GetMasked`, `ListRelations`, `message.ListInbox`, `GetMessage`, `MarkRead`, `GetDocument`, `GetPreferences`, `SetPreferences`, `RegisterPushAddress`, `ReportShown`, `reach.GetPreferences`, `SetPreferences`, `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation`, `ListConversations`, `GetConversation`, `StartCall`, `RequestCallback`, `GetCallState`, `trust.ReportFraud`, `AddToReport`, `WithdrawReport`, `GetReport`, `ListReports` |
+| `shop.sell` | Take payments at a till | `merchant.OpenShift`, `CloseShift`, `CreateDynamicCode`, `RequestByCustomerCode`, `StartCardPayment`, `ListPayments`, `GetPayment`, `CheckReceipt`, `GetPriceList`, `transfer.ResolveReceiver` |
+| `shop.refund` | Give money back up to the own limits | `merchant.PrepareRefund`, `GetPayment`, `CheckReceipt`, `movement.Quote`, `Submit`, `ApproveWithPin` |
+| `shop.report` | Sales, settlement, disputes | `merchant.GetReport`, `GetSettlement`, `ListPayments`, `GetPayment`, `ListDisputes`, `settlement.ListBatches`, `GetBatch`, `ExportBatch`, `support.GetDispute` |
+| `shop.manage` | Shop, tills, persons, links, price list, evidence, online shop | `merchant.UpdateShop`, `AddTill`, `UpdateTill`, `AddCashier`, `UpdateAccess`, `RemoveAccess`, `CreateLink`, `CancelLink`, `ListLinks`, `ReplaceCode`, `GetPoster`, `GetPriceList`, `PutPriceList`, `ListDisputes`, `SubmitEvidence`, `ListKeys`, `ListWebhooks`, `RepeatNotices`, `support.GetDispute`, `AnswerDispute` |
+| `shop.owner` | Contract, name, shops, keys, payout, money of the merchant | `merchant.Apply`, `Upgrade`, `AcceptContract`, `AddShop`, `ChangeName`, `ChangeCategory`, `AcceptDispute`, `CreateKey`, `RevokeKey`, `PutWebhook`, `Close`, `settlement.PreparePayOutNow`, `PayOutNow`, `account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt`, `pricing.GetRemainingLimits`, `transfer.Prepare`, `movement.Quote`, `Submit`, `ApproveWithPin`, `lending.ListProducts`, `CheckEligibility`, `StartApplication`, `SaveStep`, `SubmitApplication`, `WithdrawApplication`, `GetApplication`, `OpenOffer`, `AcceptOffer`, `RequestReview`, `ListLoans`, `GetLoan`, `PrepareRepayment`, `SetAutoRepayment`, `CancelLoan`, `RequestHardship`, `AcceptHardshipOption`, `support.ListOwnCases`, `OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion`, `GetComplaint`, `OpenDispute`, `AppealDispute`, `WithdrawDispute`, `risk.GetInformationRequest`, `AnswerInformationRequest` |
+
 ## 11. App pages
 
 | Plugin / page | Purpose | Guard | Special states |
@@ -447,9 +472,9 @@ A refund is carried out by `movement.Submit` or `movement.ApproveWithPin` with t
 | `merchant_tools` / `accept` | Show code, amount, scan, card | right `sell`, open shift | Not yet received |
 | `merchant_tools` / `payments` | Last payments, receipt check | signed in as merchant person | — |
 | `merchant_tools` / `refund` | Refund from a payment | right `refund` | Not funded |
-| `merchant_tools` / `links` | Payment links | right `sell` | Expired |
+| `merchant_tools` / `links` | Payment links | right `manage` | Expired |
 | `merchant_tools` / `tills` | Shops, tills, cashiers, posters | right `manage` | — |
-| `merchant_tools` / `settlement` | Payouts, reserve, instant payout | owner | Payout held |
+| `merchant_tools` / `settlement` | Payouts, reserve; instant payout for the owner | right `report` | Payout held |
 | `merchant_tools` / `reports` | Day, shift, month, export | right `report` | — |
 | `merchant_tools` / `disputes` | Notices and evidence | owner or manager | Deadline near |
 | `merchant_tools` / `apply` | Application and contract | signed in | State of the application |
@@ -466,7 +491,7 @@ On USSD: last payments, state of a payment by reference, day total, refund by re
 
 ## 12. Portal pages
 
-Merchant applications and queue `merchant_review`, names and categories, restrictions, dispute notices: [operations portal](../ui/operations-portal.md). Shops, tills, persons, dashboards, keys, webhooks, settlement: [business portal](../ui/business-portal.md).
+Merchant applications and queue `merchant_review`, names and categories, restrictions, dispute notices: [operations portal](../ui/operations-portal.md). Shops, tills, persons, dashboards, keys, webhooks, settlement, and the page behind links and online payments: [business portal](../ui/business-portal.md).
 
 ## 13. Acceptance examples
 

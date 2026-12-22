@@ -259,9 +259,9 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 |---|---|---|---|---|
 | `GRD-010` | An approval key **MUST** enter the register only with an enrolment whose PIN proof names its thumbprint and its party. A second key for a party **MUST NOT** end the first without a statement of the PIN service or a confirmation with the first. | S, U | High | SPEC |
 | `GRD-011` | When a key, a recovered PIN or a changed phone number is reported, the guard **MUST** start the quiet period of the person by itself. | U, S, E | High | SPEC |
-| `GRD-012` | A mandate, a company rule and a destination **MUST** enter the register only with evidence that the guard has checked: confirmation of the person, of the administrators of the company, or of two staff. | S, U | High | SPEC |
+| `GRD-012` | A mandate, a company rule and a destination **MUST** enter the register only with evidence that the guard has checked: for a mandate the confirmation of the person, or for a company of as many approvers as its rule asks for the largest amount; for a company rule that of its administrators; for a destination that of the owner or of two staff. | S, U | High | SPEC |
 | `GRD-013` | A new or changed destination **MUST** wait `guard.destinationWait` before its first use, and its owner **MUST** be told at every known address at once. | I, E | High | SPEC |
-| `GRD-014` | Ending a key, mandate, rule or destination **MUST** act at once and **MUST** need no evidence beyond the signed request of the part that owns it: taking away is never refused. | S, F | High | SPEC |
+| `GRD-014` | Ending a key, mandate, rule or destination **MUST** act at once and **MUST** need no evidence beyond the signed request of the part that owns it: taking away is never refused. An approver who has ended **MUST NOT** lower the number of approvers that the rule of the company asks for. | S, F | High | SPEC |
 | `GRD-015` | When a person starts the emergency stop, no permit for this person **MUST** be given from 5 s afterwards. | E, F | High | SPEC |
 | `GRD-016` | The register of staff keys **MUST** be built only from entries with two valid signatures of access administrators, starting from the list of the key ceremony. | S, U | High | SPEC |
 | `GRD-017` | More new approval keys in an hour than the cap `new_keys_hour` **MUST** put all of them in a waiting list and raise an alarm; the keys known before continue. | S, L | High | SPEC |
@@ -339,6 +339,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | `guard.ReportPinSet` | `system` (PIN service) | A PIN was set, with way and time | `none` |
 | `guard.RegisterMandate`, `EndMandate` | `system` (`engine`) | Mandates with their confirmation | `none` |
 | `guard.RegisterCompanyRule` | `system` (`business`) | Approval rule of a company with its evidence | `none` |
+| `guard.EndCompanyApprover` | `system` (`business`) | Take an approver or a technical user out of the register at once | `none` |
 | `guard.RegisterDestination`, `EndDestination` | `system` (`engine`), `staff` | Payout accounts | `four-eyes` |
 | `guard.ListDestinations` | `staff` | Payout accounts with owner, evidence, waiting time and state; the account masked | `permission` |
 | `guard.ApplyStaffKeys` | `system` (`staff`) | Entries of the staff key list | `none` |

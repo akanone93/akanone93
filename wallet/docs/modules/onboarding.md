@@ -411,7 +411,7 @@ Before sign-in, a token bound to the application and device, issued after the ph
 
 ## 12. Portal pages
 
-Review queue `identity_review`, application detail with images, assisted registrations, closures, journeys, funnel measures: [operations portal](../ui/operations-portal.md).
+Review queue `identity_review`, application detail with images, assisted registrations, closures, journeys, funnel measures: [operations portal](../ui/operations-portal.md). Application of a company with its papers from a computer: [business portal](../ui/business-portal.md).
 
 ## 13. Acceptance examples
 

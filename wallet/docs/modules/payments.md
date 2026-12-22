@@ -284,7 +284,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 |---|---|---|---|---|
 | `PMT-040` | A customer **MUST** be able to save a biller with reference and nickname; saving the same biller and reference again **MUST** return the existing entry. | I, P | Low | SPEC |
 | `PMT-041` | With reminders on, the module **MUST** publish `payment.billDue` once `payment.reminderLead` before the due date and once on the day, and none for a bill already paid through the module. | F, I | Medium | SPEC |
-| `PMT-042` | Automatic payment **MUST** be set up only for a biller that reads bills, with an approval of source, biller, reference and upper limit; otherwise `WLT-1862` or `WLT-1863`. Raising the limit or changing the source **MUST** need a new approval. | S, I | High | SPEC |
+| `PMT-042` | Automatic payment **MUST** be set up only for a biller that reads bills, with an approval of source, biller, reference and upper limit; otherwise `WLT-1862` or `WLT-1863`. Raising the limit or changing the source **MUST** need a new approval. The set-up **MUST** be a mandate (`movement.PutMandate`) and end with `movement.EndMandate`. | S, I | High | SPEC |
 | `PMT-043` | The module **MUST** announce each automatic payment `payment.autoPayNotice` before the pay date with `payment.autoPayUpcoming`; the customer **MUST** be able to skip it until submission, after which a skip is refused with `WLT-1864`. | E, F | High | SPEC |
 | `PMT-044` | If a bill is above the limit, when noticed or on the pay date, then the module **MUST NOT** pay any part and **MUST** publish `payment.autoPayFailed`. | U, I | High | SPEC |
 | `PMT-045` | One bill **MUST** be paid at most once by automatic payment, with a manual payment at the same time, several workers or a crash: the run is unique by `bill_key`, the idempotency key derives from run and attempt, and the bill is read again before submission. | P, F | High | SPEC |
@@ -336,7 +336,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 | `payment.GetToken` | `customer`, `staff` | Token, units, deductions | `session`, `permission+reason` |
 | `payment.SendToken` | `customer`, `staff` | Send again by SMS | `session`, `permission+reason` |
 | `payment.ListPurchases` | `customer`, `staff` | Own purchases and receipt numbers | `session`, `permission` |
-| `payment.SaveBiller`, `ListSavedBillers`, `RemoveBiller`, `SaveFavourite`, `RemoveFavourite` | `customer`, `business` | Saved entries | `session` |
+| `payment.SaveBiller`, `ListSavedBillers`, `RemoveBiller`, `SaveFavourite`, `RemoveFavourite` | `customer`, `business` | Saved entries; the list names reminder, automatic payment with its limit, next run and last result | `session` |
 | `payment.SetAutoPay` | `customer`, `business` | Set up or change | `approve` |
 | `payment.SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay` | `customer`, `business`, `staff` | Manage | `session`, `permission+reason` |
 | `payment.SetBillerState` | `staff` | Mark disturbed, stop, restore | `permission+reason` |

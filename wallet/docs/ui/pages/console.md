@@ -132,3 +132,16 @@ What differs from the common behaviour in [operations portal](../operations-port
 | Shows | Each exit with its use in the last minute, hour and day against the cap; state of the cover; refusals by reason and time; worst case of the [breach analysis](../../breach-analysis.md) for this institution beside the traffic of today (`BRC-011`) |
 | Actions | "Stop this exit" SC-02 |
 | Rules | A refusal is not a fault of the guard. The page groups refusals of one cause into one line with their number and the parts that asked |
+
+### SC-12 Sign-in
+
+`/sign-in` · Sign-in · nobody signed in
+
+| | |
+|---|---|
+| Reads | `watch.BeginSignIn`, `watch.FinishSignIn` |
+| Shows | The hatched band with "Safety", name of the institution and environment, service level as the watch knows it, age of the own list of keys, one button "Sign in with your key" |
+| Actions | "Sign in with your key" → the browser asks for the key with a check of the person → SC-01, or the page that was asked for. "Sign out" stands in the frame of every page: `watch.EndSession` |
+| Rules | The page works while the cell, its staff module and its portal are stopped (`SAF-064`). Only persons of the group `safety` get in. A session of the operations portal does not count here, nor the reverse. The key is bound to this address, so that a page that imitates the console gets no answer that is good here. Nobody is sent to this page by a link: the address stands on a card at the place of work |
+| Faults | "The key was not accepted" for every reason. If the copy of the list of keys is older than 24 h, then the page names its age, and the sign-in still works (`SAF-065`) |
+| Phone | Same page. A managed phone with its authenticator counts as a key |

@@ -362,7 +362,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `TRF-040` | A schedule **MUST** be created only with an approval that fixes the source, payee, amount or upper limit, frequency and end; a change of amount, limit or payee **MUST** need a new approval, else `WLT-1820`. | S, I | High | SPEC |
+| `TRF-040` | A schedule **MUST** be created only with an approval that fixes the source, payee, amount or upper limit, frequency and end; a change of amount, limit or payee **MUST** need a new approval, else `WLT-1820`. The module **MUST** hand it to the engine as a mandate with `movement.PutMandate`, start no run before it is `active`, and end it with `movement.EndMandate` when the schedule ends. | S, I | High | SPEC |
 | `TRF-041` | The module **MUST** support one future date and repetition daily, weekly, monthly on day 1 to 31 or the last day, and yearly, with an end by date, number or none, and **MUST** return the next `transfer.previewCount` dates. | U, P | Medium | SPEC |
 | `TRF-042` | A day that a month does not have **MUST** be taken as its last day, without changing the day of later months. | P | Medium | SPEC |
 | `TRF-043` | On a non-business day of `config.calendar` the run **MUST** be moved before or after as chosen, or kept for `same_day` on an instant route; a run moved across a month end **MUST** keep its `due_date`. | U, P | Medium | SPEC |
@@ -426,7 +426,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `transfer.CreateSplit`, `CloseSplit` | `customer` | Splits | `session` |
 | `transfer.BlockSender`, `UnblockSender`, `SetFindable` | `customer` | Protection | `session` |
 | `transfer.SetInstantPayments` | `customer` | Switch instant payments off or on | `approve+` |
-| `transfer.RequestRecall`, `AnswerRecall`, `EscalateRecall` | `customer`; the first also `system` (`trust`, reason `fraud`, with the pass of the person who reports) | Recall; acceptance inside returns a quote for the return | `session` |
+| `transfer.RequestRecall`, `AnswerRecall`, `EscalateRecall` | `customer`, `business`; the first also `system` (`trust`, reason `fraud`, with the pass of the person who reports) | Recall; acceptance inside returns a quote for the return | `session` |
 | `transfer.ListEvidence` | `staff` | Name checks and choices of a movement | `permission+reason` |
 | `transfer.ListRecalls` | `customer`, `business`, `staff` | Recalls of a person or a movement with their state | `session`, `permission` |
 

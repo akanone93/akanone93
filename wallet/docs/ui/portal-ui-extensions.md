@@ -31,7 +31,7 @@ In the standard, light is the only ornament. Here it is also a statement. **A st
 | Hatching | Money that is held or under way; time without service; a view of the past; a part in foreign hands | `BalanceBar`, `LimitRows`, `MoneyPath`, `DayRail`, `AsOfBar`, `LevelScale`, `TraceLanes`, frame of the safety console |
 | A light that travels once (0.7 s) | A step was completed while somebody was watching | `MoneyPath`, `ProofLine` |
 | Filled and outlined | Money in, money out. Neither is good or bad, so neither is green or red | `Waterfall`, `MoneyStreams` |
-| Circle, square, hollow square, diamond | Customer, staff, software, something that needs a look | `History`, `LinkWheel`, `TraceLanes`, counts in the side bar |
+| Circle, square, hollow square, diamond | Customer or user of a company, staff, software, something that needs a look | `History`, `LinkWheel`, `TraceLanes`, counts in the side bar |
 | Start of the line, end of the line | Debit, credit | `Journal`, `AccountTree` |
 
 Rules:
@@ -53,7 +53,7 @@ Tokens (§3), type (§4), space and heights (§5), corners, lines and shadows (�
 |---|---|---|---|
 | Middle of the header | §12.1: two main actions, one glowing | The box "Find or do" (§5.2) | The next action of staff depends on the record, not on the portal |
 | Breathing flare | §8.2: always one, at the header action | Only in the proof line on Today | The header has no main action; light has a meaning (§2) |
-| Side bar | §13.2: rows of 48 px with a hint | Rows of 40 px in named groups with counts; folds to 48 px | Up to 36 entries, of which one role sees 8 to 20; counts are more useful than hints for people who work here daily |
+| Side bar | §13.2: rows of 48 px with a hint | Rows of 40 px in named groups with counts; folds to 48 px | Up to 40 entries, of which one role sees 8 to 20; counts are more useful than hints for people who work here daily |
 | Series that touch | §3.8: colours 1, 2, 3, 4 | Same colours for the same series, drawn in the order 1, 3, 2, 4, each with a shape | Colours 1 and 2 are hard to tell apart for colour-blind readers when they touch |
 | First visit and guided tour | §13.9, §13.10 | Not in the operations portal and the console; the business portal shows the first-visit card once | Staff are trained in the test environment; each page has help (`OPS-093`) |
 | Day rail on a phone | §18: no sideways scrolling | The rail scrolls sideways inside its card; the same times stand below as a list | Twenty-four hours do not fit into 390 px |
@@ -71,6 +71,7 @@ Tokens (§3), type (§4), space and heights (§5), corners, lines and shadows (�
 | `src/ui/flow.tsx` | Road of the money, business day | [source](reference/src/ui/flow.tsx) |
 | `src/ui/work.tsx` | Queue, workbench, decision, signatures, difference, history, reveal | [source](reference/src/ui/work.tsx) |
 | `src/ui/sign.tsx`, `proof.tsx` | Signing with a security key; proofs, fingerprint, traces | [sign](reference/src/ui/sign.tsx), [proof](reference/src/ui/proof.tsx) |
+| `src/ui/phone.tsx` | Asking the phone, for the business portal | [source](reference/src/ui/phone.tsx) |
 | `src/ui/table.tsx` | One table for every list; account tree | [source](reference/src/ui/table.tsx) |
 | `src/ui/forms.tsx` | Money field, second entry, long text, tick, choice from long lists, file | [source](reference/src/ui/forms.tsx) |
 | `src/ui/viz.tsx` | Charts for money and operations | [source](reference/src/ui/viz.tsx) |
@@ -88,7 +89,7 @@ Tokens (§3), type (§4), space and heights (§5), corners, lines and shadows (�
 | Frame | Header | Navigation | Mark of recognition |
 |---|---|---|---|
 | Operations (`WorkspaceLayout`) | Institution, link to Studio, find box, environment, messages, account | Side bar 264 px in groups with counts; folds to 48 px | Find box in the middle |
-| Business (`WorkspaceLayout`) | Company, find box for its own records, messages, account | Side bar in groups | Name of the company instead of the workspace switch |
+| Business (`WorkspaceLayout`) | Company, find box for its own records, "Stop" for administrators, messages, account | Side bar in groups | Name of the company instead of the workspace switch |
 | Safety console (`SafetyFrame`) | "Safety", institution and environment, the button "Stop something", person | Flat list of eleven pages, 216 px | Hatched band at the upper edge, no find box, no link to another portal |
 
 The three frames differ on purpose. Somebody who is asked for a second look must see at once that this is the console and not a page that imitates it. The hatched band is a help for the eye, not a protection; the protection is the address, to which the security key is bound (`STF-033`).
@@ -156,8 +157,8 @@ Properties are in the source files. This table says which part to use for what.
 | `MoneyPath` | Stops and legs from sender to receiver | A held stop is hatched, an open leg flows, a failed leg is broken. Upright on phones |
 | `DayRail` | One business day: what ran, what is next, windows without service | Times of the institution. A missed mark is red with a word |
 | `StateTrack` | The states of one thing with times | At most six steps |
-| `CheckLadder` | Checks in the order in which they ran | The one that stopped stands out; later ones are "Not run" |
-| `History` | Who did what, newest first | The shape says who: customer, staff, software, outside |
+| `CheckLadder` | Checks in the order in which they ran | The one that stopped stands out; later ones are "Not run". A check that stops nothing and needs a person says "Look at this" |
+| `History` | Who did what, newest first | The shape says who: customer or user of a company, staff, software, outside |
 
 ### 7.3 Work
 
@@ -178,6 +179,7 @@ Properties are in the source files. This table says which part to use for what.
 |---|---|---|
 | `NeedNote` | The class of an action in words: "Needs two people, one of them in the safety console" | The codes `S0` to `S4` never appear on a page |
 | `SignSheet` | The complete content, its fingerprint, the effect, one button | §9 |
+| `PhoneSheet` | The content that the phone has to show, the state of the question, the time left | §9.2. Only in the business portal |
 | `Digest` | The first 80 bits of the content's digest as 16 characters of Crockford Base32 in groups of four | Same characters on every page that shows this content |
 | `ProofStrip` | The signatures of one movement: confirmed, ordered, permitted, answered, second check | Each opens the signed content, the key and the time. "Expected" is dashed; "Does not fit" is broken and names the finding |
 | `TraceLanes` | Parts of the system over time after an attack | The line is lit up to the last trusted minute |
@@ -262,6 +264,8 @@ A new state in a module file needs its word in the same change; `checks/words.mj
 
 ## 9. Signing on a page
 
+### 9.1 Staff: the security key
+
 Every action of the classes `S1` to `S4` ends with a touch of the security key ([staff](../modules/staff.md) §4.4). The page has to make sure that the person has seen what the key signs.
 
 | Class | Place | Flow |
@@ -280,6 +284,18 @@ Every action of the classes `S1` to `S4` ends with a touch of the security key (
 6. After the answer of the server the sheet shows the time and closes with a press. Without an answer it says "Not known yet" and asks again by itself with the same request.
 
 Failures have words: "The key was not touched in time.", "This key belongs to nobody who may sign here.", "The content has changed. Look at it again.", "You prepared this change. Somebody else has to sign."
+
+### 9.2 Companies: the phone
+
+A user of a company signs with the phone, because the browser holds no key for it ([identity](../modules/identity.md) §4.7). Here the page does not have to be believed: it helps to compare. `PhoneSheet` has three parts, in this order:
+
+1. **"This has to stand on your phone"**: amount, receiver, bank and the last digits of the account, in the size of a headline, as the module has written them. Two or three further facts stand below.
+2. **State of the question**: a sentence, what follows from it, and the time left in figures with a thin line. No red, no blinking, no sound: a person who compares needs calm.
+3. **What can be done**: "Cancel" while the question is open, "Ask again" after no answer, "That was not me" after a refusal. After 20 s without an answer "No message on the phone?" opens three steps.
+
+The words for each state stand in [business portal](business-portal.md) §2.3. The button that opens the sheet says "Ask my phone" or names the action ("Hand in"), never "Approve": the page does not approve anything.
+
+The line of light appears under "Done", when the module has checked the signature of the phone. If the module does not answer, the sheet says "Not known yet" and keeps the content in sight.
 
 ## 10. Live data
 
@@ -328,7 +344,7 @@ Pages for paper are journals, statements, letters, checklists, reports of the co
 | Address | IDs and filter codes only (`OPS-111`). No referrer to other origins |
 | Pictures of documents | From the separate origin of `SCR-061`, removed from memory when the page closes |
 | Dependencies | [W-0013](../adr/w-0013-dependencies.md) §4 |
-| Size | First page at most 300 KB of compressed script and 60 KB of styles; other pages load their own part. The whole reference with all parts has 238 KB and 16 KB |
+| Size | First page at most 300 KB of compressed script and 60 KB of styles; other pages load their own part. The whole reference with all parts has 242 KB and 16 KB |
 | Time | `QLT-009`: main content within 2.5 s, input within 200 ms, 10,000 rows without dropped frames |
 
 ## 16. Adding a part
@@ -345,10 +361,10 @@ Pages for paper are journals, statements, letters, checklists, reports of the co
 
 | Check | Proves | Last result, 2026-12-22 |
 |---|---|---|
-| `widths` | 14 views, 8 widths from 320 to 1800 px, both directions: nothing sticks out, no words on words, no error | 224 combinations, no fault |
-| `axe` | WCAG 2.2 AA rules on a computer and a phone | 28 combinations, no fault |
-| `policy` | The strict content policy, with three planted violations that must be found | 28 combinations, no refusal; all three found |
-| `states` | 19 states after an action: signing, comparing, revealing, stopping | No fault |
+| `widths` | 15 views, 8 widths from 320 to 1800 px, both directions: nothing sticks out, no words on words, no error | 240 combinations, no fault |
+| `axe` | WCAG 2.2 AA rules on a computer and a phone | 30 combinations, no fault |
+| `policy` | The strict content policy, with three planted violations that must be found | 30 combinations, no refusal; all three found |
+| `states` | 24 states after an action: signing, comparing, revealing, stopping, asking the phone | No fault |
 | `list` | 10,000 rows | First drawing 0.21 s, jump 29 ms, no empty frame, sorting 67 ms, in the build container |
 | `words` | Every state of the module files has a word | 94 entities, no fault |
 
@@ -392,6 +408,9 @@ The measurement on the reference computer with 4 cores (`QLT-009`) and the check
 | `UIX-037` | A list or notice of changes **MUST NOT** contain a control that signs, a text of the person who asks, or a word that urges. | E, R | High | SPEC |
 | `UIX-038` | For an action that the person may not take, the page **MUST** leave it out if the right is missing, and **MUST** show it disabled with the reason if the state, the service level or a conflict forbids it. | E | Medium | SPEC |
 | `UIX-039` | A second entry of an amount **MUST** be compared by the server. The proposed amount **MUST NOT** be sent to the browser of the second person before the entry is equal or the tries are used up. | S, I | High | SPEC |
+| `UIX-047` | `PhoneSheet` **MUST** show the content as the module has written it, **MUST** say "Done" only with the answer of the module, and **MUST** say "Not known yet" while this answer is missing. | E, F | High | SPEC |
+| `UIX-048` | Closing `PhoneSheet` in any way while the question is open **MUST** cancel the question. While the request is being sent, the sheet **MUST NOT** close. | E, S | High | SPEC |
+| `UIX-049` | A change of state in `PhoneSheet` **MUST** be announced to a screen reader once. The seconds **MUST NOT** be announced, and the time left **MUST NOT** change its colour. | A, E | Medium | SPEC |
 
 ### 17.4 Data on the screen
 
@@ -449,6 +468,8 @@ The measurement on the reference computer with 4 cores (`QLT-009`) and the check
 | `UIX-041/a` | A customer dossier is open in two tabs | The session ends | Both tabs show the sign-in within 1 s and no data of the customer |
 | `UIX-043/a` | A customer's note contains `<img src=x onerror=…>` and an address | The note is shown | Both stand there as text; nothing is loaded and nothing can be pressed |
 | `UIX-046/a` | The pointer lies on the fourth row of a live list | Twelve new movements arrive | The row stays under the pointer; "12 new" appears above the list |
+| `UIX-047/a` | An approver says yes on the phone, and the answer of `business` is lost | The sheet waits | "Not known yet" with amount and receiver; after the repeat "Done" with the answer; never both |
+| `UIX-048/a` | A question is open on the phone | The person presses `Esc` on the page | The phone shows that the question was withdrawn; a yes that arrives later has no effect |
 | `UIX-050/a` | The watch sets the level `safe` | Any page is open | Within 5 s the bar shows "Safe, only payments inside" with time and reason; "Pay out at once" is disabled with this reason |
 | `UIX-052/a` | A person types the first four digits of a phone number and presses `Enter` | No action has this name | Nothing is sent; the box explains that only complete values open a record |
 | `UIX-064/a` | The strict build with a planted inline style | The check runs | It fails and names the directive `style-src-elem` |
@@ -461,6 +482,7 @@ The measurement on the reference computer with 4 cores (`QLT-009`) and the check
 | Parts are delivered as tested source, not only as description | A class string is the design; a description would be built differently by each session | — |
 | The console has a frame of its own | A copied portal page must not pass as the console | Decision record |
 | Titles of changes are computed | A title written by an attacker is the easiest way to a wrong signature | Decision record |
+| The button says "Ask my phone", not "Approve" | People learn where the decision is made, and become suspicious of a page that approves by itself | §9.2 |
 | The dock signs decisions of one person | A sheet for each of 200 decisions a day would teach people to press without reading | `UIX-034` |
 | No first visit and no tour for staff | Daily users; help is on every page | A page of the business portal may use them |
 | Dark look only | The standard has one theme. Print is black on white | A second theme is an own change of the standard with all contrasts measured |

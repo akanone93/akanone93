@@ -191,7 +191,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `STF-022` | An assignment that joins two rights in conflict **MUST** be refused, also when they come from different roles. | U, S | High | SPEC |
 | `STF-023` | An assignment **MUST** have an end of at most `staff.assignmentLife`. A right not used for `staff.unusedLife` **MUST** end by itself after a notice of 14 days. | I | Medium | SPEC |
 | `STF-024` | Every quarter the module **MUST** ask the head of each unit to confirm every right to money, protection or personal data. A right that is not confirmed within 14 days **MUST** end. | I, E | High | SPEC |
-| `STF-025` | If the lists are older than `staff.listAge`, then a part **MUST** allow only reading and stopping. | F, S | High | SPEC |
+| `STF-025` | If the lists are older than `staff.listAge`, then a part **MUST** allow only reading and stopping. For the group `safety` in the watch and the guard, `SAF-065` holds instead. | F, S | High | SPEC |
 | `STF-026` | A right to administer access **MUST NOT** be joined with any right that moves money or reads customer data. | S, U | High | SPEC |
 | `STF-027` | A part **MUST** open an operation with the caller `staff` only to an assignment whose right names this operation in the column "Operations" of the permission table of its module, and count a signature only with a right that signs it. An operation that no right names **MUST** be refused to everybody. A check in CI **MUST** compare the tables with the programs. | S, C | High | SPEC |
 

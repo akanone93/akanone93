@@ -16,6 +16,7 @@ import { AreaField, CheckRow, Combo, FileCheck, MoneyField, type FileState } fro
 import { AsOfBar, Checklist, EmergencyStop, Explain, UssdScreen } from '../ui/evidence';
 import { Actions, Onward, SubjectBar } from '../app/workspace';
 import { CaseBody } from './cases';
+import { PhoneSamples } from './company';
 import { CUR, amounts, band, company, fall, heat, id, journals, legsDone, legsPending, marks, minutes, networks, queue, stops, streams, voters } from './data';
 
 const m = (n: number) => `${formatMinor(n, CUR).whole}`;
@@ -271,12 +272,12 @@ export function Work() {
   useKeys({ r: () => ask1(ask.yes), x: () => ask1(ask.no), c: () => notify('info', 'Call the customer', 'Numbers from the record, never from the case.') });
   return (
     <Workbench
-      title="My queue"
+      title="Work"
       showList={phoneList}
       head={
         <div className="flex items-end justify-between gap-3">
           <div>
-            <h2 className="text-xl font-normal leading-7 text-mist-100">My queue</h2>
+            <h2 className="text-xl font-normal leading-7 text-mist-100">Work</h2>
             <p className="mt-0.5 text-xs text-mist-400">{items.filter((q) => !q.done).length} waiting, sorted by time left</p>
           </div>
           <span className="flex gap-1" aria-hidden><kbd className="key">J</kbd><kbd className="key">K</kbd></span>
@@ -284,7 +285,7 @@ export function Work() {
       }
       list={
         <QueueList
-          label="My queue"
+          label="Work"
           items={items.map((q) => ({ ...q, amount: amounts[q.id] ? <Amount minor={amounts[q.id]} currency={CUR} className="!text-xs" /> : undefined }))}
           value={at}
           onChange={(id) => {
@@ -467,12 +468,6 @@ export function Customer() {
   );
 }
 
-const SALARY = [
-  { line: 14, person: 'A•••• G••••', account: '•••• 2210', minor: 1_820_000, note: 'The name does not match the account', bad: false },
-  { line: 87, person: 'M•••• H•••••', account: '•••• 7716', minor: 4_950_000, note: 'Twice the amount of November', bad: false },
-  { line: 131, person: 'T••••• W••', account: '•••• 0402', minor: 1_460_000, note: 'The account number is not correct', bad: true },
-];
-
 /* ---- The ledger ----------------------------------------------------------------------------------------- */
 
 const A = (n: number, normal: 'debit' | 'credit') => <Amount key={normal} minor={n} currency={CUR} />;
@@ -555,84 +550,6 @@ export function System() {
   );
 }
 
-/* ---- Business portal ------------------------------------------------------------------------------------------- */
-
-export function Business() {
-  const [left, setLeft] = useState([
-    { id: 1, what: 'Salaries, December', who: 'File with 212 people, by Liya M.', minor: 318_640_000, due: 'Pay day: 24 December', soon: false, need: '1 of 2 agreed' },
-    { id: 2, what: 'Fuel supplier', who: 'Bank account changed 2 days ago', minor: 18_450_000, due: 'Due today', soon: true, need: '0 of 1 agreed' },
-    { id: 3, what: 'Office rent', who: 'Every month, by Samuel D.', minor: 6_500_000, due: 'Due 28 December', soon: false, need: '0 of 1 agreed' },
-  ]);
-  return (
-    <>
-      <PageTitle title="Sample Trading PLC" sub="Three payments wait for your approval." right={<Actions><Button size="sm" variant="soft">Pay from a file<Upload size={14} /></Button><Button size="sm">New payment<Plus size={14} /></Button></Actions>} />
-      <div className="grid grid-cols-1 gap-px bg-ink-750 md:grid-cols-3">
-        {company.map((c) => (
-          <button key={c.name} type="button" className="cursor-pointer bg-ink-850 p-4 text-start outline-none hover:bg-ink-800 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white sm:p-5">
-            <span className="flex items-center gap-2 text-sm text-mist-300"><c.icon size={15} strokeWidth={1.75} aria-hidden />{c.name}</span>
-            <Amount minor={c.value} currency={CUR} size="tile" className="mt-3" />
-            <span className="mt-2 block text-xs text-mist-400">{c.no}</span>
-          </button>
-        ))}
-      </div>
-      <div className="mt-8 grid grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <section>
-          <CardHead title="Waiting for your approval" sub="The approval is given on your phone, with the amount and the receiver." />
-          <ul className="divide-y divide-ink-750 bg-ink-850">
-            {left.map((x) => (
-              <li key={x.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-5">
-                <span className="min-w-[180px] flex-1">
-                  <span className="block text-base text-mist-100">{x.what}</span>
-                  <span className="mt-0.5 flex items-center gap-1.5 text-xs text-mist-400">{x.id === 2 && <AlertTriangle size={12} className="text-amber-400" aria-hidden />}{x.who}</span>
-                </span>
-                <span className="w-full sm:w-auto sm:text-end">
-                  <Amount minor={x.minor} currency={CUR} className="!text-base" />
-                  <span className="mt-0.5 flex items-center gap-3 text-xs text-mist-400 sm:justify-end"><span>{x.need}</span><Deadline text={x.due} urgency={x.soon ? 'soon' : 'calm'} /></span>
-                </span>
-                <span className="flex gap-2">
-                  <Button size="sm" variant="soft">Look</Button>
-                  <Button size="sm" variant="tertiary" onClick={() => { setLeft((l) => l.filter((y) => y.id !== x.id)); notify('success', 'Approved', x.what); }}>Approve<Check size={14} /></Button>
-                </span>
-              </li>
-            ))}
-            {left.length === 0 && (
-              <li className="relative px-4 py-12 text-center">
-                <div className="horizon sweep absolute inset-x-0 top-0"><span data-state="proven" /></div>
-                <ShieldCheck size={24} strokeWidth={1.5} className="mx-auto text-mist-400" aria-hidden />
-                <div className="mt-3 text-base text-mist-100">Nothing waits for you</div>
-                <div className="mt-1 text-xs text-mist-400">New payments appear here and on your phone.</div>
-              </li>
-            )}
-          </ul>
-        </section>
-        <section>
-          <CardHead title="Next 14 days" sub="Known payments and expected income." />
-          <Card className="p-4">
-            <Waterfall height={230} title="Next 14 days" format={mn} steps={[{ label: 'Now', value: 197.1e6, kind: 'level' }, { label: 'Expected', value: 214e6, kind: 'in' }, { label: 'Salaries', value: 318.6e6, kind: 'out' }, { label: 'Suppliers', value: 41.2e6, kind: 'out' }, { label: '5 Jan', value: 51.3e6, kind: 'level' }]} />
-          </Card>
-        </section>
-      </div>
-      <section className="mt-8">
-        <CardHead title="Salaries, December" sub="Checked before anyone can approve. Three lines need a look." right={<Button size="sm" variant="ghost">Open the file<FileSpreadsheet size={14} /></Button>} />
-        <DataTable
-          dense
-          caption="Lines of the file that need a look"
-          rows={SALARY}
-          rowKey={(r) => String(r.line)}
-          empty={{ title: 'No line needs a look' }}
-          columns={[
-            { key: 'l', head: 'Line', role: 'detail', cell: (r) => <span className="tnum"><span className="md:hidden">Line </span>{r.line}</span>, width: '72px' },
-            { key: 'p', head: 'Person', role: 'title', cell: (r) => r.person },
-            { key: 'a', head: 'Account', role: 'detail', cell: (r) => <span className="ltr">{r.account}</span> },
-            { key: 'm', head: 'Amount', role: 'amount', cell: (r) => <Amount minor={r.minor} currency={CUR} /> },
-            { key: 'c', head: 'Check', role: 'detail', cell: (r) => <span className={r.bad ? 'inline-flex items-center gap-1.5 text-rose-300' : 'inline-flex items-center gap-1.5 text-amber-200'}><AlertTriangle size={13} aria-hidden />{r.note}</span> },
-          ]}
-        />
-      </section>
-    </>
-  );
-}
-
 /* ---- All parts ----------------------------------------------------------------------------------------------------- */
 
 function Part({ id, title, note, children }: { id: string; title: string; note: string; children: ReactNode }) {
@@ -650,7 +567,7 @@ function Fields() {
   const [bank, setBank] = useState<string | null>(null);
   const [text, setText] = useState('Customer confirmed the payment by phone.');
   const [tick, setTick] = useState(true);
-  const [file, setFile] = useState<FileState>({ step: 'ready', name: 'salaries-december.xlsx', lines: 212, errors: 1, warnings: 2 });
+  const [file, setFile] = useState<FileState>({ step: 'ready', name: 'salaries-december.csv', lines: 212, errors: 1, warnings: 2 });
   useEffect(() => {
     if (file.step === 'sending') {
       const t = setTimeout(() => setFile(file.done >= 1 ? { step: 'checking', name: file.name, lines: 212, checked: 20 } : { ...file, done: Math.min(1, file.done + 0.25) }), 220);
@@ -670,7 +587,7 @@ function Fields() {
       </div>
       <div className="space-y-6">
         <AreaField label="Reason" value={text} onChange={setText} max={200} helper="It is stored as a note and is not part of any export." />
-        <FileCheck label="Payment file" accept=".csv,.xlsx,.xml" limit="CSV, XLSX or ISO 20022, up to 50,000 lines" state={file} onFile={(f) => setFile({ step: 'sending', name: f.name, done: 0 })} onRemove={() => setFile({ step: 'none' })} />
+        <FileCheck label="Payment file" accept=".csv,.xml" limit="CSV or ISO 20022 (pain.001), up to 10,000 lines" state={file} onFile={(f) => setFile({ step: 'sending', name: f.name, done: 0 })} onRemove={() => setFile({ step: 'none' })} />
       </div>
     </div>
   );
@@ -716,6 +633,7 @@ export function Parts() {
         <Part id="quorum" title="Quorum" note="The ring closes with the last person needed."><Card className="max-w-xl p-5"><Quorum need={3} voters={[{ name: 'Hana B.', role: 'Product manager', state: 'asked', at: '11:20' }, { name: 'Meron A.', role: 'Compliance officer', state: 'yes', at: '13:41' }, { name: 'Dawit K.', role: 'Fraud analyst', state: 'yes', at: '13:52' }, { name: 'You', role: 'Finance controller', state: 'waiting' }]} /></Card></Part>
         <Part id="fall" title="Waterfall" note="How one balance became another. The axis says when it does not start at zero."><Card className="p-5"><Waterfall steps={fall} title="Customer money since yesterday" format={(v) => (v >= 1e9 ? `${(v / 1e9).toFixed(2)}bn` : mn(v))} /></Card></Part>
         <Part id="fields" title="Fields" note="Money, long lists, long text, ticks and files, in the shapes of the standard."><Fields /></Part>
+        <Part id="phone" title="PhoneSheet" note="In the browser of a company the phone releases. The sheet shows what the phone has to show, and says what the phone has answered."><PhoneSamples /></Part>
         <Part id="ussd" title="UssdScreen" note="The page as a simple phone shows it. Lines with a number can be pressed; the count is what the network allows."><Ussd /></Part>
         <Part id="series" title="Series" note="The standard’s four colours, each with a shape. Where series touch, their order is 1, 3, 2, 4."><div className="flex flex-wrap items-center gap-6">{['Wallet', 'Instant', 'Batch', 'Card'].map((l, i) => <span key={l} className="flex items-center gap-2 text-sm text-mist-200"><SeriesMark n={i} size={12} />{l}<SeriesChip color={SERIES[i]} label={l} /></span>)}<StatusChip state="SETTLED" raw /></div></Part>
         <Part id="next" title="Onward" note="From one record to the next."><div className="grid max-w-xl gap-px bg-ink-750"><Onward to="/operations/movements/1" title="The payment behind this case" note="K7QF-2M9D-81X, waits for the network" /><Onward to="/operations/customers/1" title="The customer" note="Level 2, one open case" /></div></Part>

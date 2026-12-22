@@ -290,6 +290,7 @@ sequenceDiagram
 | `SUP-048` | Compensation **MUST** be only an `adjustment` movement through `ops.PrepareAdjustment` and `ops.ApproveAdjustment` with a second person, up to `support.compensationMax`; the module **MUST NOT** book money. | I, S | High | SPEC |
 | `SUP-049` | A complaint about a member of staff **MUST NOT** be shown to, assigned to or decided by that person or that person's team; an assignment that tries **MUST** be refused with `WLT-2313` and recorded. | S | High | SPEC |
 | `SUP-050` | Every complaint **MUST** carry category and root cause at closing, and the module **MUST** give a monthly report of numbers, times, outcomes, reopened and root causes for `reporting`. | I | Medium | SPEC |
+| `SUP-051` | `support.ListOwnCases` **MUST** list every complaint and dispute of the party for which the person acts, open ones first, with number, state and date of answer. For a company it **MUST** name the user who opened each. | E, S | Low | SPEC |
 
 ### 5.6 Disputes
 
@@ -336,11 +337,12 @@ sequenceDiagram
 | `support.StartCall`, `RequestCallback`, `GetCallState` | `customer`, `agent`, `merchant`, `business` | Calls | `session` |
 | `support.AnswerCallConfirmation` | `customer` | Confirm to the caller | `approve` |
 | `support.OpenComplaint`, `ReopenComplaint`, `WithdrawComplaint`, `AnswerQuestion` | `customer`, `merchant`, `business`, `agent` | Own complaints | `session` |
+| `support.ListOwnCases` | `customer`, `merchant`, `business`, `agent` | Own complaints and disputes with state and date of answer | `session` |
 | `support.GetComplaint` | `customer`, `merchant`, `business`, `agent`, `staff` | One complaint with its answers | `session`, `permission` |
 | `support.ListCases`, `GetMeasures` | `staff` | Complaints and disputes by state, level, team and deadline; measures of §5.7 | `permission` |
 | `support.GetDispute` | `customer`, `merchant`, `business`, `agent`, `staff` | One dispute with the answers of both sides | `session`, `permission` |
 | `support.OpenDispute`, `AppealDispute`, `WithdrawDispute` | `customer`, `merchant`, `business`, `agent`; the first also `system` (`trust`, with the pass of the person who reports) | Own disputes and answers of the other side | `session` |
-| `support.AnswerDispute` | `customer`, `merchant`, `agent` | Statement of the other side | `session` |
+| `support.AnswerDispute` | `customer`, `merchant`, `business`, `agent` | Statement of the other side | `session` |
 | `support.OpenComplaintFor` | `agent` | Complaint for a customer at the outlet | `session` |
 | `support.RegisterComplaint` | `staff` | Branch and letter entry | `permission` |
 | `support.ReplyConversation`, `HandOver`, `MarkQuality` | `staff` | Work conversations | `permission` |

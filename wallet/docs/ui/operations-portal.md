@@ -371,6 +371,7 @@ An ID whose page the person cannot open is plain text. IDs of the guard and the 
 | SC-09 | Drills | `/drills` | Safety |
 | SC-10 | Guard policy | `/policy` | Change |
 | SC-11 | Exits | `/exits` | Safety |
+| SC-12 | Sign-in | `/sign-in` | Sign-in |
 
 ## 6. How a page is built
 

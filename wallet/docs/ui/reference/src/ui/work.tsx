@@ -349,15 +349,16 @@ export function StateTrack({ steps, label }: { steps: TrackStep[]; label: string
   );
 }
 
-export type HistoryEntry = { at: string; who: 'customer' | 'staff' | 'system' | 'outside'; name?: string; title: ReactNode; detail?: ReactNode };
+export type HistoryEntry = { at: string; who: 'customer' | 'team' | 'staff' | 'system' | 'outside'; name?: string; title: ReactNode; detail?: ReactNode };
 const WHO: Record<HistoryEntry['who'], { label: string; mark: string }> = {
   customer: { label: 'Customer', mark: 'rounded-full bg-mist-200' },
+  team: { label: 'Company', mark: 'rounded-full bg-mist-200' },
   staff: { label: 'Staff', mark: 'bg-accent' },
   system: { label: 'System', mark: 'border border-mist-500 bg-ink-900' },
   outside: { label: 'Outside', mark: 'rotate-45 bg-mist-500' },
 };
 
-/** Who did what, newest first. The mark says who: circle customer, square staff, hollow system, diamond outside. */
+/** Who did what, newest first. The mark says who: circle customer or user of a company, square staff, hollow system, diamond outside. */
 export function History({ entries }: { entries: HistoryEntry[] }) {
   return (
     <ol className="relative">
@@ -384,22 +385,22 @@ export function History({ entries }: { entries: HistoryEntry[] }) {
 
 /* ---- Why ----------------------------------------------------------------------------------------------- */
 
-export type Rung = { label: string; state: 'passed' | 'stopped' | 'not_run'; detail?: ReactNode };
+export type Rung = { label: string; state: 'passed' | 'look' | 'stopped' | 'not_run'; detail?: ReactNode };
 
-/** The checks in the order they ran. The one that stopped the payment stands out; later ones never ran. */
+/** The checks in the order they ran. One that stopped the payment stands out, and later ones never ran. `look` stops nothing: a person has to judge it. */
 export function CheckLadder({ rungs }: { rungs: Rung[] }) {
   return (
     <ol className="bg-ink-850">
       {rungs.map((r) => (
-        <li key={r.label} className={cx('flex items-start gap-3 border-t border-ink-750 px-4 py-2.5 first:border-t-0', r.state === 'stopped' && 'bg-ink-800 shadow-[inset_3px_0_0_0_#fa4d56]')}>
+        <li key={r.label} className={cx('flex items-start gap-3 border-t border-ink-750 px-4 py-2.5 first:border-t-0', r.state === 'stopped' && 'bg-ink-800 shadow-[inset_3px_0_0_0_#fa4d56]', r.state === 'look' && 'bg-ink-800 shadow-[inset_3px_0_0_0_#f1c21b]')}>
           <span aria-hidden className="mt-0.5 shrink-0">
-            {r.state === 'passed' ? <CheckIcon size={15} className="text-emerald-400" /> : r.state === 'stopped' ? <X size={15} className="text-rose-500" /> : <Minus size={15} className="text-ink-500" />}
+            {r.state === 'passed' ? <CheckIcon size={15} className="text-emerald-400" /> : r.state === 'stopped' ? <X size={15} className="text-rose-500" /> : r.state === 'look' ? <AlertTriangle size={15} className="text-amber-400" /> : <Minus size={15} className="text-ink-500" />}
           </span>
           <span className="min-w-0 flex-1">
             <span className={cx('block text-sm', r.state === 'not_run' ? 'text-mist-500' : 'text-mist-100')}>{r.label}</span>
             {r.detail && <span className="mt-0.5 block text-xs leading-[18px] text-mist-400">{r.detail}</span>}
           </span>
-          <span className="shrink-0 text-xs text-mist-500">{{ passed: 'Passed', stopped: 'Stopped here', not_run: 'Not run' }[r.state]}</span>
+          <span className={cx('shrink-0 text-xs', r.state === 'look' || r.state === 'stopped' ? 'text-mist-300' : 'text-mist-500')}>{{ passed: 'Passed', look: 'Look at this', stopped: 'Stopped here', not_run: 'Not run' }[r.state]}</span>
         </li>
       ))}
     </ol>

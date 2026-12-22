@@ -351,7 +351,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `trust.AnswerInvitation`, `Resign` | `customer` | The trusted person accepts, declines, resigns | `approve`, `session` |
 | `trust.GetWarning`, `AnswerWarning` | `customer`, `agent`, `business`, `system` (`reach`) | Text for a quote; answer | `session` |
 | `trust.ReportFraud`, `AddToReport`, `WithdrawReport` | `customer`, `business`, `agent`, `merchant` | Report, later facts, withdrawal | `session`, `approve` to keep an amount |
-| `trust.GetReport`, `ListReports` | same, `staff` | State with steps | `session`, `permission` |
+| `trust.GetReport`, `ListReports` | `customer`, `business`, `agent`, `merchant`, `staff` | State with steps | `session`, `permission` |
 | `trust.ReportFor` | `staff` | Report for a caller or visitor | `permission+reason` |
 | `trust.PublishFraudNotice`, `EndFraudNotice` | `staff` | Notice about a current fraud | `four-eyes`, `permission+reason` |
 | `trust.GetWarningReport` | `staff` | Effect of warnings | `permission` |
@@ -549,6 +549,8 @@ The texts are the English base. Each is a template of `messages` with a version.
 Reports of the kind `suspicious_contact` go to the list for notices and need no single decision.
 
 ## 18. Points of the overview
+
+For a person. For a company the page adds the points of [business](business.md) `BUS-116`.
 
 | Point | Attention when | Action | Put off |
 |---|---|---|---|

@@ -77,6 +77,20 @@ A source or destination is one of: `wallet`, `linked_account` (at the institutio
 | `item_of` | One item of a container |
 | `corrects` | An adjustment that repairs the effect of the parent |
 
+### 2.5 `mandate`
+
+The permission for repeated payments ([proofs](../contracts/proofs.md) §5). The module that offers the service keeps its plan, for example the next date of a standing order; the engine keeps what the person confirmed.
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `mnd_` ID | |
+| `party_id`, `acting_for` | | From the principal who confirmed it |
+| `owner` | module | `transfers`, `payments`, `savings`, `lending`, `marketplace`; only this module may use it |
+| `content` | object | `to_name`, `to_account`, `most`, `rhythm`, number and end, as confirmed |
+| `approval_id`, `proof_hash` | | For a company the approvals of all approvers |
+| `state` | `waiting`, `active`, `ended` | `waiting`: another person must approve. Final: `ended` |
+| `last_execution` | number | |
+
 ## 3. States
 
 ```mermaid
@@ -263,6 +277,9 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `MOV-052` | When a second person must approve, that person **MUST** see the same content, **MUST** differ from the initiator, and the approval **MUST** be recorded with both. | S, E | High | SPEC |
 | `MOV-054` | A need for a second person handed over with the quote **MUST** be added to what the definition asks and **MUST NOT** be removed or lowered later. Where a company rule set it, the engine **MUST** accept the decision only from `business`, which checks who decided. | S, I | High | SPEC |
 | `MOV-053` | A movement started by a schedule, by automatic payment or by a permission to a partner **MUST** name its mandate and the number of the execution, and **MUST** stay within amount, payee, rhythm, number and end of the mandate the person confirmed ([proofs](../contracts/proofs.md) §5). | S, I | High | SPEC |
+| `MOV-055` | A mandate **MUST** be taken over only with `movement.PutMandate`, after `identity` has accepted the evidence for its content. It **MUST** become `active` only when the guard has entered it (`guard.RegisterMandate`). A change of payee, largest amount, rhythm or end **MUST** be a new mandate that ends the former one. | S, I | High | SPEC |
+| `MOV-056` | The mandate of a company **MUST** wait until as many persons have approved it as the company rule asks for its largest amount, and **MUST** be decided like a payment under `MOV-054`. | S, I | High | SPEC |
+| `MOV-057` | `movement.EndMandate` **MUST** end a mandate at once, here and at the guard (`guard.EndMandate`), and **MUST** never be refused. An execution that is not yet authorised, or that does not fit the mandate, **MUST** be refused with `WLT-1121`. | S, P, I | High | SPEC |
 
 ### 5.8 Proof and permit
 
@@ -327,10 +344,12 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `movement.Get`, `movement.GetByReference` | parties involved, `staff` | State and details | `session`, `permission` |
 | `movement.List` | parties involved, `staff` | Movements of a principal, for staff by one filter of `MOV-092` | `session`, `permission` |
 | `movement.Cancel` | initiator, `staff`, `system` (`trust`, with the emergency stop of the person) | Stop before sending | `session`, `permission+reason` |
-| `movement.DecideApproval` | second person, claimant, `system` (`business`) | Approve, decline or claim | `approve` |
+| `movement.DecideApproval` | second person, claimant, `system` (`business`) | Approve, decline or claim | `approve`, `session` to decline |
 | `movement.Resolve` | `staff` | Settle an unknown outcome with evidence | `four-eyes+reason` |
 | `movement.Reverse` | `staff` | Undo a completed movement | `four-eyes+reason` |
 | `movement.SubmitContainer`, `GetContainer` | `business`, `system` | Many movements at once | `approve+` |
+| `movement.PutMandate` | `system` (`transfers`, `payments`, `savings`, `lending`, `marketplace`) | Take over a mandate with the evidence of its confirmation | `approve` |
+| `movement.EndMandate` | `system` (the same modules, `trust`) | End a mandate at once | `none` |
 | `movement.ReportResult` | `connector`, `system` (`cards`) | Result of an external system: `confirmed`, `refused`, `unknown`, `captured` (amount, final or not), `released` (amount) | `none` |
 | `movement.ReceivePayment` | `connector` | Incoming payment with its signed statement | `none` |
 | `movement.ApproveOnlineCard` | `system` (`cards`) | Send the approval of an online card payment with instruction and permit; no posting | `approve` |
@@ -346,6 +365,7 @@ Every event carries the fields of `MOV-093` in addition to the content below.
 | `movement.failed`, `movement.refused` | Final without money moved | Type, amounts, reason |
 | `movement.cancelled`, `movement.expired` | Ended by a person or by time | Type, amounts, who |
 | `movement.awaitingApproval` | Another person must act | Type, amounts, who may approve, deadline |
+| `movement.mandateChanged` | A mandate became `active` or `ended`, or was declined by a second person | Mandate ID, party ID, owner module, state |
 | `movement.held` | Waiting for staff | Type, amounts, reason class |
 | `movement.pending` | Outcome not yet final | Type, route, expected time, whether unknown |
 | `movement.received` | An incoming payment was credited | Type, amount, network |
@@ -372,6 +392,7 @@ Every event carries the fields of `MOV-093` in addition to the content below.
 | `WLT-1117` | `REFUND_EXCEEDS_PAYMENT` | More than the rest of the original | The largest possible refund |
 | `WLT-1118` | `DEFINITION_INVALID` | A definition failed its checks | — (configuration) |
 | `WLT-1120` | `PERMIT_REFUSED` | The guard did not permit the payment to leave | This payment could not be sent. Nothing was charged. Contact the bank and give the reference |
+| `WLT-1121` | `MANDATE_NOT_VALID` | The mandate has ended, belongs to another module, or the execution does not fit it | This standing order is no longer valid. Set it up again |
 | `WLT-1119` | `EVIDENCE_MISSING` | Resolving without proof from the external system | — (staff) |
 
 ## 9. Settings

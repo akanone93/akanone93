@@ -335,7 +335,7 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LND-060` | Automatic repayment **MUST** run only with a permission given with the acceptance approval or by a later approval, naming the source wallet and the rule of partial amounts; the customer **MUST** be able to end it at any time. | S, E | High | SPEC |
+| `LND-060` | Automatic repayment **MUST** run only with a permission given with the acceptance approval or by a later approval, naming the source wallet and the rule of partial amounts; the customer **MUST** be able to end it at any time. The permission **MUST** be a mandate (`movement.PutMandate`, `movement.EndMandate`). | S, E | High | SPEC |
 | `LND-061` | On the pay date, the module **MUST** submit `loan_repayment` at each hour of `lending.debitHours` for the unpaid amount due, referring to the permission, and on later days once a day while the amount is overdue. | I, F | High | SPEC |
 | `LND-062` | An automatic debit **MUST NOT** leave the wallet below `lending.protectedAmount`; a smaller part **MUST** be taken only where the permission allows partial amounts. | P, I | High | SPEC |
 | `LND-063` | `lending.PrepareRepayment` **MUST** return the amount due now, the amount that settles the loan today (principal outstanding, interest to today, penalties, costs and early repayment fee) and accept any amount up to the second; for a loan `repaid` or `cancelled` it **MUST** refuse with `WLT-1961`. | U, P | High | SPEC |

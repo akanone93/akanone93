@@ -273,6 +273,7 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 | `SAF-062` | If the watch stops completely, the cell **MUST** continue with the reduced caps of [guard](guard.md) §4.5 and later at the level `safe`. | F, E | High | SPEC |
 | `SAF-063` | The watch **MUST** hold no name, phone number, document or other personal value in clear form. | S | High | SPEC |
 | `SAF-064` | Safety staff **MUST** sign in to the console with security keys against the watch's own copy of the staff key list. The console **MUST** work while the cell, its staff module and its portal are down. | F, S | High | SPEC |
+| `SAF-065` | The watch and the guard **MUST** accept their copies of the lists of keys and assignments of the group `safety` at any age, because `staff` may be stopped for days. From an age of 24 h the console **MUST** show the age. A key or person that was stopped or ended **MUST NOT** return with another copy. | F, S | High | SPEC |
 
 ## 6. Operations
 
@@ -401,6 +402,7 @@ The safety console is a small web workspace of its own, served by the watch, on 
 | `SAF-036/a` | Invented signals ask for the stop of 5% of all customers | The limit is reached after 0.05% | No further single stops; one finding for staff |
 | `SAF-041/a` | A support agent opens a decoy customer that no search of a real person could have shown | The record arrives | The staff session ends within 5 s and the finding names the person |
 | `SAF-043/a` | A taken-over portal shows "ETB 5,000" while the change says ETB 5,000,000 | The first approver signs in the portal, the second in the safety console | The console shows ETB 5,000,000; the second approver objects |
+| `SAF-065/a` | The cell and its module `staff` have been stopped for 40 h; one safety key was reported lost and stopped 3 h ago | Two persons of the group `safety` sign a lift; then somebody tries it with the lost key | The two signatures count, and the console names the age of the list; the lost key is refused |
 | `SAF-062/a` | The safety zone fails completely | Customers go on paying | Payments work with reduced caps after 10 min, and at the level `safe` after 60 min |
 
 ## 14. Decisions taken here

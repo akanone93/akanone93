@@ -680,7 +680,7 @@ Error answers follow `ARC-031` and `ARC-062`: no internal detail, and the same t
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `SCR-070` | Operations portal, safety console, business portal and Studio **MUST** each have an own origin. Each **MUST** send a content policy without inline script, with trusted types, without framing by other pages, and with HTTPS only. Scripts, styles and fonts **MUST** come from the own origin and be loaded with their hash; pictures may also come from the origin of `SCR-061`. | S, E | High | SPEC |
+| `SCR-070` | Operations portal, safety console, business portal, the pages without sign-in and Studio **MUST** each have an own origin. Each **MUST** send a content policy without inline script, with trusted types, without framing by other pages, and with HTTPS only. Scripts, styles and fonts **MUST** come from the own origin and be loaded with their hash; pictures may also come from the origin of `SCR-061`. | S, E | High | SPEC |
 | `SCR-071` | A request from a browser **MUST** carry a pass signed by the browser key of the session and come from the origin of the portal; otherwise it **MUST** be refused with `WLT-0005`. A cookie alone **MUST NOT** be enough for any request. | S | High | SPEC |
 | `SCR-072` | A portal **MUST** give a new session at sign-in and change of role, and **MUST** end a session after the periods set in `identity` or `staff`. A session ID or token **MUST NOT** appear in a web address. | S, I | High | SPEC |
 | `SCR-073` | The app **MUST** keep tokens and stored personal data only encrypted with a key of the phone's hardware and excluded from backups and transfers to another phone. At sign-out they **MUST** be deleted. | S, E | High | SPEC |
