@@ -1,0 +1,96 @@
+{
+  "description": "Long text is cut after lines, then words, and never changed.",
+  "screen": {
+    "title": "Terms",
+    "body": [
+      {
+        "kind": "text",
+        "text": "You agree to the terms of the service. Fees of 5% apply to every transfer [see the tariff] and are taken from your balance.\nTransfers cannot be undone once they are confirmed. Contact the branch within 30 days if something is wrong."
+      },
+      {
+        "kind": "item",
+        "text": "Daily limit: €500"
+      },
+      {
+        "kind": "item",
+        "text": "Monthly limit: €5000"
+      }
+    ],
+    "prompt": {
+      "kind": "choice",
+      "choices": [
+        {
+          "label": "Accept"
+        },
+        {
+          "label": "Decline"
+        }
+      ]
+    },
+    "locale": "en",
+    "canBack": true,
+    "canHome": true
+  },
+  "budget": {
+    "gsm7": 120,
+    "ucs2": 60,
+    "items": 8
+  },
+  "parts": [
+    {
+      "body": "Terms\nYou agree to the terms of the service. Fees of 5% apply to every transfer [see the\n98 More\n0 Back\n00 Main menu",
+      "encoding": "gsm7"
+    },
+    {
+      "body": "Terms\ntariff] and are taken from your balance.\n98 More\n0 Back\n00 Main menu",
+      "encoding": "gsm7"
+    },
+    {
+      "body": "Terms\nTransfers cannot be undone once they are confirmed. Contact the branch within 30 days\n98 More\n0 Back\n00 Main menu",
+      "encoding": "gsm7"
+    },
+    {
+      "body": "Terms\nif something is wrong.\n- Daily limit: €500\n- Monthly limit: €5000\n1. Accept\n2. Decline\n0 Back\n00 Main menu",
+      "encoding": "gsm7"
+    }
+  ],
+  "replies": [
+    {
+      "part": 0,
+      "sent": "98",
+      "expect": {
+        "part": 1
+      }
+    },
+    {
+      "part": 1,
+      "sent": "98",
+      "expect": {
+        "part": 2
+      }
+    },
+    {
+      "part": 2,
+      "sent": "0",
+      "expect": {
+        "part": 1
+      }
+    },
+    {
+      "part": 1,
+      "sent": "1",
+      "expect": {
+        "reply": "choice",
+        "part": 1
+      }
+    },
+    {
+      "part": 0,
+      "sent": "yes",
+      "expect": {
+        "part": 0,
+        "invalid": true
+      }
+    }
+  ]
+}
