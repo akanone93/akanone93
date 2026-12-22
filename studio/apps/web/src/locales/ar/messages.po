@@ -1642,6 +1642,12 @@ msgstr "صورة PNG مربعة، من 1024 إلى 4096 بكسل لكل ضلع،
 msgid "publish.rollout.percentFalls"
 msgstr "لا يجوز أن تخفض المرحلة نسبة المرحلة السابقة."
 
+#. Shown when removing the keyframe would leave the timeline with no track.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/timelines.messages.ts
+msgid "timeline.lastTrack"
+msgstr "يحتاج الخط الزمني إلى مسار بإطارين مفتاحيين. لإزالته استخدم الصفحة › الخطوط الزمنية."
+
 #. Hint under the Theme card heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/theme-card.messages.ts
@@ -2109,6 +2115,12 @@ msgstr "إضافة خط زمني"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.addTokenHeading"
 msgstr "إضافة رمز"
+
+#. Shown instead of adding a timeline when no widget of the page can be animated.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/timelines.messages.ts
+msgid "timeline.nothingToAnimate"
+msgstr "أضف إلى الصفحة عنصر واجهة له لون أو حجم أو عتامة لتحريكه."
 
 #. Button that writes the quick action.
 #. js-lingui-explicit-id
@@ -19484,6 +19496,12 @@ msgstr "لا تُحتسب موافقة صاحب التغيير"
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.baseUrlVariable"
 msgstr "عنوان URL الأساسي هو متغير التطبيق"
+
+#. Why a paste was refused: the browser's clipboard permission.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/clipboard/clipboard.messages.ts
+msgid "clipboard.refusedUnreadable"
+msgstr "لم يسمح المتصفح لـ Studio بقراءة الحافظة. اسمح لهذا الموقع بالوصول إلى الحافظة ثم الصق مرة أخرى."
 
 #. Error when the build evidence cannot be read.
 #. js-lingui-explicit-id

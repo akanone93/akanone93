@@ -1642,6 +1642,12 @@ msgstr "A square PNG, 1024 to 4096 pixels a side, from the app's assets."
 msgid "publish.rollout.percentFalls"
 msgstr "A stage cannot lower the share of the stage before it."
 
+#. Shown when removing the keyframe would leave the timeline with no track.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/timelines.messages.ts
+msgid "timeline.lastTrack"
+msgstr "A timeline needs a track with two keyframes. To remove it, use Page › Timelines."
+
 #. Hint under the Theme card heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/theme-card.messages.ts
@@ -2109,6 +2115,12 @@ msgstr "Add a timeline"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.addTokenHeading"
 msgstr "Add a token"
+
+#. Shown instead of adding a timeline when no widget of the page can be animated.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/timelines.messages.ts
+msgid "timeline.nothingToAnimate"
+msgstr "Add a widget with a colour, size or opacity to the page to animate it."
 
 #. Button that writes the quick action.
 #. js-lingui-explicit-id
@@ -19484,6 +19496,12 @@ msgstr "The author's approval does not count"
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.baseUrlVariable"
 msgstr "The base URL is the app variable"
+
+#. Why a paste was refused: the browser's clipboard permission.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/clipboard/clipboard.messages.ts
+msgid "clipboard.refusedUnreadable"
+msgstr "The browser did not let Studio read the clipboard. Allow clipboard access for this site, then paste again."
 
 #. Error when the build evidence cannot be read.
 #. js-lingui-explicit-id

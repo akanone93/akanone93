@@ -57,4 +57,40 @@ describe("PC-30 the timeline strip [ANI-002]", () => {
     expect(putKeyframe.mock.calls[0]?.[1]).toBe("opacity");
     expect(animatableProps("Opacity")).toContain("opacity");
   });
+
+  test("Shift on the only track's two keyframes says why the timeline keeps them [ANI-002]", async () => {
+    render(
+      <I18nProvider studio={createStudioI18n({ load: async () => loadSourceCatalogue(), pseudo: false })}>
+        <TimelineStrip
+          timeline={{
+            id: "t",
+            name: "intro",
+            durationMs: 1000,
+            tracks: [
+              {
+                node: "box",
+                prop: "opacity",
+                keyframes: [
+                  { atMs: 0, value: 0 },
+                  { atMs: 1000, value: 1 },
+                ],
+              },
+            ],
+          }}
+          ms={0}
+          setMs={() => undefined}
+          canEdit
+          nameOf={() => "Opacity"}
+          selected={undefined}
+          scrollViews={[]}
+          set={() => undefined}
+          putKeyframe={() => undefined}
+          removeKeyframe={() => undefined}
+          onClose={() => undefined}
+        />
+      </I18nProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /opacity 0.00 s/ }), { shiftKey: true });
+    expect(screen.getByRole("status").textContent).toContain("needs a track with two keyframes");
+  });
 });

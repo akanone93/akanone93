@@ -1642,6 +1642,12 @@ msgstr "Ein quadratisches PNG, 1024 bis 4096 Pixel pro Seite, aus den Assets der
 msgid "publish.rollout.percentFalls"
 msgstr "Eine Stufe darf den Anteil der vorherigen Stufe nicht senken."
 
+#. Shown when removing the keyframe would leave the timeline with no track.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/timelines.messages.ts
+msgid "timeline.lastTrack"
+msgstr "Eine Zeitleiste braucht eine Spur mit zwei Keyframes. Entfernen Sie sie unter Seite › Zeitleisten."
+
 #. Hint under the Theme card heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/theme-card.messages.ts
@@ -2109,6 +2115,12 @@ msgstr "Zeitleiste hinzufügen"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.addTokenHeading"
 msgstr "Token hinzufügen"
+
+#. Shown instead of adding a timeline when no widget of the page can be animated.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/timelines.messages.ts
+msgid "timeline.nothingToAnimate"
+msgstr "Fügen Sie der Seite ein Widget mit Farbe, Größe oder Deckkraft hinzu, um es zu animieren."
 
 #. Button that writes the quick action.
 #. js-lingui-explicit-id
@@ -19484,6 +19496,12 @@ msgstr "Die Freigabe der Autorin oder des Autors zählt nicht"
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.baseUrlVariable"
 msgstr "Die Basis-URL ist die App-Variable"
+
+#. Why a paste was refused: the browser's clipboard permission.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/clipboard/clipboard.messages.ts
+msgid "clipboard.refusedUnreadable"
+msgstr "Der Browser hat Studio nicht erlaubt, die Zwischenablage zu lesen. Erlauben Sie dieser Website den Zugriff und fügen Sie erneut ein."
 
 #. Error when the build evidence cannot be read.
 #. js-lingui-explicit-id
