@@ -125,7 +125,9 @@ func (u *unit) checkStep(g *graph, i int, index map[string]int32) *step {
 		}
 		out.branches = append(out.branches, branch{name: name, step: j})
 	}
-	u.unused(!u.channelOn(g.plugin), func() { u.checkStepChannel(g, i, out) })
+	if stepSettings(st) != nil {
+		u.unused(!u.channelOn(g.plugin), func() { u.checkStepChannel(g, i, out) })
+	}
 	return out
 }
 

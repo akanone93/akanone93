@@ -679,7 +679,9 @@ func (t *typer) writtenGraph(g *graph, s *scope) {
 	entries := stepEntries(g)
 	compileStep := func(i int, s *scope) {
 		t.stepInputs(g, i, s.narrow(entries[i]), from)
-		t.u.unused(!t.u.channelOn(g.plugin), func() { t.stepChannelInputs(g, i, s.narrow(entries[i]), from) })
+		if stepSettings(g.steps[i]) != nil {
+			t.u.unused(!t.u.channelOn(g.plugin), func() { t.stepChannelInputs(g, i, s.narrow(entries[i]), from) })
+		}
 	}
 	t.loops(g, s, compileStep)
 	g.scope = s
