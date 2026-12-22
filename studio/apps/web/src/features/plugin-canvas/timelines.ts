@@ -243,7 +243,7 @@ function startValues(p: PropDescriptor, now: unknown): [unknown, unknown] {
     return [held, held];
   }
   if (typeOf(p) === "color") {
-    return ["#00FFFFFF", "#FFFFFFFF"];
+    return ["#FFFFFF00", "#FFFFFFFF"];
   }
   const zero = typeOf(p) === "Offset" ? { dx: 0, dy: 0 } : (p.constraints?.min ?? 0);
   return [zero, zero];
