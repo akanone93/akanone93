@@ -19473,6 +19473,12 @@ msgstr "The author's approval does not count"
 msgid "data.baseUrlVariable"
 msgstr "The base URL is the app variable"
 
+#. Why a paste was refused: the browser's clipboard permission.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/clipboard/clipboard.messages.ts
+msgid "clipboard.refusedUnreadable"
+msgstr "The browser did not let Studio read the clipboard. Allow clipboard access for this site, then paste again."
+
 #. Error when the build evidence cannot be read.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/evidence.messages.ts

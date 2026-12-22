@@ -133,7 +133,8 @@ Positions are read-only while someone else is editing the app.
    widgets the rectangle meets (Alt: only those inside it). Right-click a widget, a screen or the empty canvas for its
    actions: copy, cut, paste, duplicate, wrap, unwrap, select the parent or the first child, zoom to the selection
    (Shift+2) and delete (Delete or Backspace); a screen's rename, duplicate, move and delete; a new screen and fit all
-   (Shift+1). The current screen in the top bar follows the selection.
+   (Shift+1). The current screen in the top bar follows the selection. Where the browser does not let Studio read
+   the clipboard, paste uses what you last copied or cut here, or says why nothing was pasted.
 3. Insert a widget from **Insert**: search it, choose a kind under **Categories** (**Layout**, **Content**,
    **Inputs**, **Interaction**, **Navigation**, **Motion**, **Platform**, **More**) to show it, or open a kind's
    section or **Recently used**. In every pane of both docks only the first folding section is open at first (in

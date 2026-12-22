@@ -19473,6 +19473,12 @@ msgstr "Die Freigabe der Autorin oder des Autors zählt nicht"
 msgid "data.baseUrlVariable"
 msgstr "Die Basis-URL ist die App-Variable"
 
+#. Why a paste was refused: the browser's clipboard permission.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/clipboard/clipboard.messages.ts
+msgid "clipboard.refusedUnreadable"
+msgstr "Der Browser hat Studio nicht erlaubt, die Zwischenablage zu lesen. Erlauben Sie dieser Website den Zugriff und fügen Sie erneut ein."
+
 #. Error when the build evidence cannot be read.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/evidence.messages.ts

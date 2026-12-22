@@ -19473,6 +19473,12 @@ msgstr "لا تُحتسب موافقة صاحب التغيير"
 msgid "data.baseUrlVariable"
 msgstr "عنوان URL الأساسي هو متغير التطبيق"
 
+#. Why a paste was refused: the browser's clipboard permission.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/clipboard/clipboard.messages.ts
+msgid "clipboard.refusedUnreadable"
+msgstr "لم يسمح المتصفح لـ Studio بقراءة الحافظة. اسمح لهذا الموقع بالوصول إلى الحافظة ثم الصق مرة أخرى."
+
 #. Error when the build evidence cannot be read.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/evidence.messages.ts
