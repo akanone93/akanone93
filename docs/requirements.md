@@ -1,9 +1,9 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.34.0
+**Version:** 1.35.0
 **Status:** Draft — living document, revised as implementation proceeds
-**Date:** 2026-12-16
+**Date:** 2026-12-20
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
 
 > **Plux — Plugin Experience.** Build native Flutter screens visually, compile them into signed binary plugins, and ship them to every device in seconds — with high-assurance security, zero parse cost, and full control over who changes what.
@@ -1798,6 +1798,7 @@ The screen editor is the canvas of §21.6 with a screen selected for editing and
 | `STU-114` | P11 | MUST | The **Analytics** area **MUST** present the dashboards of `ANL-020` with drill-down from app to plugin to screen and links from errors to the offending node. | DONE |
 | `STU-115` | P11 | MUST | The **Devices & security** area **MUST** show paired dev devices, registered devices with platform, app build, assurance level and last attestation, allow revoking devices, **show** signing keys and certificate pins with their rotation state and link the key-ceremony runbook, and **manage** capability grants and the security profile. | DONE |
 | `STU-116` | P11 | MUST | The **Admin** area **MUST** manage organisation settings, teams, members, roles and custom roles, SSO and SCIM, API tokens, environments and secrets, audit log search and export, retention, license, and (for installation administrators) installation health, storage, jobs and backups. | DONE |
+| `STU-117` | P11 | MUST | Studio **MUST** let an editor list, add, edit and remove each environment's variables in a form — a name and a value per environment (the app document's environments and their values, `SCH-020`, `DAT-003`) — validated as the server validates them: the name is a variable the app declares, not a sensitive one, set once per environment, and the value fits the variable's type. The JSON editor stays available for the same values. | DONE |
 
 ### 21.12 Studio performance
 
@@ -3143,10 +3144,11 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.34.0 |
+| Version | 1.35.0 |
 | Status | Draft (living document) |
-| Date | 2026-12-16 |
-| Supersedes | 1.33.0 |
+| Date | 2026-12-20 |
+| Supersedes | 1.34.0 |
+| 1.35.0 | 2026-12-20 | `STU-117` (new): Studio lists, adds, edits and removes each environment's variables in a form, a name and a value per environment, validated as the server validates them; the JSON editor stays available (maintainer, 2026-12-18, build log row 501: an environment's variables could be edited only as JSON). |
 | 1.34.0 | 2026-12-16 | `AST-005` (new): video and audio are assets, and an asset may be delivered on demand — fetched from Plux storage when a widget first shows it, verified against its signed hash, kept — instead of with every sync; media widgets take `asset:<key>` (maintainer, 2026-12-16, build log rows 428 and 446; ADR-0122). |
 | 1.33.0 | 2026-12-16 | `NAV-013` (new): a page whose guards decided its entry in place runs them again when the sign-in state changes — a new auth delegate or user context, or `Plux.notifyAuthChanged()` — and shows what they decide then (maintainer, 2026-12-16, build log row 495: a shell tab that a guard had sent to sign-in kept the sign-in page after the user signed in). |
 | 1.32.0 | 2026-12-16 | `AST-004` (new): a plugin declares the images its expressions may choose (`dynamicAssets`, by asset key), as it declares its `dynamicIcons`, and an image source whose URL is `asset:<key>` shows the declared image; any other key fails safely — the image's error state and a report, never a request and never an undeclared asset (maintainer, option A of build log row 456). No `MUST` changes: remote image URLs stay HTTPS on a declared domain (`SEC-080`, `AST-002`). |

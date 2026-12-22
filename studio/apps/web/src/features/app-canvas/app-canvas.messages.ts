@@ -785,6 +785,99 @@ export function appCanvasMessages(i18n: I18n) {
       comment:
         "Button in the app canvas's Overview: opens the Action graph editor on what the app does on resume, pause, a push, an error and host events.",
     }),
+    appVariables: i18n._({
+      id: "appCanvas.appVariables",
+      message: "Environment variables…",
+      comment:
+        "Button in the app canvas's Overview: opens the form that lists and edits the value each environment gives the app's variables (app.json).",
+    }),
+    variablesTitle: i18n._({
+      id: "appCanvas.variables.title",
+      message: "Environment variables",
+      comment: "Title of the full-screen form with the value each environment gives the app's variables.",
+    }),
+    variablesClose: i18n._({
+      id: "appCanvas.variables.close",
+      message: "Close environment variables",
+      comment: "Accessible name of the button that closes the environment variables form.",
+    }),
+    variablesIntro: i18n._({
+      id: "appCanvas.variables.intro",
+      message:
+        "The value each environment gives the app's variables. A variable is declared, with its type, in the app document's JSON.",
+      comment: "Line at the top of the environment variables form.",
+    }),
+    variablesColName: i18n._({
+      id: "appCanvas.variables.colName",
+      message: "Variable",
+      comment: "Column heading in the environment variables form: the variable's name.",
+    }),
+    variablesColValue: i18n._({
+      id: "appCanvas.variables.colValue",
+      message: "Value",
+      comment: "Column heading in the environment variables form: the variable's value in the environment.",
+    }),
+    variablesValueOf: (name: string, environment: string) =>
+      i18n._({
+        id: "appCanvas.variables.valueOf",
+        message: "Value of {name} in {environment}",
+        values: { name, environment },
+        comment: "Accessible name of the field with a variable's value in one environment.",
+      }),
+    variablesRemove: (name: string, environment: string) =>
+      i18n._({
+        id: "appCanvas.variables.remove",
+        message: "Remove {name} from {environment}",
+        values: { name, environment },
+        comment: "Accessible name of the button that removes a variable's value from one environment.",
+      }),
+    variablesNone: i18n._({
+      id: "appCanvas.variables.none",
+      message: "This environment gives no variable a value.",
+      comment: "Empty state of one environment in the environment variables form.",
+    }),
+    variablesNewName: i18n._({
+      id: "appCanvas.variables.newName",
+      message: "Name",
+      comment: "Label of the field with the name of the variable to give a value in this environment.",
+    }),
+    variablesNewValue: i18n._({
+      id: "appCanvas.variables.newValue",
+      message: "Value",
+      comment: "Label of the field with the value of the variable to add to this environment.",
+    }),
+    variablesAdd: i18n._({
+      id: "appCanvas.variables.add",
+      message: "Add variable",
+      comment: "Button: gives the named variable the value in this environment.",
+    }),
+    variablesBadName: i18n._({
+      id: "appCanvas.variables.badName",
+      message: "A name starts with a lower-case letter and has only letters and digits, at most 64.",
+      comment: "Error under the name field: the name is not a variable name (lowerCamelCase).",
+    }),
+    variablesUndeclared: (name: string) =>
+      i18n._({
+        id: "appCanvas.variables.undeclared",
+        message: "No variable {name} is declared in the app document.",
+        values: { name },
+        comment: "Error under the name field: the app declares no variable of this name, so the server refuses it.",
+      }),
+    variablesSensitive: (name: string) =>
+      i18n._({
+        id: "appCanvas.variables.sensitive",
+        message: "{name} is sensitive, and a bundle carries no secret: keep it as a server-held configuration value.",
+        values: { name },
+        comment:
+          "Error under the name field: the variable is marked sensitive, and its value would be compiled into the app's bundle, which the server refuses.",
+      }),
+    variablesTaken: (name: string, environment: string) =>
+      i18n._({
+        id: "appCanvas.variables.taken",
+        message: "{environment} already gives {name} a value.",
+        values: { name, environment },
+        comment: "Error under the name field: the environment already has a value for this variable; edit it instead.",
+      }),
     appHistory: i18n._({
       id: "appCanvas.appHistory",
       message: "History of the app's documents…",
