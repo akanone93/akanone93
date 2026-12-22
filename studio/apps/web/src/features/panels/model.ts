@@ -129,6 +129,13 @@ export function placeIn(model: PanelModel, id: string, type?: string, depth = 0)
     return { parent: id, index: model.listKids.get(id)?.length ?? 0, slot: null };
   }
   const slot = freeSlot(model, id, type);
+  const declared = node?.type === undefined ? [] : (widget(node.type)?.slots ?? []);
+  // A required list slot (a Match's `branches`) takes the widget before an optional single slot does.
+  const list = declared.find((s) => s.list && s.required);
+  if (list !== undefined && !declared.some((s) => s.name === slot && (s.required || contentSlots.includes(s.name)))) {
+    const items = (node?.slots as Record<string, unknown> | undefined)?.[list.name];
+    return { parent: id, index: Array.isArray(items) ? items.length : 0, slot: list.name, list: true };
+  }
   if (slot !== null) {
     const screenContent = node?.type === "Scaffold" && slot === "body" && type !== undefined && !layoutRoots.has(type);
     return { parent: id, index: 0, slot, ...(screenContent ? { screenContent } : {}) };
