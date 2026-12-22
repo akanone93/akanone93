@@ -110,4 +110,17 @@ func TestDragTargetDataTypeBindsThePayloadType(t *testing.T) {
 			t.Errorf("%s: no %v ending at %q", name, c.code, c.ptr)
 		}
 	}
+	// Neither dataType nor accepts: the diagnostic names what to set, at
+	// the handler, rather than "type T is not declared" (ACT-001).
+	var named bool
+	for _, d := range compile(`{}`, "true").Diagnostics {
+		if strings.Contains(d.Message, `type "T"`) {
+			t.Errorf("leaked type parameter: %s", d.Message)
+		}
+		named = named || d.Code == plxerr.PropTypeMismatch && strings.HasSuffix(d.Path, "/events/onAccept") &&
+			strings.Contains(d.Message, "accepts") && strings.Contains(d.Message, "dataType")
+	}
+	if !named {
+		t.Error("an unbound payload: no PropTypeMismatch naming accepts and dataType")
+	}
 }
