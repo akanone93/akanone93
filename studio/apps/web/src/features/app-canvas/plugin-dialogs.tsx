@@ -147,7 +147,9 @@ export function PluginDialogs(props: DialogsProps): ReactNode {
         </>
       ) : null}
       <div className="flex justify-end gap-2">
-        <Button onClick={props.close}>{m.cancel}</Button>
+        <Button variant="secondary" onClick={props.close}>
+          {m.cancel}
+        </Button>
         <Button onClick={submit}>{m.save}</Button>
       </div>
     </Dialog>

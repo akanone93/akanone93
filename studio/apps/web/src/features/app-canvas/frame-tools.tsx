@@ -56,7 +56,9 @@ export function FrameTools({
             <Input type="number" value={height} onChange={(e) => setHeight(e.target.value)} />
           </Field>
           <div className="flex justify-end gap-2">
-            <Button onClick={() => setEditing(undefined)}>{m.cancel}</Button>
+            <Button variant="secondary" onClick={() => setEditing(undefined)}>
+              {m.cancel}
+            </Button>
             <Button
               onClick={() => {
                 onChange(editing.id, { label, width: Number(width), height: Number(height) });

@@ -114,7 +114,9 @@ export function usePluginTransfer(props: {
             <Input value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
           <div className="flex justify-end gap-2">
-            <Button onClick={() => setRenaming(null)}>{m.cancel}</Button>
+            <Button variant="secondary" onClick={() => setRenaming(null)}>
+              {m.cancel}
+            </Button>
             <Button disabled={busy || name.trim() === ""} onClick={() => void send(renaming, name.trim())}>
               {m.importPlugin}
             </Button>

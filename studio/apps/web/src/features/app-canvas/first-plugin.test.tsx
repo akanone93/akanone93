@@ -40,4 +40,14 @@ describe("the first plugin of a new app [STU-015]", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await screen.findByText("The change could not be saved.");
   });
+
+  test("Cancel is not styled as the dialog's primary action", async () => {
+    renderApp(path, empty());
+    await screen.findByText("This app has no plugins yet.");
+    fireEvent.click(screen.getByRole("button", { name: "New plugin" }));
+    const dialog = await screen.findByRole("dialog", { name: "New plugin" });
+    const classes = (name: string) => within(dialog).getByRole("button", { name }).className;
+    expect(classes("Cancel")).not.toContain("bg-primary");
+    expect(classes("Save")).toContain("bg-primary");
+  });
 });
