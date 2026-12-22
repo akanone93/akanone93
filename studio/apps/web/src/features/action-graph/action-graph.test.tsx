@@ -138,6 +138,8 @@ describe("[STU-065] action graph editor", () => {
     expect(await screen.findByLabelText("kvGet1", {}, { timeout: 10_000 })).toBeTruthy();
     await waitFor(() => expect(screen.getByText("1 problem")).toBeTruthy());
     expect(screen.getByText("key is empty")).toBeTruthy();
+    // The surface is a flex row: a canvas that does not grow is zero wide and shows no step.
+    expect(document.querySelector(".react-flow")?.parentElement?.className).toContain("flex-1");
   }, 40_000);
 
   test("a step is a form: a literal input becomes a PXL expression, a port connects by keyboard-reachable lists, and a step removes", async () => {
@@ -153,6 +155,8 @@ describe("[STU-065] action graph editor", () => {
     fireEvent.click(within(node).getByRole("button", { name: "PXL expression" }));
     expect(steps(s)[0]?.input).toEqual({ key: { $expr: "b" } });
     expect(within(node).getByDisplayValue("b")).toBeTruthy();
+    // Each branch list says which branch it is, to the eye too.
+    expect(within(node).getByText("onSuccess goes to")).toBeTruthy();
     fireEvent.click(within(node).getByRole("combobox", { name: "onSuccess goes to" }));
     const option = await screen.findByRole("option", { name: "pop1" });
     // Base UI ignores a selection that follows the opening too closely, as a click that opened it would.
