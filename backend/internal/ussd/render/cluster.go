@@ -7,6 +7,8 @@ import (
 	"unicode"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	"github.com/nightCode42/plux3/backend/internal/ussd/gsm7"
 )
 
 // The names of the encodings in the channel's registry entry.
@@ -19,7 +21,7 @@ const (
 // own units: GSM-7 when every character is in it, else UTF-16 code units
 // (USSD-016).
 func measure(s string) (encoding string, units int) {
-	if n, ok := Units(s); ok {
+	if n, ok := gsm7.Units(s); ok {
 		return encodingGSM, n
 	}
 	for _, r := range s {

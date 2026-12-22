@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-package render
+package gsm7
 
 import (
 	"bytes"
@@ -31,29 +31,18 @@ func TestGSM7_USSD_016(t *testing.T) {
 		if ok != tt.ok || counted != tt.ok || n != len(tt.septets) || !bytes.Equal(septets, tt.septets) {
 			t.Errorf("Encode(%q) = %x, %v; Units %d, %v", tt.text, septets, ok, n, counted)
 		}
-		if back, ok := Decode(septets); !ok || (tt.ok && back != tt.text) {
-			t.Errorf("Decode(%x) = %q, %v", septets, back, ok)
+		if back := Decode(septets); tt.ok && back != tt.text {
+			t.Errorf("Decode(%x) = %q", septets, back)
 		}
 	}
-	if len([]rune(gsmBasic)) != 128 {
-		t.Errorf("the alphabet has %d positions", len([]rune(gsmBasic)))
+	if len([]rune(basic)) != 128 {
+		t.Errorf("the alphabet has %d positions", len([]rune(basic)))
 	}
-	for _, bad := range [][]byte{{0x80}, {27}, {27, 0x00}} {
-		if _, ok := Decode(bad); ok {
-			t.Errorf("Decode(%x) succeeded", bad)
+	// What a receiver does with codes no table has (3GPP TS 23.038 §6.2.1.1).
+	for sent, want := range map[string]string{"\x1b": "", "\x1b\x1b": "", "\x1b\x41": "A", "\xc1": "A", "a\x1b": "a"} {
+		if got := Decode([]byte(sent)); got != want {
+			t.Errorf("Decode(%x) = %q, want %q", sent, got, want)
 		}
-	}
-	// 3GPP TS 23.038: "hello" packed.
-	hello, _ := Encode("hello")
-	packed := []byte{0xe8, 0x32, 0x9b, 0xfd, 0x06}
-	if got := Pack(hello); !bytes.Equal(got, packed) {
-		t.Errorf("Pack = %x", got)
-	}
-	if got := Unpack(packed, 5); !bytes.Equal(got, hello) {
-		t.Errorf("Unpack = %x", got)
-	}
-	if len(Unpack(packed, 99)) != 5 || len(Unpack(packed, -1)) != 0 {
-		t.Error("Unpack does not keep to the octets")
 	}
 }
 
@@ -67,9 +56,8 @@ func FuzzGSM7RoundTrip_USSD_016(f *testing.F) {
 		if !ok || !utf8.ValidString(s) {
 			return
 		}
-		back, ok := Decode(Unpack(Pack(septets), len(septets)))
-		if !ok || back != s {
-			t.Fatalf("round trip of %q gives %q, %v", s, back, ok)
+		if back := Decode(septets); back != s {
+			t.Fatalf("round trip of %q gives %q", s, back)
 		}
 	})
 }
