@@ -791,6 +791,9 @@ const (
 	// UssdConnectionsPerAdapter: Open gateway connections or SMPP binds per
 	// adapter and instance. (USSD-040)
 	UssdConnectionsPerAdapter Key = "ussd.connectionsPerAdapter"
+	// UssdDelegateResponseBytes: Size of one reply of an institution's auth
+	// delegate. (USSD-020)
+	UssdDelegateResponseBytes Key = "ussd.delegateResponseBytes"
 	// UssdExceptionsPerApp: Open or active USSD exceptions of one app.
 	// (USSD-026)
 	UssdExceptionsPerApp Key = "ussd.exceptionsPerApp"
@@ -1117,6 +1120,7 @@ var registry = [...]Definition{
 	{Key: UssdAdaptersPerOrganization, Unit: UnitCount, Default: 20, Warning: 0, Max: 1000, Scopes: ScopeInstallation | ScopeOrganization, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Gateway adapter configurations of one organisation."},
 	{Key: UssdAPIBudget, Unit: UnitMilliseconds, Default: 5000, Warning: 0, Max: 30000, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Time a USSD key press may wait for customer APIs before the slow-call policy applies."},
 	{Key: UssdConnectionsPerAdapter, Unit: UnitCount, Default: 64, Warning: 0, Max: 1024, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Open gateway connections or SMPP binds per adapter and instance."},
+	{Key: UssdDelegateResponseBytes, Unit: UnitBytes, Default: 65536, Warning: 0, Max: 262144, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Size of one reply of an institution's auth delegate."},
 	{Key: UssdExceptionsPerApp, Unit: UnitCount, Default: 20, Warning: 0, Max: 200, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Open or active USSD exceptions of one app."},
 	{Key: UssdGatewayRequestBytes, Unit: UnitBytes, Default: 16384, Warning: 0, Max: 262144, Scopes: ScopeInstallation, EnforcedBy: EnforcerServer, Phase: "P17", Description: "Size of one request from an HTTP gateway."},
 	{Key: UssdHomeMenuItems, Unit: UnitCount, Default: 9, Warning: 0, Max: 50, Scopes: ScopeInstallation | ScopeOrganization | ScopeApp, EnforcedBy: EnforcerCompiler | EnforcerServer, Phase: "P17", Description: "Entries of an app's USSD home menu or of an organisation's menu for a shared code."},

@@ -35,6 +35,9 @@ const (
 var secrets = []string{number, "251911234567", goodPIN, wrongPIN, userID, "Abebe"}
 
 // leaks reports whether text holds something secret, without printing it.
+// maxReply is the default of ussd.delegateResponseBytes.
+const maxReply = 64 << 10
+
 func leaks(text string, more ...string) bool {
 	for _, s := range append(more, secrets...) {
 		if s != "" && strings.Contains(text, s) {
@@ -63,11 +66,11 @@ func client(t *testing.T, server *delegatetest.Server, timeout time.Duration) *d
 	if err != nil {
 		t.Fatal(err)
 	}
-	transport, err := delegate.NewHTTPS(server.Endpoint(), outbound)
+	transport, err := delegate.NewHTTPS(server.Endpoint(), outbound, maxReply)
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := delegate.New(delegate.Config{Transport: transport, MaxTokenLifetime: 2 * time.Minute})
+	c, err := delegate.New(delegate.Config{Transport: transport, MaxTokenLifetime: 2 * time.Minute, MaxReplyBytes: maxReply})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -280,7 +283,7 @@ func TestBadReplies_USSD_020(t *testing.T) {
 	server, c := start(t, delegatetest.Options{})
 	known := `{"v":1,"known":true,"userId":"` + userID + `"`
 	for name, fault := range map[string]delegatetest.Fault{
-		"huge":         delegatetest.Body(known + `,"user":{"name":"` + strings.Repeat("Abebe", delegate.MaxReplyBytes/5) + `"}}`),
+		"huge":         delegatetest.Body(known + `,"user":{"name":"` + strings.Repeat("Abebe", maxReply/5) + `"}}`),
 		"status":       delegatetest.Status(http.StatusInternalServerError, number),
 		"no content":   delegatetest.Status(http.StatusNoContent, ""),
 		"redirect":     delegatetest.Redirect(server.Endpoint() + "?to=" + userID),
@@ -396,11 +399,11 @@ func TestUntrustedServer_USSD_021(t *testing.T) {
 		if name == "unreachable" {
 			endpoint = "https://127.0.0.1:1/"
 		}
-		transport, err := delegate.NewHTTPS(endpoint, outbound)
+		transport, err := delegate.NewHTTPS(endpoint, outbound, maxReply)
 		if err != nil {
 			t.Fatal(err)
 		}
-		c, err := delegate.New(delegate.Config{Transport: transport, MaxTokenLifetime: time.Minute})
+		c, err := delegate.New(delegate.Config{Transport: transport, MaxTokenLifetime: time.Minute, MaxReplyBytes: maxReply})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -418,17 +421,23 @@ func TestConfiguration(t *testing.T) {
 	for _, endpoint := range []string{
 		"", "http://bank.example/plux", "https://", "https://user:pw@bank.example/", "https://bank.example/#a", "https://bank .example",
 	} {
-		if _, err := delegate.NewHTTPS(endpoint, &http.Client{}); err == nil {
+		if _, err := delegate.NewHTTPS(endpoint, &http.Client{}, maxReply); err == nil {
 			t.Errorf("endpoint %q was accepted", endpoint)
 		}
 	}
-	if _, err := delegate.NewHTTPS("https://bank.example/plux", nil); err == nil {
+	if _, err := delegate.NewHTTPS("https://bank.example/plux", nil, maxReply); err == nil {
 		t.Error("a transport without a client was accepted")
 	}
-	if _, err := delegate.New(delegate.Config{MaxTokenLifetime: time.Minute}); err == nil {
+	if _, err := delegate.New(delegate.Config{MaxTokenLifetime: time.Minute, MaxReplyBytes: maxReply}); err == nil {
 		t.Error("a client without a transport was accepted")
 	}
-	if _, err := delegate.New(delegate.Config{Transport: function(nil)}); err == nil {
+	if _, err := delegate.NewHTTPS("https://bank.example/plux", &http.Client{}, 0); err == nil {
+		t.Error("a transport without a reply size was accepted")
+	}
+	if _, err := delegate.New(delegate.Config{Transport: function(nil), MaxTokenLifetime: time.Minute}); err == nil {
+		t.Error("a client without a reply size was accepted")
+	}
+	if _, err := delegate.New(delegate.Config{Transport: function(nil), MaxReplyBytes: maxReply}); err == nil {
 		t.Error("a client without a maximum lifetime was accepted")
 	}
 }
@@ -444,7 +453,7 @@ func (f function) Do(_ context.Context, op string, request []byte) ([]byte, erro
 func TestFunctionTransport(t *testing.T) {
 	t.Parallel()
 	reply, fail := []byte(`{"v":1,"known":false}`), error(nil)
-	c, err := delegate.New(delegate.Config{MaxTokenLifetime: time.Minute, Transport: function(func(op string, request []byte) ([]byte, error) {
+	c, err := delegate.New(delegate.Config{MaxTokenLifetime: time.Minute, MaxReplyBytes: maxReply, Transport: function(func(op string, request []byte) ([]byte, error) {
 		if !bytes.Contains(request, []byte(`"op":"`+op+`"`)) {
 			t.Error("the operation is not the request's")
 		}
@@ -456,7 +465,7 @@ func TestFunctionTransport(t *testing.T) {
 	if got, err := c.Identify(t.Context(), caller(number)); err != nil || got.Known {
 		t.Errorf("a stranger: %v", err)
 	}
-	reply = append(bytes.Repeat([]byte{' '}, delegate.MaxReplyBytes), reply...)
+	reply = append(bytes.Repeat([]byte{' '}, maxReply), reply...)
 	_, err = c.Identify(t.Context(), caller(number))
 	failed(t, "huge", err)
 	fail = errors.New("the function trapped")

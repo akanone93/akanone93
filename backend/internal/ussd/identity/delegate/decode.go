@@ -37,14 +37,10 @@ func (o *object) fail(format string, args ...any) {
 	}
 }
 
-// open checks a reply as a whole: its size, that it is strict JSON of a bounded
-// depth, and its version.
+// open checks a reply as a whole: that it is strict JSON of a bounded depth, and
+// its version.
 func open(reply []byte) (*object, error) {
 	o := &object{}
-	if len(reply) > MaxReplyBytes {
-		o.fail("the auth delegate's reply is larger than %d bytes", MaxReplyBytes)
-		return nil, o.err
-	}
 	if _, err := jcs.Parse(reply, MaxReplyDepth); err != nil {
 		// The parser's message can quote the reply, so it is left out.
 		o.fail("the auth delegate's reply is not strict JSON of at most %d levels", MaxReplyDepth)

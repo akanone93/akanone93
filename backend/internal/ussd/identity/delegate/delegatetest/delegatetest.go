@@ -306,8 +306,11 @@ func (s *Server) Approve(challengeID string, summaryHash []byte, at time.Time) (
 	return delegate.WireApproval{Signature: signature, KeyID: ApprovalKeyID, SignedAt: signedAt}, nil
 }
 
+// maxRequest is more than any request of the contract takes.
+const maxRequest = 64 << 10
+
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, delegate.MaxReplyBytes))
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxRequest))
 	if err != nil {
 		http.Error(w, "the request is too large", http.StatusRequestEntityTooLarge)
 		return

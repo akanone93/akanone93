@@ -35,7 +35,7 @@ import (
 
 // Transport carries one request of the contract to the delegate and returns the
 // reply. HTTPS is one, a Plux Function another. A Transport returns after ctx ends,
-// reads no more than MaxReplyBytes, and returns errors that hold no part of the
+// reads no more than the bound it was given, and returns errors that hold no part of the
 // request or the reply.
 type Transport interface {
 	Do(ctx context.Context, op string, request []byte) ([]byte, error)
@@ -47,12 +47,15 @@ type Config struct {
 	// MaxTokenLifetime caps how long a token is used, whatever the institution
 	// says.
 	MaxTokenLifetime time.Duration
+	// MaxReplyBytes bounds a reply (ussd.delegateResponseBytes, LIM-001).
+	MaxReplyBytes int64
 }
 
 // Client calls one app's auth delegate.
 type Client struct {
 	transport   Transport
 	maxLifetime time.Duration
+	maxReply    int64
 }
 
 // New returns a client.
@@ -63,7 +66,10 @@ func New(c Config) (*Client, error) {
 	if c.MaxTokenLifetime <= 0 {
 		return nil, errors.New("delegate: no maximum token lifetime")
 	}
-	return &Client{transport: c.Transport, maxLifetime: c.MaxTokenLifetime}, nil
+	if c.MaxReplyBytes <= 0 {
+		return nil, errors.New("delegate: no maximum reply size")
+	}
+	return &Client{transport: c.Transport, maxLifetime: c.MaxTokenLifetime, maxReply: c.MaxReplyBytes}, nil
 }
 
 // Caller says who calls, from where and with what. The number comes from an
@@ -222,6 +228,9 @@ func (c *Client) call(ctx context.Context, request WireRequest) ([]byte, error) 
 	reply, err := c.transport.Do(ctx, request.Op, body)
 	if err != nil {
 		return nil, plxerr.Wrap(plxerr.AuthDelegateFailed, err, "the auth delegate did not answer %s", request.Op)
+	}
+	if int64(len(reply)) > c.maxReply {
+		return nil, plxerr.New(plxerr.AuthDelegateFailed, "the auth delegate's reply is larger than %d bytes", c.maxReply)
 	}
 	return reply, nil
 }

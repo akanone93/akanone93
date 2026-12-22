@@ -201,7 +201,7 @@ func TestEndpoint_USSD_021(t *testing.T) {
 		{"another version", trusted, "1", `{"v":2,"op":"identify"}`, http.StatusBadRequest},
 		{"no JSON", trusted, "1", `{`, http.StatusBadRequest},
 		{"another operation", trusted, "1", `{"v":1,"op":"transfer"}`, http.StatusBadRequest},
-		{"too large", trusted, "1", strings.Repeat(" ", delegate.MaxReplyBytes+1), http.StatusRequestEntityTooLarge},
+		{"too large", trusted, "1", strings.Repeat(" ", maxRequest+1), http.StatusRequestEntityTooLarge},
 	} {
 		if got := post(c.client, c.version, c.body); got != c.want {
 			t.Errorf("%s: got status %d, want %d", c.name, got, c.want)
@@ -219,7 +219,7 @@ func TestFaultsRunOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	transport, err := delegate.NewHTTPS(s.Endpoint(), c)
+	transport, err := delegate.NewHTTPS(s.Endpoint(), c, 64<<10)
 	if err != nil {
 		t.Fatal(err)
 	}

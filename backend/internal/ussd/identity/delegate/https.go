@@ -23,14 +23,19 @@ import (
 type HTTPS struct {
 	endpoint string
 	client   *http.Client
+	maxReply int64
 }
 
 // NewHTTPS returns a transport to endpoint. client comes from httpx.NewClient, with
 // the installation's client certificate and the institution's root in its TLS
-// configuration; HTTPS uses a copy that follows no redirect and keeps no cookie.
-func NewHTTPS(endpoint string, client *http.Client) (*HTTPS, error) {
+// configuration; HTTPS uses a copy that follows no redirect and keeps no cookie. A
+// reply over maxReply bytes is a failure (ussd.delegateResponseBytes).
+func NewHTTPS(endpoint string, client *http.Client, maxReply int64) (*HTTPS, error) {
 	if client == nil {
 		return nil, errors.New("delegate: no HTTP client")
+	}
+	if maxReply <= 0 {
+		return nil, errors.New("delegate: no maximum reply size")
 	}
 	u, err := url.Parse(endpoint)
 	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.Fragment != "" {
@@ -41,7 +46,7 @@ func NewHTTPS(endpoint string, client *http.Client) (*HTTPS, error) {
 	// A redirect would send a sealed PIN and a number to an address nobody
 	// registered. Its answer is taken as it is, which is a failure.
 	own.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return &HTTPS{endpoint: endpoint, client: &own}, nil
+	return &HTTPS{endpoint: endpoint, client: &own, maxReply: maxReply}, nil
 }
 
 // Do posts a request. Identify is sent a second time when the connection failed
@@ -77,7 +82,7 @@ func (h *HTTPS) post(ctx context.Context, request []byte) (reply []byte, began b
 	if response.StatusCode != http.StatusOK {
 		return nil, true, statusError(response.StatusCode)
 	}
-	reply, err = httpx.ReadAll(response.Body, MaxReplyBytes)
+	reply, err = httpx.ReadAll(response.Body, h.maxReply)
 	return reply, true, err //nolint:wrapcheck // explain replaces it
 }
 

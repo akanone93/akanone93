@@ -265,6 +265,7 @@ Every size and count in Plux is governed by one registry, `schema/limits.json` (
 | `ussd.adaptersPerOrganization` | count | 20 | 80% | 1000 | installation, organization | P17 | USSD-010 | Gateway adapter configurations of one organisation. |
 | `ussd.apiBudget` | milliseconds | 5000 | 80% | 30000 | installation, organization, app | P17 | CHN-020 | Time a USSD key press may wait for customer APIs before the slow-call policy applies. |
 | `ussd.connectionsPerAdapter` | count | 64 | 80% | 1024 | installation | P17 | USSD-040 | Open gateway connections or SMPP binds per adapter and instance. |
+| `ussd.delegateResponseBytes` | bytes | 65536 | 80% | 262144 | installation | P17 | USSD-020 | Size of one reply of an institution's auth delegate. |
 | `ussd.exceptionsPerApp` | count | 20 | 80% | 200 | installation, organization, app | P17 | USSD-026 | Open or active USSD exceptions of one app. |
 | `ussd.gatewayRequestBytes` | bytes | 16384 | 80% | 262144 | installation | P17 | USSD-004 | Size of one request from an HTTP gateway. |
 | `ussd.homeMenuItems` | count | 9 | 80% | 50 | installation, organization, app | P17 | USSD-014 | Entries of an app's USSD home menu or of an organisation's menu for a shared code. |

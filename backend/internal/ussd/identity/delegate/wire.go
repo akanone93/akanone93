@@ -10,12 +10,10 @@ import (
 )
 
 // The contract's version, in the header and in the member v of every message, and
-// the bounds of a reply. They are part of the contract an institution implements,
-// so they do not differ between installations.
+// how deep a reply may nest, which is a rule of its form.
 const (
 	Version       = 1
 	VersionHeader = "Plux-Delegate-Version"
-	MaxReplyBytes = 64 << 10
 	MaxReplyDepth = 16
 )
 

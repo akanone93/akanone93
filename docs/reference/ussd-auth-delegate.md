@@ -26,7 +26,8 @@ headers `Content-Type: application/json` and `Plux-Delegate-Version: 1`. The ins
 Plux's client certificate; Plux checks the endpoint's certificate against the root the app
 registered. A Plux Function receives the same body and returns the same reply.
 
-A reply has the status `200` and a JSON object of at most 64 KiB and 16 levels. A wrong PIN is an
+A reply has the status `200` and a JSON object of at most 64 KiB and 16 levels, unless the
+installation sets another size (`ussd.delegateResponseBytes`). A wrong PIN is an
 outcome with status `200`, not an HTTP error. Redirects are not followed. Plux waits only as long
 as the person can wait on the line, so aim to answer within a second.
 
