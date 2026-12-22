@@ -11,12 +11,20 @@
 library;
 
 import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter/material.dart' show Brightness, ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:plux_flutter/src/core/active_release.dart';
+import 'package:plux_flutter/src/data/services.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/l10n/locale_controller.dart';
 import 'package:plux_flutter/src/pxl/types.dart';
 import 'package:plux_flutter/src/render/renderer.dart';
+import 'package:plux_flutter/src/render/scope.dart'
+    show dataSourceRevisionProvider;
 import 'package:plux_flutter/src/state/providers.dart';
 import 'package:plux_flutter/src/state/scope_state.dart';
 
@@ -44,13 +52,16 @@ final class AppStateNotifier extends Notifier<Map<String, Object?>>
     // follows the host, so an entry reading it is evaluated again when the
     // user context changes; flags and experiments are read at the moment
     // of use, as pages read them.
+    final roots = _ScopeRoots(ref, renderer, release, '');
     final m = renderer.scopeModel(
       release,
       '',
       StateScopeKind.app,
       renderer.view(release, '').stateEntries,
       parents: {'user': appUserRootProvider},
-      extraRoots: () => renderer.useRoots(release),
+      extraRoots: roots.extra,
+      extraRootsChanged: roots.device,
+      sources: roots.sources,
     );
     _model = m;
     return initialValues(keep: _kept(m));
@@ -70,6 +81,77 @@ final class AppStateNotifier extends Notifier<Map<String, Object?>>
   }
 }
 
+/// What the app's and a plugin's computed entries read besides their
+/// scopes (STA-004, Appendix E.2, build log row 436): the `data` root of
+/// the sources the scope names and the `device` root, which is set again
+/// when the environment or the locale changes.
+final class _ScopeRoots {
+  _ScopeRoots(this.ref, this.renderer, this.release, this.plugin) {
+    device = ValueNotifier(_deviceNow());
+    data = renderer.dataScope(release, plugin, null, _roots, '');
+    ref.onDispose(() {
+      data?.dispose();
+      device.dispose();
+    });
+    void again() {
+      final next = _deviceNow();
+      if (!sameValue(next, device.value)) device.value = next;
+    }
+
+    ref.listen(environmentProvider, (_, _) => again());
+    ref.listen(localeControllerProvider, (_, _) => again());
+  }
+
+  final Ref ref;
+  final PluxRenderer renderer;
+  final ActiveRelease release;
+  final String plugin;
+  late final ValueNotifier<Map<String, Object?>> device;
+  late final DataScope? data;
+
+  Map<String, Object?> _roots() => {
+    ...renderer.useRoots(release),
+    'device': device.value,
+    'data': data?.root ?? const <String, Object?>{},
+  };
+
+  Map<String, Object?> _deviceNow() {
+    final d = PlatformDispatcher.instance;
+    final view = d.views.isEmpty ? null : d.views.first;
+    final env = ref.read(environmentProvider);
+    return deviceRoot(
+      width: view == null ? 0 : view.physicalSize.width / view.devicePixelRatio,
+      locale: ref.read(localeControllerProvider).tag,
+      textScale: d.textScaleFactor,
+      textDirection: directionOfLocale(env.locale ?? d.locale),
+      reduceMotion: d.accessibilityFeatures.disableAnimations,
+      boldText: d.accessibilityFeatures.boldText,
+      highContrast: d.accessibilityFeatures.highContrast,
+      screenReader: d.accessibilityFeatures.accessibleNavigation,
+      dark: switch (env.themeMode) {
+        ThemeMode.light => false,
+        ThemeMode.dark => true,
+        ThemeMode.system => d.platformBrightness == Brightness.dark,
+      },
+    );
+  }
+
+  Map<String, Object?> extra() => {
+    ...renderer.useRoots(release),
+    'data': data?.root ?? const <String, Object?>{},
+    'device': device.value,
+  };
+
+  Map<String, ProviderListenable<Object?>> sources() {
+    final d = data;
+    if (d == null) return const {};
+    return {
+      for (final name in d.root.keys)
+        name: dataSourceRevisionProvider(d[name]!),
+    };
+  }
+}
+
 /// The app state of the active release.
 final appStateProvider =
     NotifierProvider<AppStateNotifier, Map<String, Object?>>(
@@ -78,6 +160,8 @@ final appStateProvider =
         activeReleaseProvider,
         pluxRuntimeProvider,
         appUserRootProvider,
+        environmentProvider,
+        localeControllerProvider,
       ],
     );
 
@@ -128,13 +212,16 @@ final class PluginStateNotifier extends Notifier<Map<String, Object?>>
     final previous = stateOrNull ?? const <String, Object?>{};
     // The app scope's roots besides `app` itself, as the app's entries
     // read them.
+    final roots = _ScopeRoots(ref, renderer, release, plugin);
     final m = renderer.scopeModel(
       release,
       plugin,
       StateScopeKind.plugin,
       renderer.view(release, plugin).stateEntries,
       parents: {'app': appStateProvider, 'user': appUserRootProvider},
-      extraRoots: () => renderer.useRoots(release),
+      extraRoots: roots.extra,
+      extraRootsChanged: roots.device,
+      sources: roots.sources,
     );
     _model = m;
     return initialValues(
@@ -161,6 +248,8 @@ final pluginStateProvider =
         pluxRuntimeProvider,
         appStateProvider,
         appUserRootProvider,
+        environmentProvider,
+        localeControllerProvider,
       ],
     );
 
