@@ -27,6 +27,21 @@ type Run interface {
 	Snapshot() ([]byte, error)
 	// Release is the sequence of the release the run is pinned to (CHN-013).
 	Release() int64
+	// Settings are what the app says about its sessions on the channel.
+	Settings() Settings
+	// Interrupted is what to tell a person whose session ended in the middle
+	// of a flow that had already changed something; empty when there is
+	// nothing to tell (USSD-019).
+	Interrupted() string
+}
+
+// Settings are an app's choices for its text sessions; they are part of the
+// signed release.
+type Settings struct {
+	// FinishBySMS lets a call that outlives the budget go on without the
+	// person, who gets the result as a message. Otherwise the call is
+	// cancelled and the session ends (CHN-020).
+	FinishBySMS bool
 }
 
 // StartOptions says how a run begins.
