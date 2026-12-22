@@ -96,23 +96,68 @@ describe("[SEC-030] the gateway's upstreams (build log row 199)", () => {
     expect(add.getAttribute("aria-disabled") ?? String((add as HTMLButtonElement).disabled)).toMatch(/true/);
   });
 
-  test("a draft keeps every field of a stored upstream, its operations as JSON", () => {
-    const stored = create(UpstreamSchema, {
-      ...loans,
-      timeoutMs: 2500,
-      requiresAssurance: "AL2",
-      operations: [
-        create(UpstreamOperationSchema, { name: "pay", methods: ["POST"], pathPrefix: "/v1/pay", plugins: ["bank"] }),
+  test("a draft keeps every field of a stored upstream and of its operations", () => {
+    const pay = create(UpstreamOperationSchema, {
+      name: "pay",
+      methods: ["POST"],
+      pathPrefix: "/v1/pay",
+      requiresAssurance: "AL3",
+      plugins: ["bank"],
+      transaction: { amount: "/amount", currency: "/currency", payee: "/to/iban", summary: "/note" },
+      bindings: [
+        { key: "debtor", location: { case: "jsonPointer", value: "/debtor" }, display: true, label: "From" },
+        { key: "region", location: { case: "header", value: "X-Region" } },
       ],
     });
+    const stored = create(UpstreamSchema, { ...loans, timeoutMs: 2500, requiresAssurance: "AL2", operations: [pay] });
     const d = draftOf(stored);
     expect(d).toMatchObject({ auth: "apiKey", header: "X-Key", secretRef: "loans-key", timeoutMs: "2500" });
-    const back = upstreamOf(d, "app1", "env-dev");
-    expect("upstream" in back && back.upstream.operations[0]?.pathPrefix).toBe("/v1/pay");
-    expect("upstream" in back && back.upstream.requiresAssurance).toBe("AL2");
-    expect(upstreamOf({ ...emptyDraft, name: "x", operations: "{" }, "app1", "env-dev")).toEqual({
+    expect(upstreamOf(d, "app1", "env-dev")).toEqual({ upstream: stored });
+    const unnamed = { key: "k", value: create(UpstreamOperationSchema) };
+    expect(upstreamOf({ ...emptyDraft, name: "x", operations: [unnamed] }, "app1", "env-dev")).toEqual({
       error: "operations",
     });
+  });
+
+  test("adds a transaction operation with its rules, without JSON (E-B3-09) [SEC-028]", async () => {
+    const values = [create(ConfigValueSchema, { key: "debtor", tier: ConfigTier.SERVER_BOUND, version: 1n })];
+    const g = gateway({ values });
+    renderApp(base, {
+      permissions: manage,
+      security: { gateway: g },
+      appsGrid: { apps: [], calls: [], plugins: [{ id: "pl", key: "bank", name: "Banking" }] },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add operation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Required.")).toBeTruthy();
+    expect(g.calls).toEqual([]);
+    type("Operation name", "transfer");
+    type("Path (empty: any path)", "/transfers");
+    const card = screen.getByRole("group", { name: "transfer" });
+    fireEvent.click(within(card).getByRole("checkbox", { name: "POST" }));
+    fireEvent.click(await within(card).findByRole("checkbox", { name: "Banking" }));
+    await choose("Assurance level of the operation", "AL2");
+    fireEvent.click(within(card).getByRole("checkbox", { name: /^Transaction/ }));
+    type("Amount", "/amount");
+    type("Currency", "/currency");
+    type("Payee", "/toIban");
+    fireEvent.click(await within(card).findByRole("button", { name: "Add a server-held value" }));
+    await choose("Configuration value", "debtor");
+    type("JSON Pointer", "/debtor");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(g.calls).toEqual(["update:loans"]));
+    expect(g.upstreams[0]?.operations).toEqual([
+      create(UpstreamOperationSchema, {
+        name: "transfer",
+        methods: ["POST"],
+        pathPrefix: "/transfers",
+        requiresAssurance: "AL2",
+        plugins: ["bank"],
+        transaction: { amount: "/amount", currency: "/currency", payee: "/toIban" },
+        bindings: [{ key: "debtor", location: { case: "jsonPointer", value: "/debtor" } }],
+      }),
+    ]);
   });
 });
 

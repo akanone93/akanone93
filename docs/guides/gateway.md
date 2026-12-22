@@ -97,7 +97,7 @@ curl -sS "$PLUX_SERVER/plux.v1.SecurityAdminService/CreateUpstream" \
 | authentication | One of `mtls` (`clientCertSecretRef`), `oauthClientCredentials` (`tokenUrl`, `clientId`, `clientSecretRef`, `scopes`), `apiKey` (`header`, `secretRef`) |
 | `allowedMethods` | At least one |
 | `requiresAssurance` | The lowest level any call needs. An operation may ask for more, never less |
-| `operations` | If you list any, a call must name one; each narrows methods and path and carries its own policy |
+| `operations` | Each narrows methods and path and carries its own policy. A call that names one follows its rules; a call that names none follows those of the operation its path belongs to |
 | `operations[].transaction` | Makes the operation a transaction: JSON Pointers to the amount, currency and payee in the request body ([SCA](sca.md)) |
 | `operations[].plugins` | Limits the operation to named plugins that declare the capability (`SEC-080`) |
 | `allowPrivateAddresses` | Off by default. Needed when your API lives on a private network |

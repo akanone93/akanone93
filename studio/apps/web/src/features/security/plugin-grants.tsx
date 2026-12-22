@@ -185,7 +185,7 @@ function GrantsForm({ m }: { readonly m: SecurityMessages }): ReactElement | nul
 
 function ChosenPlugin({ m }: { readonly m: SecurityMessages }): ReactElement {
   const { app, plugin } = useDataContext();
-  const plugins = usePluginChoices(app).data ?? [{ id: plugin, name: plugin }];
+  const plugins = usePluginChoices(app).data ?? [{ id: plugin, key: plugin, name: plugin }];
   const navigate = useNavigate();
   return (
     <>

@@ -77,7 +77,7 @@ export function usePluginChoices(app: string) {
       (
         await createClient(PluginService, session.transport).listPlugins({ appId: app, page: { pageSize: 100 } })
       ).plugins
-        .map((p) => ({ id: p.id, name: p.name || p.key || p.id }))
+        .map((p) => ({ id: p.id, key: p.key, name: p.name || p.key || p.id }))
         .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
   });
 }

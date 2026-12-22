@@ -1,14 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { create, fromJson, type JsonValue, toJson } from "@bufbuild/protobuf";
+import { create } from "@bufbuild/protobuf";
 import { useLingui } from "@lingui/react";
 import {
   type Upstream,
   UpstreamApiKeySchema,
   UpstreamMtlsSchema,
   UpstreamOAuthClientCredentialsSchema,
-  UpstreamOperationSchema,
   UpstreamSchema,
 } from "@plux/api";
 import { Dialog, Field, Input, Select, Textarea } from "@plux/ui";
@@ -16,6 +15,7 @@ import { Checkbox } from "@plux/ui/components/checkbox";
 import { type ReactElement, useId, useState } from "react";
 import { DataTable } from "../../components/page.tsx";
 import { type GatewayMessages, gatewayMessages } from "./gateway.messages.ts";
+import { type OperationDraft, OperationsEditor, operationDraft } from "./operations-editor.tsx";
 import { ChangeButton, GatewayFrame, linesOf, RemoveDialog, useGatewayScope } from "./parts.tsx";
 import { useGatewayChanges, useUpstreams } from "./use-gateway.ts";
 
@@ -23,7 +23,7 @@ const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 const LEVELS = ["AL0", "AL1", "AL2", "AL3"] as const;
 type AuthKind = "none" | "apiKey" | "oauth" | "mtls";
 
-/** An upstream as the dialog edits it: every field as text, the operations as their JSON list. */
+/** An upstream as the dialog edits it: every field as text, the operations as rows. */
 export interface UpstreamDraft {
   readonly id: string;
   readonly name: string;
@@ -39,7 +39,7 @@ export interface UpstreamDraft {
   readonly timeoutMs: string;
   readonly audience: string;
   readonly allowPrivate: boolean;
-  readonly operations: string;
+  readonly operations: readonly OperationDraft[];
 }
 
 export const emptyDraft: UpstreamDraft = {
@@ -57,7 +57,7 @@ export const emptyDraft: UpstreamDraft = {
   timeoutMs: "",
   audience: "",
   allowPrivate: false,
-  operations: "",
+  operations: [],
 };
 
 /** The sign-in fields of a stored upstream's `auth`. */
@@ -85,7 +85,6 @@ function authDraftOf(
 
 /** The draft of a stored upstream. */
 export function draftOf(u: Upstream): UpstreamDraft {
-  const operations = u.operations.map((o) => toJson(UpstreamOperationSchema, o));
   return {
     ...emptyDraft,
     ...authDraftOf(u.auth),
@@ -97,7 +96,7 @@ export function draftOf(u: Upstream): UpstreamDraft {
     timeoutMs: u.timeoutMs === 0 ? "" : String(u.timeoutMs),
     audience: u.audience,
     allowPrivate: u.allowPrivateAddresses,
-    operations: operations.length === 0 ? "" : JSON.stringify(operations, null, 2),
+    operations: u.operations.map(operationDraft),
   };
 }
 
@@ -132,17 +131,8 @@ export function upstreamOf(
   if (d.name.trim() === "" || d.baseUrl.trim() === "" || d.methods.length === 0) {
     return { error: "required" };
   }
-  let operations: Upstream["operations"] = [];
-  if (d.operations.trim() !== "") {
-    try {
-      const list: unknown = JSON.parse(d.operations);
-      if (!Array.isArray(list)) {
-        return { error: "operations" };
-      }
-      operations = list.map((o) => fromJson(UpstreamOperationSchema, o as JsonValue));
-    } catch {
-      return { error: "operations" };
-    }
+  if (d.operations.some((o) => o.value.name === "")) {
+    return { error: "operations" };
   }
   const timeout = Number.parseInt(d.timeoutMs, 10);
   return {
@@ -157,7 +147,7 @@ export function upstreamOf(
       timeoutMs: Number.isFinite(timeout) && timeout > 0 ? timeout : 0,
       allowedMethods: [...d.methods],
       requiresAssurance: d.assurance === "AL0" ? "" : d.assurance,
-      operations,
+      operations: d.operations.map((o) => o.value),
       audience: d.audience.trim(),
     }),
   };
@@ -297,13 +287,13 @@ function UpstreamDialog(props: {
 }): ReactElement {
   const { m } = props;
   const [d, setD] = useState(props.draft);
-  const [error, setError] = useState<string | undefined>(undefined);
+  const [error, setError] = useState<"required" | "operations" | undefined>(undefined);
   const privateId = useId();
   const set = (change: Partial<UpstreamDraft>) => setD({ ...d, ...change });
   const save = () => {
     const made = upstreamOf(d, props.app, props.environmentId);
     if ("error" in made) {
-      setError(made.error === "required" ? m.required : m.operationsInvalid);
+      setError(made.error);
       return;
     }
     props.onSave(made.upstream);
@@ -322,7 +312,7 @@ function UpstreamDialog(props: {
       description={m.upstreamDialogDescription}
       labels={{ close: m.close }}
     >
-      <Field label={m.fieldName} {...(error === m.required && d.name.trim() === "" ? { error } : {})}>
+      <Field label={m.fieldName} {...(error === "required" && d.name.trim() === "" ? { error: m.required } : {})}>
         <Input value={d.name} onChange={(e) => set({ name: e.target.value })} />
       </Field>
       <Field label={m.fieldBaseUrl}>
@@ -386,16 +376,17 @@ function UpstreamDialog(props: {
           </p>
         )}
       </div>
-      <Field label={m.fieldOperations} {...(error === m.operationsInvalid ? { error } : {})}>
-        <Textarea
-          spellCheck={false}
-          dir="ltr"
-          rows={6}
-          value={d.operations}
-          onChange={(e) => set({ operations: e.target.value })}
-        />
-      </Field>
-      {error === m.required && (
+      <OperationsEditor
+        value={d.operations}
+        methods={d.methods}
+        levels={LEVELS}
+        app={props.app}
+        environmentId={props.environmentId}
+        nameError={error === "operations" ? m.required : undefined}
+        m={m}
+        onChange={(operations) => set({ operations })}
+      />
+      {error === "required" && (
         <p role="alert" className="text-caption text-danger">
           {m.required}
         </p>
