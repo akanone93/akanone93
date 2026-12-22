@@ -21,6 +21,7 @@ import (
 func semantic(u *unit) {
 	u.checkDecls()
 	u.checkAppSecureUI()
+	u.checkChannels()
 	for _, c := range u.shared {
 		if u.inFocus(c.file) {
 			u.checkComponent(c)
@@ -94,6 +95,7 @@ func (u *unit) checkPage(pg *page) {
 	if len(doc.Title) > 0 {
 		pg.title = u.checkRaw(vctx{file: file, ptr: "/title", scope: pg.scope, pl: pl, code: plxerr.PropTypeMismatch, from: doc.ID}, doc.Title, &texpr{name: "string"})
 	}
+	u.checkPageChannel(pg)
 	for _, n := range pg.nodes {
 		u.checkNode(n)
 	}

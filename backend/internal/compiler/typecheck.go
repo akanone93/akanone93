@@ -33,6 +33,7 @@ func typecheck(u *unit) {
 	}
 	tc.compileDataSources(nil, u.project.App.Doc.DataSources, "app.json", u.appScope, u.project.App.Doc.ID)
 	tc.shellTabs()
+	tc.channelTextExprs()
 	for _, c := range u.shared {
 		if u.inFocus(c.file) {
 			tc.component(c, u.appScope)
@@ -307,6 +308,7 @@ func (t *typer) page(pg *page, base *scope) {
 	t.computed(pg.plugin, pg.doc.State, pg.file, s)
 	t.compileDataSources(pg.plugin, pg.doc.DataSources, pg.file, s, from)
 	t.compileAll(pg.doc.Title, s, from, pg.file, "/title")
+	t.pageChannelExprs(pg, s)
 	t.node(pg.root, s)
 	for _, name := range sortedKeys(pg.graphs) {
 		t.useGraph(pg.graphs[name], "", pg.file, plxerr.Pointer("lifecycle", name))
@@ -355,6 +357,7 @@ func (t *typer) node(n *node, s *scope) {
 	n.scope = s
 	file := n.owner.file()
 	t.nodeExprs(n, s)
+	t.nodeChannelExprs(n, s, ownerID(n.owner), file)
 	t.bindTypeArgs(n)
 	for _, name := range sortedKeys(n.graphs) {
 		g := n.graphs[name]
@@ -371,6 +374,9 @@ func (t *typer) node(n *node, s *scope) {
 		for _, c := range sf.nodes {
 			t.node(c, inner)
 		}
+	}
+	if n.alternative != nil {
+		t.node(n.alternative, s)
 	}
 }
 
@@ -668,6 +674,7 @@ func (t *typer) graph(g *graph, s *scope) {
 	entries := stepEntries(g)
 	compileStep := func(i int, s *scope) {
 		t.stepInputs(g, i, s.narrow(entries[i]), from)
+		t.stepChannelInputs(g, i, s.narrow(entries[i]), from)
 	}
 	t.loops(g, s, compileStep)
 	g.scope = s
@@ -814,13 +821,17 @@ func (t *typer) flowOutput(g *graph, st schema.Step) string {
 
 // stepInputs compiles the inputs of step i of a graph in scope s.
 func (t *typer) stepInputs(g *graph, i int, s *scope, from string) {
-	st := g.steps[i]
+	t.inputsAt(g, g.steps[i], s, from, g.ptr+plxerr.Pointer("steps", strconv.Itoa(i)))
+}
+
+// inputsAt compiles the inputs of st, which stand under base.
+func (t *typer) inputsAt(g *graph, st schema.Step, s *scope, from, base string) {
 	for _, name := range sortedKeys(st.Input) {
 		is := s
 		if st.Action == "dbQuery" && name == "where" {
 			is = t.recordScope(g, st, s)
 		}
-		ptr := g.ptr + plxerr.Pointer("steps", strconv.Itoa(i), "input", name)
+		ptr := base + plxerr.Pointer("input", name)
 		// A value written to state, a record written to a collection and an operation's input take
 		// their literals' types from what they are written to, as a prop's binding does from the
 		// prop: {"a": 1, "b": true} is then that object type, its fields checked.

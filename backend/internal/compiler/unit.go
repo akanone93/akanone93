@@ -105,6 +105,10 @@ type unit struct {
 	// type because the compilation has no function catalogue.
 	fnSteps, fnUntyped map[string]map[string]bool
 
+	// channelValues are the checked strings of the app (nil) and the plugins
+	// on a text channel.
+	channelValues map[*plugin]*channelTexts
+
 	// Encoding state and outputs.
 	appOut     *out
 	pluginOuts []*out
@@ -171,6 +175,7 @@ type plugin struct {
 	sources    []*dataSource
 	triggers   []*trigger // the plugin's triggers (ACT-002)
 	kv         kvTypes    // what its kvSet steps write, by key (DB-009)
+	templates  []*smsTemplate
 }
 
 // route is a route name's target: a page or a native route.
@@ -225,6 +230,8 @@ type page struct {
 	triggers  []*trigger  // the page's triggers (ACT-002)
 	forms     []*form     // the page's forms (STA-020)
 	timelines []*timeline // the page's timelines (ANI-002)
+	// channelTitle is the page's title on a text channel.
+	channelTitle *value
 }
 
 // component is a component definition (SCH-030).
@@ -255,6 +262,11 @@ type node struct {
 	// variant is set on a Variant node, whose children are its subtrees.
 	variant *variantInfo
 	slots   []*slotFill
+	// alternative is the subtree a text channel shows in the node's place;
+	// offDevice marks its nodes, which no device builds.
+	alternative *node
+	offDevice   bool
+	channel     *nodeChannel
 	// graphs are the event handlers' graphs by event name.
 	graphs map[string]*graph
 	scope  *scope
@@ -352,6 +364,9 @@ type graph struct {
 	navs    []navigation
 	output  string
 	used    bool
+	// unwritten leaves the graph out of the bundle: only an alternative that
+	// is not written uses it.
+	unwritten bool
 	// state are the run's variables (STA-001).
 	state []*stateEntry
 }
@@ -370,6 +385,8 @@ type step struct {
 	timeoutMs uint32
 	// redact lists the inputs that read sensitive values (ACT-031).
 	redact []uint32
+	// ussd is how a text channel runs the step; nil as written.
+	ussd *stepChannel
 }
 
 // branch is a named successor.

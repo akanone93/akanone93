@@ -54,9 +54,15 @@ func policy(u *unit) {
 
 // lintNode checks a node's accessible name and literal props.
 func (u *unit) lintNode(n *node) {
-	u.accessibleName(n)
+	if !n.offDevice {
+		u.accessibleName(n)
+	}
 	for _, p := range n.props {
 		u.lintValue(n.owner.file(), p.ptr, p.value)
+	}
+	if c := n.channel; c != nil {
+		u.lintValue(n.owner.file(), n.ptr+"/channels/ussd/label", c.label)
+		u.lintValue(n.owner.file(), n.ptr+"/channels/ussd/text", c.text)
 	}
 }
 
@@ -65,10 +71,12 @@ func (u *unit) lintNode(n *node) {
 func (u *unit) lintGraph(g *graph) {
 	u.redactions(g)
 	for _, s := range g.lowered {
-		for _, in := range s.inputs {
-			u.lintValue(g.file, in.ptr, in.value)
+		for _, x := range stepAndAlternative(s) {
+			for _, in := range x.inputs {
+				u.lintValue(g.file, in.ptr, in.value)
+			}
+			u.sensitiveToAnalytics(g, x)
 		}
-		u.sensitiveToAnalytics(g, s)
 	}
 }
 
@@ -167,6 +175,12 @@ func (u *unit) cost(n *node, level int) (int64, int) {
 		} else {
 			total += c
 		}
+		depth = max(depth, d)
+	}
+	// An alternative is never built on a device, so it adds no cost, but
+	// the executor walks its depth.
+	if n.alternative != nil {
+		_, d := u.cost(n.alternative, level)
 		depth = max(depth, d)
 	}
 	return total + armCost, depth

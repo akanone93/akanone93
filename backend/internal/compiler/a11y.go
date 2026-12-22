@@ -55,7 +55,9 @@ func (u *unit) accessibility() {
 			continue
 		}
 		u.nodeWaivers(n)
-		if n.widget == nil {
+		// Device rules do not apply to a subtree only a text channel shows;
+		// the tree walks of focus order and headings never reach it.
+		if n.widget == nil || n.offDevice {
 			continue
 		}
 		u.imageAlternative(n)

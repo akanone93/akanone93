@@ -110,6 +110,7 @@ func (u *unit) variantExtras(n *node) {
 		{"direction", doc.Direction != ""},
 		{"localeOverrides", len(doc.LocaleOverrides) > 0},
 		{"a11yWaivers", len(doc.A11yWaivers) > 0},
+		{"channels", doc.Channels != nil},
 	} {
 		if x.set {
 			u.report(plxerr.UnknownProperty, file, n.ptr+plxerr.Pointer(x.name), "a Variant node holds only its experiment and subtrees, not %s", x.name)
