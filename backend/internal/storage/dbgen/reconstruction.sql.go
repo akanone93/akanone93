@@ -142,7 +142,7 @@ func (q *Queries) GetReconstructionForUpdate(ctx context.Context, id pgtype.UUID
 }
 
 const getVersionByBundle = `-- name: GetVersionByBundle :one
-SELECT id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses FROM plugin_versions WHERE app_id = $1 AND plugin_key = $2 AND bundle_sha256 = $3 ORDER BY version DESC LIMIT 1
+SELECT id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses, assets_recorded_at FROM plugin_versions WHERE app_id = $1 AND plugin_key = $2 AND bundle_sha256 = $3 ORDER BY version DESC LIMIT 1
 `
 
 type GetVersionByBundleParams struct {
@@ -180,6 +180,7 @@ func (q *Queries) GetVersionByBundle(ctx context.Context, arg GetVersionByBundle
 		&i.PublishedBy,
 		&i.CreatedAt,
 		&i.NativeUses,
+		&i.AssetsRecordedAt,
 	)
 	return i, err
 }

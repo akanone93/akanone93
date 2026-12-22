@@ -360,7 +360,7 @@ func (q *Queries) GetReleaseContentKey(ctx context.Context, releaseID pgtype.UUI
 }
 
 const getVersion = `-- name: GetVersion :one
-SELECT id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses FROM plugin_versions
+SELECT id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses, assets_recorded_at FROM plugin_versions
  WHERE app_id = $1 AND plugin_id IS NOT DISTINCT FROM $3::uuid AND version = $2
 `
 
@@ -398,12 +398,13 @@ func (q *Queries) GetVersion(ctx context.Context, arg GetVersionParams) (PluginV
 		&i.PublishedBy,
 		&i.CreatedAt,
 		&i.NativeUses,
+		&i.AssetsRecordedAt,
 	)
 	return i, err
 }
 
 const getVersionByID = `-- name: GetVersionByID :one
-SELECT id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses FROM plugin_versions WHERE id = $1
+SELECT id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses, assets_recorded_at FROM plugin_versions WHERE id = $1
 `
 
 func (q *Queries) GetVersionByID(ctx context.Context, id pgtype.UUID) (PluginVersion, error) {
@@ -434,6 +435,7 @@ func (q *Queries) GetVersionByID(ctx context.Context, id pgtype.UUID) (PluginVer
 		&i.PublishedBy,
 		&i.CreatedAt,
 		&i.NativeUses,
+		&i.AssetsRecordedAt,
 	)
 	return i, err
 }
@@ -444,7 +446,7 @@ INSERT INTO plugin_versions (id, organization_id, app_id, plugin_id, plugin_key,
                              signature, key_id, algorithm, environment_id, source_snapshot_id, sources,
                              published_by_kind, published_by_id, published_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
-RETURNING id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses
+RETURNING id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses, assets_recorded_at
 `
 
 type InsertPluginVersionParams struct {
@@ -523,6 +525,7 @@ func (q *Queries) InsertPluginVersion(ctx context.Context, arg InsertPluginVersi
 		&i.PublishedBy,
 		&i.CreatedAt,
 		&i.NativeUses,
+		&i.AssetsRecordedAt,
 	)
 	return i, err
 }
@@ -695,7 +698,7 @@ func (q *Queries) LatestReleaseSize(ctx context.Context, appID pgtype.UUID) (int
 }
 
 const latestReleasedVersion = `-- name: LatestReleasedVersion :one
-SELECT v.id, v.organization_id, v.app_id, v.plugin_id, v.plugin_key, v.version, v.label, v.notes, v.bundle_sha256, v.bundle_size, v.source_map_sha256, v.required_features, v.min_runtime, v.signature, v.key_id, v.algorithm, v.environment_id, v.source_snapshot_id, v.sources, v.published_by_kind, v.published_by_id, v.published_by, v.created_at, v.native_uses FROM plugin_versions v
+SELECT v.id, v.organization_id, v.app_id, v.plugin_id, v.plugin_key, v.version, v.label, v.notes, v.bundle_sha256, v.bundle_size, v.source_map_sha256, v.required_features, v.min_runtime, v.signature, v.key_id, v.algorithm, v.environment_id, v.source_snapshot_id, v.sources, v.published_by_kind, v.published_by_id, v.published_by, v.created_at, v.native_uses, v.assets_recorded_at FROM plugin_versions v
  WHERE v.app_id = $1 AND v.plugin_id IS NOT DISTINCT FROM $2::uuid
    AND EXISTS (SELECT 1 FROM release_versions rv WHERE rv.plugin_version_id = v.id)
  ORDER BY v.version DESC
@@ -739,12 +742,13 @@ func (q *Queries) LatestReleasedVersion(ctx context.Context, arg LatestReleasedV
 		&i.PublishedBy,
 		&i.CreatedAt,
 		&i.NativeUses,
+		&i.AssetsRecordedAt,
 	)
 	return i, err
 }
 
 const latestVersion = `-- name: LatestVersion :one
-SELECT id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses FROM plugin_versions
+SELECT id, organization_id, app_id, plugin_id, plugin_key, version, label, notes, bundle_sha256, bundle_size, source_map_sha256, required_features, min_runtime, signature, key_id, algorithm, environment_id, source_snapshot_id, sources, published_by_kind, published_by_id, published_by, created_at, native_uses, assets_recorded_at FROM plugin_versions
  WHERE app_id = $1 AND plugin_id IS NOT DISTINCT FROM $2::uuid
  ORDER BY version DESC
  LIMIT 1
@@ -783,6 +787,7 @@ func (q *Queries) LatestVersion(ctx context.Context, arg LatestVersionParams) (P
 		&i.PublishedBy,
 		&i.CreatedAt,
 		&i.NativeUses,
+		&i.AssetsRecordedAt,
 	)
 	return i, err
 }
@@ -988,7 +993,7 @@ func (q *Queries) ListReleaseConfidentialBundles(ctx context.Context, releaseID 
 }
 
 const listReleaseVersions = `-- name: ListReleaseVersions :many
-SELECT v.id, v.organization_id, v.app_id, v.plugin_id, v.plugin_key, v.version, v.label, v.notes, v.bundle_sha256, v.bundle_size, v.source_map_sha256, v.required_features, v.min_runtime, v.signature, v.key_id, v.algorithm, v.environment_id, v.source_snapshot_id, v.sources, v.published_by_kind, v.published_by_id, v.published_by, v.created_at, v.native_uses FROM plugin_versions v
+SELECT v.id, v.organization_id, v.app_id, v.plugin_id, v.plugin_key, v.version, v.label, v.notes, v.bundle_sha256, v.bundle_size, v.source_map_sha256, v.required_features, v.min_runtime, v.signature, v.key_id, v.algorithm, v.environment_id, v.source_snapshot_id, v.sources, v.published_by_kind, v.published_by_id, v.published_by, v.created_at, v.native_uses, v.assets_recorded_at FROM plugin_versions v
   JOIN release_versions rv ON rv.plugin_version_id = v.id
  WHERE rv.release_id = $1
  ORDER BY v.plugin_key
@@ -1028,6 +1033,7 @@ func (q *Queries) ListReleaseVersions(ctx context.Context, releaseID pgtype.UUID
 			&i.PublishedBy,
 			&i.CreatedAt,
 			&i.NativeUses,
+			&i.AssetsRecordedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1110,7 +1116,7 @@ func (q *Queries) ListReleases(ctx context.Context, arg ListReleasesParams) ([]R
 }
 
 const listVersions = `-- name: ListVersions :many
-SELECT v.id, v.organization_id, v.app_id, v.plugin_id, v.plugin_key, v.version, v.label, v.notes, v.bundle_sha256, v.bundle_size, v.source_map_sha256, v.required_features, v.min_runtime, v.signature, v.key_id, v.algorithm, v.environment_id, v.source_snapshot_id, v.sources, v.published_by_kind, v.published_by_id, v.published_by, v.created_at, v.native_uses,
+SELECT v.id, v.organization_id, v.app_id, v.plugin_id, v.plugin_key, v.version, v.label, v.notes, v.bundle_sha256, v.bundle_size, v.source_map_sha256, v.required_features, v.min_runtime, v.signature, v.key_id, v.algorithm, v.environment_id, v.source_snapshot_id, v.sources, v.published_by_kind, v.published_by_id, v.published_by, v.created_at, v.native_uses, v.assets_recorded_at,
        EXISTS (SELECT 1 FROM release_versions rv WHERE rv.plugin_version_id = v.id)::bool AS released
   FROM plugin_versions v
  WHERE v.app_id = $1 AND v.plugin_id IS NOT DISTINCT FROM $2::uuid
@@ -1173,6 +1179,7 @@ func (q *Queries) ListVersions(ctx context.Context, arg ListVersionsParams) ([]L
 			&i.PluginVersion.PublishedBy,
 			&i.PluginVersion.CreatedAt,
 			&i.PluginVersion.NativeUses,
+			&i.PluginVersion.AssetsRecordedAt,
 			&i.Released,
 		); err != nil {
 			return nil, err
