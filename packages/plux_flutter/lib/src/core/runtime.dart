@@ -64,6 +64,7 @@ import 'package:plux_flutter/src/devtools_api/dev_commands.dart';
 import 'package:plux_flutter/src/devtools_api/dev_events.dart';
 import 'package:plux_flutter/src/devtools_api/dev_kept.dart';
 import 'package:plux_flutter/src/devtools_api/dev_overlay.dart';
+import 'package:plux_flutter/src/devtools_api/dev_page_state.dart';
 import 'package:plux_flutter/src/devtools_api/dev_pairing.dart';
 import 'package:plux_flutter/src/devtools_api/dev_preview.dart';
 import 'package:plux_flutter/src/devtools_api/dev_session.dart'
@@ -1166,6 +1167,7 @@ final class PluxRuntime with WidgetsBindingObserver {
     data: reconstructing ? null : _dataServices,
     secureUi: secureUi,
     devStateTap: kPluxDevtools ? _devState : null,
+    devPages: _devPages,
     replayStateTap: _replayState,
     pinnedMedia: () => settings.value.flag(SecuritySetting.pinnedMediaOnly),
     actions: ActionServices(
@@ -2170,13 +2172,10 @@ final class PluxRuntime with WidgetsBindingObserver {
     supportsFeature: features.supports,
     runtimeVersion: PluxRuntimeInfo.version,
     reloadProduction: _load,
-    resetScopes: (page, scopes) {
-      // App and plugin scopes restart; page and component scopes are
-      // rebuilt from the overlay release when its pages render again.
-      if (scopes.contains('app')) {
-        container.read(appStateProvider.notifier).restart();
-      }
-    },
+    // The compiler names scopes of pages only. The app's and a plugin's
+    // entries keep their values by name and type in every new release.
+    hotApplied: _devPages?.applied,
+    resetScopes: (page, scopes) => _devPages?.reset(page, scopes),
     report: _report,
     live: () => control.value,
     facts: _targetingFacts,
@@ -2217,6 +2216,10 @@ final class PluxRuntime with WidgetsBindingObserver {
       _worker,
     ).openKept();
   }
+
+  /// What the pages on screen keep when a dev bundle is hot-applied
+  /// (`DEV-010`); null in a build without devtools.
+  final DevPageState? _devPages = kPluxDevtools ? DevPageState() : null;
 
   DevEventBridge? _devBridge;
 

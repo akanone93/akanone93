@@ -330,6 +330,7 @@ final class _UiHost implements DevEngineHost {
       sequence: _int(frame['bundleSequence']),
       manifest: manifest,
       sections: sections,
+      incompatibleScopes: _scopes(frame['incompatibleScopes']),
     );
     final DevApplyResult result;
     try {
@@ -401,6 +402,20 @@ final class _UiHost implements DevEngineHost {
 }
 
 Uint8List _bytes(Object? v) => v is String ? base64.decode(v) : Uint8List(0);
+
+/// The state scopes a frame marks incompatible, by page ID, from the proto3
+/// JSON of `DevBundleFrame.incompatible_scopes`
+/// (`{"<page>": {"scopes": ["page.count"]}}`). An entry of another form
+/// names no scope and is left out.
+Map<String, List<String>> _scopes(Object? v) => {
+  if (v is Map<Object?, Object?>)
+    for (final e in v.entries)
+      if ((e.key, e.value) case (
+        final String page,
+        {'scopes': final List<Object?> scopes},
+      ))
+        page: [...scopes.whereType<String>()],
+};
 
 int _int(Object? v) => switch (v) {
   int() => v,

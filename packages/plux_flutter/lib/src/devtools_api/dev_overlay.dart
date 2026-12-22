@@ -61,6 +61,8 @@ import 'package:plux_flutter/src/control/live_control.dart';
 import 'package:plux_flutter/src/core/active_release.dart';
 import 'package:plux_flutter/src/devtools_api/dev_kept.dart';
 import 'package:plux_flutter/src/devtools_api/dev_objects.dart';
+import 'package:plux_flutter/src/devtools_api/dev_page_state.dart'
+    show devPageScopes;
 import 'package:plux_flutter/src/devtools_api/dev_session.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/experiments/targeting.dart';
@@ -82,8 +84,8 @@ export 'package:plux_flutter/src/devtools_api/dev_kept.dart'
 /// The largest dev manifest envelope accepted, in bytes.
 const int _maxEnvelopeBytes = 2 << 20;
 
-/// Resets the state [scopes] of the page [pageId] to the defaults of the
-/// release now active.
+/// Resets the state [scopes] of the page [pageId], each `page.<entry>`, to
+/// the defaults of the release now active.
 typedef DevScopeReset = FutureOr<void> Function(
   String pageId,
   List<String> scopes,
@@ -119,7 +121,9 @@ final class DevOverlayApplier implements DevBundleApplier {
   /// keys the host pinned — never the production ones — and sign dev
   /// manifests directly with the `targets` role. [reloadProduction] opens
   /// the production store's active release into [active] again, as the
-  /// runtime does after an activation; [resetScopes] resets state.
+  /// runtime does after an activation; [resetScopes] resets state, and
+  /// [hotApplied] hears of each release a dev bundle becomes before it is
+  /// active.
   DevOverlayApplier({
     required this.storeRoot,
     required this.active,
@@ -134,6 +138,7 @@ final class DevOverlayApplier implements DevBundleApplier {
     required this.runtimeVersion,
     required this.reloadProduction,
     required this.resetScopes,
+    this.hotApplied,
     this.assets = AssetDevice.plain,
     this.downloadParallelism = 4,
     this.diskQuota,
@@ -205,6 +210,10 @@ final class DevOverlayApplier implements DevBundleApplier {
   /// Resets the state scopes of a page.
   final DevScopeReset resetScopes;
 
+  /// Called with the release of each applied bundle, before [active] shows
+  /// it, and with null when the session is over.
+  final void Function(ActiveRelease? release)? hotApplied;
+
   /// Receives problems of the overlay release.
   final void Function(PluxException error)? report;
 
@@ -228,6 +237,12 @@ final class DevOverlayApplier implements DevBundleApplier {
   DateTime? _receivedAt;
   int _highest = 0;
   bool _started = false;
+
+  /// The scopes the frames since the last applied bundle named, by page: a
+  /// frame says what changed since the one before it, so when this device
+  /// refuses one, the next that applies brings that change without naming
+  /// it.
+  final Map<String, Set<String>> _incompatible = {};
   Future<void> _tail = Future<void>.value();
   DownloadWaits _waits = DownloadWaits();
 
@@ -252,6 +267,9 @@ final class DevOverlayApplier implements DevBundleApplier {
   }
 
   Future<DevApplyResult> _apply(DevBundle bundle) async {
+    for (final e in bundle.incompatibleScopes.entries) {
+      (_incompatible[e.key] ??= {}).addAll(e.value);
+    }
     final now = _clock();
     final access = DevObjectServer(objects, _waits);
     final job = _Job(
@@ -322,12 +340,22 @@ final class DevOverlayApplier implements DevBundleApplier {
     _receivedAt = now;
     final previous = active.value;
     _production ??= previous;
+    // The frame is not signed as the bundle is: a scope that no version of
+    // the page declares is not one, and is ignored.
+    final resets = <String, List<String>>{
+      for (final MapEntry(key: page, value: scopes) in _incompatible.entries)
+        page: scopes.intersection({
+          ...devPageScopes(release, page),
+          if (previous != null) ...devPageScopes(previous, page),
+        }).toList(),
+    };
+    _incompatible.clear();
     if (_overlay != null) _overlay!.retire();
     _overlay = release;
+    hotApplied?.call(release);
     active.value = release;
     final reset = <String>[];
-    for (final MapEntry(key: page, value: scopes)
-        in bundle.incompatibleScopes.entries) {
+    for (final MapEntry(key: page, value: scopes) in resets.entries) {
       if (scopes.isEmpty) continue;
       await resetScopes(page, scopes);
       reset.addAll([for (final s in scopes) '$page/$s']);
@@ -359,6 +387,8 @@ final class DevOverlayApplier implements DevBundleApplier {
     _overlay = null;
     _started = false;
     _highest = 0;
+    _incompatible.clear();
+    hotApplied?.call(null);
     if (overlay != null) await reloadProduction();
     production?.retire();
     final dir = Directory(_overlayRoot);
@@ -394,6 +424,8 @@ final class DevOverlayApplier implements DevBundleApplier {
   Future<void> _closeLive() async {
     _started = false;
     _highest = 0;
+    _incompatible.clear();
+    hotApplied?.call(null);
     if (_overlay == null) return;
     try {
       if (await _openKept() == null) return;

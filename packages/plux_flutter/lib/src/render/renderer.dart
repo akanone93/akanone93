@@ -34,11 +34,15 @@ import 'package:plux_flutter/src/core/active_release.dart';
 import 'package:plux_flutter/src/core/app_state.dart';
 import 'package:plux_flutter/src/core/config.dart';
 import 'package:plux_flutter/src/core/fallback.dart';
+import 'package:plux_flutter/src/core/plux_view.dart' show pluxViewOf;
 import 'package:plux_flutter/src/data/client.dart' show DataCaller;
 import 'package:plux_flutter/src/data/services.dart';
 import 'package:plux_flutter/src/data/source.dart';
 import 'package:plux_flutter/src/data/spec.dart';
 import 'package:plux_flutter/src/device/guard.dart';
+import 'package:plux_flutter/src/devtools_api/dev_page_state.dart';
+import 'package:plux_flutter/src/devtools_api/dev_session.dart'
+    show kPluxDevtools;
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/experiments/experiment_service.dart';
 import 'package:plux_flutter/src/forms/form_state.dart';
@@ -115,6 +119,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     StatePersistence? statePersistence,
     VerifiedAssets? verified,
     this.devStateTap,
+    this.devPages,
     this.replayStateTap,
     int? cacheEntries,
     int? cacheBytes,
@@ -302,6 +307,10 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   /// Receives the changes of every scope's values while a dev session
   /// listens (DEV-020); null otherwise.
   final DevStateTap? devStateTap;
+
+  /// Holds what a page shows from one hot-applied dev bundle to the next
+  /// (DEV-010); null in a build without devtools.
+  final DevPageState? devPages;
 
   /// Receives the changes of every scope's values for the session replay
   /// recorder (ANL-050).
@@ -1891,51 +1900,85 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
       );
       widget.renderer.report(_paramError!);
     }
-    _instance = PageInstance(
-      const {},
-      model: widget.renderer.scopeModel(
-        widget.release,
-        widget.page.plugin,
-        _component ? StateScopeKind.component : StateScopeKind.page,
-        page?.state ?? component?.state,
-        strings: _section.string,
-        parents: {
-          'app': appStateProvider,
-          'plugin': pluginStateProvider(widget.page.plugin),
-          'user': appUserRootProvider,
+    final model = widget.renderer.scopeModel(
+      widget.release,
+      widget.page.plugin,
+      _component ? StateScopeKind.component : StateScopeKind.page,
+      page?.state ?? component?.state,
+      strings: _section.string,
+      parents: {
+        'app': appStateProvider,
+        'plugin': pluginStateProvider(widget.page.plugin),
+        'user': appUserRootProvider,
+      },
+      // The roots the page's bindings read (build log row 436): its
+      // data sources, watched as its nodes watch them, and the device.
+      extraRoots: () => {
+        ...widget.renderer.useRoots(widget.release),
+        _component ? 'props' : 'params': _params,
+        'data': _data?.root ?? const <String, Object?>{},
+        'device': _device.value,
+      },
+      extraRootsChanged: _device,
+      sources: () {
+        final data = _data;
+        if (data == null) return const {};
+        return {
+          for (final name in data.root.keys)
+            name: dataSourceRevisionProvider(data[name]!),
+        };
+      },
+      forms: page?.forms ?? component?.forms,
+      runForm: _runForm,
+      formTexts: FormTexts(
+        reference: (v) {
+          try {
+            final text = _resolver?.resolve(v, _section.string);
+            return text is String ? text : null;
+          } on Object {
+            return null;
+          }
         },
-        // The roots the page's bindings read (build log row 436): its
-        // data sources, watched as its nodes watch them, and the device.
-        extraRoots: () => {
-          ...widget.renderer.useRoots(widget.release),
-          _component ? 'props' : 'params': _params,
-          'data': _data?.root ?? const <String, Object?>{},
-          'device': _device.value,
-        },
-        extraRootsChanged: _device,
-        sources: () {
-          final data = _data;
-          if (data == null) return const {};
-          return {
-            for (final name in data.root.keys)
-              name: dataSourceRevisionProvider(data[name]!),
-          };
-        },
-        forms: page?.forms ?? component?.forms,
-        runForm: _runForm,
-        formTexts: FormTexts(
-          reference: (v) {
-            try {
-              final text = _resolver?.resolve(v, _section.string);
-              return text is String ? text : null;
-            } on Object {
-              return null;
-            }
-          },
-          strings: () => ref.read(localeControllerProvider).strings,
-        ),
+        strings: () => ref.read(localeControllerProvider).strings,
       ),
     );
+    final view = _view;
+    _instance = PageInstance(
+      const {},
+      model: model,
+      keep: view == null
+          ? const {}
+          : widget.renderer.devPages!.take(
+              view,
+              widget.release,
+              widget.page.id,
+              model,
+            ),
+    );
+  }
+
+  /// The view this page shows in, where a page a dev bundle replaces leaves
+  /// its state for the next (DEV-010); null outside a dev build.
+  late final Object? _view = kPluxDevtools && widget.renderer.devPages != null
+      ? pluxViewOf(context)
+      : null;
+
+  @override
+  void deactivate() {
+    final view = _view;
+    final state = pageStateProvider(_instance);
+    if (view != null &&
+        widget.renderer.devPages!.live &&
+        _container.exists(state)) {
+      widget.renderer.devPages!.leave(
+        view,
+        widget.release,
+        widget.page.id,
+        _instance.model!,
+        _container.read(state),
+      );
+    }
+    super.deactivate();
   }
 
   /// The types the page's values may have: the registry's, the app's and
