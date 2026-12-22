@@ -215,7 +215,7 @@ export function pluginCanvasMessages(i18n: I18n) {
     selectionMany: (count: number) =>
       i18n._({
         id: "pluginCanvas.selectionMany",
-        message: "{count} elements selected",
+        message: "{count, plural, one {# element selected} other {# elements selected}}",
         values: { count },
         comment: "Announced to screen readers when several elements are selected on the canvas.",
       }),
@@ -293,7 +293,7 @@ export function pluginCanvasMessages(i18n: I18n) {
     costTimelines: (running: number, limit: number) =>
       i18n._({
         id: "pluginCanvas.costTimelines",
-        message: "{running} timelines run at once, more than {limit}",
+        message: "{running, plural, one {# timeline runs} other {# timelines run}} at once, more than {limit}",
         values: { running, limit },
         comment:
           "Under a screen: more timelines autoplay or follow a scroll than the compiler accepts without a warning.",

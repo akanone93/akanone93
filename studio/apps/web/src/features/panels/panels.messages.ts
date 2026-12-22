@@ -734,7 +734,7 @@ export function panelMessages(i18n: I18n) {
     multi: (count: number) =>
       i18n._({
         id: "panels.multi",
-        message: "{count} widgets selected; showing shared properties.",
+        message: "{count, plural, one {# widget selected} other {# widgets selected}}; showing shared properties.",
         comment: "Shown when several widgets are selected.",
         values: { count },
       }),
