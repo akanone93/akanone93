@@ -92,6 +92,10 @@ function PortRow({ step, port, m }: { step: Step; port: Port; m: ActionGraphMess
   ];
   return (
     <div className="relative flex flex-col gap-1">
+      {/* The list's name, shown: without it every branch reads "Nowhere". */}
+      <span aria-hidden="true" className="text-caption text-muted-foreground">
+        {m.continuesTo(port.name)}
+      </span>
       <Select
         label={m.continuesTo(port.name)}
         value={target ?? NONE}
