@@ -239,6 +239,21 @@ describe("[STU-063] V7 DB schema designer [DB-005]", () => {
     expect(tasks).toMatchObject({ version: 2, migrations: [{ from: 1, drop: ["title"] }] });
   });
 
+  test("closing with an unapplied draft asks first: keep editing keeps it, discard drops it", async () => {
+    renderApp(path, { permissions: ["plugin.edit"], documents, appDocuments, surface: surface() });
+    await open("DB schema");
+    const close = await screen.findByRole("button", { name: "Close the DB schema designer" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Add collection" })[0] as HTMLElement);
+    fireEvent.click(close);
+    fireEvent.click(await screen.findByRole("button", { name: "Keep editing" }));
+    expect(screen.getByRole("button", { name: "Close the DB schema designer" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close the DB schema designer" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Discard changes" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Close the DB schema designer" }) === null).toBe(true),
+    );
+  });
+
   test("without a published release there is nothing to compare with", async () => {
     renderApp(path, {
       permissions: ["plugin.edit"],
