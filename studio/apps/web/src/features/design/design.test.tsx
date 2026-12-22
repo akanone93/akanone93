@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { orgA, renderApp } from "../../test-harness.tsx";
+import { orgA, renderApp, type Upstream } from "../../test-harness.tsx";
 import type { LibraryFixture } from "../../test-upstream.ts";
+import { showEverything } from "../../test-visible.ts";
 import {
   contrastOf,
   dropBaseToken,
@@ -20,6 +21,7 @@ import {
 } from "./design-model.ts";
 
 setDefaultTimeout(30000);
+beforeAll(showEverything);
 afterEach(cleanup);
 
 const theme = {
@@ -314,8 +316,12 @@ describe("[STU-112] A16 to A18", () => {
 
 describe("[THM-005] A18 icons: custom icons are SVG assets (build log rows 25, 39)", () => {
   test("lists the app's SVG assets by folder, drawn from their stored file, and says which devices cannot draw", async () => {
+    const objectReads: NonNullable<Upstream["objectReads"]> = [];
     renderApp(`${base}/icons`, {
       ...state,
+      csrfToken: "csrf-1",
+      objects: { "assets/s0": { type: "image/svg+xml", body: "<svg/>" } },
+      objectReads,
       assets: ["images/photo.png"],
       svgAssets: [
         { name: "icons/star.svg" },
@@ -325,7 +331,16 @@ describe("[THM-005] A18 icons: custom icons are SVG assets (build log rows 25, 3
     });
     const icons = await screen.findByRole("region", { name: "icons" }, { timeout: 10000 });
     const star = within(icons).getByTitle("icons/star.svg");
-    expect(star.querySelector("img")?.getAttribute("src")).toBe("/api/v1/objects/assets/s0");
+    // The picture is a blob: URL of the bytes read with the session's headers (DEP-041); one that cannot be read says so.
+    await waitFor(() => expect(star.querySelector("img")?.getAttribute("src")).toStartWith("blob:"));
+    expect(objectReads.find((r) => r.path === "assets/s0")).toEqual({
+      path: "assets/s0",
+      csrf: "csrf-1",
+      organization: orgA,
+    });
+    const logo = within(screen.getByRole("region", { name: "icons/brand" })).getByTitle("icons/brand/logo.svg");
+    await waitFor(() => expect(within(logo).getByTitle("This could not be loaded")).toBeTruthy());
+    expect(logo.querySelector("img") === null).toBe(true);
     const brand = screen.getByRole("region", { name: "icons/brand" });
     expect(within(brand).getByText("Devices cannot draw it").getAttribute("title")).toBe("the SVG uses a filter");
     expect(within(screen.getByRole("region", { name: "images" })).getByText("Compiling…")).toBeTruthy();

@@ -1,19 +1,24 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, createClient, createRouterTransport } from "@connectrpc/connect";
 import { AssetSchema, AssetService } from "@plux/api";
 import { createStudioI18n } from "@plux/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { I18nProvider } from "../../i18n-provider.tsx";
+import { createSession } from "../../lib/session.ts";
+import { AppContextProvider } from "../../lib/use-app.tsx";
 import { loadSourceCatalogue } from "../../test-harness.tsx";
+import { showEverything } from "../../test-visible.ts";
 import type { DeliveryControl } from "./asset-delivery.ts";
 import { AssetsTab, assetKind } from "./assets-tab.tsx";
 import { assetNameOf } from "./upload-asset.ts";
 
+beforeAll(showEverything);
 afterEach(cleanup);
 
 interface Server {
@@ -72,16 +77,30 @@ function stub(server: Server) {
   return createClient(AssetService, transport);
 }
 
-function renderTab(server: Server) {
+/** The stored files the tab may read, by path below `/v1/objects/`; any other is a 404. */
+const files: Readonly<Record<string, string>> = { "assets/svg": "<svg/>" };
+
+/** Renders the tab in a signed-in page; its session reads the stored files with the session's headers only. */
+function renderIn(tab: ReactElement) {
   const studio = createStudioI18n({ load: async () => loadSourceCatalogue(), pseudo: false });
+  const session = createSession("/api", undefined, async (url, init) => {
+    const body = files[url.replace("/api/v1/objects/", "")];
+    const known = new Headers(init.headers).get("X-CSRF-Token") === "csrf-1";
+    return known && body !== undefined
+      ? new Response(body, { headers: { "Content-Type": "image/svg+xml" } })
+      : new Response("404 page not found", { status: 404 });
+  });
+  session.setCsrfToken("csrf-1");
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <I18nProvider studio={studio}>
-        <AssetsTab client={stub(server)} appId="app1" session="tab-1" />
-      </I18nProvider>
+      <AppContextProvider value={{ session, studio }}>
+        <I18nProvider studio={studio}>{tab}</I18nProvider>
+      </AppContextProvider>
     </QueryClientProvider>,
   );
 }
+
+const renderTab = (server: Server) => renderIn(<AssetsTab client={stub(server)} appId="app1" session="tab-1" />);
 
 const fresh = (): Server => ({
   assets: [{ id: "a1", name: "images/old.png" }],
@@ -150,11 +169,24 @@ describe("S2.6 the Assets tab [SRV-060]", () => {
         ],
       },
       { id: "f1", name: "fonts/inter.ttf", mediaType: "font/ttf" },
+      {
+        id: "g1",
+        name: "icons/gone.svg",
+        mediaType: "image/svg+xml",
+        variants: [{ kind: "original", artifact: { urls: ["https://plux.example/v1/objects/assets/gone"] } }],
+      },
     ];
     renderTab(server);
     const star = (await screen.findByText("icons/star.svg")).closest("li") as HTMLElement;
     expect(star.getAttribute("draggable")).toBe("true");
-    expect(star.querySelector("img")?.getAttribute("src")).toBe("/api/v1/objects/assets/svg");
+    // Shown from the bytes the session reads (DEP-041), here and in the asset's details.
+    await waitFor(() => expect(star.querySelector("img")?.getAttribute("src")).toStartWith("blob:"));
+    fireEvent.click(screen.getByRole("button", { name: "Show the details of icons/star.svg" }));
+    const details = screen.getByRole("region", { name: "Details of icons/star.svg" });
+    await waitFor(() => expect(details.querySelector("img")?.getAttribute("src")).toStartWith("blob:"));
+    const gone = screen.getByText("icons/gone.svg").closest("li") as HTMLElement;
+    await waitFor(() => expect(within(gone).getByTitle("This could not be loaded")).toBeTruthy());
+    expect(gone.querySelector("img") === null).toBe(true);
     const font = screen.getByText("fonts/inter.ttf").closest("li") as HTMLElement;
     expect(font.getAttribute("draggable")).toBe("false");
   });
@@ -183,20 +215,15 @@ describe("PC-36 an asset's uses, details, replacement and limits [AST-001] [AST-
   function renderWithUses(server: Server) {
     const selected: (readonly string[])[] = [];
     const replaced: [string, string][] = [];
-    const studio = createStudioI18n({ load: async () => loadSourceCatalogue(), pseudo: false });
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <I18nProvider studio={studio}>
-          <AssetsTab
-            client={stub(server)}
-            appId="app1"
-            session="tab-1"
-            uses={uses}
-            onSelectUses={(ids) => selected.push(ids)}
-            onReplaceUses={(from, to) => replaced.push([from, to])}
-          />
-        </I18nProvider>
-      </QueryClientProvider>,
+    renderIn(
+      <AssetsTab
+        client={stub(server)}
+        appId="app1"
+        session="tab-1"
+        uses={uses}
+        onSelectUses={(ids) => selected.push(ids)}
+        onReplaceUses={(from, to) => replaced.push([from, to])}
+      />,
     );
     return { selected, replaced };
   }
@@ -240,14 +267,7 @@ describe("PC-36 an asset's uses, details, replacement and limits [AST-001] [AST-
 
 describe("AST-005 video, audio and the delivery of an asset", () => {
   function renderWithDelivery(server: Server, delivery: DeliveryControl) {
-    const studio = createStudioI18n({ load: async () => loadSourceCatalogue(), pseudo: false });
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <I18nProvider studio={studio}>
-          <AssetsTab client={stub(server)} appId="app1" session="tab-1" delivery={delivery} />
-        </I18nProvider>
-      </QueryClientProvider>,
-    );
+    renderIn(<AssetsTab client={stub(server)} appId="app1" session="tab-1" delivery={delivery} />);
   }
   const media = (): Server => ({
     ...fresh(),

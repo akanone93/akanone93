@@ -40,6 +40,7 @@ import 'package:plux_flutter/src/sync/device_targeting.dart';
 import 'package:plux_flutter/src/sync/downloader.dart';
 import 'package:plux_flutter/src/sync/gateway_agent.dart';
 import 'package:plux_flutter/src/sync/metadata_sync.dart';
+import 'package:plux_flutter/src/sync/object_access.dart';
 import 'package:plux_flutter/src/sync/sync_event.dart';
 import 'package:plux_flutter/src/verify/bundle_verifier.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
@@ -202,6 +203,7 @@ final class SyncEngine {
       clock: _clock,
     );
     gateway = GatewayAgent(api: api, auth: _auth, clock: _clock);
+    objects = DeviceObjectAccess(api: api, auth: _auth);
     _metadata = MetadataSync(
       api: api,
       store: MetadataStore(store.root),
@@ -256,6 +258,10 @@ final class SyncEngine {
   /// The device's calls to the gateway, which share its token and DPoP key
   /// (SEC-030).
   late final GatewayAgent gateway;
+
+  /// The device's downloads of stored objects that are not public, which
+  /// share its token and DPoP key too (DEP-041, SEC-021).
+  late final DeviceObjectAccess objects;
   late final MetadataSync _metadata;
   late final ControlSync _control;
   final SecurityConfigStore? _configs;
@@ -643,8 +649,12 @@ final class SyncEngine {
   /// store lacks, one file per asset as this device prefers it (AST-001),
   /// each checked against the SHA-256 its signed bundle lists; returns the
   /// files the release uses and, apart, those it delivers on demand, which
-  /// no sync downloads (AST-005). [bundleBytes] were already counted against
-  /// [quota]; [planned] learns the bytes the assets add to the download.
+  /// no sync downloads (AST-005). The files of a confidential release are
+  /// served to a device only, so they are asked for as this device at once
+  /// (SEC-053); any other release's first without credentials, and as this
+  /// device when they are not public (DEP-041). [bundleBytes] were already
+  /// counted against [quota]; [planned] learns the bytes the assets add to
+  /// the download.
   Future<(List<String>, List<String>)> _obtainAssets(
     List<RecordBundle> bundles,
     int quota,
@@ -704,18 +714,24 @@ final class SyncEngine {
       );
     }
     planned(needed);
+    final confidential = bundles.any((b) => b.confidential);
     final queue = [...missing];
     Future<void> worker() async {
       while (queue.isNotEmpty) {
         final h = queue.removeAt(0);
         final part = store.partPath('asset-$h');
+        final object = (kind: ObjectKind.assets, hash: h);
         await downloader.fetch(
-          Download(
-            api.endpoint.resolve('v1/objects/assets/${h.substring(0, 2)}/$h'),
-            part,
-            expectedSize: sizes[h],
-          ),
+          confidential
+              ? Download.asDevice(object, part, expectedSize: sizes[h])
+              : Download(
+                  api.objectUrl(ObjectKind.assets, h),
+                  part,
+                  expectedSize: sizes[h],
+                  object: object,
+                ),
           onBytes: progress,
+          device: objects,
         );
         final got = sha256.convert(File(part).readAsBytesSync()).toString();
         if (got != h) {
@@ -742,7 +758,7 @@ final class SyncEngine {
   Future<DeviceToken> recentToken() => _auth.token();
 
   /// Forgets the held token, after the server refused it.
-  void forgetToken() => _auth.forgetToken();
+  void forgetToken(DeviceToken? refused) => _auth.forgetToken(refused);
 
   /// Re-attests the device's key now, after a risk signal (SEC-006).
   Future<void> reattest() => _auth.reattestNow();
@@ -782,8 +798,11 @@ final class SyncEngine {
   }
 
   /// Obtains one bundle: by its delta when the plan offers one against
-  /// the bundle this device holds, else — or when the rebuilt bundle is
-  /// not the signed one — as the full bundle (SYN-011).
+  /// the bundle this device holds, else — or when the delta is not served
+  /// to it, or the rebuilt bundle is not the signed one — as the full bundle
+  /// (SYN-011). The full bundle comes from the plan's URL without
+  /// credentials; when that answers 404 it is asked for by its signed hash
+  /// from the configured server, as this device (DEP-041).
   Future<void> _obtain(
     RecordBundle w,
     ServedBundle? step,
@@ -839,6 +858,10 @@ final class SyncEngine {
           rethrow;
         }
         // Discard the result and fall back to the full bundle, once.
+      } on DownloadFailed catch (e) {
+        // A delta is served while its release is public, and to no device
+        // otherwise: the full bundle then takes its place.
+        if (!e.notFound) rethrow;
       } finally {
         final f = File(part);
         if (f.existsSync()) f.deleteSync();
@@ -846,8 +869,14 @@ final class SyncEngine {
     }
     final part = store.partPath('bundle-${w.hash}');
     await downloader.fetch(
-      Download(step.url, part, expectedSize: size),
+      Download(
+        step.url,
+        part,
+        expectedSize: size,
+        object: (kind: ObjectKind.bundles, hash: w.hash),
+      ),
       onBytes: progress,
+      device: objects,
     );
     try {
       final file = File(part);

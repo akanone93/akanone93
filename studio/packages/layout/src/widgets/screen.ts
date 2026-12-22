@@ -25,8 +25,9 @@ import { RenderBox } from "../flutter/render-box.ts";
 import { RenderPadding, RenderPositionedBox } from "../flutter/shifted-box.ts";
 import { TextScaler, type TextSpan, type TextStyle } from "../flutter/text-style.ts";
 import { RenderView } from "../flutter/view.ts";
+import { measuredTexts, type TextMeasure } from "../measured-text.ts";
 import { globalRects } from "../node-rects.ts";
-import type { NodePaint, PaintTheme } from "../paint/paint.ts";
+import type { NodePaint, PaintTheme, Rect } from "../paint/paint.ts";
 import { type PaintNode, paintTree } from "../paint/painters.ts";
 import { type ResolvedText, resolveTextStyle } from "../paint/text-style.ts";
 import type { ViewPadding } from "../scene/scene.ts";
@@ -125,6 +126,8 @@ export interface PlacedText {
   readonly align?: "center" | "end" | "justify";
   readonly maxLines?: number;
   readonly overflow?: "clip" | "ellipsis" | "fade" | "visible";
+  /** False where its lines do not wrap and are longer than its box: they run on to the box's edge. */
+  readonly softWrap?: false;
   /** A rich text's runs, each in its own style. */
   readonly spans?: readonly PlacedRun[];
 }
@@ -195,6 +198,12 @@ export interface Placed {
   readonly paint?: NodePaint;
   /** The style a text was measured in, when the screen was laid out with a paint theme. */
   readonly textStyle?: PlacedText;
+  /**
+   * The text scale the box's text, or an icon that follows it, was measured at, when not 1 (A11Y-005): it is drawn at
+   * its size times this. It is the laid-out paragraph's own, so a text with a limit (an app bar's title) carries its
+   * limit, not the preview's scale.
+   */
+  readonly textScale?: number;
 }
 
 /** A laid-out screen. */
@@ -912,12 +921,49 @@ function backdropFeet(
 }
 
 /**
+ * What a box's text takes from its measure: the text scale, the lines its component limits it to (an app bar's title,
+ * a chip's label stay on one) where the text sets no `maxLines` of its own, and that its lines run on past its box.
+ */
+function drawnAsMeasured(style: PlacedText | undefined, measure: TextMeasure | undefined): Partial<Placed> {
+  if (measure === undefined) {
+    return {};
+  }
+  const { scale, lines, overflow, unwrapped } = measure;
+  const scaled = scale === 1 ? {} : { textScale: scale };
+  if (style === undefined) {
+    return scaled;
+  }
+  const limit = style.maxLines === undefined && lines !== undefined ? { maxLines: lines, overflow } : {};
+  const cut = unwrapped === true ? { softWrap: false as const } : {};
+  return { ...scaled, textStyle: { ...style, ...limit, ...cut } };
+}
+
+/** `rects` for the painters, each scaled text's with the text scale it was laid out with. */
+function paintRects(
+  rects: ReadonlyMap<string, Rect>,
+  measures: ReadonlyMap<string, TextMeasure>,
+): ReadonlyMap<string, Rect> {
+  if (measures.size === 0) {
+    return rects;
+  }
+  const out = new Map(rects);
+  for (const [id, { scale }] of measures) {
+    const r = rects.get(id);
+    if (r !== undefined && scale !== 1) {
+      out.set(id, { ...r, textScale: scale });
+    }
+  }
+  return out;
+}
+
+/**
  * The laid-out boxes of a screen, with how each is drawn and, when painted, its paint; an opener's boxes below its
  * route's foot are left out, as the device does not show them.
  */
 function placedBoxes(
   rects: ReadonlyMap<string, { x: number; y: number; w: number; h: number }>,
   marks: ReadonlyMap<string, { kind: PlacedKind; text?: string; textStyle?: PlacedText }>,
+  measures: ReadonlyMap<string, TextMeasure>,
   paints: ReadonlyMap<string, NodePaint> | undefined,
   rootId: string,
   backdrop: ReadonlyMap<string, number>,
@@ -929,7 +975,8 @@ function placedBoxes(
     }
     const mark = marks.get(id) ?? { kind: "box" as const };
     const paint = paints?.get(id);
-    boxes.push({ id, ...mark, x: r.x, y: r.y, w: r.w, h: r.h, ...(paint === undefined ? {} : { paint }) });
+    const drawn = drawnAsMeasured(mark.textStyle, measures.get(id));
+    boxes.push({ id, ...mark, ...drawn, x: r.x, y: r.y, w: r.w, h: r.h, ...(paint === undefined ? {} : { paint }) });
   }
   return boxes;
 }
@@ -1163,11 +1210,14 @@ function placedResult(
   options: LayoutScreenOptions,
 ): ScreenLayout {
   const rects = globalRects(view);
+  const measures = measuredTexts(view);
   const paints =
-    options.paint === undefined ? undefined : paintTree(root as PaintNode | null | undefined, rects, options.paint);
+    options.paint === undefined
+      ? undefined
+      : paintTree(root as PaintNode | null | undefined, paintRects(rects, measures), options.paint);
   const backdrop = backdropFeet(view, rects);
   return screenResult(
-    placedBoxes(rects, marks, paints, rootId, backdrop),
+    placedBoxes(rects, marks, measures, paints, rootId, backdrop),
     contentHeightOf(rects, rootId, paints, backdrop),
     rects.get(rootId)?.h ?? 0,
     ctx,

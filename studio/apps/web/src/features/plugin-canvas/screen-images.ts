@@ -11,6 +11,7 @@ import { type AssetForms, formUrl, isSvg, previewUrlOf } from "../../lib/asset-f
 import { rasteriseSvg } from "../../lib/svg-raster.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import type { CanvasSurface } from "./surface.ts";
+import { readImage } from "./thumbnails.ts";
 
 /** The slice of an asset the canvas reads to load its image. */
 export type ImageAsset = Pick<Asset, "id"> & AssetForms;
@@ -69,11 +70,6 @@ export async function loadAssetImages(
   return out;
 }
 
-async function fetchBytes(url: string): Promise<Uint8Array | null> {
-  const res = await fetch(url);
-  return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
-}
-
 /**
  * Gives the canvas the images the screens show (AST-002): the app's image assets their `Image`s and avatars name, and
  * the `listed` ones the plugin's expressions may choose (AST-004), fetched from the asset's processed forms (an SVG's
@@ -106,7 +102,7 @@ export function useScreenImages(
     const have = loaded.current.get(target) ?? new Set<string>();
     loaded.current.set(target, have);
     let current = true;
-    void loadAssetImages(stored.data, ids, fetchBytes, have).then((images) => {
+    void loadAssetImages(stored.data, ids, (url) => readImage(session, url), have).then((images) => {
       if (current && images.length > 0) {
         target.setImages?.(images);
         for (const i of images) {
@@ -117,7 +113,7 @@ export function useScreenImages(
     return () => {
       current = false;
     };
-  }, [surface, stored.data, ids, laidOut]);
+  }, [surface, stored.data, ids, laidOut, session]);
 }
 
 /** The app's image assets, SVGs among them, with the URL of each one's preview, for the image picker. */

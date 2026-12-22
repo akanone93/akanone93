@@ -19,6 +19,7 @@ import type { RenderBox } from "../flutter/render-box.ts";
 import { RenderPadding } from "../flutter/shifted-box.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
 import { formatMoney, moneyOf } from "./layer2.ts";
+import { pinKey } from "./scaled-parts.ts";
 import type { WidgetBuilder, WidgetContext, WidgetNode } from "./screen.ts";
 
 function num(node: WidgetNode, name: string): number | undefined {
@@ -281,7 +282,10 @@ const securePinPad: WidgetBuilder = (node, ctx) => {
     ctx,
     Array.from({ length: Math.max(0, length) }, () => box(26, 26)),
   );
-  const keys = Array.from({ length: 4 }, () => row(ctx, [box(80, 60), box(80, 60), box(80, 60)]));
+  // The keys do not grow with the text scale; the first tells the painter what it is.
+  const keys = Array.from({ length: 4 }, (_, i) =>
+    row(ctx, [i === 0 ? pinKey(node, ctx) : box(80, 60), box(80, 60), box(80, 60)]),
+  );
   return named(node, stack(ctx, [dots, box(0, 16), ...keys], CrossAxisAlignment.center));
 };
 

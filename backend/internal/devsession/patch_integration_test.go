@@ -466,6 +466,30 @@ func TestPushPatch_ReportsDeliveryPerDevice_DEV_010(t *testing.T) {
 }
 
 // Verifies: DEV-010.
+// A frame that did not go out leaves its device without the bundles: the
+// next one carries every bundle.
+func TestPushPatch_UndeliveredFrameIsNotHeld_DEV_010(t *testing.T) {
+	f := newPushFixture(t, 0)
+	s, _ := f.open(t)
+	devices := f.pairDevices(t, s, 2)
+	f.hub.fail[devices[0]] = errors.New("write tcp 10.0.0.1: broken pipe")
+	if _, err := f.push(s, replace("/state/1/default", json.Number("24"))); err != nil {
+		t.Fatal(err)
+	}
+	delete(f.hub.fail, devices[0])
+	if _, err := f.push(s, replace("/state/1/default", json.Number("36"))); err != nil {
+		t.Fatal(err)
+	}
+	all := len(f.frame(t, devices[1], 0).GetSections())
+	if got := len(f.frame(t, devices[0], 0).GetSections()); all < 2 || got != all {
+		t.Errorf("after a frame that did not go out the device was sent %d bundles, want all %d", got, all)
+	}
+	if got := len(f.frame(t, devices[1], 1).GetSections()); got != 1 {
+		t.Errorf("the other device was sent %d bundles, want the changed one", got)
+	}
+}
+
+// Verifies: DEV-010.
 // Ending a session drops its draft state, and a push to it is refused.
 func TestPushPatch_EndedSessionIsRefused_DEV_010(t *testing.T) {
 	f := newPushFixture(t, 0)

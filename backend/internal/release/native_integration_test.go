@@ -142,6 +142,27 @@ func TestHostBuildCompatibility(t *testing.T) {
 	if _, err := f.docs.PutDocument(ctx, f.owner, f.app, f.loans, "edit", path, plain, page.Revision); err != nil {
 		t.Fatal(err)
 	}
+	// The project's page tag keeps an optional parameter without a default
+	// for the runtime's tests, which warns (PLX-1132). It gets one here, so
+	// that the host build is all a publish below can warn about: a warning
+	// that nobody acknowledged stops it (SRV-051).
+	const tagPath = "plugins/nav/pages/tag.page.json"
+	tag, err := f.docs.GetDocument(ctx, f.owner, f.app, f.loans, tagPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tagDoc map[string]any
+	if err := json.Unmarshal(tag.Content, &tagDoc); err != nil {
+		t.Fatal(err)
+	}
+	tagDoc["params"].([]any)[0].(map[string]any)["default"] = "bank"
+	defaulted, err := json.Marshal(tagDoc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.docs.PutDocument(ctx, f.owner, f.app, f.loans, "edit", tagPath, defaulted, tag.Revision); err != nil {
+		t.Fatal(err)
+	}
 	for _, id := range []string{"", f.loans} {
 		if j := f.publish(t, id, false); j.State != release.StateSucceeded {
 			t.Fatalf("publish %q without the slot: %+v", id, j)

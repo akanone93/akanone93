@@ -23,7 +23,8 @@ function setHeaders(header: Headers, service: string, options: HeaderOptions): H
   if (csrf) {
     header.set(CSRF_HEADER, csrf);
   }
-  const organization = options.organization(service);
+  // A call that names its organisation keeps it: a guard asks about the page it opens, not the one that is open.
+  const organization = header.has(ORGANIZATION_HEADER) ? undefined : options.organization(service);
   if (organization) {
     header.set(ORGANIZATION_HEADER, organization);
   }

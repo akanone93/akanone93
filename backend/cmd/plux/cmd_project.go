@@ -1008,26 +1008,18 @@ func (cl *clients) writeBundles(ctx context.Context, dir string, versions []*plu
 	return out, all, nil
 }
 
+// maxBundleFile bounds one downloaded bundle; a longer one does not match its
+// hash.
+const maxBundleFile = 64 << 20
+
 // download fetches a bundle by its hash and checks it.
 func (cl *clients) download(ctx context.Context, sha string) ([]byte, error) {
 	if len(sha) != 64 {
 		return nil, fmt.Errorf("the server named an invalid bundle hash %q", sha)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, cl.server+"/v1/objects/bundles/"+sha[:2]+"/"+sha, nil)
+	data, err := cl.object(ctx, "bundles", sha, maxBundleFile)
 	if err != nil {
-		return nil, fmt.Errorf("download: %w", err)
-	}
-	res, err := cl.http.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("download %s: %w", sha, err)
-	}
-	defer func() { _ = res.Body.Close() }()
-	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("download %s: status %d", sha, res.StatusCode)
-	}
-	data, err := io.ReadAll(io.LimitReader(res.Body, 64<<20))
-	if err != nil {
-		return nil, fmt.Errorf("download %s: %w", sha, err)
+		return nil, err
 	}
 	// The bundle hash covers the header and the section directory, which
 	// holds every section's hash (BND-005); ReadStructure checks both.

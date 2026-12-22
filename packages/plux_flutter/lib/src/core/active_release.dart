@@ -30,6 +30,9 @@ import 'package:plux_flutter/src/render/values.dart' show uuidString;
 import 'package:plux_flutter/src/schema/limits.g.dart';
 import 'package:plux_flutter/src/store/release_record.dart';
 import 'package:plux_flutter/src/store/release_store.dart';
+import 'package:plux_flutter/src/sync/api_client.dart' show ApiError;
+import 'package:plux_flutter/src/sync/downloader.dart';
+import 'package:plux_flutter/src/sync/object_access.dart';
 import 'package:plux_flutter/src/verify/bundle_verifier.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
 
@@ -302,6 +305,10 @@ final class ActiveRelease {
 
   final Map<String, Future<String>> _fetching = {};
 
+  /// The waits of the fetches below, which end when this release is
+  /// released: no page is left to show what they would bring.
+  final DownloadWaits _waits = DownloadWaits();
+
   /// Fetches the asset file [hash], delivered on demand, from the object
   /// route of [endpoint] with [client], checks its [size] and SHA-256 on a
   /// background isolate before anything reads it (SEC-052), and keeps it in
@@ -309,6 +316,11 @@ final class ActiveRelease {
   /// download (AST-005, ADR-0122). A file that would take the kept releases
   /// past the disk quota — the app bundle's `device.diskQuota` within the
   /// host's [cap] — is refused before it is fetched (SYN-012, LIM-004).
+  ///
+  /// A file that is not public is asked for as this [device] (DEP-041): at
+  /// once in a confidential release (SEC-053), otherwise when the request
+  /// without credentials is answered with 404. Without a [device] — a
+  /// reconstruction, which is no device — only public files are fetched.
   /// Throws a [PluxException].
   Future<String> fetchOnDemand(
     String hash,
@@ -316,6 +328,7 @@ final class ActiveRelease {
     required Uri endpoint,
     required http.Client client,
     required int cap,
+    ObjectAccess? device,
   }) {
     if (!_hexHash.hasMatch(hash)) {
       return Future.error(
@@ -324,12 +337,14 @@ final class ActiveRelease {
     }
     final have = onDemandPath(hash);
     if (have != null) return Future.value(have);
-    return _fetching[hash] ??= _fetchOnDemand(hash, size, endpoint, client, cap)
-        .whenComplete(() {
-          // Never returns the removed future: it is this one, and
-          // whenComplete would make it wait on itself.
-          _fetching.removeWhere((key, _) => key == hash);
-        });
+    return _fetching[hash] ??=
+        _fetchOnDemand(hash, size, endpoint, client, cap, device).whenComplete(
+          () {
+            // Never returns the removed future: it is this one, and
+            // whenComplete would make it wait on itself.
+            _fetching.removeWhere((key, _) => key == hash);
+          },
+        );
   }
 
   Future<String> _fetchOnDemand(
@@ -338,6 +353,7 @@ final class ActiveRelease {
     Uri endpoint,
     http.Client client,
     int cap,
+    ObjectAccess? device,
   ) async {
     final declared =
         limits[PluxLimit.deviceDiskQuota.key] ??
@@ -352,46 +368,41 @@ final class ActiveRelease {
       );
     }
     final part = _store.partPath('asset-$hash');
-    final url = endpoint.resolve(
-      'v1/objects/assets/${hash.substring(0, 2)}/$hash',
-    );
-    final http.StreamedResponse response;
+    _deletePart(part);
+    final object = (kind: ObjectKind.assets, hash: hash);
+    final confidential = record.bundles.any((b) => b.confidential);
     try {
-      response = await client.send(http.Request('GET', url));
+      await Downloader(
+        client,
+        policy: const RetryPolicy(attempts: 1),
+        sleep: _waits.sleep,
+      ).fetch(
+        confidential && device != null
+            ? Download.asDevice(object, part, maxSize: size)
+            : Download(
+                endpoint.resolve(
+                  'v1/objects/assets/${hash.substring(0, 2)}/$hash',
+                ),
+                part,
+                maxSize: size,
+                object: object,
+              ),
+        device: device,
+      );
     } on Object catch (e) {
-      throw PluxException(
-        PluxErrorCode.propValueInvalid,
-        'asset file $hash could not be fetched: ${e.runtimeType}',
-      );
+      _deletePart(part);
+      throw PluxException(PluxErrorCode.propValueInvalid, switch (e) {
+        DownloadFailed(cause: ApiError(:final status)) when status > 0 =>
+          'asset file $hash was answered with $status',
+        DownloadFailed(:final cause) =>
+          'asset file $hash could not be fetched: ${cause.runtimeType}',
+        _ => 'asset file $hash could not be fetched: ${e.runtimeType}',
+      });
     }
-    if (response.statusCode != 200) {
-      await response.stream.listen(null).cancel();
-      throw PluxException(
-        PluxErrorCode.propValueInvalid,
-        'asset file $hash was answered with ${response.statusCode}',
-      );
-    }
-    final file = File(part);
-    final sink = file.openWrite();
-    var got = 0;
-    try {
-      await for (final chunk in response.stream) {
-        got += chunk.length;
-        if (got > size) break;
-        sink.add(chunk);
-      }
-    } on Object catch (e) {
-      await sink.close();
-      if (file.existsSync()) file.deleteSync();
-      throw PluxException(
-        PluxErrorCode.propValueInvalid,
-        'asset file $hash could not be fetched: ${e.runtimeType}',
-      );
-    }
-    await sink.close();
+    final got = File(part).lengthSync();
     final sum = got == size ? await Isolate.run(() => _sha256Of(part)) : '';
     if (sum != hash) {
-      if (file.existsSync()) file.deleteSync();
+      _deletePart(part);
       throw PluxException(
         PluxErrorCode.assetHashMismatch,
         'asset file $hash arrived as ${got == size ? sum : '$got bytes, not $size'}',
@@ -562,6 +573,7 @@ final class ActiveRelease {
   }
 
   void _unmap() {
+    _waits.cancel();
     for (final b in _bundles.values) {
       b._release();
     }
@@ -616,6 +628,12 @@ final class ActiveRelease {
 
 /// A SHA-256 in lower-case hex, as an asset file is named.
 final RegExp _hexHash = RegExp(r'^[0-9a-f]{64}$');
+
+/// Deletes the partial download at [path], if there is one.
+void _deletePart(String path) {
+  final file = File(path);
+  if (file.existsSync()) file.deleteSync();
+}
 
 /// The SHA-256 of the file at [path], lower-case hex; run off the UI isolate.
 String _sha256Of(String path) =>

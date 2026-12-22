@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/nightCode42/plux3/backend/internal/api"
 	"github.com/nightCode42/plux3/backend/internal/storage/objects"
 )
 
@@ -44,7 +45,7 @@ func TestObjectHandler(t *testing.T) {
 	}
 	s := &Server{objects: store}
 	mux := http.NewServeMux()
-	mux.Handle("GET /v1/objects/", s.objectHandler())
+	mux.Handle("GET /v1/objects/", s.objectHandler(audience(api.ObjectAnyone)))
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 

@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -99,7 +100,7 @@ final class _Rig {
   late final DeviceAuth auth;
   late final GatewayAgent agent;
   final List<_Seen> seen = [];
-  final Map<String, List<http.Response Function()>> script = {};
+  final Map<String, List<FutureOr<http.Response> Function()>> script = {};
   final keys = FakeDeviceKeys();
   final attestation = FakeAttestation();
   final credentials = MemoryCredentialStore();
@@ -386,6 +387,55 @@ void main() {
       await rig.agent.call(_request());
       expect(rig.at(_callPath), hasLength(2));
       expect(rig.at(_callPath).last.headers['authorization'], 'DPoP tok-2');
+    });
+
+    test('two calls refused with one token replace it once, however late the '
+        'second refusal comes [SEC-021]', () async {
+      final rig = _Rig();
+      http.Response expired() =>
+          _json({'code': 'unauthenticated', 'message': 'expired'}, status: 401);
+      final late = Completer<void>();
+      rig.script[_callPath] = [
+        expired,
+        () => late.future.then((_) => expired()),
+      ];
+      final first = rig.agent.call(_request());
+      final second = rig.agent.call(_request());
+      await first;
+      expect(rig.at(_refreshPath), hasLength(2));
+      late.complete();
+      await second;
+      expect(rig.at(_refreshPath), hasLength(2), reason: 'tok-2 is good');
+      expect(rig.at(_callPath).map((s) => s.headers['authorization']), [
+        'DPoP tok-1',
+        'DPoP tok-1',
+        'DPoP tok-2',
+        'DPoP tok-2',
+      ]);
+    });
+
+    test('two calls at once that are asked for a nonce each repeat once with '
+        'it, on one token [SEC-021] [SEC-024]', () async {
+      final rig = _Rig();
+      http.Response wanted() => http.Response(
+        jsonEncode({'code': 'unauthenticated', 'message': 'nonce'}),
+        401,
+        headers: {
+          'dpop-nonce': 'n-1',
+          'www-authenticate': 'DPoP error="use_dpop_nonce"',
+        },
+      );
+      rig.script[_callPath] = [wanted, wanted];
+      await Future.wait([
+        rig.agent.call(_request()),
+        rig.agent.call(_request()),
+      ]);
+      expect(rig.at(_callPath), hasLength(4));
+      expect(rig.at(_callPath).skip(2).map((s) => s.proof['nonce']), [
+        'n-1',
+        'n-1',
+      ]);
+      expect(rig.at(_refreshPath), hasLength(1));
     });
 
     test('the server\'s nonce is used on the repeat [SEC-024]', () async {

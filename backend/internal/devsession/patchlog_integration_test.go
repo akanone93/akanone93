@@ -228,6 +228,12 @@ func newSocketServer(t *testing.T, svc *devsession.Service, proof devsession.Pro
 // newStudioRelay is a relay whose sessions can follow the stored draft.
 func newStudioRelay(t *testing.T) *relay {
 	t.Helper()
+	return newStudioRelayWith(t, nil)
+}
+
+// newStudioRelayWith is newStudioRelay with the options changed by tune.
+func newStudioRelayWith(t *testing.T, tune func(*devsession.Options)) *relay {
+	t.Helper()
 	signer := &lateSigner{}
 	r := newRelayWith(t, nil, func(o *devsession.Options) {
 		o.Shared, o.Drafts, o.Signer = sharedLayer(t), drafts{t}, signer
@@ -235,6 +241,9 @@ func newStudioRelay(t *testing.T) *relay {
 			co := compiler.DefaultOptions()
 			co.IconFont = func(set icons.Set, names []string) ([]byte, error) { return []byte(string(set)), nil }
 			return co, nil
+		}
+		if tune != nil {
+			tune(o)
 		}
 	})
 	signer.f = r.fixture
