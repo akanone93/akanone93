@@ -464,6 +464,16 @@ export function approvalsMessages(i18n: I18n) {
     changeChanged: i18n._({ id: "approvals.changeChanged", message: "Changed", comment: "A change in a release." }),
     kindPage: i18n._({ id: "approvals.kindPage", message: "Page", comment: "The kind of a changed document." }),
     kindAction: i18n._({ id: "approvals.kindAction", message: "Action", comment: "The kind of a changed document." }),
+    kindDataSource: i18n._({
+      id: "approvals.kindDataSource",
+      message: "Data source",
+      comment: "The kind of a changed document.",
+    }),
+    kindFunction: i18n._({
+      id: "approvals.kindFunction",
+      message: "Function",
+      comment: "The kind of a changed document.",
+    }),
     kindTranslation: i18n._({
       id: "approvals.kindTranslation",
       message: "Translation",

@@ -230,6 +230,26 @@ export function designerMessages(i18n: I18n) {
       message: "DB schema designer",
       comment: "Title of the full-screen DB schema designer.",
     }),
+    discardTitle: i18n._({
+      id: "designers.discardTitle",
+      message: "Discard the unapplied changes?",
+      comment: "Title of the question asked when a designer is closed while its changes were not applied.",
+    }),
+    discardBody: i18n._({
+      id: "designers.discardBody",
+      message: "They are not in the document until you apply them.",
+      comment: "Explains what closing a designer without applying loses.",
+    }),
+    discardKeep: i18n._({
+      id: "designers.discardKeep",
+      message: "Keep editing",
+      comment: "Button that returns to the designer.",
+    }),
+    discardConfirm: i18n._({
+      id: "designers.discardConfirm",
+      message: "Discard changes",
+      comment: "Button that closes the designer and drops the unapplied changes.",
+    }),
     dbClose: i18n._({
       id: "designers.dbClose",
       message: "Close the DB schema designer",

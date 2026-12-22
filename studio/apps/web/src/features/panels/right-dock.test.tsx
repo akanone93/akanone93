@@ -99,4 +99,48 @@ describe("S2.6 right dock on the plugin canvas", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "Docs" }));
     expect(await screen.findByRole("heading", { name: "Text" })).toBeTruthy();
   });
+
+  test("[STU-046] the Actions tab names a screen with a translated title by that title", async () => {
+    const [plugin, home] = documents;
+    const titled = [
+      plugin,
+      { ...home, json: { ...home?.json, title: { $t: "k1" } } },
+      {
+        kind: "translations",
+        path: "translations/en.json",
+        json: { id: "tr", kind: "translations", locale: "en", messages: { k1: "Welcome" } },
+      },
+    ] as typeof documents;
+    const tapped = titled.map((d) =>
+      d.kind === "page"
+        ? JSON.parse(JSON.stringify(d).replace('"id":"t1","type":"Text"', '"id":"t1","type":"ListTile"'))
+        : d,
+    );
+    renderApp(path, { permissions: ["plugin.edit"], documents: tapped, surface: surface({ current: ["t1"] }) });
+    pick(await screen.findByLabelText("Plugin canvas", undefined, { timeout: 15000 }), false);
+    fireEvent.click(await screen.findByRole("tab", { name: "Actions" }));
+    expect(await screen.findByText("Welcome (This plugin)")).toBeTruthy();
+  });
+
+  test("[STU-121] a money property is edited as an amount and a currency", async () => {
+    const priced = JSON.parse(
+      JSON.stringify(documents).replace('"type":"Text","props":{"data":"Hello"}', '"type":"PriceTag","props":{}'),
+    ) as typeof documents;
+    renderApp(path, { permissions: ["plugin.edit"], documents: priced, surface: surface({ current: ["t1"] }) });
+    pick(await screen.findByLabelText("Plugin canvas", undefined, { timeout: 15000 }), false);
+    const fold = await screen.findAllByRole("button", { expanded: false, name: /price|other/i });
+    for (const b of fold) {
+      fireEvent.click(b);
+    }
+    for (const b of screen.queryAllByRole("button", { expanded: false, name: /^price/i })) {
+      fireEvent.click(b);
+    }
+    const amount = (await screen.findByRole("textbox", { name: "price.amount" })) as HTMLInputElement;
+    fireEvent.change(amount, { target: { value: "12.50" } });
+    fireEvent.change(await screen.findByRole("textbox", { name: "price.currency" }), { target: { value: "EUR" } });
+    await waitFor(() => {
+      expect((screen.getByRole("textbox", { name: "price.amount" }) as HTMLInputElement).value).toBe("12.50");
+      expect((screen.getByRole("textbox", { name: "price.currency" }) as HTMLInputElement).value).toBe("EUR");
+    });
+  });
 });

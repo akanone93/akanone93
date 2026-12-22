@@ -316,24 +316,20 @@ const publishRoute = createRoute({
   beforeLoad: ({ context }) => requirePermission(context.user, "app.read"),
   component: lazyRouteComponent(() => import("./features/publish/index.ts"), "PublishPage"),
 });
-/** A3-A5: the Releases area of one app (STU-101); the pages need `app.read`, their actions are gated by rollout.manage and release.promote (F14). */
-function releasesRoute(
-  path: string,
-  component: "ReleasesPage" | "ReleasePage" | "KillSwitchPage",
-  search: typeof releasesSearchSchema | typeof releaseEnvSearchSchema,
-) {
+/** A3-A5: the Releases area of one app (STU-101); the pages need `app.read`, their actions are gated by rollout.manage, release.promote and killswitch.manage (F14). */
+function releasesRoute(path: string, component: "ReleasesPage" | "ReleasePage" | "KillSwitchPage") {
   return createRoute({
     getParentRoute: () => orgRoute,
     path: `/apps/$app/releases${path}`,
-    validateSearch: (raw) => search.parse(raw),
+    validateSearch: (raw) => releasesSearchSchema.parse(raw),
     beforeLoad: ({ context }) => requirePermission(context.user, "app.read"),
     component: lazyRouteComponent(() => import("./features/releases/index.ts"), component),
   });
 }
 
-const releasesTimelineRoute = releasesRoute("", "ReleasesPage", releasesSearchSchema);
-const killSwitchRoute = releasesRoute("/kill-switch", "KillSwitchPage", releaseEnvSearchSchema);
-const releaseRoute = releasesRoute("/$releaseId", "ReleasePage", releaseEnvSearchSchema);
+const releasesTimelineRoute = releasesRoute("", "ReleasesPage");
+const killSwitchRoute = releasesRoute("/kill-switch", "KillSwitchPage");
+const releaseRoute = releasesRoute("/$releaseId", "ReleasePage");
 
 /** A10-A12: the Functions area of one app (STU-110); the pages need `app.read`, alias changes are gated by function.deploy. */
 function functionsRoute(

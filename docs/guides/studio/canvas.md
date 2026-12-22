@@ -273,7 +273,7 @@ bar on each side of the child, and a row or column one in each gap between its c
 padding (with Alt both sides of the axis, with Shift all four) or the gap, live and as one undo step. A value near one
 of the theme's spacing tokens snaps to it and is saved as that token (`space.md`), so the design keeps to the theme;
 resizing a widget snaps its width and height to a dimension token near them the same way. A bar of quick actions stands
-above the selected widget: **Wrap in** a container (a column, a row, a container, a padding, a card…), **Convert to** a
+above the selected widget: **Wrap in** a container (a column, a row, a container, a padding, a card, or a scroll view for content that runs past the screen…), **Convert to** a
 related widget (a column to a row, a filled button to an outlined one; the props both have and the children are kept),
 **Add after** it a text, a button, an icon, a space, a divider, an image or a box, **Align in row or column** to line up
 the children of the row or column it is in, **Duplicate**, **Add an action** (opens **Actions**) and **Delete**. Drag a widget anywhere: among its siblings, into

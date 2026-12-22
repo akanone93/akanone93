@@ -1822,6 +1822,12 @@ msgstr "Aktion"
 msgid "pluginCanvas.addActionButton"
 msgstr "Aktionsschaltfläche"
 
+#. What a kill switch disables.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.scopeAction"
+msgstr "Aktionsgraph"
+
 #. Button in the right panel that opens the full-screen action graph editor for the selected widget.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
@@ -5532,11 +5538,11 @@ msgstr "Erstellt"
 msgid "admin.colCreated"
 msgstr "Erstellt"
 
-#. Explains the rollback button.
+#. Explains the rollback button, naming where it acts.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.rollbackHint"
-msgstr "Erstellt ein neues Release mit diesem Inhalt auf dem Kanal. Eine Sicherheitsprüfung ist erforderlich."
+msgstr "Erstellt ein neues Release mit diesem Inhalt auf dem Kanal {channel} von {environment}. Eine Sicherheitsprüfung ist erforderlich."
 
 #. Label of the final button of the new-app wizard while the app is being created.
 #. js-lingui-explicit-id
@@ -5700,10 +5706,22 @@ msgstr "Daten"
 msgid "admin.colClass"
 msgstr "Datenklasse"
 
+#. What a kill switch disables.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.scopeData"
+msgstr "Datenquelle"
+
 #. Heading of one data source page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.sourceTitle"
+msgstr "Datenquelle"
+
+#. The kind of a changed document.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.kindDataSource"
 msgstr "Datenquelle"
 
 #. Title of the full-screen data source designer.
@@ -6479,6 +6497,18 @@ msgstr "Verwerfen"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.settings.discard"
 msgstr "Verwerfen"
+
+#. Button that closes the designer and drops the unapplied changes.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/designers.messages.ts
+msgid "designers.discardConfirm"
+msgstr "Änderungen verwerfen"
+
+#. Title of the question asked when a designer is closed while its changes were not applied.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/designers.messages.ts
+msgid "designers.discardTitle"
+msgstr "Nicht übernommene Änderungen verwerfen?"
 
 #. Button that drops a failed upload.
 #. js-lingui-explicit-id
@@ -7306,6 +7336,12 @@ msgstr "Umgebung"
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.colEnvironment"
 msgstr "Umgebung"
+
+#. Under a release's title: where its promotion, roll back and rollout controls act.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.detailCaption"
+msgstr "Umgebung {environment}, Kanal {channel}"
 
 #. Group heading: the setup of one environment.
 #. js-lingui-explicit-id
@@ -8345,10 +8381,22 @@ msgstr "Ab Version"
 msgid "data.planFrom"
 msgstr "Ab Version {from}"
 
+#. What a kill switch disables.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.scopeFunction"
+msgstr "Funktion"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.colName"
+msgstr "Funktion"
+
+#. The kind of a changed document.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.kindFunction"
 msgstr "Funktion"
 
 #. Heading of one function.
@@ -9732,6 +9780,12 @@ msgstr "JWKS-URL (HTTPS)"
 msgid "lock.requests.keep"
 msgstr "Weiter bearbeiten"
 
+#. Button that returns to the designer.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/designers.messages.ts
+msgid "designers.discardKeep"
+msgstr "Weiter bearbeiten"
+
 #. Label of the choice of what a screenshot is kept as.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -10534,6 +10588,12 @@ msgstr "Listeneintrag"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.literal"
 msgstr "Festwert"
+
+#. Mark of the release the chosen channel serves to its devices.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.live"
+msgstr "Live"
 
 #. The developer console's state while it streams the paired devices' events.
 #. js-lingui-explicit-id
@@ -12293,12 +12353,6 @@ msgstr "Kein Plugin ruft sie auf"
 msgid "publish.nothing"
 msgstr "Kein Plugin hat unveröffentlichte Änderungen."
 
-#. Shown when no kill switch is set.
-#. js-lingui-explicit-id
-#: apps/web/src/features/releases/releases.messages.ts
-msgid "releases.killNone"
-msgstr "Kein Plugin ist abgeschaltet."
-
 #. Shown in the Plugins tab when the search or the filter leaves nothing.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -12850,6 +12904,12 @@ msgstr "Nichts wird stillschweigend hinzugefügt. Wählen Sie, was mit jedem feh
 #: apps/web/src/features/panels/tabs.messages.ts
 msgid "panelTabs.jsonNothingSelected"
 msgstr "Nichts ist ausgewählt. Wählen Sie ein Widget, um hier sein JSON zu sehen, oder öffnen Sie das Dokument des Screens im JSON-Editor."
+
+#. Shown when no kill switch is set.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.killNone"
+msgstr "Nichts ist abgeschaltet."
 
 #. Shown when neither a command nor the organisation search matches the text.
 #. js-lingui-explicit-id
@@ -13703,6 +13763,12 @@ msgstr "Verantwortliches Team"
 msgid "experiments.colP"
 msgstr "p-Wert"
 
+#. What a kill switch disables.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.scopePage"
+msgstr "Seite"
+
 #. Inspector tab with the settings of the selected screen's page: title, route, parameters, transition.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -14217,6 +14283,18 @@ msgstr "Abspielposition"
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.plugin"
+msgstr "Plugin"
+
+#. Column heading: a plugin of the release, or the app bundle.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colPart"
+msgstr "Plugin"
+
+#. What a kill switch disables.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.scopePlugin"
 msgstr "Plugin"
 
 #. Name of the top level of the layer tree.
@@ -16305,6 +16383,12 @@ msgstr "Rollback von Release {sequence}"
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.stateRolledBack"
 msgstr "Zurückgesetzt"
+
+#. Shown after a roll back; a link to the new release it made follows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.rolledBack"
+msgstr "Auf Release {sequence} zurückgesetzt, Kanal {channel} von {environment}. Geräte erhalten jetzt:"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -18483,6 +18567,12 @@ msgstr "Zustände von {field}"
 msgid "tests.colStatus"
 msgstr "Status"
 
+#. Column heading: whether the channel serves this release.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colLive"
+msgstr "Status"
+
 #. Label of the list that filters the grid by the status of the messages.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/area.messages.ts
@@ -18781,7 +18871,7 @@ msgstr "Unterstützte Sprachen"
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.killCaption"
-msgstr "Ein Plugin ohne neues Release für alle Geräte dieser Umgebung abschalten."
+msgstr "Ein Plugin ohne neues Release für alle Geräte der gewählten Umgebung und des gewählten Kanals abschalten. Eine Sicherheitsprüfung ist erforderlich."
 
 #. Button: set a kill switch.
 #. js-lingui-explicit-id
@@ -18813,7 +18903,7 @@ msgstr "Zum dunklen Design wechseln"
 msgid "chrome.theme.to-light"
 msgstr "Zum hellen Design wechseln"
 
-#. Heading of the plugins that are switched off.
+#. Heading of the list of what is switched off: plugins, pages, action graphs, data sources, functions.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.killActive"
@@ -20235,6 +20325,12 @@ msgstr "Die Anfrage war bei einem anderen Schritt. Sie wurde neu geladen."
 msgid "approvals.reviewFailed"
 msgstr "Die Prüfung wurde nicht erfasst."
 
+#. Shown when the environment's approval policy holds a roll back; the server's reason follows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.rollbackAwaitsApproval"
+msgstr "Das Zurücksetzen muss freigegeben werden. Unter Freigaben wurde eine Anfrage geöffnet; setzen Sie erneut zurück, sobald sie freigegeben ist."
+
 #. Alternative text of the canvas image in the comparison.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/compare.messages.ts
@@ -20782,6 +20878,12 @@ msgstr "Diese Elemente wurden ausgelassen. Eingefügte Elemente verweisen nicht 
 msgid "shell.caption"
 msgstr "Diese Einstellungen sind im Flutter-Projekt einkompiliert, das gebaut und in den Stores veröffentlicht wird. Eine Änderung erfordert einen neuen Store-Build; alles andere wird über die Luft aktualisiert."
 
+#. Explains what closing a designer without applying loses.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/designers.messages.ts
+msgid "designers.discardBody"
+msgstr "Sie stehen erst nach dem Übernehmen im Dokument."
+
 #. Problems list: a Row, Column or Flex whose flexible children (Expanded, Flexible) get no space to share because its height or width is unbounded, for example inside a scroll view. Flutter's debug builds fail on it; release builds and the canvas lay the children out at their own size. {type} is the widget type (Column, Row, Flex); Expanded and Flexible are widget names and stay in English.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -20812,6 +20914,12 @@ msgstr "Diese App hat bereits ein Plugin mit dem Schlüssel des Archivs. Gib dem
 msgid "analytics.noFunnels"
 msgstr "Diese App hat noch keine Trichter."
 
+#. Warning under the plugin key field of the kill switch; switching off stays possible.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.killUnknown"
+msgstr "Diese App hat kein Plugin mit dem Schlüssel {key}. Geräte ignorieren einen Schalter für ein Plugin, das ihr Release nicht hat."
+
 #. Shown when the app has no plugin.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
@@ -20829,6 +20937,12 @@ msgstr "Diese App hat noch keine Plugins."
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.policies.none"
 msgstr "Für diese App gelten keine Richtlinien."
+
+#. Shown at the address of a release that does not exist.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.releaseMissing"
+msgstr "Diese App hat kein solches Release."
 
 #. Shown when theme.json is missing.
 #. js-lingui-explicit-id
@@ -22316,6 +22430,12 @@ msgstr "Version"
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.profileVersion"
+msgstr "Version"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colVersion"
 msgstr "Version"
 
 #. Column of a configuration value's version.

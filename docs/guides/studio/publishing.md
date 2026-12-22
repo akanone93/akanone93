@@ -53,8 +53,8 @@ server refuses a step, Studio shows its reason ("The step failed: …") under th
 
 ## Follow and control a release
 
-- **Releases** lists every release of an environment, newest first, with its channel, notes and the
-  rollout that serves it.
+- **Releases** lists every release of an environment, newest first, with its notes and its rollout on
+  the chosen **Channel**; the one that channel serves is marked **Live**.
 - Open a release for its **Content**, **Changelog**, **Bundle SHA-256**, **Adoption** and **Health
   against the previous release** (sessions, crashed sessions and errors; metrics that regressed
   beyond the gate are named).
@@ -67,9 +67,12 @@ server refuses a step, Studio shows its reason ("The step failed: …") under th
   that environment first (`plux fn promote`). When the environment's approval policy holds the
   promotion, the panel says so with the server's reason and an approval request opens in
   **Approvals**; promote again once it is approved.
-- **Roll back to this release** creates a new release with this content on the channel; it asks for
-  a security check (step-up).
-- **Kill switch** switches a plugin off for every device of the environment without a new release.
-  Enter the **Plugin key** and **Switch off**; **Switch on** reverses it.
+- **Roll back to this release** creates a new release with this content on the environment and channel
+  named under the release's title, and links to it; it asks for a security check (step-up). When the
+  approval policy holds it, the page says so, as for a promotion.
+- **Kill switch** switches a plugin off for every device of the chosen environment and **Channel**
+  without a new release. Choose or enter the **Plugin key** and **Switch off**; **Switch on** reverses
+  it. The list shows everything that is switched off, also pages, action graphs, data sources and
+  functions switched off with the CLI. It needs `killswitch.manage`.
 
 Background: [Rollouts and experiments](../rollouts-and-experiments.md).

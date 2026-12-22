@@ -36,6 +36,22 @@ export function releasesMessages(i18n: I18n) {
       message: "Share of devices",
       comment: "Column heading: the share of devices offered the release.",
     }),
+    colLive: i18n._({
+      id: "releases.colLive",
+      message: "Status",
+      comment: "Column heading: whether the channel serves this release.",
+    }),
+    live: i18n._({
+      id: "releases.live",
+      message: "Live",
+      comment: "Mark of the release the chosen channel serves to its devices.",
+    }),
+    colPart: i18n._({
+      id: "releases.colPart",
+      message: "Plugin",
+      comment: "Column heading: a plugin of the release, or the app bundle.",
+    }),
+    colVersion: i18n._({ id: "releases.colVersion", message: "Version", comment: "Column heading." }),
     colState: i18n._({ id: "releases.colState", message: "State", comment: "Column heading." }),
     noReleases: i18n._({
       id: "releases.noReleases",
@@ -82,6 +98,18 @@ export function releasesMessages(i18n: I18n) {
         message: "Release {sequence}",
         comment: "Heading of the release page.",
         values: { sequence },
+      }),
+    releaseMissing: i18n._({
+      id: "releases.releaseMissing",
+      message: "This app has no such release.",
+      comment: "Shown at the address of a release that does not exist.",
+    }),
+    detailCaption: (environment: string, channel: string) =>
+      i18n._({
+        id: "releases.detailCaption",
+        message: "Environment {environment}, channel {channel}",
+        comment: "Under a release's title: where its promotion, roll back and rollout controls act.",
+        values: { environment, channel },
       }),
     content: i18n._({
       id: "releases.content",
@@ -163,10 +191,25 @@ export function releasesMessages(i18n: I18n) {
       message: "Roll back to this release",
       comment: "Button: make a new release that reproduces this one.",
     }),
-    rollbackHint: i18n._({
-      id: "releases.rollbackHint",
-      message: "Creates a new release with this content on the channel. A security check is required.",
-      comment: "Explains the rollback button.",
+    rollbackHint: (environment: string, channel: string) =>
+      i18n._({
+        id: "releases.rollbackHint",
+        message:
+          "Creates a new release with this content on the channel {channel} of {environment}. A security check is required.",
+        comment: "Explains the rollback button, naming where it acts.",
+        values: { environment, channel },
+      }),
+    rolledBack: (values: { sequence: string; environment: string; channel: string }) =>
+      i18n._({
+        id: "releases.rolledBack",
+        message: "Rolled back to release {sequence} on the channel {channel} of {environment}. Devices now get:",
+        comment: "Shown after a roll back; a link to the new release it made follows.",
+        values,
+      }),
+    rollbackAwaitsApproval: i18n._({
+      id: "releases.rollbackAwaitsApproval",
+      message: "The roll back needs approval. A request was opened in Approvals; roll back again once it is approved.",
+      comment: "Shown when the environment's approval policy holds a roll back; the server's reason follows.",
     }),
     promoteTitle: i18n._({
       id: "releases.promoteTitle",
@@ -218,17 +261,18 @@ export function releasesMessages(i18n: I18n) {
     }),
     killCaption: i18n._({
       id: "releases.killCaption",
-      message: "Switch a plugin off for every device of this environment without a new release.",
+      message:
+        "Switch a plugin off for every device of the chosen environment and channel without a new release. A security check is required.",
       comment: "Caption of the kill-switch panel.",
     }),
     killActive: i18n._({
       id: "releases.killActive",
       message: "Switched off",
-      comment: "Heading of the plugins that are switched off.",
+      comment: "Heading of the list of what is switched off: plugins, pages, action graphs, data sources, functions.",
     }),
     killNone: i18n._({
       id: "releases.killNone",
-      message: "No plugin is switched off.",
+      message: "Nothing is switched off.",
       comment: "Shown when no kill switch is set.",
     }),
     pluginLabel: i18n._({
@@ -242,6 +286,27 @@ export function releasesMessages(i18n: I18n) {
       id: "releases.killAppWide",
       message: "The whole app is switched off.",
       comment: "Shown when the app kill switch is set.",
+    }),
+    killUnknown: (key: string) =>
+      i18n._({
+        id: "releases.killUnknown",
+        message:
+          "This app has no plugin with the key {key}. Devices ignore a switch for a plugin their release does not have.",
+        comment: "Warning under the plugin key field of the kill switch; switching off stays possible.",
+        values: { key },
+      }),
+    scopePlugin: i18n._({ id: "releases.scopePlugin", message: "Plugin", comment: "What a kill switch disables." }),
+    scopePage: i18n._({ id: "releases.scopePage", message: "Page", comment: "What a kill switch disables." }),
+    scopeAction: i18n._({
+      id: "releases.scopeAction",
+      message: "Action graph",
+      comment: "What a kill switch disables.",
+    }),
+    scopeData: i18n._({ id: "releases.scopeData", message: "Data source", comment: "What a kill switch disables." }),
+    scopeFunction: i18n._({
+      id: "releases.scopeFunction",
+      message: "Function",
+      comment: "What a kill switch disables.",
     }),
     stateScheduled: i18n._({ id: "releases.stateScheduled", message: "Scheduled", comment: "State of a rollout." }),
     stateActive: i18n._({ id: "releases.stateActive", message: "Active", comment: "State of a rollout." }),

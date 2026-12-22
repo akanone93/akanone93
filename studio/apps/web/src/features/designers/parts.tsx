@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { Icon, type IconName, TypeTag } from "@plux/ui";
+import { AlertDialog, Icon, type IconName, TypeTag } from "@plux/ui";
 import type { Problem } from "@plux/validator";
+import { type ReactElement, useState } from "react";
 import type { DesignerMessages } from "./designers.messages.ts";
 import type { Check } from "./use-document.ts";
 
@@ -60,4 +61,29 @@ export function ProblemList({ problems, m }: { problems: readonly Problem[]; m: 
       )}
     </section>
   );
+}
+
+/**
+ * Closing a designer whose draft was not applied asks first: the draft lives in the overlay only, so closing it
+ * silently would lose the work.
+ */
+export function useDiscardGuard(
+  unapplied: boolean,
+  onClose: () => void,
+  m: DesignerMessages,
+): { readonly requestClose: () => void; readonly confirm: ReactElement } {
+  const [asking, setAsking] = useState(false);
+  return {
+    requestClose: () => (unapplied ? setAsking(true) : onClose()),
+    confirm: (
+      <AlertDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title={m.discardTitle}
+        description={m.discardBody}
+        labels={{ cancel: m.discardKeep, confirm: m.discardConfirm }}
+        onConfirm={onClose}
+      />
+    ),
+  };
 }
