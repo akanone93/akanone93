@@ -110,14 +110,10 @@ final class _Sync extends _Command {
   final SyncContext context;
 }
 
-/// Checks the signed control document once (SYN-060).
-final class _Control extends _Command {
-  const _Control(super.reply);
-}
-
-final class _Store extends _Command {
-  const _Store(super.reply, this.op);
-  final String op;
+/// Collects the store's garbage; replies the pointer. It waits for a running
+/// sync, whose finished downloads no record names yet.
+final class _CollectGarbage extends _Command {
+  const _CollectGarbage(super.reply);
 }
 
 /// Imports the baseline; [assets] serves the host's asset files when set.
@@ -162,10 +158,9 @@ final class _Flush extends _Command {
 /// commands are read one after the other, and a sync can wait for minutes
 /// for the device's allowance.
 ///
-/// Only what shares nothing with a sync but the device's token goes here.
-/// The control check does not: it changes the metadata chain and the active
-/// release, as a sync does. Nor does the enrolment of a transaction key,
-/// which can register the device.
+/// What goes here shares only the device's token with a sync, or is made to
+/// run beside one, as the control check is ([SyncEngine.checkControl]). The
+/// enrolment of a transaction key is not: it can register the device.
 sealed class _Aside {
   const _Aside();
 }
@@ -174,6 +169,34 @@ sealed class _Aside {
 sealed class _AsideCall extends _Aside {
   const _AsideCall(this.reply);
   final SendPort reply;
+
+  /// Whether it waits for a re-attestation asked for before it, so that it
+  /// carries the token that follows (SEC-025).
+  bool get afterReattestation => true;
+}
+
+/// Checks the signed control document once (SYN-060). It waits for nothing:
+/// a re-attestation waits for a running sync, and a kill switch must not.
+final class _Control extends _AsideCall {
+  const _Control(super.reply);
+
+  @override
+  bool get afterReattestation => false;
+}
+
+/// A change of the store's pointer.
+enum _PointerOp { activate, beginLaunch, markHealthy, recordFailure, revert }
+
+/// Changes the store's pointer; replies the pointer afterwards. Each [op] is
+/// one step that a sync allows for: the sync adds the staged release to the
+/// pointer as it is then. An activation or a revert that waited for a sync
+/// would keep the release a control document orders off the screen too.
+final class _Pointer extends _AsideCall {
+  const _Pointer(super.reply, this.op);
+  final _PointerOp op;
+
+  @override
+  bool get afterReattestation => false;
 }
 
 /// A request through the gateway (SEC-030); replies a [DataResponse] or a
@@ -428,25 +451,26 @@ final class SyncWorker
       await _ask(_Settings.new) as SecuritySettings?;
 
   /// Activates the staged release (SYN-004).
-  Future<StorePointer> activate() => _store('activate');
+  Future<StorePointer> activate() => _change(_PointerOp.activate);
 
   /// Starts a launch (SYN-006); the pointer afterwards.
-  Future<StorePointer> beginLaunch() => _store('beginLaunch');
+  Future<StorePointer> beginLaunch() => _change(_PointerOp.beginLaunch);
 
   /// Records that the launch reached a healthy point.
-  Future<StorePointer> markHealthy() => _store('markHealthy');
+  Future<StorePointer> markHealthy() => _change(_PointerOp.markHealthy);
 
   /// Records a failure attributed to Plux (SYN-006).
-  Future<StorePointer> recordFailure() => _store('recordFailure');
+  Future<StorePointer> recordFailure() => _change(_PointerOp.recordFailure);
 
   /// Reverts to the last known good release.
-  Future<StorePointer> revert() => _store('revert');
+  Future<StorePointer> revert() => _change(_PointerOp.revert);
 
   /// Collects garbage.
-  Future<StorePointer> collectGarbage() => _store('collectGarbage');
+  Future<StorePointer> collectGarbage() async =>
+      await _ask(_CollectGarbage.new) as StorePointer;
 
-  Future<StorePointer> _store(String op) async =>
-      await _ask((p) => _Store(p, op)) as StorePointer;
+  Future<StorePointer> _change(_PointerOp op) async =>
+      await _ask((p) => _Pointer(p, op)) as StorePointer;
 
   @override
   Future<DataResponse> call(GatewayRequest request) async =>
@@ -548,7 +572,9 @@ final class SyncWorker
     final port = ReceivePort();
     final message = command(port.sendPort);
     if (message is _AsideCall) {
-      if (_reattesting != null) await _reattested();
+      if (message.afterReattestation && _reattesting != null) {
+        await _reattested();
+      }
       _asides.send(message);
     } else {
       _commands.send(message);
@@ -737,8 +763,9 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
     unawaited(work.whenComplete(() => inFlight.remove(work)));
   }
 
-  // Gateway calls do not wait for a sync, or for each other: a sync can
-  // take long, and a transaction waits for the user.
+  // Neither gateway calls nor a control check wait for a sync, or for each
+  // other: a sync can take long, a transaction waits for the user, and a
+  // kill switch must work at once.
   asides.listen((message) {
     switch (message as _Aside) {
       case _Gateway(:final reply, :final request):
@@ -807,6 +834,16 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
         );
       case _ReadConfig(:final reply, :final key):
         track(_serve(reply, () => engine.gateway.live.read(key)));
+      case _Control(:final reply):
+        track(_serve(reply, engine.checkControl));
+      case _Pointer(:final reply, :final op):
+        _replyPointer(reply, store, switch (op) {
+          _PointerOp.activate => store.activate,
+          _PointerOp.beginLaunch => store.beginLaunch,
+          _PointerOp.markHealthy => store.markHealthy,
+          _PointerOp.recordFailure => store.recordFailure,
+          _PointerOp.revert => store.revert,
+        });
       case _ObjectRequest(:final reply, :final object):
         track(_authenticate(reply, () => engine.objects.objectRequest(object)));
       case _ObjectAnswered(:final request, :final nonce, :final refused):
@@ -911,8 +948,6 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
         } on Object catch (e) {
           reply.send(_Failure('$e'));
         }
-      case _Control(:final reply):
-        track(_serve(reply, engine.checkControl));
       case _EnrolSca(:final reply):
         track(_serve(reply, engine.gateway.ensureEnrolled));
       case _Sync(:final reply, :final context):
@@ -956,29 +991,21 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
         } on Object catch (e) {
           reply.send(_Failure('$e'));
         }
-      case _Store(:final reply, :final op):
-        try {
-          switch (op) {
-            case 'activate':
-              store.activate();
-            case 'beginLaunch':
-              store.beginLaunch();
-            case 'markHealthy':
-              store.markHealthy();
-            case 'recordFailure':
-              store.recordFailure();
-            case 'revert':
-              store.revert();
-            case 'collectGarbage':
-              store.collectGarbage();
-          }
-          reply.send(store.pointer);
-        } on PluxException catch (e) {
-          reply.send(e);
-        } on Object catch (e) {
-          reply.send(_Failure('$e'));
-        }
+      case _CollectGarbage(:final reply):
+        _replyPointer(reply, store, store.collectGarbage);
     }
+  }
+}
+
+/// Runs [change] on [store] and replies the pointer, or what [change] threw.
+void _replyPointer(SendPort reply, ReleaseStore store, void Function() change) {
+  try {
+    change();
+    reply.send(store.pointer);
+  } on PluxException catch (e) {
+    reply.send(e);
+  } on Object catch (e) {
+    reply.send(_Failure('$e'));
   }
 }
 

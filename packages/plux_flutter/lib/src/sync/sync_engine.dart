@@ -280,8 +280,13 @@ final class SyncEngine {
       : SecuritySettings.fromDocument(stored.document, version: stored.version);
 
   /// Fetches the signed control document once (SYN-060) and carries out the
-  /// forced rollback it orders. Never throws; runs beside a sync, since it
-  /// shares only the token and the metadata state.
+  /// forced rollback it orders. Never throws.
+  ///
+  /// It runs beside a sync, which can wait for minutes for a download, and
+  /// never waits for one. The two share the token, the metadata state and
+  /// the store's pointer; each changes them in single steps on what is
+  /// stored then, and a sync looks again at what it started from before it
+  /// accepts a release and before it stages one.
   Future<ControlOutcome> checkControl() => _control.check();
 
   /// Syncs once, reporting [SyncEvent]s to [emit]. Never throws: a failure
@@ -307,6 +312,7 @@ final class SyncEngine {
       _auth.beginSync();
       final token = await _auth.token();
       final pointer = store.pointer;
+      final rollbacks = _control.rollbacksFollowed;
       final active = pointer.active == null
           ? null
           : store.record(pointer.active!);
@@ -438,6 +444,7 @@ final class SyncEngine {
             configError = error;
         }
       }
+      _checkNotRolledBack(rollbacks, m.releaseSequence);
       final accepted = trust;
       if (accepted != null) _metadata.commit(accepted);
       store.accept(m.releaseSequence, res.etag);
@@ -548,6 +555,11 @@ final class SyncEngine {
       for (final w in wanted.where((w) => w.confidential)) {
         await sealed!.plain(w);
       }
+      if (accepted != null && !_metadata.holds(accepted)) {
+        await verify(res);
+        _metadata.commit(trust!);
+      }
+      _checkNotRolledBack(rollbacks, seq);
       final record = ReleaseRecord(
         sequence: seq,
         source: ReleaseSource.sync,
@@ -607,6 +619,23 @@ final class SyncEngine {
         bytes.n,
       );
     }
+  }
+
+  /// Ends the sync of release [sequence] when a forced rollback was followed
+  /// after the sync began, at [before] of them: the device is on the release
+  /// the order names, and must not leave it for one it was fetching before
+  /// (SYN-060, REL-006). What was downloaded stays for a later sync.
+  void _checkNotRolledBack(int before, int sequence) {
+    if (_control.rollbacksFollowed == before) return;
+    throw PluxException(
+      PluxErrorCode.syncFailed,
+      'release $sequence was not staged: a rollback was ordered while it was '
+      'fetched',
+      details: {
+        'sequence': '$sequence',
+        'cause': PluxErrorCode.forcedRollbackApplied.id,
+      },
+    );
   }
 
   /// The failure of an API call: a refusal for assurance (`PLX-6002`) or a
