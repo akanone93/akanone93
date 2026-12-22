@@ -94,6 +94,11 @@ func main() {
 
 // run executes the command given by args and returns the process exit code.
 func run(args []string, stdout, stderr io.Writer) int {
+	if last := len(args) - 1; last > 0 && (args[last] == "-h" || args[last] == "--help") {
+		// The usage a command is asked for is its answer, not an error: it goes
+		// to standard output, as plux help <command> prints it.
+		stderr = stdout
+	}
 	if len(args) > 0 {
 		switch args[0] {
 		case "validate":
@@ -104,6 +109,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return codegenCmd(args[1:], stdout, stderr)
 		case "test":
 			return newEnv(stdout, stderr).testCmd(args[1:])
+		case "version", "--version":
+			return version(args[1:], stdout, stderr)
 		}
 		e := newEnv(stdout, stderr)
 		if len(args) == 2 && args[0] == "help" {
@@ -121,14 +128,28 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return exitUsage
 	}
 	switch args[0] {
-	case "version", "--version":
-		_, _ = fmt.Fprintln(stdout, name, buildinfo.Get())
-		return exitOK
 	case "help", "-h", "--help":
 		_, _ = fmt.Fprint(stdout, usage)
 		return exitOK
 	default:
 		_, _ = fmt.Fprintf(stderr, "%s: unknown command %q\n\n%s", name, args[0], usage)
+		return exitUsage
+	}
+}
+
+const versionUsage = "Usage: plux version\n\nPrints the version, commit, commit date, Go version and platform of the binary.\n"
+
+// version prints the binary's build information.
+func version(args []string, stdout, stderr io.Writer) int {
+	switch {
+	case len(args) == 0:
+		_, _ = fmt.Fprintln(stdout, name, buildinfo.Get())
+		return exitOK
+	case len(args) == 1 && isHelp(args[0]):
+		_, _ = fmt.Fprint(stdout, versionUsage)
+		return exitOK
+	default:
+		_, _ = fmt.Fprint(stderr, versionUsage)
 		return exitUsage
 	}
 }
@@ -156,7 +177,7 @@ func isHelp(arg string) bool {
 // error.
 func (e env) help(cmd string) int {
 	switch cmd {
-	case "validate", "build", "codegen", "test":
+	case "validate", "build", "codegen", "test", "version":
 		return run([]string{cmd, "-h"}, e.stdout, e.stdout)
 	}
 	// Both streams go to standard output: the usage is the answer asked for.
