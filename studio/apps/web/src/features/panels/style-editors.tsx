@@ -17,7 +17,7 @@ import { Button } from "@plux/ui/components/button";
 import { Input } from "@plux/ui/components/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@plux/ui/components/popover";
 import { Switch } from "@plux/ui/components/switch";
-import { type CSSProperties, createContext, type ReactElement, useContext } from "react";
+import { type CSSProperties, createContext, type ReactElement, useContext, useState } from "react";
 import { type StyleMessages, styleMessages } from "./style.messages.ts";
 import { baseTokenOf, canExtend, extendToken, overridesOf } from "./text-style-base.ts";
 import "./style-editors.css";
@@ -68,6 +68,9 @@ const cssOf = (rgba: number) => `#${(rgba >>> 0).toString(16).padStart(8, "0")}`
 export const swatch = (rgba: number | undefined): CSSProperties =>
   ({ "--swatch": rgba === undefined ? "transparent" : cssOf(rgba) }) as CSSProperties;
 
+/** The opacity in percent of an alpha byte in hexadecimal. */
+const percentOf = (byte: string): number => Math.round((Number.parseInt(byte, 16) / 255) * 100);
+
 /** The RRGGBB digits and the opacity in percent of a literal colour value. */
 function partsOf(value: unknown, theme: PaintTheme | null): { digits: string; alpha: number } {
   const rgba = typeof value === "string" || theme === null ? undefined : resolveColor(value, theme);
@@ -75,7 +78,7 @@ function partsOf(value: unknown, theme: PaintTheme | null): { digits: string; al
   if (literal !== undefined) {
     return {
       digits: literal.slice(1, 7).toUpperCase(),
-      alpha: literal.length === 9 ? Math.round((Number.parseInt(literal.slice(7), 16) / 255) * 100) : 100,
+      alpha: literal.length === 9 ? percentOf(literal.slice(7)) : 100,
     };
   }
   if (rgba !== undefined) {
@@ -120,6 +123,65 @@ function Swatches({
         ))}
       </div>
     </section>
+  );
+}
+
+/** The colour a person typed or pasted, with or without `#`: RGB, RRGGBB, or RRGGBBAA, which sets the opacity too. */
+function parseHex(text: string): { digits: string; alpha: number | undefined } | undefined {
+  const d = text.trim().replace(/^#/, "").toUpperCase();
+  if (!/^([0-9A-F]{3}|[0-9A-F]{6}|[0-9A-F]{8})$/.test(d)) {
+    return undefined;
+  }
+  return {
+    digits: d.length === 3 ? d.replace(/./g, "$&$&") : d.slice(0, 6),
+    alpha: d.length === 8 ? percentOf(d.slice(6)) : undefined,
+  };
+}
+
+/** The hexadecimal field of a custom colour: Enter or leaving the field writes the colour; a text that is none is marked. */
+function HexInput({
+  label,
+  digits,
+  onCommit,
+}: {
+  readonly label: string;
+  readonly digits: string;
+  readonly onCommit: (color: { digits: string; alpha: number | undefined }) => void;
+}): ReactElement {
+  const [text, setText] = useState(digits);
+  const [edited, setEdited] = useState(false);
+  const [wrong, setWrong] = useState(false);
+  const commit = () => {
+    if (!edited) {
+      return;
+    }
+    const color = parseHex(text);
+    setWrong(color === undefined);
+    if (color !== undefined) {
+      setEdited(false);
+      onCommit(color);
+    }
+  };
+  return (
+    <Input
+      aria-label={label}
+      aria-invalid={wrong}
+      className="h-8 font-mono"
+      value={text}
+      maxLength={9}
+      spellCheck={false}
+      onChange={(e) => {
+        setText(e.target.value);
+        setEdited(true);
+        setWrong(false);
+      }}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          commit();
+        }
+      }}
+    />
   );
 }
 
@@ -182,18 +244,11 @@ export function ColorField({
               onChange={(e) => onChange(literalOf(e.target.value.slice(1).toUpperCase(), parts.alpha))}
               onBlur={onEnd}
             />
-            <Input
-              aria-label={m.hex}
-              className="h-8 font-mono"
-              defaultValue={parts.digits}
+            <HexInput
               key={parts.digits}
-              maxLength={6}
-              onBlur={(e) => {
-                const d = e.target.value.replace(/^#/, "").toUpperCase();
-                if (/^[0-9A-F]{6}$/.test(d)) {
-                  set(literalOf(d, parts.alpha));
-                }
-              }}
+              label={m.hex}
+              digits={parts.digits}
+              onCommit={(c) => set(literalOf(c.digits, c.alpha ?? parts.alpha))}
             />
           </div>
           <label className="flex items-center gap-2 text-xs text-muted-foreground">

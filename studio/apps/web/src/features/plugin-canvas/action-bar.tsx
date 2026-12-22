@@ -129,7 +129,7 @@ function BarButton(props: {
  * The pointer tools, the canvas's views — Accessibility, Localisation, Size classes and every widget's badges — and
  * Arrange by flow.
  */
-function ToolsAndViews(props: ActionBarProps) {
+function ToolsAndViews(props: BarToolsProps) {
   const { i18n } = useLingui();
   const m = pluginCanvasMessages(i18n);
   const zoomLabels = appCanvasMessages(i18n);

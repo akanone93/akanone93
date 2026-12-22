@@ -43,6 +43,40 @@ describe("[STU-062] [THM-001] style editors", () => {
     expect(onChange).toHaveBeenLastCalledWith(`#000000${(128).toString(16)}`);
   });
 
+  test("a typed or pasted hex colour is written on Enter and on leaving the field; other text is marked", async () => {
+    const onChange = mock((_: unknown) => undefined);
+    const onEnd = mock(() => undefined);
+    renderI18n(<ColorField name="color" value={undefined} onChange={onChange} onEnd={onEnd} />);
+    fireEvent.click(await screen.findByRole("button", { name: /color/ }));
+    const hex = (await screen.findByRole("textbox", { name: "Hex" })) as HTMLInputElement;
+    const enter = (text: string) => {
+      fireEvent.change(hex, { target: { value: text } });
+      fireEvent.keyDown(hex, { key: "Enter" });
+    };
+    fireEvent.blur(hex);
+    expect(onChange).not.toHaveBeenCalled();
+    enter("CC0000");
+    expect(onChange).toHaveBeenLastCalledWith("#CC0000");
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    enter("000000");
+    expect(onChange).toHaveBeenLastCalledWith("#000000");
+    expect(hex.maxLength).toBeGreaterThanOrEqual("#CC000080".length);
+    enter("#cc0011");
+    expect(onChange).toHaveBeenLastCalledWith("#CC0011");
+    enter("0f8");
+    expect(onChange).toHaveBeenLastCalledWith("#00FF88");
+    enter("#CC000080");
+    expect(onChange).toHaveBeenLastCalledWith("#CC000080");
+    onChange.mockClear();
+    enter("CC00");
+    expect(onChange).not.toHaveBeenCalled();
+    expect(hex.getAttribute("aria-invalid")).toBe("true");
+    fireEvent.change(hex, { target: { value: "#336699" } });
+    expect(hex.getAttribute("aria-invalid")).not.toBe("true");
+    fireEvent.blur(hex);
+    expect(onChange).toHaveBeenLastCalledWith("#336699");
+  });
+
   test("the decoration editor sets a shadow by elevation and turns the box into a circle", async () => {
     const onChange = mock((_: unknown) => undefined);
     renderI18n(<DecorationEditor name="decoration" value={{}} onChange={onChange} onEnd={() => undefined} />);

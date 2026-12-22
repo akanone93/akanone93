@@ -1,0 +1,133 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// The properties a still picture of a screen cannot show, each with why. A
+// property belongs here only when the widget looks the same at rest whatever
+// it is set to; one the canvas should draw and does not is a gap (`gaps/`).
+
+/** Property names that have no look on any widget. */
+const everywhere: readonly { readonly why: string; readonly names: readonly string[] }[] = [
+  {
+    why: "seen only while the widget is touched, hovered or focused",
+    names: [
+      "autofocus",
+      "behavior",
+      "canRequestFocus",
+      "enableHapticFeedback",
+      "enableFeedback",
+      "enableTapToDismiss",
+      "excludeFromSemantics",
+      "focusColor",
+      "focusElevation",
+      "highlightColor",
+      "highlightElevation",
+      "hitTestBehavior",
+      "hoverColor",
+      "hoverDuration",
+      "hoverElevation",
+      "mouseCursor",
+      "overlayColor",
+      "pressElevation",
+      "pressedOpacity",
+      "splashColor",
+      "splashFactory",
+      "splashRadius",
+      "transformHitTests",
+      "triggerMode",
+    ],
+  },
+  {
+    why: "read by assistive technology only",
+    names: [
+      "addSemanticIndexes",
+      "alwaysIncludeSemantics",
+      "excludeHeaderSemantics",
+      "isSemanticButton",
+      "semanticChildCount",
+      "semanticContainer",
+      "semanticIndexOffset",
+      "semanticLabel",
+      "semanticsIdentifier",
+      "semanticsLabel",
+      "semanticsValue",
+      "useDefaultSemanticsOrder",
+    ],
+  },
+  {
+    why: "how a change moves, not what it ends in",
+    names: [
+      "curve",
+      "duration",
+      "firstCurve",
+      "reverseCurve",
+      "reverseDuration",
+      "secondCurve",
+      "sizeCurve",
+      "switchInCurve",
+      "switchOutCurve",
+    ],
+  },
+  {
+    why: "how a gesture scrolls or drags, and what a list keeps alive outside the screen",
+    names: [
+      "addAutomaticKeepAlives",
+      "addRepaintBoundaries",
+      "dragStartBehavior",
+      "keyboardDismissBehavior",
+      "physics",
+      "primary",
+      "scrollPhysics",
+    ],
+  },
+  {
+    why: "how fine the device samples edges and pictures",
+    names: ["filterQuality", "gaplessPlayback", "isAntiAlias"],
+  },
+  {
+    why: "what the keyboard and the text input do",
+    names: [
+      "autocorrect",
+      "autofillHints",
+      "enableIMEPersonalizedLearning",
+      "enableInlinePrediction",
+      "enableInteractiveSelection",
+      "enableSuggestions",
+      "keyboardAppearance",
+      "hintLocales",
+      "keyboardType",
+      "maxLengthEnforcement",
+      "scrollPadding",
+      "selectAllOnFocus",
+      "smartDashesType",
+      "smartQuotesType",
+      "stylusHandwritingEnabled",
+      "textCapitalization",
+      "textInputAction",
+    ],
+  },
+  {
+    why: "the text cursor and the selection, which only a focused field has",
+    names: [
+      "cursorColor",
+      "cursorErrorColor",
+      "cursorHeight",
+      "cursorOpacityAnimates",
+      "cursorRadius",
+      "cursorWidth",
+      "selectionColor",
+      "selectionHeightStyle",
+      "selectionWidthStyle",
+      "showCursor",
+    ],
+  },
+];
+
+const names = new Set(everywhere.flatMap((group) => group.names));
+
+/** Properties without a look on one widget, each with why. */
+const onWidget: Readonly<Record<string, Readonly<Record<string, string>>>> = {};
+
+/** Whether `prop` of `widget` has no look of its own. */
+export function hasNoLook(widget: string, prop: string): boolean {
+  return names.has(prop) || onWidget[widget]?.[prop] !== undefined;
+}

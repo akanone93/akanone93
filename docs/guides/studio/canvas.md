@@ -282,7 +282,7 @@ onto another screen, where it lands at the drop as one undo step across both pag
 onto an image or an avatar replaces its picture; dropped anywhere else it adds an image. An app bar shows the button it implies on the
 device: the menu with a drawer, back on a page another opens, close on a full-screen dialog. Screens are drawn in the app theme's colours: switch **Theme** to **Dark**, or choose a **Brand** under
 **Preview**, and they recolour. A colour property opens a picker with the theme's colours, its colour tokens and a
-custom colour with its opacity; a decoration has its own editor for fill, gradient, corners (or a circle), border and
+custom colour with its opacity, which takes a pasted code such as `#CC0000`; a decoration has its own editor for fill, gradient, corners (or a circle), border and
 a shadow by Material elevation. A property set per interaction state — a button's background, content colour,
 outline, shape, elevation or padding — shows a chip for each state (**Default**, **Pressed**, **Hovered**,
 **Focused**, **Disabled**, **Selected**, **Error**, **Dragged**), marked in its colour when it is set: pick one to edit
