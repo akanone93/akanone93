@@ -1,0 +1,102 @@
+{
+  "$comment": "PIN envelope conformance vectors (USSD-021, ADR-0126), written by backend/internal/ussd/identity/pinenv (go test -update) and explained in docs/reference/ussd-auth-delegate.md. Scalars, points, hashes and the key information are hex; the envelope is as it travels (base64url without padding). `random` is the ephemeral private key followed by the IV. Each entry of `refused` changes one member of the binding or the envelope of the first vector; the result must not open.",
+  "recipient": {
+    "kid": "pin-2026",
+    "private": "2122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40",
+    "public": "041f140146bfb1b251f84f4ddbe0d4cdcfd77afd984a9520e35794021f8312bb9eec995a08b1fa7704df3dcc0b50a9665263fb7711f95f9f8a449c5096e47c892b"
+  },
+  "vectors": [
+    {
+      "name": "sign-in",
+      "secret": "1234",
+      "app": "com.example.bank",
+      "environment": "production",
+      "session": "s-0001",
+      "summaryHash": "",
+      "random": "4142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f607172737475767778797a7b7c",
+      "info": "00000014706c75782f70696e2d656e76656c6f70652f763100000010636f6d2e6578616d706c652e62616e6b0000000a70726f64756374696f6e00000006732d3030303100000010a0a1a2a3a4a5a6a7a8a9aaabacadaeaf00000000",
+      "envelope": {
+        "v": 1,
+        "kid": "pin-2026",
+        "epk": "BCYe-9NVDPBo7wE-1zZroy9db-VXtLKrzoreWMuhaKVeF4igsppWpqvsQITAyWvT3LymtQfzXb6p6YVwhHnYvck",
+        "iv": "cXJzdHV2d3h5ent8",
+        "ct": "NqvgN-s6EiUSyn1W33_5px-I87fJCRU-nMocrvz7_RMjoe3r4_BirKCYSFYslVLqozR7TxgioOU66lJZhAVY9_HKrfPsC1--8ThH4Yx0C2o",
+        "nonce": "oKGio6SlpqeoqaqrrK2urw"
+      }
+    },
+    {
+      "name": "transaction",
+      "secret": "1234",
+      "app": "com.example.bank",
+      "environment": "production",
+      "session": "s-0001",
+      "summaryHash": "ef7070f170a4419115a8364140388440885b73ac7992e09c74ceabbee73e541a",
+      "random": "42434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606172737475767778797a7b7c7d",
+      "info": "00000014706c75782f70696e2d656e76656c6f70652f763100000010636f6d2e6578616d706c652e62616e6b0000000a70726f64756374696f6e00000006732d3030303100000010a1a1a2a3a4a5a6a7a8a9aaabacadaeaf00000020ef7070f170a4419115a8364140388440885b73ac7992e09c74ceabbee73e541a",
+      "envelope": {
+        "v": 1,
+        "kid": "pin-2026",
+        "epk": "BOrSGxcowkcqxqUr1eBzzTF5yczQm8cyXZydIc0PMXstHDwNrQC08g_RuJ-4jC_r35kmkhOptiikel_iap7FfE4",
+        "iv": "cnN0dXZ3eHl6e3x9",
+        "ct": "9l68emn2gOa3EpldqDZblI-xIn81fplryQUPHLbVTrKc2o2x_qkSOAejVo-s8-FOqiOwBRcN0S_sMsd7-UNXJuYLcon__Lk7ljB_xBcs-_M",
+        "nonce": "oaGio6SlpqeoqaqrrK2urw"
+      }
+    },
+    {
+      "name": "longest secret",
+      "secret": "999999999999999999999999999999999999999999999999999999999999999",
+      "app": "com.example.bank",
+      "environment": "production",
+      "session": "s-0001",
+      "summaryHash": "",
+      "random": "434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162737475767778797a7b7c7d7e",
+      "info": "00000014706c75782f70696e2d656e76656c6f70652f763100000010636f6d2e6578616d706c652e62616e6b0000000a70726f64756374696f6e00000006732d3030303100000010a2a1a2a3a4a5a6a7a8a9aaabacadaeaf00000000",
+      "envelope": {
+        "v": 1,
+        "kid": "pin-2026",
+        "epk": "BErsugFPZJ_sI3LrKPdC7_oJbnSS9Gmr30udCF-zFuRU62Ac-kR2VymV9q2i0Rs6oGYfI2QtbnyvTHaOS-QtIrY",
+        "iv": "c3R1dnd4eXp7fH1-",
+        "ct": "Zf8eGyvQCZLTSghJqMBtLh0evkx2RnO9cEFnV7hZwCn9I0HB6lKrT6kmXO1EIMKjT3Od-KnpR7Q47zaa5mPWkYRFi5mCfgCGlG--PlXiDN8",
+        "nonce": "oqGio6SlpqeoqaqrrK2urw"
+      }
+    }
+  ],
+  "refused": [
+    {
+      "name": "another app",
+      "member": "app",
+      "value": "com.example.shop",
+      "of": "binding"
+    },
+    {
+      "name": "another environment",
+      "member": "environment",
+      "value": "staging",
+      "of": "binding"
+    },
+    {
+      "name": "another session",
+      "member": "session",
+      "value": "s-0002",
+      "of": "binding"
+    },
+    {
+      "name": "another nonce",
+      "member": "nonce",
+      "value": "b0a1a2a3a4a5a6a7a8a9aaabacadaeaf",
+      "of": "binding"
+    },
+    {
+      "name": "a transaction nobody confirmed",
+      "member": "summaryHash",
+      "value": "ef7070f170a4419115a8364140388440885b73ac7992e09c74ceabbee73e541a",
+      "of": "binding"
+    },
+    {
+      "name": "an ephemeral point that is not on the curve",
+      "member": "epk",
+      "value": "0401010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101",
+      "of": "envelope"
+    }
+  ]
+}
