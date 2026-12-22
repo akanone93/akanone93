@@ -215,10 +215,7 @@ message UssdSettings {
   // paused_message is the text by language; an absent language has the
   // channel's own.
   map<string, string> paused_message = 5;
-  // test_numbers are the E.164 numbers whose sessions may stream to the dev
-  // tools (USSD-038).
-  repeated string test_numbers = 6;
-  google.protobuf.Timestamp updated_at = 7;
+  google.protobuf.Timestamp updated_at = 6;
 }
 
 message GetUssdSettingsRequest {

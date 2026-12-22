@@ -1348,11 +1348,8 @@ type UssdSettings struct {
 	Paused bool `protobuf:"varint,4,opt,name=paused,proto3" json:"paused,omitempty"`
 	// paused_message is the text by language; an absent language has the
 	// channel's own.
-	PausedMessage map[string]string `protobuf:"bytes,5,rep,name=paused_message,json=pausedMessage,proto3" json:"paused_message,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	// test_numbers are the E.164 numbers whose sessions may stream to the dev
-	// tools (USSD-038).
-	TestNumbers   []string               `protobuf:"bytes,6,rep,name=test_numbers,json=testNumbers,proto3" json:"test_numbers,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	PausedMessage map[string]string      `protobuf:"bytes,5,rep,name=paused_message,json=pausedMessage,proto3" json:"paused_message,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1418,13 +1415,6 @@ func (x *UssdSettings) GetPaused() bool {
 func (x *UssdSettings) GetPausedMessage() map[string]string {
 	if x != nil {
 		return x.PausedMessage
-	}
-	return nil
-}
-
-func (x *UssdSettings) GetTestNumbers() []string {
-	if x != nil {
-		return x.TestNumbers
 	}
 	return nil
 }
@@ -2740,16 +2730,15 @@ const file_plux_v1_ussd_proto_rawDesc = "" +
 	"\x06routes\x18\x01 \x01(\v2\x18.plux.v1.ShortCodeRoutesR\x06routes\x12)\n" +
 	"\x10expected_version\x18\x02 \x01(\x03R\x0fexpectedVersion\"N\n" +
 	"\x1aSetShortCodeRoutesResponse\x120\n" +
-	"\x06routes\x18\x01 \x01(\v2\x18.plux.v1.ShortCodeRoutesR\x06routes\"\xea\x02\n" +
+	"\x06routes\x18\x01 \x01(\v2\x18.plux.v1.ShortCodeRoutesR\x06routes\"\xc7\x02\n" +
 	"\fUssdSettings\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12 \n" +
 	"\venvironment\x18\x02 \x01(\tR\venvironment\x12\x18\n" +
 	"\aversion\x18\x03 \x01(\x03R\aversion\x12\x16\n" +
 	"\x06paused\x18\x04 \x01(\bR\x06paused\x12O\n" +
-	"\x0epaused_message\x18\x05 \x03(\v2(.plux.v1.UssdSettings.PausedMessageEntryR\rpausedMessage\x12!\n" +
-	"\ftest_numbers\x18\x06 \x03(\tR\vtestNumbers\x129\n" +
+	"\x0epaused_message\x18\x05 \x03(\v2(.plux.v1.UssdSettings.PausedMessageEntryR\rpausedMessage\x129\n" +
 	"\n" +
-	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x1a@\n" +
+	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x1a@\n" +
 	"\x12PausedMessageEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"Q\n" +

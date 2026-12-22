@@ -38465,14 +38465,6 @@ components:
           description: |-
             paused_message is the text by language; an absent language has the
              channel's own.
-        testNumbers:
-          type: array
-          items:
-            type: string
-          title: test_numbers
-          description: |-
-            test_numbers are the E.164 numbers whose sessions may stream to the dev
-             tools (USSD-038).
         updatedAt:
           allOf:
             - $ref: '#/components/schemas/google.protobuf.Timestamp'
