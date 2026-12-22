@@ -1,0 +1,77 @@
+{
+  "description": "An optional input has a skip control where its prompt is.",
+  "screen": {
+    "title": "Send",
+    "error": "Too long, try again.",
+    "body": [
+      {
+        "kind": "text",
+        "text": "A note helps the receiver."
+      }
+    ],
+    "prompt": {
+      "kind": "input",
+      "label": "Note",
+      "input": "text",
+      "hint": "max 20",
+      "optional": true
+    },
+    "locale": "en",
+    "canBack": true
+  },
+  "budget": {
+    "gsm7": 182,
+    "ucs2": 80,
+    "items": 8
+  },
+  "parts": [
+    {
+      "body": "Send\nToo long, try again.\nA note helps the receiver.\nNote (max 20)\n# Skip\n0 Back",
+      "encoding": "gsm7"
+    }
+  ],
+  "replies": [
+    {
+      "part": 0,
+      "sent": "#",
+      "expect": {
+        "reply": "skip",
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "  rent for May ",
+      "expect": {
+        "reply": "text",
+        "text": "rent for May",
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "98",
+      "expect": {
+        "reply": "text",
+        "text": "98",
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "0",
+      "expect": {
+        "reply": "back",
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "",
+      "expect": {
+        "part": 0,
+        "invalid": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "description": "An Arabic amount; once nothing is left to show, 98 is a value.",
+  "screen": {
+    "title": "تحويل",
+    "body": [
+      {
+        "kind": "text",
+        "text": "رَصِيدُكَ ٥٠٠ دينار."
+      }
+    ],
+    "prompt": {
+      "kind": "input",
+      "label": "المبلغ",
+      "input": "amount"
+    },
+    "locale": "ar",
+    "canBack": true,
+    "labels": {
+      "back": "رجوع"
+    }
+  },
+  "budget": {
+    "gsm7": 182,
+    "ucs2": 80,
+    "items": 8
+  },
+  "parts": [
+    {
+      "body": "تحويل\nرَصِيدُكَ ٥٠٠ دينار.\nالمبلغ\n0 رجوع",
+      "encoding": "ucs2"
+    }
+  ],
+  "replies": [
+    {
+      "part": 0,
+      "sent": "98",
+      "expect": {
+        "reply": "text",
+        "text": "98",
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "١٢٠",
+      "expect": {
+        "reply": "text",
+        "text": "١٢٠",
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "00",
+      "expect": {
+        "reply": "text",
+        "text": "00",
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "0",
+      "expect": {
+        "reply": "back",
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "#",
+      "expect": {
+        "reply": "text",
+        "text": "#",
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": " ",
+      "expect": {
+        "part": 0,
+        "invalid": true
+      }
+    }
+  ]
+}

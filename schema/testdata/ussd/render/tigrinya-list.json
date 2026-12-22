@@ -1,0 +1,88 @@
+{
+  "description": "Long Tigrinya text and a list, split across parts.",
+  "screen": {
+    "title": "ኣገልግሎት",
+    "body": [
+      {
+        "kind": "heading",
+        "text": "መምርሒ"
+      },
+      {
+        "kind": "text",
+        "text": "ናይ ባንኪ ሒሳብኩም ንምርኣይ ወይ ገንዘብ ንምልኣኽ ካብ ዝስዕቡ ኣማራጺታት ሓደ ምረጹ። ቁጽሪ ምስጢር ንማንም ኣይትሃቡ።"
+      },
+      {
+        "kind": "item",
+        "text": "ሒሳብ"
+      },
+      {
+        "kind": "item",
+        "text": "ልኣኽ"
+      }
+    ],
+    "prompt": {
+      "kind": "choice",
+      "choices": [
+        {
+          "label": "ሒሳብ ርአ"
+        },
+        {
+          "label": "ገንዘብ ስደድ"
+        }
+      ]
+    },
+    "locale": "ti",
+    "canHome": true
+  },
+  "budget": {
+    "gsm7": 182,
+    "ucs2": 80,
+    "items": 8
+  },
+  "parts": [
+    {
+      "body": "ኣገልግሎት\nመምርሒ\nናይ ባንኪ ሒሳብኩም ንምርኣይ ወይ ገንዘብ ንምልኣኽ ካብ ዝስዕቡ ኣማራጺታት\n98 More\n00 Main menu",
+      "encoding": "ucs2"
+    },
+    {
+      "body": "ኣገልግሎት\nሓደ ምረጹ። ቁጽሪ ምስጢር ንማንም ኣይትሃቡ።\n- ሒሳብ\n- ልኣኽ\n98 More\n0 Back\n00 Main menu",
+      "encoding": "ucs2"
+    },
+    {
+      "body": "ኣገልግሎት\n1. ሒሳብ ርአ\n2. ገንዘብ ስደድ\n0 Back\n00 Main menu",
+      "encoding": "ucs2"
+    }
+  ],
+  "replies": [
+    {
+      "part": 0,
+      "sent": "98",
+      "expect": {
+        "part": 1
+      }
+    },
+    {
+      "part": 1,
+      "sent": "0",
+      "expect": {
+        "part": 0
+      }
+    },
+    {
+      "part": 0,
+      "sent": "0",
+      "expect": {
+        "part": 0,
+        "invalid": true
+      }
+    },
+    {
+      "part": 0,
+      "sent": "1",
+      "expect": {
+        "reply": "choice",
+        "part": 0
+      }
+    }
+  ]
+}
