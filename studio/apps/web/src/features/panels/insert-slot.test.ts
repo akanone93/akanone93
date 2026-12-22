@@ -35,4 +35,9 @@ describe("inserting into a widget with slots [STU-061]", () => {
     const model = modelOf([{ id: "p", type: "Padding" } as Node]);
     expect(placeIn(model, "p")?.slot).toBe("child");
   });
+
+  test("a required slot is filled before an optional one: an IconButton takes its icon, not its selected icon", () => {
+    const model = modelOf([{ id: "b", type: "IconButton" } as Node]);
+    expect(placeIn(model, "b", "Icon")?.slot).toBe("icon");
+  });
 });
