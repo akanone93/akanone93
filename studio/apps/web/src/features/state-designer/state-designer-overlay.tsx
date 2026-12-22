@@ -262,6 +262,9 @@ interface FormProps {
 function EntryForm({ entry, others, types, canEdit, m, verdict, onEdit, onRemove }: FormProps) {
   const [name, setName] = useState(entry.name);
   const [text, setText] = useState(entry.defaultText);
+  // A change of type can replace the default in the document; typing leaves the text as typed.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-seeded only when the type changes
+  useEffect(() => setText(entry.defaultText), [entry.type]);
   const nameIssue = nameProblem(name, others);
   const parsedDefault = parseDefault(text);
   const parts = parseType(entry.type);

@@ -69,12 +69,12 @@ describe("[STA-002] state entries", () => {
   test("recipes add, change and remove an entry", () => {
     const d: Record<string, unknown> = {};
     addEntryRecipe({ id: "a", name: "count", type: "int" })(d);
-    expect(d["state"]).toEqual([{ id: "a", name: "count", type: "int", persistence: "memory" }]);
+    expect(d["state"]).toEqual([{ id: "a", name: "count", type: "int", default: 0, persistence: "memory" }]);
     setFieldRecipe("a", "default", 5)(d);
     setFieldRecipe("a", "sensitive", true)(d);
     setFieldRecipe("a", "sensitive", undefined)(d);
     setFieldRecipe("zz", "default", 1)(d);
-    expect(d["state"]).toEqual([{ id: "a", name: "count", type: "int", persistence: "memory", default: 5 }]);
+    expect(d["state"]).toEqual([{ id: "a", name: "count", type: "int", default: 5, persistence: "memory" }]);
     removeEntryRecipe("a")(d);
     expect(d["state"]).toEqual([]);
   });

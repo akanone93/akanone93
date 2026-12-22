@@ -658,6 +658,43 @@ function CurvePropEditor(p: EditorProps) {
   );
 }
 
+/**
+ * A property's editor with the choice every text already has: a fixed value or a PXL expression (STU-062). Text and
+ * colour editors handle expressions themselves.
+ */
+export function BoundValueEditor(p: EditorProps) {
+  const kind = editorKind(p.type, enumNames);
+  const b = bindingOf(p.value);
+  const [forced, setForced] = useState<TextMode | null>(null);
+  if (!["number", "int", "bool", "enum", "list"].includes(kind) || (b !== null && b.kind !== "expr")) {
+    return <ValueEditor {...p} />;
+  }
+  const mode: TextMode = b === null ? "literal" : "expr";
+  const shown = forced ?? mode;
+  const modes: { value: TextMode; label: string }[] = [
+    { value: "literal", label: p.m.literal },
+    { value: "expr", label: p.m.pxl },
+  ];
+  return (
+    <div className="prop-text" data-mode={shown}>
+      <div className="prop-inline">
+        {shown === "expr" ? (
+          <PxlField {...p} expr={b?.text ?? ""} />
+        ) : (
+          <ValueEditor {...p} value={b === null ? p.value : undefined} />
+        )}
+        <ModeMenu
+          label={p.m.modeOf(p.name, modes.find((x) => x.value === shown)?.label ?? "")}
+          shown={shown}
+          modes={modes}
+          disabled={p.readOnly}
+          onMode={(next) => setForced(next === mode ? null : next)}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** Recursive value editor: one control per type; nested objects and lists edit their fields and items. */
 export function ValueEditor(p: EditorProps) {
   const kind = editorKind(p.type, enumNames);
@@ -906,7 +943,7 @@ function PropertyField(p: {
         )
       }
     >
-      <ValueEditor
+      <BoundValueEditor
         type={prop.type}
         name={prop.name}
         value={value}
