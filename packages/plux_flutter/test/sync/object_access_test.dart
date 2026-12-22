@@ -15,6 +15,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:plux_flutter/src/data/gateway.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/security/device_keys.dart';
 import 'package:plux_flutter/src/security/software_keys.dart';
@@ -316,6 +317,35 @@ void main() {
     for (final header in first.headers.values) {
       expect('$first', isNot(contains(header)), reason: 'never in a log');
     }
+  });
+
+  test('a download refused with a token a gateway call has already replaced '
+      'keeps the new one [SEC-021] [SEC-030]', () async {
+    final e = engine();
+    final logo = (kind: ObjectKind.assets, hash: logoHash);
+    final download = await e.objects.objectRequest(logo);
+    server
+      ..gatewayEnabled = true
+      ..faults['/plux.v1.GatewayService/Call'] = [
+        const StatusFault(401, code: 'unauthenticated'),
+      ];
+    await e.gateway.call(
+      GatewayRequest(
+        upstream: 'ledger',
+        operation: '',
+        method: 'GET',
+        path: '/balance',
+        headers: const {},
+        body: null,
+        maxRequestBytes: 1024,
+        maxResponseBytes: 1024,
+        timeout: const Duration(seconds: 10),
+      ),
+    );
+    expect(server.tokensIssued, 2);
+    e.objects.objectAnswered(download, refused: true);
+    await e.objects.objectRequest(logo);
+    expect(server.tokensIssued, 2);
   });
 
   test('a token refused again after the refresh ends the download '

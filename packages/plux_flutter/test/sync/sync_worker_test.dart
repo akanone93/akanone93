@@ -48,6 +48,41 @@ SyncWorkerConfig _config(FakePluxServer server, String root) =>
       baseline: (_) async => null,
     );
 
+/// Makes [server] hold a sync: its release's bundle is not public, and the
+/// device's allowance is spent for five minutes.
+void _holdSync(FakePluxServer server) {
+  final demo = Goldens.load().bundles['loan-calculator/demo.pxb']!;
+  final path = server.serveObject('bundles', demo, name: Goldens.hashOf(demo));
+  server
+    ..release = FakeRelease(10, demo, const {})
+    ..privateObjects.add(path)
+    ..faults[path] = [
+      const StatusFault(404),
+      const StatusFault(429, retryAfter: '300'),
+    ];
+}
+
+/// Completes once the sync of [server] is held.
+Future<void> _held(FakePluxServer server) async {
+  while (server.objectRequests.length < 2) {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+}
+
+GatewayRequest _balance() => GatewayRequest(
+  upstream: 'ledger',
+  operation: '',
+  method: 'GET',
+  path: '/balance',
+  headers: const {},
+  body: null,
+  maxRequestBytes: 1024,
+  maxResponseBytes: 1024,
+  timeout: const Duration(seconds: 10),
+);
+
+const _callPath = '/plux.v1.GatewayService/Call';
+
 void main() {
   // The platform's HTTP client starts slowly the first time in a process
   // (234 ms on a Galaxy A34), and Plux.initialize waited for it because the
@@ -313,6 +348,161 @@ void main() {
       expect(server.tokensIssued, 1, reason: "the sync's token is shared");
       await worker.close(grace: const Duration(seconds: 60));
       expect((await run).outcome, SyncOutcome.failed);
+    } finally {
+      await server.close();
+      Directory(root).deleteSync(recursive: true);
+    }
+  });
+
+  group('while a sync waits for the allowance', () {
+    late FakePluxServer server;
+    late String root;
+    late SyncWorker worker;
+    late Future<SyncResult> run;
+    setUp(() async {
+      server = await FakePluxServer.start();
+      server
+        ..gatewayEnabled = true
+        ..liveValues = [
+          {
+            'key': 'limits.daily',
+            'type': 'integer',
+            'value': '5000',
+            'strict': false,
+          },
+        ];
+      _holdSync(server);
+      root = Directory.systemTemp.createTempSync('plux_worker').path;
+      worker = await SyncWorker.start(_config(server, root));
+      run = worker.sync((_) {});
+      await _held(server);
+    });
+    tearDown(() async {
+      await worker.close();
+      await server.close();
+      Directory(root).deleteSync(recursive: true);
+    });
+
+    /// [answer] within a time no sync of these tests ends in.
+    Future<T> soon<T>(Future<T> answer) =>
+        answer.timeout(const Duration(seconds: 20));
+
+    test("a page's gateway calls and live values are answered, with the "
+        "sync's token [SEC-030] [DAT-094]", () async {
+      final answers = await soon(
+        Future.wait([worker.call(_balance()), worker.call(_balance())]),
+      );
+      expect(answers.map((r) => r.status), [200, 200]);
+      final route = await soon(
+        worker.route(
+          const GatewayRouteRequest(
+            upstream: 'ledger',
+            operation: '',
+            method: 'GET',
+            path: '/stream',
+          ),
+        ),
+      );
+      expect(route.headers.keys, containsAll(['Authorization', 'DPoP']));
+      expect((await soon(worker.read('limits.daily'))).value, 5000);
+      expect(server.tokensIssued, 1);
+      expect(server.registrations, 1);
+      expect(server.objectRequests, hasLength(2), reason: 'still waiting');
+    });
+
+    test('a transaction gets its challenge and a server function its answer '
+        '[SEC-027] [FN-020]', () async {
+      // The fake server has neither: its refusals come back at once.
+      final summary = Uint8List.fromList([123, 125]);
+      await expectLater(
+        soon(
+          worker.challenge(
+            dataSource: 'bank',
+            operation: 'transfer',
+            summaryJcs: summary,
+          ),
+        ),
+        throwsA(isA<PluxException>()),
+      );
+      await expectLater(
+        soon(
+          worker.invocationChallenge(
+            function: 'transfer',
+            version: 1,
+            input: summary,
+            summaryJcs: summary,
+          ),
+        ),
+        throwsA(isA<PluxException>()),
+      );
+      await expectLater(
+        soon(
+          worker.invoke(
+            function: 'transfer',
+            version: 1,
+            input: summary,
+            idempotencyKey: 'k-1',
+          ),
+        ),
+        throwsA(isA<DataFailure>()),
+      );
+      expect(server.objectRequests, hasLength(2), reason: 'still waiting');
+    });
+
+    test('closing answers the gateway call sent before it and ends the sync '
+        '[SEC-030] [SYN-010]', () async {
+      final answer = worker.call(_balance());
+      final closing = Stopwatch()..start();
+      await worker.close(grace: const Duration(seconds: 60));
+      expect(closing.elapsed, lessThan(const Duration(seconds: 30)));
+      expect((await soon(answer)).status, 200);
+      expect((await soon(run)).outcome, SyncOutcome.failed);
+    });
+  });
+
+  test('a gateway call made after a re-attestation was asked for carries the '
+      'token that follows it [SEC-025] [SEC-030]', () async {
+    final server = await FakePluxServer.start();
+    server.gatewayEnabled = true;
+    final root = Directory.systemTemp.createTempSync('plux_worker').path;
+    final worker = await SyncWorker.start(_config(server, root));
+    try {
+      await worker.call(_balance());
+      expect(server.tokensIssued, 1);
+      server.requests.clear();
+      final attesting = worker.reattest();
+      await worker.call(_balance());
+      await attesting;
+      expect(server.reattestations, 1);
+      expect(server.tokensIssued, 2);
+      expect(server.requests.where((p) => p == _callPath), hasLength(1));
+      expect(
+        server.requests.indexOf(_callPath),
+        greaterThan(
+          server.requests.indexOf('/plux.v1.DeviceService/ReattestDevice'),
+        ),
+      );
+    } finally {
+      await worker.close();
+      await server.close();
+      Directory(root).deleteSync(recursive: true);
+    }
+  });
+
+  test('closing answers a gateway call that waits for a re-attestation '
+      '[SEC-025] [SEC-030]', () async {
+    final server = await FakePluxServer.start();
+    server.gatewayEnabled = true;
+    final root = Directory.systemTemp.createTempSync('plux_worker').path;
+    final worker = await SyncWorker.start(_config(server, root));
+    try {
+      await worker.call(_balance());
+      final attesting = worker.reattest();
+      final answer = worker.call(_balance());
+      await worker.close(grace: const Duration(seconds: 30));
+      await attesting;
+      expect((await answer.timeout(const Duration(seconds: 5))).status, 200);
+      expect(server.reattestations, 1);
     } finally {
       await server.close();
       Directory(root).deleteSync(recursive: true);

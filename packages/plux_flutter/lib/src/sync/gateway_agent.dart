@@ -140,7 +140,7 @@ final class GatewayAgent {
             e.plxCode == null &&
             e.code == 'unauthenticated') {
           reauthenticated = true;
-          auth.forgetToken();
+          auth.forgetToken(token);
           continue;
         }
         if (!refreshed && e.plxCode == PluxErrorCode.liveConfigStale.code) {
@@ -159,15 +159,16 @@ final class GatewayAgent {
   /// code of unavailable configuration (DAT-097).
   Future<LiveConfigSnapshot> _fetchLive() async {
     for (var attempt = 0; ; attempt++) {
+      DeviceToken? token;
       try {
         return await api.getLiveConfig(
-          await _token(),
+          token = await _token(),
           appId: auth.appId,
           environment: auth.environment,
         );
       } on ApiError catch (e) {
         if (attempt == 0 && e.plxCode == null && e.code == 'unauthenticated') {
-          auth.forgetToken();
+          auth.forgetToken(token);
           continue;
         }
         throw _unavailable(_refused(e, 'the live configuration'));

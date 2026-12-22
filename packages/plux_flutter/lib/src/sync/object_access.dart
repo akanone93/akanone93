@@ -100,8 +100,8 @@ final class DeviceObjectAccess implements ObjectAccess {
     // Requests run side by side: one refused after another has already
     // replaced the token says nothing about the new one.
     if (refused && request.token == _tokens && _token != null) {
+      auth.forgetToken(_token);
       _token = null;
-      auth.forgetToken();
     }
   }
 }
