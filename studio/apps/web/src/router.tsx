@@ -66,13 +66,17 @@ function RouteError({ error, reset }: ErrorComponentProps) {
 }
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
-  beforeLoad: ({ context, location }) => {
+  beforeLoad: ({ context, location, preload }) => {
     if (context.webgl2 === false && location.pathname !== "/unsupported") {
       throw redirect({ to: "/unsupported" });
     }
     // The one place requests get their organisation: the page's own, from the URL, before any layout renders and calls
     // the server; none on a page outside one (the installation's state is read without any). The organisation's guard
-    // still checks membership and answers 404 to a stranger.
+    // still checks membership and answers 404 to a stranger. A link that is only pointed at runs this too: the page
+    // that is open keeps its organisation, and with it the pictures it shows.
+    if (preload) {
+      return;
+    }
     const org = /^\/o\/([^/]+)/.exec(location.pathname)?.[1];
     context.session.setOrganization(org === undefined ? undefined : organizationIdOf(org));
   },
@@ -97,9 +101,12 @@ async function enterOrganization(
   context: { readonly session: Session; readonly user: GetCurrentUserResponse },
   org: string,
   href: string,
+  preload: boolean,
 ) {
   const id = requireMembership(context.user, org);
-  context.session.setOrganization(id);
+  if (!preload) {
+    context.session.setOrganization(id);
+  }
   return { user: await requireUser(context.session, href, id) };
 }
 
@@ -211,7 +218,8 @@ const orgRoute = createRoute({
   getParentRoute: () => shellLayout,
   path: "/o/$org",
   params: { parse: (raw) => ({ org: z.string().parse(raw.org) }) },
-  beforeLoad: ({ context, params, location }) => enterOrganization(context, params.org, location.href),
+  beforeLoad: ({ context, params, location, preload }) =>
+    enterOrganization(context, params.org, location.href, preload),
   component: Outlet,
 });
 
@@ -605,7 +613,8 @@ const appCanvasRoute = createRoute({
   getParentRoute: () => canvasLayout,
   path: "/o/$org/apps/$app",
   params: { parse: (raw) => ({ org: z.string().parse(raw.org), app: z.string().parse(raw.app) }) },
-  beforeLoad: ({ context, params, location }) => enterOrganization(context, params.org, location.href),
+  beforeLoad: ({ context, params, location, preload }) =>
+    enterOrganization(context, params.org, location.href, preload),
   component: lazyRouteComponent(() => import("./features/app-canvas/index.ts"), "AppCanvasPage"),
 });
 
@@ -621,7 +630,8 @@ const pluginCanvasRoute = createRoute({
     }),
   },
   validateSearch: (search) => canvasSearchSchema.parse(search),
-  beforeLoad: ({ context, params, location }) => enterOrganization(context, params.org, location.href),
+  beforeLoad: ({ context, params, location, preload }) =>
+    enterOrganization(context, params.org, location.href, preload),
   component: lazyRouteComponent(() => import("./features/plugin-canvas/index.ts"), "PluginCanvasPage"),
 });
 
