@@ -23,6 +23,11 @@ export function publishMessages(i18n: I18n) {
       message: "No plugin has unpublished changes.",
       comment: "Shown when there is nothing to publish.",
     }),
+    nothingHint: i18n._({
+      id: "publish.nothingHint",
+      message: "To bring a release you already have to another environment, promote it in Releases.",
+      comment: "Under the empty state of the publish page, above a link to Releases.",
+    }),
     startFailed: i18n._({
       id: "publish.startFailed",
       message: "The release request could not be opened.",
@@ -319,6 +324,12 @@ export function publishMessages(i18n: I18n) {
       message: "Request approval",
       comment: "Button that asks the approvers.",
     }),
+    approvalExplained: i18n._({
+      id: "publish.approvalExplained",
+      message:
+        "The environment's approval policies decide who must approve. If none applies, the request goes on at once.",
+      comment: "Shown above the Request approval button.",
+    }),
     approvalWaiting: i18n._({
       id: "publish.approvalWaiting",
       message: "Waiting for approvers. You can close Studio; a notification brings you back.",
@@ -347,13 +358,25 @@ export function publishMessages(i18n: I18n) {
       comment: "Approval expired.",
     }),
     release: i18n._({ id: "publish.release", message: "Release", comment: "Button that releases after the step-up." }),
-    releasedAs: (sequence: string) =>
+    releasesTo: (target: { environment: string; channel: string }) =>
+      i18n._({
+        id: "publish.releasesTo",
+        message: "Releases to {environment}, channel {channel}.",
+        values: target,
+        comment: "Shown above the Release button: where the release goes. {channel} is a key.",
+      }),
+    releasedAs: (release: { sequence: string; environment: string; channel: string }) =>
       i18n._({
         id: "publish.releasedAs",
-        message: "Released as release {sequence}.",
-        values: { sequence },
-        comment: "Result of the release.",
+        message: "Released to {environment}, channel {channel}, as release {sequence}.",
+        values: release,
+        comment: "Result of the release. {channel} is a key.",
       }),
+    openReleases: i18n._({
+      id: "publish.openReleases",
+      message: "Open Releases",
+      comment: "Link to the releases of an environment, where a release is promoted, followed and rolled back.",
+    }),
     cancelRequest: i18n._({
       id: "publish.cancelRequest",
       message: "Cancel request",

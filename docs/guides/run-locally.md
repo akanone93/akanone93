@@ -39,7 +39,7 @@ Also: `make dev-starter` points the app at the stack again and pulls a fresh bas
 
 - Start and stop it: `make compose-up`, `make compose-down`. Seed the sample apps:
   `make compose-seed`.
-- Addresses: API <http://localhost:8080>, Grafana <http://localhost:3000>, Prometheus
+- Addresses: API <https://localhost:8080>, Grafana <http://localhost:3000>, Prometheus
   <http://localhost:9090>; object storage (SeaweedFS) is reachable only inside the Compose
   network.
 - Seeded credentials: `deploy/compose/.secrets/dev.env`. Seeding publishes the sample apps with a short-lived

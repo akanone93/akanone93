@@ -217,6 +217,11 @@ export function approvalsMessages(i18n: I18n) {
       message: "You need the permission to decide approvals.",
       comment: "Shown beside disabled decision buttons.",
     }),
+    decideOwnRequest: i18n._({
+      id: "approvals.decideOwnRequest",
+      message: "You asked for this change, so another person has to decide it.",
+      comment: "Shown beside the decision buttons of a request the reader made (four-eyes rule).",
+    }),
     decideFailed: i18n._({
       id: "approvals.decideFailed",
       message: "The decision was not recorded.",

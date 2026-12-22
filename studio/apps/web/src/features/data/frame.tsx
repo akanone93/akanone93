@@ -25,7 +25,7 @@ function Body(props: {
   const ctx = useDataContext();
   const search = { env: ctx.env, plugin: ctx.plugin };
   const navigate = useNavigate();
-  const plugins = usePluginChoices(ctx.app).data ?? [{ id: ctx.plugin, name: ctx.plugin }];
+  const plugins = usePluginChoices(ctx.app).data ?? [{ id: ctx.plugin, key: ctx.plugin, name: ctx.plugin }];
   return (
     <section className="page-frame" aria-labelledby={props.id}>
       <PageHeader
