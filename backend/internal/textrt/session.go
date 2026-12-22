@@ -44,6 +44,12 @@ type Session struct {
 	// validate judges a form after each write: it sets the errors and
 	// whether the form is valid.
 	validate func(e evalEnv, f *formModel, state pxl.Map) pxl.Map
+	// The parts of the executor (action.go); handlers are by action name.
+	runner   runner
+	loader   loader
+	handlers map[string]actionHandler
+	// notices are the lines the next screen begins with.
+	notices []notice
 	// parts are further pieces of the snapshot, by name: each belongs to the
 	// code that puts it there, which keeps secrets out of it.
 	parts map[string]json.RawMessage
