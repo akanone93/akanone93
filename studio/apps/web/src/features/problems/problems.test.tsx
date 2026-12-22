@@ -41,8 +41,13 @@ const pageNote: Problem = {
   path: "/root/2",
   message: "Runs only on newer runtimes",
 };
+const pluginDocument = {
+  kind: "plugin",
+  path: "plugins/pl/plugin.json",
+  json: { id: "pl", kind: "plugin", pages: [] },
+};
 const documents = [
-  { kind: "plugin", path: "plugins/pl/plugin.json", json: { id: "pl", kind: "plugin", pages: [] } },
+  pluginDocument,
   { kind: "page", path: "plugins/pl/pages/home.page.json", json: { id: "home", kind: "page" } },
 ];
 const path = `/o/${orgA}/apps/app1/plugins/pl`;
@@ -216,7 +221,7 @@ describe("S2.1 the Problems tab and counts (F9)", () => {
       dispose: () => undefined,
     };
     renderApp(path, {
-      documents: [documents[0], pageWithWidget],
+      documents: [pluginDocument, pageWithWidget],
       surface: () => surface,
       validator: () => ({ load: async () => found, validatePage: async () => [], dispose: () => undefined }),
     });
