@@ -1810,6 +1810,12 @@ msgstr "الإجراء"
 msgid "pluginCanvas.addActionButton"
 msgstr "زر الإجراء"
 
+#. What a kill switch disables.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.scopeAction"
+msgstr "مخطط إجراءات"
+
 #. Button in the right panel that opens the full-screen action graph editor for the selected widget.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
@@ -5484,11 +5490,11 @@ msgstr "تاريخ الإنشاء"
 msgid "admin.colCreated"
 msgstr "تاريخ الإنشاء"
 
-#. Explains the rollback button.
+#. Explains the rollback button, naming where it acts.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.rollbackHint"
-msgstr "ينشئ إصداراً جديداً بهذا المحتوى على القناة. يلزم تحقق أمني."
+msgstr "ينشئ إصداراً جديداً بهذا المحتوى على القناة {channel} في {environment}. يلزم تحقق أمني."
 
 #. Label of the final button of the new-app wizard while the app is being created.
 #. js-lingui-explicit-id
@@ -5645,6 +5651,18 @@ msgstr "البيانات"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.colClass"
 msgstr "فئة البيانات"
+
+#. What a kill switch disables.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.scopeData"
+msgstr "مصدر بيانات"
+
+#. The kind of a changed document.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.kindDataSource"
+msgstr "مصدر بيانات"
 
 #. Heading of one data source page.
 #. js-lingui-explicit-id
@@ -7247,6 +7265,12 @@ msgstr "البيئة"
 msgid "approvals.colEnvironment"
 msgstr "البيئة"
 
+#. Under a release's title: where its promotion, roll back and rollout controls act.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.detailCaption"
+msgstr "البيئة {environment}، القناة {channel}"
+
 #. Group heading: the setup of one environment.
 #. js-lingui-explicit-id
 #: apps/web/src/components/setup-to-do.messages.ts
@@ -8284,6 +8308,18 @@ msgstr "من الإصدار"
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.planFrom"
 msgstr "من الإصدار {from}"
+
+#. What a kill switch disables.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.scopeFunction"
+msgstr "دالة"
+
+#. The kind of a changed document.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.kindFunction"
+msgstr "دالة"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -10451,6 +10487,12 @@ msgstr "عنصر قائمة"
 msgid "panels.literal"
 msgstr "قيمة ثابتة"
 
+#. Mark of the release the chosen channel serves to its devices.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.live"
+msgstr "مباشر"
+
 #. The developer console's state while it streams the paired devices' events.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -12185,12 +12227,6 @@ msgstr "لا تستدعيها أي إضافة"
 msgid "publish.nothing"
 msgstr "لا توجد إضافة بها تغييرات غير منشورة."
 
-#. Shown when no kill switch is set.
-#. js-lingui-explicit-id
-#: apps/web/src/features/releases/releases.messages.ts
-msgid "releases.killNone"
-msgstr "لا توجد إضافة معطلة."
-
 #. Shown in the Plugins tab when the search or the filter leaves nothing.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -12742,6 +12778,12 @@ msgstr "لا يُضاف شيء دون علمك. اختر ما يحدث لكل ع
 #: apps/web/src/features/panels/tabs.messages.ts
 msgid "panelTabs.jsonNothingSelected"
 msgstr "لم يُحدَّد شيء. حدِّد عنصر واجهة لترى JSON الخاص به هنا، أو افتح مستند الشاشة في محرر JSON."
+
+#. Shown when no kill switch is set.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.killNone"
+msgstr "لا شيء معطل."
 
 #. Shown when neither a command nor the organisation search matches the text.
 #. js-lingui-explicit-id
@@ -13583,6 +13625,12 @@ msgstr "الفريق المالك"
 msgid "experiments.colP"
 msgstr "قيمة p"
 
+#. What a kill switch disables.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.scopePage"
+msgstr "صفحة"
+
 #. Inspector tab with the settings of the selected screen's page: title, route, parameters, transition.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -14068,6 +14116,18 @@ msgstr "التشغيل عند ظهور الصفحة"
 #: apps/web/src/features/plugin-canvas/timelines.messages.ts
 msgid "timeline.scrub"
 msgstr "رأس التشغيل"
+
+#. Column heading: a plugin of the release, or the app bundle.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colPart"
+msgstr "الإضافة"
+
+#. What a kill switch disables.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.scopePlugin"
+msgstr "إضافة"
 
 #. Name of the top level of the layer tree.
 #. js-lingui-explicit-id
@@ -16113,6 +16173,12 @@ msgstr "استرجاع للإصدار {sequence}"
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.stateRolledBack"
 msgstr "تم الرجوع"
+
+#. Shown after a roll back; a link to the new release it made follows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.rolledBack"
+msgstr "تم الرجوع إلى الإصدار {sequence} على القناة {channel} في {environment}. تتلقى الأجهزة الآن:"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -18279,6 +18345,12 @@ msgstr "الحالات"
 msgid "style.statesOf"
 msgstr "حالات {field}"
 
+#. Column heading: whether the channel serves this release.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colLive"
+msgstr "الحالة"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -18577,7 +18649,7 @@ msgstr "اللغات المدعومة"
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.killCaption"
-msgstr "أوقف إضافة على كل أجهزة هذه البيئة دون إصدار جديد."
+msgstr "أوقف إضافة على كل أجهزة البيئة والقناة المختارتين دون إصدار جديد. يلزم تحقق أمني."
 
 #. Button: set a kill switch.
 #. js-lingui-explicit-id
@@ -18609,7 +18681,7 @@ msgstr "التبديل إلى المظهر الداكن"
 msgid "chrome.theme.to-light"
 msgstr "التبديل إلى المظهر الفاتح"
 
-#. Heading of the plugins that are switched off.
+#. Heading of the list of what is switched off: plugins, pages, action graphs, data sources, functions.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.killActive"
@@ -20025,6 +20097,12 @@ msgstr "كان الطلب عند خطوة أخرى. أُعيد تحميله."
 msgid "approvals.reviewFailed"
 msgstr "لم تُسجَّل المراجعة."
 
+#. Shown when the environment's approval policy holds a roll back; the server's reason follows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.rollbackAwaitsApproval"
+msgstr "يحتاج الرجوع إلى موافقة. فُتح طلب في الموافقات؛ أعد الرجوع بعد الموافقة عليه."
+
 #. Alternative text of the canvas image in the comparison.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/compare.messages.ts
@@ -20602,6 +20680,12 @@ msgstr "يحتوي هذا التطبيق بالفعل على إضافة بمفت
 msgid "analytics.noFunnels"
 msgstr "لا توجد مسارات لهذا التطبيق بعد."
 
+#. Warning under the plugin key field of the kill switch; switching off stays possible.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.killUnknown"
+msgstr "لا يحتوي هذا التطبيق على إضافة بالمفتاح {key}. تتجاهل الأجهزة مفتاح إيقاف لإضافة لا يحتويها إصدارها."
+
 #. Shown when the app has no plugin.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
@@ -20619,6 +20703,12 @@ msgstr "لا يحتوي هذا التطبيق على إضافات بعد."
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.policies.none"
 msgstr "لا توجد سياسات سارية لهذا التطبيق."
+
+#. Shown at the address of a release that does not exist.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.releaseMissing"
+msgstr "لا يوجد في هذا التطبيق إصدار كهذا."
 
 #. Shown when theme.json is missing.
 #. js-lingui-explicit-id
@@ -22083,6 +22173,12 @@ msgstr "تم التحقق"
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.factor.verify"
 msgstr "تحقق"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colVersion"
+msgstr "النسخة"
 
 #. Label: the app version such as 1.0.0+1 (version, then build number).
 #. js-lingui-explicit-id

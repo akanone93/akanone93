@@ -83,9 +83,16 @@ export function readDiff(bytes: Uint8Array): Diff {
   return { kind: "text", text };
 }
 
-function DiffBody({ diff }: { readonly diff: Diff }): ReactElement {
+/** The changed documents of a release as a table, the change and the kind in the person's language (REL-081). */
+export function ChangesTable({
+  caption,
+  changes,
+}: {
+  readonly caption: string;
+  readonly changes: readonly DiffChange[];
+}): ReactElement {
   const m = approvalsMessages(useLingui().i18n);
-  const changes: Readonly<Record<string, string>> = {
+  const words: Readonly<Record<string, string>> = {
     added: m.changeAdded,
     removed: m.changeRemoved,
     changed: m.changeChanged,
@@ -93,22 +100,29 @@ function DiffBody({ diff }: { readonly diff: Diff }): ReactElement {
   const kinds: Readonly<Record<string, string>> = {
     page: m.kindPage,
     action: m.kindAction,
+    dataSource: m.kindDataSource,
+    function: m.kindFunction,
     translation: m.kindTranslation,
   };
+  return (
+    <Table
+      caption={caption}
+      heads={[m.colChange, m.colKind, m.colPlugin, m.colName]}
+      rows={changes.map((c) => ({
+        key: `${c.Kind}:${c.PluginKey}:${c.Name}`,
+        cells: [words[c.Change] ?? c.Change, kinds[c.Kind] ?? c.Kind, c.PluginKey, c.Name],
+      }))}
+    />
+  );
+}
+
+function DiffBody({ diff }: { readonly diff: Diff }): ReactElement {
+  const m = approvalsMessages(useLingui().i18n);
   switch (diff.kind) {
     case "empty":
       return <PageEmpty icon="check-circle" text={m.noDiff} />;
     case "changes":
-      return (
-        <Table
-          caption={m.diffHeading}
-          heads={[m.colChange, m.colKind, m.colPlugin, m.colName]}
-          rows={diff.changes.map((c) => ({
-            key: `${c.Kind}:${c.PluginKey}:${c.Name}`,
-            cells: [changes[c.Change] ?? c.Change, kinds[c.Kind] ?? c.Kind, c.PluginKey, c.Name],
-          }))}
-        />
-      );
+      return <ChangesTable caption={m.diffHeading} changes={diff.changes} />;
     case "parts":
       return (
         <Table
