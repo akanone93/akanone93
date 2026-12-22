@@ -43,13 +43,13 @@ One row holds one behaviour. Two behaviours joined by "and" are allowed only whe
 |---|---|
 | `U` | Unit test |
 | `P` | Property-based test over generated input |
-| `M` | State-model test: random sequences of operations compared with a simple model |
+| `M` | Model: random sequences of operations compared with a simple model, or a formal model in `wallet/models/` that a checker has gone through |
 | `I` | Integration test with a real PostgreSQL |
 | `C` | Contract or conformance test of an interface or connector |
 | `E` | End-to-end test against the simulators |
-| `S` | Security test: refused access, tampering, replay, leakage |
+| `S` | Security test: refused access, tampering, replay, leakage; breach test with an intruder inside a part ([breach analysis](breach-analysis.md) §10) |
 | `L` | Load or latency test on the reference installation |
-| `F` | Fault test: crash, time-out, lost connection, clock change |
+| `F` | Fault test: crash, time-out, lost connection, clock change, in real programs or in a deterministic simulation |
 | `A` | Accessibility test, automated and with a screen reader |
 | `R` | Recorded review by a person, used only when no automated test can decide |
 
@@ -114,7 +114,7 @@ One file per module in `docs/modules/`, always with these sections in this order
 |---|---|
 | Caller | `customer`, `agent`, `merchant`, `business`, `partner`, `staff`, `system`, `connector` |
 | Approval (customer side) | `none` (public), `session` (signed in), `approve` (payment-grade approval of the exact content), `approve+` (approval plus a second factor or a second person) |
-| Approval (staff side) | `permission` (the named permission), `four-eyes` (a second person approves), `reason` (a written reason is recorded); combined with `+` |
+| Approval (staff side) | `permission` (the named permission), `four-eyes` (two people sign), `reason` (a written reason is recorded); combined with `+`. How they are signed is fixed in [staff](modules/staff.md) §4.4: an operation with `permission` that only reads or stops is of class `S0`, one that changes something of class `S1`; `four-eyes` is `S2`, or `S3` or `S4` where [staff](modules/staff.md) §15 names the action |
 | Set by | `Installation`, `Country`, `Institution`, `Product`, `Customer` |
 | Change | `Restart`, `Live` (at once), `Four-eyes` (after approval), `Dated` (after approval, from a chosen date) |
 
@@ -156,9 +156,14 @@ One file per module in `docs/modules/`, always with these sections in this order
 
 ## 8. Tests name what they prove
 
-```go
-// Verifies: LED-012, LED-013
-func TestPost_RejectsUnbalancedJournal(t *testing.T) { … }
+```rust
+/// Verifies: LED-012, LED-013
+#[test]
+fn post_refuses_a_journal_that_does_not_balance() { … }
+
+/// Example: LED-012/a
+#[tokio::test]
+async fn led_012_a() { … }
 ```
 
-Acceptance examples use their ID as the name of the case: `t.Run("LED-012/a", …)`. `reqcheck` reads these names, compares them with the requirement rows, and fails when a `DONE` row has no passing test for one of its verification codes, when a test names an unknown ID, or when an ID, event, error, setting or permission is defined twice or used without a definition.
+In Dart and TypeScript the same lines stand as a comment above the test, and an acceptance example uses its ID as the name of the test. `reqcheck` reads these lines, compares the results of the test run with the requirement rows, and fails when a `DONE` row has no passing test for one of its verification codes, when a test names an unknown ID, or when an ID, event, error, setting or permission is defined twice or used without a definition.

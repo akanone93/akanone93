@@ -104,9 +104,9 @@ A **part** is a program with one identity, one set of rights and one set of secr
 | Edge | `business` | — | Key for browser sessions of companies | Internet: companies, merchants, partners |
 | Edge | `portal` | — | Key for browser sessions of staff | Staff network |
 | Edge | `callback` | — | Nothing | External systems |
-| Work | `service`, one process per module | accounts, transfers, payments, cards, lending, savings, agents, merchants, business, marketplace, onboarding, insights, support, trust, messages, reach | The tables of its own module | `api`, `ussd`, `business`, `portal`, and modules named in the module map |
+| Work | `service`, one process per module | accounts, transfers, payments, cards, lending, savings, agents, merchants, business, marketplace, onboarding, insights, support, trust, messages, reach | The tables of its own module | `api`, `ussd`, `business`, `staff` (operations), and modules named in the module map |
 | Work | `risk` | risk | Its tables | `engine`, `identity`, services |
-| Work | `staff` | staff, operations, configuration, reporting, migration | Their tables; staff key list | `portal` |
+| Work | `staff`, one process per module | staff, operations, configuration, reporting, migration | The tables of its own module; the module `staff` also the signed lists of staff keys and rights | `portal` |
 | Work | `worker` | — | Nothing: no network, no database. Reads and writes files of foreign origin | The part that hands it one file |
 | Persons | `people` | parties, consent | Personal data | Parts with a stated purpose |
 | Persons | `identity` | identity | Sessions; token key | `api`, `ussd`, `business` |
@@ -141,7 +141,7 @@ A **cell** serves one institution in one environment. It has its own programs, d
 | `own` (default) | Own | Own servers: `core`, `vault`, `guard` | Own partition | Shared machines; guard and PIN service on separate ones | Banks in a shared installation |
 | `dedicated` | Own | Own servers | Own device | Own account, network and machines | Large banks, and banks on their own servers |
 
-Because programs are small (about 20 MB of memory each at rest), a cell needs little: a cell of the level `own` for 100,000 customers runs on three machines with 4 processor cores and 16 GB each (`QLT-019`). A shared installation is many cells beside each other, not one system with many customers inside.
+Because programs are small (about 20 MB of memory each at rest), a cell needs little: a cell of the level `own` for 100,000 customers runs on three machines with 4 processor cores and 16 GB each, and two small ones for guard, PIN service and gates (`QLT-019`). A shared installation is many cells beside each other, not one system with many customers inside.
 
 A cell lies in one country. Where data may be stored, processed and copied is decided by the residency table of [security](security.md) §6.4, which is signed configuration; a program refuses to write a class of data at a place that the table does not allow.
 
@@ -162,7 +162,7 @@ sequenceDiagram
   participant W as watch
   P->>G: sealed call: prepare transfer
   G->>A: carries it, cannot read it
-  A->>T: request with the customer's session token
+  A->>T: request with the customer's pass
   T->>E: Quote for this customer
   E-->>P: quote and confirmation content (sealed)
   P->>P: runtime shows every row; finger or PIN; signature over exactly these bytes
@@ -186,7 +186,7 @@ A movement inside the cell takes the same way without guard and connector: evide
 
 | Other path | Steps |
 |---|---|
-| Reading | Phone → `api` → module with the session token → data of this person only |
+| Reading | Phone → `api` → module with the pass of the request → data of this person only |
 | Live update | The app keeps one sealed stream; when it is closed, a push message without content tells that there is news |
 | Change by staff | `portal` → module → content with digest → signatures of two people with security keys → the acting part checks both signatures itself |
 | Callback | `callback` → `connector` → connector program checks the sender → signed inbound statement → `engine`, which accepts it only if the state of the movement allows it |

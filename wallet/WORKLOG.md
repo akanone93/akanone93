@@ -20,9 +20,9 @@ A session claims a package here before it starts and removes the line when the p
 
 | # | Point | Where |
 |---|---|---|
-| 1 | Approve the additional dependencies | [ADR W-0013](docs/adr/w-0013-dependencies.md) §3 |
+| 1 | Approve the list of dependencies for Rust, tests, services and portals | [ADR W-0013](docs/adr/w-0013-dependencies.md) |
 | 2 | Legal review of the licence text | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) |
-| 3 | Decide on the requests to the platform sessions | [../coordination/README.md](../coordination/README.md) |
+| 3 | Decide on the requests to the platform sessions; CR-0009 changes a signing rule of the platform (`SEC-028`, `SEC-032`), CR-0006 the purpose of its payments phase | [../coordination/README.md](../coordination/README.md) |
 | 4 | Name a compliance contact for the legal values of both countries | [docs/countries/README.md](docs/countries/README.md) |
 
 ## Requests between modules
@@ -33,6 +33,12 @@ A session claims a package here before it starts and removes the line when the p
 ## Notes
 
 Latest ten, newest first; older notes move unchanged to `WORKLOG-archive.md`.
+
+### 2026-12-22 — Whole system designed against a break-in
+
+- Decisions of the maintainer: the new backend is written in Rust; the plugin platform stays in Go and is a neutral tool; device trust and confirmation on the phone stay in the platform; everything else is new and part of the wallet system; an uploaded architecture of a payment switch is the measure for security.
+- Written: ADR W-0014 to W-0018, architecture, proofs, guard, watch, staff, breach analysis, recovery, contract with the platform, Rust standards; all other files adapted.
+- Changed requests to the platform: CR-0003 and CR-0004 withdrawn, CR-0005 to CR-0008 made neutral, CR-0009 to CR-0011 new.
 
 ### 2026-12-22 — Specification version 0.1.0
 

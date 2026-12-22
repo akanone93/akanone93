@@ -1,0 +1,153 @@
+# Rust Standards
+
+How Rust code of the wallet system is written. The compiler and the lints check most of it; the review checks the rest. The aim is code in which a dangerous mistake does not compile and an ordinary one is easy to see. Reasons for Rust are in [ADR W-0014](adr/w-0014-backend-in-rust.md), permitted libraries in [ADR W-0013](adr/w-0013-dependencies.md).
+
+## 1. Workspace
+
+| Rule | Detail |
+|---|---|
+| One toolchain | Version pinned in `rust-toolchain.toml`; edition 2024 |
+| Three workspaces | `wallet/backend`, `wallet/guard`, `wallet/watch`; they share only `wallet/proofs` |
+| One crate for each module | `backend/modules/<module>`; a program in `backend/parts/<part>` only joins modules, reads its configuration and gives up its abilities |
+| Shared crates are small | `backend/kit/<name>`, one subject each, no crate named `common` or `utils` |
+| Sizes | A function up to 60 lines, a file up to 500, a module crate up to about 8,000 without generated code. A larger module is split into crates by subject |
+| Release profile | `overflow-checks = true`, `lto = "fat"`, `codegen-units = 1`, symbols kept beside the program. `panic = "unwind"` for parts that serve requests, `panic = "abort"` for guard, PIN service, gates, tap, `worker` and connector programs |
+
+```toml
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "deny"
+unused_must_use = "deny"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+indexing_slicing = "deny"
+arithmetic_side_effects = "deny"
+float_arithmetic = "deny"
+as_conversions = "deny"
+await_holding_lock = "deny"
+disallowed_methods = "deny"
+disallowed_types = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+```
+
+`clippy.toml` lists as disallowed: the system clock, random sources, environment variables, `tokio::spawn`, unbounded channels, `std::process`, `HashMap` with foreign keys and the default hasher in code whose order reaches a result, and `f32` and `f64`. The places that wrap them are in `kit`. An exception is an `#[expect(…, reason = "…")]` on the smallest item, never on a module. Tests may use `unwrap` and `expect`.
+
+## 2. Types carry the rules
+
+| Type | Property |
+|---|---|
+| `Money`, `Ppm`, `Rate` | No operator that can overflow or mix currencies; `checked_add` and its like return an error of the module. Never built from a floating-point number |
+| `PartyId`, `MovementId`, … | One type for each prefix of [types](contracts/types.md) §2. Text becomes an ID only through `parse` |
+| `Personal<T>` | A name, number, address or text of a person. Has no `Debug`, `Display` or `Serialize`. Leaves its wrapper only through a function that names the purpose |
+| `Secret<T>` | As `Personal`, is overwritten when dropped, and is compared in constant time |
+| `Approved<C>` | A content whose approval was checked. Only `identity` and the library `proofs` can build it. Functions that move money take it as an argument |
+| `Permitted<C>` | An instruction with a valid permit. Only the check in `proofs` can build it. The function that sends to an external system takes it |
+| `Pass<Op>` | The checked pass of a request for one operation |
+| `Cause` | Needed to open a transaction that writes |
+| `Deadline` | Every function that waits takes one and passes it on |
+
+- **Read once, then trust the type.** Foreign input is turned into these types at the edge, with a limit for size and depth, and is never checked again further inside.
+- Enumerations for states and codes, never text or `bool` for a choice with meaning.
+- A state machine is a `match` over all pairs of state and event without a catch-all branch.
+- Tests with `compile_fail` in the documentation of the types show the forbidden uses (`ARC-091`).
+
+## 3. Errors
+
+- Each module has one error enumeration with `thiserror`. Every variant maps to one code of the module's file in one table. A new variant without a code does not compile.
+- No text as an error, no general error type (`Box<dyn Error>`, `anyhow`) in an interface.
+- An error keeps its cause for the log and gives the caller only code, reason and values without personal data.
+- A panic is a fault of the program. In a serving part it ends the request with `WLT-0001`, raises an alarm and lets the instance be replaced after its running requests. In the others it ends the program.
+- Every outside call has three results: done, not done, unknown. The type `Outcome<T>` forces the caller to handle the third.
+
+## 4. Waiting and cancelling
+
+- Every future may be dropped at any `.await`. Code is written so that this loses nothing: a transaction rolls back when dropped, and before an effect outside there is a stored step.
+- Tasks are started only in a task group that is awaited at shutdown. No task without an owner.
+- No lock is held across an `.await`. State shared in memory is read through `arc-swap` or belongs to one task that is asked by messages.
+- Channels are bounded. The code says what happens when they are full.
+- Work of more than 1 ms on the processor (hashing of files, drawing of documents) runs in the blocking pool with a limit.
+- Time and random values come from the context, so that a test can play a whole day in a second.
+
+## 5. Transactions
+
+```rust
+let quote = self.quotes.read(&ctx, quote_id).await?;
+let outcome = ctx
+    .transaction(Cause::operation("movement.Submit"), async |tx| {
+        let hold = ledger::place_hold(tx, &quote, &approved).await?;
+        movements::insert(tx, &quote, hold).await?;
+        events::write(tx, MovementAuthorised::from(&quote)).await
+    })
+    .await?;
+```
+
+- `ctx.transaction` takes the context for its duration. Calls to other parts need the context, so a call to outside within an open transaction does not compile (`ARC-024`).
+- A transaction that writes needs a `Cause`; the database refuses rows without one.
+- Isolation is `READ COMMITTED` with explicit row locks in the fixed order of `ARC-023`. A repeat after a serialisation error or deadlock is done by `kit`, at most three times.
+- Queries live in `queries/*.sql` beside the module and become typed functions through the generator. SQL is never put together from text.
+- Each query names its columns, has a limit, and has a test that its plan uses an index on RD-1.
+
+## 6. Layout of a module
+
+```
+modules/<module>/
+├── Cargo.toml
+├── src/
+│   ├── lib.rs            # the interface other modules see: one trait, its types and errors
+│   ├── rules/            # pure functions and state machines, no waiting, no storage
+│   ├── flows/            # one file for each operation: reads, decides with rules, writes
+│   ├── store.rs          # generated queries, wrapped into types
+│   ├── jobs.rs  events.rs  serve.rs
+├── queries/*.sql
+└── tests/                # integration tests with the database, examples of the module file
+```
+
+`rules/` has the highest coverage and never needs a fake. `flows/` reads like the module file: a requirement can be found in the code by its behaviour, and its ID stands in the test, not in the code.
+
+## 7. Speed
+
+- Measure first. Each share of [quality](quality.md) §1.1 has a benchmark that runs in CI.
+- One round trip to the database for one step: statements that belong together are sent together (pipelining), rows are written in groups.
+- Connections, buffers and compiled statements are kept; nothing is allocated for each row where a slice will do.
+- No copy kept in memory without a named limit, an age and a reason (`ARC-027`).
+- Clear code first. A faster form needs a benchmark that shows the gain, in the same pull request.
+
+## 8. Comments and names
+
+- Every public item says in one or two sentences what it guarantees and what it refuses. Comments explain why, not what.
+- Names are the words of the [glossary](glossary.md).
+- No comment refers to a session, a model, a ticket conversation or an earlier version of the code.
+
+## 9. Tests
+
+| Kind | Tool | Where |
+|---|---|---|
+| Rules | `#[test]`, `proptest` | Beside the code |
+| Database | `testcontainers`, one database for each test process | `tests/` |
+| Order of threads | `loom`, `shuttle` | `kit` crates with shared state |
+| Whole cell with lost messages, crashes and jumps of the clock | `turmoil` with a fixed seed; the seed is part of the failure message | `test/fault` |
+| Forms and parsers | `cargo-fuzz`; `kani` for the parsers of `proofs` | `proofs`, connector programs |
+| Weak tests | `cargo-mutants` on the crates of `QLT-050` | Weekly and before a release |
+
+## 10. Guard, PIN service, gate and watch
+
+In addition: no recursion; every loop has a bound; memory use follows from the largest accepted message; a parser refuses what it does not know; no message content in a log; each file fits on two screens; every dependency is on the short list of [ADR W-0013](adr/w-0013-dependencies.md) §5. These programs are meant to be read completely by a new reviewer in one day: together at most 12,000 lines without tests and generated code.
+
+## 11. Checklist for the review
+
+1. Can a value of the wrong kind reach a function that moves money?
+2. What happens when the future is dropped at each `.await`, and when the program is killed after each line that writes?
+3. Is every outside answer handled as done, not done and unknown?
+4. Is every loop, list, channel, file and wait bounded?
+5. Does an error, log line or event contain something of a person?
+6. Which row of the [breach analysis](breach-analysis.md) changes?
+7. Is there a test that fails if this line is removed?

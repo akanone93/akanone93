@@ -8,10 +8,11 @@ Events follow CloudEvents 1.0 in JSON, with Protocol Buffers as the schema of `d
 |---|---|
 | `id` | `evt_…`, unique; used to detect repeats |
 | `type` | Name and major version: `movement.completed.v1` |
-| `source` | `wallet/<institution>/<module>` |
+| `source` | `<cell>/<module>` |
 | `subject` | ID of the aggregate the event is about |
 | `time` | When the change was committed |
 | `sequence` | Position within the aggregate, starting at 1, without gaps |
+| `cause` | `cau_…` of the transaction that wrote the event ([proofs](proofs.md) §11) |
 | `traceparent` | W3C trace context |
 | `data` | IDs, codes, amounts and states. Never names, phone numbers, identity numbers or free text |
 
@@ -19,14 +20,15 @@ Events follow CloudEvents 1.0 in JSON, with Protocol Buffers as the schema of `d
 
 ```mermaid
 flowchart LR
-  M[Module change] -->|same transaction| O[(outbox)]
-  O --> D[Dispatcher in role engine]
-  D --> I[Modules]
-  D --> A[App event stream]
-  D --> H[Signed webhooks to partners and bank systems]
-  D --> R[Read models and reports]
+  M[Module change] -->|same transaction| O[(outbox of the module)]
+  O --> D[Dispatcher in the part of the module]
+  D --> I[Modules that the module map allows]
+  D --> A[App stream in api]
+  D --> H[connector: signed webhooks to partners and bank systems]
 ```
 
+- Each part delivers the events of its own modules. The receiver checks the certificate of the sender and that this sender may publish this type.
+- An event is news, never an order: a receiver that would move money or give a right because of an event reads the fact from its owner first.
 - Delivery is at least once. Order is kept for each `subject`; there is no order between subjects.
 - A subscriber that fails is retried with growing delays. After `events.maxAttempts` the event moves to the list of failed deliveries, an alert is raised, and later events of the same subject wait.
 - Outside receivers get webhooks signed according to the Standard Webhooks convention used by the platform, only for the types they have been granted.
@@ -36,6 +38,8 @@ flowchart LR
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
+| `ARC-076` | A part **MUST** accept an event only from the part of the module that defines its type. | S | High | SPEC |
+| `ARC-077` | A module **MUST NOT** move money, change a right or release personal data on the word of an event alone. | R, S | High | SPEC |
 | `ARC-070` | Every event type **MUST** have a schema, a defining module, and an example in the repository. A type or field **MUST NOT** be removed or change its meaning within a major version. | C | Medium | SPEC |
 | `ARC-071` | The build **MUST** reject an event schema that contains a field classified as personal or secret. | U | High | SPEC |
 | `ARC-072` | An event **MUST** reach modules within 1 s and the app stream within 2 s of its commit for 95% of events at peak load. | L | Medium | SPEC |

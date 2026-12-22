@@ -1,35 +1,52 @@
 # Module Map
 
+Which module does what, in which part it runs, and whom it may call. The tables are data: the call table of the programs, the certificates and the network rules are generated from them (`ARC-004`). What is not listed is impossible.
+
 ## 1. Modules
 
-"May call" lists the only modules whose interface may be used directly. Every module may also use `configuration` for its settings, `party.CheckRight` for the right to act for somebody else, and the shared packages for types, errors, audit and events; these are not repeated. The shared request layer verifies the approval that an operation needs, through `identity.VerifyApproval`, before the module is called. Communication in the other direction happens through events.
+"Part" is the program in which the module runs ([architecture](architecture.md) §4). "May call" lists the only modules whose interface may be used directly. Three things are open to every module and not repeated: settings of `configuration`, the right to act for somebody else (`party.CheckRight`), and the shared crates for types, errors, audit, events and records. The shared request layer checks pass, permission and approval of an operation before the module is called ([proofs](contracts/proofs.md) §2.4). Communication in the other direction happens through events.
 
-### Base
+### Money
 
-| Module | Prefix | Package and schema | Errors `WLT-` | May call | Responsible for |
-|---|---|---|---|---|---|
-| [ledger](modules/ledger.md) | `LED` | `ledger` | 1000–1049 | — | Accounts, journals, holds, balances, proof, day closing |
-| [wallets](modules/wallets.md) | `WAL` | `wallet` | 1050–1099 | ledger, connectors | Wallets of every kind, native or connected; safeguarded money |
-| [configuration](modules/configuration.md) | `CFG` | `config` | 1550–1599 | — | Institutions, country packs, products, features, brand, versions |
-| [connectors](modules/connectors.md) | `CNX` | `connector` | 1600–1699 | — | Calls to external systems, callbacks, health, simulators |
+| Module | Prefix | Package and schema | Part | Errors `WLT-` | May call | Responsible for |
+|---|---|---|---|---|---|---|
+| [ledger](modules/ledger.md) | `LED` | `ledger` | `engine` | 1000–1049 | — | Accounts, journals, holds, balances, proof, day closing |
+| [wallets](modules/wallets.md) | `WAL` | `wallet` | `engine` | 1050–1099 | ledger, connectors | Wallets of every kind, native or connected; safeguarded money |
+| [movement](modules/movement.md) | `MOV` | `movement` | `engine` | 1100–1199 | wallets, ledger, pricing-limits, risk, identity, guard, connectors, parties (accounts outside the system only) | Every instruction that moves money, from quote to final state |
+| [pricing-limits](modules/pricing-limits.md) | `PRL` | `pricing` | `engine` | 1200–1249 | connectors | Fees, taxes, commission, exchange rates, limits |
+| [settlement](modules/settlement.md) | `STL` | `settlement` | `engine` | 1250–1299 | movement, wallets, ledger, connectors | Settlement with agents, merchants, billers, networks; reconciliation |
 
-### Foundations
+### Exit
 
-| Module | Prefix | Package and schema | Errors `WLT-` | May call | Responsible for |
-|---|---|---|---|---|---|
-| [movement](modules/movement.md) | `MOV` | `movement` | 1100–1199 | wallets, ledger, pricing-limits, risk, connectors, identity, parties (outside accounts only) | Every instruction that moves money, from quote to final state |
-| [pricing-limits](modules/pricing-limits.md) | `PRL` | `pricing` | 1200–1249 | connectors | Fees, taxes, commission, exchange rates, limits |
-| [settlement](modules/settlement.md) | `STL` | `settlement` | 1250–1299 | movement, wallets, ledger, connectors | Settlement with agents, merchants, billers, networks; reconciliation |
-| [parties](modules/parties.md) | `PTY` | `party` (vault) | 1300–1349 | — | Persons, organisations, roles, relations, personal data |
-| [identity](modules/identity.md) | `IDN` | `identity` (vault) | 1350–1449 | parties, connectors, risk, messages | Sign-in, devices, PIN, approval of transactions, recovery |
-| [consent](modules/consent.md) | `CNS` | `consent` (vault) | 1500–1549 | parties | Consents, privacy requests, retention |
-| [risk](modules/risk.md) | `RSK` | `risk` | 1700–1749 | parties, connectors | Decisions on fraud and money laundering, screening, cases |
-| [messages](modules/messages.md) | `MSG` | `message` | 2250–2299 | parties, consent, connectors | Push, SMS, email, inbox, templates |
+| Module | Prefix | Package and schema | Part | Errors `WLT-` | May call | Responsible for |
+|---|---|---|---|---|---|---|
+| [guard](modules/guard.md) | `GRD` | `guard` (own database) | `guard`; one `gate` for each external system | 2650–2699 | — | Permit for every payment that leaves; credentials of external systems |
+| [connectors](modules/connectors.md) | `CNX` | `connector` | `connector`; one program for each external system | 1600–1699 | — | Calls to external systems, callbacks, health, simulators |
+
+### Persons
+
+| Module | Prefix | Package and schema | Part | Errors `WLT-` | May call | Responsible for |
+|---|---|---|---|---|---|---|
+| [parties](modules/parties.md) | `PTY` | `party` (vault) | `people` | 1300–1349 | — | Persons, organisations, roles, relations, personal data |
+| [consent](modules/consent.md) | `CNS` | `consent` (vault) | `people` | 1500–1549 | parties | Consents, privacy requests, retention |
+| [identity](modules/identity.md) | `IDN` | `identity` (vault), `pin` (vault, only the PIN service) | `identity`, `pin` | 1350–1449 | parties, guard, connectors, risk, messages | Sign-in, devices, PIN, check of confirmations, recovery |
+
+### Control
+
+| Module | Prefix | Package and schema | Part | Errors `WLT-` | May call | Responsible for |
+|---|---|---|---|---|---|---|
+| [staff](modules/staff.md) | `STF` | `staff` (vault) | `staff` | 2750–2799 | guard | Staff persons, security keys, rights, changes with signatures |
+| [configuration](modules/configuration.md) | `CFG` | `config` | `staff` | 1550–1599 | staff | Institutions, country packs, products, features, brand, versions |
+| [risk](modules/risk.md) | `RSK` | `risk` | `risk` | 1700–1749 | parties, connectors | Decisions on fraud and money laundering, screening, cases |
+| [watch](modules/watch.md) | `SAF` | `watch` (own database) | `watch` (safety zone), `tap` | 2700–2749 | — | Second bookkeeping, evidence, stop orders, damage report |
 
 ### Services
 
+Each runs in its own process of the part `service`, or `staff` where noted.
+
 | Module | Prefix | Package and schema | Errors `WLT-` | May call | Responsible for |
 |---|---|---|---|---|---|
+| [messages](modules/messages.md) | `MSG` | `message` | 2250–2299 | parties, consent, connectors | Push, SMS, email, inbox, templates |
 | [onboarding](modules/onboarding.md) | `ONB` | `onboarding` (vault) | 1450–1499 | parties, identity, consent, risk, wallets, connectors, messages | Registration, identity checks, levels, closing |
 | [accounts](modules/accounts.md) | `ACC` | `account` (core; names for the search in vault) | 1750–1799 | wallets, movement, connectors, parties | One view of everything held; history, statements |
 | [transfers](modules/transfers.md) | `TRF` | `transfer` | 1800–1849 | movement, parties, wallets, connectors, messages | Payees, transfers, schedules, requests, splits |
@@ -39,21 +56,24 @@
 | [savings](modules/savings.md) | `SAV` | `savings` | 2000–2049 | movement, wallets, ledger, connectors, parties, messages | Goals, deposits, groups, insurance, investments view |
 | [agents](modules/agents.md) | `AGT` | `agent` | 2050–2099 | movement, wallets, parties, onboarding, risk, settlement, messages | Agent network, cash services, float, commission |
 | [merchants](modules/merchants.md) | `MER` | `merchant` | 2100–2149 | movement, wallets, parties, onboarding, risk, settlement, connectors, messages | Merchants, shops, tills, QR, links, refunds |
-| [business](modules/business.md) | `BUS` | `business` | 2150–2199 | movement, wallets, parties, identity, transfers, payments, messages | Company users, approval rules, bulk payments, invoices |
+| [business](modules/business.md) | `BUS` | `business` | 2150–2199 | movement, wallets, parties, identity, transfers, payments, guard, messages | Company users, approval rules, bulk payments, invoices |
 | [marketplace](modules/marketplace.md) | `MKT` | `market` | 2200–2249 | movement, wallets, ledger, merchants, consent, parties, messages | Partners, mini apps, offers, points |
 | [support](modules/support.md) | `SUP` | `support` | 2300–2349 | movement, accounts, parties, messages, risk | Help, chat, complaints, disputes |
 | [insights](modules/insights.md) | `INS` | `insight` | 2350–2399 | accounts, connectors, consent, parties, messages | Categories, budgets, forecasts, credit score view |
 | [trust](modules/trust.md) | `TRS` | `trust` | 2400–2449 | identity, risk, movement, cards, messages | Security centre, warnings, fraud report, emergency stop |
 | [reach](modules/reach.md) | `RCH` | `reach` | 2450–2499 | parties | Languages, accessibility, light mode, USSD, Islamic finance |
-| [operations](modules/operations.md) | `OPS` | `ops` | 2500–2549 | every module | Staff work: search, queues, adjustments, approvals |
-| [reporting](modules/reporting.md) | `RPT` | `report` | 2550–2599 | every module, read only | Regulatory, financial and management reports |
-| [migration](modules/migration.md) | `MIG` | `migration` | 2600–2649 | every module | Import, linking, parallel use, launch |
+| [operations](modules/operations.md) | `OPS` | `ops` (part `staff`) | 2500–2549 | every module of the cell, only with the pass of the staff person who asks | Staff work: search, queues, adjustments, approvals |
+| [reporting](modules/reporting.md) | `RPT` | `report` (part `staff`) | 2550–2599 | every module of the cell, only operations that return totals or rows without names | Regulatory, financial and management reports |
+| [migration](modules/migration.md) | `MIG` | `migration` (part `staff`) | 2600–2649 | parties, identity, wallets, ledger, movement, consent, transfers, connectors, messages. The program exists in the cell only from the first import to the end of hypercare | Import, linking, parallel use, launch |
 
 ### Rules without a module of their own
 
 | Subject | Prefix | File |
 |---|---|---|
 | Architecture | `ARC` | [architecture.md](architecture.md) |
+| Proofs and signed statements | `PRF` | [contracts/proofs.md](contracts/proofs.md) |
+| Breach analysis | `BRC` | [breach-analysis.md](breach-analysis.md) |
+| Damage, recovery and continuation | `RCV` | [recovery.md](recovery.md) |
 | Connection with the plugin platform | `PLT` | [platform-integration.md](platform-integration.md) |
 | Quality: speed, availability, capacity, observability, maintainability | `QLT` | [quality.md](quality.md) |
 | Security baseline | `SCR` | [security.md](security.md) |
@@ -87,18 +107,21 @@ The customer-facing part of a module is delivered as plugins of one platform app
 | `merchant_tools` | Accept, refund, tills, settlement, reports | Merchants and cashiers | Payment status |
 | `business_tools` | Approvals, bulk status, team, invoices | Business users | Approvals |
 
-PIN entry, sign-in and approval screens are never plugin pages. They belong to the host package `wallet_identity` ([platform-integration.md](platform-integration.md) §5).
+Three things are never plugin pages: sign-in and PIN entry belong to the host package `wallet_identity`, and the confirmation of a payment is a sheet of the platform's runtime ([platform-integration.md](platform-integration.md) §5, §6).
 
 ## 3. Order of dependency
 
 ```mermaid
 flowchart LR
+  STF[staff] --> CFG
   LED --> WAL --> MOV
   CFG --> WAL
   CNX --> WAL
   PRL --> MOV
   RSK --> MOV
+  GRD[guard] --> MOV
   PTY --> IDN --> MOV
+  GRD --> IDN
   CNS --> ONB
   PTY --> ONB
   MOV --> ACC & TRF & PMT & CRD & LND & SAV & AGT & MER & BUS & MKT
@@ -106,6 +129,20 @@ flowchart LR
   ACC --> INS & SUP
   IDN --> TRS
   ACC --> OPS --> RPT --> MIG
+  LED -.change stream.-> SAF[watch]
+  SAF -.cover, stop.-> GRD
 ```
 
-The module `movement` calls `risk` and `identity`; neither of them calls `movement`. When a decision needs the history of movements, `risk` builds it from events.
+The module `movement` calls `risk`, `identity` and `guard`; none of them calls `movement`. When a decision needs the history of movements, `risk` builds it from events. The watch is called by nobody and calls nobody: it reads the change stream and the records, and its orders reach the parts through their own stream.
+
+## 4. Who may be reached from outside
+
+| From | Part | Modules behind it |
+|---|---|---|
+| The app, through the gateway of the platform or the second address | `api` | identity, consent, all services except operations, reporting, migration |
+| The operator's line for USSD | `ussd` | identity; the menus come from the platform |
+| Browsers of companies, merchants and partners | `business` | identity, business, accounts, transfers, payments, merchants, marketplace, support |
+| Browsers of staff | `portal` | staff, operations, configuration, reporting, migration |
+| Browsers of safety staff | `watch` | — |
+| External systems that call back | `callback` | connectors |
+| Administrators of an installation (`walletctl`) | The release line | Procedures of [recovery](recovery.md) §6 |

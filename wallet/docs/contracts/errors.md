@@ -36,7 +36,7 @@ A developer message in English is added only in the environment `test`.
 |---|---|---|---|
 | `WLT-0001` | `INTERNAL` | An unexpected fault; always logged and alerted | Something went wrong. Nothing was charged unless a receipt is shown |
 | `WLT-0002` | `INVALID_REQUEST` | A field is missing, malformed or out of range; the field is named | The field is marked with its rule |
-| `WLT-0003` | `NOT_AUTHENTICATED` | No valid principal | Sign in again |
+| `WLT-0003` | `NOT_AUTHENTICATED` | No valid principal; pass, token or cell do not fit | Sign in again |
 | `WLT-0004` | `NOT_FOUND` | The entity does not exist or belongs to someone else | This could not be found |
 | `WLT-0005` | `NOT_ALLOWED` | The principal lacks the right, role or feature | This service is not available for this account |
 | `WLT-0006` | `CHANGED_MEANWHILE` | The version sent is no longer current | The information has changed. Please check it again |
@@ -50,11 +50,14 @@ A developer message in English is added only in the environment `test`.
 | `WLT-0014` | `MAINTENANCE` | The institution or the installation is in maintenance | Maintenance until the time shown |
 | `WLT-0015` | `ASSURANCE_TOO_LOW` | The device does not reach the integrity level needed | This phone does not meet the security needs of this service, with alternatives |
 | `WLT-0016` | `STAFF_APPROVAL_PENDING` | A second person must approve; the request has been recorded | — (staff) |
+| `WLT-0017` | `REDUCED_SERVICE` | The service level of the cell does not allow the operation ([recovery](../recovery.md) §5) | The text of the level: what works now and when the next news comes |
+| `WLT-0018` | `STOPPED` | A stop order covers the person, account, module or exit | This is stopped for safety reasons, with the way to help |
 
 ## 4. Rules
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
+| `ARC-064` | A refusal because of a pass, statement, permit or certificate **MUST NOT** tell the caller which check failed. The details go to the records of the watch. | S | High | SPEC |
 | `ARC-060` | Every error **MUST** come from one registry in code, generated into a reference page and into the Dart and TypeScript clients. An unregistered code **MUST** fail the build. | U, C | Medium | SPEC |
 | `ARC-061` | Every error that a customer can meet **MUST** have a text in every language of the institution, with a next step. | U | Medium | SPEC |
 | `ARC-062` | An operation **MUST NOT** reveal whether a person, phone number, account or document exists to a caller who is not entitled to know it: the answer and its duration **MUST** be the same in both cases. | S | High | SPEC |

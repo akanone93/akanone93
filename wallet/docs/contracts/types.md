@@ -48,6 +48,11 @@ An entity ID is a three-letter prefix, an underscore and 26 characters: a UUIDv7
 | `rpt_` | Report | `mig_` | Migration run |
 | `xac_` | Outside account | `nte_` | Private text |
 | `cnv_` | Conversation with support | `ntc_` | Notice about a disturbed service |
+| `cel_` | Cell (institution and environment) | `stf_` | Staff person |
+| `chg_` | Change that staff sign | `mnd_` | Mandate |
+| `itr_` | Instruction of the engine to an exit | `prm_` | Permit of the guard |
+| `cau_` | Cause of a change of data | `stp_` | Stop order of the watch |
+| `fnd_` | Finding of the watch | | |
 
 A **movement reference** is what people read, say and type: ten characters of Crockford Base32 and one check character, shown as `K7QM-4T2X-9PC`. It is unique within an institution. Entering it wrongly by one character or swapping two neighbours is detected.
 
@@ -87,28 +92,31 @@ A **movement reference** is what people read, say and type: ten characters of Cr
 
 ## 7. Principals
 
-Every request is handled for one principal, built from verified sources only:
+Every request is handled for one principal. Each part builds it itself from sources it has checked itself, never from a field another part has filled in:
 
 | Field | From |
 |---|---|
-| `institution_id`, `environment` | Assertion (`org`, `app`, `env`), staff session, business session or partner credential |
-| `party_id` | Verified user token; empty before sign-in |
-| `acting_for` | Party or outlet for which the person acts: a company, a merchant, an agent outlet, a child account |
+| `cell_id` (institution and environment) | The address at which the request arrives; compared with the cell in every statement |
+| `party_id` | Session token in the pass of the request ([proofs](proofs.md) §2.4); empty before sign-in |
+| `staff_id` | Session token of the staff person, with the signature of the browser key |
+| `acting_for` | Party or outlet for which the person acts: a company, a merchant, an agent outlet, a child account; checked with `party.CheckRight` |
 | `role` | `customer`, `agent`, `merchant`, `business`, `partner`, `staff`, `system` |
-| `device_id`, `assurance` | Assertion (`sub`, `al`) |
-| `channel` | `app`, `ussd`, `ops`, `business`, `partner`, `system` |
-| `approval` | Proof that the person approved this exact content, with method and time |
+| `phone_key` | Thumbprint in the session token; the pass is signed with this key |
+| `device_id`, `assurance` | Assertion of the platform (`sub`, `al`); a hint, never proof of a person |
+| `channel` | `app`, `ussd`, `ops`, `business`, `partner`, `system`; from the part of the edge that received the request |
+| `approval` | Evidence that the person confirmed this exact content ([proofs](proofs.md) §2) |
+| `purpose` | For jobs and events without a person: one of the purposes of the module (`ARC-088`) |
 
 ## 8. Requirements
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ARC-050` | Amounts, rates and percentages **MUST** use the types of §1 in every interface, table and event. The build **MUST** fail when a floating-point type is used in a package that handles money. | U | High | SPEC |
+| `ARC-050` | Amounts, rates and percentages **MUST** use the types of §1 in every interface, table and event. The build **MUST** fail when a floating-point type is used in a crate that handles money. | U | High | SPEC |
 | `ARC-051` | Splitting an amount **MUST** always give parts whose sum is the amount, for every amount, currency and number of parts. | P | High | SPEC |
-| `ARC-052` | Conversions between `Money` and the decimal text used in approval summaries and files **MUST** be exact in both directions and **MUST** refuse text with more decimals than the currency has. | P | High | SPEC |
+| `ARC-052` | Conversions between `Money` and the decimal text used in confirmations and files **MUST** be exact in both directions and **MUST** refuse text with more decimals than the currency has. | P | High | SPEC |
 | `ARC-053` | An ID with a wrong prefix, length or character **MUST** be refused before any look-up. | U | Low | SPEC |
 | `ARC-054` | A movement reference with one wrong character or two swapped neighbours **MUST** be reported as mistyped and never as another movement. | P | Medium | SPEC |
-| `ARC-055` | The rules for repeats in §6 **MUST** be implemented once, used by every operation that changes state, and hold for concurrent repeats on different replicas. | P, I, F | High | SPEC |
+| `ARC-055` | The rules for repeats in §6 **MUST** be implemented once, used by every operation that changes state, and hold for concurrent repeats on different instances. | P, I, F | High | SPEC |
 | `ARC-056` | Masked values **MUST** be computed on the server. An operation **MUST NOT** return a full value together with an instruction to hide it, except for the owner's own data on a page marked secure. | S | High | SPEC |
 
 ## 9. Acceptance examples
@@ -117,5 +125,5 @@ Every request is handled for one principal, built from verified sources only:
 |---|---|---|---|
 | `ARC-051/a` | 100 minor units and three equal receivers | The amount is split | The parts are 34, 33 and 33 |
 | `ARC-052/a` | The text `12.505` and the currency ETB | It is converted to money | It is refused with `WLT-0002` |
-| `ARC-055/a` | Two identical transfer requests with one key reach two replicas in the same millisecond | Both are processed | One movement exists and both callers receive the same movement ID |
+| `ARC-055/a` | Two identical transfer requests with one key reach two instances in the same millisecond | Both are processed | One movement exists and both callers receive the same movement ID |
 | `ARC-055/b` | A key was used for a transfer of ETB 100 | The same key arrives with ETB 200 | The answer is `WLT-0007` and no second movement exists |

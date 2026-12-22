@@ -6,7 +6,7 @@ Binding for every session that works in `wallet/`. The root [AGENTS.md](../AGENT
 
 1. Read this file, [WORKLOG.md](WORKLOG.md) and the open requests in [../coordination/requests/](../coordination/README.md).
 2. Take one work package from [docs/build-plan.md](docs/build-plan.md) whose needs are `DONE` and which nobody has claimed. Claim it in `WORKLOG.md` with the branch name, commit and push the claim before writing code.
-3. Read the files the package names: its module file, [docs/principles.md](docs/principles.md), [docs/conventions.md](docs/conventions.md), the shared contracts. Read more only when a file refers to it.
+3. Read the files the package names: its module file, [docs/principles.md](docs/principles.md), [docs/conventions.md](docs/conventions.md), [docs/rust-standards.md](docs/rust-standards.md) for Rust, the shared contracts, and the row of the part in the [breach analysis](docs/breach-analysis.md). Read more only when a file refers to it.
 4. Set the requirements of the package to `WIP`.
 
 After a context compaction, start again at step 1. A summary is no source for rules, names or state.
@@ -14,6 +14,7 @@ After a context compaction, start again at step 1. A summary is no source for ru
 ## 2. While working
 
 - The specification decides. If it is wrong, unclear or cannot be followed, stop and use the procedure in [docs/conventions.md](docs/conventions.md) §7. Nothing is decided silently.
+- Ask for every change: *what could somebody do who has taken this part?* If the answer grows, the row of the breach analysis changes in the same pull request, or the change is not made.
 - Tests come first for every refusal, time-out and repeat. Each test names the requirement it proves.
 - Names of operations, events, errors, settings and permissions are taken from the module files exactly.
 - Another module is used only through its interface. If something is missing there, add a request in `WORKLOG.md` for the owner of that package, and use a fake until it exists.
@@ -34,8 +35,13 @@ After a context compaction, start again at step 1. A summary is no source for ru
 | Money | Whole minor units; only through the ledger; idempotency key everywhere; an unknown outcome stays unknown (P-1 to P-7) |
 | Personal data | Only in `vault`; never in logs, events, metrics, traces, errors, file names or test data. Tests use generated persons |
 | Secrets | Never in the repository, in configuration documents or in output |
-| Security | No weaker default, no skipped check, no "temporary" bypass. Changes to signing, PIN, sessions, approval, encryption and access need the maintainer |
+| Security | No weaker default, no skipped check, no "temporary" bypass. Changes to signing, PIN, sessions, approval, encryption, abilities of a part and access need the maintainer |
+| Parts | A part gets no credential, route, library or right that its row in [docs/architecture.md](docs/architecture.md) §4 does not name. No part believes another part's word where a proof exists (P-22 to P-32) |
+| Two sides of a check | Who has written code of the engine, the modules or the connectors does not write or review code of the guard, the PIN service, the gates or the watch, and the reverse. The two sides share only `wallet/proofs` and the documents |
+| Live systems | No session has access to a live installation, its keys, its data or the signing of releases |
+| Unsafe code | None. `#![forbid(unsafe_code)]` in every crate |
 | Institutions | No country, bank or brand name in source code; differences are configuration |
+| Platform | The plugin platform is a general tool. Nothing about money, payments or banks is asked of it or put into it ([ADR W-0017](docs/adr/w-0017-neutral-platform.md)) |
 | Dependencies | Only those of [ADR W-0013](docs/adr/w-0013-dependencies.md) |
 | Tests | Never deleted, skipped or weakened to make a change pass; no retry of a failing test until it passes |
 | Generated code | Only through `make wallet-gen` |
@@ -48,11 +54,13 @@ These targets are created by the first work packages. Until then they do not exi
 
 | Command | Purpose |
 |---|---|
-| `make wallet-dev` | Local installation with simulators, portals and seeded data |
+| `make wallet-dev` | Local cell with guard, watch, simulators, portals and seeded data |
 | `make wallet-check` | Format, lint, build, unit and integration tests, contract checks, `reqcheck` |
 | `make wallet-gen` | Code from Protocol Buffers, SQL and error registry |
 | `make wallet-e2e` | End-to-end suite against the simulators |
 | `make wallet-load`, `make wallet-fault` | Load and fault suites |
+| `make wallet-breach PART=<name>` | Breach tests with an intruder inside one part |
+| `make wallet-restore-drill` | Rebuild of a cell with replay |
 | `make wallet-conformance CONNECTOR=<name>` | Conformance suite of one connector |
 
 ## 6. Review by risk

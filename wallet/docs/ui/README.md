@@ -3,7 +3,7 @@
 | File | Content |
 |---|---|
 | [portal-ui-standard.md](portal-ui-standard.md) | The supplied standard: principles, tokens, typography, layout, motion, components, page types, source code of the shared parts. Unchanged copy; it is the base |
-| [portal-ui-extensions.md](portal-ui-extensions.md) | Additions for money and operations: components, layouts, states, charts, flares, both portals' shells (`UIX`) |
+| [portal-ui-extensions.md](portal-ui-extensions.md) | Additions for money and operations: components, layouts, states, charts, lights, frames of the portals (`UIX`) |
 | [operations-portal.md](operations-portal.md) | Pages of the staff workspace (`PRT-001` to `PRT-499`) |
 | [business-portal.md](business-portal.md) | Pages for companies and merchants (`PRT-500` to `PRT-799`) |
 | [reference.html](reference.html) | A rendered page with the main components. Open it in a browser |
