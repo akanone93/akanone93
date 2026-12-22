@@ -10,6 +10,9 @@ package adapter
 
 import (
 	"context"
+	"log/slog"
+	"net/http"
+	"net/netip"
 	"time"
 
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -180,6 +183,34 @@ type Adapter interface {
 	Push(ctx context.Context, p Push) (session string, err error)
 	SendSMS(ctx context.Context, m SMS) (providerID string, err error)
 	SIMSwap(ctx context.Context, msisdn string) (SIMSwap, error)
+}
+
+// Served is an adapter the operator calls over HTTP. The role mounts its
+// handler under a path of the adapter's own, on a listener that has already
+// checked the connection's client certificate and address (USSD-011).
+type Served interface {
+	Adapter
+	// HTTPHandler returns the handler of the operator's requests, which it
+	// passes to h.
+	HTTPHandler(h Handler) http.Handler
+}
+
+// Config is a configured connection: what an administrator filled in for a
+// profile.
+type Config struct {
+	// ID names the connection in events, logs and metrics.
+	ID string
+	// Values and Secrets are the profile's fields by name. Secrets are
+	// opened for the instance that runs the connection and appear in no
+	// error, log, metric or trace (SEC-092).
+	Values, Secrets map[string]string
+	// Networks are the ranges the operator calls from; empty refuses every
+	// caller of a Served adapter (USSD-011).
+	Networks []netip.Prefix
+	// Client reaches the operator, under the installation's egress rules.
+	Client *http.Client
+	Logger *slog.Logger
+	Now    func() time.Time
 }
 
 // Missing is the error for a capability a connection lacks.
