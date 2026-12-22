@@ -8,17 +8,18 @@
  */
 
 import { BoxConstraints } from "../flutter/constraints.ts";
+import { Axis, type CrossAxisAlignment, MainAxisSize, RenderFlex } from "../flutter/flex.ts";
 import { EdgeInsets, EdgeInsetsDirectional, type EdgeInsetsGeometry } from "../flutter/geometry.ts";
 import { buildListTile, type ListTileTitleAlignment } from "../flutter/material/list-tile.ts";
 import { type TextRole, VisualDensity } from "../flutter/material/theme.ts";
 import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
-import { RenderPadding } from "../flutter/shifted-box.ts";
+import { RenderPadding, RenderPositionedBox } from "../flutter/shifted-box.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
 import { ownTextStyle } from "../paint/text-style.ts";
 import { FontStyle } from "../text/paragraph-engine.ts";
-import { type MaterialContext, materialFontFamily, only, required, style } from "./material-scene.ts";
-import { padding, type SceneNode } from "./scene.ts";
+import { type MaterialContext, materialFontFamily, only, required, slot, style } from "./material-scene.ts";
+import { alignment, padding, type SceneNode } from "./scene.ts";
 
 type TileBuilder = (node: SceneNode, ctx: MaterialContext) => RenderBox;
 
@@ -127,20 +128,69 @@ const controlTile: TileBuilder = (node, ctx) => {
   return buildTile(node, ctx, first ? own : secondary, first ? secondary : own);
 };
 
+/** The width of a shape's side, which insets an expansion tile's content (`ShapeDecoration.padding`). */
+function sideWidth(value: unknown): number {
+  const side = typeof value === "object" && value !== null ? (value as Record<string, unknown>)["side"] : undefined;
+  return typeof side === "object" && side !== null ? (num((side as Record<string, unknown>)["width"]) ?? 1) : 0;
+}
+
+/**
+ * `ExpansionTile`: its header tile, the arrow leading or trailing, and when it starts open its children in a column,
+ * padded and aligned below it. Without a shape it keeps 1 px above and below for the border an open tile draws.
+ */
+const expansionTile: TileBuilder = (node, ctx) => {
+  const p = node.props;
+  const open = p["initiallyExpanded"] === true;
+  const leads = p["controlAffinity"] === "leading";
+  const arrow = box(24, 24);
+  arrow.debugId = ctx.text?.parts === true ? `${node.id}#control` : null;
+  const leading = part(node, ctx, "leading") ?? (leads ? arrow : null);
+  const trailing = p["showTrailingIcon"] === false ? null : (part(node, ctx, "trailing") ?? (leads ? null : arrow));
+  const tile = buildTile({ ...node, props: { ...p, contentPadding: p["tilePadding"] } }, ctx, leading, trailing);
+  const shaped = p["shape"] !== undefined || p["collapsedShape"] !== undefined;
+  const width = sideWidth(p[open ? "shape" : "collapsedShape"]);
+  const inset = shaped ? EdgeInsets.all(width) : EdgeInsets.symmetric({ vertical: 1 });
+  const children = slot(node, "child");
+  return new RenderPadding({
+    padding: inset,
+    child: !open || children.length === 0 ? tile : column([tile, body(node, ctx, children)], "center", ctx),
+  });
+};
+
+/** The open part of an expansion tile: `Align`, `Padding` and `Column` around its children. */
+function body(node: SceneNode, ctx: MaterialContext, children: readonly SceneNode[]): RenderBox {
+  const p = node.props;
+  const cross = p["expandedCrossAxisAlignment"];
+  const own = column(
+    children.map((c) => ctx.build(c)),
+    typeof cross === "string" ? (cross as CrossAxisAlignment) : "center",
+    ctx,
+  );
+  const around = p["childrenPadding"];
+  return new RenderPositionedBox({
+    alignment: alignment(p["expandedAlignment"]),
+    textDirection: ctx.direction,
+    child:
+      typeof around === "object" && around !== null
+        ? new RenderPadding({ padding: padding(around), textDirection: ctx.direction, child: own })
+        : own,
+  });
+}
+
+function column(children: RenderBox[], cross: `${CrossAxisAlignment}`, ctx: MaterialContext): RenderBox {
+  return new RenderFlex({
+    children,
+    direction: Axis.vertical,
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: cross as CrossAxisAlignment,
+    textDirection: ctx.direction,
+  });
+}
+
 /** The list tile builders, merged into the Material composites. */
 export const tileBuilders: Readonly<Record<string, TileBuilder>> = {
   ListTile: (node, ctx) => buildTile(node, ctx, part(node, ctx, "leading"), part(node, ctx, "trailing")),
-  // The tile and its 1-px border above and below; the trailing arrow is a 24-px icon.
-  ExpansionTile: (node, ctx) =>
-    new RenderPadding({
-      padding: EdgeInsets.symmetric({ vertical: 1 }),
-      child: buildTile(
-        node,
-        ctx,
-        part(node, ctx, "leading"),
-        node.props["showTrailingIcon"] === false ? null : box(24, 24),
-      ),
-    }),
+  ExpansionTile: expansionTile,
   CheckboxListTile: controlTile,
   SwitchListTile: controlTile,
   RadioListTile: controlTile,

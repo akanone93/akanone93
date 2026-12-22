@@ -104,3 +104,28 @@ describe("[STU-005] a list tile's colours by state (ListTile.build, _LisTileDefa
     expect((big?.x ?? 0) + (big?.w ?? 0) / 2).toBe((plain?.x ?? 0) + (plain?.w ?? 0) / 2);
   });
 });
+
+describe("[STU-005] an expansion tile as it starts (ExpansionTile, _ExpansionTileDefaultsM3)", () => {
+  test("collapsed: onSurface texts, onSurfaceVariant icons, no surface", () => {
+    const t = tile("ExpansionTile", { textColor: RED, iconColor: RED }, {});
+    expect([t.title, t.subtitle]).toEqual(Array(2).fill(roleColor(theme, "onSurface")));
+    expect(t.icon).toBe(roleColor(theme, "onSurfaceVariant"));
+    expect(t.boxes).toEqual([]);
+  });
+
+  test("open: textColor, primary icons, lines of the divider colour above and below", () => {
+    const t = tile("ExpansionTile", { initiallyExpanded: true, textColor: RED });
+    expect(t.title).toBe(0xff0000ff);
+    expect(t.icon).toBe(roleColor(theme, "primary"));
+    const side = { color: roleColor(theme, "outline"), width: 1 };
+    expect(t.boxes[0]?.border).toEqual({ kind: "sides", top: side, bottom: side });
+  });
+
+  test("its colours and shape follow collapsed and open", () => {
+    const props = { collapsedTextColor: RED, collapsedIconColor: RED, collapsedBackgroundColor: RED };
+    const t = tile("ExpansionTile", { ...props, collapsedShape: { kind: "stadium" } });
+    expect([t.title, t.icon, t.boxes[0]?.fill]).toEqual(Array(3).fill(0xff0000ff));
+    expect(t.boxes[0]?.radii).toEqual([36, 36, 36, 36]);
+    expect(tile("ExpansionTile", { enabled: false, textColor: RED }).title).toBe(0x00000061);
+  });
+});

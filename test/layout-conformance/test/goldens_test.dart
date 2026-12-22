@@ -655,6 +655,17 @@ ListTileControlAffinity? _affinity(Object? value) => value == null
 MaterialTapTargetSize? _tapTargetSize(Object? value) =>
     value == null ? null : MaterialTapTargetSize.values.byName(value as String);
 
+Alignment? _corner(Object? value) {
+  if (value == null) {
+    return null;
+  }
+  final Map<String, Object?> at = value as Map<String, Object?>;
+  return Alignment(_number(at['x']), _number(at['y']));
+}
+
+CrossAxisAlignment? _cross(Object? value) =>
+    value == null ? null : CrossAxisAlignment.values.byName(value as String);
+
 /// The slot children of [node] built, keyed by slot name.
 Map<String, List<Widget>> _buildSlots(
   Map<String, Object?> node,
@@ -1209,6 +1220,25 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         leading: one('leading'),
         title: one('title')!,
         subtitle: one('subtitle'),
+        initiallyExpanded: props['initiallyExpanded'] == true,
+        tilePadding: _insets(props['tilePadding']),
+        childrenPadding: _insets(props['childrenPadding']),
+        expandedCrossAxisAlignment: _cross(props['expandedCrossAxisAlignment']),
+        expandedAlignment: _corner(props['expandedAlignment']),
+        controlAffinity: _affinity(props['controlAffinity']),
+        minTileHeight: _optional(props['minTileHeight']),
+        visualDensity: _tileDensity(props),
+        shape: props['shape'] == null
+            ? null
+            : RoundedRectangleBorder(
+                side: BorderSide(
+                  width: _number(
+                    ((props['shape']! as Map<String, Object?>)['side']!
+                        as Map<String, Object?>)['width'],
+                  ),
+                ),
+              ),
+        children: slots['child'] ?? const <Widget>[],
       );
     case 'BackButton':
       return BackButton(key: key, onPressed: () {});

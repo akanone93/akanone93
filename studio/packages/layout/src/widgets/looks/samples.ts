@@ -136,18 +136,25 @@ export interface Base {
   readonly props: Props;
   readonly acts: boolean;
   readonly icons: boolean;
+  /** Slots left empty, where what fills one replaces what the widget draws itself. */
+  readonly without?: readonly string[];
 }
 
 const content = /label|title|text|value|data|name|icon|status|message/i;
 const on = /^(value|selected|checked|filled|initiallyExpanded|expanded)$/;
 
 /**
- * Further states one widget is seen in, with icons and every action: a tile that is not selected (its icons take its
- * own colour), and a radio tile whose narrow `secondary` leads.
+ * Further states one widget is seen in, with every action: a tile that is not selected (its icons take its own colour),
+ * a radio tile whose narrow `secondary` leads, and an expansion tile without its own `leading` and `trailing` (so its
+ * arrow shows), one of them open in a shape that clips.
  */
-const extraProps: Readonly<Record<string, readonly Props[]>> = {
-  ListTile: [{}],
-  RadioListTile: [{ controlAffinity: "trailing" }],
+const extraBases: Readonly<Record<string, readonly { props: Props; without?: readonly string[] }[]>> = {
+  ListTile: [{ props: {} }],
+  RadioListTile: [{ props: { controlAffinity: "trailing" } }],
+  ExpansionTile: [
+    { props: {} },
+    { props: { initiallyExpanded: true, shape: { kind: "stadium" } }, without: ["leading", "trailing"] },
+  ],
 };
 
 /** The states a property is tried in: bare, filled and switched on, and filled without any action. */
@@ -159,7 +166,7 @@ export function basesOf(d: Descriptor): readonly Base[] {
     (p) => /^list</.test(p.type) || (/^(string|money|IconData|double)\??$/.test(p.type) && content.test(p.name)),
   );
   const switched = pick((p) => p.type === "bool" && on.test(p.name));
-  const more = extraProps[d.name]?.map((props) => ({ props: { ...required, ...props }, acts: true, icons: true }));
+  const more = extraBases[d.name]?.map((b) => ({ ...b, props: { ...required, ...b.props }, acts: true, icons: true }));
   return [
     ...(more ?? []),
     { props: required, acts: true, icons: false },
@@ -197,7 +204,7 @@ function childrenOf(d: Descriptor): readonly WidgetNode[] {
 export function screenOf(d: Descriptor, base: Base, props: Props): WidgetNode {
   const slots = Object.fromEntries(
     d.slots
-      .filter((s) => s.list !== true)
+      .filter((s) => s.list !== true && base.without?.includes(s.name) !== true)
       .map((s) => [s.name, base.icons && s.name !== "title" ? icon(`s-${s.name}`) : text(`s-${s.name}`)]),
   );
   const events = base.acts

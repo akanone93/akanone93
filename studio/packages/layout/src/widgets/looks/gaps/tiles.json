@@ -12,25 +12,7 @@
     "separatorColor"
   ],
   "CupertinoListTile": ["backgroundColor", "backgroundColorActivated", "leadingSize", "leadingToTitle"],
-  "ExpansionTile": [
-    "initiallyExpanded",
-    "maintainState",
-    "tilePadding",
-    "expandedCrossAxisAlignment",
-    "expandedAlignment",
-    "childrenPadding",
-    "backgroundColor",
-    "collapsedBackgroundColor",
-    "textColor",
-    "collapsedTextColor",
-    "iconColor",
-    "collapsedIconColor",
-    "shape",
-    "collapsedShape",
-    "clipBehavior",
-    "controlAffinity",
-    "enabled"
-  ],
+  "ExpansionTile": [],
   "ListTile": [],
   "RadioListTile": [
     "fillColor",

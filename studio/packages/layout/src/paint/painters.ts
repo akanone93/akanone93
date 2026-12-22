@@ -479,7 +479,8 @@ function ownForeground(node: PaintNode, theme: PaintTheme, above: IconContext): 
 
 /** The icon theme `node`'s child in `slot` sees: its component's, an app bar's leading icon in `onSurface`. */
 function iconContextOf(node: PaintNode, slot: string | undefined, theme: PaintTheme, above: IconContext): IconContext {
-  if (TILE_TYPES.has(node.type ?? "")) {
+  // An expansion tile's children are no part of its header: they keep the colours of where the tile sits.
+  if (TILE_TYPES.has(node.type ?? "") && (slot !== undefined || node.type !== "ExpansionTile")) {
     return tileForeground(node, slot, theme);
   }
   const own = ownForeground(node, theme, above);
@@ -825,7 +826,7 @@ class TreePainter {
       // A drawer or a page on a route paints its scrim and surface, whatever it is.
       return "paint";
     }
-    if (TILE_TYPES.has(type) && (painted.boxes?.length ?? 0) > 0) {
+    if (TILE_TYPES.has(type) && (painted.boxes?.length ?? 0) + (painted.glyphs?.length ?? 0) > 0) {
       // A tile draws its control (#70) and its surface; without either it is layout only.
       return "paint";
     }

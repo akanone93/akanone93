@@ -6,14 +6,27 @@
  * `shape`, transparent by default), the colours its texts and icons take by state (`_LisTileDefaultsM3`), and the
  * checkbox, switch or radio of a control tile, drawn in the box the layout keeps for it (`<id>#control`). A disabled
  * tile draws everything in `ThemeData.disabledColor`, whatever colour it is given; a selected one in `selectedColor`,
- * which a control tile takes from its control's active colour, else the scheme's `secondary`.
+ * which a control tile takes from its control's active colour, else the scheme's `secondary`. An `ExpansionTile` is
+ * drawn as it starts: expanded or collapsed, with the colours, border and arrow of that end of its animation.
  */
 
 import type { ColorRole } from "../material-color/scheme.ts";
 import { type ControlNode, checkboxMark, controlPainters } from "./controls.ts";
 import { cupertinoPainterOf } from "./cupertino.ts";
 import type { PlacedGlyph } from "./fields.ts";
-import { type BoxPaint, type PaintTheme, type Rect, type Rgba, resolveColor, roleColor, shapePaint } from "./paint.ts";
+import {
+  type BorderPaint,
+  type BoxPaint,
+  type PaintClip,
+  type PaintTheme,
+  type Radii,
+  type Rect,
+  type Rgba,
+  resolveColor,
+  roleColor,
+  type SidePaint,
+  shapePaint,
+} from "./paint.ts";
 import { previewedState } from "./widget-state.ts";
 
 type Obj = Record<string, unknown>;
@@ -29,7 +42,11 @@ export const TILE_TYPES: ReadonlySet<string> = new Set([
   "CheckboxListTile",
   "SwitchListTile",
   "RadioListTile",
+  "ExpansionTile",
 ]);
+
+/** Whether an expansion tile starts open. */
+const expanded = (node: ControlNode) => node.props?.["initiallyExpanded"] === true;
 
 /** The control each control tile draws. */
 const CONTROLS: Readonly<Record<string, string>> = {
@@ -48,6 +65,7 @@ export function tileEnabled(node: ControlNode): boolean {
   const enabled = node.props?.["enabled"];
   switch (node.type) {
     case "ListTile":
+    case "ExpansionTile":
       return enabled !== false;
     case "SwitchListTile":
       return handles(node, "onChanged");
@@ -104,6 +122,10 @@ export function tileForeground(
   slot: string | undefined,
   theme: PaintTheme,
 ): { readonly text: Rgba; readonly color: Rgba; readonly size: number; readonly button: Rgba } {
+  if (node.type === "ExpansionTile") {
+    const colors = expansionColors(node, theme);
+    return { ...colors, size: 24, button: colors.color };
+  }
   const icon = stateColor(node, theme, node.props?.["iconColor"]) ?? roleColor(theme, "onSurfaceVariant");
   const text =
     slot === "title"
@@ -112,6 +134,55 @@ export function tileForeground(
         ? textColorOf(node, theme, "subtitleTextStyle", "onSurfaceVariant")
         : textColorOf(node, theme, "leadingAndTrailingTextStyle", "onSurfaceVariant");
   return { text, color: icon, size: 24, button: icon };
+}
+
+/**
+ * An expansion tile's header colours (`_ExpansionTileDefaultsM3`), as it gives them to its `ListTile`: every text in
+ * `textColor` (collapsed: `collapsedTextColor`), every icon in `iconColor`, disabled in `ThemeData.disabledColor`.
+ */
+function expansionColors(node: ControlNode, theme: PaintTheme): { readonly text: Rgba; readonly color: Rgba } {
+  if (!tileEnabled(node)) {
+    return { text: disabledColor(theme), color: disabledColor(theme) };
+  }
+  const p = node.props ?? {};
+  const open = expanded(node);
+  const text = resolveColor(p[open ? "textColor" : "collapsedTextColor"], theme) ?? roleColor(theme, "onSurface");
+  const icon =
+    resolveColor(p[open ? "iconColor" : "collapsedIconColor"], theme) ??
+    roleColor(theme, open ? "primary" : "onSurfaceVariant");
+  return { text, color: icon };
+}
+
+/**
+ * An expansion tile's surface: its background in its shape, which clips it when a shape is given; without a shape, an
+ * open tile has a line of `ThemeData.dividerColor` above and below.
+ */
+function expansionSurface(node: ControlNode, r: Rect, theme: PaintTheme): { boxes: BoxPaint[]; clip?: PaintClip } {
+  const p = node.props ?? {};
+  const open = expanded(node);
+  const fill = resolveColor(p[open ? "backgroundColor" : "collapsedBackgroundColor"], theme);
+  const painted = fill !== undefined && (fill & 0xff) !== 0;
+  const given = p["shape"] !== undefined || p["collapsedShape"] !== undefined;
+  const value = p[open ? "shape" : "collapsedShape"];
+  const side: SidePaint = { color: roleColor(theme, "outline"), width: 1 };
+  const outline: { radii?: Radii; oval?: boolean; border?: BorderPaint } = isObj(value)
+    ? shapePaint(value, r, theme, [0, 0, 0, 0])
+    : open
+      ? { border: { kind: "sides", top: side, bottom: side } }
+      : {};
+  const boxes: BoxPaint[] =
+    painted || outline.border !== undefined ? [{ ...r, ...outline, ...(painted ? { fill } : {}) }] : [];
+  if (!given || p["clipBehavior"] === "none") {
+    return { boxes };
+  }
+  const { border: _, ...shape } = outline;
+  return { boxes, clip: { ...r, ...shape } };
+}
+
+/** The arrow an expansion tile draws in the box its layout keeps for it: turned half round once open. */
+function arrow(node: ControlNode, theme: PaintTheme, r: Rect | undefined): PlacedGlyph[] {
+  const name = expanded(node) ? "expand_less" : "expand_more";
+  return r === undefined ? [] : [{ ...r, name, set: "material", size: 24, color: expansionColors(node, theme).color }];
 }
 
 /** The tile's surface: `tileColor`, or `selectedTileColor` when selected, in `shape` with the shape's side. */
@@ -190,9 +261,12 @@ export function tilePaint(
   r: Rect,
   theme: PaintTheme,
   controlBox: Rect | undefined,
-): { boxes: BoxPaint[]; glyphs: PlacedGlyph[] } | undefined {
+): { boxes: BoxPaint[]; glyphs: PlacedGlyph[]; clip?: PaintClip } | undefined {
   if (!TILE_TYPES.has(node.type ?? "")) {
     return undefined;
+  }
+  if (node.type === "ExpansionTile") {
+    return { ...expansionSurface(node, r, theme), glyphs: arrow(node, theme, controlBox) };
   }
   const own = control(node, theme, controlBox);
   return { boxes: [...surface(node, r, theme), ...own.boxes], glyphs: own.glyphs };
