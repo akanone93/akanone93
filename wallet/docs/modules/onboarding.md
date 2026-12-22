@@ -379,14 +379,15 @@ Before sign-in, a token bound to the application and device, issued after the ph
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.onboarding.view` | Read applications and verifications without images |
-| `wallet.onboarding.view_documents` | See images, with a recorded reason |
-| `wallet.onboarding.assist` | Capture applications in a branch |
-| `wallet.onboarding.decide` | Decide review cases |
-| `wallet.onboarding.approve` | Approve a second decision and institution closings |
-| `wallet.onboarding.journeys` | Edit journeys |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.onboarding.view` | Read applications and verifications without images | `onboarding.ListApplications`, `GetApplication`, `ListClosures`, `GetClosure`, `ListJourneys`, `GetMeasures` |
+| `wallet.onboarding.view_documents` | See images, with a recorded reason | `onboarding.OpenImage` |
+| `wallet.onboarding.assist` | Capture applications in a branch | `onboarding.StartAssisted`, `SubmitStep`, `Resume`, `LinkCustomer` |
+| `wallet.onboarding.decide` | Decide review cases | `onboarding.DecideApplication` |
+| `wallet.onboarding.approve` | Sign a decision as the second person | Signs `onboarding.DecideApplication` |
+| `wallet.onboarding.close` | Prepare or sign the closing of a customer; stop a closing | `onboarding.RequestClosure`, `CancelClosure` |
+| `wallet.onboarding.journeys` | Edit journeys | `onboarding.PutJourney` |
 
 ## 11. App pages
 

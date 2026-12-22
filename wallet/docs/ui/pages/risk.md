@@ -57,7 +57,7 @@ Cases of the kinds `aml` and `insider` and reports of suspicion exist only for h
 |---|---|
 | Reads | `config.GetVersion`, `config.ListVersions`, `risk.GetRuleQuality` |
 | Shows | Rules by pack with mode, outcome, hits, share confirmed, share false. One rule as a sentence that can be read aloud, beside its form: conditions, thresholds, outcome, reason; one example that matches and one that does not |
-| Actions | "Try on the last 30 days" `risk.TrialRules`; "Run silently" `risk.StartSilentRun`, `risk.StopSilentRun`; "Save as draft" `config.PutDraft`; "Send for release" `config.Submit` (`S2`, `S4`); "Return to the version before" `config.Rollback` (`S2`) with `wallet.risk.approve_rules` |
+| Actions | "Try on the last 30 days" `risk.TrialRules`; "Run silently" `risk.StartSilentRun`, `risk.StopSilentRun`; "Save as draft" `config.PutDraft` with `wallet.risk.rules`; "Send for release" `config.Submit` (`S2`, `S4`), signed with `wallet.risk.approve_rules`; "Return to the version before" `config.Rollback` (`S2`) with `wallet.config.activate` |
 | Rules | The trial shows customers affected, value, overlap with other rules, and ten examples without names. Signing is not offered before the silent run is ready (`WLT-1702`). A rule that loosens is marked by the page itself, from the comparison of both versions |
 
 ### OP-89 Lists

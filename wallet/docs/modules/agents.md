@@ -528,16 +528,16 @@ Money is moved by `movement.Submit` or `movement.ApproveWithPin` with the quote 
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.agent.view` | Read agents, outlets, float figures, cash books, visits |
-| `wallet.agent.review` | Prepare decisions on applications and moves |
-| `wallet.agent.approve` | Approve contracts and applications as the second person |
-| `wallet.agent.suspend` | Suspend and lift agents and outlets |
-| `wallet.agent.terminate` | Prepare or approve a termination and its payout |
-| `wallet.agent.visit` | Plan and record visits |
-| `wallet.agent.disputes` | Decide disputes of cash hand-over |
-| `wallet.agent.configure` | Edit classes and supervision thresholds |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.agent.view` | Read agents, outlets, float figures, cash books, visits | `agent.ListAgents`, `GetAgent`, `ListOutlets`, `ListVisits`, `GetCashBook`, `GetFloat`, `GetCommission`, `GetStatement`, `GetHandOver` |
+| `wallet.agent.review` | Prepare decisions on applications and moves | `agent.Apply`, `DecideApplication`, `ApproveContract`, `AddOutlet`, `UpdateOutlet`, `RequestOutletMove`, `DecideOutletMove`, `BindDevice`, `ReplaceOutletCode` |
+| `wallet.agent.approve` | Approve contracts and applications as the second person | Signs `agent.DecideApplication`, `ApproveContract` |
+| `wallet.agent.suspend` | Suspend and lift agents and outlets | `agent.SetOutletStatus`, `SetAgentStatus` |
+| `wallet.agent.terminate` | Prepare or approve a termination and its payout | `agent.Terminate` |
+| `wallet.agent.visit` | Plan and record visits | `agent.RecordVisit` |
+| `wallet.agent.disputes` | Decide disputes of cash hand-over | `agent.DecideHandOver` |
+| `wallet.agent.configure` | Edit classes and supervision thresholds | Drafts of `agent_classes` |
 
 ## 11. App pages
 

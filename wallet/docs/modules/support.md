@@ -414,16 +414,16 @@ sequenceDiagram
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.support.view` | Read cases, conversations and measures |
-| `wallet.support.reply` | Claim, answer and hand over conversations; calls |
-| `wallet.support.complaints` | Register, work and answer complaints |
-| `wallet.support.disputes` | Work disputes and prepare results |
-| `wallet.support.approve` | Approve results as second person |
-| `wallet.support.lead` | Assign, escalate, quality marks |
-| `wallet.support.content` | Edit articles, templates, categories |
-| `wallet.support.notices` | Publish service notices |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.support.view` | Read cases, conversations and measures | `support.ListCases`, `GetComplaint`, `GetDispute`, `ListConversations`, `GetConversation`, `GetMeasures` |
+| `wallet.support.reply` | Claim, answer and hand over conversations; calls | `support.ReplyConversation`, `HandOver`, `VerifyCaller`, `CheckCallCode`, `AskCallConfirmation` |
+| `wallet.support.complaints` | Register, work and answer complaints | `support.RegisterComplaint`, `AnswerComplaint`, `RecordRootCause` |
+| `wallet.support.disputes` | Work disputes and prepare results | `support.DecideDispute` |
+| `wallet.support.approve` | Approve results as second person | Signs `support.DecideDispute` |
+| `wallet.support.lead` | Assign, escalate, quality marks | `support.Escalate`, `MarkQuality` |
+| `wallet.support.content` | Edit articles, templates, categories | Drafts of `help` |
+| `wallet.support.notices` | Publish service notices | `support.PublishNotice`, `EndNotice` |
 
 ## 11. App pages
 

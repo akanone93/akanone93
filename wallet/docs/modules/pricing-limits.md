@@ -203,13 +203,13 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.pricing.view` | Read rules, versions, trial results, counters |
-| `wallet.pricing.edit` | Prepare drafts of these kinds and trial runs |
-| `wallet.pricing.approve` | Approve versions of these kinds |
-| `wallet.pricing.rates` | Confirm or enter rates |
-| `wallet.pricing.exception` | Prepare or approve a temporary limit |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.pricing.view` | Read rules, versions, trial results, counters | `pricing.GetRemainingLimits`, `ListRates` |
+| `wallet.pricing.edit` | Prepare drafts of these kinds and trial runs | `pricing.TrialRules`; drafts of `limits`, `fees`, `commission`, `rates` |
+| `wallet.pricing.approve` | Approve versions of these kinds | Signs `pricing.EnterRate`, `ConfirmRate`; signs `config.Submit` and `config.Activate` for the kinds `limits`, `fees`, `commission`, `rates` |
+| `wallet.pricing.rates` | Confirm or enter rates | `pricing.EnterRate`, `ConfirmRate` |
+| `wallet.pricing.exception` | Prepare or approve a temporary limit | `pricing.GrantTemporaryLimit` |
 
 ## 11. App pages
 

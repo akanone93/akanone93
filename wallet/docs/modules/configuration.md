@@ -389,15 +389,15 @@ Missing signatures are answered with the errors of [staff](staff.md) §8. The nu
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.config.view` | Read documents, versions, effective values, check results |
-| `wallet.config.edit` | Prepare drafts, run checks, import, export, submit |
-| `wallet.config.approve` | Sign releases of others |
-| `wallet.config.activate` | Activate, roll back, promote |
-| `wallet.config.emergency` | Switch a feature off at once |
-| `wallet.config.maintenance` | Announce and end maintenance |
-| `wallet.config.institution` | Change the state of the institution and work on its checklist |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.config.view` | Read documents, versions, effective values, check results | `config.ListVersions`, `GetVersion`, `GetEffective`, `CompareFiles`, `GetInstitution` |
+| `wallet.config.edit` | Prepare drafts of every kind that has no right of its own, run checks, import, export, submit | `config.PutDraft`, `Validate`, `Withdraw`, `Submit`, `Export`, `Import` |
+| `wallet.config.approve` | Sign releases of others, except kinds with a signing right of their own | Signs `config.Submit`, `Activate`, `Promote`, `Rollback`, `SetFeature`, `SetInstitutionStatus` |
+| `wallet.config.activate` | Activate, roll back, promote | `config.Activate`, `Promote`, `Rollback` |
+| `wallet.config.emergency` | Switch a feature off at once, and on with a second person | `config.SetFeature` |
+| `wallet.config.maintenance` | Announce and end maintenance | `config.AnnounceMaintenance`, `EndMaintenance` |
+| `wallet.config.institution` | Change the state of the institution and work on its checklist | `config.SetInstitutionStatus` |
 
 ## 11. App pages
 

@@ -78,7 +78,7 @@ Common behaviour, meaning of the rows and navigation: [operations portal](../ope
 | Filters | Kind, class, owner, schedule, "failed", "blocked by a check" |
 | Columns | Name, period, last run with state, freshness, schedule, class |
 | Actions | "Run now" `report.RequestReport` (`S1`) with period and filters; opens OP-101 |
-| Rules | A report of a class that the person may not read is not in the list |
+| Rules | A report of a class that the person may not read is not in the list: `confidential` needs `wallet.report.confidential`, `secret` needs `wallet.report.secret` |
 
 ### OP-101 Report run
 

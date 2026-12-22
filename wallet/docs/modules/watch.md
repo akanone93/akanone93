@@ -349,15 +349,16 @@ They are signed by two safety staff and belong to the watch, not to the configur
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.watch.view` | See state, findings and stops |
-| `wallet.watch.stop` | Stop anything alone |
-| `wallet.watch.lift` | Sign a lift or a wider level |
-| `wallet.watch.decide` | Decide findings |
-| `wallet.watch.second_look` | Approve changes in the safety console |
-| `wallet.watch.report` | Order and read damage reports |
-| `wallet.watch.drill` | Plan and start drills |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.watch.view` | See state, findings and stops | `watch.GetState`, `ListFindings`, `ListMovements`, `GetDay`, `GetRoots`, `VerifyRange`, `GetRecovery` |
+| `wallet.watch.stop` | Stop anything alone | `watch.Stop` |
+| `wallet.watch.lift` | Sign a lift or a wider level | `watch.ProposeLift`, `SignLift`, `ConfirmStep` |
+| `wallet.watch.decide` | Decide findings | `watch.DecideFinding` |
+| `wallet.watch.second_look` | Approve changes in the safety console | `watch.GetChange`, `SignChange` |
+| `wallet.watch.report` | Order and read damage reports | `watch.StartReport`, `GetReport` |
+| `wallet.watch.drill` | Plan and start drills | `watch.ListDrills`, `StartDrill` |
+| Every person signed in | Own work and signatures | `watch.BeginSignIn`, `FinishSignIn`, `EndSession`; persons of the group `safety` only |
 
 ## 11. App pages
 

@@ -674,18 +674,18 @@ A threshold belongs to the rule set. Changing it makes a new version that goes t
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.risk.view` | Read decisions with their reasons, cases that are not restricted, ratings, lists and rule quality |
-| `wallet.risk.decide` | Work on and decide the kinds `held_movement`, `fraud` and `customer_report` |
-| `wallet.risk.screening` | Work on screening hits; prepare or approve a match or a remembered false match |
-| `wallet.risk.aml` | See and decide the kind `aml`; prepare and approve reports of suspicion |
-| `wallet.risk.insider` | See and decide the kind `insider`; keep the links of staff |
-| `wallet.risk.rating` | Accept, raise or lower a rating |
-| `wallet.risk.lists` | Prepare or confirm list entries |
-| `wallet.risk.rules` | Prepare drafts of the kind `risk_rules`, trials and silent runs |
-| `wallet.risk.approve_rules` | Sign a release of this kind, an urgent rule or a return |
-| `wallet.risk.lead` | Team leader: assign cases, receive cases whose deadline has passed |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.risk.view` | Read decisions with their reasons, cases that are not restricted, ratings, lists and rule quality | `risk.GetDecision`, `ListCases`, `GetCase`, `GetPartyRating`, `FindListEntries`, `GetRuleQuality` |
+| `wallet.risk.decide` | Work on and decide the kinds `held_movement`, `fraud` and `customer_report` | `risk.OpenCase`, `LinkCases`, `AddEvidence`, `DecideCase`, `RequestInformation`, `CloseInformationRequest`, `KeepAmount`, `ReleaseAmount` |
+| `wallet.risk.screening` | Work on screening hits; prepare or approve a match or a remembered false match | `risk.Screen`, `DecideCase` |
+| `wallet.risk.aml` | See and decide the kind `aml`; prepare and approve reports of suspicion | `risk.DecideCase`, `ListSuspicionReports`, `GetSuspicionReport`, `ApproveSuspicionReport`; signs `risk.DecideCase`, `KeepAmount`, `ReleaseAmount` |
+| `wallet.risk.insider` | See and decide the kind `insider`; keep the links of staff | `risk.DecideCase`, `PutStaffLink`, `ListStaffLinks` |
+| `wallet.risk.rating` | Accept, raise or lower a rating | `risk.SetRating` |
+| `wallet.risk.lists` | Prepare or confirm list entries | `risk.PutListEntry`, `ConfirmListEntry`, `EndListEntry` |
+| `wallet.risk.rules` | Prepare drafts of the kind `risk_rules`, trials and silent runs | `risk.TrialRules`, `StartSilentRun`, `StopSilentRun`; drafts of `risk_rules` |
+| `wallet.risk.approve_rules` | Sign a release of this kind, an urgent rule or a return | Signs `config.Submit` and `config.Activate` for the kind `risk_rules` |
+| `wallet.risk.lead` | Team leader: assign cases, receive cases whose deadline has passed | `risk.AssignCase`, `ReturnCase` |
 
 ## 11. App pages
 

@@ -295,11 +295,11 @@ Internal interface of the package. Nothing here is reachable from outside; `oper
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.ledger.view` | Read accounts, journals, lines and days |
-| `wallet.ledger.prove` | Start a proof and read results |
-| `wallet.ledger.export` | Produce and download day exports |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.ledger.view` | Read accounts, journals, lines and days | `ledger.ListAccounts`, `GetBalance`, `GetBalances`, `GetBalanceAt`, `ListLines`, `GetJournal`, `ListDays`, `GetDay` |
+| `wallet.ledger.prove` | Start a proof and read results | `ledger.RunProof`, `GetProof` |
+| `wallet.ledger.export` | Produce and download day exports | `ledger.ExportDay` |
 
 There is no permission to post. A person changes money only through an `adjustment` movement ([operations](operations.md)).
 

@@ -399,11 +399,11 @@ They are part of the signed policy of the guard, not of the configuration of the
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.guard.view` | See state, counters, refusals and policy |
-| `wallet.guard.policy` | Sign a policy, object to one. Only administrators of guard and PIN service |
-| `wallet.guard.destination` | Prepare or approve a payout destination of the institution |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.guard.view` | See state, counters, refusals and policy | `guard.GetPermit`, `ListDestinations`, `GetPolicy`, `GetState`, `ListRefusals` |
+| `wallet.guard.policy` | Sign a policy, object to one. Only administrators of guard and PIN service | `guard.ProposePolicy`, `SignPolicy`, `ObjectPolicy` |
+| `wallet.guard.destination` | Prepare or approve a payout destination of the institution | `guard.RegisterDestination`, `EndDestination` |
 
 ## 11. App pages
 

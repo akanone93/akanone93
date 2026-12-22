@@ -12,7 +12,7 @@ Common behaviour, meaning of the rows and navigation: [operations portal](../ope
 | Shows | Two views with the same filters: agents, and outlets with a map beside the table. The map draws outlets by state; a cluster names its number |
 | Filters | State, class, region, super-agent, training that ends within 30 days, float below the threshold, no visit for longer than the plan |
 | Columns | Agents: name, class, state with reason, outlets, float of all outlets against the threshold as `CapBar`, next step. Outlets: number, public name, place, state with end date, opening hours today, float, cash class, last service |
-| Actions | Opens OP-21 or OP-22. "Plan a visit" for selected outlets opens OP-23 with them |
+| Actions | Opens OP-21 or OP-22. "Enter an application" `agent.Apply` (`S1`) with `wallet.agent.review`, for a person whose identity is proven. "Plan a visit" for selected outlets opens OP-23 with them |
 | Rules | The map comes from the institution's own tiles or a listed map connector and sends no name of an agent. The table holds everything that the map shows |
 
 ### OP-21 Agent
@@ -34,7 +34,7 @@ Common behaviour, meaning of the rows and navigation: [operations portal](../ope
 
 | | |
 |---|---|
-| Reads | `agent.GetAgent`, `agent.ListOutlets`, `agent.GetCashBook`, `agent.GetFloat`, `agent.GetHandOver` with `wallet.agent.disputes` |
+| Reads | `agent.GetAgent`, `agent.ListOutlets`, `agent.GetCashBook`, `agent.GetFloat`, `agent.GetHandOver` |
 | Shows | Number and code as printed; place with the permitted distance as a circle; opening hours; bound phones; persons on shift; today's cash book: opening count, entries, expected and counted, difference; hand-overs of the last 7 days by state; reports of customers |
 | Actions | "Suspend", "Open again" `agent.SetOutletStatus` (`S0`; lifting `S2`); "Correct the record" `agent.UpdateOutlet` (`S1`); "Move" `agent.RequestOutletMove` (`S1`), decided with `agent.DecideOutletMove`; "Remove the phone", "Bind a phone" `agent.BindDevice` (`S1`); "New sticker" `agent.ReplaceOutletCode` (`S1`), after which the old code is void |
 | Rules | A move shows the old and the new place on one map with the distance, and which outlets lie within 200 m. The evidence of one hand-over opens with a reason, because it contains a customer's messages |
@@ -118,7 +118,7 @@ Common behaviour, meaning of the rows and navigation: [operations portal](../ope
 |---|---|
 | Reads | `market.GetPartner`, `market.ListVersions`, `market.GetHealth`, `market.ListPayments`, `market.ListDataRequests`, `market.GetStatement`, `market.ListAccess` |
 | Shows | `SubjectBar` with name, state, contract end, next review, stop button at the right edge |
-| Sections | Overview: health as `MinuteStrip`, errors and complaints against the stop thresholds, open duties of the partner · Mini apps and versions with their share as `ShareBar` · Payments and refunds by customer number, never by person · Data: scopes asked, shares given, deletions open with their deadline · Contract, contacts for incidents, limits · Statement |
+| Sections | Overview: health as `MinuteStrip`, errors and complaints against the stop thresholds, open duties of the partner · Mini apps and versions with their share as `ShareBar`; a version opens OP-30 · Payments and refunds by customer number, never by person · Data: scopes asked, shares given, deletions open with their deadline · Contract, contacts for incidents, limits · Statement |
 | Actions | "Stop now" `market.StopMiniApp` (`S0`) for a version, a mini app or the partner; "Start again" `market.ResumeMiniApp` (`S2`); "Suspend", "Restore", "End" `market.DecidePartner` (`S2`); "Stop using this key" `market.RotateKey` (`S0`) |
 | Rules | "Stop now" shows before the click how many customers have the mini app open and that payments already sent will finish. The effect is followed on the page until all sessions are closed |
 

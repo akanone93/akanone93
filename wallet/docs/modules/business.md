@@ -618,11 +618,11 @@ A company (role Customer) may only make a setting stricter than the institution.
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.business.view` | Read company accounts, users, orders, files and actions, with personal values masked |
-| `wallet.business.suspend` | Suspend or restore a company account with a reason |
-| `wallet.business.reset` | Restore an administrator after proof from the organisation, with a second person |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.business.view` | Read company accounts, users, orders, files and actions, with personal values masked | `business.ListAccounts`, `GetAccount`, `ListUsers`, `GetAudit`, `ListOrders`, `GetOrder`, `ListFiles`, `GetFile` |
+| `wallet.business.suspend` | Suspend or restore a company account with a reason | `business.SetAccountStatus` |
+| `wallet.business.reset` | Restore an administrator after proof from the organisation, with a second person | `business.ResetAdministrator` |
 
 ## 11. App pages
 

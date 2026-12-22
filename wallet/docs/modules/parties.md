@@ -550,17 +550,17 @@ stateDiagram-v2
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.party.view` | Read masked records and relations |
-| `wallet.party.reveal` | Read full values with a reason |
-| `wallet.party.search` | Look up by value or name |
-| `wallet.party.edit` | Change data with evidence |
-| `wallet.party.history` | Read field history |
-| `wallet.party.merge` | Propose or approve merges and duplicate decisions |
-| `wallet.party.status` | Change state |
-| `wallet.party.claim` | Decide number claims |
-| `wallet.party.export` | Prepare or approve exports |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.party.view` | Read masked records and relations | `party.GetMasked`, `ListRelations`, `ListCases` |
+| `wallet.party.reveal` | Read full values with a reason | `party.Get` |
+| `wallet.party.search` | Look up by value or name | `party.FindByValue`, `SearchByName` |
+| `wallet.party.edit` | Change data with evidence | `party.Update`, `AddDocument`, `SetIdentityNumber`, `AddContact`, `ChangePhone`, `CancelPhoneChange`, `AddRelation`, `AcceptRelation`, `EndRelation`, `SetOwnership`, `PutNominee` |
+| `wallet.party.history` | Read field history | `party.GetHistory` |
+| `wallet.party.merge` | Propose or approve merges and duplicate decisions | `party.Merge`, `DecideDuplicate` |
+| `wallet.party.status` | Change state | `party.SetStatus`, `ReportDeath`, `CancelDeath` |
+| `wallet.party.claim` | Decide number claims | `party.DecideNumberClaim` |
+| `wallet.party.export` | Prepare or approve exports | Needed as well for `ops.RequestExport` with personal columns |
 
 ## 11. App pages
 

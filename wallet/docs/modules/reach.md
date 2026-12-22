@@ -261,12 +261,12 @@ A plugin never holds a sentence; it holds a key. The app asks for the texts of o
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.reach.view` | Read texts, menu, measures |
-| `wallet.reach.edit` | Edit texts, languages, menu |
-| `wallet.reach.translate` | Release translations |
-| `wallet.reach.islamic` | Edit Islamic products and read board reports |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.reach.view` | Read texts, menu, measures | `reach.GetAccessMeasures` |
+| `wallet.reach.edit` | Edit texts, languages, menu | Drafts of `texts`, `languages`, `ussd_menu` |
+| `wallet.reach.translate` | Release translations | `reach.ReleaseTranslation` |
+| `wallet.reach.islamic` | Edit Islamic products and read board reports | `reach.GetBoardReport`; drafts of `islamic` |
 
 ## 11. App pages
 

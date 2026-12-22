@@ -301,7 +301,7 @@ stateDiagram-v2
 | `OPS-102` | Every download **MUST** be recorded, and a download after expiry or by another person **MUST** be refused (`WLT-2518`). | S, F | High | SPEC |
 | `OPS-103` | A bulk action **MUST** run only from a prepared file of at most `ops.bulkMaxRows` rows, checked completely before it is signed, with signatures over the file hash and the number of rows, and reported row by row. Above `staff.personsStep` persons it **MUST** need the class `S3`. | I, S | High | SPEC |
 | `OPS-104` | If a bulk action is interrupted, then it **MUST** continue without applying any row twice. | F, P | High | SPEC |
-| `OPS-105` | Assisted service in a branch **MUST** need the customer present, shown either by a confirmation in the app or by a checked identity document; without one the action **MUST** be refused (`WLT-2519`). A video call or a phone call **MUST NOT** count as presence. | S, E | High | SPEC |
+| `OPS-105` | Assisted service in a branch **MUST** need the customer present, shown either by a confirmation in the app or by a checked identity document, recorded with `ops.ConfirmPresence`; without one the action **MUST** be refused (`WLT-2519`). A video call or a phone call **MUST NOT** count as presence. | S, E | High | SPEC |
 | `OPS-106` | Branch staff **MUST NOT** see or type a PIN, a password or a one-time code of a customer. | S, R | High | SPEC |
 
 ### 5.10 Productivity
@@ -318,6 +318,7 @@ stateDiagram-v2
 | `ops.SearchCustomers` | `staff` | Find by one exact value | `permission` |
 | `ops.OpenCustomer`, `CloseCustomer` | `staff` | Start and end a customer view | `permission+reason` |
 | `ops.GetCustomerSection`, `RevealValue` | `staff` | Read a section or one full value | `permission+reason` |
+| `ops.ConfirmPresence` | `staff` | Record that the customer stands at the counter: code from the app of the customer, or number of the document that was compared; valid for the open view | `permission+reason` |
 | `ops.ListViews` | `customer` | Own list of views shown to the customer | `session` |
 | `ops.PrepareAction`, `ApproveAction`, `RejectAction` | `staff` | Actions of §17 | `permission+reason`, `four-eyes+reason` |
 | `ops.ListQueue`, `GetItem`, `GetQueueStats` | `staff` | Read queues and statistics | `permission` |
@@ -399,29 +400,29 @@ A missing session, right or signature is answered by the shared request layer wi
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.ops.search` | Search for customers |
-| `wallet.ops.view` | Open a customer view |
-| `wallet.ops.view.protected` | Open protected records |
-| `wallet.ops.action.prepare` | Prepare actions of §17 |
-| `wallet.ops.action.approve` | Approve actions of others |
-| `wallet.ops.queue.work` | Claim and decide items of the skills of the person |
-| `wallet.ops.queue.approve` | Approve proposals |
-| `wallet.ops.queue.manage` | Hand over, reassign, set skills, read statistics |
-| `wallet.ops.adjust.prepare` | Prepare adjustments |
-| `wallet.ops.adjust.approve` | First approval |
-| `wallet.ops.adjust.approve_high` | Second approval above the limit |
-| `wallet.ops.audit.view` | Search the audit log |
-| `wallet.ops.audit.export` | Export audit entries |
-| `wallet.ops.system.view` | System pages |
-| `wallet.ops.system.repeat` | Repeat and stop jobs and events |
-| `wallet.ops.export` | Request exports |
-| `wallet.ops.export.approve` | Approve exports and bulk actions |
-| `wallet.ops.bulk` | Prepare bulk actions |
-| `wallet.ops.daily` | Checklists, shift notes, staff links |
-| `wallet.ops.announce` | Publish announcements |
-| `wallet.ops.assist` | Assisted services in a branch |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.ops.search` | Search for customers | `ops.SearchCustomers` |
+| `wallet.ops.view` | Open a customer view | `ops.OpenCustomer`, `CloseCustomer`, `GetCustomerSection`, `RevealValue`; a full value also needs `wallet.party.reveal` |
+| `wallet.ops.view.protected` | Open protected records | The operations of `wallet.ops.view` for a protected record |
+| `wallet.ops.action.prepare` | Prepare actions of §17 | `ops.PrepareAction`; the action itself needs the right of its module |
+| `wallet.ops.action.approve` | Approve actions of others | `ops.ApproveAction`, `RejectAction`; the action itself needs the right of its module |
+| `wallet.ops.queue.work` | Claim and decide items of the skills of the person | `ops.ListQueue`, `GetItem`, `ClaimItem`, `TakeNext`, `ReleaseItem`, `EscalateItem`, `CommentItem`, `LinkItems`, `DecideItem` |
+| `wallet.ops.queue.approve` | Approve proposals | `ops.ListQueue`, `GetItem`, `ApproveDecision`, `ReturnItem` |
+| `wallet.ops.queue.manage` | Hand over, reassign, set skills, read statistics | `ops.ListQueue`, `GetItem`, `GetQueueStats`, `HandOverItem` |
+| `wallet.ops.adjust.prepare` | Prepare adjustments | `ops.ListAdjustments`, `GetAdjustment`, `PrepareAdjustment`, `WithdrawAdjustment` |
+| `wallet.ops.adjust.approve` | First approval | `ops.ListAdjustments`, `GetAdjustment`, `EnterAmount`, `ApproveAdjustment`, `RejectAdjustment` |
+| `wallet.ops.adjust.approve_high` | Second approval above the limit | As `wallet.ops.adjust.approve`, for the approval above the limit |
+| `wallet.ops.audit.view` | Search the audit log | `ops.ListAudit`, `VerifyAudit` |
+| `wallet.ops.audit.export` | Export audit entries | `ops.RequestExport`; only of audit entries |
+| `wallet.ops.system.view` | System pages | `ops.GetSystemState` |
+| `wallet.ops.system.repeat` | Repeat and stop jobs and events | `ops.RepeatJob`, `StopJob` |
+| `wallet.ops.export` | Request exports | `ops.ListExports`, `GetExport`, `RequestExport`, `DownloadExport` |
+| `wallet.ops.export.approve` | Approve exports and bulk actions | `ops.ListExports`, `GetExport`, `ApproveBulk`; signs `ops.RequestExport` |
+| `wallet.ops.bulk` | Prepare bulk actions | `ops.ListBulk`, `GetBulk`, `PrepareBulk` |
+| `wallet.ops.daily` | Checklists, shift notes, staff links | `ops.SignChecklist`, `WriteShiftNote`, `AcknowledgeShiftNote`, `DeclareStaffLink`, `GetDay`, `ListFilters`, `PutFilter`, `EndFilter` |
+| `wallet.ops.announce` | Publish announcements | `ops.PublishAnnouncement` |
+| `wallet.ops.assist` | Record the presence of a customer and serve the person in a branch | `ops.ConfirmPresence` |
 
 ## 11. App pages
 
@@ -467,53 +468,57 @@ The page shows, from the newest, date and time, the role in plain words, the rea
 
 ## 14. Delivered roles
 
-Every role also holds `wallet.ops.daily`. "Read" below means the view rights of the named modules. How a role is given stands in [staff](staff.md) §4.3.
+A short form is used: `party`: view, reveal means the rights `wallet.party.view` and `wallet.party.reveal`. Which operations a right opens stands in the permission table of its module. Every role except `access_admin` also holds `wallet.ops.daily`, and every role with `ops`: search also `wallet.party.search`. How a role is given stands in [staff](staff.md) §4.3.
 
-| Role | Rights of this module | Rights in other modules |
-|---|---|---|
-| `support_agent` | search, view, action.prepare, queue.work, assist | `wallet.party.view`, `wallet.account.view`, `wallet.movement.view`, `wallet.message.view`, `wallet.consent.view`, `wallet.trust.view`, `wallet.trust.stop`, `wallet.trust.report`; conversations and complaints of `support` |
-| `support_lead` | As support agent, plus action.approve, queue.approve, queue.manage, export | As support agent, plus `wallet.party.reveal`, `wallet.movement.cancel`, `wallet.trust.lift`; disputes of `support` |
-| `kyc_reviewer` | search, view, queue.work, queue.approve | `wallet.onboarding.view`, `wallet.onboarding.view_documents`, `wallet.onboarding.decide`, `wallet.onboarding.approve`, `wallet.party.view`, `wallet.party.claim`, `wallet.party.merge` |
-| `fraud_analyst` | search, view, action.prepare, queue.work | Rules and cases of `risk`; `wallet.trust.view`, `wallet.trust.stop`, `wallet.trust.lift`, `wallet.trust.notice`; `wallet.movement.view` |
-| `aml_officer` | search, view, view.protected, queue.work, queue.approve, export | Cases, screening and ratings of `risk`; suspicious-activity reports of `reporting`; `wallet.party.reveal` |
-| `finance_operator` | adjust.prepare, queue.work, export, system.view | `wallet.ledger.view`, `wallet.ledger.export`, `wallet.movement.view`, `wallet.movement.resolve`; batches and reconciliation of `settlement`; `wallet.pricing.rates` |
-| `finance_controller` | adjust.approve, adjust.approve_high, queue.approve, audit.view | `wallet.ledger.view`, `wallet.ledger.prove`, `wallet.ledger.export`, `wallet.movement.resolve`, `wallet.movement.reverse`; approval of batches of `settlement` |
-| `agent_manager` | search, view, action.prepare, queue.work | Agent outlets of `agents`; `wallet.party.view`, `wallet.pricing.view` |
-| `merchant_manager` | search, view, action.prepare, queue.work | Merchants of `merchants`; partners of `marketplace`; `wallet.party.view` |
-| `loan_officer` | search, view, action.prepare, queue.work, queue.approve | Products, applications and hardship of `lending`; `wallet.party.view` |
-| `card_operator` | search, view, action.prepare, queue.work | Cards and card disputes of `cards`; `wallet.movement.view` |
-| `product_manager` | system.view | `wallet.config.view`, `wallet.config.edit`, `wallet.pricing.view`, `wallet.pricing.edit` |
-| `marketing` | export | `wallet.message.campaign`, `wallet.message.template`; offers of `marketplace` (no customer view) |
-| `compliance_officer` | search, view, view.protected, audit.view, audit.export, action.approve | `wallet.staff.emergency_approve`, `wallet.message.approve`, `wallet.consent.view`, `wallet.consent.request`, `wallet.consent.hold`, `wallet.consent.incident`, `wallet.config.approve`; approval of regulatory reports of `reporting` |
-| `auditor` | search, view, view.protected, audit.view, audit.export, system.view | Every `view` right of every module; no other right |
-| `institution_admin` | announce, system.view | `wallet.config.view`, `wallet.config.institution` |
-| `engineer` | system.view, system.repeat | `wallet.config.view`, `wallet.staff.emergency_request`; connectors of `connectors` |
-| `unit_head` | queue.manage | `wallet.staff.review` for the own unit; added to another role |
-| `access_admin` | — | `wallet.staff.view`, `wallet.staff.administer`, `wallet.staff.rights`, `wallet.staff.clients`; no other right |
+| Role | Rights |
+|---|---|
+| `support_agent` | `ops`: search, view, action.prepare, queue.work, assist · `party`: view · `account`: view, documents · `movement`: view · `wallet`: view · `message`: view, resend · `consent`: view, withdraw · `trust`: view, stop, report · `identity`: view, end_session, block, unblock, recover, confirm_person · `onboarding`: view, assist · `support`: view, reply, complaints, disputes · `transfer`: view, manage · `payment`: view, support · `pricing`: view · `card`: view, block · `savings`: view |
+| `support_lead` | `ops`: search, view, action.prepare, action.approve, queue.work, queue.approve, queue.manage, assist, export · `party`: view, reveal, edit · `account`: view, documents · `movement`: view, cancel · `wallet`: view, release, close · `message`: view, resend, document · `consent`: view, withdraw · `trust`: view, stop, lift, report · `identity`: view, end_session, block, unblock, recover, confirm_person · `onboarding`: view, assist, close · `support`: view, reply, complaints, disputes, approve, lead, notices · `transfer`: view, evidence, manage · `payment`: view, support · `pricing`: view, exception · `card`: view, block · `savings`: view · `business`: view, reset · `insight`: view, recalculate · `migration`: view, match, switch, stop, launch |
+| `kyc_reviewer` | `ops`: search, view, queue.work, queue.approve · `party`: view, reveal, edit, history, merge, status, claim · `identity`: view, review · `onboarding`: view, view_documents, assist, decide, approve · `risk`: view · `business`: view |
+| `fraud_analyst` | `ops`: search, view, action.prepare, action.approve, queue.work, queue.approve · `risk`: view, decide, lists, rules · `config`: view, activate · `savings`: view, freeze · `party`: view · `account`: view · `movement`: view · `wallet`: view, restrict, release · `trust`: view, stop, lift, report, notice · `identity`: view, end_session, block, unblock · `card`: view, block · `transfer`: view, evidence · `payment`: view · `agent`: view · `merchant`: view · `business`: view, suspend · `pricing`: view, exception · `support`: view |
+| `aml_officer` | `ops`: search, view, view.protected, queue.work, queue.approve, export · `risk`: view, decide, screening, aml, rating, lists · `party`: view, reveal, history, status · `account`: view · `movement`: view · `wallet`: view, restrict, release · `transfer`: view, evidence · `agent`: view · `merchant`: view · `business`: view · `report`: view, confidential, suspicious |
+| `finance_operator` | `ops`: adjust.prepare, queue.work, export, bulk, system.view · `ledger`: view, export · `movement`: view, resolve, reverse · `wallet`: view, close, estate, safeguard · `settlement`: view, import, prepare · `guard`: view, destination · `pricing`: view, rates · `report`: view, confidential, finance, regulatory.prepare, regulatory.send · `agent`: view · `merchant`: view · `savings`: view, estate · `connector`: view · `migration`: view, run, approve, waves, finance, leave |
+| `finance_controller` | `ops`: adjust.approve, adjust.approve_high, queue.approve, audit.view, system.view · `ledger`: view, prove, export · `movement`: view, resolve, reverse · `wallet`: view, estate, safeguard · `settlement`: view, approve · `guard`: view, destination · `pricing`: view, approve · `report`: view, confidential, secret, finance, figures · `agent`: view, suspend, terminate, disputes · `merchant`: view · `lending`: view, writeoff · `savings`: view, estate · `connector`: view, approve · `config`: view · `migration`: view, approve, waves, finance, leave, launch |
+| `agent_manager` | `ops`: search, view, action.prepare, queue.work, queue.approve · `agent`: view, review, approve, suspend, terminate, visit, disputes, configure · `identity`: view, confirmers · `party`: view · `movement`: view · `pricing`: view · `config`: view |
+| `merchant_manager` | `ops`: search, view, action.prepare, queue.work, queue.approve · `merchant`: view, review, approve, restrict, configure · `market`: view, partner, review, stop, offer · `business`: view, suspend · `party`: view · `movement`: view · `pricing`: view · `settlement`: view · `payment`: view, biller · `config`: view |
+| `loan_officer` | `ops`: search, view, action.prepare, queue.work, queue.approve · `lending`: view, decide, arrears, hardship, writeoff · `party`: view · `account`: view · `movement`: view · `pricing`: view |
+| `card_operator` | `ops`: search, view, action.prepare, queue.work, queue.approve · `card`: view, block, unblock, manage · `support`: view, disputes · `party`: view · `movement`: view |
+| `product_manager` | `ops`: system.view · `config`: view, edit, activate, emergency, maintenance · `pricing`: view, edit · `savings`: view, terms · `onboarding`: view, journeys · `reach`: view, edit, islamic · `insight`: view · `support`: view, content · `message`: view, template · `report`: view, figures · `migration`: view, waves, stop, launch |
+| `translator` | `reach`: view, edit, translate · `config`: view · `support`: content · `message`: template |
+| `marketing` | `ops`: export · `message`: view, template, campaign · `market`: view, offer · `config`: view · `reach`: view · `insight`: view |
+| `compliance_officer` | `ops`: search, view, view.protected, audit.view, audit.export, action.approve, export.approve, queue.approve · `staff`: view, emergency_approve · `consent`: view, request, hold, incident · `message`: view, approve · `config`: view, approve · `pricing`: view, approve · `risk`: view, insider, approve_rules · `report`: view, confidential, secret, personal, regulatory.approve · `onboarding`: view, close · `party`: view, status, export · `identity`: view, confirmers · `merchant`: view, restrict · `market`: view, partner, review · `migration`: view, launch |
+| `auditor` | `ops`: search, view, view.protected, audit.view, audit.export, system.view · every module: view · `report`: view, confidential, secret |
+| `institution_admin` | `ops`: announce, system.view · `config`: view, institution · `message`: view · `migration`: view, launch, leave · `report`: view, figures |
+| `engineer` | `ops`: system.view, system.repeat · `config`: view, emergency · `connector`: view, operate, credential, test, message · `identity`: monitor · `account`: reindex · `staff`: emergency_request, display · `migration`: view, run, stop, launch |
+| `unit_head` | `ops`: queue.manage · `staff`: review, display · `risk`: lead |
+| `access_admin` | `staff`: view, administer, rights, clients |
+
+`unit_head` is added to another role and counts for the own unit only. `access_admin` holds no other right (`STF-026`).
 
 Three roles are outside the cell and never joined with one of the above (`STF-014`):
 
 | Role | Group | Rights |
 |---|---|---|
-| `guard_admin` | `guard` | Policy of the guard, registration of exits, credentials in the gates |
-| `safety_officer` | `safety` | Rights of `watch`: findings, stops, second look, lifting, drills |
+| `guard_admin` | `guard` | `guard`: view, policy · `connector`: approve; registration of exits and credentials in the gates |
+| `safety_officer` | `safety` | `watch`: view, stop, lift, decide, second_look, report, drill · `guard`: view |
 | `release_engineer` | `release` | Release line: approval of builds and deployments |
 
 ## 15. Rights that never meet in one person
 
 | First right | Second right |
 |---|---|
-| Prepare an adjustment | Approve an adjustment |
-| First approval of an adjustment | Second approval of the same adjustment |
-| Administration of access | Any right that moves money, reads customer data or lifts a stop |
-| Any right of a role of the cell | Any right of the groups `guard`, `safety` and `release` |
-| Prepare a configuration release | Approve that release |
-| Propose a party merge | Approve that merge |
-| Decide an identity case | Approve the same case as second person |
-| Request emergency access | Approve emergency access |
-| Request an export | Approve that export |
-| Prepare a report | Approve that report |
-| Prepare or repeat opening balances | Sign opening balances |
+| `wallet.ops.adjust.prepare` | `wallet.ops.adjust.approve`, `wallet.ops.adjust.approve_high` |
+| `wallet.settlement.prepare` | `wallet.settlement.approve` |
+| `wallet.config.edit` and every right with "Drafts of" | `wallet.config.approve`, `wallet.pricing.approve`, `wallet.risk.approve_rules` |
+| `wallet.ops.export`, `wallet.ops.bulk` | `wallet.ops.export.approve` |
+| `wallet.report.regulatory.prepare` | `wallet.report.regulatory.approve` |
+| `wallet.message.campaign` | `wallet.message.approve` |
+| `wallet.connector.operate`, `wallet.connector.credential` | `wallet.connector.approve` |
+| `wallet.staff.emergency_request` | `wallet.staff.emergency_approve` |
+| `wallet.staff.administer`, `wallet.staff.rights` | Every right that moves money, reads customer data or lifts a stop |
+| Every right of a role of the cell | Every right of the groups `guard`, `safety` and `release` |
+
+Where one role holds the right to prepare and to sign, as with merges, identity decisions, agents and merchants, two persons are still needed: who prepared never signs (`STF-031`). Two signatures of one change never come from one person, also not the first and second approval of an adjustment.
 
 ## 16. Permitted pairs of an adjustment
 
@@ -548,7 +553,7 @@ This table is the reference for principle P-11. The classes are defined in [staf
 | Name or end a confirmer among agents | `identity.SetConfirmer` | agent_manager | compliance_officer | `S3` | none |
 | End sessions | `identity.EndSession` | support_agent | — | `S0` | Signed out |
 | Remove device | `identity.RemoveDevice` | support_agent | — | `S0` | Device removed |
-| Resend message | `message.Send` | support_agent | — | `S1` | The message itself |
+| Send a message again | `message.SendAgain` | support_agent | — | `S1` | The message itself |
 | Reveal a full value | `party.Get` | holder of `wallet.party.reveal` | — | `S0` | none |
 | Correct verified data | `party.Update` | kyc_reviewer | second reviewer | `S2` | Data corrected |
 | Change telephone number | `party.ChangePhone` | support_lead | kyc_reviewer | `S2` | Sent to old and new number |
@@ -581,7 +586,7 @@ This table is the reference for principle P-11. The classes are defined in [staf
 | Cancel a movement | `movement.Cancel` | support_lead | — | `S1` | Cancelled |
 | Resolve an unknown outcome | `movement.Resolve` | finance_operator | finance_controller | `S2`, `S3` | Result |
 | Reverse a movement | `movement.Reverse` | finance_operator | finance_controller | `S2`, `S3` | Reversed, with reason |
-| Adjustment | `ops.PrepareAdjustment` | finance_operator | finance_controller, third person above `ops.adjustmentLimit` | `S2`, `S3` | Money credited or debited |
+| Adjustment | `ops.PrepareAdjustment`, `ops.ApproveAdjustment` | finance_operator | finance_controller, third person above `ops.adjustmentLimit` | `S2`, `S3` | Money credited or debited |
 | Approve a settlement batch | `settlement.ApproveBatch` | finance_operator | finance_controller | `S2`, `S3` | none |
 | Pay out at once | `settlement.PayOutNow` | finance_operator | finance_controller | `S2`, `S3` | To the merchant or agent |
 | Resolve a reconciliation exception | `settlement.ResolveException` | finance_operator | finance_controller | `S2`, `S3` | none |
@@ -613,10 +618,10 @@ This table is the reference for principle P-11. The classes are defined in [staf
 | Approve, restore or end a partner; approve a mini app version | `market.DecidePartner`, `market.ReviewVersion` | merchant_manager | compliance_officer | `S2` | To the partner |
 | Stop a mini app | `market.StopMiniApp` | merchant_manager | — | `S0` | To the partner |
 | Lift an emergency stop for a customer | `trust.LiftEmergencyStop` | support_lead | fraud_analyst | `S2` | Stop lifted |
-| Approve a report to an authority | `report.ApproveSubmission` | finance_operator | compliance_officer | `S2` | none |
+| Report to an authority | `report.PrepareSubmission`, `report.ApproveSubmission` | finance_operator | compliance_officer | `S2` | none |
 | Approve a migration run or wave | `migration.ApproveRun`, `migration.AdvanceWave` | finance_operator | finance_controller | `S3` | Notice of the plan |
 | Sign opening balances; go back; delete the data of an institution | `migration.SignOpeningBalances`, `migration.RollbackRun`, `migration.ConfirmDeletion` | finance_operator | finance_controller | `S3` | none |
-| Open, pause or end an institution | `config.SetInstitutionStatus` | product_manager | compliance_officer | `S3` | Notice where the law asks |
+| Open, pause or end an institution | `config.SetInstitutionStatus` | institution_admin | compliance_officer | `S3` | Notice where the law asks |
 | Export customer data | `ops.RequestExport` | support_lead | compliance_officer | `S2`, `S3` | none |
 
 An action of staff that is not in this table and changes state has the class that the mapping of [conventions](../conventions.md) §4.2 gives.

@@ -423,12 +423,12 @@ The terms of an agreement (§2.1) replace these values for one counterparty, wit
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.settlement.view` | Read batches, positions, statements, runs and exceptions |
-| `wallet.settlement.import` | Fetch a statement or bring one by hand |
-| `wallet.settlement.prepare` | Hold batches; prepare payments and resolutions |
-| `wallet.settlement.approve` | Sign batches, payments, statements by hand and resolutions as the second person |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.settlement.view` | Read batches, positions, statements, runs and exceptions | `settlement.ListBatches`, `GetBatch`, `ListPositions`, `GetPosition`, `ListStatements`, `GetStatement`, `GetReconciliation`, `ListExceptions`, `GetException` |
+| `wallet.settlement.import` | Fetch a statement or bring one by hand | `settlement.ImportStatement`, `StartReconciliation` |
+| `wallet.settlement.prepare` | Hold batches; prepare payments and resolutions | `settlement.ExportBatch`, `HoldBatch`, `ApproveBatch`, `PayOutNow`, `PayCounterparty`, `ResolveException` |
+| `wallet.settlement.approve` | Sign batches, payments, statements by hand and resolutions as the second person | Signs `settlement.ApproveBatch`, `PayOutNow`, `PayCounterparty`, `ImportStatement`, `ResolveException` |
 
 ## 11. App pages
 

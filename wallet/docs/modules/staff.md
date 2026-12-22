@@ -169,6 +169,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `STF-004` | Where the institution requires managed computers, a session **MUST** be possible only with the certificate of one. | S | High | SPEC |
 | `STF-005` | A person **MUST** have at most `staff.sessionsMax` sessions at the same time, and **MUST** see all of them with place and time. | E | Medium | SPEC |
 | `STF-006` | Every refused sign-in **MUST** be recorded with its reason. More than `staff.refusalsMax` for one person or network in 10 min **MUST** be a signal to the watch. | S | Medium | SPEC |
+| `STF-007` | A screen for a room **MUST** run in a session of its own that is started with one signature, can call only `ops.GetSystemState`, `ops.GetQueueStats`, `ops.GetDay` and `ledger.GetProof`, carries no right of the person who started it, and ends after `staff.displayLife` or by that person or an administrator. | S, E | Medium | SPEC |
 
 ### 5.2 Persons and keys
 
@@ -192,6 +193,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `STF-024` | Every quarter the module **MUST** ask the head of each unit to confirm every right to money, protection or personal data. A right that is not confirmed within 14 days **MUST** end. | I, E | High | SPEC |
 | `STF-025` | If the lists are older than `staff.listAge`, then a part **MUST** allow only reading and stopping. | F, S | High | SPEC |
 | `STF-026` | A right to administer access **MUST NOT** be joined with any right that moves money or reads customer data. | S, U | High | SPEC |
+| `STF-027` | A part **MUST** open an operation with the caller `staff` only to an assignment whose right names this operation in the column "Operations" of the permission table of its module, and count a signature only with a right that signs it. An operation that no right names **MUST** be refused to everybody. A check in CI **MUST** compare the tables with the programs. | S, C | High | SPEC |
 
 ### 5.4 Changes
 
@@ -235,6 +237,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 |---|---|---|---|
 | `staff.BeginSignIn`, `FinishSignIn` | `staff` | Sign-in with a security key | `none` |
 | `staff.RenewToken`, `EndSession`, `ListSessions` | `staff` | Own sessions | `none` |
+| `staff.StartDisplay` | `staff` | Session for a screen in a room (`STF-007`) | `permission` |
 | `staff.ListPeople`, `GetPerson` | `staff` | Persons with state, roles and last use | `permission` |
 | `staff.InvitePerson`, `ActivatePerson`, `ResumePerson` | `staff` | Joining and return | `four-eyes` |
 | `staff.SuspendPerson`, `EndPerson` | `staff`, `system` (directory, watch) | Taking away at once | `permission`+`reason` |
@@ -243,7 +246,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `staff.EndAssignment` | `staff` | Taking a role away | `permission`+`reason` |
 | `staff.PrepareChange` | `system` (every module) | Opens a change with its content | `none` |
 | `staff.SignChange`, `ObjectChange`, `WithdrawChange` | `staff` | Signature, objection, withdrawal | `permission` |
-| `staff.ListChanges`, `GetChange` | `staff`, `system` | Open and past changes | `permission` |
+| `staff.ListChanges`, `GetChange` | `staff`, `system` | Open and past changes, with the roles that can still sign and whether somebody with such a role is signed in | `permission` |
 | `staff.GetLists`, `WatchLists` | `system` (every part) | Signed lists of keys and assignments | `none` |
 | `staff.RequestEmergency`, `ApproveEmergency`, `CheckEmergency` | `staff` | Emergency access | `four-eyes`+`reason` |
 | `staff.ListReviews`, `DecideReview` | `staff` | Quarterly confirmation of rights | `permission` |
@@ -291,6 +294,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 |---|---|---|---|---|
 | `staff.sessionLife` | 10 h | 1–12 h | Institution | Four-eyes |
 | `staff.idleLife` | 15 min | 5–30 min | Institution | Four-eyes |
+| `staff.displayLife` | 14 h | 1–24 h | Institution | Live |
 | `staff.sessionsMax` | 2 | 1–5 | Institution | Four-eyes |
 | `staff.refusalsMax` | 5 | 3–20 | Institution | Four-eyes |
 | `staff.managedComputers` | required | required, optional | Institution | Four-eyes |
@@ -306,15 +310,17 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.staff.view` | See persons, roles, assignments and changes |
-| `wallet.staff.administer` | Invite, activate, suspend and end persons; add keys |
-| `wallet.staff.rights` | Prepare and sign roles and assignments |
-| `wallet.staff.review` | Confirm the rights of the own unit |
-| `wallet.staff.emergency_request` | Ask for emergency access |
-| `wallet.staff.emergency_approve` | Approve and check emergency access |
-| `wallet.staff.clients` | Tools that use the sign-in |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.staff.view` | See persons, roles, assignments and changes | `staff.ListPeople`, `GetPerson`, `ListRoles` |
+| `wallet.staff.administer` | Invite, activate, suspend and end persons; add keys | `staff.InvitePerson`, `ActivatePerson`, `ResumePerson`, `SuspendPerson`, `EndPerson`, `AddKey`, `EndKey` |
+| `wallet.staff.rights` | Prepare and sign roles and assignments | `staff.PutRole`, `AssignRole`, `EndAssignment` |
+| `wallet.staff.display` | Start a screen for a room | `staff.StartDisplay` |
+| `wallet.staff.review` | Confirm the rights of the own unit | `staff.ListReviews`, `DecideReview` |
+| `wallet.staff.emergency_request` | Ask for emergency access | `staff.RequestEmergency` |
+| `wallet.staff.emergency_approve` | Approve and check emergency access | `staff.ApproveEmergency`, `CheckEmergency` |
+| `wallet.staff.clients` | Tools that use the sign-in | `staff.ListClients`, `PutClient` |
+| Every person signed in | Own work and signatures | `staff.BeginSignIn`, `FinishSignIn`, `RenewToken`, `EndSession`, `ListSessions`, `ListChanges`, `GetChange`, `SignChange`, `ObjectChange`, `WithdrawChange`, `ListEmergencies`; a signature counts only with the right that this column names for the operation of the change |
 
 ## 11. App pages
 
@@ -339,9 +345,11 @@ None.
 |---|---|---|---|
 | `STF-001/a` | A caller with the cloned voice of a director asks the help desk for a new sign-in | The help desk wants to help | No operation gives access without two keys and presence; the call can only end in an appointment |
 | `STF-002/a` | The cookie and token of a signed-in person were copied to another computer | A request is sent from there | `WLT-2750`; the watch gets a signal |
+| `STF-007/a` | A screen in the operations room, started at 06:00 | A visitor opens the address of a customer on it | Refused: the session can read the four operations of the wall only; at 20:00 it ends |
 | `STF-012/a` | The directory reports at 14:00:00 that a person has left | The person approves a change at 14:01:10 | The session has ended and the signature is refused |
 | `STF-020/a` | A taken-over `staff` part adds the role `finance_controller` to an account of the attacker | The attacker calls `settlement.ApproveBatch` | The engine finds no assignment with two signatures and refuses; the watch reports the change |
 | `STF-022/a` | A person holds the role `finance_operator` | Two access administrators sign the role `finance_controller` for the same person | `RIGHTS_IN_CONFLICT`: the person could prepare and approve adjustments |
+| `STF-027/a` | A new operation of `settlement` has no row in the permission table | A finance controller calls it | It is refused; CI reports the operation before the merge |
 | `STF-031/a` | A person prepared an adjustment and signs in with a second key | The person signs as approver | `SAME_PERSON` |
 | `STF-032/a` | A change of a fee to 1.2% has one signature | A program changes it to 0.2% | The digest differs, the signature is void, and the first signer is told |
 | `STF-033/a` | Two approvers sign a payout batch above the step in the portal | The engine checks | `SECOND_LOOK_MISSING`; after a signature in the console it acts |

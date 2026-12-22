@@ -392,12 +392,12 @@ Route rules, switched-off types and restrictions by role or channel are configur
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.movement.view` | Find and read movements |
-| `wallet.movement.cancel` | Cancel before sending, with a reason |
-| `wallet.movement.resolve` | Prepare or approve the outcome of an unknown movement |
-| `wallet.movement.reverse` | Prepare or approve a reversal |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.movement.view` | Find and read movements | `movement.Get`, `GetByReference`, `List` |
+| `wallet.movement.cancel` | Cancel before sending, with a reason | `movement.Cancel` |
+| `wallet.movement.resolve` | Prepare or approve the outcome of an unknown movement | `movement.Resolve` |
+| `wallet.movement.reverse` | Prepare or approve a reversal | `movement.Reverse` |
 
 ## 11. App pages
 

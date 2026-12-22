@@ -8,10 +8,10 @@ Common behaviour, meaning of the rows and navigation: [operations portal](../ope
 
 | | |
 |---|---|
-| Reads | `staff.BeginSignIn`, `staff.FinishSignIn` |
+| Reads | `staff.BeginSignIn`, `staff.FinishSignIn`, `staff.RenewToken` |
 | Shows | Name and environment of the institution, one button "Sign in with your key", service level if it is not `normal`, open maintenance notices. Nothing else: no field, no name of a person, no hint whether a person is known |
 | Actions | "Sign in with your key" → the browser asks for the key with a check of the person → OP-02, or the page that was asked for |
-| Rules | The browser makes the session key before the first request and cannot export it. "Lost your key?" opens a text: use the second key, or go to an administrator in person. It has no form and no telephone number of a help desk |
+| Rules | The browser makes the session key before the first request and cannot export it. The pass is renewed with this key while the person works; after `staff.idleLife` the page is locked and the key is asked again. "Lost your key?" opens a text: use the second key, or go to an administrator in person. It has no form and no telephone number of a help desk |
 | Faults | "The key was not accepted" for every reason that `WLT-2751` covers; "This computer is not managed by the institution"; `staff` not reachable: "Sign-in is not possible at the moment. Stopping is possible in the safety console" |
 | Phone | Same page. A managed phone with its authenticator counts as a key |
 
@@ -128,6 +128,18 @@ What the case shows, for each kind of queue:
 | | |
 |---|---|
 | Reads | `staff.GetPerson`, `staff.ListSessions` |
-| Shows | Keys with model, place of registration and last use; sessions with computer, place and time; roles with scope and end; last 20 own actions; own and relatives' records as declared |
-| Actions | "End this session" `staff.EndSession`; "Key lost" `staff.EndKey` (`S0`), with the note that a new one is added in person; "Declare a relation" `ops.DeclareStaffLink`; display: language, row height, motion, single keys on or off |
+| Shows | Keys with model, place of registration and last use; sessions with computer, place and time; roles with scope and end; last 20 own actions; own and relatives' records as declared; saved filters `ops.ListFilters` |
+| Actions | "End this session" `staff.EndSession`; "Key lost" `staff.EndKey` (`S0`), with the note that a new one is added in person; "Declare a relation" `ops.DeclareStaffLink`; filters: "Rename" `ops.PutFilter`, "Remove" `ops.EndFilter`; display: language, row height, motion, single keys on or off |
 | Rules | A role that ends within 30 days is marked. Name, e-mail and unit are changed by the directory of the institution, not here |
+
+### OP-09 Wall
+
+`/wall` · Wall · `wallet.staff.display`
+
+| | |
+|---|---|
+| Reads | `ops.GetSystemState`, `ops.GetQueueStats`, `ops.GetDay`, `ledger.GetProof` |
+| Shows | Proof line over the whole width; `DayRail`; payments per minute against the usual band and success of each way out; queues with number waiting and the oldest item; disturbed parts; service level; time and environment in large type |
+| Actions | "Start on this screen" `staff.StartDisplay` (`S1`), then no action at all |
+| Rules | No person, no single payment, no name of staff. The screen has a session of its own that can read these four operations only (`STF-007`). A value older than twice its interval is hatched and names its time |
+| Phone | Not offered |

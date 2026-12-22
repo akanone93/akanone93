@@ -432,14 +432,13 @@ A refund is carried out by `movement.Submit` or `movement.ApproveWithPin` with t
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.merchant.view` | Read merchants, shops, payments totals, keys without secrets |
-| `wallet.merchant.review` | Prepare decisions on applications, names, categories |
-| `wallet.merchant.approve` | Approve contracts, names and applications as second person |
-| `wallet.merchant.restrict` | Restrict, suspend and lift |
-| `wallet.merchant.disputes` | Handle dispute notices and processor results |
-| `wallet.merchant.configure` | Edit categories and thresholds |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.merchant.view` | Read merchants, shops, payments totals, keys without secrets | `merchant.ListMerchants`, `GetMerchant`, `GetReport`, `ListDisputes`, `ListKeys`, `ListWebhooks` |
+| `wallet.merchant.review` | Prepare decisions on applications, names, categories | `merchant.DecideApplication`, `ApproveContract`, `ApproveName` |
+| `wallet.merchant.approve` | Approve contracts, names and applications as second person | Signs `merchant.DecideApplication`, `ApproveContract`, `ApproveName` |
+| `wallet.merchant.restrict` | Restrict, suspend and lift | `merchant.SetStatus`, `Close` |
+| `wallet.merchant.configure` | Edit categories and thresholds | Drafts of `merchant_categories` |
 
 ## 11. App pages
 

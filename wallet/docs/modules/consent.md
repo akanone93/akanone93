@@ -383,13 +383,13 @@ The last three are final.
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.consent.view` | Read records, requests, register and retention reports |
-| `wallet.consent.request` | Handle privacy requests |
-| `wallet.consent.withdraw` | Withdraw on behalf of a person with a reason |
-| `wallet.consent.hold` | Place and lift legal holds |
-| `wallet.consent.incident` | Record incidents and read the list of persons |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.consent.view` | Read records, requests, register and retention reports | `consent.List`, `ListPartnerAccess`, `ListPrivacyRequests`, `GetPrivacyRequest`, `GetRetentionReport`, `GetRegister`, `ListHolds` |
+| `wallet.consent.request` | Handle privacy requests | `consent.StartPrivacyRequest`, `DecidePrivacyRequest` |
+| `wallet.consent.withdraw` | Withdraw on behalf of a person with a reason | `consent.Withdraw` |
+| `wallet.consent.hold` | Place and lift legal holds | `consent.PlaceHold`, `LiftHold` |
+| `wallet.consent.incident` | Record incidents and read the list of persons | `consent.RecordIncident`, `UpdateIncident`, `ListIncidents`, `ListAffected` |
 
 ## 11. App pages
 

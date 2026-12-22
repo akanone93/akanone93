@@ -423,13 +423,13 @@ Staff decide the case of a report with `risk.DecideCase`.
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.trust.view` | Read protection, stops, reports and answers to warnings of a customer |
-| `wallet.trust.stop` | Set an emergency stop for a customer |
-| `wallet.trust.lift` | Sign a lift after a check in person |
-| `wallet.trust.report` | Enter a report for a caller or visitor |
-| `wallet.trust.notice` | Prepare, sign or end a notice about a fraud |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.trust.view` | Read protection, stops, reports and answers to warnings of a customer | `trust.GetEmergencyStop`, `GetProtection`, `GetReport`, `ListReports`, `GetWarningReport` |
+| `wallet.trust.stop` | Set an emergency stop for a customer | `trust.SetEmergencyStop` |
+| `wallet.trust.lift` | Sign a lift after a check in person | `trust.LiftEmergencyStop` |
+| `wallet.trust.report` | Enter a report for a caller or visitor | `trust.ReportFor` |
+| `wallet.trust.notice` | Prepare, sign or end a notice about a fraud | `trust.PublishFraudNotice`, `EndFraudNotice` |
 
 ## 11. App pages
 

@@ -273,18 +273,18 @@ Suspicious-activity reports publish no event (RPT-042).
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.report.view` | List and read `open` reports |
-| `wallet.report.confidential` | Read `confidential` reports of the own area |
-| `wallet.report.secret` | Read `secret` reports |
-| `wallet.report.personal` | Include personal columns, with a reason |
-| `wallet.report.finance` | Run financial reports and general ledger deliveries |
-| `wallet.report.figures` | Management pages |
-| `wallet.report.regulatory.prepare` | Prepare submissions |
-| `wallet.report.regulatory.approve` | Approve submissions |
-| `wallet.report.regulatory.send` | Send or record hand-over |
-| `wallet.report.suspicious` | The authorised group for suspicious-activity reports |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.report.view` | List and read `open` reports | `report.ListReports`, `RequestReport`, `CancelReport`, `GetReport`, `DownloadReport`; reports of the class `open` |
+| `wallet.report.confidential` | Read `confidential` reports of the own area | The operations of `wallet.report.view` for the class `confidential` of the own area |
+| `wallet.report.secret` | Read `secret` reports | The operations of `wallet.report.view` for the class `secret` |
+| `wallet.report.personal` | Include personal columns, with a reason | Needed as well for `report.RequestReport` with personal columns |
+| `wallet.report.finance` | Run financial reports and general ledger deliveries | `report.ListDeliveries`, `RepeatDelivery`; `report.RequestReport` for financial reports |
+| `wallet.report.figures` | Management pages | `report.GetFigures` |
+| `wallet.report.regulatory.prepare` | Prepare submissions | `report.ListObligations`, `GetSubmission`, `PrepareSubmission` |
+| `wallet.report.regulatory.approve` | Approve submissions | `report.ListObligations`, `GetSubmission`, `ApproveSubmission` |
+| `wallet.report.regulatory.send` | Send or record hand-over | `report.SubmitReport` |
+| `wallet.report.suspicious` | The authorised group for suspicious-activity reports | `report.PrepareSuspiciousReport`, `GetSubmission`; the second only for these reports |
 
 ## 11. App pages
 

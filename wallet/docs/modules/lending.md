@@ -516,13 +516,13 @@ A customer value of `lending.protectedAmount` can only be higher than the instit
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.lending.view` | Read applications, loans, schedules |
-| `wallet.lending.decide` | Decide applications and disputes |
-| `wallet.lending.arrears` | Record contacts, stop penalties |
-| `wallet.lending.hardship` | Propose and approve options |
-| `wallet.lending.writeoff` | Prepare and approve write-off and fraud; release a large change of the allowance |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.lending.view` | Read applications, loans, schedules | `lending.ListApplications`, `GetApplication`, `ListLoans`, `GetLoan` |
+| `wallet.lending.decide` | Decide applications and disputes | `lending.DecideApplication`, `DecideDispute` |
+| `wallet.lending.arrears` | Record contacts, stop penalties | `lending.RecordContact`, `StopPenalty` |
+| `wallet.lending.hardship` | Propose and approve options | `lending.DecideHardship` |
+| `wallet.lending.writeoff` | Prepare and approve write-off and fraud; release a large change of the allowance | `lending.WriteOff`, `ConfirmFraud`, `GetAllowance`, `ReleaseAllowance` |
 
 ## 11. App pages
 

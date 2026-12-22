@@ -472,12 +472,12 @@ Staff operations carry the permission of §10.
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.card.view` | Read cards, controls, authorisations and debts |
-| `wallet.card.block` | Block a card, remove a token |
-| `wallet.card.unblock` | Prepare or approve lifting a block |
-| `wallet.card.manage` | Replace or cancel a card, release activation |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.card.view` | Read cards, controls, authorisations and debts | `card.List`, `Get`, `ListTokens`, `ListAuthorisations` |
+| `wallet.card.block` | Block a card, remove a token | `card.Block`, `RemoveToken` |
+| `wallet.card.unblock` | Prepare or approve lifting a block | `card.Unblock` |
+| `wallet.card.manage` | Replace or cancel a card, release activation | `card.Replace`, `Cancel`, `ReleaseActivation` |
 
 ## 11. App pages
 

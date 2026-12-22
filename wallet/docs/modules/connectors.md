@@ -625,14 +625,14 @@ Values set by an institution stand in the document of the connector; the default
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.connector.view` | Read connectors, calls without content, files, items, reports |
-| `wallet.connector.operate` | Pause, ask for a resume, repeat a hand-over, decide items, add a file |
-| `wallet.connector.credential` | Ask for the change of a credential |
-| `wallet.connector.message` | Open a masked message |
-| `wallet.connector.test` | Run the suite, export and import reports |
-| `wallet.connector.approve` | Sign as second person |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.connector.view` | Read connectors, calls without content, files, items, reports | `connector.ListConnectors`, `GetHealth`, `ListCalls`, `GetCall`, `ListFiles`, `GetFile`, `ListOpenItems`, `ListReports`, `GetReport` |
+| `wallet.connector.operate` | Pause, ask for a resume, repeat a hand-over, decide items, add a file | `connector.Pause`, `Resume`, `RepeatHandOver`, `AddFile`, `DecideOpenItem` |
+| `wallet.connector.credential` | Ask for the change of a credential | `connector.RotateCredential` |
+| `wallet.connector.message` | Open a masked message | `connector.OpenMessage` |
+| `wallet.connector.test` | Run the suite, export and import reports | `connector.StartConformance`, `ImportReport` |
+| `wallet.connector.approve` | Sign as second person | Signs `connector.Resume`, `RotateCredential`, `DecideOpenItem` |
 
 ## 11. App pages
 

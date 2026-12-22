@@ -13,7 +13,7 @@ Everything on these pages ends in one way: draft, checks, release, signatures, t
 | Reads | `config.ListVersions`, `config.GetVersion`, `config.GetEffective`, `config.CompareFiles` |
 | Shows | Kinds of [configuration](../../modules/configuration.md) §15 with owner, risk, version in force, open drafts. For one document: a form made from the schema of its kind; beside each field the bounds of the country and the value in force; findings of the check at the field; versions as a time line; "used by" |
 | Actions | "Save as draft" `config.PutDraft`, "Check" `config.Validate` and "Give up" `config.Withdraw` with `wallet.config.edit`; "Put into a release" OP-110; "Import" `config.Import`, "Export" `config.Export` |
-| Rules | A field that looks like a key or a password is refused while typing (`CFG-004`). The kinds with an editor of their own open there: prices OP-113, texts OP-116, USSD OP-117, journeys OP-118, risk rules OP-88, templates OP-81, help OP-77. A draft that is based on an old version says so at the top with the differences |
+| Rules | A field that looks like a key or a password is refused while typing (`CFG-004`). The kinds with an editor of their own open there: prices OP-113, texts OP-116, USSD OP-117, journeys OP-118, risk rules OP-88, templates OP-81, help OP-77. Some kinds are edited with the right of their module instead of `wallet.config.edit`, for example `agent_classes` with `wallet.agent.configure` and `merchant_categories` with `wallet.merchant.configure`. A draft that is based on an old version says so at the top with the differences |
 
 ### OP-110 Release
 

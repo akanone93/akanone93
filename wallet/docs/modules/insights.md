@@ -232,10 +232,10 @@ Example: balance 3,000.00, `d` = 100.00, `s` = 40.00, rent of 2,500.00 due in 5 
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.insight.view` | Read quality figures and forecast errors, without customer results |
-| `wallet.insight.recalculate` | Rebuild the results of a party |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.insight.view` | Read quality figures and forecast errors, without customer results | `insight.GetQuality` |
+| `wallet.insight.recalculate` | Rebuild the results of a party | `insight.Recalculate` |
 
 ## 11. App pages
 

@@ -409,11 +409,11 @@ The engine sends the payment to the biller. The module connects the movement to 
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.payment.view` | Read purchases, automatic payments and billers, masked |
-| `wallet.payment.support` | Read and resend a token, manage a customer's automatic payment, with a reason |
-| `wallet.payment.biller` | Set the state of a biller and read service levels |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.payment.view` | Read purchases, automatic payments and billers, masked | `payment.ListBillers`, `ListProducts`, `ListPurchases` |
+| `wallet.payment.support` | Read and resend a token, manage a customer's automatic payment, with a reason | `payment.GetToken`, `SendToken`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay` |
+| `wallet.payment.biller` | Set the state of a biller and read service levels | `payment.SetBillerState`, `GetBillerStatistics` |
 
 ## 11. App pages
 

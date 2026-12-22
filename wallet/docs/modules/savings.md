@@ -507,12 +507,12 @@ stateDiagram-v2
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.savings.view` | Read goals, deposits, groups, policies, calculations |
-| `wallet.savings.terms` | Prepare product terms |
-| `wallet.savings.freeze` | Freeze or unfreeze a group |
-| `wallet.savings.estate` | Prepare or approve release of a share of a deceased member |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.savings.view` | Read goals, deposits, groups, policies, calculations | `savings.ListGoals`, `GetGoal`, `GetInterestStatement`, `ListDepositTerms`, `ListDeposits`, `GetDeposit`, `ListGroups`, `GetGroup`, `ListGroupEntries`, `ListInsuranceProducts`, `QuotePolicy`, `ListPolicies`, `GetClaim` |
+| `wallet.savings.terms` | Prepare product terms | Drafts of `savings_products` |
+| `wallet.savings.freeze` | Freeze or unfreeze a group | `savings.FreezeGroup`, `UnfreezeGroup` |
+| `wallet.savings.estate` | Prepare or approve release of a share of a deceased member | `savings.ReleaseDeceasedShare` |
 
 ## 11. App pages
 

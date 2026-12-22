@@ -854,16 +854,17 @@ The life of a token (5 min) and of a pass (60 s) are fixed by [proofs](../contra
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.identity.view` | See access, phones, sessions, recoveries and signals of a customer |
-| `wallet.identity.end_session` | End sessions, remove phones |
-| `wallet.identity.block`, `wallet.identity.unblock` | Block access; lift a block |
-| `wallet.identity.recover` | Start or stop a recovery |
-| `wallet.identity.confirm_person` | Confirm a person who is present in a branch |
-| `wallet.identity.review` | Decide items of `recovery_review` |
-| `wallet.identity.confirmers` | Enter or end agents who confirm persons |
-| `wallet.identity.monitor` | See keys, PIN service, refusals and limits, without persons |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.identity.view` | See access, phones, sessions, recoveries and signals of a customer | `identity.ListDevices`, `ListSessions`, `ListSecurityEvents`, `GetRecovery` |
+| `wallet.identity.end_session` | End sessions, remove phones | `identity.EndSession`, `RemoveDevice` |
+| `wallet.identity.block` | Block access | `identity.BlockAccess` |
+| `wallet.identity.unblock` | Lift a block, as one of two | `identity.UnblockAccess` |
+| `wallet.identity.recover` | Start or stop a recovery | `identity.StartRecovery`, `StopRecovery` |
+| `wallet.identity.confirm_person` | Confirm a person who is present in a branch | `identity.ConfirmPerson` |
+| `wallet.identity.review` | Decide items of `recovery_review` | `identity.DecideRecovery` |
+| `wallet.identity.confirmers` | Enter or end agents who confirm persons | `identity.SetConfirmer`, `ListConfirmers` |
+| `wallet.identity.monitor` | See keys, PIN service, refusals and limits, without persons | `identity.GetMonitor` |
 
 ## 11. App pages
 

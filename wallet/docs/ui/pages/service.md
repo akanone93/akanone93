@@ -31,7 +31,7 @@ Common behaviour, meaning of the rows and navigation: [operations portal](../ope
 
 | | |
 |---|---|
-| Reads | `support.GetDispute`, `movement.Get` with `wallet.movement.view`, `transfer.ListEvidence` with `wallet.transfer.evidence`, `agent.GetHandOver` with `wallet.agent.disputes`, `card.ListAuthorisations` with `wallet.card.view` |
+| Reads | `support.GetDispute`, `movement.Get` with `wallet.movement.view`, `transfer.ListEvidence` with `wallet.transfer.evidence`, `agent.GetHandOver` with `wallet.agent.view`, `card.ListAuthorisations` with `wallet.card.view` |
 | Shows | Question of the dispute in one sentence; both sides in two columns on one time line; evidence that the system collected, each with source and time; what the rule for this kind asks; provisional credit; deadlines of the law and of the scheme |
 | Decisions | Result, amount, reason, text: `support.DecideDispute` (`S1`, `S2`). An appeal opens the same page with the first decision folded and another person as decider |
 | Rules | The page names which part of the evidence is missing before a decision is possible. What the other side may read is marked |
@@ -89,7 +89,7 @@ Common behaviour, meaning of the rows and navigation: [operations portal](../ope
 | Reads | `message.GetReport`, `message.GetStatus`, `connector.GetHealth` with `wallet.connector.view` |
 | Shows | Messages by channel and provider: delivered, failed, time to delivery as `BandChart`; security messages apart from the others, because they must arrive; cost today against the usual day; reasons of failure in words |
 | Filters | Channel, provider, topic, template, period |
-| Actions | "Pause the provider" leads to OP-124 |
+| Actions | "Send again" `message.SendAgain` (`S1`) with `wallet.message.resend`, from the messages of an open customer view; "Pause the provider" leads to OP-124 |
 | Rules | The page holds no telephone number and no text of a sent message |
 
 ### OP-80 Document

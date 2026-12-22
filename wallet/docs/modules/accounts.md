@@ -301,11 +301,11 @@ The page that verifies a receipt is served by `business` without sign-in; it cal
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.account.view` | Read the view, history and receipts of a customer opened in operations |
-| `wallet.account.documents` | Produce a statement or letter for a customer, with a reason |
-| `wallet.account.reindex` | Rebuild a history index |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.account.view` | Read the view, history and receipts of a customer opened in operations | `account.List`, `Get`, `ListEntries`, `GetEntry`, `Search`, `GetReceipt` |
+| `wallet.account.documents` | Produce a statement or letter for a customer, with a reason | `account.RequestStatement`, `GetStatement` |
+| `wallet.account.reindex` | Rebuild a history index | `account.RebuildIndex` |
 
 ## 11. App pages
 

@@ -336,17 +336,18 @@ A run reads files into staged rows, checks them, and creates objects through the
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.migration.view` | Read runs, errors, quality reports, waves |
-| `wallet.migration.run` | Prepare, check, try, pause and resume runs |
-| `wallet.migration.approve` | Approve, accept, roll back |
-| `wallet.migration.finance` | Sign opening balances |
-| `wallet.migration.match` | Decide matches |
-| `wallet.migration.switch` | Switch or return customers |
-| `wallet.migration.waves` | Plan, advance and resume waves |
-| `wallet.migration.stop` | Stop invitations |
-| `wallet.migration.leave` | Full export and deletion |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.migration.view` | Read runs, errors, quality reports, waves | `migration.ListRuns`, `GetRun`, `GetErrorFile`, `GetQualityReport`, `ListWaves`, `GetWave`, `GetLaunchList` |
+| `wallet.migration.run` | Prepare, check, try, pause and resume runs | `migration.StartRun`, `UploadFile`, `CheckRun`, `StartTrial`, `PauseRun`, `ResumeRun` |
+| `wallet.migration.approve` | Approve, accept, roll back | `migration.ApproveRun`, `AcceptRun`, `RollbackRun` |
+| `wallet.migration.finance` | Sign opening balances | `migration.SignOpeningBalances` |
+| `wallet.migration.match` | Decide matches | `migration.ListMatches`, `LinkParty`, `DecideMatch` |
+| `wallet.migration.switch` | Switch or return customers | `migration.StartSwitch`, `GoBack` |
+| `wallet.migration.waves` | Plan, advance and resume waves | `migration.PlanWave`, `AdvanceWave`, `ResumeRollout` |
+| `wallet.migration.stop` | Stop invitations | `migration.StopRollout` |
+| `wallet.migration.launch` | Confirm the points of the launch checklist that name the own role | `migration.SignLaunchPoint` |
+| `wallet.migration.leave` | Full export and deletion | `migration.StartFullExport`, `ConfirmDeletion` |
 
 ## 11. App pages
 

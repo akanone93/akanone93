@@ -164,6 +164,7 @@ sequenceDiagram
 | `MSG-004` | The inbox **MUST** hold a copy of every message to a party, whatever happens on other channels. | I | Medium | SPEC |
 | `MSG-005` | If a template is unknown or a required value is missing or of the wrong type, then the module **MUST** refuse with `WLT-2250` or `WLT-2251`, park the event as failed delivery and alert staff. It **MUST NOT** send a text with an empty place. | U, F | Medium | SPEC |
 | `MSG-006` | If the party is `closed`, the module **MUST** send only `security` and `money` messages about that closure; for `deceased` and `erased` it **MUST** send nothing and record why. | U, I | High | SPEC |
+| `MSG-007` | `message.SendAgain` **MUST** send a stored message again only to the present verified address of its owner, with the same text and marked as sent again, at most `message.resendLimit`. It **MUST** refuse a message with a code, a closed or erased party and an offer with `WLT-2264`, and the repeat **MUST** be a new delivery of the same message. | I, S | Medium | SPEC |
 
 ### 5.2 Channels and delivery
 
@@ -247,6 +248,7 @@ sequenceDiagram
 | `message.ConfirmEmail` | `customer` | Enter the email code | `session` |
 | `message.ReportDelivery` | `connector` | Receipts and replies of providers | `none` |
 | `message.GetStatus` | `staff` | Deliveries of a person or message | `permission` |
+| `message.SendAgain` | `staff` | Send a stored message again to the verified address of its owner | `permission+reason` |
 | `message.GetReport` | `staff` | Deliveries, failures and cost by provider, channel and template | `permission` |
 | `message.PreviewTemplate`, `TestTemplate` | `staff` | Preview and test | `permission` |
 | `message.PrepareCampaign`, `StartTrial` | `staff` | Audience, estimate, trial | `permission` |
@@ -281,6 +283,7 @@ sequenceDiagram
 | `WLT-2261` | `TEST_RECIPIENT_NOT_STAFF` | Test to a number that is not of staff | — (staff) |
 | `WLT-2262` | `DOMAIN_NOT_AUTHENTICATED` | Email records missing | — (staff) |
 | `WLT-2263` | `UNSAFE_TEXT` | Link in SMS or request for a secret | — (staff) |
+| `WLT-2264` | `NOT_SENT_AGAIN` | Limit reached, code, offer or closed party | — (staff) |
 
 ## 9. Settings
 
@@ -297,19 +300,21 @@ sequenceDiagram
 | `message.maxSmsParts` | 3 | 1–6 | Institution | Four-eyes |
 | `message.bulkRate` | 20 per second | 1–500 per second | Installation, Institution | Live |
 | `message.bulkFailShare` | 20% | 5–80% | Institution | Live |
+| `message.resendLimit` | 3 per message and day | 1–10 | Institution | Live |
 | `message.emailCodeTries` | 5 | 3–10 | Institution | Four-eyes |
 | `message.emailCodeLifetime` | 30 min | 5 min–24 h | Institution | Live |
 | `message.pushFailures` | 3 | 1–20 | Installation | Live |
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.message.view` | Deliveries, costs, reports |
-| `wallet.message.document` | Open a document of a customer, with a reason |
-| `wallet.message.template` | Preview and test templates |
-| `wallet.message.campaign` | Prepare, try and control campaigns |
-| `wallet.message.approve` | Approve campaigns of others |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.message.view` | Deliveries, costs, reports | `message.GetReport`, `GetStatus`, `ListCampaigns`, `GetCampaign` |
+| `wallet.message.resend` | Send a stored message again, with a reason | `message.SendAgain` |
+| `wallet.message.document` | Open a document of a customer, with a reason | `message.GetDocument` |
+| `wallet.message.template` | Preview and test templates | `message.PreviewTemplate`, `TestTemplate`; drafts of `templates` |
+| `wallet.message.campaign` | Prepare, try and control campaigns | `message.PrepareCampaign`, `StartTrial`, `PauseCampaign`, `ResumeCampaign`, `StopCampaign` |
+| `wallet.message.approve` | Approve campaigns of others | `message.ApproveCampaign` |
 
 ## 11. App pages
 
@@ -344,6 +349,7 @@ On USSD: the last five messages of `money` and `security`, and the status of a c
 | `MSG-010/a` | `message.pushWait` 60 s; the phone is off | A debit completes at 10:00:00 | Push at once, SMS at 10:01:00, state `sent` then `delivered` |
 | `MSG-015/a` | The first SMS provider times out | A `security` message is sent | The state is asked, the second provider delivers, both attempts are recorded |
 | `MSG-017/a` | A message is `read` | A late failure receipt arrives | The state stays `read` |
+| `MSG-007/a` | A message with a one-time code and a receipt of the same day | Staff send both again | The receipt goes to the present verified number; the code is refused with `WLT-2264` |
 | `MSG-018/a` | A payment alert created at 10:00 while providers are down until 10:20 | Providers return | No SMS; state `expired`; the inbox holds it |
 | `MSG-020/a` | Lock screen detail off; ETB 500 is received | The push arrives | The text says that money was received, with no amount or name |
 | `MSG-022/a` | A template for SMS contains a web address | It is checked | `WLT-2263` |

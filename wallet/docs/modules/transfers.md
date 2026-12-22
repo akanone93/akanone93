@@ -496,11 +496,11 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.transfer.view` | Read schedules, requests, transfers abroad and recalls of a customer, masked |
-| `wallet.transfer.evidence` | Read name checks and the choices of the sender |
-| `wallet.transfer.manage` | Pause or cancel a schedule, ask a partner to cancel, with a reason |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.transfer.view` | Read schedules, requests, transfers abroad and recalls of a customer, masked | `transfer.ListPayees`, `GetRemittance`, `ListSchedules`, `ListRecalls` |
+| `wallet.transfer.evidence` | Read name checks and the choices of the sender | `transfer.ListEvidence` |
+| `wallet.transfer.manage` | Pause or cancel a schedule, ask a partner to cancel, with a reason | `transfer.PauseSchedule`, `ResumeSchedule`, `CancelSchedule`, `CancelRemittance` |
 
 ## 11. App pages
 

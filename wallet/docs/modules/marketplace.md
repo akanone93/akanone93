@@ -524,13 +524,13 @@ Server calls of partners carry the partner signature of `MKT-121`; `none` means 
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.market.view` | Read partners, versions, payments, health, campaigns |
-| `wallet.market.partner` | Prepare or approve a partner decision |
-| `wallet.market.review` | Prepare or approve the review of a version |
-| `wallet.market.stop` | Stop a mini app or partner at once |
-| `wallet.market.offer` | Prepare or approve offers |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.market.view` | Read partners, versions, payments, health, campaigns | `market.ListPartners`, `GetPartner`, `ListVersions`, `GetVersion`, `ListAccess`, `ListPayments`, `ListDataRequests`, `ListAllOffers`, `GetOfferReport`, `GetHealth`, `GetStatement` |
+| `wallet.market.partner` | Prepare or approve a partner decision | `market.DecidePartner`, `RotateKey`, `EndMandate` |
+| `wallet.market.review` | Prepare or approve the review of a version | `market.ReviewVersion` |
+| `wallet.market.stop` | Stop a mini app or partner at once | `market.StopMiniApp`, `ResumeMiniApp` |
+| `wallet.market.offer` | Prepare or approve offers | `market.PutOffer`, `PauseOffer` |
 
 ## 11. App pages
 

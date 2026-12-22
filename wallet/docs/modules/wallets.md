@@ -456,12 +456,14 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 
 ## 10. Permissions
 
-| Permission | Allows |
-|---|---|
-| `wallet.wallet.view` | Read wallets, balances, entries and proofs |
-| `wallet.wallet.restrict` | Set a restriction |
-| `wallet.wallet.release` | Lift a restriction or close a wallet, as one of two |
-| `wallet.wallet.estate` | Prepare or sign claims, estates and lists for the authority |
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.wallet.view` | Read wallets, balances, entries and proofs | `wallet.List`, `Get`, `GetBalance`, `ListEntries`, `GetSafeguarding` |
+| `wallet.wallet.restrict` | Set a restriction | `wallet.SetRestriction` |
+| `wallet.wallet.release` | Lift a restriction, as one of two | `wallet.LiftRestriction` |
+| `wallet.wallet.close` | Close a wallet, as one of two | `wallet.Close` |
+| `wallet.wallet.estate` | Prepare or sign claims, estates and lists for the authority | `wallet.ListUnclaimed`, `GetUnclaimed`, `GetEstate`, `DecideClaim`, `ReleaseEstate`, `ReleaseHandOver` |
+| `wallet.wallet.safeguard` | Start the comparison of customer money with the safeguarded money | `wallet.RunSafeguarding` |
 
 ## 11. App pages
 
