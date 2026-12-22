@@ -7,9 +7,10 @@ import { orgA, renderApp } from "../../test-harness.tsx";
 import type { EditSession } from "../editor/edit-session.ts";
 import type { CanvasSurface } from "../plugin-canvas/surface.ts";
 import type { ValidatorClient } from "../problems/validator-client.ts";
-import { draftDocument as dataDraft, parseImport } from "./data-source-overlay.tsx";
+import { parseImport } from "./data-source-overlay.tsx";
 import { draftDocument as dbDraft, parseRename, splitList } from "./db-schema-overlay.tsx";
 import { flattenTokens, tokenValue } from "./theme-overlay.tsx";
+import { draftDocument as dataDraft } from "./use-source-draft.ts";
 import { uuid7 } from "./uuid7.ts";
 
 // Booting the whole app (router, documents, validator) takes seconds under the coverage run.

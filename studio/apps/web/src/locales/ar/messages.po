@@ -294,6 +294,12 @@ msgstr "{count, plural, zero {لا إضافات} one {إضافة واحدة} two
 msgid "appCanvas.pluginImportProblems"
 msgstr "{count, plural, zero {# مشكلة يجب إصلاحها: راجع المشكلات.} one {مشكلة واحدة يجب إصلاحها: راجع المشكلات.} two {مشكلتان يجب إصلاحهما: راجع المشكلات.} few {# مشكلات يجب إصلاحها: راجع المشكلات.} many {# مشكلة يجب إصلاحها: راجع المشكلات.} other {# مشكلة يجب إصلاحها: راجع المشكلات.}}"
 
+#. Badge on a closed section that has problems.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.sectionProblems"
+msgstr "{count, plural, zero {لا مشكلات} one {مشكلة واحدة} two {مشكلتان} few {# مشكلات} many {# مشكلة} other {# مشكلة}}"
+
 #. Count of problems found in one step.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
@@ -309,6 +315,12 @@ msgstr "{count, plural, zero {لا عملية نشر اكتملت} one {عملي
 #: apps/web/src/features/notifications/notification-kinds.ts
 msgid "notify.type.rollout.paused"
 msgstr "{count, plural, zero {لا عملية إطلاق أوقفتها بوابة الصحة} one {عملية إطلاق أوقفتها بوابة الصحة} two {عمليتا إطلاق أوقفتهما بوابة الصحة} few {# عمليات إطلاق أوقفتها بوابة الصحة} many {# عملية إطلاق أوقفتها بوابة الصحة} other {# عملية إطلاق أوقفتها بوابة الصحة}}"
+
+#. Badge on a closed section: how many of its entries are filled in.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.sectionSet"
+msgstr "{count, plural, zero {لا شيء معيَّن} one {واحد معيَّن} two {اثنان معيَّنان} few {# معيَّنة} many {# معيَّنًا} other {# معيَّن}}"
 
 #. Summary line of the State tab; the count is the number of state entries of the plugin.
 #. js-lingui-explicit-id
@@ -556,6 +568,12 @@ msgstr "{environment} غير منشورة"
 msgid "apps.card.live"
 msgstr "{environment} الإصدار {sequence}"
 
+#. One environment and the address it uses, e.g. Production: https://api.example.com.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlIn"
+msgstr "{environment}: {url}"
+
 #. The validation errors over every plugin of the app, in the canvas's top bar.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -609,6 +627,24 @@ msgstr "{expression} جزء من تعبير أكبر"
 #: apps/web/src/features/library/canvas/canvas.messages.ts
 msgid "library.canvas.flagged.undeclared"
 msgstr "{expression} يشير إلى حالة لم تعلنها الصفحة"
+
+#. Label of the text area that holds a value as JSON; {field} is its label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.jsonOf"
+msgstr "{field} (JSON)"
+
+#. Accessible name of the choice between one value, a list and a map; {field} is the field's label, e.g. Value type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.typeShapeOf"
+msgstr "{field}: واحد أو عدة"
+
+#. Accessible name of the list that chooses a type for a field; {field} is the field's label, e.g. Value type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.typeOf"
+msgstr "{field}: النوع"
 
 #. Name of a figure in the app canvas's overview.
 #. js-lingui-explicit-id
@@ -1576,11 +1612,41 @@ msgstr "يوجد مفتاح بهذا الاسم بالفعل."
 msgid "experiments.invalidLayer"
 msgstr "يبدأ اسم الطبقة بحرف صغير ولا يحتوي إلا على حروف وأرقام."
 
+#. Choice: the type is a list of values.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.typeList"
+msgstr "قائمة من"
+
+#. Choice: the type is a list that may be missing.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.typeListNull"
+msgstr "قائمة أو لا شيء"
+
+#. Choice: the type is a map from text keys to values.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.typeMap"
+msgstr "خريطة من"
+
+#. Choice: the type is a map that may be missing.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.typeMapNull"
+msgstr "خريطة أو لا شيء"
+
 #. Error under the name field: the name is not a variable name (lowerCamelCase).
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.variables.badName"
 msgstr "يبدأ الاسم بحرف لاتيني صغير ولا يحتوي إلا على حروف وأرقام، 64 حرفًا على الأكثر."
+
+#. Choice: a condition compares with a parameter of the source.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterParam"
+msgstr "معامل"
 
 #. Shown when an upload chunk was sent at the wrong offset.
 #. js-lingui-explicit-id
@@ -1647,6 +1713,12 @@ msgstr "لا يجوز أن تخفض المرحلة نسبة المرحلة ال�
 #: apps/web/src/features/panels/theme-card.messages.ts
 msgid "themeCard.live"
 msgstr "قيمة الرمز تغيّر كل عنصر يستخدمه في كل شاشة."
+
+#. Choice: a condition compares with a fixed value.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterLiteral"
+msgstr "قيمة"
 
 #. Note under the secrets heading.
 #. js-lingui-explicit-id
@@ -2134,11 +2206,23 @@ msgstr "أضف توقعًا واحدًا مكتملًا على الأقل."
 msgid "publish.rollout.noStages"
 msgstr "أضف مرحلة واحدة على الأقل."
 
+#. Button that adds the new API address to the app.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlAdd"
+msgstr "إضافة عنوان URL الأساسي"
+
 #. Button that adds a collection.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.dbAdd"
 msgstr "إضافة مجموعة"
+
+#. Button that adds a condition to a filter.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterAdd"
+msgstr "إضافة شرط"
 
 #. Button that adds a custom health gate.
 #. js-lingui-explicit-id
@@ -2182,10 +2266,28 @@ msgstr "إضافة خط"
 msgid "admin.addGrant"
 msgstr "إضافة منحة"
 
+#. Button that adds a group of conditions to a filter.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterAddGroup"
+msgstr "إضافة مجموعة شروط"
+
+#. Button that adds a request header.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.headerAdd"
+msgstr "إضافة ترويسة"
+
 #. Button that appends an item to a list property.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.addItem"
+msgstr "إضافة عنصر"
+
+#. Button that adds an item to a list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.itemAdd"
 msgstr "إضافة عنصر"
 
 #. Button that adds the typed translation key to the app.
@@ -2230,6 +2332,12 @@ msgstr "إضافة الاعتمادية أو تحديثها"
 msgid "pageSettings.addParam"
 msgstr "إضافة معامل"
 
+#. Button that adds a parameter.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.paramAdd"
+msgstr "إضافة معامل"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -2271,6 +2379,12 @@ msgstr "إضافة خطوة"
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.dataAddImported"
 msgstr "إضافة مصادر البيانات المستوردة"
+
+#. Button that opens fields for the environments in which an API has no address yet.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlFill"
+msgstr "إضافة العناوين الناقصة"
 
 #. Text in a sample app screen drawn beside the sign-in form. Button of variant A of an A/B test.
 #. js-lingui-explicit-id
@@ -2361,6 +2475,12 @@ msgstr "أُضيفت لأن إضافة أخرى تحتاجها"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.destinations.address"
 msgstr "العنوان"
+
+#. Label of the API address used in one environment; {environment} is its name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlFor"
+msgstr "العنوان في {environment}"
 
 #. Link in the top bar to the organisation's administration area; shown only with the permission the area needs.
 #. js-lingui-explicit-id
@@ -2547,6 +2667,12 @@ msgstr "كل المستويات"
 msgid "apps.settings.all-limits"
 msgstr "كل الحدود ({count})"
 
+#. Choice: every condition of the group holds.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterAll"
+msgstr "كل هذه الشروط"
+
 #. Link that clears the plugin drill-down.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
@@ -2631,6 +2757,12 @@ msgstr "حفظت نسخة سابقة من هذه الصفحة الأيقونات
 msgid "nav.paramHint"
 msgstr "تعبير (item.id) أو رقم أو true أو false أو \"نص\" بين علامتي اقتباس"
 
+#. Help under the transform expression.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.transformHelp"
+msgstr "تعبير على response يعطي نوع المصدر، مثل response.total."
+
 #. Entry of the app-area navigation; names one area of an app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/app-nav.messages.ts
@@ -2667,6 +2799,12 @@ msgstr "تحريك التغييرات"
 msgid "state.problem.taken"
 msgstr "عنصر آخر يحمل هذا الاسم."
 
+#. Error under a name that is used twice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.rowNameTaken"
+msgstr "يحمل إدخال آخر هذا الاسم."
+
 #. Error under the route name field: route names are unique across the app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -2696,6 +2834,12 @@ msgstr "شخص آخر يحتفظ بقفل هذه اللغة، لذا الجدو�
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.productionAny"
 msgstr "أي"
+
+#. Choice: at least one condition of the group holds.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterAny"
+msgstr "أي من هذه الشروط"
 
 #. Option.
 #. js-lingui-explicit-id
@@ -3308,6 +3452,12 @@ msgstr "نظرة سريعة"
 msgid "apps.limits.over"
 msgstr "بلغ الحد"
 
+#. Label of the largest number of records a source has.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.limit"
+msgstr "بحد أقصى"
+
 #. Explains the maximum security profile.
 #. js-lingui-explicit-id
 #: apps/web/src/features/new-app/new-app.messages.ts
@@ -3540,6 +3690,12 @@ msgstr "عنوان URL الأساسي"
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.field.baseUrl"
+msgstr "عنوان URL الأساسي"
+
+#. Label of the list that chooses the app variable holding the address of an API.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrl"
 msgstr "عنوان URL الأساسي"
 
 #. Heading of the base URL section.
@@ -3904,6 +4060,12 @@ msgstr "إلغاء"
 #. js-lingui-explicit-id
 #: apps/web/src/features/editor/lock.messages.ts
 msgid "lock.cancel"
+msgstr "إلغاء"
+
+#. Button that closes the fields for a new entry without adding it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.cancel"
 msgstr "إلغاء"
 
 #. Cancel button of a confirmation.
@@ -4350,6 +4512,12 @@ msgstr "اختيار {field}"
 msgid "newApp.archive.required"
 msgstr "اختر ملف .plux."
 
+#. Placeholder of the list of collections.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.collectionChoose"
+msgstr "اختر مجموعة"
+
 #. Label of the new-password field on the invitation page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -4373,6 +4541,12 @@ msgstr "اختر قالبًا."
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.importFile"
 msgstr "اختر ملف الرموز"
+
+#. Placeholder of the list of app variables for the base URL.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlChoose"
+msgstr "اختر متغيرًا"
 
 #. Error when no language is chosen.
 #. js-lingui-explicit-id
@@ -4800,6 +4974,12 @@ msgstr "طي الكل"
 msgid "jsonEditor.foldAll"
 msgstr "طي الكل"
 
+#. Label of the list that chooses a database collection.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.collection"
+msgstr "المجموعة"
+
 #. Heading of one collection page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
@@ -4914,6 +5094,12 @@ msgstr "مقارنة"
 msgid "history.pickRow"
 msgstr "مقارنة {when}"
 
+#. Label of the choice between a fixed value and a parameter in a condition.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterWith"
+msgstr "المقارنة مع"
+
 #. Button that shows the device screenshot next to the canvas's drawing of the same screen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/compare.messages.ts
@@ -4925,6 +5111,12 @@ msgstr "قارن باللوحة"
 #: apps/web/src/features/json-editor/json-editor.messages.ts
 msgid "jsonEditor.diff"
 msgstr "المقارنة مع آخر إصدار منشور"
+
+#. Label of the operator of a condition.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterOp"
+msgstr "المقارنة"
 
 #. Label of the health gate window.
 #. js-lingui-explicit-id
@@ -5064,6 +5256,18 @@ msgstr "الشروط"
 msgid "experiments.segmentRuleHead"
 msgstr "الشروط"
 
+#. Accessible name of a group of conditions.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterGroup"
+msgstr "الشروط"
+
+#. Heading of the fields that say where a data source's data comes from.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.essentials"
+msgstr "الإعدادات"
+
 #. Field label.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
@@ -5171,6 +5375,12 @@ msgstr "وحدة التحكم"
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.api.contacts"
 msgstr "جهات الاتصال"
+
+#. Comparison: the text contains another.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.op_contains"
+msgstr "يحتوي على"
 
 #. Heading of the plugin versions of a release.
 #. js-lingui-explicit-id
@@ -6876,6 +7086,12 @@ msgstr "تعديل {token}"
 msgid "onboarding.step.edit"
 msgstr "تحرير شاشة"
 
+#. Button that shows a value as JSON text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.asJson"
+msgstr "تحرير بصيغة JSON"
+
 #. Button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -6887,6 +7103,12 @@ msgstr "تحرير المنح"
 #: apps/web/src/features/editor/lock.messages.ts
 msgid "lock.edit-here"
 msgstr "حرّر هنا"
+
+#. Button that shows a value as fields.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.asForm"
+msgstr "تحرير في نموذج"
 
 #. Button that opens the action graph editor for the page's lifecycle handlers.
 #. js-lingui-explicit-id
@@ -7853,6 +8075,12 @@ msgstr "تصدير الترجمات"
 msgid "l10n.area.exportTitle"
 msgstr "تصدير الترجمات"
 
+#. Choice: a value is a PXL expression.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.modeExpr"
+msgstr "تعبير"
+
 #. Button: extract the component.
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/canvas/canvas.messages.ts
@@ -7955,6 +8183,12 @@ msgstr "الحد الأدنى من الجلسات قبل إصدار الحكم"
 msgid "forms.field"
 msgstr "حقل"
 
+#. Label of the field a condition compares.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterField"
+msgstr "الحقل"
+
 #. Accessible name of a nested field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
@@ -8032,6 +8266,24 @@ msgstr "ملء"
 #: apps/web/src/features/panels/style.messages.ts
 msgid "style.fill"
 msgstr "التعبئة"
+
+#. Help over the parameters of a request that reads with POST.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.paramsHelpPost"
+msgstr "تملأ الأسماء في المسار، ويُرسل الباقي في نص JSON للطلب."
+
+#. Help over the parameters of a request that reads with GET.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.paramsHelpGet"
+msgstr "تملأ الأسماء في المسار، ويُضاف الباقي إلى العنوان كاستعلام."
+
+#. Heading of the conditions that choose records.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filter"
+msgstr "التصفية"
 
 #. Accessible name of the group of search, filter and sort controls above the apps.
 #. js-lingui-explicit-id
@@ -8128,6 +8380,12 @@ msgstr "أصلح المشكلات أدناه لتتمكن من التطبيق."
 #: apps/web/src/features/panels/layout-panel.messages.ts
 msgid "layout.fixed"
 msgstr "ثابت"
+
+#. Kind of data source: data written in the plugin itself.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.kindStatic"
+msgstr "بيانات ثابتة"
 
 #. Label of the flag key field.
 #. js-lingui-explicit-id
@@ -8614,6 +8872,12 @@ msgstr "تقدم البدء"
 msgid "publish.rollout.durationMissing"
 msgstr "امنح كل مرحلة عدا الأخيرة مدة دقيقة واحدة على الأقل."
 
+#. Error under an empty name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.rowNameEmpty"
+msgstr "أعطه اسمًا."
+
 #. Error under the name field of a security key being added, shown while the name is empty.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/profile.messages.ts
@@ -8703,6 +8967,12 @@ msgstr "عناصر التحكم في عرض المخطط"
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.dataGraphQl"
 msgstr "GraphQL"
+
+#. Kind of data source: a GraphQL API.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.kindGraphql"
+msgstr "واجهة برمجة GraphQL"
 
 #. Label of the text area that holds the GraphQL operations to import.
 #. js-lingui-explicit-id
@@ -8799,6 +9069,12 @@ msgstr "الترويسة"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.bind.header"
 msgstr "ترويسة"
+
+#. Heading of the headers and the sign-in of a request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.headers"
+msgstr "الترويسات وتسجيل الدخول"
 
 #. Checkbox that marks the widget as a heading.
 #. js-lingui-explicit-id
@@ -9574,11 +9850,65 @@ msgstr "iPhone Pro Max"
 msgid "preview.frame.iphone-se"
 msgstr "iPhone SE"
 
+#. Comparison: equal.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.op_eq"
+msgstr "يساوي"
+
+#. Comparison: greater than or equal.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.op_ge"
+msgstr "لا يقل عن"
+
+#. Comparison: less than or equal.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.op_le"
+msgstr "لا يزيد على"
+
+#. Comparison: the field has no value.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.op_isNull"
+msgstr "فارغ"
+
+#. Comparison: less than.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.op_lt"
+msgstr "أقل من"
+
+#. Comparison: greater than.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.op_gt"
+msgstr "أكبر من"
+
+#. Comparison: not equal.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.op_ne"
+msgstr "لا يساوي"
+
+#. Comparison: the field has a value.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.op_notNull"
+msgstr "غير فارغ"
+
 #. Expectation kind.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.expectNotVisible"
 msgstr "غير ظاهر"
+
+#. Comparison: equal to one of a list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.op_in"
+msgstr "واحد من"
 
 #. Expectation kind.
 #. js-lingui-explicit-id
@@ -9648,6 +9978,12 @@ msgstr "تستخدم مكوّنًا خاصًا بهذه الإضافة."
 msgid "style.italic"
 msgstr "مائل"
 
+#. Label of one item of a list; {row} is its number.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.item"
+msgstr "العنصر {row}"
+
 #. The list value a list's item template is repeated for.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/list-panel.messages.ts
@@ -9712,6 +10048,12 @@ msgstr "JSON"
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.typeJson"
+msgstr "JSON"
+
+#. Choice: a value is written as JSON.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.modeJson"
 msgstr "JSON"
 
 #. Place of a value in the request.
@@ -10044,6 +10386,12 @@ msgstr "النوع"
 msgid "admin.colKind"
 msgstr "النوع"
 
+#. Label of the list that says what a parameter's value is; {name} is the parameter.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.rowKind"
+msgstr "نوع {name}"
+
 #. Accessible name of the row of kind filters in the Assets tab.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -10115,6 +10463,12 @@ msgstr "أكبر ملف أصول"
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.crashFreeDrop"
 msgstr "أكبر انخفاض في الجلسات الخالية من الأعطال (نقاط أساس، 0: معطّل)"
+
+#. Label of the switch that reverses the sort order.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.descending"
+msgstr "الأكبر أو الأحدث أولًا"
 
 #. Name of the limit on the size of one plugin bundle; the app shows its largest.
 #. js-lingui-explicit-id
@@ -10325,6 +10679,12 @@ msgstr "اللوحات اليسرى"
 #: apps/web/src/features/devices/join.messages.ts
 msgid "devices.join.retry"
 msgstr "السماح بالمحاولة مرة أخرى"
+
+#. Button that adds a domain to the ones the plugin may connect to; {host} is the domain.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.allowHost"
+msgstr "السماح لهذه الإضافة بالوصول إلى {host}"
 
 #. Label of a text's letter spacing.
 #. js-lingui-explicit-id
@@ -11189,6 +11549,12 @@ msgstr "الرسالة"
 msgid "notify.toasts"
 msgstr "الرسائل"
 
+#. Label of the HTTP method.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.method"
+msgstr "الطريقة"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
@@ -11326,6 +11692,12 @@ msgstr "قيمة تجريبية"
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.mock"
 msgstr "النموذج التجريبي"
+
+#. Label of the design-time mock of a data source when it is edited in a form.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.mock"
+msgstr "القيمة التجريبية"
 
 #. Label of the text area that holds the design-time mock of a data source.
 #. js-lingui-explicit-id
@@ -11603,6 +11975,12 @@ msgstr "سمِّ حدثاً لا يتجاوز 64 بايت."
 msgid "gateway.bind.name"
 msgstr "الاسم في الطلب"
 
+#. Label of the name of one row of parameters or headers; {row} is its number.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.rowName"
+msgstr "اسم الإدخال {row}"
+
 #. Accessible name of the field that renames a state entry; the placeholder is its current name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -11644,6 +12022,12 @@ msgstr "جماهير مسمّاة للتطبيق. تشير العلامات وا
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.simUsers"
 msgstr "محدّدون: {users}"
+
+#. Help under the path to the value inside an API's answer.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.selectHelp"
+msgstr "أسماء تربطها نقاط، مثل items أو data.0.name. اتركه فارغًا لأخذ الإجابة كلها."
 
 #. Group of the Insert tab: widgets of the host app (native slots) and custom widgets.
 #. js-lingui-explicit-id
@@ -11819,6 +12203,12 @@ msgstr "أبدًا"
 msgid "apps.card.never-published"
 msgstr "لم يُنشر قط"
 
+#. Help over the headers of a request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.headersHelp"
+msgstr "لا تكتب هنا أبدًا مفتاحًا أو رمزًا مميزًا أو كلمة مرور: الترويسات جزء من التطبيق ويمكن لأي شخص قراءتها."
+
 #. A screen that has no earlier version.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -11830,6 +12220,12 @@ msgstr "جديد"
 #: apps/web/src/features/localisation/area.messages.ts
 msgid "l10n.area.statusNew"
 msgstr "جديدة"
+
+#. Button that opens the fields for a new API address.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlNew"
+msgstr "عنوان URL أساسي جديد"
 
 #. Button: request a new pairing token.
 #. js-lingui-explicit-id
@@ -12005,6 +12401,12 @@ msgstr "التالي"
 msgid "installation.no"
 msgstr "لا"
 
+#. Choice: false.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.no"
+msgstr "لا"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -12028,6 +12430,12 @@ msgstr "لا توجد مشكلات إمكانية وصول لهذا العنصر
 #: apps/web/src/features/action-graph/action-graph.messages.ts
 msgid "actionGraph.nothingFound"
 msgstr "لا يوجد إجراء مطابق."
+
+#. Shown in place of the address when an environment gives the variable no value.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlMissing"
+msgstr "لا عنوان بعد"
 
 #. Shown when the search and filters leave no app.
 #. js-lingui-explicit-id
@@ -12304,6 +12712,12 @@ msgstr "لا توجد إشعارات"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.op.none"
 msgstr "لا توجد عملية معرّفة: يجوز لكل إضافة استدعاء أي مسار بالطرق أعلاه."
+
+#. Choice: records are not sorted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.orderNone"
+msgstr "بلا ترتيب"
 
 #. Empty state of the policies page when no app is chosen and the organisation has no policy for every app.
 #. js-lingui-explicit-id
@@ -12671,6 +13085,12 @@ msgstr "لا شيء"
 msgid "functions.capNone"
 msgstr "لا شيء"
 
+#. Choice in a list of types: no type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.typeNone"
+msgstr "بلا"
+
 #. Shown in the overview when the app has no entry plugin.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -12814,6 +13234,12 @@ msgstr "لم يُوقَّع بعد"
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.simDistinctFromAuthor"
 msgstr "ليس صاحب التغيير"
+
+#. Choice: the condition in the group does not hold.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterNot"
+msgstr "ليس هذا"
 
 #. Canvas mark: a text written in the page itself rather than as a translation key.
 #. js-lingui-explicit-id
@@ -13043,6 +13469,12 @@ msgstr "لا مكان"
 msgid "experiments.typeNumber"
 msgstr "رقم"
 
+#. Choice: a value is a number.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.modeNumber"
+msgstr "رقم"
+
 #. Accessible name of the large two-digit number to pick on the phone.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/phones.messages.ts
@@ -13133,6 +13565,18 @@ msgstr "في الطريق"
 msgid "devices.consoleDevice"
 msgstr "على الجهاز"
 
+#. Kind of data source: a query over a collection of the on-device database.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.kindDatabase"
+msgstr "قاعدة البيانات على الجهاز"
+
+#. Choice: the type is a single value.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.typeSingle"
+msgstr "قيمة واحدة"
+
 #. Option.
 #. js-lingui-explicit-id
 #: apps/web/src/features/approvals/approvals.messages.ts
@@ -13175,6 +13619,12 @@ msgstr "قائمة خطوط لكل نظام كتابة مع بدائل حتى ل
 msgid "data.indexesHelp"
 msgstr "فهرس واحد في كل سطر؛ افصل الحقول بفواصل."
 
+#. Choice: the type is a single value that may be missing.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.typeSingleNull"
+msgstr "قيمة واحدة أو لا شيء"
+
 #. Help under the attribute conditions field. Keep the attribute names and operators as written.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -13210,6 +13660,12 @@ msgstr "فقط {sizeClasses}"
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.device.warning"
 msgstr "لا توافق إلا على رمز بدأته بنفسك في طرفيتك قبل لحظات. كل من يرسل إليك رمزًا أو رابطًا يطلب الوصول إلى حسابك."
+
+#. Help under the type of an API's answer.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.responseTypeHelp"
+msgstr "للتحويل فقط: نوع الإجابة التي يقرؤها التعبير باسم response."
 
 #. Heading of the props the widget sets differently in the previewed locale (I18N-012).
 #. js-lingui-explicit-id
@@ -13901,6 +14357,12 @@ msgstr "إقران جهاز"
 msgid "devices.link"
 msgstr "رابط الإقران"
 
+#. Label of the list of parameters a condition can compare with.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterParamName"
+msgstr "المعامل"
+
 #. Heading of what a link passes to the page it opens.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/navigation.messages.ts
@@ -13924,6 +14386,12 @@ msgstr "المعاملات"
 #: apps/web/src/features/devices/devices.messages.ts
 msgid "devices.params"
 msgstr "المعلمات"
+
+#. Heading of the parameters a request sends.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.params"
+msgstr "المعاملات"
 
 #. Heading of the exposable parameters.
 #. js-lingui-explicit-id
@@ -13990,6 +14458,12 @@ msgstr "لصق بهذه الاختيارات"
 #: apps/web/src/features/plugin-canvas/clipboard/clipboard.messages.ts
 msgid "clipboard.reportTitle"
 msgstr "العناصر الملصقة تحتاج إلى أكثر مما يملكه هذا الملحق"
+
+#. Label of the path of an API request, e.g. /tasks.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.path"
+msgstr "المسار"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -14476,6 +14950,18 @@ msgstr "الإضافات على اللوحة"
 #: apps/web/src/features/panels/locale-tools.messages.ts
 msgid "localeTools.sample"
 msgstr "مثال صيغة الجمع"
+
+#. Note shown for a data source of the kind Plux Function.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.functionNote"
+msgstr "لا تحمّل تطبيقات Plux مصدر بيانات من دالة بعد، لذلك يبقى هذا المصدر فارغًا على الجهاز. استدعِ الدالة من إجراء بدلًا من ذلك واحفظ ما تعيده في الحالة."
+
+#. Kind of data source: a Plux Function. Plux Function is a product name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.kindFunction"
+msgstr "Plux Function"
 
 #. Name of the application, shown as the browser tab title.
 #. js-lingui-explicit-id
@@ -15052,6 +15538,12 @@ msgstr "مقروء من المستندات: يُعد المكوّن هنا عن�
 msgid "panels.inspectorReadOnly"
 msgstr "للقراءة فقط: لا تملك قفل التحرير."
 
+#. Label of the type of an API's answer before it is transformed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.responseType"
+msgstr "قراءة الإجابة على أنها"
+
 #. Button that reads the chosen file.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/area.messages.ts
@@ -15153,6 +15645,12 @@ msgstr "إعادة الاتصال"
 #: apps/web/src/features/devices/devices.messages.ts
 msgid "devices.consoleReconnecting"
 msgstr "جارٍ إعادة الاتصال…"
+
+#. Label of the choice between all, any and none of the conditions of a group.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterMatch"
+msgstr "السجلات تطابق"
 
 #. Button that confirms redirecting links to the chosen screen.
 #. js-lingui-explicit-id
@@ -15496,6 +15994,12 @@ msgstr "إزالة {name}"
 msgid "newApp.locales.remove"
 msgstr "أزل {name}"
 
+#. Accessible name of the button that removes a parameter, header or operation; {name} is its name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.rowRemove"
+msgstr "إزالة {name}"
+
 #. Accessible name of the button that removes a variable's value from one environment.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -15526,6 +16030,12 @@ msgstr "إزالة {token}"
 msgid "designers.dbRemove"
 msgstr "إزالة المجموعة"
 
+#. Button that removes a condition.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterRemove"
+msgstr "إزالة الشرط"
+
 #. Button that removes one custom health gate.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
@@ -15550,6 +16060,12 @@ msgstr "إزالة العنصر"
 msgid "designers.dbRemoveField"
 msgstr "إزالة الحقل"
 
+#. Button that removes a group of conditions.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterRemoveGroup"
+msgstr "إزالة مجموعة الشروط"
+
 #. Accessible name of the button that removes a guard.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -15561,6 +16077,12 @@ msgstr "إزالة الحارس {name}"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.removeItem"
 msgstr "إزالة العنصر {n}"
+
+#. Accessible name of the button that removes an item of a list; {row} is its number.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.itemRemove"
+msgstr "إزالة العنصر {row}"
 
 #. Button that deletes a navigation link from the widget.
 #. js-lingui-explicit-id
@@ -16095,6 +16617,18 @@ msgstr "مورد التغيير"
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.fieldResources"
 msgstr "الموارد"
+
+#. Heading of the fields that say how the answer of an API becomes the source's value.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.response"
+msgstr "الإجابة"
+
+#. Kind of data source: a REST API that answers JSON.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.kindRest"
+msgstr "واجهة برمجة REST"
 
 #. Button that restores one snapshot.
 #. js-lingui-explicit-id
@@ -17523,6 +18057,12 @@ msgstr "إرسال"
 msgid "auth.scene.bank-send"
 msgstr "إرسال"
 
+#. Label of the switch that sends the signed-in user's token with each request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.auth"
+msgstr "إرسال تسجيل دخول المستخدم"
+
 #. Title of the dialog that opens a screen on a paired device.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -17570,6 +18110,12 @@ msgstr "تم الإرسال إلى الجهاز."
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.list-hint"
 msgstr "افصل بين القيم المتعددة بفواصل."
+
+#. Kind of data source: a stream of server-sent events (SSE).
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.kindSse"
+msgstr "أحداث يرسلها الخادم"
 
 #. Tag on a snapshot: the short id of the editor session that made it; the placeholder is that id.
 #. js-lingui-explicit-id
@@ -17655,6 +18201,12 @@ msgstr "معيّن لكل زاوية"
 msgid "admin.secretsSet"
 msgstr "تعيين السرّ"
 
+#. Button that gives an API its address in more environments.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlSet"
+msgstr "تعيين العناوين"
+
 #. A setup step; detail is the tier and type, such as 'live integer'.
 #. js-lingui-explicit-id
 #: apps/web/src/components/setup-to-do.messages.ts
@@ -17732,6 +18284,12 @@ msgstr "الإعدادات"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.navSettings"
 msgstr "الإعدادات"
+
+#. Heading of the configuration entries no field edits.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.extra"
+msgstr "إعدادات لا يعرفها Studio"
 
 #. Accessible caption of the table of changed settings.
 #. js-lingui-explicit-id
@@ -18201,6 +18759,12 @@ msgstr "الحجم غير مُبلَّغ عنه"
 msgid "layout.overrides"
 msgstr "تجاوزات فئات الحجم"
 
+#. Label of the number of records left out at the start.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.offset"
+msgstr "تخطي أول"
+
 #. Status.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -18290,6 +18854,12 @@ msgstr "يشير شيء هنا إلى عنصر غير موجود (حُذف أو 
 #: apps/web/src/features/shell/shell-chrome.messages.ts
 msgid "chrome.failed.body"
 msgstr "حدث خطأ أثناء التحميل. حاول مرة أخرى؛ وإذا استمر الفشل فأعطِ الدعم رمز الخطأ."
+
+#. Label of the field records are sorted by.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.orderBy"
+msgstr "الترتيب حسب"
 
 #. Label of the sort control of the apps.
 #. js-lingui-explicit-id
@@ -18459,6 +19029,12 @@ msgstr "ابدأ بحرف صغير واستخدم الحروف والأرقام 
 msgid "pageSettings.paramNameForm"
 msgstr "ابدأ بحرف لاتيني صغير؛ أحرف وأرقام فقط."
 
+#. Error under a name that is not lowerCamelCase.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlNameBad"
+msgstr "ابدأ بحرف لاتيني صغير واستخدم الحروف والأرقام فقط."
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -18482,6 +19058,18 @@ msgstr "قالب البداية"
 #: apps/web/src/features/rust-editor/rust-editor.messages.ts
 msgid "rustEditor.starting"
 msgstr "جارٍ تشغيل خادم اللغة…"
+
+#. Comparison: the text starts with another.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.op_startsWith"
+msgstr "يبدأ بـ"
+
+#. Help under the path of an API request; {brace} is an example like /tasks/{id}.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.pathHelp"
+msgstr "يبدأ بـ /. الاسم بين قوسين، مثل {brace}، يأخذ المعامل الذي يحمل هذا الاسم."
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -18999,6 +19587,12 @@ msgstr "احصل على قفل التحرير لتغيير هذا الرابط."
 msgid "editor.conflict.take-server"
 msgstr "اعتماد نسخة الخادم"
 
+#. Label of the path to the value inside an API's answer.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.select"
+msgstr "أخذ القيمة من"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/approvals/approvals.messages.ts
@@ -19191,6 +19785,12 @@ msgstr "النص"
 msgid "gateway.type.string"
 msgstr "نص"
 
+#. Choice: a value is text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.modeText"
+msgstr "نص"
+
 #. Expectation kind.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -19239,6 +19839,12 @@ msgstr "فشل الإجراء. لم يتغير شيء."
 msgid "experiments.actionFailed"
 msgstr "فشل الإجراء. لم يتغير شيء."
 
+#. Help under the base URL of a data source.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlHelp"
+msgstr "عنوان واجهة البرمجة، محفوظ كمتغير للتطبيق كي يكون لكل بيئة عنوانها."
+
 #. Shown when SetAlias fails.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
@@ -19251,11 +19857,23 @@ msgstr "تعذّر تغيير الاسم المستعار."
 msgid "gateway.upstreams.caption"
 msgstr "واجهات API التي يمكن لبوابة هذه البيئة استدعاؤها لأجهزتها، وكيف تسجّل الدخول إلى كل منها."
 
+#. Error under the name of a new variable.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlNameTaken"
+msgstr "لدى التطبيق متغير بهذا الاسم."
+
 #. Error: the locale is already supported.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/area.messages.ts
 msgid "l10n.area.localeTaken"
 msgstr "التطبيق يدعم هذه اللغة بالفعل."
+
+#. Shown when the app's document is read-only or not loaded.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlNoApp"
+msgstr "لا يمكن تعديل التطبيق الآن، لذلك لا يمكن إضافة عنوان."
 
 #. Shown when reading the app on its settings page failed.
 #. js-lingui-explicit-id
@@ -19293,6 +19911,12 @@ msgstr "لا يملك التطبيق هذا المكوّن: لا يمكن للو
 msgid "appCanvas.bulk.productionNote"
 msgstr "للتطبيق إصدار إنتاج. اكتب مفتاح التطبيق للتأكيد."
 
+#. Help under the base URL when the app declares no variable that can hold one.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlNone"
+msgstr "ليس للتطبيق عنوان بعد. أضف عنوانًا أدناه."
+
 #. Shown when the app has a single environment.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -19328,6 +19952,12 @@ msgstr "أيقونة التطبيق"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.routes.entry"
 msgstr "يفتح التطبيق هنا"
+
+#. Help beside the switch that sends the user's token.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.authHelp"
+msgstr "يوفر التطبيق المضيف لـ Plux الرمز المميز ويجدده."
 
 #. Explains a missing asset file in the Problems tab, with what to do.
 #. js-lingui-explicit-id
@@ -20103,6 +20733,12 @@ msgstr "تعذّر تحميل الحدود."
 msgid "admin.limitsCaption"
 msgstr "حدود هذه المؤسسة. يمكن للتجاوز خفض الحد أو رفعه حتى الحد الأقصى."
 
+#. Shown for a list without items.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.listEmpty"
+msgstr "القائمة فارغة."
+
 #. Shown when the server refused a takeover.
 #. js-lingui-explicit-id
 #: apps/web/src/features/editor/lock.messages.ts
@@ -20150,6 +20786,12 @@ msgstr "الاسم وعنوان البريد الإلكتروني اللذان �
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.skipName"
 msgstr "الاسم غير مسموح به"
+
+#. Help under the largest number of records; {max} is the limit.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.limitHelp"
+msgstr "عدد السجلات. اتركه فارغًا للكل، حتى {max}."
 
 #. Caption under the library heading.
 #. js-lingui-explicit-id
@@ -20878,6 +21520,12 @@ msgstr "السمات وطبقات العلامة"
 msgid "history.empty"
 msgstr "لا توجد لقطات بعد."
 
+#. Help under the list of collections when there is none.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.collectionNone"
+msgstr "لا توجد مجموعة بعد. أضف واحدة في مصمم مخطط قاعدة البيانات."
+
 #. Explains what a required shell update means.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -20907,6 +21555,12 @@ msgstr "هذه الإعدادات مُترجَمة داخل مشروع Flutter �
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.discardBody"
 msgstr "لن تكون في المستند حتى تطبّقها."
+
+#. Help over the configuration entries no field edits.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.extraHelp"
+msgstr "كتبها استيراد أو كُتبت بصيغة JSON وتبقى كما هي. يرفض المترجم الأسماء التي لا يعرفها."
 
 #. Problems list: a Row, Column or Flex whose flexible children (Expanded, Flexible) get no space to share because its height or width is unbounded, for example inside a scroll view. Flutter's debug builds fail on it; release builds and the canvas lay the children out at their own size. {type} is the widget type (Column, Row, Flex); Expanded and Flexible are widget names and stay in English.
 #. js-lingui-explicit-id
@@ -21076,6 +21730,12 @@ msgstr "تعذّر التحميل."
 msgid "admin.loadFailed"
 msgstr "تعذّر التحميل."
 
+#. Help under the data of a source with fixed data.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.valueHelp"
+msgstr "تُشحن هذه البيانات مع التطبيق وتتوفر دون طلب."
+
 #. Shown for an unknown source.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
@@ -21153,6 +21813,18 @@ msgstr "هذه الميزة جزء من إصدار المؤسسات. أضف تر
 #: apps/web/src/features/panels/forms.messages.ts
 msgid "forms.v.required"
 msgstr "هذا الحقل مطلوب"
+
+#. Error under a header such as Authorization that the compiler refuses.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.headerSecret"
+msgstr "تحمل هذه الترويسة بيانات اعتماد، ويمكن لكل من لديه التطبيق قراءة كل ما فيه. فعّل «إرسال تسجيل دخول المستخدم» أو استدعِ واجهة البرمجة عبر بوابة Plux التي تحفظ المفاتيح على الخادم."
+
+#. Error under a text area whose text is not JSON.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.jsonInvalid"
+msgstr "هذا ليس JSON صالحًا."
 
 #. Reason a screen cannot be deleted.
 #. js-lingui-explicit-id
@@ -21597,6 +22269,12 @@ msgstr "مؤشرات المعاملة (JSON)"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.op.transaction"
 msgstr "معاملة: يؤكد الشخص المبلغ والمستفيد على الجهاز"
+
+#. Label of the expression that turns an API's answer into the source's value.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.transform"
+msgstr "التحويل"
 
 #. Label of the page transition select.
 #. js-lingui-explicit-id
@@ -22270,6 +22948,18 @@ msgstr "القيمة"
 msgid "gateway.field.value"
 msgstr "القيمة"
 
+#. Label of the value a condition compares with.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterValue"
+msgstr "القيمة"
+
+#. Label of the data of a source with fixed data.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.value"
+msgstr "القيمة"
+
 #. Label of the field for the value of a new token.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -22330,6 +23020,12 @@ msgstr "القيمة في الوضع الداكن"
 msgid "localeTools.value"
 msgstr "القيمة في هذه اللغة"
 
+#. Label of the value of one parameter or header; {name} is its name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.rowValue"
+msgstr "قيمة {name}"
+
 #. Accessible name of the field with a variable's value in one environment.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -22372,17 +23068,35 @@ msgstr "القيم لكل شريحة"
 msgid "experiments.segmentValuesHeading"
 msgstr "القيم لكل شريحة"
 
+#. Help over the parameters of a database source.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.paramsHelpDb"
+msgstr "قيم يمكن لشروط التصفية المقارنة معها."
+
 #. Caption of the page of configuration values.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.config.caption"
 msgstr "قيم تضعها البوابة في الطلبات (مرتبطة بالخادم) أو تقرؤها الأجهزة (مباشر). تُختم القيم الحساسة ولا تُعرض مرة أخرى."
 
+#. Label of the list of values a condition compares with.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterValues"
+msgstr "القيم مفصولة بفواصل"
+
 #. Column heading in the environment variables form: the variable's name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.variables.colName"
 msgstr "المتغير"
+
+#. Label of the name of the new app variable that holds an API address.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlName"
+msgstr "اسم المتغير"
 
 #. Kind name in the unread step.
 #. js-lingui-explicit-id
@@ -22696,6 +23410,12 @@ msgstr "التحذيرات والأخطاء"
 msgid "style.imageWeb"
 msgstr "صورة ويب"
 
+#. Kind of data source: messages over a WebSocket.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.kindWebsocket"
+msgstr "بث WebSocket"
+
 #. Label of a text's font weight (100 to 900).
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/style.messages.ts
@@ -22749,6 +23469,12 @@ msgstr "ما تشغّله أحداثه"
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.capsCaption"
 msgstr "ما يوافق عليه التطبيق لإضافاته. يجب إدراج واجهات الجهاز؛ ومن دون قائمة للنطاقات أو الدوال يجوز للإضافة طلب أي منها."
+
+#. Help under the type of a data source.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.typeHelp"
+msgstr "ما يقرؤه التطبيق من هذا المصدر. عرّف أنواعك في الإضافة أو في التطبيق."
 
 #. Caption of the table of the app's limits and their usage.
 #. js-lingui-explicit-id
@@ -22894,6 +23620,12 @@ msgstr "الفائز"
 msgid "panelTabs.perfWithin"
 msgstr "ضمن الميزانية"
 
+#. Help over the conditions of a database source.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-values.messages.ts
+msgid "designers.source.filterHelp"
+msgstr "دون شروط يحتوي المصدر على كل سجلات المجموعة."
+
 #. Heading of the work notifications group.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/notify.messages.ts
@@ -22954,11 +23686,23 @@ msgstr "الموضع Y"
 msgid "installation.yes"
 msgstr "نعم"
 
+#. Choice: true.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.yes"
+msgstr "نعم"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.yes"
 msgstr "نعم"
+
+#. Choice: a value is true or false.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.modeBool"
+msgstr "نعم أو لا"
 
 #. Read-only banner: the same person holds the lock in another browser tab.
 #. js-lingui-explicit-id
@@ -22995,6 +23739,12 @@ msgstr "أنت من طلب هذا التغيير، لذا يجب أن يبتّ �
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.scene.borrow"
 msgstr "تقترض"
+
+#. Status when the draft can be saved but the compiler would refuse to publish it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source.messages.ts
+msgid "designers.source.unready"
+msgstr "يمكنك تطبيقها، لكن {count, plural, zero {لا شيء يمنع} one {مشكلة واحدة تمنع} two {مشكلتين تمنعان} few {# مشكلات تمنع} many {# مشكلة تمنع} other {# مشكلة تمنع}} إصدارًا."
 
 #. Note under the security profiles.
 #. js-lingui-explicit-id

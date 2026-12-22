@@ -1,0 +1,74 @@
+{
+  "collections": [
+    {
+      "id": "01e0c450-6c00-7000-8000-000000000606",
+      "key": "tasks",
+      "version": 1,
+      "primaryKey": ["id"],
+      "fields": [
+        { "name": "id", "type": "string" },
+        { "name": "title", "type": "string" },
+        { "name": "done", "type": "bool" }
+      ]
+    }
+  ],
+  "dataSources": [
+    {
+      "id": "01a0c450-6c00-7014-8000-000000000c01",
+      "name": "openTasks",
+      "kind": "rest",
+      "type": "list<Task>",
+      "mock": [],
+      "config": {
+        "baseUrl": "apiBaseUrl",
+        "path": "/users/{user}/tasks",
+        "params": { "user": "me", "size": { "$expr": "10 + 5" } },
+        "headers": { "Accept-Language": "en" },
+        "auth": true,
+        "select": "items"
+      }
+    },
+    {
+      "id": "01a0c450-6c00-7014-8000-000000000c02",
+      "name": "taskCount",
+      "kind": "rest",
+      "type": "int",
+      "mock": 0,
+      "config": {
+        "baseUrl": "apiBaseUrl",
+        "method": "POST",
+        "path": "/tasks/count",
+        "responseType": "Count",
+        "transform": { "$expr": "response.total" }
+      }
+    },
+    {
+      "id": "01a0c450-6c00-7014-8000-000000000c03",
+      "name": "categories",
+      "kind": "static",
+      "type": "list<Profile>",
+      "mock": [],
+      "config": { "value": [{ "name": "Education" }] }
+    },
+    {
+      "id": "01a0c450-6c00-7014-8000-000000000c04",
+      "name": "saved",
+      "kind": "database",
+      "type": "list<Task>",
+      "mock": [],
+      "config": {
+        "collection": "tasks",
+        "params": { "words": "plux" },
+        "filter": {
+          "and": [
+            { "field": "done", "op": "eq", "value": false },
+            { "field": "title", "op": "contains", "param": "words" }
+          ]
+        },
+        "orderBy": "title",
+        "descending": true,
+        "limit": 20
+      }
+    }
+  ]
+}

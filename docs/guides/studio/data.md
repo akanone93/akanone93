@@ -25,6 +25,41 @@ the [database guide](../database.md); this guide covers the screens.
 The command-line equivalents are `plux import openapi` and `plux import graphql`
 ([CLI reference](../../reference/cli.md)).
 
+## Configure a data source
+
+The **data source designer** configures every setting of a source in a form. Open it on the plugin
+canvas: **Editors** › **Data sources**.
+
+1. **Add data source**, then give it a **Name**, a **Kind** and a **Value type**: one value, a list or
+   a map, of one of your own types or a built-in one.
+2. Fill in where the data comes from:
+
+   | Kind | What it needs |
+   |---|---|
+   | REST API | **Base URL**, **Path** and **Method** |
+   | On-device database | **Collection**, and optionally conditions, an order and an amount |
+   | Fixed data | The **Value**, filled in field by field from its type or as JSON |
+
+3. Open the sections you need. **Parameters** are values or PXL expressions: a name in the path, as in
+   `/tasks/{id}`, takes the parameter of that name. **Headers and sign-in** sends the user's sign-in.
+   **Response** picks the value inside the answer, or transforms it.
+4. **Apply** writes the draft to the plugin.
+
+The **Base URL** is an app variable with an address in each environment. **New base URL** adds one,
+and **Let this plugin reach …** adds its domain to the ones the plugin may connect to.
+
+The designer asks the compiler about the draft while you work. A problem appears at its field, and a
+closed section counts the ones inside. You can apply a draft with such problems, but a release needs
+them solved. A header that carries a credential, such as `Authorization`, cannot be applied: everything
+in an app can be read by anyone who has it. Turn on **Send the user's sign-in**, or keep the key on the
+server with the [gateway](../gateway.md).
+
+Changing the **Kind** keeps the settings the new kind has too and drops the others. Settings Studio does
+not know, which an import can bring, are listed at the end and stay until you remove them.
+
+A source of the kind **Plux Function** is not loaded by apps yet. Call the function from an action and
+keep its result in the state.
+
 ## Edit mocks
 
 **Edit the mock** opens the mock of an operation as JSON. The canvas shows the mock while no real
