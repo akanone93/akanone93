@@ -120,6 +120,8 @@ export interface SecurityData {
     values: GatewayValue[];
     provider?: GatewayProvider | undefined;
     calls: string[];
+    /** Creating an upstream and setting a value are refused with this reason. */
+    refuse?: string;
   };
 }
 
@@ -1505,6 +1507,11 @@ function rustServices(service: Parameters<Parameters<typeof createRouterTranspor
 
 /** The gateway's part of the security-admin RPCs (build log row 199), in memory: what it holds and each change. */
 function gatewayAdmin(data: SecurityData): Partial<ServiceImpl<typeof SecurityAdminService>> {
+  const refuse = () => {
+    if (data.gateway?.refuse !== undefined) {
+      throw new ConnectError(data.gateway.refuse, Code.InvalidArgument);
+    }
+  };
   const g = () => {
     if (data.gateway === undefined) {
       throw new ConnectError("no gateway fixture", Code.Unimplemented);
@@ -1514,6 +1521,7 @@ function gatewayAdmin(data: SecurityData): Partial<ServiceImpl<typeof SecurityAd
   return {
     listUpstreams: (req) => ({ upstreams: g().upstreams.filter((u) => u.environmentId === req.environmentId) }),
     createUpstream: (req) => {
+      refuse();
       const upstream = { ...(req.upstream as GatewayUpstream), id: `up-${g().upstreams.length + 1}` };
       g().upstreams.push(upstream);
       g().calls.push(`create:${upstream.name}`);
@@ -1532,6 +1540,7 @@ function gatewayAdmin(data: SecurityData): Partial<ServiceImpl<typeof SecurityAd
     },
     listConfigValues: () => ({ values: g().values.map((v) => (v.sensitive ? { ...v, value: "" } : v)) }),
     setConfigValue: (req) => {
+      refuse();
       const value = { ...(req.value as GatewayValue), version: (req.expectedVersion ?? 0n) + 1n };
       g().values = [...g().values.filter((v) => v.key !== value.key), value];
       g().calls.push(`set:${value.key}:${String(req.expectedVersion ?? "")}`);

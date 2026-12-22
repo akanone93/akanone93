@@ -100,7 +100,16 @@ void main() {
       await rest(tester);
       expect(result!.outcome, SyncOutcome.staged);
       expect(shown('Second page'), findsOneWidget);
+      final events = <SyncEvent>[];
+      final listening = Plux.syncEvents.listen(events.add);
+      addTearDown(listening.cancel);
       await back(tester);
+      // Activation works on the sync isolate and takes as long as the disk
+      // does: wait for its event, not for a time.
+      while (!events.any((e) => e is SyncActivated)) {
+        await settle(tester);
+      }
+      await rest(tester);
       expect(shown('Sync: SyncEvent.activated(6)'), findsOneWidget);
       await tap(tester, 'Open second');
       expect(shown('Newer page'), findsOneWidget);

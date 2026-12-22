@@ -1594,6 +1594,12 @@ msgstr "Ein Teil der Datei kam in der falschen Reihenfolge an. Versuche es erneu
 msgid "assets.failure.chunk-too-large"
 msgstr "Ein Teil der Datei war größer, als der Server annimmt. Lade die Datei erneut hoch."
 
+#. Explains what the operations do.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.hint"
+msgstr "Ein Pfad unter einer Operation folgt deren Regeln. Ein Pfad ohne Operation folgt den Regeln des Upstreams."
+
 #. Why the reports step is blocked.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -2020,6 +2026,12 @@ msgstr "Feld hinzufügen"
 msgid "forms.addForm"
 msgstr "Formular hinzufügen"
 
+#. Label and placeholder of the choice that grants a deployed function.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.addFunction"
+msgstr "Funktion hinzufügen"
+
 #. Select placeholder.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -2073,6 +2085,12 @@ msgstr "Zuerst einen Sicherheitsschlüssel hinzufügen"
 #: apps/web/src/components/refusal.messages.ts
 msgid "refusal.no-key.title"
 msgstr "Füge einen Sicherheitsschlüssel hinzu, um diese Seite zu öffnen"
+
+#. Button: the gateway adds a configuration value to the request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.bind.add"
+msgstr "Servergehaltenen Wert hinzufügen"
 
 #. Accessible name of the form that adds a state entry.
 #. js-lingui-explicit-id
@@ -2217,6 +2235,12 @@ msgstr "Link hinzufügen"
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.dbAddPlan"
 msgstr "Migrationsplan hinzufügen"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.add"
+msgstr "Operation hinzufügen"
 
 #. Button that adds a crate to the manifest or updates its version.
 #. js-lingui-explicit-id
@@ -2439,6 +2463,12 @@ msgstr "Alias"
 msgid "functions.aliasLabel"
 msgstr "Alias"
 
+#. Label of the alias field of a granted function.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.functionAlias"
+msgstr "Alias von {name}"
+
 #. One point of the alignment grid; start and end follow the reading direction.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/layout-panel.messages.ts
@@ -2606,6 +2636,12 @@ msgstr "Immer (z. B. page.items.isNotEmpty)"
 #: apps/web/src/features/shell/notify.messages.ts
 msgid "notify.mute.locked"
 msgstr "Immer aktiv"
+
+#. Field: the JSON Pointer to the amount.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.amount"
+msgstr "Betrag"
 
 #. Explains the unused icon tokens.
 #. js-lingui-explicit-id
@@ -3277,6 +3313,12 @@ msgstr "Vertrauensstufe"
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.tabAssurance"
 msgstr "Absicherung"
+
+#. Field: the lowest assurance level a device needs for the operation.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.assurance"
+msgstr "Vertrauensstufe der Operation"
 
 #. Accessible name of the row of organisation figures on the home page.
 #. js-lingui-explicit-id
@@ -5052,6 +5094,12 @@ msgstr "Bedingungen"
 msgid "data.config"
 msgstr "Konfiguration (JSON)"
 
+#. Field: which configuration value the gateway adds.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.bind.key"
+msgstr "Konfigurationswert"
+
 #. Title of the dialog that edits a value.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -5543,6 +5591,12 @@ msgstr "Liegt über dem Falz"
 #: apps/web/src/features/preview/preview.messages.ts
 msgid "preview.cupertino"
 msgstr "Cupertino"
+
+#. Field: the JSON Pointer to the currency.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.currency"
+msgstr "Währung"
 
 #. Accessible name of the select that chooses the screen the screen actions apply to.
 #. js-lingui-explicit-id
@@ -7012,6 +7066,12 @@ msgstr "Leer"
 #: apps/web/src/features/home/home.messages.ts
 msgid "home.stack.empty-label"
 msgstr "Leere Ebenen, die auf die erste App warten."
+
+#. Help of the alias field: which version an empty alias means.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.functionAliasHint"
+msgstr "Leer: die neueste Version."
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -8758,6 +8818,12 @@ msgstr "Haptik"
 msgid "gateway.field.header"
 msgstr "Header"
 
+#. Place of a value in the request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.bind.header"
+msgstr "Header"
+
 #. Checkbox that marks the widget as a heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
@@ -9672,6 +9738,12 @@ msgstr "JSON"
 msgid "experiments.typeJson"
 msgstr "JSON"
 
+#. Place of a value in the request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.bind.body"
+msgstr "JSON-Body"
+
 #. Button in the right panel that opens the full-screen JSON editor for the selected document.
 #. js-lingui-explicit-id
 #: apps/web/src/features/json-editor/json-editor.messages.ts
@@ -9695,6 +9767,12 @@ msgstr "JSON des Dokuments"
 #: apps/web/src/features/panels/tabs.messages.ts
 msgid "panelTabs.jsonOf"
 msgstr "JSON der Auswahl"
+
+#. Field: the position in the JSON body.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.bind.pointer"
+msgstr "JSON Pointer"
 
 #. Help text.
 #. js-lingui-explicit-id
@@ -10007,6 +10085,12 @@ msgstr "Bezeichnung"
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.label"
 msgstr "Bezeichnung (optional)"
+
+#. Field: what the confirmation calls the value.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.bind.label"
+msgstr "Bezeichnung in der Bestätigung"
 
 #. Device orientation option.
 #. js-lingui-explicit-id
@@ -11141,6 +11225,12 @@ msgstr "Methode"
 msgid "gateway.col.methods"
 msgstr "Methoden"
 
+#. Legend of the operation's methods.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.methods"
+msgstr "Methoden (keine: alle des Upstreams)"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -11531,6 +11621,12 @@ msgstr "Name"
 msgid "publish.rollout.customEventInvalid"
 msgstr "Nennen Sie ein Ereignis mit höchstens 64 Bytes."
 
+#. Field: the name of the header, path segment or query parameter.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.bind.name"
+msgstr "Name in der Anfrage"
+
 #. Accessible name of the field that renames a state entry; the placeholder is its current name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -11806,6 +11902,12 @@ msgstr "Neuer Schlüssel"
 #: apps/web/src/features/localisation/localisation.messages.ts
 msgid "l10n.renameKeyField"
 msgstr "Neuer Name des Schlüssels"
+
+#. Title of an operation that has no name yet.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.new"
+msgstr "Neue Operation"
 
 #. Top bar button that opens the create-organisation dialog; shown only to installation administrators.
 #. js-lingui-explicit-id
@@ -12220,6 +12322,12 @@ msgstr "Keine Migrationsprobleme: Geräte können ohne Datenverlust aktualisiere
 #: apps/web/src/features/shell/notify.messages.ts
 msgid "notify.empty"
 msgstr "Keine Benachrichtigungen"
+
+#. Shown while an upstream has no operations.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.none"
+msgstr "Keine Operation ist definiert: Jedes Plugin darf mit den Methoden oben jeden Pfad aufrufen."
 
 #. Empty state of the policies page when no app is chosen and the organisation has no policy for every app.
 #. js-lingui-explicit-id
@@ -13055,6 +13163,12 @@ msgstr "Nacheinander"
 msgid "experiments.segmentConditionsHelp"
 msgstr "Eine Bedingung pro Zeile, die alle erfüllt sein müssen: ein Attribut, ein Operator und ein Wert, etwa user.segment eq beta oder region in DE, AT."
 
+#. Help of the network domains field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.networkDomainsHint"
+msgstr "Eine Domain pro Zeile, etwa api.example.com oder *.example.com."
+
 #. Description of the dialog.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -13349,6 +13463,12 @@ msgstr "Öffnet mit"
 msgid "data.colOperation"
 msgstr "Operation"
 
+#. Field: the name a call uses for the operation.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.name"
+msgstr "Name der Operation"
+
 #. Unit word after a number of operations.
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
@@ -13367,17 +13487,17 @@ msgstr "Betrieb"
 msgid "gateway.col.operations"
 msgstr "Operationen"
 
+#. Heading of an upstream's named operations.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.field.operations"
+msgstr "Operationen"
+
 #. Heading of the operations table.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.operations"
 msgstr "Operationen"
-
-#. Field of an upstream's named operations, written as a JSON list.
-#. js-lingui-explicit-id
-#: apps/web/src/features/gateway/gateway.messages.ts
-msgid "gateway.field.operations"
-msgstr "Operationen (JSON-Liste; leer erlaubt jeden Pfad)"
 
 #. Caption of one data source page.
 #. js-lingui-explicit-id
@@ -13889,6 +14009,18 @@ msgstr "Die eingefügten Elemente brauchen mehr, als dieses Plugin hat"
 msgid "data.colPath"
 msgstr "Pfad"
 
+#. Field: the path every call of the operation starts with.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.path"
+msgstr "Pfad (leer: jeder Pfad)"
+
+#. Place of a value in the request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.bind.path"
+msgstr "Pfadsegment"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -13930,6 +14062,12 @@ msgstr "Rollout pausieren"
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.statePaused"
 msgstr "Pausiert"
+
+#. Field: the JSON Pointer to the payee.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.payee"
+msgstr "Empfänger"
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -14111,6 +14249,12 @@ msgstr "Pixeldichte"
 msgid "preview.densityOutOfRange"
 msgstr "Die Pixeldichte muss zwischen 1 und {max} liegen."
 
+#. Field: where the gateway puts the value.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.bind.place"
+msgstr "Stelle in der Anfrage"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
@@ -14158,6 +14302,12 @@ msgstr "Abspielen, wenn die Seite erscheint"
 #: apps/web/src/features/plugin-canvas/timelines.messages.ts
 msgid "timeline.scrub"
 msgstr "Abspielposition"
+
+#. Label of the plugin choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.plugin"
+msgstr "Plugin"
 
 #. Column heading: a plugin of the release, or the app bundle.
 #. js-lingui-explicit-id
@@ -14249,6 +14399,12 @@ msgstr "Plugin-Schlüssel"
 msgid "panel.overview"
 msgstr "Plugin-Übersicht"
 
+#. Heading and tab: what each plugin asks for.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.pluginGrantsTitle"
+msgstr "Anforderungen der Plugins"
+
 #. Button and dialog title: change a plugin's name, description, owner and tags.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -14308,6 +14464,12 @@ msgstr "Plugins"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.layers"
 msgstr "Plugins"
+
+#. Legend of the plugins that may call the operation.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.plugins"
+msgstr "Plugins (keine: jedes Plugin)"
 
 #. Explains the empty app canvas.
 #. js-lingui-explicit-id
@@ -14818,6 +14980,12 @@ msgstr "QR-Code, der ein Telefon mit der Plux-Dev-App verbindet"
 msgid "appCanvas.quality.tab"
 msgstr "Qualität"
 
+#. Place of a value in the request.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.bind.query"
+msgstr "Query-Parameter"
+
 #. Text in the installation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
@@ -15250,6 +15418,12 @@ msgstr "entfernen"
 msgid "tests.remove"
 msgstr "Entfernen"
 
+#. Button that removes a function grant.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.remove"
+msgstr "Entfernen"
+
 #. Confirm button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/profile.messages.ts
@@ -15291,6 +15465,12 @@ msgstr "{action} entfernen"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.hostFontRemove"
 msgstr "{family} entfernen"
+
+#. Accessible name of the button that removes a function grant.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.removeFunction"
+msgstr "{name} entfernen"
 
 #. Accessible name of the button that removes the crate {name} from the dependencies.
 #. js-lingui-explicit-id
@@ -15418,6 +15598,12 @@ msgstr "Mitglied entfernen"
 msgid "designers.dbRemovePlan"
 msgstr "Migrationsplan entfernen"
 
+#. Button that removes one operation of the form.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.remove"
+msgstr "Operation entfernen"
+
 #. What to do about public scan findings.
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/library.messages.ts
@@ -15513,6 +15699,12 @@ msgstr "Diesen Sicherheitsschlüssel entfernen?"
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.themeRemoveToken"
 msgstr "Token {token} entfernen"
+
+#. Button that removes a server-held value from an operation.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.bind.remove"
+msgstr "Wert entfernen"
 
 #. Button that removes a variant.
 #. js-lingui-explicit-id
@@ -17697,6 +17889,12 @@ msgstr "Alles zeigen"
 msgid "onboarding.reopen"
 msgstr "Erste Schritte anzeigen"
 
+#. Checkbox: the person sees the value before they confirm the transaction.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.bind.display"
+msgstr "In der Bestätigung anzeigen"
+
 #. Command title.
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
@@ -18675,6 +18873,12 @@ msgstr "Erfolg"
 msgid "approvals.summary"
 msgstr "Zusammenfassung"
 
+#. Field: the JSON Pointer to the text the person confirms.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.summary"
+msgstr "Zusammenfassung (optional)"
+
 #. Status of a request whose content changed.
 #. js-lingui-explicit-id
 #: apps/web/src/features/approvals/approvals.messages.ts
@@ -19503,6 +19707,12 @@ msgstr "Die Auslieferung wurde nicht geändert."
 msgid "appCanvas.functions.unavailable"
 msgstr "Die bereitgestellten Funktionen konnten nicht gelesen werden: Wer was aufruft, wird ohne sie gezeigt."
 
+#. Shown instead of the choice when every deployed function is granted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.noMoreFunctions"
+msgstr "Die Entwicklungsumgebung hat keine weitere bereitgestellte Funktion."
+
 #. Placement value.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
@@ -19857,6 +20067,12 @@ msgstr "Die letzte Eigentümerin kann nie die Möglichkeit verlieren, Mitglieder
 msgid "publish.rollout.lastStageDuration"
 msgstr "Die letzte Stufe gilt bis zum Ende des Rollouts, außer sie erreicht 100 %. Geben Sie ihr keine Dauer."
 
+#. Choice: the operation asks for no level of its own.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.assuranceUpstream"
+msgstr "Die Stufe des Upstreams"
+
 #. Error.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -19934,12 +20150,6 @@ msgstr "Der Name und die E-Mail-Adresse, mit denen Sie sich anmelden."
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.skipName"
 msgstr "der Name ist nicht erlaubt"
-
-#. Shown when the operations field does not parse.
-#. js-lingui-explicit-id
-#: apps/web/src/features/gateway/gateway.messages.ts
-msgid "gateway.field.operationsInvalid"
-msgstr "Die Operationen sind keine gültige JSON-Liste von Operationen."
 
 #. Caption under the library heading.
 #. js-lingui-explicit-id
@@ -21076,6 +21286,12 @@ msgstr "Dieses Plugin hat noch keine Bildschirme."
 msgid "state.none"
 msgstr "Dieses Plugin hat noch keine Statuseinträge."
 
+#. Shown while a plugin has no function grant.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.noFunctionGrants"
+msgstr "Dieses Plugin darf keine Funktion aufrufen."
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -21381,6 +21597,12 @@ msgstr "Bestellung verfolgen"
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.transaction"
 msgstr "Transaktionszeiger (JSON)"
+
+#. Checkbox that makes an operation a transaction with strong customer authentication.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.transaction"
+msgstr "Transaktion: Die Person bestätigt Betrag und Empfänger auf dem Gerät"
 
 #. Label of the page transition select.
 #. js-lingui-explicit-id
@@ -22510,6 +22732,12 @@ msgstr "Was sich geändert hat"
 msgid "library.adopt.diff"
 msgstr "Was sich ändert"
 
+#. Caption of the page.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.pluginGrantsCaption"
+msgstr "Was jedes Plugin nutzen darf: nur, was hier steht. Die App muss es unter „Berechtigungen für Fähigkeiten“ freigeben, sonst wird ein Release abgelehnt."
+
 #. Caption under the analytics heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
@@ -22526,7 +22754,7 @@ msgstr "Was seine Ereignisse ausführen"
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.capsCaption"
-msgstr "Was Plugins dieser App tun dürfen (SEC-080)."
+msgstr "Was die App ihren Plugins freigibt. Geräte-APIs müssen aufgeführt sein; ohne Liste der Domains oder Funktionen darf ein Plugin beliebige anfordern."
 
 #. Caption of the table of the app's limits and their usage.
 #. js-lingui-explicit-id
@@ -22563,6 +22791,12 @@ msgstr "Wo"
 #: apps/web/src/features/state-designer/state.messages.ts
 msgid "state.persistence"
 msgstr "Aufbewahrung"
+
+#. Help of the four fields of a transaction.
+#. js-lingui-explicit-id
+#: apps/web/src/features/gateway/gateway.messages.ts
+msgid "gateway.op.pointersHint"
+msgstr "Wo diese Werte im JSON-Body der Anfrage stehen, als JSON Pointer wie /amount."
 
 #. D35 heading of the list of document paths that differ.
 #. js-lingui-explicit-id
