@@ -42,6 +42,9 @@ func channelProject(t *testing.T, on, fields bool) fstest.MapFS {
 			d["channels"] = map[string]any{"ussd": map[string]any{"enabled": on, "label": "Shop menu"}}
 		}
 	})
+	if fields && on {
+		edit(t, m, chApp, func(d map[string]any) { d["channels"] = raw(t, `{"ussd":{}}`) })
+	}
 	edit(t, m, expPage, func(d map[string]any) {
 		d["lifecycle"] = raw(t, `{"onEnter":{"steps":[{"id":"send","action":"sendSms",
 			"input":{"template":"receipt","params":{"code":"1"}}}]}}`)

@@ -5,6 +5,7 @@ package compiler
 
 import (
 	"encoding/json"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -14,6 +15,7 @@ import (
 	flatbuffers "github.com/google/flatbuffers/go"
 
 	"github.com/nightCode42/plux3/backend/internal/bundle/fbs"
+	"github.com/nightCode42/plux3/backend/internal/icons"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/pxl"
 	"github.com/nightCode42/plux3/backend/internal/pxl/decimal"
@@ -130,6 +132,30 @@ func (u *unit) inlineGraphs(pl *plugin) []*graph {
 		return pl.inline
 	}
 	return u.appGraphs
+}
+
+// unused runs check; when drop is set, what it checks is left out of the
+// bundle, so the features, icons and device uses it records are forgotten
+// and the bundle does not change (CHN-007, CMP-002).
+func (u *unit) unused(drop bool, check func()) {
+	if !drop {
+		check()
+		return
+	}
+	features := map[*plugin]map[string]bool{}
+	for pl, set := range u.features {
+		features[pl] = maps.Clone(set)
+	}
+	used := map[*plugin]map[icons.Set]map[string]bool{}
+	for pl, bySet := range u.icons {
+		used[pl] = map[icons.Set]map[string]bool{}
+		for set, names := range bySet {
+			used[pl][set] = maps.Clone(names)
+		}
+	}
+	uses := len(u.deviceUses)
+	check()
+	u.features, u.icons, u.deviceUses = features, used, u.deviceUses[:uses]
 }
 
 // writtenGraphs drops the graphs that only a left-out alternative uses.

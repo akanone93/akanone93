@@ -149,6 +149,11 @@ type Result struct {
 	// Localisation is the localisation report (I18N-008); nil when the
 	// compilation failed or the app declares no translation keys.
 	Localisation *L10nReport
+	// Channels reports, per plugin on a text channel, the pages the channel
+	// reaches and the elements it cannot run (CHN-005); filled whether or
+	// not the compilation succeeds, so that Studio can list and fix them
+	// (STU-136).
+	Channels []ChannelReport
 }
 
 // stage is one step of the pipeline (CMP-003). Checking stages run even
@@ -170,6 +175,7 @@ var pipeline = []stage{
 	{"semantic", semantic, true},
 	{"functions", functions, true},
 	{"policy", policy, true},
+	{"channelFlow", channelFlow, true},
 	{"optimise", optimise, false},
 	{"lower", lower, false},
 	{"encode", encode, false},
@@ -215,6 +221,7 @@ func compileWith(fsys fs.FS, opts Options, capture bool) (res *Result, memo *Mem
 	res.Diagnostics = u.diags
 	res.Graph = u.graph
 	res.Accessibility = u.a11y.report()
+	res.Channels = u.channelReports
 	if project != nil && project.NativeCatalogue != nil {
 		res.Natives = project.NativeCatalogue.Doc
 	}

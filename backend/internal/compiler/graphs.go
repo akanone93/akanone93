@@ -20,6 +20,11 @@ import (
 // steps: actions by permanent ID, inputs checked against their types,
 // successors as step indices (BND-017).
 func (u *unit) checkGraph(g *graph) {
+	u.unused(g.unwritten, func() { u.lowerSteps(g) })
+}
+
+// lowerSteps checks a graph and lowers its steps.
+func (u *unit) lowerSteps(g *graph) {
 	if g.scope == nil {
 		return // not type-checked: its page or plugin failed earlier
 	}
@@ -120,7 +125,7 @@ func (u *unit) checkStep(g *graph, i int, index map[string]int32) *step {
 		}
 		out.branches = append(out.branches, branch{name: name, step: j})
 	}
-	u.checkStepChannel(g, i, out)
+	u.unused(!u.channelOn(g.plugin), func() { u.checkStepChannel(g, i, out) })
 	return out
 }
 
