@@ -574,7 +574,9 @@ function partsPaintOf(
   if (node.type === "SearchBar" || node.type === "SearchAnchor") {
     return searchBarPaint(node.props ?? {}, r, theme);
   }
-  return barPainters.get(node.type ?? "")?.(node, r, theme, rectOf) ?? mediaPaint(node, r, theme);
+  return (
+    barPainters.get(node.type ?? "")?.(node, r, theme, rectOf) ?? mediaPaint(node, r, theme, rectOf(`${node.id}#p0`))
+  );
 }
 
 /** `Colors.black54`: the scrim under a drawer or a modal route (Material's `DrawerThemeData` and `ModalBarrier`). */
@@ -781,10 +783,14 @@ function paintsItself(type: string): boolean {
   );
 }
 
-/** The glyph a widget draws: an `Icon`'s, the check of a checked checkbox, or a close or back button's own (#69). */
-function ownIcon(node: PaintNode, theme: PaintTheme, icons: IconContext): IconPaint | undefined {
+/**
+ * The glyph a widget draws: an `Icon`'s, at the text scale its box `r` was sized at when it follows it, the check of a
+ * checked checkbox, or a close or back button's own (#69).
+ */
+function ownIcon(node: PaintNode, r: Rect, theme: PaintTheme, icons: IconContext): IconPaint | undefined {
   if (node.type === "Icon") {
-    return iconOf(node.props ?? {}, theme, icons);
+    const icon = iconOf(node.props ?? {}, theme, icons);
+    return icon === undefined || r.textScale === undefined ? icon : { ...icon, size: icon.size * r.textScale };
   }
   const button = buttonGlyph(node, theme);
   if (button !== undefined) {
@@ -846,7 +852,7 @@ class TreePainter {
     const r = this.rects.get(node.id);
     const painted: Painted = r === undefined ? {} : paintOf(node, r, this.theme, this.rects);
     if (r !== undefined) {
-      const icon = ownIcon(node, this.theme, icons);
+      const icon = ownIcon(node, r, this.theme, icons);
       const parts = painted.parts ?? (this.partOwners.has(node.id) ? layer2Parts(this.theme) : undefined);
       this.record(
         node,

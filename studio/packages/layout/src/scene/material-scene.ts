@@ -60,6 +60,7 @@ import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
 import { RenderPadding } from "../flutter/shifted-box.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
+import { TextScaledBox } from "../measured-text.ts";
 import { dropdownFieldProps } from "../paint/fields.ts";
 import { leafBuilders } from "./material-leaves.ts";
 import { moreBuilders, safeBottom } from "./material-more.ts";
@@ -521,10 +522,13 @@ function buildTile(
 }
 
 const builders: Record<string, Builder> = {
-  Icon: (node) => {
+  Icon: (node, ctx) => {
     const given = prop(node.props, "size");
-    const size = typeof given === "number" ? given : 24;
-    return new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width: size, height: size }) });
+    // An icon follows the text scale only when it asks to (`Icon.applyTextScaling`), as the runtime's `PluxIcon` does.
+    const scaler = prop(node.props, "applyTextScaling") === true ? ctx.text?.textScaler : undefined;
+    const scale = scaler?.textScaleFactor ?? 1;
+    const size = (typeof given === "number" ? given : 24) * scale;
+    return new TextScaledBox(BoxConstraints.tightFor({ width: size, height: size }), scale);
   },
   ListTile: (node, ctx) => {
     const lead = only(node, "leading");

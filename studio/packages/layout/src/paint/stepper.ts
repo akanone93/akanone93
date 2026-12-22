@@ -9,7 +9,7 @@
  * it, from the steps the document or the design-time evaluation gives (ADR-0112).
  */
 
-import type { PaintText, PlacedGlyph } from "./fields.ts";
+import { asMeasured, type PaintText, type PlacedGlyph } from "./fields.ts";
 import { type BoxPaint, type PaintTheme, type Rect, type Rgba, roleColor, withOpacity } from "./paint.ts";
 import { M3_TYPE_SCALE, type ResolvedText, typeScaleOf } from "./text-style.ts";
 
@@ -65,6 +65,8 @@ interface Frame {
   readonly title: ResolvedText;
   readonly subtitle: ResolvedText;
   readonly number: ResolvedText;
+  /** The rect of a part the scene laid out (`title0`, `step0`), by name. */
+  readonly part: (name: string) => Rect | undefined;
 }
 
 /** A step's circle colour and what it draws on it, as `Stepper._circleColor` and `_buildCircleChild` have them. */
@@ -116,8 +118,23 @@ function drawCircle(step: Step, index: number, cx: number, cy: number, f: Frame,
   });
 }
 
-/** The title and subtitle, centred in the header beside the circle. */
-function drawTitle(step: Step, top: number, f: Frame, out: Out): void {
+/**
+ * The title and subtitle, centred in the header beside the circle; at another text scale, where and at the size the
+ * scene laid them out.
+ */
+function drawTitle(step: Step, index: number, top: number, f: Frame, out: Out): void {
+  const measured = f.part(`title${index}`);
+  if (measured?.textScale !== undefined) {
+    const under = f.part(`subtitle${index}`);
+    const place = (text: string, at: Rect, style: ResolvedText): void => {
+      out.texts.push({ text, x: at.x, y: at.y, w: at.w + 1, ...asMeasured(style, at), color: textColor(step, f) });
+    };
+    place(step.title, measured, f.title);
+    if (step.subtitle !== undefined && under !== undefined) {
+      place(step.subtitle, under, f.subtitle);
+    }
+    return;
+  }
   const titleH = f.title.size * f.title.height;
   const subH = step.subtitle === undefined ? 0 : 2 + f.subtitle.size * f.subtitle.height;
   const y = top + (HEADER - titleH - subH) / 2;
@@ -141,25 +158,25 @@ interface Out {
  * A horizontal `Stepper` (build log row 295): each step's circle and title where the layout put them (its parts
  * `hcircle<i>`, `htitle<i>`), and the connectors between them (`hline<i>`).
  */
-function horizontalPaint(steps: readonly Step[], f: Frame, part: (name: string) => Rect | undefined): StepperPaint {
+function horizontalPaint(steps: readonly Step[], f: Frame): StepperPaint {
   const out: Out = { boxes: [], texts: [], glyphs: [] };
   steps.forEach((step, index) => {
-    const circle = part(`hcircle${index}`);
+    const circle = f.part(`hcircle${index}`);
     if (circle !== undefined) {
       drawCircle(step, index, circle.x + circle.w / 2, circle.y + circle.h / 2, f, out);
     }
-    const title = part(`htitle${index}`);
+    const title = f.part(`htitle${index}`);
     if (title !== undefined) {
       out.texts.push({
         text: step.title,
         x: title.x,
         y: title.y,
         w: title.w + 1,
-        style: f.title,
+        ...asMeasured(f.title, title),
         color: textColor(step, f),
       });
     }
-    const line = part(`hline${index}`);
+    const line = f.part(`hline${index}`);
     if (line !== undefined) {
       out.boxes.push({ ...line, fill: LINE_COLOR });
     }
@@ -191,9 +208,10 @@ export function stepperPaint(
     title: { ...(scale.bodyLarge ?? M3_TYPE_SCALE.bodyLarge), italic: false },
     subtitle: { ...bodySmall, italic: false },
     number: { ...bodySmall, size: 12, height: 1, letterSpacing: 0, italic: false },
+    part: part ?? (() => undefined),
   };
-  if (props["type"] === "horizontal" && part !== undefined) {
-    return horizontalPaint(steps, f, part);
+  if (props["type"] === "horizontal") {
+    return horizontalPaint(steps, f);
   }
   const current = typeof props["currentStep"] === "number" ? props["currentStep"] : 0;
   // `controls: none` builds no Continue and Cancel (build log row 489).
@@ -204,15 +222,19 @@ export function stepperPaint(
   let top = r.y;
   steps.forEach((step, index) => {
     const last = index === steps.length - 1;
+    // Titles at a larger text scale grow their header, its circle in the middle.
+    const scaled = f.part(`title${index}`)?.textScale !== undefined;
+    const header = (scaled ? f.part(`step${index}`)?.h : undefined) ?? HEADER;
+    const reach = LINE + (header - HEADER) / 2;
     if (index > 0) {
-      out.boxes.push(line(top, LINE));
+      out.boxes.push(line(top, reach));
     }
     if (!last) {
-      out.boxes.push(line(top + HEADER - LINE, LINE));
+      out.boxes.push(line(top + header - reach, reach));
     }
-    drawCircle(step, index, cx, top + HEADER / 2, f, out);
-    drawTitle(step, top, f, out);
-    top += HEADER;
+    drawCircle(step, index, cx, top + header / 2, f, out);
+    drawTitle(step, index, top, f, out);
+    top += header;
     if (index === current) {
       if (!last) {
         out.boxes.push(line(top, room));

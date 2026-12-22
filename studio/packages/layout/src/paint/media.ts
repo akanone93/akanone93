@@ -55,9 +55,13 @@ function seriesOf(props: Obj): number[][] {
   return list.filter(isObj).map((s) => (Array.isArray(s["values"]) ? s["values"].map((v) => num(v) ?? 0) : []));
 }
 
-/** A chart's plot area: below its title row when it has one, above a row of labels. */
-function plotOf(props: Obj, r: Rect): Rect {
-  const top = typeof props["title"] === "string" ? 28 : 8;
+/**
+ * A chart's plot area: below its title row when it has one, above a row of labels. `title` is the title's measure,
+ * whose height the row takes at another text scale.
+ */
+function plotOf(props: Obj, r: Rect, title: Rect | undefined): Rect {
+  const row = title?.textScale === undefined ? 28 : title.h + 4;
+  const top = typeof props["title"] === "string" ? row : 8;
   const bottom = Array.isArray(props["labels"]) ? 20 : 8;
   return { x: r.x + 8, y: r.y + top, w: Math.max(0, r.w - 16), h: Math.max(0, r.h - top - bottom) };
 }
@@ -90,11 +94,11 @@ const baseline = (plot: Rect, theme: PaintTheme): BoxPaint => ({
 });
 
 /** A bar chart: each value a bar in its series' colour, grouped by index, scaled to the largest value. */
-function barChart(props: Obj, r: Rect, theme: PaintTheme): MediaPaint {
+function barChart(props: Obj, r: Rect, theme: PaintTheme, title: Rect | undefined): MediaPaint {
   const series = seriesOf(props);
   const count = Math.max(0, ...series.map((s) => s.length));
   const max = Math.max(1e-9, ...series.flat());
-  const plot = plotOf(props, r);
+  const plot = plotOf(props, r, title);
   const group = count === 0 ? 0 : plot.w / count;
   const bar = series.length === 0 ? 0 : (group * 0.7) / series.length;
   const boxes: BoxPaint[] = [baseline(plot, theme)];
@@ -116,12 +120,19 @@ function barChart(props: Obj, r: Rect, theme: PaintTheme): MediaPaint {
 }
 
 /** A line chart or a sparkline: each series a 2 pixel line through its values, with a dot at each in a chart. */
-function lineChart(values: number[][], props: Obj, r: Rect, theme: PaintTheme, dots: boolean): MediaPaint {
+function lineChart(
+  values: number[][],
+  props: Obj,
+  r: Rect,
+  theme: PaintTheme,
+  dots: boolean,
+  title?: Rect,
+): MediaPaint {
   const count = Math.max(0, ...values.map((s) => s.length));
   const all = values.flat();
   const max = Math.max(...all, 1e-9);
   const min = Math.min(...all, 0);
-  const plot = dots ? plotOf(props, r) : { x: r.x + 2, y: r.y + 2, w: r.w - 4, h: r.h - 4 };
+  const plot = dots ? plotOf(props, r, title) : { x: r.x + 2, y: r.y + 2, w: r.w - 4, h: r.h - 4 };
   const at = (v: number, i: number) => ({
     x: plot.x + (count <= 1 ? plot.w / 2 : (plot.w * i) / (count - 1)),
     y: plot.y + plot.h - ((v - min) / (max - min || 1)) * plot.h,
@@ -146,12 +157,12 @@ function lineChart(values: number[][], props: Obj, r: Rect, theme: PaintTheme, d
 }
 
 /** A pie chart: a wedge per slice in the series' colours, clockwise from 12 o'clock. */
-function pieChart(props: Obj, r: Rect, theme: PaintTheme): MediaPaint {
+function pieChart(props: Obj, r: Rect, theme: PaintTheme, title: Rect | undefined): MediaPaint {
   const slices = (Array.isArray(props["slices"]) ? props["slices"] : [])
     .filter(isObj)
     .map((s) => Math.max(0, num(s["value"]) ?? 0));
   const total = slices.reduce((a, b) => a + b, 0);
-  const plot = plotOf(props, r);
+  const plot = plotOf(props, r, title);
   const size = Math.min(plot.w, plot.h);
   const box = { x: plot.x + (plot.w - size) / 2, y: plot.y + (plot.h - size) / 2, w: size, h: size };
   let start = -90;
@@ -200,15 +211,20 @@ function scannerPreview(props: Obj, r: Rect, theme: PaintTheme): MediaPaint {
   return empty([{ ...r, fill: 0x121212ff }, ...corners], [], texts);
 }
 
-/** The painters of the data and media components, by type. */
-export function mediaPaint(node: { type?: string; props?: Obj }, r: Rect, theme: PaintTheme): MediaPaint | undefined {
+/** The painters of the data and media components, by type; `title` is the measure of a chart's title. */
+export function mediaPaint(
+  node: { type?: string; props?: Obj },
+  r: Rect,
+  theme: PaintTheme,
+  title?: Rect,
+): MediaPaint | undefined {
   const props = node.props ?? {};
   const onVariant = roleColor(theme, "onSurfaceVariant");
   switch (node.type) {
     case "BarChart":
-      return barChart(props, r, theme);
+      return barChart(props, r, theme, title);
     case "LineChart":
-      return lineChart(seriesOf(props), props, r, theme, true);
+      return lineChart(seriesOf(props), props, r, theme, true, title);
     case "Sparkline":
       return lineChart(
         [Array.isArray(props["values"]) ? props["values"].map((v) => num(v) ?? 0) : []],
@@ -218,7 +234,7 @@ export function mediaPaint(node: { type?: string; props?: Obj }, r: Rect, theme:
         false,
       );
     case "PieChart":
-      return pieChart(props, r, theme);
+      return pieChart(props, r, theme, title);
     case "MapView":
     case "OrderTrackerMap":
       return mapPreview(r, theme);
