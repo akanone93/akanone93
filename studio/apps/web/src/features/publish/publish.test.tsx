@@ -107,13 +107,19 @@ describe("[STU-100] publish flow", () => {
     fireEvent.click(production);
     press("Continue");
     await step("Approval");
+    await screen.findByText(/If none applies, the request goes on at once\./);
     press("Request approval");
     await step("Rollout plan");
     press("Continue");
     await step("Release");
+    await screen.findByText("Releases to production, channel production.");
     press("Release");
     fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
-    await screen.findByText("Released as release 7.");
+    await screen.findByText("Released to production, channel production, as release 7.");
+    // The finished request leads on to the timeline it changed (F11).
+    expect(screen.getByRole("link", { name: "Open Releases" }).getAttribute("href")).toContain(
+      "/releases?env=production",
+    );
     expect(release.target).toEqual({ environmentId: "env-prod", channel: "production" });
     expect(credential.get).toHaveBeenCalledTimes(1);
     expect(stepUps).toEqual(["begin", "complete:su-1"]);
@@ -322,6 +328,7 @@ describe("[STU-100] publish flow", () => {
   test("A1 says so when nothing changed and nothing is open", async () => {
     open("/publish", fixture("released"));
     await screen.findByText("No plugin has unpublished changes.");
+    expect(screen.getByRole("link", { name: "Open Releases" }).getAttribute("href")).toContain("/apps/app1/releases");
   });
 });
 

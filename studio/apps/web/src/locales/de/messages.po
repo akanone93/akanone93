@@ -12803,6 +12803,12 @@ msgstr "Nicht gesetzt: Dieser Zustand nutzt Standard. Die Arbeitsfläche zeigt i
 msgid "functions.assuranceUnsigned"
 msgstr "Nicht signiert"
 
+#. Mark of the release the chosen channel was pointed at while its signature is missing: devices do not get it yet.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.notSigned"
+msgstr "Noch nicht signiert"
+
 #. Short description of a requirement.
 #. js-lingui-explicit-id
 #: apps/web/src/features/approvals/approvals.messages.ts
@@ -13336,6 +13342,12 @@ msgstr "Organisationsverwaltung öffnen"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.open-plugin"
 msgstr "Plugin öffnen"
+
+#. Link to the releases of an environment, where a release is promoted, followed and rolled back.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.openReleases"
+msgstr "Releases öffnen"
 
 #. Button that leaves this plugin's canvas and opens the ghost screen on its own plugin's canvas.
 #. js-lingui-explicit-id
@@ -15346,11 +15358,11 @@ msgstr "Erst für wenige Geräte freigeben, die Wirkung beobachten, dann für al
 msgid "publish.ended_released"
 msgstr "Veröffentlicht"
 
-#. Result of the release.
+#. Result of the release. {channel} is a key.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.releasedAs"
-msgstr "Als Release {sequence} veröffentlicht."
+msgstr "In {environment} veröffentlicht, Kanal {channel}, als Release {sequence}."
 
 #. Entry of the app-area navigation; names one area of an app.
 #. js-lingui-explicit-id
@@ -15369,6 +15381,12 @@ msgstr "Releases"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.releases.heading"
 msgstr "Releases"
+
+#. Shown above the Release button: where the release goes. {channel} is a key.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.releasesTo"
+msgstr "Wird in {environment} veröffentlicht, Kanal {channel}."
 
 #. Button that reloads the page.
 #. js-lingui-explicit-id
@@ -19773,6 +19791,12 @@ msgstr "Das Ende muss nach dem Start liegen."
 msgid "admin.licenseCaption"
 msgstr "Die Enterprise-Lizenz dieser Installation, offline geprüft."
 
+#. Shown above the Request approval button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.approvalExplained"
+msgstr "Die Freigaberichtlinien der Umgebung bestimmen, wer freigeben muss. Gilt keine, geht die Anfrage sofort weiter."
+
 #. Shown when the function declares no assurance level of its own.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
@@ -21448,6 +21472,12 @@ msgstr "Bis"
 msgid "admin.filterTo"
 msgstr "Bis (Datum)"
 
+#. Under the empty state of the publish page, above a link to Releases.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.nothingHint"
+msgstr "Um ein vorhandenes Release in eine andere Umgebung zu bringen, übertragen Sie es unter Releases."
+
 #. Status word: the step is not done yet.
 #. js-lingui-explicit-id
 #: apps/web/src/features/onboarding/onboarding.messages.ts
@@ -22953,6 +22983,12 @@ msgstr "Du bist offline. Es wurde nichts geändert; versuche es erneut, sobald d
 #: apps/web/src/features/shell/shell-chrome.messages.ts
 msgid "chrome.signedout.title"
 msgstr "Sie sind abgemeldet"
+
+#. Shown beside the decision buttons of a request the reader made (four-eyes rule).
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.decideOwnRequest"
+msgstr "Sie haben diese Änderung angefragt, daher muss eine andere Person darüber entscheiden."
 
 #. Text in a sample app screen drawn beside the sign-in form.
 #. js-lingui-explicit-id

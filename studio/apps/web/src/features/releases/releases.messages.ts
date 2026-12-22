@@ -46,6 +46,12 @@ export function releasesMessages(i18n: I18n) {
       message: "Live",
       comment: "Mark of the release the chosen channel serves to its devices.",
     }),
+    notSigned: i18n._({
+      id: "releases.notSigned",
+      message: "Not signed yet",
+      comment:
+        "Mark of the release the chosen channel was pointed at while its signature is missing: devices do not get it yet.",
+    }),
     colPart: i18n._({
       id: "releases.colPart",
       message: "Plugin",

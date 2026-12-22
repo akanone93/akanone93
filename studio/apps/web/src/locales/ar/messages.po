@@ -12803,6 +12803,12 @@ msgstr "غير معيّن: تستخدم هذه الحالة الافتراضي. 
 msgid "functions.assuranceUnsigned"
 msgstr "غير موقّع"
 
+#. Mark of the release the chosen channel was pointed at while its signature is missing: devices do not get it yet.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.notSigned"
+msgstr "لم يُوقَّع بعد"
+
 #. Short description of a requirement.
 #. js-lingui-explicit-id
 #: apps/web/src/features/approvals/approvals.messages.ts
@@ -13336,6 +13342,12 @@ msgstr "فتح إدارة المؤسسة"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.open-plugin"
 msgstr "فتح الإضافة"
+
+#. Link to the releases of an environment, where a release is promoted, followed and rolled back.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.openReleases"
+msgstr "فتح الإصدارات"
 
 #. Button that leaves this plugin's canvas and opens the ghost screen on its own plugin's canvas.
 #. js-lingui-explicit-id
@@ -15346,11 +15358,11 @@ msgstr "أصدِر لعدد قليل من الأجهزة أولًا، وراقب
 msgid "publish.ended_released"
 msgstr "تم الإصدار"
 
-#. Result of the release.
+#. Result of the release. {channel} is a key.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.releasedAs"
-msgstr "تم الإصدار برقم {sequence}."
+msgstr "نُشر إلى {environment}، القناة {channel}، بصفته الإصدار {sequence}."
 
 #. Entry of the app-area navigation; names one area of an app.
 #. js-lingui-explicit-id
@@ -15369,6 +15381,12 @@ msgstr "الإصدارات"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.releases.heading"
 msgstr "الإصدارات"
+
+#. Shown above the Release button: where the release goes. {channel} is a key.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.releasesTo"
+msgstr "يُنشر إلى {environment}، القناة {channel}."
 
 #. Button that reloads the page.
 #. js-lingui-explicit-id
@@ -19773,6 +19791,12 @@ msgstr "يجب أن يكون الانتهاء بعد البدء."
 msgid "admin.licenseCaption"
 msgstr "ترخيص المؤسسة لهذا التثبيت، يُتحقق منه دون اتصال."
 
+#. Shown above the Request approval button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.approvalExplained"
+msgstr "تحدد سياسات الموافقة في البيئة من يجب أن يوافق. إذا لم تنطبق أي سياسة، يتابع الطلب فورًا."
+
 #. Shown when the function declares no assurance level of its own.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
@@ -21448,6 +21472,12 @@ msgstr "إلى"
 msgid "admin.filterTo"
 msgstr "إلى (تاريخ)"
 
+#. Under the empty state of the publish page, above a link to Releases.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.nothingHint"
+msgstr "لنقل إصدار موجود إلى بيئة أخرى، رقِّه من صفحة الإصدارات."
+
 #. Status word: the step is not done yet.
 #. js-lingui-explicit-id
 #: apps/web/src/features/onboarding/onboarding.messages.ts
@@ -22953,6 +22983,12 @@ msgstr "أنت غير متصل. لم يتغير شيء؛ حاول مرة أخر�
 #: apps/web/src/features/shell/shell-chrome.messages.ts
 msgid "chrome.signedout.title"
 msgstr "لقد سجّلت الخروج"
+
+#. Shown beside the decision buttons of a request the reader made (four-eyes rule).
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.decideOwnRequest"
+msgstr "أنت من طلب هذا التغيير، لذا يجب أن يبتّ فيه شخص آخر."
 
 #. Text in a sample app screen drawn beside the sign-in form.
 #. js-lingui-explicit-id
