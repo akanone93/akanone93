@@ -510,7 +510,10 @@ func (r *room) applyFrame(payload []byte) {
 		kept := d.outbox[:0]
 		d.outBytes = 0
 		for _, f := range d.outbox {
-			if f.frame.GetSequence() > d.done {
+			// A hello of 0 is a device that carried out nothing, a
+			// restarted app: it is sent the draft afresh, not the frames of
+			// its earlier run, which it would refuse (PLX-9230).
+			if rec.done > 0 && f.frame.GetSequence() > d.done {
 				kept = append(kept, f)
 				d.outBytes += f.size
 			}
