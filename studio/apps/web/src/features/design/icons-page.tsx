@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactElement, useMemo, useRef, useState } from "react";
 import { PageEmpty } from "../../components/page.tsx";
 import { withReason } from "../../components/refusal.tsx";
+import { StoredImage } from "../../components/stored-image.tsx";
 import { isSvg, previewUrlOf } from "../../lib/asset-forms.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { assetsMessages } from "../panels/assets.messages.ts";
@@ -128,7 +129,11 @@ function IconCard({ asset }: { readonly asset: Asset }): ReactElement {
   return (
     <li className="icon-card" title={asset.name}>
       <span className="icon-card-preview" aria-hidden="true">
-        {url === undefined ? <Icon name="shapes" /> : <img src={url} alt="" loading="lazy" />}
+        {url === undefined ? (
+          <Icon name="shapes" />
+        ) : (
+          <StoredImage url={url} alt="" placeholder={<Icon name="shapes" />} />
+        )}
       </span>
       <span className="icon-card-name font-mono" dir="ltr">
         {file}

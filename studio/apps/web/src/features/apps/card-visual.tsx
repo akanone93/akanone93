@@ -5,8 +5,11 @@ import { useLingui } from "@lingui/react";
 import type { App, Asset } from "@plux/api";
 import { cx } from "@plux/ui";
 import { useQuery } from "@tanstack/react-query";
-import { type ReactElement, useCallback, useState } from "react";
+import type { ReactElement } from "react";
+import { useImageFailure } from "../../components/stored-image.tsx";
 import { useApp } from "../../lib/use-app.tsx";
+import { useOnScreen } from "../../lib/use-on-screen.ts";
+import { useStoredObject } from "../../lib/use-stored-object.ts";
 import { appsMessages } from "./apps.messages.ts";
 import { monogramOf, toneOf } from "./apps-model.ts";
 import "./apps.css";
@@ -38,28 +41,10 @@ export function pickVisual(
   return imageUrl === undefined ? undefined : { kind: "image", url: imageUrl };
 }
 
-/** A ref callback that turns true once the element is on screen; without IntersectionObserver it is true at once. */
-function useOnScreen(): readonly [(el: HTMLElement | null) => void, boolean] {
-  const [seen, setSeen] = useState(typeof IntersectionObserver === "undefined");
-  const ref = useCallback((el: HTMLElement | null) => {
-    if (el === null || typeof IntersectionObserver === "undefined") {
-      return;
-    }
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) {
-        setSeen(true);
-        observer.disconnect();
-      }
-    });
-    observer.observe(el);
-  }, []);
-  return [ref, seen];
-}
-
 /**
  * The visual of an app's card (STU-021): a live screenshot of its plugin canvas in a phone frame, an uploaded image as
- * the app's icon, or a monogram of the name's first character on the app's own colour. The assets are read only once
- * the card is on screen, so a long grid does not make one call per card up front.
+ * the app's icon, or a monogram of the name's first character on the app's own colour, also when the picture cannot be
+ * read. The assets are read only once the card is on screen, so a long grid does not make one call per card up front.
  */
 export function CardVisual({ app, compact = false }: { readonly app: App; readonly compact?: boolean }): ReactElement {
   const m = appsMessages(useLingui().i18n);
@@ -70,32 +55,28 @@ export function CardVisual({ app, compact = false }: { readonly app: App; readon
     enabled: seen,
     staleTime: 5 * 60_000,
   });
-  const visual = assets.data === undefined ? undefined : pickVisual(app, assets.data);
+  const picked = assets.data === undefined ? undefined : pickVisual(app, assets.data);
+  const { src, failed } = useStoredObject(picked?.url);
+  const reason = useImageFailure(failed);
+  const visual = failed ? undefined : picked;
   const alt = visual?.kind === "screenshot" ? m.cardVisual(app.name) : m.cardIcon(app.name);
+  const picture = (fit: string) =>
+    src === undefined ? null : <img src={src} alt={alt} className={cx("size-full", fit)} />;
+  const frame = { ref, "data-visual": visual?.kind ?? "monogram", "data-tone": toneOf(app), title: reason };
   if (compact) {
     return (
-      <div ref={ref} data-visual={visual?.kind ?? "monogram"} data-tone={toneOf(app)} className="app-icon app-icon-sm">
-        {visual === undefined ? (
-          <span aria-hidden="true">{monogramOf(app)}</span>
-        ) : (
-          <img src={visual.url} alt={alt} className="size-full object-cover" />
-        )}
+      <div {...frame} className="app-icon app-icon-sm">
+        {visual === undefined ? <span aria-hidden="true">{monogramOf(app)}</span> : picture("object-cover")}
       </div>
     );
   }
   return (
-    <div ref={ref} data-visual={visual?.kind ?? "monogram"} data-tone={toneOf(app)} className="app-visual">
+    <div {...frame} className="app-visual">
       {visual?.kind === "screenshot" ? (
-        <span className="app-phone">
-          <img src={visual.url} alt={alt} className="size-full object-cover object-top" />
-        </span>
+        <span className="app-phone">{picture("object-cover object-top")}</span>
       ) : (
         <span className={cx("app-icon", visual === undefined && "app-icon-lg")}>
-          {visual === undefined ? (
-            <span aria-hidden="true">{monogramOf(app)}</span>
-          ) : (
-            <img src={visual.url} alt={alt} className="size-full object-cover" />
-          )}
+          {visual === undefined ? <span aria-hidden="true">{monogramOf(app)}</span> : picture("object-cover")}
         </span>
       )}
     </div>
