@@ -334,15 +334,18 @@ function useBayEvents(
       } else if (body.case === "hotApply") {
         setLatency(meter.applied());
       } else if (body.case === "commandResult") {
-        const r = body.value;
-        const ok = r.status === DevCommandStatus.OK;
-        onResult(r.commandId, ok ? undefined : r.error?.message || r.error?.reason || r.error?.code || "?");
+        onResult(body.value.commandId, failureOf(body.value));
       }
     },
     [onInspect, meter, onCapture, session, onOverflow, onResult],
   );
   useDevLinkEvents(onEvent);
   return { capture, latency };
+}
+
+/** Why a device's command failed, as the console shows it; undefined when it succeeded. */
+function failureOf(r: Extract<DevEvent["payload"], { case: "commandResult" }>["value"]): string | undefined {
+  return r.status === DevCommandStatus.OK ? undefined : r.error?.message || r.error?.reason || r.error?.code || "?";
 }
 
 /**
