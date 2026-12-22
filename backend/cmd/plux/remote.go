@@ -208,6 +208,12 @@ type clients struct {
 	http     *http.Client
 	server   string
 	token    string
+	org      string
+	// notices is where a download says that it waits; nil says nothing.
+	notices io.Writer
+	// wait sleeps out a request limit, ending with ctx; nil sleeps.
+	// Replaceable in tests.
+	wait func(ctx context.Context, d time.Duration) error
 }
 
 // connect builds clients for a server; with needToken, a missing token is
@@ -233,7 +239,7 @@ func (e env) connect(c common, needToken bool) (*clients, error) {
 		search:   pluxv1connect.NewSearchServiceClient(e.httpClient, c.server, opts),
 		gitExp:   pluxv1connect.NewGitExportServiceClient(e.httpClient, c.server, opts),
 		dev:      pluxv1connect.NewDevSessionServiceClient(e.httpClient, c.server, opts),
-		http:     e.httpClient, server: c.server, token: token,
+		http:     e.httpClient, server: c.server, token: token, org: c.org, notices: e.stderr,
 	}, nil
 }
 
