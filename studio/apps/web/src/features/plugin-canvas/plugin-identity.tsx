@@ -9,7 +9,7 @@ import { Separator } from "@plux/ui/components/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@plux/ui/components/tooltip";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import type { ReactElement } from "react";
+import { memo, type ReactElement } from "react";
 import { useApp } from "../../lib/use-app.tsx";
 import { Panel } from "../app-canvas/canvas-chrome.tsx";
 import { CardVisual } from "../apps/card-visual.tsx";
@@ -20,7 +20,7 @@ import { pluginCanvasMessages } from "./plugin-canvas.messages.ts";
  * The start of the plugin canvas's top bar: the way back to the app canvas, the app's mark, and the app over the
  * plugin's name — the page's heading.
  */
-export function PluginIdentity({
+export const PluginIdentity = memo(function PluginIdentity({
   org,
   appId,
   plugin,
@@ -65,4 +65,4 @@ export function PluginIdentity({
       {org !== undefined && <AppPagesMenu org={org} app={id} />}
     </Panel>
   );
-}
+});

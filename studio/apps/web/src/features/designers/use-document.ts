@@ -40,14 +40,15 @@ export function useDocumentValue(
   from?: DesignerSession | null,
 ) {
   const own = useEditSession();
-  const local = useStore((from?.session ?? own).store, (st) => st.docs);
   const doc = findDocument(documents, name);
   const path = doc?.path;
+  const edited = useStore((from?.session ?? own).store, (st) =>
+    path === undefined ? undefined : st.docs[path]?.content,
+  );
   return useMemo(() => {
     if (path === undefined) {
       return { path, value: undefined as Json | undefined };
     }
-    const edited = local[path]?.content;
     if (isObject(edited)) {
       return { path, value: edited };
     }
@@ -57,7 +58,7 @@ export function useDocumentValue(
     } catch {
       return { path, value: undefined };
     }
-  }, [local, path, doc]);
+  }, [edited, path, doc]);
 }
 
 export type Check =

@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
+import { type CSSProperties, memo, type ReactNode, useEffect, useRef } from "react";
 import { useFollowView } from "../app-canvas/use-follow-view.ts";
 import type { NodeProblem } from "../problems/problem-nodes.ts";
 import { A11Y_TEXT_ZOOM, badgeAt, keepApart, type Label, tagAbove, tagBelow } from "./a11y-labels.ts";
@@ -834,7 +834,7 @@ function DropNotice({ store, view, nodes }: { store: OverlayStore; view: View; n
  * drop lands in. It follows the view on every pan and zoom; the worker draws nothing of
  * it, so the screens never re-render for the pointer.
  */
-export function InteractionOverlay(props: {
+export const InteractionOverlay = memo(function InteractionOverlay(props: {
   readonly store: OverlayStore;
   readonly surface: () => CanvasSurface | null;
   readonly selection: Selection;
@@ -920,4 +920,4 @@ export function InteractionOverlay(props: {
       <DropNotice store={props.store} view={view} nodes={nodes} />
     </>
   );
-}
+});
