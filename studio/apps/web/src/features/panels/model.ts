@@ -90,7 +90,8 @@ export const layoutRoots: ReadonlySet<string> = new Set([
 
 /**
  * The empty single (non-list) slot a new node of `type` goes to: a chrome slot made for it (an AppBar's `appBar`),
- * else the content slot (a Scaffold's `body`, a wrapper's `child`), else another slot that is not chrome. A widget of
+ * else the content slot (a Scaffold's `body`, a wrapper's `child`), else a required slot (an IconButton's `icon`), else
+ * another slot that is not chrome. A widget of
  * no known type takes the content slot or the first empty one.
  */
 export function freeSlot(model: PanelModel, id: string, type?: string): string | null {
@@ -100,8 +101,9 @@ export function freeSlot(model: PanelModel, id: string, type?: string): string |
   );
   const made = type === undefined ? undefined : slots.find((s) => chromeSlots[s.name]?.includes(type) === true);
   const content = slots.find((s) => contentSlots.includes(s.name));
+  const needed = slots.find((s) => s.required && chromeSlots[s.name] === undefined);
   const other = slots.find((s) => type === undefined || chromeSlots[s.name] === undefined);
-  return (made ?? content ?? other)?.name ?? null;
+  return (made ?? content ?? needed ?? other)?.name ?? null;
 }
 
 /** The node in `id`'s content slot, when that slot is taken. */
