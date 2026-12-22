@@ -276,8 +276,12 @@ function drawArc(
   if (arc.width !== undefined) {
     paint.setStyle(ck.PaintStyle.Stroke);
     paint.setStrokeWidth(arc.width);
+    if (arc.cap !== undefined) {
+      paint.setStrokeCap(arc.cap === "round" ? ck.StrokeCap.Round : ck.StrokeCap.Square);
+    }
   }
   canvas.drawArc(oval, arc.start, arc.sweep, arc.width === undefined, paint);
+  paint.setStrokeCap(ck.StrokeCap.Butt);
   paint.setStyle(ck.PaintStyle.Fill);
 }
 

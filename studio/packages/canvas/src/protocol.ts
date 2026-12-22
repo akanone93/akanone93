@@ -88,7 +88,13 @@ export interface RectSpec {
    * Only an arc of the box's oval is drawn: from `start` degrees (clockwise from 3 o'clock) through `sweep` degrees,
    * a wedge filled with `fill`, or with `width` a stroke in the fill's colour (STU-005: pie charts, progress).
    */
-  readonly arc?: { readonly start: number; readonly sweep: number; readonly width?: number };
+  readonly arc?: {
+    readonly start: number;
+    readonly sweep: number;
+    readonly width?: number;
+    /** How a stroked arc's ends are capped; butt when absent. */
+    readonly cap?: "round" | "square";
+  };
   readonly imageFit?: ImageFitSpec;
   readonly clips?: readonly ClipSpec[];
   readonly z: number;

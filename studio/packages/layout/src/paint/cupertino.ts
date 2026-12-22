@@ -12,6 +12,8 @@ import { enabledOff, type Foreground } from "./controls.ts";
 import type { PaintText, PartsPaint, PlacedGlyph } from "./fields.ts";
 import {
   type BoxPaint,
+  borderRadius,
+  deflate,
   type PaintTheme,
   type Rect,
   type Rgba,
@@ -19,7 +21,9 @@ import {
   roleColor,
   type ShadowPaint,
 } from "./paint.ts";
+import { thumbImage } from "./selection.ts";
 import type { ResolvedText } from "./text-style.ts";
+import { resolveState, type WidgetStateName } from "./widget-state.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -64,17 +68,57 @@ function centred(r: Rect, w: number, h: number): Rect {
 
 const round = (b: Rect, radius: number) => ({ ...b, radii: [radius, radius, radius, radius] as const });
 
+/** A Cupertino switch's colours, in `CupertinoSwitch`'s precedence; an adaptive `Switch`'s `activeColor` too. */
+function switchLook(node: CupertinoNode, theme: PaintTheme) {
+  const p = node.props ?? {};
+  const on = p["value"] === true;
+  const states = new Set<WidgetStateName>(on ? ["selected"] : []);
+  const own = (name: string) => resolveColor(resolveState(p[name], states), theme);
+  // `applyTheme` (and an adaptive switch's `applyCupertinoTheme`) turns the track the theme's primary.
+  const themed = p["applyTheme"] === true || p["applyCupertinoTheme"] === true;
+  const green = themed ? roleColor(theme, "primary") : SYSTEM_GREEN(theme);
+  const track = on
+    ? (own("trackColor") ?? own("activeTrackColor") ?? own("activeColor") ?? green)
+    : (own("trackColor") ?? own("inactiveTrackColor") ?? SECONDARY_FILL(theme));
+  const activeThumb = own("thumbColor") ?? 0xffffffff;
+  return {
+    on,
+    track,
+    thumb: on ? activeThumb : (own("inactiveThumbColor") ?? activeThumb),
+    image: thumbImage(p[on ? "activeThumbImage" : "inactiveThumbImage"]),
+    outline: own("trackOutlineColor"),
+    outlineWidth: num(resolveState(p["trackOutlineWidth"], states)) ?? 2,
+  };
+}
+
 /** A Cupertino switch: a 51 by 31 track, green when on, and a 27 pixel white thumb at its end. */
 function cupertinoSwitch(node: CupertinoNode, r: Rect, theme: PaintTheme): BoxPaint[] {
-  const on = node.props?.["value"] === true;
+  const look = switchLook(node, theme);
   const track = centred(r, 51, 31);
-  const fill = on
-    ? (resolveColor(node.props?.["activeTrackColor"], theme) ?? SYSTEM_GREEN(theme))
-    : (resolveColor(node.props?.["inactiveTrackColor"], theme) ?? SECONDARY_FILL(theme));
-  const x = on ? track.x + track.w - 29 : track.x + 2;
+  const x = look.on !== (theme.rtl === true) ? track.x + track.w - 29 : track.x + 2;
+  const inset = 1 - look.outlineWidth / 2;
+  const outline: BoxPaint[] =
+    look.outline === undefined || look.outlineWidth <= 0
+      ? []
+      : [
+          {
+            ...round(deflate(track, [inset, inset, inset, inset]), 15.5),
+            border: { kind: "all", side: { color: look.outline, width: look.outlineWidth } },
+          },
+        ];
   return [
-    { ...round(track, 15.5), fill },
-    { x, y: track.y + 2, w: 27, h: 27, oval: true, fill: 0xffffffff, shadows: THUMB_SHADOWS },
+    { ...round(track, 15.5), fill: look.track },
+    ...outline,
+    {
+      x,
+      y: track.y + 2,
+      w: 27,
+      h: 27,
+      oval: true,
+      fill: look.thumb,
+      shadows: THUMB_SHADOWS,
+      ...(look.image === undefined ? {} : { image: look.image }),
+    },
   ];
 }
 
@@ -92,7 +136,15 @@ function cupertinoSlider(node: CupertinoNode, r: Rect, theme: PaintTheme): BoxPa
   return [
     { x: left, y: y - 2, w: width, h: 4, radii: [2, 2, 2, 2], fill: SYSTEM_FILL(theme) },
     { x: left, y: y - 2, w: at - left, h: 4, radii: [2, 2, 2, 2], fill: active },
-    { x: at - 14, y: y - 14, w: 28, h: 28, oval: true, fill: 0xffffffff, shadows: THUMB_SHADOWS },
+    {
+      x: at - 14,
+      y: y - 14,
+      w: 28,
+      h: 28,
+      oval: true,
+      fill: resolveColor(p["thumbColor"], theme) ?? 0xffffffff,
+      shadows: THUMB_SHADOWS,
+    },
   ];
 }
 
@@ -103,7 +155,13 @@ function cupertinoButton(node: CupertinoNode, r: Rect, theme: PaintTheme): BoxPa
     return [];
   }
   const off = enabledOff(node) || !handles(node, ["onPressed", "onLongPress"]);
-  return [{ ...round(r, 8), fill: off ? TERTIARY_FILL(theme) : color }];
+  // Flutter's `quaternarySystemFill` is the default `disabledColor`; the canvas's grey stands for it.
+  const disabled = resolveColor(node.props?.["disabledColor"], theme) ?? TERTIARY_FILL(theme);
+  const radii =
+    node.props?.["borderRadius"] === undefined
+      ? round(r, 8).radii
+      : (borderRadius(node.props["borderRadius"]) ?? round(r, 8).radii);
+  return [{ ...r, radii, fill: off ? disabled : color }];
 }
 
 /** A Cupertino text field: on the background colour, a hairline border, corners of 5. */
@@ -165,7 +223,8 @@ function slidingSegments(
   const segment = selected < 0 ? undefined : list[selected];
   const at = typeof segment?.["id"] === "string" ? rectOf(segment["id"]) : undefined;
   const track = { ...round(r, 9), fill: resolveColor(node.props?.["backgroundColor"], theme) ?? TERTIARY_FILL(theme) };
-  if (at === undefined) {
+  // A momentary control keeps no thumb on a segment.
+  if (at === undefined || node.props?.["isMomentary"] === true) {
     return [track];
   }
   const thumb = { x: at.x, y: r.y + 2, w: at.w, h: r.h - 4 };
@@ -253,17 +312,24 @@ const ADAPTIVE: Readonly<Record<string, Painter>> = {
       ? [{ ...b, fill: roleColor(t, "primary") }]
       : [{ ...b, border: { kind: "all", side: { color: INACTIVE_GRAY, width: 1 } } }];
   }),
-  Radio: boxesOnly((n, r, t) => {
+  Radio: (n, r, t) => {
     const p = n.props ?? {};
     const on = p["value"] !== undefined && JSON.stringify(p["value"]) === JSON.stringify(p["groupValue"]);
+    const fill = resolveColor(p["activeColor"], t) ?? roleColor(t, "primary");
+    // The checkmark style draws a tick when selected and nothing otherwise.
+    if (p["useCupertinoCheckmarkStyle"] === true) {
+      const tick: PlacedGlyph = { ...centred(r, 18, 18), name: "check", set: "material", size: 18, color: fill };
+      return { boxes: [], texts: [], glyphs: on ? [tick] : [] };
+    }
     const ring = { ...centred(r, 18, 18), oval: true };
-    return on
+    const boxes: BoxPaint[] = on
       ? [
-          { ...ring, fill: roleColor(t, "primary") },
+          { ...ring, fill },
           { ...centred(r, 7, 7), oval: true, fill: 0xffffffff },
         ]
       : [{ ...ring, border: { kind: "all", side: { color: INACTIVE_GRAY, width: 1 } } }];
-  }),
+    return { boxes, texts: [], glyphs: [] };
+  },
 };
 
 /** The Cupertino painter of `node` on `theme`'s platform: a Cupertino widget's, or an adaptive control's on iOS. */
@@ -282,10 +348,13 @@ export function cupertinoPainterOf(node: CupertinoNode, theme: PaintTheme): Pain
 export function cupertinoForeground(node: CupertinoNode, theme: PaintTheme): Foreground | undefined {
   switch (node.type) {
     case "CupertinoButton": {
+      const own = resolveColor(node.props?.["foregroundColor"], theme);
       const color =
-        enabledOff(node) || !handles(node, ["onPressed", "onLongPress"])
-          ? dynamic(theme, INACTIVE_GRAY, 0x757575ff)
-          : roleColor(theme, resolveColor(node.props?.["color"], theme) === undefined ? "primary" : "onPrimary");
+        own !== undefined
+          ? own
+          : enabledOff(node) || !handles(node, ["onPressed", "onLongPress"])
+            ? dynamic(theme, INACTIVE_GRAY, 0x757575ff)
+            : roleColor(theme, resolveColor(node.props?.["color"], theme) === undefined ? "primary" : "onPrimary");
       return { text: color, icon: color, iconSize: 24 };
     }
     case "CupertinoNavigationBar":

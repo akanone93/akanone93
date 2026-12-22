@@ -125,7 +125,59 @@ const everywhere: readonly { readonly why: string; readonly names: readonly stri
 const names = new Set(everywhere.flatMap((group) => group.names));
 
 /** Properties without a look on one widget, each with why. */
-const onWidget: Readonly<Record<string, Readonly<Record<string, string>>>> = {};
+const onWidget: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  // Flutter's default (2023) progress indicators take these and draw nothing for them.
+  CircularProgressIndicator: { trackGap: "Flutter draws the gap only on its 2024 indicator" },
+  LinearProgressIndicator: {
+    stopIndicatorColor: "Flutter draws the stop indicator only on its 2024 indicator",
+    stopIndicatorRadius: "Flutter draws the stop indicator only on its 2024 indicator",
+    trackGap: "Flutter draws the gap only on its 2024 indicator",
+  },
+  Slider: { allowedInteraction: "which gestures move the thumb" },
+  Radio: { toggleable: "what tapping a selected radio does" },
+  IconButton: { tooltip: "seen only on a long press or hover" },
+  FloatingActionButton: {
+    tooltip: "seen only on a long press or hover",
+    enabled: "Flutter draws a disabled button like an enabled one; only its `disabledElevation` differs",
+  },
+  CupertinoSlider: { divisions: "where a drag snaps; the thumb stays at the value" },
+  CupertinoActivityIndicator: { animating: "the spinner stands still in a picture either way" },
+  CupertinoSwitch: {
+    onLabelColor: "seen only with the iOS On/Off Labels accessibility setting",
+    offLabelColor: "seen only with the iOS On/Off Labels accessibility setting",
+  },
+  PopupMenuButton: {
+    items: "seen only in the menu, which opens on a tap",
+    initialValue: "seen only in the menu, which opens on a tap",
+    elevation: "seen only in the menu, which opens on a tap",
+    color: "seen only in the menu, which opens on a tap",
+    shadowColor: "seen only in the menu, which opens on a tap",
+    surfaceTintColor: "seen only in the menu, which opens on a tap",
+    tooltip: "seen only on a long press or hover",
+  },
+  MenuAnchor: {
+    items: "seen only in the menu, which opens on a tap",
+    consumeOutsideTap: "what a tap outside the open menu does",
+  },
+  CupertinoContextMenu: { actions: "seen only after a long press" },
+  InkWell: {
+    radius: "the shape of the ink, seen only while touched",
+    borderRadius: "the shape of the ink, seen only while touched",
+    customBorder: "the shape of the ink, seen only while touched",
+  },
+  RefreshIndicator: {
+    displacement: "the indicator appears only while the list is pulled",
+    edgeOffset: "the indicator appears only while the list is pulled",
+    color: "the indicator appears only while the list is pulled",
+    backgroundColor: "the indicator appears only while the list is pulled",
+    strokeWidth: "the indicator appears only while the list is pulled",
+    elevation: "the indicator appears only while the list is pulled",
+  },
+  SegmentedButton: {
+    multiSelectionEnabled: "what tapping a segment does",
+    emptySelectionAllowed: "what tapping the selected segment does",
+  },
+};
 
 /** Whether `prop` of `widget` has no look of its own. */
 export function hasNoLook(widget: string, prop: string): boolean {

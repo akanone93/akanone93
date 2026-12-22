@@ -11,7 +11,7 @@
 
 import type { ColorRole } from "../material-color/scheme.ts";
 import { barPainters, barSurface } from "./bars.ts";
-import { buttonGlyph, checkboxMark, controlForeground, controlPainters } from "./controls.ts";
+import { buttonGlyph, controlForeground, controlPainters } from "./controls.ts";
 import { cupertinoForeground, cupertinoPainterOf, cupertinoPainters } from "./cupertino.ts";
 import {
   dropdownFieldProps,
@@ -49,6 +49,7 @@ import {
 } from "./paint.ts";
 import { pickerPaint, securePinPadPaint } from "./secure-pickers.ts";
 import { segmentedPaint } from "./segmented.ts";
+import { checkboxMark } from "./selection.ts";
 import { stepperPaint } from "./stepper.ts";
 
 type Obj = Record<string, unknown>;
@@ -727,6 +728,15 @@ const TILE_CONTROLS: ReadonlyMap<string, string> = new Map([
   ["RadioListTile", "Radio"],
 ]);
 
+/** The props of a tile's control: the tile's own, with its `shape` left to the tile and the control's named apart. */
+function tileControlProps(type: string, props: Obj): Obj {
+  const { shape: _shape, side, checkboxShape, radioSide, radioBackgroundColor, radioInnerRadius, ...rest } = props;
+  if (type === "Radio") {
+    return { ...rest, side: radioSide, backgroundColor: radioBackgroundColor, innerRadius: radioInnerRadius };
+  }
+  return { ...rest, side, shape: checkboxShape };
+}
+
 /**
  * A list tile's checkbox, switch or radio, drawn as the control itself with the tile's props in the box the layout kept
  * for it (#70); undefined for any other widget, or where the scene reported no such box.
@@ -738,7 +748,7 @@ function tileControlPaint(node: PaintNode, theme: PaintTheme, rects: ReadonlyMap
   if (type === undefined || r === undefined || paint === undefined) {
     return undefined;
   }
-  const control = { ...node, type };
+  const control = { ...node, type, props: tileControlProps(type, node.props ?? {}) };
   const mark = checkboxMark(control, theme);
   const tick = { x: r.x + (r.w - 18) / 2, y: r.y + (r.h - 18) / 2, w: 18, h: 18 };
   return {
@@ -747,6 +757,27 @@ function tileControlPaint(node: PaintNode, theme: PaintTheme, rects: ReadonlyMap
       ? {}
       : { glyphs: [{ ...tick, name: mark.name, set: "material" as const, size: 18, color: mark.color }] }),
   };
+}
+
+/** The widgets a `clipBehavior` clips to their container. */
+const CLIPPING: ReadonlySet<string> = new Set([
+  "FilledButton",
+  "FilledTonalButton",
+  "ElevatedButton",
+  "OutlinedButton",
+  "TextButton",
+  "FloatingActionButton",
+]);
+
+/** A control's boxes, and with a `clipBehavior` the clip of its content to its container's shape. */
+function controlled(boxes: readonly BoxPaint[], node: PaintNode, r: Rect): Painted {
+  const clips = node.props?.["clipBehavior"] !== undefined && node.props["clipBehavior"] !== "none";
+  if (!(clips && CLIPPING.has(node.type ?? ""))) {
+    return { boxes };
+  }
+  // A text button nothing fills has no box of its own: its container is its whole box.
+  const { x, y, w, h, radii } = boxes[0] ?? { ...r, radii: undefined };
+  return { boxes, clip: { x, y, w, h, ...(radii === undefined ? {} : { radii }) } };
 }
 
 /** `ProductCard`'s picture: covering the 4:3 top of its card (`AspectRatio` in the runtime's card). */
@@ -773,7 +804,7 @@ function ownPaintOf(node: PaintNode, r: Rect, theme: PaintTheme, rects: Readonly
     (layer2 === undefined
       ? undefined
       : { boxes: [...layer2.boxes, ...productPicture(node, layer2.boxes[0])], parts: layer2.parts }) ??
-    (control === undefined ? undefined : { boxes: control(node, r, theme) }) ??
+    (control === undefined ? undefined : controlled(control(node, r, theme), node, r)) ??
     painters.get(type)?.(node.props ?? {}, r, theme, (name) => rects.get(`${node.id}#${name}`)) ??
     {}
   );
@@ -801,7 +832,7 @@ function ownIcon(node: PaintNode, theme: PaintTheme, icons: IconContext): IconPa
   }
   const button = buttonGlyph(node, theme);
   if (button !== undefined) {
-    return { name: button.name, set: "material", size: 24, color: button.color };
+    return { name: button.name, set: "material", size: button.size, color: button.color };
   }
   const mark = checkboxMark(node, theme);
   return mark === undefined ? undefined : { name: mark.name, set: "material", size: 18, color: mark.color };

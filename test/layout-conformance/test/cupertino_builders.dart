@@ -11,18 +11,45 @@ import 'package:flutter/cupertino.dart';
 
 const Set<String> cupertinoTypes = <String>{
   'CupertinoDatePicker', //
-  'CupertinoContextMenu', 'CupertinoContextMenuAction', 'CupertinoAlertDialog', 'CupertinoDialogAction', 'CupertinoActionSheet', 'CupertinoActionSheetAction', //
-  'CupertinoButton', 'CupertinoSwitch', 'CupertinoSlider', 'CupertinoActivityIndicator', 'CupertinoTabBar', 'CupertinoTabItem', //
-  'CupertinoNavigationBar', 'CupertinoNavSlot', 'CupertinoPageScaffold', 'CupertinoSlot', 'CupertinoTabScaffold', 'CupertinoPicker', 'CupertinoListTile', //
-  'CupertinoListSection', 'CupertinoTextField', 'CupertinoSegmentedControl', 'CupertinoSlidingSegmentedControl', 'CupertinoSliverNavigationBar',
+  'CupertinoContextMenu',
+  'CupertinoContextMenuAction',
+  'CupertinoAlertDialog',
+  'CupertinoDialogAction',
+  'CupertinoActionSheet',
+  'CupertinoActionSheetAction', //
+  'CupertinoButton',
+  'CupertinoSwitch',
+  'CupertinoSlider',
+  'CupertinoActivityIndicator',
+  'CupertinoTabBar',
+  'CupertinoTabItem', //
+  'CupertinoNavigationBar',
+  'CupertinoNavSlot',
+  'CupertinoPageScaffold',
+  'CupertinoSlot',
+  'CupertinoTabScaffold',
+  'CupertinoPicker',
+  'CupertinoListTile', //
+  'CupertinoListSection',
+  'CupertinoTextField',
+  'CupertinoSegmentedControl',
+  'CupertinoSlidingSegmentedControl',
+  'CupertinoSliverNavigationBar',
 };
 
 /// Types that take several children.
 const Set<String> cupertinoMultiChild = <String>{
   'CupertinoContextMenu', 'CupertinoAlertDialog', 'CupertinoActionSheet', //
-  'CupertinoTabBar', 'CupertinoNavigationBar', 'CupertinoPageScaffold', 'CupertinoTabScaffold', 'CupertinoListTile', //
+  'CupertinoTabBar',
+  'CupertinoNavigationBar',
+  'CupertinoPageScaffold',
+  'CupertinoTabScaffold',
+  'CupertinoListTile', //
   'CupertinoListSection',
-  'CupertinoSegmentedControl', 'CupertinoPicker', 'CupertinoSlidingSegmentedControl', 'CupertinoSliverNavigationBar',
+  'CupertinoSegmentedControl',
+  'CupertinoPicker',
+  'CupertinoSlidingSegmentedControl',
+  'CupertinoSliverNavigationBar',
 };
 
 /// The families the dialog styles name (`CupertinoSystemText`, `CupertinoSystemDisplay`), registered with the harness font.
@@ -34,7 +61,12 @@ const List<(String, String)> cupertinoFonts = <(String, String)>[
 ];
 
 TextStyle _style(double size, [FontWeight weight = FontWeight.w400]) =>
-    TextStyle(fontFamily: 'NotoSans', fontSize: size, fontWeight: weight, letterSpacing: 0);
+    TextStyle(
+      fontFamily: 'NotoSans',
+      fontSize: size,
+      fontWeight: weight,
+      letterSpacing: 0,
+    );
 
 /// The text theme every Cupertino scene runs under.
 final CupertinoThemeData cupertinoTestTheme = CupertinoThemeData(
@@ -53,7 +85,9 @@ final CupertinoThemeData cupertinoTestTheme = CupertinoThemeData(
 
 bool usesCupertino(Map<String, Object?> node) =>
     (node['type']! as String).startsWith('Cupertino') ||
-    ((node['children'] as List<Object?>?) ?? <Object?>[]).any((Object? c) => usesCupertino(c! as Map<String, Object?>));
+    ((node['children'] as List<Object?>?) ?? <Object?>[]).any(
+      (Object? c) => usesCupertino(c! as Map<String, Object?>),
+    );
 
 double? _num(Object? value) => value == null ? null : (value as num).toDouble();
 
@@ -65,8 +99,14 @@ Widget _withSafeArea(Map<String, Object?> props, Widget child) {
   return Builder(
     builder: (BuildContext context) => MediaQuery(
       data: MediaQuery.of(context).copyWith(
-        padding: EdgeInsets.only(top: _num(props['safeTop']) ?? 0, bottom: _num(props['safeBottom']) ?? 0),
-        viewPadding: EdgeInsets.only(top: _num(props['safeTop']) ?? 0, bottom: _num(props['safeBottom']) ?? 0),
+        padding: EdgeInsets.only(
+          top: _num(props['safeTop']) ?? 0,
+          bottom: _num(props['safeBottom']) ?? 0,
+        ),
+        viewPadding: EdgeInsets.only(
+          top: _num(props['safeTop']) ?? 0,
+          bottom: _num(props['safeBottom']) ?? 0,
+        ),
       ),
       child: child,
     ),
@@ -75,7 +115,9 @@ Widget _withSafeArea(Map<String, Object?> props, Widget child) {
 
 Widget _slot(List<Map<String, Object?>> raw, List<Widget> built, String name) {
   for (int i = 0; i < raw.length; i++) {
-    if ((raw[i]['type'] == 'CupertinoNavSlot' || raw[i]['type'] == 'CupertinoSlot') && (raw[i]['props'] as Map<String, Object?>)['slot'] == name) {
+    if ((raw[i]['type'] == 'CupertinoNavSlot' ||
+            raw[i]['type'] == 'CupertinoSlot') &&
+        (raw[i]['props'] as Map<String, Object?>)['slot'] == name) {
       return built[i];
     }
   }
@@ -88,7 +130,11 @@ bool _hasSlot(List<Map<String, Object?>> raw, String name) => raw.any(
       (n['props'] as Map<String, Object?>)['slot'] == name,
 );
 
-List<Widget> _ofType(List<Map<String, Object?>> raw, List<Widget> built, String type) => <Widget>[
+List<Widget> _ofType(
+  List<Map<String, Object?>> raw,
+  List<Widget> built,
+  String type,
+) => <Widget>[
   for (int i = 0; i < raw.length; i++)
     if (raw[i]['type'] == type) built[i],
 ];
@@ -102,7 +148,8 @@ Widget buildCupertino(
   EdgeInsetsGeometry Function(Object?) padding,
 ) {
   final List<Map<String, Object?>> raw = <Map<String, Object?>>[
-    for (final Object? c in (node['children'] as List<Object?>?) ?? <Object?>[]) c! as Map<String, Object?>,
+    for (final Object? c in (node['children'] as List<Object?>?) ?? <Object?>[])
+      c! as Map<String, Object?>,
   ];
   switch (node['type']! as String) {
     case 'CupertinoContextMenu':
@@ -110,8 +157,12 @@ Widget buildCupertino(
         key: key,
         // The actions are the open sheet's rows; they are not part of the scene tree.
         actions: <Widget>[
-          for (final Object? label in (props['actions'] as List<Object?>?) ?? <Object?>['Action'])
-            CupertinoContextMenuAction(onPressed: () {}, child: Text(label! as String)),
+          for (final Object? label
+              in (props['actions'] as List<Object?>?) ?? <Object?>['Action'])
+            CupertinoContextMenuAction(
+              onPressed: () {},
+              child: Text(label! as String),
+            ),
         ],
         child: children.single,
       );
@@ -126,7 +177,9 @@ Widget buildCupertino(
     case 'CupertinoDatePicker':
       return CupertinoDatePicker(
         key: key,
-        mode: CupertinoDatePickerMode.values.byName((props['mode'] as String?) ?? 'dateAndTime'),
+        mode: CupertinoDatePickerMode.values.byName(
+          (props['mode'] as String?) ?? 'dateAndTime',
+        ),
         initialDateTime: DateTime(2018, 4, 9, 10, 30),
         use24hFormat: props['use24hFormat'] == true,
         itemExtent: _num(props['itemExtent']) ?? 32,
@@ -138,7 +191,9 @@ Widget buildCupertino(
         CupertinoAlertDialog(
           key: key,
           title: _hasSlot(raw, 'title') ? _slot(raw, children, 'title') : null,
-          content: _hasSlot(raw, 'content') ? _slot(raw, children, 'content') : null,
+          content: _hasSlot(raw, 'content')
+              ? _slot(raw, children, 'content')
+              : null,
           actions: _ofType(raw, children, 'CupertinoDialogAction'),
         ),
       );
@@ -156,9 +211,13 @@ Widget buildCupertino(
         CupertinoActionSheet(
           key: key,
           title: _hasSlot(raw, 'title') ? _slot(raw, children, 'title') : null,
-          message: _hasSlot(raw, 'message') ? _slot(raw, children, 'message') : null,
+          message: _hasSlot(raw, 'message')
+              ? _slot(raw, children, 'message')
+              : null,
           actions: _ofType(raw, children, 'CupertinoActionSheetAction'),
-          cancelButton: _hasSlot(raw, 'cancelButton') ? _slot(raw, children, 'cancelButton') : null,
+          cancelButton: _hasSlot(raw, 'cancelButton')
+              ? _slot(raw, children, 'cancelButton')
+              : null,
         ),
       );
     case 'CupertinoActionSheetAction':
@@ -170,25 +229,57 @@ Widget buildCupertino(
         child: children.single,
       );
     case 'CupertinoButton':
-      final CupertinoButtonSize size = CupertinoButtonSize.values.byName((props['size'] as String?) ?? 'large');
+      final CupertinoButtonSize size = CupertinoButtonSize.values.byName(
+        (props['sizeStyle'] ?? props['size']) as String? ?? 'large',
+      );
       final double min = switch (size) {
         CupertinoButtonSize.small => 28,
         CupertinoButtonSize.medium => 32,
         CupertinoButtonSize.large => 44,
       };
-      final Size minimumSize = Size(_num(props['minWidth']) ?? min, _num(props['minHeight']) ?? min);
-      final EdgeInsetsGeometry? pad = props.containsKey('padding') ? padding(props['padding']) : null;
+      final Map<String, Object?> least =
+          (props['minimumSize'] as Map<String, Object?>?) ??
+          const <String, Object?>{};
+      final Size minimumSize = Size(
+        _num(least['width'] ?? props['minWidth']) ?? min,
+        _num(least['height'] ?? props['minHeight']) ?? min,
+      );
+      final EdgeInsetsGeometry? pad = props.containsKey('padding')
+          ? padding(props['padding'])
+          : null;
       void onPressed() {}
       return switch (props['kind'] as String? ?? 'plain') {
         'filled' => CupertinoButton.filled(
-          key: key, sizeStyle: size, padding: pad, minimumSize: minimumSize, onPressed: onPressed, child: children.single),
+          key: key,
+          sizeStyle: size,
+          padding: pad,
+          minimumSize: minimumSize,
+          onPressed: onPressed,
+          child: children.single,
+        ),
         'tinted' => CupertinoButton.tinted(
-          key: key, sizeStyle: size, padding: pad, minimumSize: minimumSize, onPressed: onPressed, child: children.single),
+          key: key,
+          sizeStyle: size,
+          padding: pad,
+          minimumSize: minimumSize,
+          onPressed: onPressed,
+          child: children.single,
+        ),
         _ => CupertinoButton(
-          key: key, sizeStyle: size, padding: pad, minimumSize: minimumSize, onPressed: onPressed, child: children.single),
+          key: key,
+          sizeStyle: size,
+          padding: pad,
+          minimumSize: minimumSize,
+          onPressed: onPressed,
+          child: children.single,
+        ),
       };
     case 'CupertinoSwitch':
-      return CupertinoSwitch(key: key, value: props['value'] == true, onChanged: (bool _) {});
+      return CupertinoSwitch(
+        key: key,
+        value: props['value'] == true,
+        onChanged: (bool _) {},
+      );
     case 'CupertinoActivityIndicator':
       return CupertinoActivityIndicator(key: key);
     case 'CupertinoSlider':
@@ -198,24 +289,40 @@ Widget buildCupertino(
     case 'CupertinoSlot':
       return KeyedSubtree(key: key, child: children.single);
     case 'CupertinoTabBar':
-      final int active = raw.indexWhere((Map<String, Object?> n) => (n['props'] as Map<String, Object?>?)?['active'] == true);
+      final int active = raw.indexWhere(
+        (Map<String, Object?> n) =>
+            (n['props'] as Map<String, Object?>?)?['active'] == true,
+      );
       return _withSafeArea(
         props,
         CupertinoTabBar(
           key: key,
-          backgroundColor: props['opaque'] == true ? const Color(0xFFFFFFFF) : null,
+          backgroundColor: props['opaque'] == true
+              ? const Color(0xFFFFFFFF)
+              : null,
           height: _num(props['height']) ?? 50,
           currentIndex: active < 0 ? 0 : active,
           items: <BottomNavigationBarItem>[
             for (int i = 0; i < children.length; i++)
-              BottomNavigationBarItem(icon: children[i], label: (raw[i]['props'] as Map<String, Object?>)['label'] as String?),
+              BottomNavigationBarItem(
+                icon: children[i],
+                label:
+                    (raw[i]['props'] as Map<String, Object?>)['label']
+                        as String?,
+              ),
           ],
         ),
       );
     case 'CupertinoNavigationBar':
-      final Widget? leading = _hasSlot(raw, 'leading') ? _slot(raw, children, 'leading') : null;
-      final Widget? trailing = _hasSlot(raw, 'trailing') ? _slot(raw, children, 'trailing') : null;
-      final Color? background = props['opaque'] == true ? const Color(0xFFFFFFFF) : null;
+      final Widget? leading = _hasSlot(raw, 'leading')
+          ? _slot(raw, children, 'leading')
+          : null;
+      final Widget? trailing = _hasSlot(raw, 'trailing')
+          ? _slot(raw, children, 'trailing')
+          : null;
+      final Color? background = props['opaque'] == true
+          ? const Color(0xFFFFFFFF)
+          : null;
       return _withSafeArea(
         props,
         _hasSlot(raw, 'largeTitle')
@@ -235,7 +342,9 @@ Widget buildCupertino(
                 transitionBetweenRoutes: false,
                 backgroundColor: background,
                 leading: leading,
-                middle: _hasSlot(raw, 'middle') ? _slot(raw, children, 'middle') : null,
+                middle: _hasSlot(raw, 'middle')
+                    ? _slot(raw, children, 'middle')
+                    : null,
                 trailing: trailing,
               ),
       );
@@ -247,9 +356,15 @@ Widget buildCupertino(
           automaticallyImplyLeading: false,
           automaticallyImplyTitle: false,
           transitionBetweenRoutes: false,
-          leading: _hasSlot(raw, 'leading') ? _slot(raw, children, 'leading') : null,
-          middle: _hasSlot(raw, 'middle') ? _slot(raw, children, 'middle') : null,
-          trailing: _hasSlot(raw, 'trailing') ? _slot(raw, children, 'trailing') : null,
+          leading: _hasSlot(raw, 'leading')
+              ? _slot(raw, children, 'leading')
+              : null,
+          middle: _hasSlot(raw, 'middle')
+              ? _slot(raw, children, 'middle')
+              : null,
+          trailing: _hasSlot(raw, 'trailing')
+              ? _slot(raw, children, 'trailing')
+              : null,
           largeTitle: _slot(raw, children, 'largeTitle'),
         ),
       );
@@ -257,18 +372,28 @@ Widget buildCupertino(
       return CupertinoPicker(
         key: key,
         itemExtent: _num(props['itemExtent']) ?? 32,
-        scrollController: FixedExtentScrollController(initialItem: (props['selectedItem'] as int?) ?? 0),
+        scrollController: FixedExtentScrollController(
+          initialItem: (props['selectedItem'] as int?) ?? 0,
+        ),
         onSelectedItemChanged: (int _) {},
         children: children.isNotEmpty
             ? children
             : <Widget>[
                 for (int i = 0; i < ((props['itemCount'] as int?) ?? 3); i++)
-                  Text('Item $i', key: ValueKey<String>('${node['id']}.item$i'), style: _style(21)),
+                  Text(
+                    'Item $i',
+                    key: ValueKey<String>('${node['id']}.item$i'),
+                    style: _style(21),
+                  ),
               ],
       );
     case 'CupertinoTabScaffold':
-      final int tabBar = raw.indexWhere((Map<String, Object?> n) => n['type'] == 'CupertinoTabBar');
-      final int tab = raw.indexWhere((Map<String, Object?> n) => n['type'] != 'CupertinoTabBar');
+      final int tabBar = raw.indexWhere(
+        (Map<String, Object?> n) => n['type'] == 'CupertinoTabBar',
+      );
+      final int tab = raw.indexWhere(
+        (Map<String, Object?> n) => n['type'] != 'CupertinoTabBar',
+      );
       return _withSafeArea(
         props,
         CupertinoTabScaffold(
@@ -278,8 +403,11 @@ Widget buildCupertino(
         ),
       );
     case 'CupertinoListTile':
-      Widget? slot(String name) => _hasSlot(raw, name) ? _slot(raw, children, name) : null;
-      final EdgeInsetsGeometry? tilePadding = props.containsKey('padding') ? padding(props['padding']) : null;
+      Widget? slot(String name) =>
+          _hasSlot(raw, name) ? _slot(raw, children, name) : null;
+      final EdgeInsetsGeometry? tilePadding = props.containsKey('padding')
+          ? padding(props['padding'])
+          : null;
       return props['type'] == 'notched'
           ? CupertinoListTile.notched(
               key: key,
@@ -300,7 +428,8 @@ Widget buildCupertino(
               padding: tilePadding,
             );
     case 'CupertinoListSection':
-      Widget? part(String name) => _hasSlot(raw, name) ? _slot(raw, children, name) : null;
+      Widget? part(String name) =>
+          _hasSlot(raw, name) ? _slot(raw, children, name) : null;
       final List<Widget> rows = <Widget>[
         for (int i = 0; i < raw.length; i++)
           if (raw[i]['type'] == 'CupertinoListTile') children[i],
@@ -323,35 +452,55 @@ Widget buildCupertino(
     case 'CupertinoTextField':
       return CupertinoTextField(
         key: key,
-        controller: TextEditingController(text: (props['text'] as String?) ?? ''),
+        controller: TextEditingController(
+          text: (props['text'] as String?) ?? '',
+        ),
         placeholder: props['placeholder'] as String?,
-        padding: props.containsKey('padding') ? padding(props['padding']) : const EdgeInsets.all(7),
+        padding: props.containsKey('padding')
+            ? padding(props['padding'])
+            : const EdgeInsets.all(7),
       );
     case 'CupertinoSegmentedControl':
       return CupertinoSegmentedControl<int>(
         key: key,
-        children: <int, Widget>{for (int i = 0; i < children.length; i++) i: children[i]},
+        children: <int, Widget>{
+          for (int i = 0; i < children.length; i++) i: children[i],
+        },
         groupValue: 0,
         onValueChanged: (int _) {},
-        padding: props.containsKey('padding') ? padding(props['padding']) : null,
+        padding: props.containsKey('padding')
+            ? padding(props['padding'])
+            : null,
       );
     case 'CupertinoSlidingSegmentedControl':
       return CupertinoSlidingSegmentedControl<int>(
         key: key,
-        children: <int, Widget>{for (int i = 0; i < children.length; i++) i: children[i]},
-        groupValue: props.containsKey('groupValue') ? props['groupValue'] as int? : 0,
+        children: <int, Widget>{
+          for (int i = 0; i < children.length; i++) i: children[i],
+        },
+        groupValue: props.containsKey('groupValue')
+            ? props['groupValue'] as int?
+            : 0,
         onValueChanged: (int? _) {},
         proportionalWidth: (props['proportionalWidth'] as bool?) ?? false,
-        padding: props.containsKey('padding') ? padding(props['padding']) : const EdgeInsets.symmetric(vertical: 2, horizontal: 3),
+        padding: props.containsKey('padding')
+            ? padding(props['padding'])
+            : const EdgeInsets.symmetric(vertical: 2, horizontal: 3),
       );
     case 'CupertinoPageScaffold':
-      final int bar = raw.indexWhere((Map<String, Object?> n) => n['type'] == 'CupertinoNavigationBar');
-      final int content = raw.indexWhere((Map<String, Object?> n) => n['type'] != 'CupertinoNavigationBar');
+      final int bar = raw.indexWhere(
+        (Map<String, Object?> n) => n['type'] == 'CupertinoNavigationBar',
+      );
+      final int content = raw.indexWhere(
+        (Map<String, Object?> n) => n['type'] != 'CupertinoNavigationBar',
+      );
       return _withSafeArea(
         props,
         CupertinoPageScaffold(
           key: key,
-          navigationBar: bar < 0 ? null : children[bar] as ObstructingPreferredSizeWidget,
+          navigationBar: bar < 0
+              ? null
+              : children[bar] as ObstructingPreferredSizeWidget,
           child: children[content],
         ),
       );

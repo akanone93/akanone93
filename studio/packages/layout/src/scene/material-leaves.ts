@@ -29,11 +29,14 @@ function tight(width: number, height: number): RenderBox {
   return new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width, height }) });
 }
 
+/** Whether a control's tap target is shrink-wrapped, by its `materialTapTargetSize`. */
+const shrinks = (node: SceneNode): boolean =>
+  (node.props["materialTapTargetSize"] ?? node.props["tapTargetSize"]) === "shrinkWrap";
+
 /** The side of a selection control's tap target: 48 padded, 40 shrink-wrapped, less the density's adjustment. */
 function targetSide(node: SceneNode): number {
-  const shrink =
-    node.props["tapTargetSize"] === "shrinkWrap" ? MaterialTapTargetSize.shrinkWrap : MaterialTapTargetSize.padded;
-  const density = VisualDensity.named(node.props["density"]);
+  const shrink = shrinks(node) ? MaterialTapTargetSize.shrinkWrap : MaterialTapTargetSize.padded;
+  const density = VisualDensity.named(node.props["visualDensity"] ?? node.props["density"]);
   const base = shrink === MaterialTapTargetSize.shrinkWrap ? kMinInteractiveDimension - 8 : kMinInteractiveDimension;
   return base + density.baseSizeAdjustmentX;
 }
@@ -53,12 +56,12 @@ const selection: LeafBuilder = (node) => {
   return tight(side, side);
 };
 
-/** `Switch`: 60 by 48 padded. */
-const switchControl: LeafBuilder = (node) =>
-  tight(
-    60 + VisualDensity.named(node.props["density"]).baseSizeAdjustmentX,
-    node.props["tapTargetSize"] === "shrinkWrap" ? 40 : 48,
-  );
+/** `Switch`: its 52-pixel track with its `padding` (4 each side by default), 48 high, 40 shrink-wrapped. */
+const switchControl: LeafBuilder = (node, ctx) => {
+  const own = node.props["padding"];
+  const insets = own === undefined ? EdgeInsets.symmetric({ horizontal: 4 }) : padding(own).resolve(ctx.direction);
+  return tight(52 + insets.horizontal, (shrinks(node) ? 40 : 48) + insets.vertical);
+};
 
 /** A `SearchBar`, and the bar that opens a `SearchAnchor`'s view. */
 const searchBar: LeafBuilder = () =>
@@ -66,6 +69,18 @@ const searchBar: LeafBuilder = () =>
     additionalConstraints: new BoxConstraints({ minWidth: 360, maxWidth: 800, minHeight: 56 }),
     child: expanding("horizontal", 56),
   });
+
+/** A `BoxConstraints` value: unset minimums are 0, unset maximums unbounded. */
+function boxConstraints(value: unknown): BoxConstraints {
+  const sides = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+  const side = (name: string, unset: number) => (typeof sides[name] === "number" ? sides[name] : unset);
+  return new BoxConstraints({
+    minWidth: side("minWidth", 0),
+    maxWidth: side("maxWidth", Number.POSITIVE_INFINITY),
+    minHeight: side("minHeight", 0),
+    maxHeight: side("maxHeight", Number.POSITIVE_INFINITY),
+  });
+}
 
 /** The leaf builders, merged into the Material composites. */
 export const leafBuilders: Readonly<Record<string, LeafBuilder>> = {
@@ -97,8 +112,18 @@ export const leafBuilders: Readonly<Record<string, LeafBuilder>> = {
           : new RenderPositionedBox({ alignment: Alignment.center, child: ctx.build(child, style("titleMedium")) }),
     });
   },
-  CircularProgressIndicator: () =>
-    new RenderConstrainedBox({ additionalConstraints: new BoxConstraints({ minWidth: 36, minHeight: 36 }) }),
+  /** Its `constraints` (at least 36 square by default), inside its `padding`. */
+  CircularProgressIndicator: (node, ctx) => {
+    const own = node.props["constraints"];
+    const box = new RenderConstrainedBox({
+      additionalConstraints:
+        own === undefined ? new BoxConstraints({ minWidth: 36, minHeight: 36 }) : boxConstraints(own),
+    });
+    const around = node.props["padding"];
+    return around === undefined
+      ? box
+      : new RenderPadding({ padding: padding(around), textDirection: ctx.direction, child: box });
+  },
   LinearProgressIndicator: (node) => expanding("horizontal", number(node, "minHeight", 4)),
   Card: (node, ctx) => {
     const child = node.children?.find((c) => (c.slot ?? "child") === "child");
