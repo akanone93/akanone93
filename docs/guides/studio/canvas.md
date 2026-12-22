@@ -353,7 +353,10 @@ canvas, as the device would — **Animate changes** (its numbers and colours ani
 with a duration, a delay and a curve; a curve is one of Flutter's or a **Cubic Bézier** you set by its four
 control points), a **Hero tag** (widgets of other screens with the same tag are outlined while
 it is selected: it flies to them when one opens the other), and what it does when the device asks to **Reduce
-motion**. A page's timelines are under **Page › Timelines**: **Add a timeline**, or open one on the canvas. Its strip
+motion**. A page's timelines are under **Page › Timelines**: **Add a timeline**, or open one on the canvas. A new timeline starts with
+one track on the selected widget, or on the page's root: an opacity fade where the widget has an opacity, else one of its
+numbers or colours held at its value, ready to change. A timeline always keeps a track with two keyframes; to remove it,
+use the bin beside its name. Its strip
 over the canvas plays and pauses it and scrubs it with the **Playhead** — the canvas draws the page at that moment — and
 lists a row per track with its keyframes: click one to go to it, Shift+click to remove it. Select a widget, pick a
 property and a value, and **Add keyframe** at the playhead; a new track starts from the widget's value. Its settings set

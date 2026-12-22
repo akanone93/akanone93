@@ -1642,6 +1642,12 @@ msgstr "A square PNG, 1024 to 4096 pixels a side, from the app's assets."
 msgid "publish.rollout.percentFalls"
 msgstr "A stage cannot lower the share of the stage before it."
 
+#. Shown when removing the keyframe would leave the timeline with no track.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/timelines.messages.ts
+msgid "timeline.lastTrack"
+msgstr "A timeline needs a track with two keyframes. To remove it, use Page › Timelines."
+
 #. Hint under the Theme card heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/theme-card.messages.ts
@@ -2085,6 +2091,12 @@ msgstr "Add a timeline"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.addTokenHeading"
 msgstr "Add a token"
+
+#. Shown instead of adding a timeline when no widget of the page can be animated.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/timelines.messages.ts
+msgid "timeline.nothingToAnimate"
+msgstr "Add a widget with a colour, size or opacity to the page to animate it."
 
 #. Button that writes the quick action.
 #. js-lingui-explicit-id
