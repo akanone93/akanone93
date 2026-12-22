@@ -1,0 +1,210 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// Sample values and sample screens for the look test (STU-005): what a
+// property of a schema type can be set to, and a screen that shows a widget
+// well enough for its properties to be seen.
+
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { WidgetNode } from "../screen.ts";
+
+export interface Field {
+  readonly name: string;
+  readonly type: string;
+  readonly required?: boolean;
+}
+
+export interface Descriptor {
+  readonly name: string;
+  readonly props: readonly Field[];
+  readonly events: readonly { readonly name: string }[];
+  readonly slots: readonly { readonly name: string; readonly list?: boolean }[];
+  /** The rule for its children; absent on a widget that takes none. */
+  readonly children?: unknown;
+}
+
+type Props = Readonly<Record<string, unknown>>;
+
+const root = join(import.meta.dir, "../../../../../../schema/widgets");
+const read = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
+const named = (folder: string): { name: string; json: unknown }[] =>
+  readdirSync(join(root, folder))
+    .filter((file) => file.endsWith(".json"))
+    .sort()
+    .map((file) => ({ name: file.slice(0, -".json".length), json: read(join(root, folder, file)) }));
+
+/** Every widget descriptor of schema/widgets. */
+export const descriptors: readonly Descriptor[] = ["layer1", "layer2"].flatMap((layer) =>
+  named(layer).map(({ name, json }) => {
+    const d = json as Partial<Descriptor>;
+    return { name, props: d.props ?? [], events: d.events ?? [], slots: d.slots ?? [], children: d.children };
+  }),
+);
+
+const enums = new Map(
+  named("enums").map(({ name, json }) => [name, (json as { values: { name: string }[] }).values.map((v) => v.name)]),
+);
+const structs = new Map(named("types").map(({ name, json }) => [name, (json as { fields: Field[] }).fields]));
+
+/** Shorthand fields that overlap others of their struct: a sample sets one way of saying it. */
+const overlapping: Readonly<Record<string, readonly string[]>> = {
+  EdgeInsets: ["horizontal", "vertical", "left", "top", "right", "bottom", "start", "end"],
+  Radius: ["x", "y"],
+  BorderRadius: [
+    "topLeft",
+    "topRight",
+    "bottomLeft",
+    "bottomRight",
+    "topStart",
+    "topEnd",
+    "bottomStart",
+    "bottomEnd",
+    "horizontal",
+    "vertical",
+  ],
+  Border: ["top", "right", "bottom", "left"],
+  TextSpan: ["children"],
+};
+
+/** Three samples of each scalar type; a type with fewer distinct samples repeats one. */
+const scalars: Readonly<Record<string, readonly [unknown, unknown, unknown]>> = {
+  color: ["#336699FF", "#993366FF", "#336699FF"],
+  double: [37, 11, 0.3],
+  int: [3, 0, 1],
+  duration: [3, 0, 1],
+  bool: [true, false, true],
+  string: ["Changed text here", "Other", "Changed text here"],
+  money: [
+    { amount: "12.50", currency: "EUR" },
+    { amount: "99.10", currency: "EUR" },
+    { amount: "12.50", currency: "EUR" },
+  ],
+  date: ["2026-12-24", "2027-02-03", "2026-12-24"],
+  dateTime: ["2026-12-24T10:00:00Z", "2027-02-03T11:30:00Z", "2026-12-24T10:00:00Z"],
+  asset: ["a.png", "b.png", "a.png"],
+  FontWeight: ["w900", "w200", "w900"],
+  IconData: [
+    { set: "material", name: "star" },
+    { set: "material", name: "home" },
+    { set: "material", name: "star" },
+  ],
+  Alignment: [
+    { x: 1, y: 1 },
+    { x: -1, y: -0.4 },
+    { x: 1, y: 1 },
+  ],
+};
+
+function sample(type: string, variant: 0 | 1 | 2, depth = 0): unknown {
+  const t = type.replace(/\?$/, "");
+  const element = /^list<(.*)>$/.exec(t)?.[1];
+  if (element !== undefined) {
+    const at = (v: 0 | 1) => sample(element, v, depth + 1);
+    return variant === 0 ? [at(0), at(1)] : [at(1), at(0), at(1)];
+  }
+  if (t.startsWith("map<")) {
+    return { a: variant + 1 };
+  }
+  const values = enums.get(t);
+  if (values !== undefined) {
+    return values[variant % values.length];
+  }
+  const scalar = scalars[t];
+  if (scalar !== undefined) {
+    return scalar[variant];
+  }
+  const fields = structs.get(t);
+  if (fields === undefined || depth > 5) {
+    return variant === 0 ? "x" : 1;
+  }
+  const skipped = overlapping[t] ?? [];
+  return Object.fromEntries(
+    fields
+      .filter((f) => !skipped.includes(f.name))
+      .map((f) => [f.name, sample(f.type, f.type === "BorderStyle" ? 1 : variant, depth + 1)]),
+  );
+}
+
+/** What a property of `type` is set to, one after the other: every value of an enum, three samples of anything else. */
+export function samplesOf(type: string): readonly unknown[] {
+  return enums.get(type.replace(/\?$/, "")) ?? [sample(type, 0), sample(type, 1), sample(type, 2)];
+}
+
+/** A state a widget is seen in: its other properties, whether its events have actions, and what fills its slots. */
+export interface Base {
+  readonly props: Props;
+  readonly acts: boolean;
+  readonly icons: boolean;
+}
+
+const content = /label|title|text|value|data|name|icon|status|message/i;
+const on = /^(value|selected|checked|filled|initiallyExpanded|expanded)$/;
+
+/** The states a property is tried in: bare, filled and switched on, and filled without any action. */
+export function basesOf(d: Descriptor): readonly Base[] {
+  const pick = (test: (p: Field) => boolean): Props =>
+    Object.fromEntries(d.props.filter(test).map((p) => [p.name, samplesOf(p.type)[0]]));
+  const required = pick((p) => p.required === true);
+  const filled = pick(
+    (p) => /^list</.test(p.type) || (/^(string|money|IconData|double)\??$/.test(p.type) && content.test(p.name)),
+  );
+  const switched = pick((p) => p.type === "bool" && on.test(p.name));
+  return [
+    { props: required, acts: true, icons: false },
+    { props: { ...required, ...filled, ...switched }, acts: true, icons: true },
+    { props: { ...required, ...filled }, acts: false, icons: false },
+  ];
+}
+
+const text = (id: string): WidgetNode => ({ id, type: "Text", props: { data: "Label" } });
+const icon = (id: string): WidgetNode => ({ id, type: "Icon", props: { icon: { set: "material", name: "star" } } });
+
+/** The parent a widget needs; everything else sits in a column. */
+function parentOf(name: string): string {
+  if (/^(Expanded|Flexible|Spacer)$/.test(name)) {
+    return "Row";
+  }
+  return /^(Positioned|PositionedDirectional|AnimatedPositioned)$/.test(name) ? "Stack" : "Column";
+}
+
+/** The children of a widget that takes them: tabs in a tab bar, slivers in a scroll view, else two texts of different sizes. */
+function childrenOf(d: Descriptor): readonly WidgetNode[] {
+  if (d.children === undefined && !d.slots.some((s) => s.list === true)) {
+    return [];
+  }
+  if (d.name === "TabBar") {
+    return ["a", "b"].map((label) => ({ id: `c-${label}`, type: "Tab", props: { text: label } }));
+  }
+  if (d.name === "CustomScrollView") {
+    return [{ id: "c0", type: "SliverToBoxAdapter", slots: { child: text("c1") } }];
+  }
+  return [text("c0"), { id: "c1", type: "Text", props: { data: "Much longer label", style: { fontSize: 30 } } }];
+}
+
+/** A screen that shows the widget in `base`, with `props` over the base's own. */
+export function screenOf(d: Descriptor, base: Base, props: Props): WidgetNode {
+  const slots = Object.fromEntries(
+    d.slots
+      .filter((s) => s.list !== true)
+      .map((s) => [s.name, base.icons && s.name !== "title" ? icon(`s-${s.name}`) : text(`s-${s.name}`)]),
+  );
+  const events = base.acts
+    ? Object.fromEntries(d.events.map((e) => [e.name, [{ id: "a", action: "showSnackBar", input: {} }]]))
+    : {};
+  const node: WidgetNode = {
+    id: "n",
+    type: d.name,
+    props: { ...base.props, ...props },
+    slots,
+    events,
+    children: childrenOf(d),
+  };
+  if (d.name === "Scaffold") {
+    return node;
+  }
+  if (d.name.startsWith("Sliver")) {
+    return { id: "p", type: "CustomScrollView", children: [node] };
+  }
+  return { id: "p", type: parentOf(d.name), children: [node] };
+}
