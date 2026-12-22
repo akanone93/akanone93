@@ -7,7 +7,7 @@ One place turns events into messages for people and keeps what was said. It choo
 | Module | `messages` · prefix `MSG` · risk Medium |
 | Depends on | `parties`, `consent`, `connectors`, `configuration` |
 | Used by | every module that informs a person |
-| Package and schema | `wallet/backend/internal/message`, schema `message` in `core` |
+| Package and schema | `wallet/backend/modules/messages`, package `message`, schema `message` in `core` |
 | Errors | `WLT-2250` to `WLT-2299` |
 
 ## 1. Scope

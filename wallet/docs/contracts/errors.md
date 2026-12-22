@@ -51,7 +51,7 @@ A developer message in English is added only in the environment `test`.
 | `WLT-0015` | `ASSURANCE_TOO_LOW` | The device does not reach the integrity level needed | This phone does not meet the security needs of this service, with alternatives |
 | `WLT-0016` | `STAFF_APPROVAL_PENDING` | A second person must approve; the request has been recorded | — (staff) |
 | `WLT-0017` | `REDUCED_SERVICE` | The service level of the cell does not allow the operation ([recovery](../recovery.md) §5) | The text of the level: what works now and when the next news comes |
-| `WLT-0018` | `STOPPED` | A stop order covers the person, account, module or exit | This is stopped for safety reasons, with the way to help |
+| `WLT-0018` | `STOPPED_FOR_SAFETY` | A stop order covers the person, account, module or exit | This is stopped for safety reasons, with the way to help |
 
 ## 4. Rules
 

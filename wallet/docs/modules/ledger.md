@@ -7,7 +7,7 @@ The ledger is the record of money. It keeps accounts, balanced journals, holds a
 | Module | `ledger` · prefix `LED` · risk High |
 | Depends on | `configuration` (chart of accounts, settings) |
 | Used by | `wallets`, `movement`, `settlement`, `lending`, `savings`, `marketplace` (points), `operations`, `reporting` |
-| Package and schema | `wallet/backend/internal/ledger`, schema `ledger` in `core` |
+| Package and schema | `wallet/backend/modules/ledger`, schema `ledger` in `core` |
 | Errors | `WLT-1000` to `WLT-1049` |
 
 ## 1. Scope
@@ -210,10 +210,10 @@ stateDiagram-v2
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `LED-070` | Every journal **MUST** be part of exactly one block within 10 s of posting. A block holds a hash over the complete content of its journals and lines and the hash of the block before it. | I, F | High | SPEC |
-| `LED-071` | Each block **MUST** be signed with the seal key of the institution, held in the key service. | S | High | SPEC |
-| `LED-072` | At least once per hour the latest signed block **MUST** be written to a second place where it cannot be changed or deleted before its retention ends. | I, S | High | SPEC |
+| `LED-071` | Each block **MUST** be signed with the chain key of the ledger, held in the key service ([security](../security.md) §3.2, K-30). | S | High | SPEC |
+| `LED-072` | Every minute the ledger **MUST** hand the hash of its last block to the watch as a root statement ([proofs](../contracts/proofs.md) §12), so that it is kept in the archive and signed by a second place. | I, S | High | SPEC |
 | `LED-073` | A verification **MUST** find any changed, removed, added or reordered journal and name the first block concerned. | P, S | High | SPEC |
-| `LED-074` | If the key service or the second place is unavailable, then posting **MUST** continue, sealing **MUST** catch up afterwards, and an alert **MUST** be raised after 15 min. | F | Medium | SPEC |
+| `LED-074` | If the key service or the watch is unavailable, then posting **MUST** continue, sealing and roots **MUST** catch up afterwards without a gap, and an alert **MUST** be raised after 15 min. | F | Medium | SPEC |
 
 ### 5.8 Business day
 

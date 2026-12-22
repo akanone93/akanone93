@@ -5,17 +5,17 @@ All work of bank staff on customers, payments and the running system goes throug
 | | |
 |---|---|
 | Module | `operations` · prefix `OPS` · risk High |
-| Depends on | Every module; `StaffIdentity` of [platform integration](../platform-integration.md) §8 |
+| Depends on | Every module; [staff](staff.md) for sign-in, rights and changes with signatures |
 | Used by | `reporting`, `migration`, the operations portal |
-| Package and schema | `wallet/backend/internal/ops`, schema `ops` in `core` |
+| Package and schema | `wallet/backend/modules/operations`, package `ops`, schema `ops` in `core`; own process of the part `staff` |
 | Errors | `WLT-2500` to `WLT-2549` |
 
-It is served by the role `portal`.
+The module has no rights of its own. Each call to another module carries the pass of the staff person who asks, and that module decides with its own copy of the signed lists ([staff](staff.md) §4.3). Whoever takes this program over can therefore only do what a signed-in person is asking for at that moment, and nothing that needs a signature.
 
 ## 1. Scope
 
-**In:** staff roles and their conflicts, customer search, the customer view, actions on customers, work queues, adjustments, the audit log, system pages, emergency access, daily checklists and shift notes, announcements to staff, help beside pages, training mode, exports and bulk actions of staff, assisted services in a branch, productivity of the portal.
-**Out:** staff accounts, sign-in, second factor and the approval engine for configuration (platform); the decisions themselves and their effects (the owner module of each queue); reports and their schedules (`reporting`); movement of data from an old system (`migration`).
+**In:** the delivered staff roles and their conflicts, customer search, the customer view, actions on customers, work queues, adjustments, the audit log, system pages, daily checklists and shift notes, announcements to staff, help beside pages, training mode, exports and bulk actions of staff, assisted services in a branch, productivity of the portal.
+**Out:** staff persons, security keys, sign-in, assignment of rights, signatures and emergency access ([staff](staff.md)); stops and findings ([watch](watch.md)); payout destinations ([guard](guard.md)); the decisions themselves and their effects (the owner module of each queue); reports and their schedules (`reporting`); movement of data from an old system (`migration`).
 
 ## 2. Data
 
@@ -25,7 +25,7 @@ No field of this module holds a name, telephone number, identity number, address
 
 | Field | Type | Notes |
 |---|---|---|
-| `user_id` | staff user ID | From the platform |
+| `person_id` | `stf_` ID | From `staff` |
 | `party_id` | `pty_` | Party record of the person or of a relative |
 | `kind` | `own`, `relative` | Declared by the staff member, confirmed by a second person |
 | `unit` | code | Branch or team of the user |
@@ -35,7 +35,7 @@ No field of this module holds a name, telephone number, identity number, address
 
 | Field | Type | Notes |
 |---|---|---|
-| `id`, `user_id`, `party_id` | | |
+| `id`, `person_id`, `party_id` | | |
 | `reason` | `case`, `call`, `review`, `request`, `audit` | |
 | `subject_id` | ID or empty | Case, queue item or request that justifies the view |
 | `opened_at`, `expires_at`, `closed_at` | instant | |
@@ -73,8 +73,8 @@ No field of this module holds a name, telephone number, identity number, address
 | `evidence` | list of object references | At least one |
 | `case_id` | `cas_`, `dsp_`, `cmp_`, `exc_` or queue item | |
 | `state` | §3.3 | |
-| `prepared_by`, `approved_by`, `approved_high_by` | user ID | |
-| `preview_hash` | bytes | Hash of the lines shown to the approver |
+| `change_id` | `chg_` ID | Preparer, signatures, waiting time and end, kept by `staff` |
+| `preview_hash` | bytes | Hash of the journal that will be posted; part of the signed content |
 | `movement_id` | `mov_` or empty | |
 
 ### 2.5 Audit entry
@@ -91,20 +91,19 @@ No field of this module holds a name, telephone number, identity number, address
 | `reason_code`, `reason_ref` | code, `nte_` | |
 | `result` | `ok`, `refused` with error code | |
 | `old_state`, `new_state` | codes | Never values |
+| `cause` | `cau_` ID | The transaction of the action ([proofs](../contracts/proofs.md) §11) |
 | `previous_hash`, `hash` | bytes | Chain |
 
 ### 2.6 Other records
 
 | Record | Content |
 |---|---|
-| `block` | Block number, first and last `seq`, hash, signature, place of the second copy |
-| `export` | ID, user ID, kind, filter codes, record count, reason, state, file reference, SHA-256, expiry, downloads |
-| `bulk_job` | Action, file reference, hash, row count, per-row results, preparer, approver, state |
-| `emergency_access` | Engineer, scope, reason, two approvers, start, end, commands recorded, reviewer |
+| `export` | ID, staff ID, kind, filter codes, record count, reason, state, file reference, SHA-256, expiry, downloads |
+| `bulk_job` | Action, file reference, hash, row count, per-row results, change ID, state |
 | `checklist_day` | Role, business date, points with result, signer, time |
 | `shift_note` | Team, shift, `nte_`, author, acknowledged by |
 | `announcement` | Audience roles, texts, start, end, must acknowledge |
-| `saved_filter` | Owner user ID, page, filter codes; no personal values |
+| `saved_filter` | Owner staff ID, page, filter codes; no personal values |
 
 ## 3. States
 
@@ -135,7 +134,7 @@ stateDiagram-v2
 | `claimed` | `new` | Released, or `ops.claimIdleTimeout` without activity |
 | `claimed` | `waiting` | Information from a customer or an outside party is awaited, with a date |
 | `waiting` | `claimed` | The answer arrives or the date is reached; the same person, or `new` if absent |
-| `claimed` | `proposed` | A decision that needs four eyes is prepared |
+| `claimed` | `proposed` | A decision that needs four eyes is prepared; its change is open in `staff` |
 | `claimed` | `decided` | A decision without four eyes is applied |
 | `proposed` | `decided` | A second person approves and the owner accepts the decision |
 | `proposed` | `returned` | The second person returns it with a reason |
@@ -159,34 +158,34 @@ stateDiagram-v2
 | From | To | When |
 |---|---|---|
 | — | `prepared` | `ops.PrepareAdjustment` |
-| `prepared` | `second_approved` | First approval of an amount above `ops.adjustmentLimit` |
-| `prepared`, `second_approved` | `approved` | The last needed approval |
-| `prepared`, `second_approved` | `rejected` | An approver refuses |
-| `prepared`, `second_approved` | `expired` | `ops.adjustmentApprovalLifetime` has passed |
+| `prepared` | `second_approved` | The second signature under an amount above `ops.adjustmentLimit` |
+| `prepared`, `second_approved` | `approved` | The last needed signature |
+| `prepared`, `second_approved` | `rejected` | A person who may sign objects |
+| `prepared`, `second_approved` | `expired` | `staff.changeLife` has passed |
 | `prepared` | `withdrawn` | By the preparer |
 | `approved` | `posted` | The movement of the type `adjustment` completed |
 | `approved` | `failed` | The movement was refused or failed |
 
 `posted`, `failed`, `rejected`, `expired` and `withdrawn` are final.
 
-### 3.4 Export and emergency access
+### 3.4 Export
 
-| Entity | From | To | When |
-|---|---|---|---|
-| Export | — | `requested` | A person asks |
-| Export | `requested` | `approved`, `rejected` | A second person decides, where needed |
-| Export | `approved` or `requested` | `ready` | The file is written |
-| Export | `ready` | `expired` | `ops.exportFileLifetime` has passed; the file is deleted |
-| Emergency access | — | `requested` | An engineer asks |
-| Emergency access | `requested` | `active` | Two persons approve |
-| Emergency access | `active` | `ended` | Time is up or it is ended |
-| Emergency access | `ended` | `reviewed` | A person reviews it |
+| From | To | When |
+|---|---|---|
+| — | `requested` | A person asks |
+| `requested` | `approved`, `rejected` | A second person decides, where needed |
+| `approved` or `requested` | `ready` | The file is written |
+| `ready` | `expired` | `ops.exportFileLifetime` has passed; the file is deleted |
 
 ## 4. How it works
 
-The portal is one client of this module. For each request the module asks `StaffIdentity` for the session and rights of the person, checks the role, writes the audit entry and calls the owner module. Owner modules do not call this module: the shared packages declare the interface `StaffQueue` with `Put` and `Withdraw`, which `operations` implements. A call is written to the caller's outbox in the caller's transaction and delivered at least once. A decision in a queue is carried out by calling the decision operation of the owner module, with the staff member and, where needed, the second person as principals.
+**Requests.** The portal is one client of this module. The shared request layer checks the pass of the person and the right for the operation; the module checks the rules of this file, writes the audit entry and calls the owner module with the same pass. The owner module checks pass and right again.
 
-The audit log works the same way. The shared audit package writes each entry into the outbox of the acting module in the transaction of the action. This module stores the entries, chains them and seals them in blocks.
+**Decisions.** §17 gives each sensitive action a class. From class `S1` the acting module writes the complete content, opens a change with `staff.PrepareChange`, and the persons sign it with their keys. The operations `ops.Approve…` hand the signed change to the acting module, which checks every signature and the digest itself before it acts ([staff](staff.md) §4.5). This module can lose, delay or repeat a decision, but not invent one.
+
+**Queues.** Owner modules do not call this module: the shared crates declare the interface `StaffQueue` with `Put` and `Withdraw`, which `operations` implements. A call is written to the outbox of the caller in its transaction and delivered at least once. A decision in a queue is carried out by calling the decision operation of the owner module with the pass of the person and, where needed, the signed change.
+
+**Audit log.** The shared audit crate writes each entry into the transaction of the action and into the chain of records of the acting part, which reaches the watch within a second. This module keeps the entries for the search by staff. What it stores is a copy: the evidence is the archive of the watch, which nobody in the cell can change.
 
 ## 5. Requirements
 
@@ -194,13 +193,13 @@ The audit log works the same way. The shared audit package writes each entry int
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `OPS-001` | The module **MUST** accept a staff request only with a session and rights obtained through `StaffIdentity`, and **MUST** refuse with `WLT-2500` when they cannot be confirmed. | S, F | High | SPEC |
-| `OPS-002` | The installation **MUST** be delivered with the roles of §14 as registration data, and an institution **MUST** be able to define further roles from the same rights. | I, C | Medium | SPEC |
-| `OPS-003` | If a role definition, or the sum of the roles of one person, joins two rights listed as a conflict in §15, then the module **MUST** refuse the rights of that pair with `WLT-2501` and alert staff administration. | S, U | High | SPEC |
-| `OPS-004` | When an operation is marked with a security key in §17, the module **MUST** refuse with `WLT-2502` unless the confirmation is not older than `ops.stepUpLifetime`. | S, E | High | SPEC |
-| `OPS-005` | The person who prepares a change **MUST NOT** approve it, also through a second account linked to the same staff identity. | S, I | High | SPEC |
+| `OPS-001` | The module **MUST** serve a staff request only with a valid pass of a staff session and a right that its own copy of the signed lists gives (`STF-020`). It **MUST** hand the same pass to every module it calls and **MUST NOT** call one without it, except to receive queue items and audit entries. | S, F | High | SPEC |
+| `OPS-002` | The roles of §14 **MUST** be delivered as content that two access administrators sign at the first start, and an institution **MUST** be able to define further roles from the same rights with a change of class `S4`. | I, C | Medium | SPEC |
+| `OPS-003` | Conflicts of rights are refused. Replaced by `STF-022` with the list of §15. | S, U | High | WITHDRAWN |
+| `OPS-004` | A fresh confirmation with a security key. Replaced by a signature over the content (`STF-030`). | S, E | High | WITHDRAWN |
+| `OPS-005` | The preparer does not approve. Replaced by `STF-031`. | S, I | High | WITHDRAWN |
 | `OPS-006` | The role `auditor` **MUST** be unable to call any operation that changes state, apart from recording its own customer views and exports. | S | High | SPEC |
-| `OPS-007` | The role `institution_admin` **MUST NOT** receive a right that reads customer data or that moves money. | S | High | SPEC |
+| `OPS-007` | Administration of access never meets money or customer data. Replaced by `STF-026`. | S | High | WITHDRAWN |
 
 ### 5.2 Search and customer view
 
@@ -222,11 +221,12 @@ The audit log works the same way. The shared audit package writes each entry int
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `OPS-030` | Every action of staff on a customer **MUST** be offered only from an open customer view or a claimed item, and **MUST** follow the row of §17 for preparer, approver, security key, reason and message. | S, E | High | SPEC |
+| `OPS-030` | Every action of staff on a customer **MUST** be offered only from an open customer view or a claimed item, and **MUST** follow the row of §17 for preparer, approver, class, reason and message. | S, E | High | SPEC |
 | `OPS-031` | An action of §17 **MUST** be carried out by calling the operation of the owner module; this module **MUST NOT** write data of another module. | I, S | High | SPEC |
-| `OPS-032` | When an action needs a second person, the module **MUST** keep it as a proposal with its content hash, and **MUST** refuse a decision or approval with `WLT-2509` if the content or the subject has changed, or if `ops.proposalLifetime` has passed, telling the preparer. | I, S | High | SPEC |
+| `OPS-032` | An action of class `S1` or higher **MUST** act only on a change that is signed as its class asks. If the content or the state of the subject has changed since the first signature, then the module **MUST** refuse with `WLT-2509`, let the change end and tell the preparer. | I, S | High | SPEC |
 | `OPS-034` | If the owner module refuses the action, then the module **MUST** show its error, keep the item open and record the refusal. | I, E | Medium | SPEC |
 | `OPS-035` | If the answer of the owner module is lost, then the module **MUST** repeat the call with the same idempotency key until it receives an answer, and **MUST NOT** show success before that. | F | High | SPEC |
+| `OPS-036` | An action that only stops or blocks (class `S0`) **MUST** work at every service level of the cell, also when `staff`, `configuration` or the queue are down, as long as the signed lists are not older than `staff.listAge`. | F, S | High | SPEC |
 
 ### 5.4 Queues
 
@@ -248,8 +248,8 @@ The audit log works the same way. The shared audit package writes each entry int
 |---|---|---|---|---|
 | `OPS-060` | A change of money by staff **MUST** be only a movement of the type `adjustment`, prepared here and submitted to `movement` after approval. | S, I | High | SPEC |
 | `OPS-061` | The preparation **MUST** be refused with `WLT-2512` unless every line pair is in `ops.adjustmentPairs`, the lines balance, and reason code, evidence and a linked case are present. | U, S | High | SPEC |
-| `OPS-062` | The preparation **MUST** show the journal that will be posted and the balances before and after, and the approver **MUST** approve exactly this preview hash. | I, E | High | SPEC |
-| `OPS-063` | An adjustment **MUST** need a second person with a fresh security key; above `ops.adjustmentLimit` it **MUST** need a third. | S, E | High | SPEC |
+| `OPS-062` | The preparation **MUST** show the journal that will be posted and the balances before and after. The signatures **MUST** cover exactly this journal. | I, E | High | SPEC |
+| `OPS-063` | An adjustment **MUST** be a change of class `S2`, above `staff.moneyStep` of class `S3`, and above `ops.adjustmentLimit` **MUST** need a third signature. | S, E | High | SPEC |
 | `OPS-064` | If a debit would exceed the available balance of an account that may not be overdrawn, then the module **MUST** refuse with `WLT-2513` at preparation and again at approval. | I, P | High | SPEC |
 | `OPS-065` | If the subject movement can be settled by a return, a refund or a reversal, then the module **MUST** refuse the adjustment with `WLT-2514` and name the fitting operation. | U, E | High | SPEC |
 | `OPS-066` | A wrong adjustment **MUST** be corrected only by `movement.Reverse` of its movement; a posted adjustment **MUST NOT** be edited. | M, S | High | SPEC |
@@ -261,13 +261,13 @@ The audit log works the same way. The shared audit package writes each entry int
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `OPS-070` | Every action of staff, customers and the system that changes state or reads customer data by staff **MUST** produce an audit entry with the fields of §2.5, in the transaction of the action. | I, F | High | SPEC |
-| `OPS-071` | Entries **MUST** be chained by hash per institution and sealed in signed blocks every `ops.auditSealInterval`, with a copy to a second place where they cannot be changed. | I, S | High | SPEC |
-| `OPS-072` | A verification **MUST** find any changed, removed, added or reordered entry, and name the first block concerned. | P, S | High | SPEC |
+| `OPS-071` | Entries **MUST** be chained by hash for each cell. The last hash **MUST** go into the root of every minute ([proofs](../contracts/proofs.md) §12), and each entry **MUST** also be in the archive of the watch as a record of the part that acted. | I, S | High | SPEC |
+| `OPS-072` | A verification **MUST** compare the entries of a period with the roots and the archive, find any changed, removed, added or reordered entry, and name the first minute concerned. | P, S | High | SPEC |
 | `OPS-073` | No operation, role or database account of the program **MUST** be able to change or delete an entry before the retention period of the country ends. | S | High | SPEC |
 | `OPS-074` | If an entry cannot be delivered for 60 s, then the module **MUST** alert; the outbox **MUST** keep it until stored, and the chain **MUST** stay without gaps in `seq`. | F | High | SPEC |
 | `OPS-075` | `ops.ListAudit` **MUST** search by time, actor, role, action, subject, party, result and reason, in pages, and every search by party **MUST** itself be audited. | I, S | High | SPEC |
-| `OPS-076` | An export of audit entries **MUST** need a second person, a reason and the right `wallet.ops.audit.export`. | S, E | High | SPEC |
-| `OPS-077` | Entries of customers **MUST** be opened only with a customer view reason, and the portal **MUST** show the platform's audit log beside them without copying either. | S, E | Medium | SPEC |
+| `OPS-076` | An export of audit entries **MUST** need the class `S3`, a reason and the right `wallet.ops.audit.export`. | S, E | High | SPEC |
+| `OPS-077` | Entries of customers **MUST** be opened only with a customer view reason. | S, E | Medium | SPEC |
 | `OPS-078` | Entries about a suspicious-activity report **MUST** be returned only to the authorised group of `reporting`. | S | High | SPEC |
 
 ### 5.7 System pages and emergency access
@@ -278,8 +278,8 @@ The audit log works the same way. The shared audit package writes each entry int
 | `OPS-081` | Repeating or stopping a job or event **MUST** need the matching right and a reason, and **MUST** be safe when the job ran meanwhile. | I, F | High | SPEC |
 | `OPS-082` | If the source of a system value is unreachable, then the page **MUST** show "not known" with the time of the last value and **MUST NOT** show it as healthy. | F | Medium | SPEC |
 | `OPS-083` | Staff **MUST NOT** have access to any database through this module. | S | High | SPEC |
-| `OPS-084` | Emergency access for an engineer **MUST** need approval by two persons, be limited to a named scope and at most `ops.emergencyAccessMax`, record every command, end by itself, and be reviewed by the next business day. | S, I | High | SPEC |
-| `OPS-085` | If an emergency access is not reviewed by the end of the next business day, then the module **MUST** alert and refuse new requests of that engineer (`WLT-2515`). | I | Medium | SPEC |
+| `OPS-084` | Emergency access with two approvals, scope, end and record. Replaced by `STF-040` and `STF-041`. | S, I | High | WITHDRAWN |
+| `OPS-085` | Check of an emergency access afterwards. Replaced by `STF-042`. | I | Medium | WITHDRAWN |
 
 ### 5.8 Daily work
 
@@ -296,11 +296,11 @@ The audit log works the same way. The shared audit package writes each entry int
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `OPS-100` | An export **MUST** need the right, a reason, at most `ops.exportMaxRows` rows, carry the staff ID and time in every file as a watermark, be encrypted and expire after `ops.exportFileLifetime`. | S, E | High | SPEC |
-| `OPS-101` | An export with personal columns **MUST** need a second person. | S | High | SPEC |
+| `OPS-101` | An export with personal columns **MUST** need a second person, above `staff.personsStep` persons the class `S3`. | S | High | SPEC |
 | `OPS-102` | Every download **MUST** be recorded, and a download after expiry or by another person **MUST** be refused (`WLT-2518`). | S, F | High | SPEC |
-| `OPS-103` | A bulk action **MUST** run only from a prepared file of at most `ops.bulkMaxRows` rows, checked completely before approval, approved by a second person on the file hash, and reported row by row. | I, S | High | SPEC |
+| `OPS-103` | A bulk action **MUST** run only from a prepared file of at most `ops.bulkMaxRows` rows, checked completely before it is signed, with signatures over the file hash and the number of rows, and reported row by row. Above `staff.personsStep` persons it **MUST** need the class `S3`. | I, S | High | SPEC |
 | `OPS-104` | If a bulk action is interrupted, then it **MUST** continue without applying any row twice. | F, P | High | SPEC |
-| `OPS-105` | Assisted service in a branch **MUST** need the customer present, shown either by a confirmation in the app or by a checked identity document; without one the action **MUST** be refused (`WLT-2519`). | S, E | High | SPEC |
+| `OPS-105` | Assisted service in a branch **MUST** need the customer present, shown either by a confirmation in the app or by a checked identity document; without one the action **MUST** be refused (`WLT-2519`). A video call or a phone call **MUST NOT** count as presence. | S, E | High | SPEC |
 | `OPS-106` | Branch staff **MUST NOT** see or type a PIN, a password or a one-time code of a customer. | S, R | High | SPEC |
 
 ### 5.10 Productivity
@@ -330,8 +330,9 @@ The audit log works the same way. The shared audit package writes each entry int
 | `ops.PrepareBulk`, `ApproveBulk` | `staff` | Bulk actions | `permission+reason`, `four-eyes+reason` |
 | `ops.GetSystemState` | `staff` | System pages | `permission` |
 | `ops.RepeatJob`, `StopJob` | `staff` | Failed jobs and events | `permission+reason` |
-| `ops.RequestEmergencyAccess`, `ApproveEmergencyAccess`, `EndEmergencyAccess`, `ReviewEmergencyAccess` | `staff` | Engineer access | `permission+reason`, `four-eyes+reason` |
 | `ops.SignChecklist`, `WriteShiftNote`, `AcknowledgeShiftNote`, `PublishAnnouncement`, `DeclareStaffLink` | `staff` | Daily work | `permission` |
+
+`four-eyes` means a change with the signatures of its class (§17).
 
 ## 7. Events
 
@@ -341,17 +342,13 @@ The audit log works the same way. The shared audit package writes each entry int
 | `ops.itemDecided` | A queue item was decided or withdrawn | Item ID, kind, subject ID, decision code |
 | `ops.itemOverdue` | A deadline passed | Item ID, kind, subject ID |
 | `ops.adjustmentPosted` | The movement of an adjustment completed | Adjustment ID, movement ID, amount, reason code |
-| `ops.accessRefused` | A protected or own record was asked for | User ID, party ID, error code |
-| `ops.exportProduced` | An export file is ready | Export ID, user ID, row count |
-| `ops.emergencyAccessStarted`, `ops.emergencyAccessEnded` | Engineer access began or ended | Access ID, scope code |
+| `ops.accessRefused` | A protected or own record was asked for | Staff ID, party ID, error code |
+| `ops.exportProduced` | An export file is ready | Export ID, staff ID, row count |
 
 ## 8. Errors
 
 | Code | Reason | When | Customer sees |
 |---|---|---|---|
-| `WLT-2500` | `STAFF_NOT_CONFIRMED` | Session or rights cannot be confirmed | — (staff) |
-| `WLT-2501` | `ROLE_CONFLICT` | Conflicting rights | — (staff) |
-| `WLT-2502` | `STEP_UP_REQUIRED` | Security key confirmation missing or old | — (staff) |
 | `WLT-2503` | `SEARCH_NOT_EXACT` | Value is not an accepted exact value | — (staff) |
 | `WLT-2504` | `SEARCH_LIMIT` | Daily search limit reached | — (staff) |
 | `WLT-2505` | `VIEW_REASON_INVALID` | No reason, or no matching open item | — (staff) |
@@ -364,17 +361,17 @@ The audit log works the same way. The shared audit package writes each entry int
 | `WLT-2512` | `ADJUSTMENT_INVALID` | Pair, balance, evidence or case missing | — (staff) |
 | `WLT-2513` | `ADJUSTMENT_FUNDS` | Available balance too low | — (staff) |
 | `WLT-2514` | `USE_OTHER_CORRECTION` | Return, refund or reversal fits | — (staff) |
-| `WLT-2515` | `EMERGENCY_REVIEW_DUE` | Earlier access not reviewed | — (staff) |
 | `WLT-2516` | `NOTE_HAS_CUSTOMER_DATA` | Personal data in a shift note | — (staff) |
 | `WLT-2517` | `TRAINING_NOT_HERE` | Training mode asked in `live` | — (staff) |
 | `WLT-2518` | `EXPORT_NOT_AVAILABLE` | Expired or another person | — (staff) |
 | `WLT-2519` | `CUSTOMER_NOT_PRESENT` | Assisted service without proof of presence | The request needs the person to be present with identification |
 
+A missing session, right or signature is answered by the shared request layer with the errors of [staff](staff.md) §8. `WLT-2500` to `WLT-2502` and `WLT-2515` are not used.
+
 ## 9. Settings
 
 | Key | Default | Bounds | Set by | Change |
 |---|---|---|---|---|
-| `ops.stepUpLifetime` | 5 min | 1–15 min | Institution | Four-eyes |
 | `ops.customerViewLifetime` | 15 min | 1–60 min | Institution | Four-eyes |
 | `ops.customerViewVisibility` | `all` | `all`, `actions_only`, `none`; not below the law | Country, Institution | Four-eyes |
 | `ops.searchMaxResults` | 20 | 1–20 | Institution | Four-eyes |
@@ -382,14 +379,10 @@ The audit log works the same way. The shared audit package writes each entry int
 | `ops.claimIdleTimeout` | 30 min | 5 min–4 h | Institution | Live |
 | `ops.deadlineAmber` | 25% of the time to the deadline | 10–60% | Institution, by queue | Live |
 | `ops.escalateBefore` | 2 h | 15 min–5 d | Institution, by queue | Live |
-| `ops.proposalLifetime` | 24 h | 1 h–7 d | Institution | Four-eyes |
 | `ops.queueDeadlines` | §18 | within the law of the country | Country, Institution | Four-eyes |
 | `ops.adjustmentLimit` | country value | 0 – the country maximum | Country, Institution, by currency | Four-eyes |
 | `ops.adjustmentPairs` | §16 | subset of §16 plus country additions | Country, Institution | Four-eyes |
-| `ops.adjustmentApprovalLifetime` | 24 h | 1 h–5 bd | Institution | Four-eyes |
-| `ops.auditSealInterval` | 10 s | 1–60 s | Installation | Restart |
 | `ops.auditRetention` | country value | not below the law | Country, Institution | Dated |
-| `ops.emergencyAccessMax` | 2 h | 15 min–8 h | Installation | Four-eyes |
 | `ops.checklistDue` | 18:00 | any time of the business day | Institution, by role | Live |
 | `ops.exportMaxRows` | 10,000 | 1–100,000 | Institution | Four-eyes |
 | `ops.exportFileLifetime` | 24 h | 1 h–7 d | Institution | Four-eyes |
@@ -414,8 +407,6 @@ The audit log works the same way. The shared audit package writes each entry int
 | `wallet.ops.audit.export` | Export audit entries |
 | `wallet.ops.system.view` | System pages |
 | `wallet.ops.system.repeat` | Repeat and stop jobs and events |
-| `wallet.ops.emergency.request` | Ask for emergency access |
-| `wallet.ops.emergency.approve` | Approve and review emergency access |
 | `wallet.ops.export` | Request exports |
 | `wallet.ops.export.approve` | Approve exports and bulk actions |
 | `wallet.ops.bulk` | Prepare bulk actions |
@@ -437,30 +428,28 @@ The page shows, from the newest, date and time, the role in plain words, the rea
 - Queues, item detail, statistics: [operations portal](../ui/operations-portal.md).
 - Adjustments with preview and approval: [operations portal](../ui/operations-portal.md).
 - Audit search and verification: [operations portal](../ui/operations-portal.md).
-- System pages, failed jobs, emergency access: [operations portal](../ui/operations-portal.md).
+- System pages, failed jobs: [operations portal](../ui/operations-portal.md).
 - Checklists, shift notes, announcements, exports, bulk actions, branch service: [operations portal](../ui/operations-portal.md).
 
 ## 13. Acceptance examples
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| `OPS-003/a` | A role with `wallet.ops.adjust.prepare` and `wallet.ops.adjust.approve` | It is assigned | Both rights are refused with `WLT-2501` and administration is alerted |
-| `OPS-004/a` | `ops.stepUpLifetime` 5 min; last key confirmation 6 min ago | An adjustment is approved | `WLT-2502`; after a new confirmation it succeeds |
 | `OPS-011/a` | Card ending `4821` and name part `Alm` match 31 cards | A search is made | 20 masked entries and no total |
+| `OPS-001/a` | The program of this module is taken over at 03:00, when no person of finance is signed in | It calls `movement.Reverse` and `party.Get` | Both are refused: there is no pass and no signed change; the watch gets the signals of two modules |
 | `OPS-013/a` | A view asked with reason `case` and the ID of a case of another party | It is opened | `WLT-2505`; the refusal is audited |
 | `OPS-015/a` | A view opened at 10:00 with a lifetime of 15 min | A section is read at 10:16 | `WLT-2506` and the screen is cleared |
 | `OPS-017/a` | A support agent with a declared relative `pty_A` | The agent searches and opens `pty_A` | `WLT-2507`, `ops.accessRefused`, and the compliance officer is alerted |
-| `OPS-032/a` | A temporary limit is proposed; the customer's level changes before approval | The second person approves | `WLT-2509`; the proposal stays for a new preparation |
+| `OPS-032/a` | A temporary limit is prepared and signed once; the level of the customer changes before the second signature | The second person signs | `WLT-2509`; the change has ended and must be prepared again |
 | `OPS-035/a` | A block call succeeds but the answer is lost | The call is repeated with the same key | One block exists and success is shown once |
 | `OPS-042/a` | An item in `new` | Two persons claim it in the same millisecond | One has `claimed`; the other receives `WLT-2510` |
 | `OPS-043/a` | A claimed item with no activity | 30 min pass | The item is `new` with the draft kept |
 | `OPS-046/a` | A person decided a risk case that is now a complaint | Take next is pressed | The complaint is not given; claiming it gives `WLT-2511` |
-| `OPS-063/a` | `ops.adjustmentLimit` 50,000; adjustment of 80,000 | A first approver approves | State `second_approved`; nothing is posted until a third person approves |
+| `OPS-063/a` | `ops.adjustmentLimit` 50,000; adjustment of 80,000 | Two persons have signed | State `second_approved`; nothing is posted until a third person signs |
 | `OPS-064/a` | A wallet with 300 available | A debit of 500 is prepared | `WLT-2513`; no adjustment exists |
 | `OPS-065/a` | A merchant payment within the refund time | An adjustment is prepared for it | `WLT-2514` naming the refund |
-| `OPS-067/a` | An adjustment in `prepared` | Two approvers confirm at the same moment | One movement exists; the second receives state `approved` or `posted` |
-| `OPS-072/a` | A copy of the database in which one audit entry was removed | Verification runs | It names the first block concerned |
-| `OPS-084/a` | Emergency access of 2 h granted at 01:00 | 03:00 passes | Access is ended; a review is due by the next business day |
+| `OPS-067/a` | An adjustment in `prepared` | Two approvers sign at the same moment | One movement exists; the second receives state `approved` or `posted` |
+| `OPS-072/a` | An intruder with the rights of the database removes one audit entry and computes the chain again | Verification runs | The root of the minute differs from the witnessed one; the minute is named and the entry is found in the archive |
 | `OPS-094/a` | A `live` environment | Training mode is asked | `WLT-2517` |
 | `OPS-102/a` | An export file with a lifetime of 24 h | A download is asked after 25 h | `WLT-2518` and the attempt is audited |
 | `OPS-104/a` | A bulk block of 1,000 rows stops after 600 | The job resumes | 400 rows are applied; the report shows 1,000 once each |
@@ -468,7 +457,7 @@ The page shows, from the newest, date and time, the role in plain words, the rea
 
 ## 14. Delivered roles
 
-Every role also holds `wallet.ops.daily`. "Read" below means the view rights of the named modules.
+Every role also holds `wallet.ops.daily`. "Read" below means the view rights of the named modules. How a role is given stands in [staff](staff.md) §4.3.
 
 | Role | Rights of this module | Rights in other modules |
 |---|---|---|
@@ -485,18 +474,29 @@ Every role also holds `wallet.ops.daily`. "Read" below means the view rights of 
 | `card_operator` | search, view, action.prepare, queue.work | Cards and card disputes of `cards`; `wallet.movement.view` |
 | `product_manager` | system.view | `wallet.config.view`, `wallet.config.edit`, `wallet.pricing.view`, `wallet.pricing.edit` |
 | `marketing` | export | `wallet.message.campaign`, `wallet.message.template`; offers of `marketplace` (no customer view) |
-| `compliance_officer` | search, view, view.protected, audit.view, audit.export, emergency.approve, action.approve | `wallet.message.approve`, `wallet.consent.view`, `wallet.consent.request`, `wallet.consent.hold`, `wallet.consent.incident`, `wallet.config.approve`; approval of regulatory reports of `reporting` |
+| `compliance_officer` | search, view, view.protected, audit.view, audit.export, action.approve | `wallet.staff.emergency_approve`, `wallet.message.approve`, `wallet.consent.view`, `wallet.consent.request`, `wallet.consent.hold`, `wallet.consent.incident`, `wallet.config.approve`; approval of regulatory reports of `reporting` |
 | `auditor` | search, view, view.protected, audit.view, audit.export, system.view | Every `view` right of every module; no other right |
-| `institution_admin` | announce, system.view | `wallet.config.view`, `wallet.config.institution`; staff accounts and roles in the platform |
-| `engineer` | system.view, system.repeat, emergency.request | `wallet.config.view`; connectors of `connectors` |
+| `institution_admin` | announce, system.view | `wallet.config.view`, `wallet.config.institution` |
+| `engineer` | system.view, system.repeat | `wallet.config.view`, `wallet.staff.emergency_request`; connectors of `connectors` |
+| `unit_head` | queue.manage | `wallet.staff.review` for the own unit; added to another role |
+| `access_admin` | — | `wallet.staff.view`, `wallet.staff.administer`, `wallet.staff.rights`, `wallet.staff.clients`; no other right |
 
-## 15. Rights that never meet in one role
+Three roles are outside the cell and never joined with one of the above (`STF-014`):
+
+| Role | Group | Rights |
+|---|---|---|
+| `guard_admin` | `guard` | Policy of the guard, registration of exits, credentials in the gates |
+| `safety_officer` | `safety` | Rights of `watch`: findings, stops, second look, lifting, drills |
+| `release_engineer` | `release` | Release line: approval of builds and deployments |
+
+## 15. Rights that never meet in one person
 
 | First right | Second right |
 |---|---|
 | Prepare an adjustment | Approve an adjustment |
 | First approval of an adjustment | Second approval of the same adjustment |
-| Staff administration and role definition | Any right that moves money, or reads customer data |
+| Administration of access | Any right that moves money, reads customer data or lifts a stop |
+| Any right of a role of the cell | Any right of the groups `guard`, `safety` and `release` |
 | Prepare a configuration release | Approve that release |
 | Propose a party merge | Approve that merge |
 | Decide an identity case | Approve the same case as second person |
@@ -525,75 +525,83 @@ A repair of a proof difference (LED-063) carries the reason `proof_repair`, a pr
 
 ## 17. Sensitive actions
 
-"Key" means a fresh security key (OPS-004). "Message" is the message to the customer. This table is the reference for principle P-11.
+This table is the reference for principle P-11. The classes are defined in [staff](staff.md) §4.4: `S0` a reason, `S1` the signature of one person, `S2` two persons, `S3` two persons, one of them in the safety console, `S4` as `S3` with a waiting time in sight of all who may sign. Where two classes stand, the higher one counts above the step named there (`staff.moneyStep`, `staff.personsStep`), above the threshold of the owner module, or where the change loosens a protection. A reason is recorded for every action. "Message" is the message to the customer.
 
-| Action | Operation | Prepares | Approves | Key | Reason | Message |
-|---|---|---|---|---|---|---|
-| Block access | `identity.BlockAccess` | support_agent | — | no | yes | Access blocked, how to restore |
-| Unblock access | `identity.UnblockAccess` | support_agent | support_lead | yes | yes | Access restored |
-| Start recovery | `identity.StartRecovery` | support_agent | — | no | yes | Recovery started, warning |
-| Decide a recovery | recovery review of `identity` | kyc_reviewer | second reviewer | yes | yes | Result |
-| End sessions | `identity.EndSession` | support_agent | — | no | yes | Signed out |
-| Remove device | `identity.RemoveDevice` | support_agent | — | no | yes | Device removed |
-| Resend message | `message.Send` | support_agent | — | no | yes | The message itself |
-| Reveal a full value | `party.Get` | holder of `wallet.party.reveal` | — | no | yes | none |
-| Correct verified data | `party.Update` | kyc_reviewer | second reviewer | yes | yes | Data corrected |
-| Change telephone number | `party.ChangePhone` | support_lead | kyc_reviewer | yes | yes | Sent to old and new number |
-| Decide a number claim | `party.DecideNumberClaim` | kyc_reviewer | second reviewer | yes | yes | Result |
-| Restrict or release a party | `party.SetStatus` | aml_officer | compliance_officer | yes | yes | Restricted, or none where the law forbids |
-| Record a death | `party.SetStatus` | kyc_reviewer | second reviewer | yes | yes | To the nominee |
-| Merge parties | `party.Merge` | kyc_reviewer | second reviewer | yes | yes | Record updated |
-| Decide an identity application | `onboarding.DecideApplication` | kyc_reviewer | second reviewer where the pack asks | yes | yes | Result |
-| Link a bank customer | `onboarding.LinkCustomer` | support_agent | support_lead | yes | yes | Accounts linked |
-| Close a customer | `onboarding.RequestClosure` | support_lead | compliance_officer | yes | yes | Closing date and objection way |
-| Run or refuse a privacy request | `consent.DecidePrivacyRequest` | compliance_officer | — | yes | yes | Result |
-| Withdraw a consent for a person | `consent.Withdraw` | support_agent | — | no | yes | Consent ended |
-| Place a legal hold | `consent.PlaceHold` | compliance_officer | — | yes | yes | none |
-| Lift a legal hold | `consent.LiftHold` | compliance_officer | second officer | yes | yes | none |
-| Block a wallet | `wallet.SetRestriction` | fraud_analyst | — | no | yes | Wallet blocked and contact |
-| Unblock a wallet | `wallet.LiftRestriction` | fraud_analyst | support_lead or aml_officer | yes | yes | Wallet restored |
-| Close a wallet | `wallet.Close` | support_lead | finance_operator | yes | yes | Closed, where the money went |
-| Start a ledger proof | `ledger.RunProof` | finance_controller | — | no | no | none |
-| Temporary limit | `pricing.GrantTemporaryLimit` | support_lead | second lead or fraud_analyst | yes | yes | New limit and end date |
-| Change fees or limits | `config.PutDraft`, `pricing.TrialRules` | product_manager | approver of `wallet.pricing.approve` | yes | yes | Notice where the law asks |
-| Release or activate configuration | `config.Activate` | product_manager | compliance_officer | yes | yes | none |
-| Switch a feature | `config.SetFeature` | product_manager | second person to switch on | yes | yes | none |
-| Pause or resume a connector | `connector.Pause`, `connector.Resume` | engineer | finance_controller to resume | yes | yes | none |
-| Rotate a connector credential | `connector.RotateCredential` | engineer | second engineer | yes | yes | none |
-| Cancel a movement | `movement.Cancel` | support_lead | — | no | yes | Cancelled |
-| Resolve an unknown outcome | `movement.Resolve` | finance_operator | finance_controller | yes | yes | Result |
-| Reverse a movement | `movement.Reverse` | finance_operator | finance_controller | yes | yes | Reversed, with reason |
-| Adjustment | `ops.PrepareAdjustment` | finance_operator | finance_controller, third above the limit | yes | yes | Money credited or debited |
-| Approve a settlement batch | `settlement.ApproveBatch` | finance_operator | finance_controller | yes | yes | none |
-| Pay out at once | `settlement.PayOutNow` | finance_operator | finance_controller | yes | yes | To the merchant or agent |
-| Resolve a reconciliation exception | `settlement.ResolveException` | finance_operator | finance_controller | yes | yes | none |
-| Release or reject a held payment | `risk.DecideCase` | fraud_analyst | aml_officer above the threshold of `risk` | yes | yes | Sent, or not sent |
-| Decide a screening hit | `risk.DecideCase` | aml_officer | second officer | yes | yes | none |
-| Activate risk rules | `risk.ActivateRules` | fraud_analyst | compliance_officer | yes | yes | none |
-| Decide a dispute | `support.DecideDispute` | card_operator or support_agent | support_lead | yes | yes | Result |
-| Answer a complaint | complaint operation of `support` | support_agent | support_lead where money is offered | no | yes | Answer |
-| Freeze or unfreeze a card | `card.Freeze`, `card.Unfreeze` | card_operator | — | no | yes | Card state |
-| Replace or cancel a card | `card.Replace`, `card.Cancel` | card_operator | — | yes | yes | New card or cancelled |
-| Decide a loan application | `lending.DecideApplication` | loan_officer | second officer above the product limit | yes | yes | Offer or refusal |
-| Grant hardship terms | decision operation of `lending` | loan_officer | loan lead | yes | yes | New schedule |
-| Write off a loan | write-off of `lending` | loan_officer | finance_controller | yes | yes | Letter |
-| Correct a savings instance | correction through `savings` | finance_operator | finance_controller | yes | yes | Correction |
-| Decide an agent application | decision of `agents` | agent_manager | second person | yes | yes | Result |
-| Set outlet status | `agent.SetOutletStatus` | agent_manager | finance_controller where float is blocked | yes | yes | To the agent |
-| Decide a merchant application | decision of `merchants` | merchant_manager | second person | yes | yes | Result |
-| Suspend a merchant | status operation of `merchants` | merchant_manager | compliance_officer | yes | yes | To the merchant |
-| Change company users or rules | operations of `business` | support_lead | second lead | yes | yes | To company administrators |
-| Decide a partner or mini app | `market.DecidePartner` | merchant_manager | compliance_officer | yes | yes | To the partner |
-| Correct an insight category | operation of `insights` | support_agent | — | no | no | none |
-| Lift an emergency stop for a customer | `trust.LiftEmergencyStop` | support_lead | fraud_analyst | yes | yes | Stop lifted |
-| Publish a language or USSD text | `config.Submit` of the kind of `reach` | product_manager | product_manager (another) | no | yes | none |
-| Submit a report | `report.SubmitReport` | finance_operator | compliance_officer | yes | yes | none |
-| Run a migration or change a wave | `migration.StartRun` | finance_operator | finance_controller | yes | yes | Notice of the plan |
-| Export customer data | `ops.RequestExport` | support_lead | compliance_officer | yes | yes | none |
+| Action | Operation | Prepares | Approves | Class | Message |
+|---|---|---|---|---|---|
+| Block access | `identity.BlockAccess` | support_agent | — | `S0` | Access blocked, how to restore |
+| Unblock access | `identity.UnblockAccess` | support_agent | support_lead | `S2` | Access restored |
+| Start recovery | `identity.StartRecovery` | support_agent | — | `S1` | Recovery started, warning |
+| Decide a recovery | `identity.DecideRecovery` | kyc_reviewer | second reviewer | `S2` | Result |
+| End sessions | `identity.EndSession` | support_agent | — | `S0` | Signed out |
+| Remove device | `identity.RemoveDevice` | support_agent | — | `S0` | Device removed |
+| Resend message | `message.Send` | support_agent | — | `S1` | The message itself |
+| Reveal a full value | `party.Get` | holder of `wallet.party.reveal` | — | `S0` | none |
+| Correct verified data | `party.Update` | kyc_reviewer | second reviewer | `S2` | Data corrected |
+| Change telephone number | `party.ChangePhone` | support_lead | kyc_reviewer | `S2` | Sent to old and new number |
+| Decide a number claim | `party.DecideNumberClaim` | kyc_reviewer | second reviewer | `S2` | Result |
+| Restrict a party | `party.SetStatus` | aml_officer | — | `S0` | Restricted, or none where the law forbids |
+| Release a party | `party.SetStatus` | aml_officer | compliance_officer | `S2` | Released |
+| Record a death | `party.SetStatus` | kyc_reviewer | second reviewer | `S2` | To the nominee |
+| Merge parties | `party.Merge` | kyc_reviewer | second reviewer | `S3` | Record updated |
+| Decide an identity application | `onboarding.DecideApplication` | kyc_reviewer | second reviewer where the pack asks | `S1`, `S2` | Result |
+| Link a bank customer | `onboarding.LinkCustomer` | support_agent | support_lead | `S2` | Accounts linked |
+| Close a customer | `onboarding.RequestClosure` | support_lead | compliance_officer | `S2` | Closing date and way to object |
+| Decide a privacy request | `consent.DecidePrivacyRequest` | compliance_officer | second officer for erasure | `S1`, `S2` | Result |
+| Withdraw a consent for a person | `consent.Withdraw` | support_agent | — | `S1` | Consent ended |
+| Place a legal hold | `consent.PlaceHold` | compliance_officer | — | `S1` | none |
+| Lift a legal hold | `consent.LiftHold` | compliance_officer | second officer | `S2` | none |
+| Block a wallet | `wallet.SetRestriction` | fraud_analyst | — | `S0` | Wallet blocked and contact |
+| Unblock a wallet | `wallet.LiftRestriction` | fraud_analyst | support_lead or aml_officer | `S2` | Wallet restored |
+| Close a wallet | `wallet.Close` | support_lead | finance_operator | `S2` | Closed, where the money went |
+| Start a ledger proof | `ledger.RunProof` | finance_controller | — | `S0` | none |
+| Temporary limit for one customer | `pricing.GrantTemporaryLimit` | support_lead | second lead or fraud_analyst | `S2` | New limit and end date |
+| Change fees, limits or risk rules; release configuration | `config.Submit`, `config.Activate` | product_manager, fraud_analyst | compliance_officer or holder of `wallet.pricing.approve` | `S2`, `S4` if it loosens | Notice where the law asks |
+| Switch a feature off | `config.SetFeature` | product_manager | — | `S0` | none |
+| Switch a feature on | `config.SetFeature` | product_manager | second person | `S2` | none |
+| Pause a connector | `connector.Pause` | engineer | — | `S0` | none |
+| Resume a connector | `connector.Resume` | engineer | finance_controller | `S3` | none |
+| Rotate a connector credential | `connector.RotateCredential` | engineer | guard_admin | `S3` | none |
+| New connector version or exit | registration at the guard ([guard](guard.md) §4.7) | engineer | guard_admin | `S4` | none |
+| Payout destination of the institution | `guard.RegisterDestination` | finance_operator | finance_controller | `S3` | none |
+| Cancel a movement | `movement.Cancel` | support_lead | — | `S1` | Cancelled |
+| Resolve an unknown outcome | `movement.Resolve` | finance_operator | finance_controller | `S2`, `S3` | Result |
+| Reverse a movement | `movement.Reverse` | finance_operator | finance_controller | `S2`, `S3` | Reversed, with reason |
+| Adjustment | `ops.PrepareAdjustment` | finance_operator | finance_controller, third person above `ops.adjustmentLimit` | `S2`, `S3` | Money credited or debited |
+| Approve a settlement batch | `settlement.ApproveBatch` | finance_operator | finance_controller | `S2`, `S3` | none |
+| Pay out at once | `settlement.PayOutNow` | finance_operator | finance_controller | `S2`, `S3` | To the merchant or agent |
+| Resolve a reconciliation exception | `settlement.ResolveException` | finance_operator | finance_controller | `S2`, `S3` | none |
+| Release a held payment | `risk.DecideCase` | fraud_analyst | aml_officer above the threshold of `risk` | `S1`, `S2`, `S3` | Sent |
+| Reject a held payment | `risk.DecideCase` | fraud_analyst | — | `S1` | Not sent |
+| Decide a screening hit | `risk.DecideCase` | aml_officer | second officer | `S2` | none |
+| Decide a dispute | `support.DecideDispute` | card_operator or support_agent | support_lead above `support.fourEyesAmount` and for `not_me` | `S1`, `S2` | Result |
+| Answer a complaint | `support.AnswerComplaint` | support_agent | — ; money goes only by an adjustment | `S1` | Answer |
+| Block a card | `card.Block` | card_operator | — | `S0` | Card state |
+| Unblock a card | `card.Unblock` | card_operator | second person | `S2` | Card state |
+| Replace or cancel a card | `card.Replace`, `card.Cancel` | card_operator | — | `S1` | New card or cancelled |
+| Decide a loan application | `lending.DecideApplication` | loan_officer | second officer above the product limit | `S1`, `S2` | Offer or refusal |
+| Grant hardship terms | `lending.DecideHardship` | loan_officer | loan lead | `S2` | New schedule |
+| Write off a loan | `lending.WriteOff` | loan_officer | finance_controller | `S2`, `S3` | Letter |
+| Pay the share of a deceased member | `savings.ReleaseDeceasedShare` | finance_operator | finance_controller | `S2`, `S3` | To the heir |
+| Decide an agent application | `agent.DecideApplication` | agent_manager | second person | `S2` | Result |
+| Suspend an agent or outlet | `agent.SetAgentStatus`, `agent.SetOutletStatus` | agent_manager | — | `S0` | To the agent |
+| Lift a suspension of an agent or outlet, end a contract | `agent.SetAgentStatus`, `agent.Terminate` | agent_manager | finance_controller | `S2` | To the agent |
+| Decide a merchant application | `merchant.DecideApplication` | merchant_manager | second person | `S2` | Result |
+| Restrict or suspend a merchant | `merchant.SetStatus` | merchant_manager | — | `S0` | To the merchant |
+| Lift a restriction of a merchant | `merchant.SetStatus` | merchant_manager | compliance_officer | `S2` | To the merchant |
+| Restore a company administrator | `business.ResetAdministrator` | support_lead | second lead | `S2` | To all administrators |
+| Approve, restore or end a partner; approve a mini app version | `market.DecidePartner`, `market.ReviewVersion` | merchant_manager | compliance_officer | `S2` | To the partner |
+| Stop a mini app | `market.StopMiniApp` | merchant_manager | — | `S0` | To the partner |
+| Lift an emergency stop for a customer | `trust.LiftEmergencyStop` | support_lead | fraud_analyst | `S2` | Stop lifted |
+| Approve a report to an authority | `report.ApproveSubmission` | finance_operator | compliance_officer | `S2` | none |
+| Approve a migration run or wave | `migration.ApproveRun`, `migration.AdvanceWave` | finance_operator | finance_controller | `S3` | Notice of the plan |
+| Export customer data | `ops.RequestExport` | support_lead | compliance_officer | `S2`, `S3` | none |
+
+An action of staff that is not in this table and changes state has the class that the mapping of [conventions](../conventions.md) §4.2 gives.
 
 ## 18. Queue kinds
 
-Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them shorter. "Four eyes" means a proposal and a second person.
+Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them shorter. "Four eyes" means a proposal and the signature of a second person.
 
 | Kind | Owner | Deadline | Decision options | Four eyes |
 |---|---|---|---|---|
@@ -620,9 +628,10 @@ Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them 
 | Decision | Reason | How to change it |
 |---|---|---|
 | Queue items arrive through the shared interface `StaffQueue` | Modules lower in the order may not call this module | Change the module map |
-| Audit entries travel through the outbox and are chained here | A module writes only its own schema, and the action and its record stay in one transaction | Decision record |
+| The audit log here is a copy for the search; the evidence lies in the archive of the watch | Whoever takes over the cell could change what the cell stores | Decision record |
+| Stopping and blocking need one person, releasing needs two | A wrong stop costs an apology, a wrong release costs money | [staff](staff.md) §4.4 |
 | "Colleague" means a staff member of the same unit | Staff of the same branch know each other; another unit serves them without an exception | Decision record |
 | Views with reason `audit` are hidden from the customer | Showing them would reveal investigations | Country pack |
 | The claim timeout is 30 min and the view lifetime 15 min | Short enough to free work and screens, long enough for a call | `ops.claimIdleTimeout`, `ops.customerViewLifetime` |
-| A third person is needed above a money limit | One colluding pair cannot move large sums | `ops.adjustmentLimit` |
+| A third person is needed above a money limit | Two persons who act together cannot move large sums | `ops.adjustmentLimit` |
 | The staff register of own and relative records is declared by staff and confirmed | No source of family relations of staff exists in the wallet system | Connector to the staff system, by decision record |

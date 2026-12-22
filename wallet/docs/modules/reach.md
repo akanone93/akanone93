@@ -7,7 +7,7 @@ This module makes the product usable by everyone it is meant for: in their langu
 | Module | `reach` · prefix `RCH` · risk High (USSD) |
 | Depends on | `parties`, `configuration` |
 | Used by | every plugin, both portals, `messages`, `identity` and every service through USSD, `cards` and `payments` for blocked categories |
-| Package and schema | `wallet/backend/internal/reach`, schema `reach` in `core` |
+| Package and schema | `wallet/backend/modules/reach`, schema `reach` in `core` |
 | Errors | `WLT-2450` to `WLT-2499` |
 
 ## 1. Scope

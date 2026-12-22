@@ -7,7 +7,7 @@ One place calculates what a movement costs, who receives a share, which exchange
 | Module | `pricing-limits` · prefix `PRL` · risk High |
 | Depends on | `configuration`, `connectors` (exchange rates) |
 | Used by | `movement`, and through quotes every service |
-| Package and schema | `wallet/backend/internal/pricing`, schema `pricing` in `core` |
+| Package and schema | `wallet/backend/modules/pricing-limits`, package `pricing`, schema `pricing` in `core` |
 | Errors | `WLT-1200` to `WLT-1249` |
 
 ## 1. Scope

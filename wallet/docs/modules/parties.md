@@ -7,7 +7,7 @@ One register of persons and organisations. A real person is one party for ever a
 | Module | `parties` · prefix `PTY` · risk High |
 | Depends on | `configuration` |
 | Used by | `identity`, `consent`, `onboarding` and every service |
-| Package and schema | `wallet/backend/internal/party`, schema `party` in `vault` |
+| Package and schema | `wallet/backend/modules/parties`, package `party`, schema `party` in `vault` |
 | Errors | `WLT-1300` to `WLT-1349` |
 
 ## 1. Scope
@@ -17,7 +17,7 @@ One register of persons and organisations. A real person is one party for ever a
 
 ## 2. Data
 
-Fields marked `personal` are encrypted with the data key of the party. Fields named `*_hash` are keyed hashes and are marked `secret`. Every entity carries `etag`, `created_at` and `updated_at`.
+Fields marked `personal` are encrypted with a data key of the party (§4): names, phone numbers and email addresses with the contact key, everything else with the protected key. Fields named `*_hash` are keyed hashes and are marked `secret`. Every entity carries `etag`, `created_at` and `updated_at`.
 
 ### 2.1 Party
 
@@ -38,7 +38,7 @@ Fields marked `personal` are encrypted with the data key of the party. Fields na
 | `photo_ref` | object reference | `personal` |
 | `findable` | boolean | Whether phone contacts may find the person |
 | `contacts_matching_allowed` | boolean | Copy of the consent `contacts_matching`, kept from events of `consent` |
-| `data_key_wrapped`, `key_version` | bytes, integer | `secret` |
+| `contact_key_wrapped`, `protected_key_wrapped`, `key_version` | bytes, bytes, integer | `secret` |
 | `dob_hash` | bytes | `secret` |
 | `created_at` | instant | |
 
@@ -324,12 +324,12 @@ stateDiagram-v2
 
 ## 4. How personal values are protected
 
-1. At creation the module makes a data key for the party, asks the key service to wrap it with the key of the institution, and stores the wrapped form only.
+1. At creation the module makes two data keys for the party: the **contact key** for names, phone numbers and email addresses, which are needed at every payment, and the **protected key** for everything else, which is needed seldom. The key service wraps both with the master key of persons ([security](../security.md) §3.2, K-08), and only the wrapped forms are stored. The key service counts how often each kind is opened and refuses above the registered rate.
 2. A personal value is encrypted with AES-256-GCM. The additional data is the party ID, the table and the column name, so that a value moved to another party or column does not decrypt.
 3. Look-ups use HMAC-SHA-256 with a separate key of the institution over the normalised value and a label of its kind: phone, identity number with register, email, document number with issuing country and type, bank account.
 4. Names are normalised (Unicode NFKC, lower case, marks and punctuation removed, spaces joined) and each part is hashed. A search matches only exact parts, together with the date of birth.
 5. A new key of the institution re-wraps data keys. Data is not read.
-6. Erasure destroys the wrapped data key and every hash of the party. Copies in backups can then not be read.
+6. Erasure destroys both wrapped data keys and every hash of the party. Copies in backups can then not be read.
 
 ## 5. Requirements
 
@@ -349,7 +349,7 @@ stateDiagram-v2
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PTY-010` | Every field marked `personal` **MUST** be encrypted with the data key of its party and bound to party ID, table and column; a moved ciphertext **MUST** fail to decrypt. | U, S | High | SPEC |
+| `PTY-010` | Every field marked `personal` **MUST** be encrypted with the contact key or the protected key of its party, as its declaration says, and bound to party ID, table and column; a moved ciphertext **MUST** fail to decrypt. | U, S | High | SPEC |
 | `PTY-011` | Look-ups by phone, identity number, email, document number and bank account **MUST** use keyed hashes with a key separate from the encryption keys; no plain or unkeyed hash of these values **MUST** be stored. | U, S | High | SPEC |
 | `PTY-012` | A search by name **MUST** need at least one exact normalised name part and the full date of birth, **MUST** return at most `party.searchMaxResults` masked entries, and **MUST** refuse partial or wildcard text with `WLT-1304`. | U, S | High | SPEC |
 | `PTY-013` | A change of the key of the institution **MUST** re-wrap every data key without decrypting any personal value, **MUST** continue after a crash from the last party done, and **MUST** keep reading possible with old and new key versions meanwhile. | I, F | High | SPEC |
@@ -357,6 +357,7 @@ stateDiagram-v2
 | `PTY-015` | An unwrapped data key **MUST** be kept only in memory, for at most `party.dataKeyCache`, and **MUST** be dropped at once on every replica when the party is erased. | S, F | High | SPEC |
 | `PTY-016` | `party.Erase` **MUST** destroy the wrapped data key, all hashes and all contact and name rows of the party, set `erased`, and keep only the ID, kind, state, relations without evidence and alias links. | I, S | High | SPEC |
 | `PTY-017` | If `party.Erase` is asked for a party that is not `closed` or `prospect`, or that `consent` holds under a legal hold, then the module **MUST** refuse with `WLT-1306`. | I | High | SPEC |
+| `PTY-018` | The key service **MUST** open at most the registered number of protected keys (`party.protectedRate`) and of contact keys (`party.contactRate`) in a minute. A task that needs more persons (screening, statements, migration) **MUST** have a purpose, a rate and a time window of its own, signed as a change of class `S2`. | S, L | High | SPEC |
 
 ### 5.3 Phone numbers
 
@@ -458,16 +459,16 @@ stateDiagram-v2
 | `party.Get` | `system`, `customer`, `staff` | Full values of registered fields for a purpose | `session`, `permission+reason` |
 | `party.GetMasked` | `system`, `customer`, `agent`, `merchant`, `business`, `staff` | Masked view | `session`, `permission` |
 | `party.FindByValue`, `party.SearchByName` | `system`, `staff` | Look up by keyed hash | `permission+reason` |
-| `party.Update` | `customer`, `staff`, `system` | Change fields | `session`, `permission+reason` |
+| `party.Update` | `customer`, `staff`, `system` | Change fields | `session`, `permission+reason`; `four-eyes+reason` for verified data |
 | `party.AddDocument`, `party.SetIdentityNumber`, `party.AddContact` | `system`, `staff` | Record verified data | `permission` |
-| `party.ChangePhone`, `party.CancelPhoneChange` | `system`, `staff`, `customer` | Change of number; `identity` calls after approval | `approve`, `permission+reason` |
+| `party.ChangePhone`, `party.CancelPhoneChange` | `system`, `staff`, `customer` | Change of number; `identity` calls after approval | `approve`, `four-eyes+reason` |
 | `party.ClaimNumber`, `party.ConfirmNumber` | `system`, `customer` | Reassigned number | `session` |
-| `party.DecideNumberClaim` | `staff` | Give or keep the number | `permission+reason` |
+| `party.DecideNumberClaim` | `staff` | Give or keep the number | `four-eyes+reason` |
 | `party.AddRelation`, `party.AcceptRelation`, `party.EndRelation`, `party.ListRelations` | `system`, `customer`, `business`, `agent`, `staff` | Relations | `session`, `approve`, `permission+reason` |
 | `party.CheckRight` | `system` | Whether a party may act for another | `none` |
 | `party.SetOwnership`, `party.PutNominee` | `system`, `customer`, `staff` | Owners and nominees | `approve`, `permission` |
 | `party.SetLevel` | `system` | Level; only `onboarding` | `none` |
-| `party.SetStatus` | `system`, `staff` | State | `four-eyes+reason` |
+| `party.SetStatus` | `system`, `staff` | State | `permission+reason` to restrict, `four-eyes+reason` otherwise |
 | `party.Merge`, `party.DecideDuplicate` | `staff` | Duplicates | `four-eyes+reason` |
 | `party.MatchContacts` | `customer` | Which contacts are customers | `session` |
 | `party.ReportDeath` | `customer`, `staff` | Nominee reports, staff confirm | `session`, `permission+reason` |
@@ -528,6 +529,8 @@ stateDiagram-v2
 | `party.majorityAge` | 18 | 14–25 | Country | Dated |
 | `party.majorityNoticeDays` | 30 d | 7–90 d | Country, Institution | Live |
 | `party.dataKeyCache` | 5 min | 0–5 min | Installation | Restart |
+| `party.contactRate` | 3 times the highest minute of the last 28 d | 2–5 times | Installation | Four-eyes |
+| `party.protectedRate` | 60 per minute for each 100,000 customers | 10–600 | Institution | Four-eyes |
 | `party.keyTimeout` | 2 s | 0.2–10 s | Installation | Restart |
 | `party.searchMaxResults` | 20 | 1–100 | Institution | Four-eyes |
 | `party.staffRevealDailyMax` | 200 | 10–2 000 | Institution | Four-eyes |
@@ -585,6 +588,7 @@ Customer record with masked values and reveal, relations and owners, duplicate c
 | `PTY-082/a` | 1 900 distinct numbers were checked today | A call sends 200 new numbers | `WLT-1317`; no answer for any of them |
 | `PTY-091/a` | A nominee reports a death without a document | Staff have not confirmed it | The state stays `active` |
 | `PTY-014/a` | The key service does not answer | A full read is asked and the key is not cached | `WLT-1305` after 2 s; no value is returned |
+| `PTY-018/a` | A cell with 1,000,000 customers; an intruder in `people` | All protected values are asked for | 600 persons are opened, the key service refuses the rest of the minute, and the watch replaces the instance |
 | `PTY-101/a` | A customer saved the outside account `xac_` with a name, was closed and then erased | `party.GetExternalAccount` is called | `WLT-1320`; the backup of the day before holds only ciphertext without its key |
 | `PTY-102/a` | The same customer enters the same bank and account number twice | `party.PutExternalAccount` is called the second time | The first ID is returned; one row exists |
 
@@ -592,7 +596,7 @@ Customer record with masked values and reveal, relations and owners, duplicate c
 
 | Decision | Reason | How to change it |
 |---|---|---|
-| One data key per party, erasure by destroying it | Deletion also reaches backups and leaves the ledger complete | ADR |
+| Two data keys per party, erasure by destroying them | Deletion also reaches backups and leaves the ledger complete | ADR |
 | Name search only by exact parts plus date of birth | Encrypted names cannot be searched partially without leaking them | ADR |
 | A verified phone passes to a new person only after a holder period, an identity check and a staff decision | Operators reassign numbers; automatic transfer would hand over accounts | `party.claimHolderPeriod` |
 | The module learns the consent `contacts_matching` from events of `consent` | The module may not call other modules | Module map |

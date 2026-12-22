@@ -183,6 +183,7 @@ Level mapping: `level1` = tier 1, `level2` = tier 2, `level3` = tier 3. `level0`
 |---|---|---|---|---|
 | `data.law`, `data.authority` | Nigeria Data Protection Act 2023 and GAID 2025; Nigeria Data Protection Commission | `reported` | NDP | GAID reported in force from 2025-09-19 |
 | `incidents.dataBreachHours` | 72 to the Commission; affected persons at once where the risk is high | `reported` | NDP (Act s. 40) | |
+| `incidents.supervisorHours` | 24 | `assumed` | none | The cybersecurity framework of the central bank names a period; its text was not read |
 | `data.location` | Payment transaction data generated in Nigeria is stored and managed in Nigeria, including backups, logs and recovery copies | `read` | LOC 2; LOCQ 3, 7 | Applies from 2027-01-01 |
 | `data.transferRule` | Personal data leaves the country only on a basis of the Act; no transfer to third parties without express consent except by legal duty | Act `reported`; consent `read` | NDP; CPR 5.4.3 | |
 | Consent | Written consent for each purpose, can be withdrawn; customer informed of exchange with third parties | `read` | CPR 5.4.2, 5.4.4 | |

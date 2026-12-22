@@ -7,7 +7,7 @@ Everything a person does to send money to a person or an account, or to ask for 
 | Module | `transfers` · prefix `TRF` · risk High |
 | Depends on | `movement`, `parties`, `wallets`, `connectors` (payment network, remittance), `messages`, `configuration` |
 | Used by | `business`; `support` and `messages` through events |
-| Package and schema | `wallet/backend/internal/transfer`, schema `transfer` in `core` |
+| Package and schema | `wallet/backend/modules/transfers`, package `transfer`, schema `transfer` in `core` |
 | Errors | `WLT-1800` to `WLT-1849` |
 
 ## 1. Scope
@@ -367,7 +367,7 @@ The module stores, for every quote it asked for, what the quote was for (payee, 
 | `TRF-042` | A day that a month does not have **MUST** be taken as its last day, without changing the day of later months. | P | Medium | SPEC |
 | `TRF-043` | On a non-business day of `config.calendar` the run **MUST** be moved before or after as chosen, or kept for `same_day` on an instant route; a run moved across a month end **MUST** keep its `due_date`. | U, P | Medium | SPEC |
 | `TRF-044` | Run dates **MUST** be dates in the time zone of the institution, started at `transfer.scheduleRunTime`; a local time that does not exist **MUST** run at the next existing time and a repeated one only the first time. | P, F | High | SPEC |
-| `TRF-045` | For one schedule and due date at most one movement **MUST** complete, also with several workers, a crash at any step and a change of the clock; each attempt **MUST** use an idempotency key derived from schedule, due date and attempt number stored before submission. | P, F | High | SPEC |
+| `TRF-045` | For one schedule and due date at most one movement **MUST** complete, also with several tasks, a crash at any step and a change of the clock; each attempt **MUST** use an idempotency key derived from schedule, due date and attempt number stored before submission. | P, F | High | SPEC |
 | `TRF-046` | Every run **MUST** be a normal movement with the schedule's approval, fresh limits, risk decision and, where `transfer.checkMaxAge` has passed, a fresh name check. A result that is no longer `match` or `not_possible` **MUST** fail the run and pause the schedule. | I, S | High | SPEC |
 | `TRF-047` | If a run is refused for missing funds, then the module **MUST** try again at the times of `transfer.scheduleRetryTimes` on the same day and then fail it, publish `transfer.scheduleFailed` and keep the next date. | F, E | Medium | SPEC |
 | `TRF-048` | When `transfer.schedulePauseAfter` runs in a row have failed, the module **MUST** pause the schedule and publish `transfer.schedulePaused`; a completed run **MUST** reset the count. | I | Medium | SPEC |
@@ -542,7 +542,7 @@ Payees and schedules of a customer, name-check evidence, transfers abroad and re
 | `TRF-026/a` | A claim in its last second | The claimant accepts while expiry runs | Exactly one succeeds; the other path gets `WLT-1807` or does nothing |
 | `TRF-035/a` | A transfer abroad with `return_rate_rule` `original` | The partner reports the return twice | One credit of the original amount; state `returned` |
 | `TRF-042/a` | A monthly schedule on day 31 | Run dates for January to March 2027 are listed | 31 January, 28 February, 31 March |
-| `TRF-045/a` | A worker submits the run of 1 April and dies before storing the answer | Another worker takes over | The same key is used; one movement exists |
+| `TRF-045/a` | A task submits the run of 1 April and dies before storing the answer | Another task takes over | The same key is used; one movement exists |
 | `TRF-047/a` | Balance ETB 10.00, run of ETB 100.00 | 06:00, 12:00 and 18:00 are refused | Run `failed`, one `transfer.scheduleFailed`, next month kept |
 | `TRF-048/a` | Two failed runs in a row | The third fails | Schedule `paused`, `transfer.schedulePaused` |
 | `TRF-050/a` | A run is `submitted` | The customer cancels the schedule | `WLT-1821` for this run, state `cancelled`, no later run |

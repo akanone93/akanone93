@@ -7,7 +7,7 @@ One place takes a person or an organisation into the relationship, proves who th
 | Module | `onboarding` · prefix `ONB` · risk High |
 | Depends on | `parties`, `identity`, `consent`, `risk`, `wallets`, `connectors`, `messages`, `configuration` |
 | Used by | `agents`, `merchants`, `business` (organisation data and events), every service (levels) |
-| Package and schema | `wallet/backend/internal/onboarding`, schema `onboarding` in `vault` |
+| Package and schema | `wallet/backend/modules/onboarding`, schema `onboarding` in `vault` |
 | Errors | `WLT-1450` to `WLT-1499` |
 
 ## 1. Scope
@@ -303,7 +303,7 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 | `onboarding.SubmitStep` | `customer`, `agent`, `staff` | Data of one step | `none`, `session`, `permission` |
 | `onboarding.GetApplication`, `Resume` | `customer`, `agent`, `staff` | State and next step | `session`, `permission` |
 | `onboarding.CancelApplication` | `customer` | Set `abandoned` | `session` |
-| `onboarding.LinkCustomer` | `customer`, `staff` | Link an existing bank customer | `none`, `permission+reason` |
+| `onboarding.LinkCustomer` | `customer`, `staff` | Link an existing bank customer | `none`, `four-eyes+reason` |
 | `onboarding.StartUpgrade` | `customer` | Raise the level | `session` |
 | `onboarding.StartAssisted` | `agent`, `staff` | Capture for another person | `session`, `permission` |
 | `onboarding.DecideApplication` | `staff` | Decide a case of `identity_review` | `permission+reason`, `four-eyes+reason` |

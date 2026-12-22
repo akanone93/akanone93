@@ -20,7 +20,7 @@ What an attacker wants, and what must come together for it. No single part is en
 |---|---|---|---|
 | H1 | Money leaves without its owner | The engine **and** the person's phone with finger or PIN; or the engine **and** the guard; or the guard **and** a gate's own check | Caps, gate count, watch after 8 s |
 | H2 | Money is created inside and spent | The engine **and** the watch | The guard gives no permit without cover; day comparison with the bank |
-| H3 | Personal data of many | `people` **and** the key service's rate limit, or the staff key of someone and patience | Opening is counted: at most 600 persons a minute, alarm after 60 s |
+| H3 | Personal data of many | `people` **and** the key service's rate limit, or the staff key of someone and patience | Opening is counted by the key service: in the reference cell at most 600 persons a minute for identity numbers, addresses and documents, about 6,000 for names and phone numbers; alarm after 60 s |
 | H4 | An account is taken over | The person's phone or SIM **and** the PIN **and** the proofs of recovery | Quiet period of 72 h with low caps; message to every address |
 | H5 | Traces disappear | The part, the watch **and** the second place | Roots signed every minute by two administrations |
 | H6 | Foreign code runs in `live` | Two builders **and** two approvers, or a fault in accepted code | Each part has only its own abilities; guard and watch come from another line |
@@ -80,8 +80,8 @@ They share one property: **none can order a payment.** They can ask the engine f
 
 | Taken | Gives | Does not give | Worst case | Shown by, within | Replaced |
 |---|---|---|---|---|---|
-| `people` | Personal values of persons being served; opening others at the permitted rate | The whole store: every person has an own key, the key service counts | 600 persons a minute, at most 60 s: about 600 persons in clear | Key service and profile: 60 s | Instance 5 s |
-| `identity` | False sessions | Confirmations: they need the phone and the PIN or finger | Data of persons for whom false sessions are made: the token key signs at most 1,000 a minute, and each session without a proof of sign-in is stopped | Sessions without proof: 5 s | Instance 5 s; token key 15 min |
+| `people` | Personal values of persons being served; opening others at the permitted rate | The whole store: every person has own keys, the key service counts | At most 60 s: names and phone numbers of about 6,000 persons, protected values of about 600 | Key service and profile: 60 s | Instance 5 s |
+| `identity` | False sessions | Confirmations: they need the phone and the PIN or finger | Data of persons for whom false sessions are made: the token key signs at most three times its highest minute, about 5,000 in the reference cell, and each session without a proof of sign-in is stopped after 5 s: about 400 persons | Sessions without proof: 5 s | Instance 5 s; token key 15 min |
 | PIN service | PINs typed at this moment; false PIN proofs | Signature of the phone, which every PIN proof from the app needs beside it | On USSD: persons of its choice up to the USSD caps, only together with the engine. Alone: no money | PIN proofs without a call: 5 s | Instance 5 s; new PIN for the persons concerned |
 | `engine` | False journals inside; instructions; all movement data without names | Permits, confirmations, cover | Balances are wrong for seconds, a few merchants hand out goods for false payments within 8 s; nothing leaves; the ledger is repaired by replay | Verdict `false`: 3 s | Cell rebuilt: 2 h, meanwhile `read_only` |
 | `guard` | False permits, false refusals | Instructions of the engine; messages at the gate that do not fit | Payments out stop. Alone: no money | Permit without instruction: 3 s | Instance 5 s; guard key 15 min |
@@ -163,7 +163,7 @@ Pairs that lead to harm H1 to H3, and the limit that is left. They differ in zon
 |---|---|---|---|
 | `BRC-001/a` | An intruder in `engine` with all its rights | He tries for 10 min to send money to an account at another bank | The simulator of the network has received nothing; the first false movement was found after at most 3 s |
 | `BRC-001/b` | An intruder in the PIN service | He signs PIN proofs for 1,000 app customers | Every confirmation is refused, because the signature of the phone is missing |
-| `BRC-001/c` | An intruder in `people` | He asks the key service for all persons | He gets at most the rate of one minute; after 60 s the part is stopped, and the report names each person |
+| `BRC-001/c` | An intruder in `people` | He asks the key service for all persons | He gets at most the registered number of one minute for each kind of key; after 60 s the part is stopped, and the report names each person |
 | `BRC-002/a` | A new connector is registered without a row here | The build runs | It fails and names the connector |
 | `BRC-008/a` | Intruders in `engine` and `guard` at the same time | They send false payments as fast as they can | At most the amount of §9 reaches the simulator before the stop |
 | `BRC-009/a` | A bank that offers a limit of ETB 2 million an hour for the account | The launch checklist is worked through | The limit is set, and a test order above it is refused by the bank's test system |

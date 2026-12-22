@@ -111,7 +111,7 @@ A **part** is a program with one identity, one set of rights and one set of secr
 | Persons | `people` | parties, consent | Personal data | Parts with a stated purpose |
 | Persons | `identity` | identity | Sessions; token key | `api`, `ussd`, `business` |
 | Persons | `pin` | PIN service of [identity](modules/identity.md) | PIN verifiers; PIN keys | `identity` |
-| Money | `engine` | ledger, wallets, movement, pricing-limits, settlement | The ledger; instruction key, seal key | Services, `staff`, `connector` |
+| Money | `engine` | ledger, wallets, movement, pricing-limits, settlement | The ledger; instruction key, chain key | Services, `staff`, `connector` |
 | Exit | `guard` | [guard](modules/guard.md) | Register of approval keys, used approvals, counters; permit key | `engine` |
 | Exit | `connector` | connectors | Call log | `engine`, services, `callback` |
 | Exit | connector programs, one per external system | — | Nothing. They translate and read foreign data | `connector` |
@@ -214,7 +214,7 @@ These properties are not controls added to the system. They are how it is made, 
 | Store | Holds | Notes |
 |---|---|---|
 | Database `core` | Ledger, movements, wallets, products, agents, merchants, cases, configuration | One schema and one database role per module. No names, phone numbers, identity numbers or images |
-| Database `vault` | Persons and organisations, contact data, credentials, devices, consents, applications, document index | One key per person, wrapped in the key service; look-ups through keyed hashes. PIN verifiers in a schema that only `pin` can reach |
+| Database `vault` | Persons and organisations, contact data, credentials, devices, consents, applications, document index | Two keys per person, one for name and phone number, one for the rest, wrapped in the key service; look-ups through keyed hashes. PIN verifiers in a schema that only `pin` can reach |
 | Database `guard` | Register of keys, used approvals, counters, permits | Own server and own administrators |
 | Object storage | Identity documents, statements, letters, files | Encrypted per object |
 | Key service (HSM) | All keys of value | One partition per zone; keys never leave it; every use is recorded there |

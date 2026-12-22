@@ -340,6 +340,7 @@ None.
 | `STF-002/a` | The cookie and token of a signed-in person were copied to another computer | A request is sent from there | `WLT-2750`; the watch gets a signal |
 | `STF-012/a` | The directory reports at 14:00:00 that a person has left | The person approves a change at 14:01:10 | The session has ended and the signature is refused |
 | `STF-020/a` | A taken-over `staff` part adds the role `finance_controller` to an account of the attacker | The attacker calls `settlement.ApproveBatch` | The engine finds no assignment with two signatures and refuses; the watch reports the change |
+| `STF-022/a` | A person holds the role `finance_operator` | Two access administrators sign the role `finance_controller` for the same person | `RIGHTS_IN_CONFLICT`: the person could prepare and approve adjustments |
 | `STF-031/a` | A person prepared an adjustment and signs in with a second key | The person signs as approver | `SAME_PERSON` |
 | `STF-032/a` | A change of a fee to 1.2% has one signature | A program changes it to 0.2% | The digest differs, the signature is void, and the first signer is told |
 | `STF-033/a` | Two approvers sign a payout batch above the step in the portal | The engine checks | `SECOND_LOOK_MISSING`; after a signature in the console it acts |
@@ -363,4 +364,4 @@ None.
 | Class | Actions |
 |---|---|
 | `S3` | Adjustment, reversal, resolution of an unknown outcome and write-off above `staff.moneyStep`; settlement batch and payout at once above the step; payment between accounts of the institution; release of a held payment above the step; payout destination of the institution; credential of a connector; export or bulk action above `staff.personsStep`; merge of parties; approval of a restore step of [recovery](../recovery.md) §4; emergency access; opening of a stopped scope |
-| `S4` | Raising of a limit, step, rate or cap; lowering of a fee for a group; weaker risk rule or screening list; new or changed role, assignment or access administrator; new connector version or exit; new receiver of exports or reports; shorter waiting time or retention; new sign-in client; country pack or configuration release with any of these; switch to a wider service level; a new version of the guard's policy |
+| `S4` | Raising of a limit, step, rate or cap that counts for more than one person; lowering of a fee for a group; weaker risk rule or screening list; new or changed role, assignment or access administrator; new connector version or exit; new receiver of exports or reports; shorter waiting time or retention; new sign-in client; country pack or configuration release with any of these; switch to a wider service level; a new version of the guard's policy |

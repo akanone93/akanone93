@@ -7,7 +7,7 @@ The module lets a customer put money aside in goals with automatic rules, open t
 | Module | `savings` · prefix `SAV` · risk High |
 | Depends on | `movement`, `wallets`, `ledger`, `connectors`, `parties`, `messages`, `configuration` |
 | Used by | `support`, `onboarding` (closing), `operations`, `insights`, `reporting` |
-| Package and schema | `wallet/backend/internal/savings`, schema `savings` in `core` |
+| Package and schema | `wallet/backend/modules/savings`, schema `savings` in `core` |
 | Errors | `WLT-2000` to `WLT-2049` |
 
 ## 1. Scope
@@ -367,7 +367,7 @@ stateDiagram-v2
 | `SAV-030` | Before approval the module **MUST** show amount, term, rate, expected interest, tax, end date, protection text and the loss on early closing; the rate **MUST** be fixed at opening. | E | High | SPEC |
 | `SAV-031` | Where `savings.mode` is `native`, opening **MUST** move the money to account `2030` with `deposit_open`; where `connected`, the module **MUST** additionally call `savings_provider.OpenDeposit` with the deposit ID as unique key. | I, C | High | SPEC |
 | `SAV-032` | If the provider gives no clear answer, then the deposit **MUST** stay `opening` or `closing`, be enquired with `savings_provider.GetDeposit`, and **MUST NOT** be opened or paid a second time; if the provider refuses, the money **MUST** return to the source. | F, C | High | SPEC |
-| `SAV-033` | When a deposit is `open`, the module **MUST** obtain a PDF certificate with a verification code from the role `worker`; a check of the code **MUST** reveal only status, amount and dates. | S, E | Medium | SPEC |
+| `SAV-033` | When a deposit is `open`, the module **MUST** obtain a PDF certificate with a verification code, made in the part `worker`; a check of the code **MUST** reveal only status, amount and dates. | S, E | Medium | SPEC |
 | `SAV-034` | The maturity choice **MUST** be changeable with an approval until the end of the business day before the end date; later changes **MUST** be refused with `WLT-2003`. Without a choice the default of the terms applies, which **MUST** be `pay_out` unless the customer chose renewal at opening. | U, S | High | SPEC |
 | `SAV-035` | The module **MUST** publish `savings.depositMaturing` 14, 3 and 0 days before the end date, once each. | F, U | Medium | SPEC |
 | `SAV-036` | An end date on a non-business day **MUST** be carried out on the next business day, with interest counted to that day. | U | High | SPEC |

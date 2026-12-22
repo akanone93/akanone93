@@ -7,7 +7,7 @@ Everything a customer pays for: bills, prepaid services, airtime and data, gover
 | Module | `payments` · prefix `PMT` · risk High |
 | Depends on | `movement`, `merchants`, `connectors` (biller), `wallets`, `messages`, `configuration` |
 | Used by | `business`; `support`, `insights` and `messages` through events |
-| Package and schema | `wallet/backend/internal/payment`, schema `payment` in `core` |
+| Package and schema | `wallet/backend/modules/payments`, package `payment`, schema `payment` in `core` |
 | Errors | `WLT-1850` to `WLT-1899` |
 
 ## 1. Scope

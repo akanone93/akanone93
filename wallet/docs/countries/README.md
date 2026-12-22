@@ -135,8 +135,8 @@ A pack **MUST** contain every key of section 6. A missing key is a fault of the 
 | `sim.phoneChangeMaxLifetime`, `sim.swapCheckRequired`, `sim.coolingHours` | count, bool, hour | `max`, `fixed` when true, `min` | identity, party, risk |
 | `ussd.channelAllowed`, `ussd.optInRequired` | bool | `fixed` | reach |
 | `loans.coolingOffDays`, `.reviewDays`, `.keyFactsRequired`, `.rateChangeNoticeDays`, `.licence`, `.contactHours` | businessDay, day, bool, businessDay, text, list | `min`, `min`, `fixed`, `min`, `fixed`, `max` | lending |
-| `data.location`, `data.transferRule`, `data.law`, `data.authority` | code, text, text, text | `fixed` | consent, ops |
-| `incidents.dataBreachHours`, `incidents.fraudReportHours` | hour | `max` | consent, risk, ops |
+| `data.location`, `data.transferRule`, `data.law`, `data.authority` | code, text, text, text | `fixed` | consent, ops, configuration (bounds of the residency table) |
+| `incidents.dataBreachHours`, `incidents.supervisorHours`, `incidents.fraudReportHours` | hour | `max` | consent, risk, ops, watch |
 | `retention.transactions`, `.identity`, `.logs`, `.complaints` | year | `min` | consent, ledger |
 | `aml.strHours`, `aml.cashReportThresholdPerson`, `aml.cashReportThresholdBusiness`, `aml.cashReportDays` | hour, minor, minor, day | `max` | risk, report |
 | `dormancy.inactiveMonths`, `.dormantMonths`, `.unclaimedYears`, `.transferTo`, `.noticeRule` | month, month, year, text, text | `max` (periods of the law are `fixed`) | wallet, account |

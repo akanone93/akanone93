@@ -7,7 +7,7 @@ Everything a seller needs to be paid: merchants of three kinds, shops, tills and
 | Module | `merchants` · prefix `MER` · risk High |
 | Depends on | `movement`, `wallets`, `parties`, `onboarding`, `risk`, `settlement`, `connectors`, `messages`, `configuration` |
 | Used by | `payments` (through `merchant.ResolveCode`), `business`, `operations`, `reporting`, `support` |
-| Package and schema | `wallet/backend/internal/merchant`, schema `merchant` in `core` |
+| Package and schema | `wallet/backend/modules/merchants`, package `merchant`, schema `merchant` in `core` |
 | Errors | `WLT-2100` to `WLT-2149` |
 
 ## 1. Scope
@@ -144,7 +144,7 @@ stateDiagram-v2
 | `active` | `restricted` | Risk, disputes, or a restricted category |
 | `restricted` | `active` | Staff lift it |
 | `active`, `restricted` | `suspended` | Staff, risk case, or the party is restricted |
-| `suspended` | `active`, `restricted` | Staff lift it |
+| `suspended` | `active`, `restricted` | Two members of staff lift it |
 | `approved`, `active`, `restricted`, `suspended` | `closed` | Closing with all obligations settled |
 
 ### 3.2 Code and link
@@ -274,7 +274,7 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MER-030` | Each till **MUST** have a static QR code in the EMVCo merchant-presented format with the data of the institution and, where one exists, the national scheme, and a poster as PDF made by the role `worker`. | C, E | High | SPEC |
+| `MER-030` | Each till **MUST** have a static QR code in the EMVCo merchant-presented format with the data of the institution and, where one exists, the national scheme, and a poster as PDF made in the part `worker`. | C, E | High | SPEC |
 | `MER-031` | `merchant.CreateDynamicCode` **MUST** fix amount and reference, show them on the till and expire after `merchant.dynamicCodeLifetime`; one dynamic code is paid at most once. | P, E | High | SPEC |
 | `MER-032` | `merchant.CreateLink` **MUST** accept one or many uses, expiry up to `merchant.linkLifetimeMax`, and a fixed or open amount within bounds; a link of kind `invoice` **MUST** carry the invoice reference and be paid at most once. | U, I | High | SPEC |
 | `MER-033` | `merchant.ResolveCode` **MUST** return for a QR, till number or link the public name, shop, fixed amount and reference, and **MUST NOT** return any data about a person. | C, S | High | SPEC |
@@ -370,7 +370,7 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 | `merchant.SubmitEvidence`, `AcceptDispute` | `merchant`, `business` | Disputes | `session` |
 | `merchant.CreateKey`, `RevokeKey`, `PutWebhook` | `merchant`, `business` | Partner access | `approve+` |
 | `merchant.CreateOnlinePayment`, `GetOnlinePayment`, `CancelOnlinePayment`, `RefundOnlinePayment` | `partner` | Online shop (§15) | `none` |
-| `merchant.SetStatus` | `staff` | Restrict, suspend, lift | `four-eyes+reason` |
+| `merchant.SetStatus` | `staff` | Restrict or suspend at once; lift | `permission+reason`, `four-eyes+reason` to lift |
 | `merchant.Close` | `merchant`, `business`, `staff` | End the merchant | `approve`, `four-eyes+reason` |
 
 A refund is carried out by `movement.Submit` or `movement.ApproveWithPin` with the quote of `merchant.PrepareRefund`. Partner requests are authenticated by signature or certificate, not by a customer approval.

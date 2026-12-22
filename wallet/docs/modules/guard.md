@@ -42,7 +42,7 @@ One row for every confirmation that was used: `ref` (quote, container, mandate o
 
 ### 2.4 `company_rule`
 
-`party_id` of the company, `version`, steps (amount up to which how many approvers of which group are needed), approvers with their keys, evidence of the administrators who set it, `effective_at`.
+`party_id` of the company, `version`, steps (amount up to which how many approvers of which group are needed), approvers with their keys, technical users with key, confirmed destinations and daily amount, evidence of the administrators who set it, `effective_at`.
 
 ### 2.5 `destination`
 
@@ -131,7 +131,7 @@ Steps 1 to 8 read; only step 9 writes. A refusal is written as well. The guard n
 | Class | Checked by the guard itself |
 |---|---|
 | `person` | Signature of an `active` or `quiet` approval key of the payer; or PIN proof for the payer together with the signature of the phone key; or PIN proof from USSD; content; for `approve+` two different proofs |
-| `company` | As many different approvers as the company rule in its own register asks for this amount, each with a signature of an own key over the same content |
+| `company` | As many different approvers as the company rule in its own register asks for this amount, each with a signature of an own key over the same content. Where the rule names a technical user: the signature of its key, to a destination the administrators have confirmed, within its daily amount |
 | `mandate` | Mandate in its own register: destination, amount, rhythm, number, end |
 | `code` | Confirmation that made the payer code, and the confirmation of the agent who hands over the cash; ceiling and purpose |
 | `card` | Statement of the card connector for this request; card in the register of the watch's cover for the payer; caps for cards |

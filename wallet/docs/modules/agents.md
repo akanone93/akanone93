@@ -7,7 +7,7 @@ The agent network: businesses and persons under contract who take and give cash,
 | Module | `agents` · prefix `AGT` · risk High |
 | Depends on | `movement`, `wallets`, `parties`, `onboarding`, `risk`, `settlement`, `messages`, `connectors` (through `movement`), `configuration` |
 | Used by | `operations`, `reporting`, `support`, customers through the plugins `starter` and `home` |
-| Package and schema | `wallet/backend/internal/agent`, schema `agent` in `core` |
+| Package and schema | `wallet/backend/modules/agents`, package `agent`, schema `agent` in `core` |
 | Errors | `WLT-2050` to `WLT-2099` |
 
 ## 1. Scope
@@ -164,7 +164,7 @@ stateDiagram-v2
 | `approved` | `training` | The deposit, if required, has arrived |
 | `training` | `active` | Test passed and at least one outlet has a bound device and an open float |
 | `active` | `suspended` | Staff, a `risk` case, lapsed training, or lost right |
-| `suspended` | `active` | Staff lift the suspension after the reason has ended |
+| `suspended` | `active` | Two members of staff lift the suspension after the reason has ended |
 | `approved`, `training`, `active`, `suspended` | `terminating` | Notice by the agent or a decision of staff |
 | `terminating` | `terminated` | All amounts are settled and paid out |
 
@@ -203,7 +203,7 @@ stateDiagram-v2
 | `open`, `paused` | `closed_temporarily` | Agent announces a closure with an end date |
 | `closed_temporarily` | `open` | End date reached or agent reopens |
 | any but `closed` | `suspended` | Staff, supervision, or suspension of the agent |
-| `suspended` | `open` | Staff lift it and the agent is `active` |
+| `suspended` | `open` | Two members of staff lift it and the agent is `active` |
 | any but `closed` | `closed` | Agent or staff close it, or the agent is `terminating` |
 
 ### 3.3 Hand-over of cash
@@ -371,7 +371,7 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 | `AGT-071` | The module **MUST** pass outlet, agent, actor and customer in every quote so that pricing applies limits per movement, customer, outlet, agent, day and week; splitting to earn commission is handled by `PRL-013`. | I, C | High | SPEC |
 | `AGT-072` | The module **MUST** keep one commission item per movement and receiver from `movement.completed`, and totals per movement, day and month that equal the ledger account `2110` for the agent. If a movement is reversed, then the module **MUST** follow the plan's clawback: mark the item `clawed_back` and set any amount already paid against later items. | P, I | High | SPEC |
 | `AGT-073` | Where the rhythm is `instant`, `daily` or `monthly`, the module **MUST** pay the accrued commission with one `commission_payout` to the float per period, publish `agent.commissionPaid`, and never pay an item twice. | I, F, P | High | SPEC |
-| `AGT-075` | The statement **MUST** list per period each item with gross, tax withheld, net and payout reference, and be a signed PDF made by the role `worker` and shown through `message.GetDocument`. | I | Medium | SPEC |
+| `AGT-075` | The statement **MUST** list per period each item with gross, tax withheld, net and payout reference, and be a signed PDF made in the part `worker` and shown through `message.GetDocument`. | I | Medium | SPEC |
 
 ### 5.9 Assisted services
 
@@ -431,8 +431,8 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 | `agent.AddOutlet`, `UpdateOutlet`, `RequestOutletMove` | `agent`, `staff` | Outlets | `approve`, `permission+reason` |
 | `agent.DecideOutletMove`, `RecordVisit` | `staff` | Move and visits | `permission+reason` |
 | `agent.BindDevice`, `ReplaceOutletCode` | `agent`, `staff` | Devices and sticker | `approve`, `permission+reason` |
-| `agent.SetOutletStatus` | `agent`, `staff` | Pause, close, suspend | `session`, `permission+reason` |
-| `agent.SetAgentStatus`, `Terminate` | `staff`, `agent` | Suspend, lift, end | `approve`, `four-eyes+reason` |
+| `agent.SetOutletStatus` | `agent`, `staff` | Pause, close, suspend; lift a suspension | `session`, `permission+reason`, `four-eyes+reason` to lift |
+| `agent.SetAgentStatus`, `Terminate` | `staff`, `agent` | Suspend at once; lift; end | `approve`, `permission+reason` to suspend, `four-eyes+reason` otherwise |
 | `agent.AddAssistant`, `UpdateAssistant`, `RemoveAssistant` | `agent` | Assistants | `approve` |
 | `agent.OpenShift`, `CloseShift`, `RecordCashEntry`, `CloseDay`, `GetCashBook` | `agent` | Shifts and cash | `session` |
 | `agent.PrepareCashIn` | `agent` | Quote a deposit | `session` |

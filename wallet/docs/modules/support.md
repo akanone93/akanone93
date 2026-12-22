@@ -7,7 +7,7 @@ One place answers people who need help. It holds the help articles, the conversa
 | Module | `support` · prefix `SUP` · risk High |
 | Depends on | `movement`, `accounts`, `parties`, `messages`, `risk`, `connectors` (`support_desk`), `configuration` |
 | Used by | `operations`, `messages`, every plugin through help links; `cards` announces card disputes to it |
-| Package and schema | `wallet/backend/internal/support`, schema `support` in `core` |
+| Package and schema | `wallet/backend/modules/support`, schema `support` in `core` |
 | Errors | `WLT-2300` to `WLT-2349` |
 
 ## 1. Scope

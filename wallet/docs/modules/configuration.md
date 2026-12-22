@@ -1,36 +1,37 @@
 # Configuration (`CFG`)
 
-One place holds everything that an institution or a country may change, as versioned documents that are checked, approved by a second person and made active at one time on all replicas. It also keeps the list of institutions of an installation, the country packs, the features, the brand, the business calendar and the maintenance notices. No other module keeps its own copy of these rules.
+One place holds everything that an institution or a country may change, as versioned documents that are checked, signed by two people and made active at one time in all parts. Every part checks the signatures itself before it uses a rule, so this module can deliver rules but not make them. It also keeps the data of the institution, the country packs, the features, the brand, the business calendar and the maintenance notices. No other module keeps its own copy of these rules.
 
 | | |
 |---|---|
 | Module | `configuration` · prefix `CFG` · risk High |
-| Depends on | nothing |
+| Depends on | [staff](staff.md) (changes with signatures) |
 | Used by | every module |
-| Package and schema | `wallet/backend/internal/config`, schema `config` in `core`; the institution list in the installation database `directory` |
+| Package and schema | `wallet/backend/modules/configuration`, package `config`, schema `config` in `core`; own process of the part `staff` |
 | Errors | `WLT-1550` to `WLT-1599` |
 
 ## 1. Scope
 
-**In:** kinds and schemas of configuration documents, versions and releases, order of values, checks, approval, activation, promotion from `test` to `live`, export and import, country packs, features and capabilities, brand and app build input, institutions and their states, calendar, maintenance notices, reading of settings by processes.
-**Out:** the meaning of the content of a document (the owner module of §15), installation settings of a process (`ARC-042`), approval of payments (`identity`), the approval engine of the platform, secrets and keys (only references are held here).
+**In:** kinds and schemas of configuration documents, versions and releases, order of values, checks, activation, promotion from `test` to `live`, export and import, country packs, features and capabilities, brand and app build input, the institution and its state, calendar, maintenance notices, reading of settings by processes.
+**Out:** the meaning of the content of a document (the owner module of §15), installation settings of a program (`ARC-042`), signatures of staff (`staff`), the policy of the guard and of the watch, the list of all cells and their creation (release line), secrets, credentials and keys (they never enter a document).
 
 ## 2. Data
 
-All tables are in `core`, one database per institution, except `directory.institution`.
+All tables are in `core`. A cell holds the configuration of one institution in one environment.
 
-### 2.1 `directory.institution`
+### 2.1 `institution`
+
+One row: the institution to which the cell belongs.
 
 | Field | Type | Notes |
 |---|---|---|
 | `id` | `ins_` ID | |
-| `code` | text | Unique in the installation, `[a-z0-9-]{3,32}`, never reused |
+| `code` | text | Unique in the installation, `[a-z0-9-]{3,32}`, never reused; given by the release line |
 | `legal_name` | text | Name of the organisation, not of a person |
 | `country` | ISO 3166-1 | Fixed at creation |
-| `organisation_ref` | text | Organisation of the platform |
+| `organisation_ref` | text | Organisation in the plugin platform that delivers the app |
 | `state` | code | §3.3 |
 | `checklist` | list | Item code, state (`open`, `passed`, `failed`), evidence reference, time |
-| `database_refs`, `key_refs` | references | `secret`; names of databases and keys, never values |
 | `suspended_functions` | list | Function groups that are off while `suspended` |
 | `etag` | text | Version for concurrent changes |
 
@@ -50,8 +51,7 @@ All tables are in `core`, one database per institution, except `directory.instit
 | `release_id` | ID or empty | |
 | `country_pack_version` | text | Pack used by the checks |
 | `check_results` | list | Check code, `passed`, `warning`, `failed`, detail |
-| `created_by`, `submitted_by`, `approved_by` | staff user IDs | |
-| `approval_ref` | text | Request in the approval engine |
+| `created_by` | `stf_` ID | |
 | `effective_at`, `activated_at`, `replaced_at` | instants | |
 | `reason` | text | Written by staff |
 
@@ -63,9 +63,11 @@ All tables are in `core`, one database per institution, except `directory.instit
 | `title`, `reason` | text | |
 | `versions` | list | Document versions bound together |
 | `state` | code | §3.1; the same for all its versions |
+| `effect` | `tightens`, `neutral`, `loosens` | Computed from old and new values (`CFG-048`) |
+| `change_id`, `signatures` | `chg_` ID, list | Change in `staff` and the evidence of its signers; handed to every part with the release |
 | `effective_at` | instant | |
 | `snapshot_number` | integer | Rises by 1 with each activation |
-| `package_hash`, `signature` | | Set when exported for promotion |
+| `package_hash` | | Set when exported for promotion |
 | `source_environment` | code | For an imported release |
 
 ### 2.4 Other tables
@@ -74,7 +76,7 @@ All tables are in `core`, one database per institution, except `directory.instit
 |---|---|---|
 | `feature_state.name` | text | Feature name |
 | `feature_state.emergency_off` | boolean | Overrides the `features` document |
-| `feature_state.by`, `reason`, `at` | | Staff user ID, text, instant |
+| `feature_state.by`, `reason`, `at` | | Staff ID, note, instant |
 | `maintenance.id`, `services`, `starts_at`, `ends_at`, `text_keys`, `state` | | Services empty means all |
 | `snapshot.number`, `versions`, `created_at` | | One row per activation; never deleted before the longest retention of a record that refers to it |
 
@@ -116,9 +118,9 @@ stateDiagram-v2
 |---|---|---|
 | — | `draft` | Created, copied from a version, or imported |
 | `draft` | `checked` | Every check passed; warnings allowed |
-| `checked` | `draft` | The content was changed, the approval was rejected or expired, or a check fails on a repeat |
-| `checked` | `approved` | A second person approved exactly this content hash |
-| `approved` | `scheduled` | `config.Activate` set the time, which may be now |
+| `checked` | `draft` | The content was changed, the change ended without its signatures, a person who may sign objected, or a check fails on a repeat |
+| `checked` | `approved` | The change has all signatures of its class over exactly this content hash |
+| `approved` | `scheduled` | `config.Activate` set the time; not before the waiting time of the class |
 | `scheduled` | `active` | The time was reached and the checks pass again |
 | `scheduled` | `draft` | The checks fail at the time of activation |
 | `active` | `replaced` | A newer version of the same kind and name became active |
@@ -155,8 +157,8 @@ stateDiagram-v2
 
 | From | To | When |
 |---|---|---|
-| — | `created` | The set-up run began |
-| `created` | `configuring` | Databases, keys and first documents exist |
+| — | `created` | The release line has built the empty cell |
+| `created` | `configuring` | Keys, staff key list and first documents exist |
 | `configuring` | `testing` | A country pack is chosen and the first release is active in `test` |
 | `testing` | `configuring` | Staff return it |
 | `testing` | `live` | Every checklist item is `passed` and two people confirm |
@@ -171,20 +173,23 @@ stateDiagram-v2
 
 Each value has up to four levels. The country pack gives the outer bounds. The institution chooses within them. A product may narrow the institution's value, and a customer may narrow the product's value, only where the schema of the key allows it. The effective value is the strictest permitted one, and the module can always say where it came from.
 
-A release is the unit of change. Each activation produces a new snapshot: the set of all active versions with one number. A process holds one snapshot in memory. A request takes the current snapshot when it begins and uses it to its end.
+A release is the unit of change. Each activation produces a new snapshot: the set of all active versions with one number. A program holds one snapshot in memory. A request takes the current snapshot when it begins and uses it to its end.
+
+A program accepts a new release only after it has checked it itself: the digest of every document, the signatures of its class with its own copy of the staff key list, whether the release loosens something, and the number that follows the last one. Whoever takes over this module can delay a rule. A wrong rule needs the keys of two people.
 
 ```mermaid
 sequenceDiagram
   participant S as Staff
   participant C as configuration
-  participant A as approval engine
-  participant R as replicas
+  participant A as staff (changes)
+  participant R as every part
   S->>C: PutDraft, Validate, Submit
-  C->>A: approval request (content hash)
-  A-->>C: approved by second person
+  C->>A: PrepareChange (content hash, class, effect)
+  S->>A: two persons sign; from S4 the waiting time runs
+  A-->>C: approved, with the evidence
   S->>C: Activate (time)
-  C->>R: change event before the time
-  R->>R: load the next snapshot, switch at the time
+  C->>R: release with content and evidence, before the time
+  R->>R: check signatures, digest and effect; switch at the time
 ```
 
 ## 5. Requirements
@@ -197,16 +202,16 @@ sequenceDiagram
 | `CFG-002` | A version **MUST NOT** change its content after it left `draft`. A change **MUST** return it to `draft` and discard checks and approval. | U, M | High | SPEC |
 | `CFG-004` | If a document contains a value in a field classified as secret, or a text that matches the patterns of keys, tokens and passwords, then the module **MUST** refuse it with `WLT-1563` without storing or logging the value. Secrets **MUST** appear only as references. | S, U | High | SPEC |
 | `CFG-005` | Every movement, decision and report **MUST** be able to record the snapshot number and the versions it used, and the module **MUST** return the content of any recorded version for as long as such a record is kept. | I | High | SPEC |
-| `CFG-006` | Every change of a version, release, feature, notice and institution **MUST** be written to the audit trail with staff user ID, time, content hash and reason. | I, S | High | SPEC |
-| `CFG-007` | A principal **MUST** read and change only the configuration of its own institution. A request for another institution's version or release **MUST** be answered with `WLT-0004`. | S | High | SPEC |
+| `CFG-006` | Every change of a version, release, feature, notice and of the institution **MUST** be written to the audit log with staff ID, time, content hash and reason, and active releases **MUST** form a chain whose last hash goes into the root of every minute ([proofs](../contracts/proofs.md) §12). | I, S | High | SPEC |
+| `CFG-007` | A release **MUST** name institution and environment. In any other cell it **MUST** be refused with `WLT-1558`. | S | High | SPEC |
 
 ### 5.2 Releases and activation
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `CFG-010` | A release **MUST** become active with all its versions in one transaction or with none of them. | I, F | High | SPEC |
-| `CFG-011` | When the time of a release is reached by the database clock, every replica **MUST** use the new snapshot within 10 s, whatever its own clock says, and **MUST NOT** use a mixture of two snapshots. | I, F, L | High | SPEC |
-| `CFG-012` | If a replica cannot load the new snapshot within 10 s of its time, then it **MUST** report itself not ready, serve no request that changes state, and raise an alert until it has loaded it. | F | High | SPEC |
+| `CFG-011` | When the time of a release is reached by the database clock, every instance of every part **MUST** use the new snapshot within 10 s, whatever its own clock says, and **MUST NOT** use a mixture of two snapshots. | I, F, L | High | SPEC |
+| `CFG-012` | If an instance cannot load the new snapshot within 10 s of its time, then it **MUST** report itself not ready, serve no request that changes state, and raise an alert until it has loaded it. | F | High | SPEC |
 | `CFG-013` | A request in progress **MUST** finish with the snapshot it began with. | I | High | SPEC |
 | `CFG-014` | If the checks fail at the time of activation, then the module **MUST** return the release to `draft`, keep the present snapshot, publish `config.activationFailed` and alert staff. | F, I | High | SPEC |
 | `CFG-015` | If the `base_version` of a version is no longer the active or scheduled one, or another version of the same kind and name is `scheduled`, then `config.Submit` and `config.Activate` **MUST** refuse it with `WLT-1555` and the differences, or with `WLT-1556`. | I | High | SPEC |
@@ -233,24 +238,27 @@ sequenceDiagram
 | `CFG-034` | If a release in `live` uses a country value that has no `verified_by` and `verified_on`, then `config.Activate` **MUST** refuse it with `WLT-1552` and list the values. | U, I | High | SPEC |
 | `CFG-035` | If a document refers to something that the release or the active snapshot does not contain, including a document that a withdrawal would remove, then the check **MUST** fail with `WLT-1550`. | U, P | High | SPEC |
 
-### 5.5 Approval and emergency switch
+### 5.5 Signatures and emergency switch
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CFG-040` | Every version **MUST** be approved by a second person through the approval engine of the platform, bound to the content hashes of the release. The local adapter **MUST** be used only in development and tests; a `live` environment **MUST** refuse to start with it. | S, C | High | SPEC |
-| `CFG-041` | If the approver is the person who created or submitted the release, then the module **MUST** refuse with `WLT-1554`. | S | High | SPEC |
-| `CFG-042` | For a kind marked High in §15, submission and approval **MUST** each need a confirmation with a security key not older than `config.stepUpAge`; otherwise `WLT-1564`. | S | High | SPEC |
-| `CFG-043` | If an approval is not given within `config.approvalLifetime`, then the request **MUST** expire and the release **MUST** return to `draft`. | F | Medium | SPEC |
-| `CFG-044` | One person with the permission **MUST** be able to switch a feature off at once with a reason through `config.SetFeature`, effective within 10 s. Switching it on again **MUST** need a request by one person and approval by another. | E, S, F | High | SPEC |
-| `CFG-046` | If the approval engine is not reachable, then changes that need approval **MUST** be refused with `WLT-0010`. Switching a feature off **MUST** still work. | F | High | SPEC |
+| `CFG-040` | A release **MUST** become active only as a signed change of [staff](staff.md): class `S2`, or `S4` where it loosens something. The signatures **MUST** cover the hash over all its documents, the cell and the earliest time. | S, C | High | SPEC |
+| `CFG-041` | The approver is not the preparer. Replaced by `STF-031`. | S | High | WITHDRAWN |
+| `CFG-042` | A fresh confirmation with a security key. Replaced by signatures over the content (`STF-030`). | S | High | WITHDRAWN |
+| `CFG-043` | If a change ends without its signatures or by an objection, then the release **MUST** return to `draft`. | F | Medium | SPEC |
+| `CFG-044` | One person with the permission **MUST** be able to switch a feature off at once with a reason through `config.SetFeature`, effective within 10 s. Switching it on again **MUST** need the signatures of two people. | E, S, F | High | SPEC |
+| `CFG-046` | If `staff` is not reachable, then changes that need signatures **MUST** be refused with `WLT-0010`. Switching a feature off **MUST** still work. | F | High | SPEC |
+| `CFG-047` | Every part **MUST** check content hashes, signatures, class and number of a release itself before it uses one value of it. A release that fails **MUST** be refused with `WLT-1569`, the earlier one **MUST** stay in force, and the watch **MUST** get a signal. | S, U, P | High | SPEC |
+| `CFG-048` | Whether a release loosens **MUST** be computed from the `direction` of each key, by this module and again by each part. A key without a direction, a new document without an older one, and a removed bound **MUST** count as loosening. | U, P, S | High | SPEC |
+| `CFG-049` | The watch **MUST** compare the snapshot number of every part with the approved releases. A release that a part does not use 10 min after its time, or a snapshot that belongs to no approved release, **MUST** be a finding. | F, S | High | SPEC |
 
 ### 5.6 Promotion, export and differences
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CFG-050` | `config.Promote` **MUST** move a release from `test` to `live` as one signed package that holds the content hash, the list of documents and the test results. In `live` it **MUST** enter as `checked` after the checks run again with the values of `live`. | E, S | High | SPEC |
-| `CFG-051` | If the package was changed, has no valid signature, belongs to another institution, or was not `active` in `test`, then the module **MUST** refuse it with `WLT-1558`. A promoted release **MUST NOT** be editable. | S | High | SPEC |
-| `CFG-052` | `config.Rollback` **MUST** create a new release with the content of an earlier one, with at most two actions (request with reason, approval), active within 1 minute of approval. All checks run; content no longer allowed by the country pack **MUST** be refused with `WLT-1551`. | E, U, I, L | High | SPEC |
+| `CFG-050` | `config.Promote` **MUST** move a release from `test` to `live` as one package with the content hash, the list of documents, the test results and the signatures given in `test`. In `live` it **MUST** enter as `checked` after the checks run again with the values of `live`, and it **MUST** need its own signatures there. | E, S | High | SPEC |
+| `CFG-051` | If the package was changed, has no valid signatures, belongs to another institution, or was not `active` in `test`, then the module **MUST** refuse it with `WLT-1558`. A promoted release **MUST NOT** be editable. | S | High | SPEC |
+| `CFG-052` | `config.Rollback` **MUST** create a new release with the content of an earlier one, with at most two steps (request with reason, signatures), active within 1 minute of the last signature; where the earlier content is looser, the class `S4` applies. All checks run; content no longer allowed by the country pack **MUST** be refused with `WLT-1551`. | E, U, I, L | High | SPEC |
 | `CFG-054` | `config.Export` and `config.Import` **MUST** write and read documents as canonical files, so that export, import and export give identical files. An import **MUST** create drafts only. | P, I | Medium | SPEC |
 | `CFG-055` | `config.CompareFiles` **MUST** list every difference between given files and the active snapshot, including documents missing on either side. | I | Medium | SPEC |
 
@@ -280,13 +288,13 @@ sequenceDiagram
 | `CFG-080` | A `brand` document **MUST** hold names, logo in square, wide and monochrome forms, colours for light and dark, fonts from `config.allowedFonts`, app icon, store texts, support contacts and legal imprint, and **MUST** become the platform theme. The portals **MUST** keep their own look and take only the logo. | U, E | Medium | SPEC |
 | `CFG-082` | The build of the host app **MUST** turn one brand document into a reproducible package with a submission checklist, for the institution's own store accounts. A missing or wrong-sized asset **MUST** stop it with `WLT-1566` and a list of every fault. | U, E, R | Medium | SPEC |
 
-### 5.10 Institutions
+### 5.10 The institution
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `CFG-090` | `walletctl institution create` **MUST** create databases, keys, directory entry and first documents from the country pack without manual database work, within 15 min. | E | Medium | SPEC |
-| `CFG-091` | If the set-up stops halfway, then a repeat with the same code **MUST** continue it and create nothing twice. A code that is used by a finished institution **MUST** be refused with `WLT-1567`. | F, I | High | SPEC |
-| `CFG-092` | The checklist **MUST** contain: country pack chosen, connectors passed, terms uploaded, limits verified, staff roles filled, reports set, restore test passed. A change to `live` with an item not `passed` **MUST** be refused with `WLT-1559`. | E, S | High | SPEC |
+| `CFG-090` | `walletctl cell create` **MUST** build an empty cell from the release line with databases, keys, first staff key list and first documents of the country pack, without manual work on a database, within the time that [recovery](../recovery.md) §1 sets for an empty cell. | E | Medium | SPEC |
+| `CFG-091` | If the set-up stops halfway, then a repeat with the same code **MUST** continue it and create nothing twice. A code that is used by a finished cell **MUST** be refused with `WLT-1567`. | F, I | High | SPEC |
+| `CFG-092` | The checklist **MUST** contain: country pack chosen, connectors passed, terms uploaded, limits verified, staff roles filled, reports set, policy of the guard signed, watch running with its drills passed, second place for the roots named, restore and replay test passed. A change to `live` with an item not `passed` **MUST** be refused with `WLT-1559`. | E, S | High | SPEC |
 | `CFG-093` | Every change of institution state **MUST** follow §3.3; any other **MUST** be refused with `WLT-1560`. A change to `live`, `suspended` or `closing` **MUST** need two people. | M, S | High | SPEC |
 | `CFG-094` | While an institution is `suspended`, the functions in `suspended_functions` **MUST** be refused with `WLT-1561`. The delivered setting **MUST** keep sign-in, viewing and withdrawing and refuse adding money. | E, S | High | SPEC |
 | `CFG-095` | While an institution is `closing`, only viewing and withdrawing **MUST** be possible; a change to `closed` with money or open obligations left **MUST** be refused with `WLT-1560`. | I | High | SPEC |
@@ -317,15 +325,15 @@ sequenceDiagram
 | `config.GetEffective` | `staff`, `system` | Value and origin of a key | `permission` |
 | `config.ListVersions`, `GetVersion` | `staff`, `system` | Versions, releases, check results | `permission` |
 | `config.PutDraft`, `Validate`, `Withdraw` | `staff` | Prepare drafts and releases, run checks, give up | `permission` |
-| `config.Submit` | `staff` | Ask for approval | `permission+reason` |
-| `config.Activate` | `staff` | Set the time after approval | `four-eyes` |
+| `config.Submit` | `staff` | Open the change for signatures | `permission+reason` |
+| `config.Activate` | `staff` | Set the time after the signatures | `four-eyes` |
 | `config.Promote` | `staff` | Move a release from `test` to `live` | `four-eyes+reason` |
 | `config.Rollback` | `staff` | New release with earlier content | `four-eyes+reason` |
 | `config.Export`, `Import`, `CompareFiles` | `staff`, `system` | Files for version control | `permission` |
 | `config.SetFeature` | `staff` | Off at once; on after a second person | `permission+reason`, `four-eyes+reason` |
 | `config.AnnounceMaintenance`, `EndMaintenance` | `staff` | Notices | `permission+reason` |
-| `config.CreateInstitution` | `staff`, `system` | Set up an institution | `permission` |
 | `config.SetInstitutionStatus` | `staff` | Move through §3.3 | `four-eyes+reason` |
+| `config.GetSnapshot`, `WatchSnapshots` | `system` (every part) | Documents with the evidence of their signatures | `none` |
 
 ## 7. Events
 
@@ -346,7 +354,6 @@ sequenceDiagram
 | `WLT-1551` | `BOUND_VIOLATED` | Less strict than a higher level | — (staff) |
 | `WLT-1552` | `VALUE_UNVERIFIED` | Unverified legal value in `live` | — (staff) |
 | `WLT-1553` | `VERSION_STATE` | The state does not allow the action | — (staff) |
-| `WLT-1554` | `SELF_APPROVAL` | Approver is the preparer | — (staff) |
 | `WLT-1555` | `BASE_OUTDATED` | Based on a replaced version | — (staff) |
 | `WLT-1556` | `ALREADY_SCHEDULED` | Another version of this document is scheduled | — (staff) |
 | `WLT-1558` | `PACKAGE_INVALID` | Promotion package refused | — (staff) |
@@ -355,11 +362,13 @@ sequenceDiagram
 | `WLT-1561` | `FUNCTION_SUSPENDED` | Function off during suspension or closing | This service is stopped at the moment. Money held can still be seen and withdrawn |
 | `WLT-1562` | `FEATURE_DEPENDENCY` | A needed feature or provider is missing | — (staff) |
 | `WLT-1563` | `SECRET_IN_DOCUMENT` | A secret was put into a document | — (staff) |
-| `WLT-1564` | `SECURITY_KEY_REQUIRED` | No fresh security key confirmation | — (staff) |
 | `WLT-1565` | `APP_UPDATE_REQUIRED` | App older than the minimum | Please update the app to continue |
 | `WLT-1566` | `BRAND_INCOMPLETE` | Asset missing or wrong for the build | — (staff) |
 | `WLT-1567` | `INSTITUTION_EXISTS` | Code already used | — (staff) |
 | `WLT-1568` | `UNKNOWN_KEY` | Key not in any schema | — (fault) |
+| `WLT-1569` | `RELEASE_NOT_SIGNED` | A part received a release without the signatures of its class, with another digest or number | — (fault, signal to the watch) |
+
+Missing signatures are answered with the errors of [staff](staff.md) §8. `WLT-1554` and `WLT-1564` are not used.
 
 ## 9. Settings
 
@@ -373,8 +382,6 @@ sequenceDiagram
 | `config.features.<name>` | off | on, off, audience and dates | Institution, Product | Four-eyes |
 | `config.minAppVersion` | none | a published version | Institution | Four-eyes |
 | `config.suspendedFunctions` | adding money, sending, borrowing, registration | function groups; viewing can never be listed | Country, Institution | Four-eyes |
-| `config.approvalLifetime` | 72 h | 1 h–14 d | Installation | Live |
-| `config.stepUpAge` | 5 min | 1–15 min | Installation | Live |
 | `config.calendarWarning` | 60 d | 30–180 d | Installation, Institution | Live |
 | `config.pollInterval` | 5 s | 1–8 s | Installation | Restart |
 | `config.allowedFonts` | delivered list | fonts with a licence for apps | Installation | Restart |
@@ -385,11 +392,11 @@ sequenceDiagram
 |---|---|
 | `wallet.config.view` | Read documents, versions, effective values, check results |
 | `wallet.config.edit` | Prepare drafts, run checks, import, export, submit |
-| `wallet.config.approve` | Approve releases of others |
+| `wallet.config.approve` | Sign releases of others |
 | `wallet.config.activate` | Activate, roll back, promote |
 | `wallet.config.emergency` | Switch a feature off at once |
 | `wallet.config.maintenance` | Announce and end maintenance |
-| `wallet.config.institution` | Create institutions and change their state |
+| `wallet.config.institution` | Change the state of the institution and work on its checklist |
 
 ## 11. App pages
 
@@ -397,48 +404,51 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 
 ## 12. Portal pages
 
-- Documents, drafts, releases, check results, preview, approval and activation: [operations portal](../ui/operations-portal.md).
+- Documents, drafts, releases, check results, preview, signatures and activation: [operations portal](../ui/operations-portal.md).
 - Effective value and origin of a key: [operations portal](../ui/operations-portal.md).
 - Country pack differences and verification state: [operations portal](../ui/operations-portal.md).
 - Features, emergency switch, maintenance notices, calendar, brand: [operations portal](../ui/operations-portal.md).
-- Institutions, set-up checklist and state: [operations portal](../ui/operations-portal.md).
+- State and set-up checklist of the institution: [operations portal](../ui/operations-portal.md).
 
 ## 13. Acceptance examples
 
 | ID | Given | When | Then |
 |---|---|---|---|
 | `CFG-004/a` | A connector document with a field holding an API key | It is saved | `WLT-1563`; the key is in no table and no log |
-| `CFG-011/a` | Three replicas and a release for 12:00:00 | 12:00:00 passes | By 12:00:10 all use snapshot 42; no request mixes 41 and 42 |
-| `CFG-012/a` | One replica has lost the database at 11:59 | 12:00:10 passes | It reports not ready and refuses changes; after reconnection it serves snapshot 42 |
+| `CFG-011/a` | Three instances of a part and a release for 12:00:00 | 12:00:00 passes | By 12:00:10 all use snapshot 42; no request mixes 41 and 42 |
+| `CFG-012/a` | One instance has lost the database at 11:59 | 12:00:10 passes | It reports not ready and refuses changes; after reconnection it serves snapshot 42 |
 | `CFG-013/a` | A quote request began on snapshot 41 | Snapshot 42 becomes active before it ends | The answer uses snapshot 41 and records it |
 | `CFG-010/a` | A release of a fee schedule and a limit, the limit now less strict than the pack | It reaches its time | Neither becomes active; both return to `draft`; `config.activationFailed` is published |
 | `CFG-015/a` | Two drafts copied from version 3 of one product | The first becomes version 4 and the second is submitted | `WLT-1555` with the differences |
 | `CFG-021/a` | A country maximum of 50,000 per day | An institution draft sets 60,000 | `WLT-1551`, naming 60,000 and 50,000 |
 | `CFG-023/a` | An institution value of 10,000 and a new pack maximum of 5,000 from 1 March | 1 March begins | 5,000 applies, the value is marked not allowed and staff are alerted |
 | `CFG-034/a` | A pack value without `verified_on` | A release is activated in `live` | `WLT-1552` lists the value; in `test` the same activation works |
-| `CFG-041/a` | A staff member submitted a release | The same person approves it | `WLT-1554`; the state stays `checked` |
+| `CFG-047/a` | An intruder in this module changes the daily limit of level 1 from ETB 5,000 to ETB 5,000,000 and announces snapshot 43 | The engine receives it | `WLT-1569`: the digest fits no signature; the engine keeps snapshot 42; the watch stops the module `configuration` |
+| `CFG-048/a` | A release lowers one limit and raises another | It is submitted | The effect is `loosens`; it needs the class `S4` and waits `staff.loosenWait` |
+| `CFG-049/a` | An intruder holds back a release that lowers a limit | 10 min after its time | The watch reports the parts that still use the old snapshot |
 | `CFG-044/a` | The feature `lending` is on | One authorised person switches it off with a reason | Within 10 s loan applications give `WLT-0013`; switching it on needs a second person |
 | `CFG-051/a` | A promotion package in which one limit was edited by hand | It is imported in `live` | `WLT-1558`; nothing is stored |
-| `CFG-052/a` | Release 7 is active and wrong | Staff roll back to release 6 and a second person approves | A new release 8 with the content of 6 is active within 1 minute |
+| `CFG-052/a` | Release 7 is active and wrong | Staff roll back to release 6 and two people sign | A new release 8 with the content of 6 is active within 1 minute |
 | `CFG-071/a` | No lending provider is configured | `lending` is switched on | `WLT-1562` |
 | `CFG-073/a` | The app holds the entity tag of the last answer and nothing changed | It asks for capabilities | An answer without content within 50 ms |
-| `CFG-091/a` | The set-up of `bank-a` crashed after the databases were created | The command is run again with `bank-a` | It finishes; one directory entry and one pair of databases exist |
+| `CFG-091/a` | The set-up of `bank-a` crashed after the databases were created | The command is run again with `bank-a` | It finishes; one cell with one set of databases exists |
 | `CFG-092/a` | The restore test is not passed | Two people ask for `live` | `WLT-1559` naming the item |
 | `CFG-094/a` | An institution is `suspended` with the delivered setting | A customer tries a cash-in and then a cash-out | The cash-in gives `WLT-1561`; the cash-out is processed |
 | `CFG-101/a` | 2 November and no calendar for next year, warning 60 d | The daily check runs | `config.calendarMissing` is published and staff are alerted, again each day |
-| `CFG-111/a` | Snapshot 42 has a document that a replica cannot parse | The change event arrives | The replica keeps 41, alerts and reports not ready for changes after 10 s |
+| `CFG-111/a` | Snapshot 42 has a document that an instance cannot parse | The change event arrives | The instance keeps 41, alerts and reports not ready for changes after 10 s |
 
 ## 14. Decisions taken here
 
 | Decision | Reason | How to change it |
 |---|---|---|
-| One life cycle and one store for all kinds; owner modules add trials and may offer operations of their own that act through it | One approval path, one audit and one rollback for every rule | [ADR W-0008](../adr/w-0008-structured-rules.md) |
+| One life cycle and one store for all kinds; owner modules add trials and may offer operations of their own that act through it | One way of signing, one audit and one rollback for every rule | [ADR W-0008](../adr/w-0008-structured-rules.md) |
 | A state `scheduled` stands between `approved` and `active` | The approved content and the chosen time are separate facts | §3.1 |
-| Activation is at one database time with replicas preloading, not by restart | Changes take effect within 10 s without downtime | `config.pollInterval` |
+| Activation is at one database time with every instance preloading, not by restart | Changes take effect within 10 s without downtime | `config.pollInterval` |
 | A new legal bound applies on its date even without a new release | An institution must never operate outside the law because a release is late | §5.3 |
 | The `rates` document holds sources and margins, not live rates | Rates change too often for approval; `pricing` watches them | — |
 | Going back is a new version | History stays complete and the checks run again | `CFG-052` |
-| `test` and `live` hold separate databases; only signed packages move between them | No edit can reach `live` without the same checks | `CFG-050` |
+| Each part checks the signatures of a release itself | A program that only stores and delivers rules cannot make one | [ADR W-0015](../adr/w-0015-cells-and-parts.md) |
+| `test` and `live` are separate cells; only signed packages move between them | No edit can reach `live` without the same checks | `CFG-050` |
 
 ## 15. Kinds of documents
 
@@ -462,7 +472,7 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | `templates` | Message rules and templates | messages | Medium |
 | `texts` | Other texts in all languages | reach | Low |
 | `terms` | Terms and privacy notices | consent | High |
-| `connectors` | Connectors, providers, references to credentials | connectors | High |
+| `connectors` | Connectors and providers with their options; no address of a credential, no credential | connectors | High |
 | `settlement_agreements` | Schedules, shares, accounts | settlement | High |
 | `card_products` | Kinds of cards, processor, funding, fees, default controls | cards | High |
 | `loan_products` | Loan products and rules of decision | lending | High |
@@ -474,6 +484,7 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | `islamic` | Products, wording and screening rules of the Islamic range | reach | High |
 | `help` | Help articles, tree of topics, answer templates, questions of a dispute | support | Low |
 | `retention` | Retention periods | consent | High |
+| `residency` | For each class of data where it may lie, be processed and be copied, with the permit and its end ([security](../security.md) §6.4) | configuration | High |
 | `reports` | Reports, schedules, receivers | reporting | Medium |
 | `staff_queues` | Queues, deadlines, roles | operations | Medium |
 | `ussd_menu` | Menu tree and texts | reach | Medium |
@@ -487,7 +498,8 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | Fees | Largest fees, notice periods |
 | Taxes | Taxes and duties |
 | Complaints | Deadlines and escalation |
-| Data | Retention periods |
+| Data | Retention periods; places where data may be stored, processed and copied (`data.location`, `data.transferRule`), which bound the residency table |
+| Incidents | Deadlines for the authorities |
 | Wallets | Dormancy |
 | Reporting | Reporting calendar |
 | Identity | Identity registers, phone number format, age limits |

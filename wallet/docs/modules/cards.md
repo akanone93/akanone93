@@ -7,7 +7,7 @@ The module manages the life of the cards of a customer: request, delivery, activ
 | Module | `cards` · prefix `CRD` · risk High |
 | Depends on | `movement`, `wallets`, `connectors`, `parties`, `messages`, `risk` (through `movement`), `configuration` |
 | Used by | `support`, `trust`, `onboarding` (closing), `operations`, `settlement` |
-| Package and schema | `wallet/backend/internal/card`, schema `card` in `core` |
+| Package and schema | `wallet/backend/modules/cards`, package `card`, schema `card` in `core` |
 | Errors | `WLT-1900` to `WLT-1949` |
 
 ## 1. Scope

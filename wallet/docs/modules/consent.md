@@ -7,7 +7,7 @@ One record of what a customer accepted or agreed to, when, how and for how long;
 | Module | `consent` · prefix `CNS` · risk High |
 | Depends on | `parties`, `configuration` |
 | Used by | `onboarding`, `lending`, `marketplace`, `insights`, `messages`, `reporting` |
-| Package and schema | `wallet/backend/internal/consent`, schema `consent` in `vault` |
+| Package and schema | `wallet/backend/modules/consent`, schema `consent` in `vault` |
 | Errors | `WLT-1500` to `WLT-1549` |
 
 ## 1. Scope
@@ -323,7 +323,7 @@ The last three are final.
 | `consent.StartPrivacyRequest` | `customer`, `staff` | Make a request | `session`, `approve`, `permission+reason` |
 | `consent.GetPrivacyRequest`, `consent.ListPrivacyRequests` | `customer`, `staff` | State and result | `session`, `permission` |
 | `consent.CancelPrivacyRequest` | `customer` | Withdraw a request | `session` |
-| `consent.DecidePrivacyRequest` | `staff` | Run, refuse, correct | `permission+reason` |
+| `consent.DecidePrivacyRequest` | `staff` | Run, refuse, correct | `permission+reason`, `four-eyes+reason` for erasure |
 | `consent.SubmitPart` | `system` | A module delivers its part of a copy or deletion | `none` |
 | `consent.ConfirmClosed` | `system` | `onboarding` reports the relationship closed | `none` |
 | `consent.PlaceHold` | `staff` | Legal hold | `permission+reason` |

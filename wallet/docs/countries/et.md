@@ -153,6 +153,7 @@ The agent rules of the National Bank were not found.
 |---|---|---|---|---|
 | `data.law`, `data.authority` | Personal Data Protection Proclamation 1321/2024; Ethiopian Communications Authority | `reported` | PDP | Published 2024-07-24 |
 | `incidents.dataBreachHours` | 72 | `reported` | PDP | From a secondary page only |
+| `incidents.supervisorHours` | 24 | `assumed` | none | |
 | `data.location` | Personal data collected in Ethiopia is stored on servers in Ethiopia | `reported` | PDP | Rules for sensitive and critical data not confirmed |
 | `data.transferRule` | no transfer abroad without a basis in the proclamation and, where needed, approval | `assumed` | PDP | |
 | `retention.transactions` / `.identity` / `.logs` / `.complaints` | 10 / 10 / 10 / 10 years | `assumed` | AML, PDP | No period was found |

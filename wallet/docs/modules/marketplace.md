@@ -7,7 +7,7 @@ Partners offer services inside the super-app of an institution. The institution 
 | Module | `marketplace` · prefix `MKT` · risk High |
 | Depends on | `movement`, `wallets`, `ledger`, `merchants`, `consent`, `parties`, `messages`, `configuration` |
 | Used by | The plugin `market`, the business portal, partner servers, `support`, `operations`, `reporting` |
-| Package and schema | `wallet/backend/internal/market`, schema `market` in `core` |
+| Package and schema | `wallet/backend/modules/marketplace`, package `market`, schema `market` in `core` |
 | Errors | `WLT-2200` to `WLT-2249` |
 
 ## 1. Scope

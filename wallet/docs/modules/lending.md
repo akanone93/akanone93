@@ -7,7 +7,7 @@ A customer borrows from the bank or from a partner lender, sees the whole cost b
 | Module | `lending` · prefix `LND` · risk High |
 | Depends on | `movement`, `wallets`, `ledger`, `risk`, `consent`, `connectors`, `parties`, `messages`, `configuration` |
 | Used by | `onboarding` (closure), `operations`, `reporting`, `marketplace` (offers), through events |
-| Package and schema | `wallet/backend/internal/lending`, schema `lending` in `core` |
+| Package and schema | `wallet/backend/modules/lending`, schema `lending` in `core` |
 | Errors | `WLT-1950` to `WLT-1999` |
 
 ## 1. Scope
@@ -312,7 +312,7 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | `LND-033` | If the fact sheet of this offer version was not opened, then `lending.AcceptOffer` **MUST** refuse with `WLT-1957`. | S, E | High | SPEC |
 | `LND-034` | Acceptance **MUST** need an approval of the hash of the contract; if the hash differs from the stored offer, the module **MUST** refuse with `WLT-1958`. | S | High | SPEC |
 | `LND-035` | When the same acceptance is repeated, or two acceptances arrive at once, the module **MUST** create one loan and return it to both; if party state, exposure or product changed before the first acceptance, it **MUST** refuse with `WLT-1974` and decide again. | P, I, F | High | SPEC |
-| `LND-036` | When an offer is accepted, the module **MUST** put the contract as PDF into the inbox in the chosen language through the role `worker`, and send it by email where the customer asks. | E | High | SPEC |
+| `LND-036` | When an offer is accepted, the module **MUST** put the contract as PDF into the inbox in the chosen language, made in the part `worker`, and send it by email where the customer asks. | E | High | SPEC |
 
 ### 5.5 Payout
 
@@ -424,7 +424,7 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | `lending.RequestHardship` | `customer`, `merchant`, `business` | Ask for help | `session` |
 | `lending.AcceptHardshipOption` | `customer`, `merchant`, `business` | Accept a new schedule | `approve` |
 | `lending.DisputeRecord` | `customer` | Dispute a bureau record | `session` |
-| `lending.DecideApplication` | `staff` | Approve, refuse or ask for documents | `permission+reason` |
+| `lending.DecideApplication` | `staff` | Approve, refuse or ask for documents | `permission+reason`, `four-eyes+reason` above the product limit |
 | `lending.DecideHardship` | `staff` | Propose and approve an option | `four-eyes+reason` |
 | `lending.StopPenalty`, `RecordContact` | `staff` | Arrears work | `permission+reason` |
 | `lending.WriteOff`, `ConfirmFraud` | `staff` | Write-off and fraud | `four-eyes+reason` |

@@ -7,10 +7,10 @@ One place moves an institution onto the wallet system and, if it wishes, off it.
 | Module | `migration` · prefix `MIG` · risk High |
 | Depends on | Every module |
 | Used by | The operations portal |
-| Package and schema | `wallet/backend/internal/migration`, schema `migration` in `core` |
+| Package and schema | `wallet/backend/modules/migration`, schema `migration` in `core` |
 | Errors | `WLT-2600` to `WLT-2649` |
 
-Long runs are executed by the role `worker`.
+It runs in a process of its own in the part `staff`, which exists in the cell only from the first import to the end of hypercare. Foreign files are read in the part `worker`.
 
 ## 1. Scope
 

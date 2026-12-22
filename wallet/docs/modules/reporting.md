@@ -7,10 +7,10 @@ One place produces every report of the institution: finance, regulator, agents, 
 | Module | `reporting` · prefix `RPT` · risk High |
 | Depends on | Every module (read only), `configuration`, `connectors` |
 | Used by | `migration`, the operations portal |
-| Package and schema | `wallet/backend/internal/report`, schema `report` in `core` |
+| Package and schema | `wallet/backend/modules/reporting`, package `report`, schema `report` in `core` |
 | Errors | `WLT-2550` to `WLT-2599` |
 
-Small reports are served by the role `portal`; large reports are produced by the role `worker`.
+The module runs in a process of its own in the part `staff` and reads a replica. Small reports are answered at once, large ones are produced by background tasks.
 
 ## 1. Scope
 
@@ -57,7 +57,7 @@ No field holds a name or other personal value in the schema `report`; data sets 
 | `id` | `rpt_` | |
 | `definition_code`, `definition_version` | | Fixed at request |
 | `parameters`, `period_from`, `period_to` | | |
-| `requested_by` | user ID or `schedule` | |
+| `requested_by` | `stf_` ID or `schedule` | |
 | `state` | §3.1 | |
 | `data_as_of` | instant | |
 | `totals` | per currency | For financial |
@@ -73,7 +73,7 @@ No field holds a name or other personal value in the schema `report`; data sets 
 | `obligation_code` | text | Entry of the calendar |
 | `due_at` | instant | |
 | `state` | §3.2 | |
-| `approved_by` | user ID | Compliance officer |
+| `change_id` | `chg_` ID | Signatures of the compliance officer and of the person who prepared it |
 | `channel` | `connector`, `download` | |
 | `receipt_ref`, `external_reference` | | |
 
@@ -81,7 +81,7 @@ No field holds a name or other personal value in the schema `report`; data sets 
 
 | Record | Content |
 |---|---|
-| `download` | Run ID, user ID, time, reason, client |
+| `download` | Run ID, staff ID, time, reason, client |
 | `gl_delivery` | Business date, mapping version, control sum, state, receipt, attempts |
 | `warehouse_batch` | Date, data set, schema version, file, row count, hash, state |
 | `sar_entry` | Number `STR` with year and counter, case ID, run ID, state, authorised group only |
@@ -108,7 +108,7 @@ stateDiagram-v2
 | From | To | When |
 |---|---|---|
 | — | `queued` | `report.RequestReport` or a schedule |
-| `queued` | `running` | A worker takes it |
+| `queued` | `running` | A task takes it |
 | `running` | `ready` | Checks passed and the file is stored |
 | `running` | `blocked` | A financial total differs from the ledger, or a check rule fails |
 | `running` | `failed` | An error after the last attempt |
@@ -168,10 +168,10 @@ Events fill the operational read models; a nightly job after the day closing reb
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `RPT-020` | A request above `report.syncMaxRows` **MUST** run in the role `worker` on a replica with bounded memory, and **MUST NOT** raise the latency of payments above target. | L, F | High | SPEC |
+| `RPT-020` | A request above `report.syncMaxRows` **MUST** run as a background task on a replica with bounded memory, and **MUST NOT** raise the latency of payments above target. | L, F | High | SPEC |
 | `RPT-021` | At most `report.concurrentRuns` large runs **MUST** run per institution; further ones **MUST** wait in order. | I | Medium | SPEC |
 | `RPT-022` | The requester **MUST** be able to cancel a queued or running run, and **MUST** be told when it is ready or failed. | E | Low | SPEC |
-| `RPT-023` | A crash of a worker **MUST** lead to a repeat of the run, with at most `report.maxAttempts`, and **MUST NOT** leave a partial file readable. | F | High | SPEC |
+| `RPT-023` | A crash of a task **MUST** lead to a repeat of the run, with at most `report.maxAttempts`, and **MUST NOT** leave a partial file readable. | F | High | SPEC |
 | `RPT-024` | A repeated request with the same definition version, parameters and data time **MUST** return the existing run. | I | Medium | SPEC |
 | `RPT-025` | Files **MUST** be encrypted, expire after `report.fileLifetime` and every download **MUST** be recorded with person and time. | S, I | High | SPEC |
 | `RPT-026` | The rights on a report and on each column **MUST** be checked at request and at download; a missing right **MUST** refuse with `WLT-2553`. | S | High | SPEC |
@@ -306,7 +306,7 @@ None. Customers receive statements from `accounts`.
 | `RPT-011/a` | The read model lacks one journal of 100.00 | A day report is run | State `blocked`; the finance controller is alerted; no file is released |
 | `RPT-012/a` | A closed month | The same report is run on two days | The two files have the same SHA-256 |
 | `RPT-013/a` | A correction on the open day with a value date in a released month | The report is run again | A new run shows the line difference; the first file is unchanged |
-| `RPT-023/a` | A worker stops after half of 2,000,000 rows | Another takes the run | One complete file exists; the partial file is not readable |
+| `RPT-023/a` | A task stops after half of 2,000,000 rows | Another takes the run | One complete file exists; the partial file is not readable |
 | `RPT-026/a` | A marketing user without `wallet.report.personal` | A report with telephone numbers is requested | `WLT-2553` |
 | `RPT-032/a` | A prepared return approved on hash A, then regenerated with hash B | `report.SubmitReport` is called | `WLT-2557`; a new approval is needed |
 | `RPT-034/a` | The connector times out after the authority received the file | The module repeats | One receipt is stored; the authority holds one submission |

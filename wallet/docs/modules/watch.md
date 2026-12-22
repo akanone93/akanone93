@@ -126,6 +126,8 @@ For each movement the watch asks, with its own code:
 7. For an exit: is there a permit with the same amount and destination, and a statement of the connector?
 8. For `rule`: is the amount the one that the signed rule gives for the recorded inputs?
 
+**Where the proofs come from.** When an approval is used, `identity` writes its evidence into the same transaction, sealed to the proof key of the watch. Gates, connector programs, guard and PIN service send their statements straight to the collector. The checking program of the watch opens a proof only in its memory; stored and archived it is always sealed.
+
 A movement that passes is `proven`. Credits count for the cover only when proven. Debits and holds count at once, proven or not. So a fault of the watch can hold money back, but never set money free.
 
 The cover of all accounts that changed goes to the guard every `watch.coverInterval`. A full list goes out after a start and once an hour.
@@ -215,6 +217,7 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 | `SAF-014` | When a movement becomes `unproven` or `false`, the watch **MUST** open a finding and stop the accounts concerned within 5 s. | S, F | High | SPEC |
 | `SAF-015` | Inbound money **MUST** count for the cover only within the limits of §4.3. | P, S | High | SPEC |
 | `SAF-017` | The connector's statement about money that came in or went out **MUST** be compared with the original message stored by the gate or `callback`. A difference **MUST** stop the connector. | S, C | High | SPEC |
+| `SAF-019` | A proof **MUST** be opened only in the memory of the checking program and of the replay, and **MUST** be stored only sealed. The key **MUST** lie in the partition of the watch. | S | High | SPEC |
 | `SAF-018` | A payment confirmed on USSD **MUST** be compared with the session list of the operator where one is delivered, and the rule for unusual hours of §4.3 **MUST** apply everywhere. | S, I | High | SPEC |
 | `SAF-016` | Once a day the sum of all accounts of the watch, the ledger of the cell and the statements of the settlement accounts **MUST** be compared. A difference that no known movement explains **MUST** be a finding. | I, E | High | SPEC |
 
@@ -304,7 +307,6 @@ They are records of the watch and appear in the safety console. The cell learns 
 
 | Code | Reason | When | Customer sees |
 |---|---|---|---|
-| `WLT-2700` | `STOPPED_FOR_SAFETY` | A stop order concerns the request | This service is paused for safety. The money is safe |
 | `WLT-2701` | `SECOND_SIGNATURE_MISSING` | Lift without two valid signatures | — (staff) |
 | `WLT-2702` | `LIFT_WAITING` | `watch.liftWait` has not passed | — (staff), with the time |
 | `WLT-2703` | `SIGNER_NOT_ALLOWED` | The signer has no right, or prepared the content | — (staff) |

@@ -28,6 +28,7 @@ One key signs one `typ`, for one cell. The keys are listed in [security](../secu
 
 | `typ` | Signed by | Read by | Section |
 |---|---|---|---|
+| `wallet-session` | `identity` | Every part that serves a person | §2.4 |
 | `wallet-pin-proof` | PIN service | `identity`, guard, tap of the watch | §3 |
 | `wallet-instruction` | `engine` | Guard, connector programs, gates | §6 |
 | `wallet-permit` | Guard | `engine`, connector programs, gates, app of an agent, tap | §7 |
@@ -36,6 +37,7 @@ One key signs one `typ`, for one cell. The keys are listed in [security](../secu
 | `wallet-cover` | Watch | Guard | §9 |
 | `wallet-stop` | Watch | Every part | §10 |
 | `wallet-root`, `wallet-witness` | Each part that keeps a chain; second place | Watch, archive, auditors | §12 |
+| `wallet-staff-session` | `staff` | Every part that serves staff | §2.4 |
 | `wallet-staff-keys` | Two custodians | Every part that checks staff signatures | §4 |
 
 ### 1.3 Fixed texts
@@ -107,6 +109,8 @@ The content is called `approval_summary` in every interface. It is a canonical o
 | `key` | Thumbprint (RFC 7638) of the approval key |
 | `device` | Device ID of the platform |
 
+`identity` stores evidence encrypted for the person and, sealed, for the watch. The guard stores its hash. The movement names the hash in its cause (§11).
+
 The check needs the public key. It comes from the enrolment of §2.3, never from the request and never from the platform at the moment of the payment.
 
 ### 2.3 Enrolment of the keys of a phone
@@ -130,6 +134,19 @@ Every request of the app carries a pass, made by `wallet_identity` and checked b
 | `op`, `bh` | Operation and SHA-256 of the content |
 | `iat`, `nonce` | Time; 16 random bytes |
 | `sig` | Signature of the phone key over the members above |
+
+The **session token** is a statement of the type `wallet-session`, signed by `identity`:
+
+| Member | Content |
+|---|---|
+| `sub`, `sid` | Party ID, session ID |
+| `role`, `for` | Role; party or outlet for which the person acts, or empty |
+| `cnf` | Thumbprint of the phone key, or of the browser key of a company user. On USSD the ID of the operator's session |
+| `chan` | `app`, `ussd`, `business`, `partner` |
+| `way`, `at` | How the person signed in (`pin`, `device`, `key`, `code`, `none` for a USSD menu without PIN), and when |
+| `exp` | 5 min after `iat` |
+
+The token of staff is the type `wallet-staff-session`, signed by `staff`, with `sub` as a staff ID, `cnf` as the browser key and `sid`. It names no right.
 
 A pass is valid for 60 s and for the operation it names, with the calls to other parts that belong to this operation by the generated call table. A part that is taken over can therefore only do for a person what this person is asking for at this moment. Browsers of staff and companies make the same pass with a key that the browser cannot give away.
 
@@ -308,7 +325,7 @@ A class says whose word is needed before a movement counts as genuine. "Exit" ma
 | Class | Evidence | Checked in addition |
 |---|---|---|
 | `person` | Approval of the paying person (§2 or §3); for `approve+` two different proofs | The content, computed again from the movement, equals the signed bytes |
-| `company` | Approvals of as many different users as the rule of the company asks; the rule itself is approved by its administrators | Rule version, users, amount step |
+| `company` | Approvals of as many different users as the rule of the company asks; the rule itself is approved by its administrators. Where the rule allows software to pay: the signature of its registered key | Rule version, users, amount step; for software also destination and daily amount |
 | `mandate` | The mandate and its approval | §5 |
 | `code` | Approval that made the payer code; for cash also the confirmation of the agent | Purpose, ceiling, receiver, used once |
 | `inbound` | Inbound statement of the connector (§8.1) | Later the statement of the bank or network; until then the limits of [watch](../modules/watch.md) §4.3 |

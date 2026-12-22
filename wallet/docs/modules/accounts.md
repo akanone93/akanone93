@@ -7,7 +7,7 @@ One view shows everything a person holds: wallets, linked bank accounts, cards, 
 | Module | `accounts` · prefix `ACC` · risk High |
 | Depends on | `wallets`, `movement`, `connectors`, `parties`, `configuration` |
 | Used by | `insights`, `support`, `operations`, the plugins `home` and `accounts` |
-| Package and schema | `wallet/backend/internal/account`, schema `account` in `core` (names and notes in schema `account` in `vault`) |
+| Package and schema | `wallet/backend/modules/accounts`, package `account`, schema `account` in `core` (names and notes in schema `account` in `vault`) |
 | Errors | `WLT-1750` to `WLT-1799` |
 
 ## 1. Scope
@@ -252,7 +252,7 @@ The module calls only the modules it depends on. A page that shows amounts of ot
 | `account.PrepareTopUp` | `customer` | Quote between wallet and bank account | `session` |
 | `account.ImportEntries` | `system` (`migration`) | Take over the history of an earlier system, in batches with a key | `none` |
 
-The verification page is served by the public role behind the ingress; all other customer operations pass the gateway.
+The page that verifies a receipt is served by `business` without sign-in; it calls only `account.VerifyDocument`. All other customer operations arrive as sealed calls through `api`.
 
 ## 7. Events
 

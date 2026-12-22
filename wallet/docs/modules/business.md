@@ -7,7 +7,7 @@ A company uses one account together with several people, each with their own rig
 | Module | `business` · prefix `BUS` · risk High |
 | Depends on | `movement`, `wallets`, `parties`, `identity`, `transfers`, `payments`, `messages`, `configuration` |
 | Used by | The business portal, the plugin `business_tools`, company software through the interface of the module, `support`, `operations` |
-| Package and schema | `wallet/backend/internal/business`, schema `business` in `core` |
+| Package and schema | `wallet/backend/modules/business`, schema `business` in `core` |
 | Errors | `WLT-2150` to `WLT-2199` |
 
 ## 1. Scope
@@ -58,7 +58,7 @@ No field of this module is marked personal. Names, account numbers, addresses of
 
 | Field | Type | Notes |
 |---|---|---|
-| `id`, `account_id`, `version` | | |
+| `id`, `account_id`, `version` | | The version in force is also in the register of the guard with the evidence of the administrators |
 | `when.payment_type` | list of movement types or all | |
 | `when.account` | list of `wal_` or all | |
 | `when.amount_from`, `when.amount_to` | `Money` | Band; upper bound included |
@@ -83,7 +83,7 @@ No field of this module is marked personal. Names, account numbers, addresses of
 | `account_id`, `creator_id` | | |
 | `kind` | `payment`, `file` | |
 | `movement_id` or `file_id` | `mov_`, `blk_` | |
-| `content_hash`, `content_version` | hash, integer | What approvers sign |
+| `content_hash`, `content_version` | hash, integer | Hash of the content that every approver confirms: the `approval_summary` of the movement or container |
 | `requirement` | copy of the required approvers and order | Fixed when the order enters `waiting` |
 | `state`, `result` | §3.3 | `result`: `completed`, `failed`, `refused`, `partly` |
 | `urgent` | boolean | |
@@ -95,7 +95,7 @@ No field of this module is marked personal. Names, account numbers, addresses of
 |---|---|---|
 | `order_id`, `party_id`, `group` | | |
 | `decision` | `approved`, `declined` | |
-| `approval_id` | `apr_` | Proof from `identity` |
+| `approval_id` | `apr_` | Used approval in `identity`, with its evidence |
 | `content_hash`, `on_behalf_of` | hash, `pty_` or empty | |
 | `comment_ref` | note reference | Comments are `party.PutNote` references with author and time |
 
@@ -160,7 +160,7 @@ The uploaded file itself is deleted when the check ends. Only the hashes, the li
 | `technical_user.id`, `key_fingerprint`, `rights`, `allowed_addresses`, `state` | | Credentials as for the merchant interface |
 | `delivery.target`, `format`, `kind` | `sftp` or `webhook`; format; daily | Target address and key are stored as secrets references |
 | `download.party_id`, `file_kind`, `period`, `at` | | |
-| `audit.actor`, `action`, `subject`, `at` | | Records in the audit store of the platform, listed per company |
+| `audit.actor`, `action`, `subject`, `at` | | Records of the audit log, listed per company |
 
 ## 3. States
 
@@ -368,9 +368,11 @@ stateDiagram-v2
 
 1. The creator prepares a payment (`business.PreparePayment`, or a preparation of `transfers` or `payments` while acting for the company). The module finds the matching rules and calls `movement.Quote` with `second_person` (rule and number of approvers), which `movement` can add to but not remove (`MOV-054`).
 2. The creator submits with `movement.Submit` or `movement.ApproveWithPin`. Where a second person is needed, the movement enters `awaiting_approval` and the module creates the order from `movement.awaitingApproval`.
-3. Each approver calls `identity.PrepareApproval` with the order ID and content hash, then `business.DecideApproval`.
-4. When the requirement is met, the module calls `movement.DecideApproval`. All checks run again in `movement`.
+3. Each approver sees the content of the movement itself, confirms it with finger or face, with the PIN, or in the portal with the key of the own phone, and calls `business.DecideApproval` with the evidence.
+4. When the requirement is met, the module calls `movement.DecideApproval` with the evidence of all approvers. All checks run again in `movement`. Where the money leaves, the guard counts the approvers a second time against the rule and the keys in its own register ([guard](guard.md) §4.2, class `company`).
 5. In `single_owner` mode the owner's submission with `approve+` is the only approval.
+
+This module helps persons to agree. It cannot replace one: an order that it declares approved without the evidence is worth nothing to `movement` and the guard.
 
 ### 4.2 Strictest rule
 
@@ -401,13 +403,14 @@ All rules whose conditions match are combined: the required total is the largest
 | `BUS-013` | Where the order is `fixed`, a vote of group `B` before the group `A` minimum is met **MUST** be refused with `WLT-2156`. | U | Medium | SPEC |
 | `BUS-014` | An administrator **MUST** be able to name a substitute with dates; the substitute **MUST** count in the group and with the ceiling of the absent person only within those dates, and never for an order the substitute created. | U, E | High | SPEC |
 | `BUS-015` | A change of rules, users, rights or substitutes **MUST** need a second administrator, both approving the same content; in `single_owner` mode it **MUST** need `approve+` of the owner and takes effect after `business.ownerChangeDelay`, during which it can be withdrawn. When a change of rules or users is asked for, takes effect or is withdrawn, the module **MUST** announce it to all administrators. | I, S | High | SPEC |
+| `BUS-018` | When rules, approvers or their keys change, the module **MUST** hand the new version with the evidence of the administrators to the guard (`guard.RegisterCompanyRule`) before it takes effect. If the guard refuses it, then the old version **MUST** stay in force and the administrators **MUST** be told. | I, S | High | SPEC |
 | `BUS-017` | If a company has too few eligible approvers for the requirement of an order, then the module **MUST** refuse sending it for approval with `WLT-2153` and name what is missing. | U, E | Medium | SPEC |
 
 ### 5.3 Orders
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `BUS-020` | Every approver **MUST** sign the content hash of the order, and the approval of one approver **MUST NOT** be usable for another order or version. | S | High | SPEC |
+| `BUS-020` | Every approver **MUST** confirm the same content, which `movement` wrote, with an own key or PIN. The evidence **MUST** go unchanged to `movement`, and **MUST NOT** be usable for another order or version. | S, P | High | SPEC |
 | `BUS-021` | If anything in the content of an order changes after the first approval, then the module **MUST** discard all votes, raise the content version, return the order to `draft` and tell the earlier approvers. A change of rules **MUST NOT** alter the requirement of an order that is already `waiting`, unless the new requirement is stricter; then the order **MUST** return to `draft`. | U, M, I | High | SPEC |
 | `BUS-022` | When two approvers decide at the same time, the module **MUST** apply the votes one after another, meet the requirement at most once and call `movement.DecideApproval` or submit the container exactly once. If a decline and the last approval arrive at the same time, then exactly one **MUST** win; a decline after `executing` **MUST** be refused with `WLT-2154`. | P, I, F | High | SPEC |
 | `BUS-024` | If an order is not fully approved within `business.approvalLifetime`, or the movement expires first, then the module **MUST** set it `expired`, cancel the movement and tell the creator. When an approval given for an order that was withdrawn, expired or declined is presented, the module **MUST** refuse it with `WLT-2154` and **MUST NOT** move money. | I, S, F | High | SPEC |
@@ -461,7 +464,7 @@ All rules whose conditions match are combined: the required total is the largest
 |---|---|---|---|---|
 | `BUS-070` | The module **MUST** create invoices with customer, lines, tax, currency, due date and number without gaps per company and series, given in the same transaction that sends it, also when many are sent at once. | P, I, F | High | SPEC |
 | `BUS-071` | A sent invoice **MUST NOT** be changed or deleted; it is corrected only by a credit note with its own gap-free series. | U, S | High | SPEC |
-| `BUS-072` | The module **MUST** ask the role `worker` for a PDF in the company's look, and send it by link, QR code or to the inbox of a customer of the institution. | E | Medium | SPEC |
+| `BUS-072` | The module **MUST** have a PDF in the company's look made in the part `worker`, and send it by link, QR code or to the inbox of a customer of the institution. | E | Medium | SPEC |
 | `BUS-073` | When an incoming payment carries the invoice reference, the module **MUST** set the invoice `partly_paid` or `paid` and publish `business.invoicePaid`, once per movement. If a payment with an unknown or wrong reference arrives, then the module **MUST** keep it unmatched and let a user match it by hand, with the record of who did so. | I, E, F | High | SPEC |
 | `BUS-074` | If more is paid than is open, then the module **MUST** keep the excess as received money of the company, mark the invoice `paid` with the excess amount and offer a refund; it **MUST NOT** pay back by itself. If a payment is returned or reversed, then the module **MUST** reopen the amount and set the state by the due date. | U, I, E | High | SPEC |
 | `BUS-077` | The module **MUST** send reminders by the reminder plan of the company, never more than one per day and invoice, none after `paid` or `cancelled`, and **MUST** list open amounts by age in bands of 30 days. | I, E | Medium | SPEC |
@@ -479,7 +482,7 @@ All rules whose conditions match are combined: the required total is the largest
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `BUS-090` | The module **MUST** produce statements and exports of company wallets as `camt.053`, MT940, CSV with accounting columns and PDF, complete for the chosen period and consistent with `wallet.ListEntries`. | C, I | High | SPEC |
-| `BUS-091` | Where delivery is set up, the module **MUST** have the role `worker` deliver each business day's statement to the company's SFTP address or webhook, signed, retried for `business.deliveryRetry`, after which administrators are told; it **MUST NOT** skip a day. A statement **MUST** also be fetchable through the interface by period, and each download or delivery **MUST** be recorded per user or technical user. | I, C, F | Medium | SPEC |
+| `BUS-091` | Where delivery is set up, the module **MUST** deliver each business day's statement to the company's SFTP address or webhook through a connector of the type `file_delivery`, signed, retried for `business.deliveryRetry`, after which administrators are told; it **MUST NOT** skip a day. A statement **MUST** also be fetchable through the interface by period, and each download or delivery **MUST** be recorded per user or technical user. | I, C, F | Medium | SPEC |
 | `BUS-093` | The module **MUST** show all accounts, expected income from open invoices and collections, planned payments and a line for 90 days with the scenarios `expected`, `late` (income shifted by `business.lateShift`) and `cautious` (no unpaid income). If the line of a scenario falls below the alert floor, then the module **MUST** alert users with `view` of `position`, at most once per day and account. | U, I, E | Medium | SPEC |
 
 ### 5.11 Interface for company software
@@ -487,8 +490,8 @@ All rules whose conditions match are combined: the required total is the largest
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `BUS-100` | Company software **MUST** be authenticated with the same means as the merchant interface: a key held by the company, signed requests, allowed addresses, idempotency keys and replay refusal (`WLT-2180`). | S, C | High | SPEC |
-| `BUS-101` | A technical user **MUST** have own rights per service and account with a ceiling, **MUST NOT** approve or administer, and every payment it creates **MUST** need the approvals of persons. | S, U | High | SPEC |
-| `BUS-102` | Where a rule with `technical_auto` matches, a payment of a technical user below its amount band to an `active` supplier **MUST** be allowed without a person, up to `business.technicalDailyLimit`; a new supplier, changed details or a file **MUST NOT** use this way. | S, I | High | SPEC |
+| `BUS-101` | A technical user **MUST** have own rights per service and account with a ceiling, **MUST NOT** approve or administer, and every payment it creates **MUST** need the approvals of persons, except under `BUS-102`. | S, U | High | SPEC |
+| `BUS-102` | Where a rule with `technical_auto` matches, a payment of a technical user below its amount band to an `active` supplier **MUST** be allowed without a person, up to `business.technicalDailyLimit`. The request **MUST** carry a signature of the technical user's key over the content, and rule, key, suppliers and daily amount **MUST** be in the register of the guard with the evidence of the administrators. A new supplier, changed details or a file **MUST NOT** use this way. | S, I | High | SPEC |
 
 ### 5.12 Security
 
@@ -533,6 +536,8 @@ All rules whose conditions match are combined: the required total is the largest
 | `business.ApiCreatePayment`, `ApiUploadFile`, `ApiGetStatus` | `business` | Interface for company software, with the technical user as principal | `session` |
 | `business.GetPosition`, `SetAlertFloor` | `business` | Cash position | `session` |
 | `business.RequestClosure` | `business` | Close the company account | `approve+` |
+| `business.SetAccountStatus` | `staff` | Suspend a company account at once; restore it | `permission+reason`, `four-eyes+reason` to restore |
+| `business.ResetAdministrator` | `staff` | Name a new administrator after proof from the organisation, where no active one is left | `four-eyes+reason` |
 | `business.ListObligations`, `Close` | `system` | `ClosureParticipant` | `none` |
 
 ## 7. Events
@@ -659,6 +664,8 @@ Specification: [business portal](../ui/business-portal.md). Staff pages: [operat
 | `BUS-011/a` | The creator holds `approve` | The creator calls `business.DecideApproval` on the own order in `team` mode | `WLT-2157`, no vote |
 | `BUS-007/a` | A company with one owner | The owner submits ETB 1,000 with `approve+` | The movement completes without a second person |
 | `BUS-021/a` | An order of ETB 40,000 with one of two votes | The creator changes the amount to ETB 45,000 | Votes are discarded, state `draft`, the earlier approver is told |
+| `BUS-020/a` | An intruder in this module sets an order of ETB 900,000 to `approved` without votes | It calls `movement.DecideApproval` | `WLT-1114`; the guard is not even asked; the watch gets a signal |
+| `BUS-018/a` | An intruder lowers the rule of a company from two approvers to one in this module | A payment of ETB 200,000 with one approver is sent | The guard still knows two and refuses; the company is told that its rule differs |
 | `BUS-022/a` | One vote is missing | Two approvers send their vote in the same millisecond | One becomes the last vote, `movement.DecideApproval` is called once, the other gets `WLT-2154` |
 | `BUS-024/a` | An order with one of two votes and a lifetime of 24 h | 24 h pass | State `expired`, the movement is cancelled, the creator is told |
 | `BUS-008/a` | A user voted on a waiting order | The user is removed | The vote no longer counts, the sessions end within 10 s and the order waits again |

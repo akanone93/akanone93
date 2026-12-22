@@ -7,7 +7,7 @@ A customer who agrees sees where the money goes, sets budgets, sees what is comi
 | Module | `insights` · prefix `INS` · risk Medium |
 | Depends on | `accounts`, `connectors`, `consent`, `messages`, `configuration` |
 | Used by | `accounts` (categories of entries, through events), `trust`, `operations` |
-| Package and schema | `wallet/backend/internal/insight`, schema `insight` in `core` |
+| Package and schema | `wallet/backend/modules/insights`, package `insight`, schema `insight` in `core` |
 | Errors | `WLT-2350` to `WLT-2399` |
 
 ## 1. Scope

@@ -134,6 +134,7 @@ Worked example. A transfer of `XTS` 12,000 with a fee of 150 paid by the source:
 | `data.location` | all data, backups and logs stay in Testland | `defined` | this file | |
 | `data.transferRule` | storing or copying any data outside Testland is forbidden, without exception | `defined` | this file | |
 | `incidents.dataBreachHours` | 12 | `defined` | this file | |
+| `incidents.supervisorHours` | 2 | `defined` | this file | |
 | `retention.transactions` / `.identity` / `.logs` / `.complaints` | 12 / 8 / 3 / 5 years | `defined` | this file | |
 
 ## 11. Money laundering
