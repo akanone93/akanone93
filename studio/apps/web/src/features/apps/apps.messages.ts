@@ -202,18 +202,18 @@ export function appsMessages(i18n: I18n) {
       message: "No devices",
       comment: "Health badge: no device was active in the last seven days, so there is no rate.",
     }),
-    trendUp: (points: string) =>
+    trendUp: (count: number, points: string) =>
       i18n._({
         id: "apps.health.trend-up",
-        message: "Errors falling, {points} points",
-        values: { points },
+        message: "Errors falling, {count, plural, one {{points} point} other {{points} points}}",
+        values: { count, points },
         comment: "Error trend: crash-free rate rose against the seven days before; points is a number.",
       }),
-    trendDown: (points: string) =>
+    trendDown: (count: number, points: string) =>
       i18n._({
         id: "apps.health.trend-down",
-        message: "Errors rising, {points} points",
-        values: { points },
+        message: "Errors rising, {count, plural, one {{points} point} other {{points} points}}",
+        values: { count, points },
         comment: "Error trend: crash-free rate fell against the seven days before; points is a number.",
       }),
     trendFlat: i18n._({

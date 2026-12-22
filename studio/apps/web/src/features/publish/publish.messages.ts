@@ -179,17 +179,17 @@ export function publishMessages(i18n: I18n) {
       message: "Accessibility",
       comment: "Name of the accessibility report.",
     }),
-    reportErrors: (count: string) =>
+    reportErrors: (count: number) =>
       i18n._({
         id: "publish.reportErrors",
-        message: "{count} errors",
+        message: "{count, plural, one {# error} other {# errors}}",
         values: { count },
         comment: "Error count of a plugin in the reports.",
       }),
-    reportWarnings: (count: string) =>
+    reportWarnings: (count: number) =>
       i18n._({
         id: "publish.reportWarnings",
-        message: "{count} warnings",
+        message: "{count, plural, one {# warning} other {# warnings}}",
         values: { count },
         comment: "Warning count of a plugin in the reports.",
       }),
@@ -215,10 +215,10 @@ export function publishMessages(i18n: I18n) {
       message: "Acknowledge warnings",
       comment: "Button that opens the warnings dialog.",
     }),
-    acknowledged: (count: string) =>
+    acknowledged: (count: number) =>
       i18n._({
         id: "publish.acknowledged",
-        message: "{count} warnings acknowledged",
+        message: "{count, plural, one {# warning acknowledged} other {# warnings acknowledged}}",
         values: { count },
         comment: "Count of acknowledged warnings.",
       }),
