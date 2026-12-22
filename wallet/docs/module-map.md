@@ -40,7 +40,7 @@
 | [agents](modules/agents.md) | `AGT` | `agent` | 2050–2099 | movement, wallets, parties, onboarding, risk, settlement, messages | Agent network, cash services, float, commission |
 | [merchants](modules/merchants.md) | `MER` | `merchant` | 2100–2149 | movement, wallets, parties, onboarding, risk, settlement, connectors, messages | Merchants, shops, tills, QR, links, refunds |
 | [business](modules/business.md) | `BUS` | `business` | 2150–2199 | movement, wallets, parties, identity, transfers, payments, messages | Company users, approval rules, bulk payments, invoices |
-| [marketplace](modules/marketplace.md) | `MKT` | `market` | 2200–2249 | movement, wallets, ledger, consent, parties, messages | Partners, mini apps, offers, points |
+| [marketplace](modules/marketplace.md) | `MKT` | `market` | 2200–2249 | movement, wallets, ledger, merchants, consent, parties, messages | Partners, mini apps, offers, points |
 | [support](modules/support.md) | `SUP` | `support` | 2300–2349 | movement, accounts, parties, messages, risk | Help, chat, complaints, disputes |
 | [insights](modules/insights.md) | `INS` | `insight` | 2350–2399 | accounts, connectors, consent, parties, messages | Categories, budgets, forecasts, credit score view |
 | [trust](modules/trust.md) | `TRS` | `trust` | 2400–2449 | identity, risk, movement, cards, messages | Security centre, warnings, fraud report, emergency stop |

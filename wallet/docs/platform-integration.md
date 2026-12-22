@@ -153,7 +153,7 @@ The platform's USSD phase defines two delegates that the institution provides. T
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PLT-040` | The wallet system **MUST** implement the sign-in delegate. The PIN **MUST** be checked by the PIN service, never stored outside it, and never logged. | C, S | High | SPEC |
+| `PLT-040` | The wallet system **MUST** implement the sign-in delegate in two steps. `Start` recognises the phone number given by the operator and returns a token that allows the menu and public information only. `Verify` checks the PIN for private pages of the session, or for one action together with the hash of its summary. The PIN **MUST** be checked by the PIN service, never stored outside it, and never logged. | C, S | High | SPEC |
 | `PLT-041` | The token for a USSD session **MUST** be bound to the session key given by the platform, live no longer than the session, and carry the channel `ussd`, which selects the USSD limits. | C, S | High | SPEC |
 | `PLT-042` | The wallet system **MUST** implement the storage delegate with versions for concurrent changes, encryption, a size limit per person, and the retention rules of [consent](modules/consent.md). | C, S | Medium | SPEC |
 | `PLT-043` | While the USSD phase of the platform is not released, both delegates **MUST** be verified with a simulator of the platform's side. | C | Medium | SPEC |
