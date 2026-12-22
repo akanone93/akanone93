@@ -153,6 +153,23 @@ describe("[STU-061] left panels", () => {
     expect(buildNode(widget("ElevatedButton") as NonNullable<ReturnType<typeof widget>>).slots).toBeUndefined();
   });
 
+  test("[WGT-002] a new grid starts with two columns: without a column count the device cannot lay it out", () => {
+    const starter = {
+      text: "Text",
+      button: "Button",
+      chip: "Chip",
+      item: "List item",
+      title: "Title",
+      add: "Add",
+      first: "First",
+      second: "Second",
+    };
+    for (const type of ["GridView", "SliverGrid"]) {
+      const grid = buildNode(widget(type) as NonNullable<ReturnType<typeof widget>>, undefined, starter);
+      expect(grid.props?.["crossAxisCount"]).toBe(2);
+    }
+  });
+
   test("keyboard insert goes to the selection or its nearest container, through edit", async () => {
     const edit = mock<EditFn>();
     const place = insertionPoint(model, index, { ids: ["t1"], anchor: "t1", scope: "row" }, "r");

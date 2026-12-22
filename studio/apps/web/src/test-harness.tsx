@@ -7,7 +7,7 @@ import { createStudioI18n } from "@plux/i18n";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
-import { StrictMode } from "react";
+import { Profiler, StrictMode } from "react";
 import { App } from "./app.tsx";
 import type { EditSession } from "./features/editor/edit-session.ts";
 import type { SurfaceFactory } from "./features/plugin-canvas/surface.ts";
@@ -31,6 +31,8 @@ export interface Upstream extends UpstreamData {
   editor?: (edit: EditSession) => void;
   /** Renders under React's StrictMode, as `main.tsx` does: a development build mounts every effect twice. */
   strict?: boolean;
+  /** Called at each commit that rendered something, from React's own profiler. */
+  onCommit?: () => void;
 }
 
 /** Renders the whole app at `path` against the in-memory upstream. */
@@ -49,11 +51,19 @@ export function renderApp(path: string, state: Upstream = {}) {
     },
     history,
   );
-  const app = (
+  const studioApp = (
     <I18nProvider studio={studio}>
       <App session={session} router={router} />
     </I18nProvider>
   );
+  const app =
+    state.onCommit === undefined ? (
+      studioApp
+    ) : (
+      <Profiler id="studio" onRender={state.onCommit}>
+        {studioApp}
+      </Profiler>
+    );
   const utils = render(state.strict === true ? <StrictMode>{app}</StrictMode> : app);
   return { ...utils, router, session };
 }

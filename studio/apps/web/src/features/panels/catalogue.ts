@@ -235,6 +235,10 @@ function startProps(d: WidgetDescriptor, starter: StarterTexts | undefined): Rec
   if (starter !== undefined && (d.type === "Text" || d.type === "SelectableText") && props["data"] === "") {
     props["data"] = starter.text;
   }
+  // A grid needs its columns or a column width, neither of which the registry can mark as required.
+  if (starter !== undefined && (d.type === "GridView" || d.type === "SliverGrid")) {
+    props["crossAxisCount"] ??= 2;
+  }
   return props;
 }
 

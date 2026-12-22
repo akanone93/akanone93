@@ -211,9 +211,12 @@ export class EditSession {
     if (t !== undefined && (t.queue.length > 0 || t.inFlight !== null || t.paused || doc.revision < t.base.revision)) {
       return;
     }
+    // The saved edit read back says what the document says already: its content keeps its identity, so nothing is
+    // drawn or worked out again for it (STU-121).
+    const held = t !== undefined && JSON.stringify(t.local) === JSON.stringify(doc.content) ? t.local : doc.content;
     this.tracks.set(doc.path, {
-      base: doc,
-      local: doc.content,
+      base: { ...doc, content: held },
+      local: held,
       queue: [],
       inFlight: null,
       timer: t?.timer,

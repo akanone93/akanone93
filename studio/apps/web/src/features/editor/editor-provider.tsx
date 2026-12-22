@@ -8,6 +8,7 @@ import { limitDefault, type PermissionName } from "@plux/schema";
 import { notify } from "@plux/ui";
 import { createContext, type ReactElement, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
+import { useShallow } from "zustand/shallow";
 import { lockWorkerScriptURL } from "../../lib/trusted-worker.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import { useCurrentUser } from "../../lib/use-current-user.ts";
@@ -15,6 +16,7 @@ import { ConflictDialog } from "./conflict-dialog.tsx";
 import { documentTransport, loadSessionEntries, tabEditorSession, toServerDocument } from "./document-transport.ts";
 import { type EditRecord, EditSession, type EditState } from "./edit-session.ts";
 import { editorMessages } from "./editor.messages.ts";
+import type { JsonValue } from "./json-patch.ts";
 import { LockController, type LockStatus, LockUnavailable } from "./lock-controller.ts";
 import { lockTransport, type TickWorker, tabChannel, workerTicker } from "./lock-transport.ts";
 import { LockBanner, LockLostDialog } from "./lock-ui.tsx";
@@ -291,6 +293,23 @@ export function useEditSession(): EditSession {
 /** Selects from the surrounding editor's store. */
 export function useEditor<T>(selector: (state: EditState) => T): T {
   return useStore(useEditSession().store, selector);
+}
+
+/**
+ * What each document says now by its path, unsaved edits included. A save's progress changes a document's state several
+ * times and never what it says: the record stays the same meanwhile, so what shows the documents is not rendered for it
+ * (STU-121).
+ */
+export function useContents(): Readonly<Record<string, JsonValue>> {
+  return useSessionContents(useEditSession());
+}
+
+/** `useContents` of a session that is given, such as the app's: it needs no EditorProvider around it. */
+export function useSessionContents(session: EditSession): Readonly<Record<string, JsonValue>> {
+  return useStore(
+    session.store,
+    useShallow((st: EditState) => Object.fromEntries(Object.entries(st.docs).map(([path, d]) => [path, d.content]))),
+  );
 }
 
 /** The editing lock of the surrounding EditorProvider (F1). */

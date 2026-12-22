@@ -146,6 +146,25 @@ describe("[STU-063] V6 data source designer [DAT-080]", () => {
     ]);
   });
 
+  test("a new data source is born with a name the compiler accepts and no other source has ([DAT-001])", async () => {
+    renderApp(path, {
+      permissions: ["plugin.edit"],
+      documents,
+      appDocuments,
+      surface: surface(),
+      editor: () => undefined,
+      validator: validator(undefined),
+    });
+    await open("Data sources");
+    const add = await screen.findByRole("button", { name: "Add data source" });
+    const name = () => (screen.getByLabelText("Name") as HTMLInputElement).value;
+    fireEvent.click(add);
+    expect(name()).toBe("source2");
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "source3" } });
+    fireEvent.click(add);
+    expect(name()).toBe("source4");
+  });
+
   test("imports an OpenAPI document in the validator module and adds the result to the draft (L-12)", async () => {
     toolCalls.length = 0;
     let edit: EditSession | undefined;
