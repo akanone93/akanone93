@@ -16296,6 +16296,653 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.RefreshDeviceTokenResponse'
+  /plux.v1.UssdAdapterService/CreateUssdAdapter:
+    post:
+      tags:
+        - plux.v1.UssdAdapterService
+      summary: CreateUssdAdapter
+      description: |-
+        CreateUssdAdapter configures a connection from a profile. Secrets are
+         stored sealed and never returned (SEC-106).
+      operationId: plux.v1.UssdAdapterService.CreateUssdAdapter
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.CreateUssdAdapterRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.CreateUssdAdapterResponse'
+  /plux.v1.UssdAdapterService/DeleteUssdAdapter:
+    post:
+      tags:
+        - plux.v1.UssdAdapterService
+      summary: DeleteUssdAdapter
+      description: DeleteUssdAdapter removes a connection that serves no short code.
+      operationId: plux.v1.UssdAdapterService.DeleteUssdAdapter
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.DeleteUssdAdapterRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.DeleteUssdAdapterResponse'
+  /plux.v1.UssdAdapterService/ListGatewayProfiles:
+    post:
+      tags:
+        - plux.v1.UssdAdapterService
+      summary: ListGatewayProfiles
+      description: ListGatewayProfiles lists the operator profiles of this installation.
+      operationId: plux.v1.UssdAdapterService.ListGatewayProfiles
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListGatewayProfilesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListGatewayProfilesResponse'
+  /plux.v1.UssdAdapterService/ListUssdAdapters:
+    post:
+      tags:
+        - plux.v1.UssdAdapterService
+      summary: ListUssdAdapters
+      description: ListUssdAdapters lists an organisation's connections with their state.
+      operationId: plux.v1.UssdAdapterService.ListUssdAdapters
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListUssdAdaptersRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListUssdAdaptersResponse'
+  /plux.v1.UssdAdapterService/SwitchShortCodeAdapter:
+    post:
+      tags:
+        - plux.v1.UssdAdapterService
+      summary: SwitchShortCodeAdapter
+      description: |-
+        SwitchShortCodeAdapter makes another connection the active one of a
+         short code. It is never automatic; the change is approved where the
+         environment's controls ask for it, and audited (USSD-010).
+      operationId: plux.v1.UssdAdapterService.SwitchShortCodeAdapter
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.SwitchShortCodeAdapterRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.SwitchShortCodeAdapterResponse'
+  /plux.v1.UssdAdapterService/UpdateUssdAdapter:
+    post:
+      tags:
+        - plux.v1.UssdAdapterService
+      summary: UpdateUssdAdapter
+      description: UpdateUssdAdapter changes a connection. An absent secret stays as it is.
+      operationId: plux.v1.UssdAdapterService.UpdateUssdAdapter
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.UpdateUssdAdapterRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.UpdateUssdAdapterResponse'
+  /plux.v1.UssdService/ConfirmShortCode:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: ConfirmShortCode
+      description: |-
+        ConfirmShortCode records that the operator has confirmed the route in
+         writing, in place of a dial. It is for an installation administrator
+         (USSD-012).
+      operationId: plux.v1.UssdService.ConfirmShortCode
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ConfirmShortCodeRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ConfirmShortCodeResponse'
+  /plux.v1.UssdService/DecideShortCode:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: DecideShortCode
+      description: |-
+        DecideShortCode approves or refuses a proven short code. It is for an
+         installation administrator (USSD-012).
+      operationId: plux.v1.UssdService.DecideShortCode
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.DecideShortCodeRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.DecideShortCodeResponse'
+  /plux.v1.UssdService/GetShortCodeRoutes:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: GetShortCodeRoutes
+      description: GetShortCodeRoutes returns what a short code and its sub-codes open.
+      operationId: plux.v1.UssdService.GetShortCodeRoutes
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.GetShortCodeRoutesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.GetShortCodeRoutesResponse'
+  /plux.v1.UssdService/GetUssdSettings:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: GetUssdSettings
+      description: |-
+        GetUssdSettings returns an app's settings on the channel in one
+         environment.
+      operationId: plux.v1.UssdService.GetUssdSettings
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.GetUssdSettingsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.GetUssdSettingsResponse'
+  /plux.v1.UssdService/ListShortCodes:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: ListShortCodes
+      description: ListShortCodes lists the organisation's short codes.
+      operationId: plux.v1.UssdService.ListShortCodes
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListShortCodesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListShortCodesResponse'
+  /plux.v1.UssdService/RegisterShortCode:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: RegisterShortCode
+      description: |-
+        RegisterShortCode records a short code of the organisation. It opens
+         nothing until its ownership is proven and an installation administrator
+         has approved it (USSD-012). PLX-3205 when another organisation has it.
+      operationId: plux.v1.UssdService.RegisterShortCode
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.RegisterShortCodeRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.RegisterShortCodeResponse'
+  /plux.v1.UssdService/ReleaseShortCode:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: ReleaseShortCode
+      description: ReleaseShortCode gives a short code up; its routes are removed.
+      operationId: plux.v1.UssdService.ReleaseShortCode
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ReleaseShortCodeRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ReleaseShortCodeResponse'
+  /plux.v1.UssdService/SetShortCodeRoutes:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: SetShortCodeRoutes
+      description: |-
+        SetShortCodeRoutes replaces the routes of a short code (USSD-013).
+         PLX-3201 when a target is missing, or when the code itself would open a
+         plugin; PLX-1030 when the routes changed since expected_version.
+      operationId: plux.v1.UssdService.SetShortCodeRoutes
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.SetShortCodeRoutesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.SetShortCodeRoutesResponse'
+  /plux.v1.UssdService/SetUssdSettings:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: SetUssdSettings
+      description: |-
+        SetUssdSettings replaces them. Pausing the channel leaves every other
+         channel as it is (CHN-024).
+      operationId: plux.v1.UssdService.SetUssdSettings
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.SetUssdSettingsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.SetUssdSettingsResponse'
+  /plux.v1.UssdService/StartShortCodeProof:
+    post:
+      tags:
+        - plux.v1.UssdService
+      summary: StartShortCodeProof
+      description: |-
+        StartShortCodeProof returns a one-time number to dial after the short
+         code, such as *847*402913#. The dial proves the code when it arrives
+         through the code's adapter (USSD-012).
+      operationId: plux.v1.UssdService.StartShortCodeProof
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.StartShortCodeProofRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.StartShortCodeProofResponse'
   /plux.v1.WebhookService/CreateWebhook:
     post:
       tags:
@@ -19314,6 +19961,27 @@ components:
           title: factor
       title: ConfirmFactorResponse
       additionalProperties: false
+    plux.v1.ConfirmShortCodeRequest:
+      type: object
+      properties:
+        shortCodeId:
+          type: string
+          title: short_code_id
+        reference:
+          type: string
+          title: reference
+          description: reference names the operator's confirmation, such as a contract number.
+      title: ConfirmShortCodeRequest
+      additionalProperties: false
+    plux.v1.ConfirmShortCodeResponse:
+      type: object
+      properties:
+        shortCode:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.ShortCode'
+          title: short_code
+      title: ConfirmShortCodeResponse
+      additionalProperties: false
     plux.v1.ConnectionEvent:
       type: object
       properties:
@@ -20456,6 +21124,52 @@ components:
           title: upstream
       title: CreateUpstreamResponse
       additionalProperties: false
+    plux.v1.CreateUssdAdapterRequest:
+      type: object
+      properties:
+        orgId:
+          type: string
+          title: org_id
+        name:
+          type: string
+          title: name
+        profile:
+          type: string
+          title: profile
+        values:
+          type: object
+          title: values
+          additionalProperties:
+            type: string
+            title: value
+        secrets:
+          type: object
+          title: secrets
+          additionalProperties:
+            type: string
+            title: value
+          description: |-
+            secrets are the values of the secret fields. They appear in no response,
+             log or audit entry (SEC-092).
+        allowedNetworks:
+          type: array
+          items:
+            type: string
+          title: allowed_networks
+        region:
+          type: string
+          title: region
+      title: CreateUssdAdapterRequest
+      additionalProperties: false
+    plux.v1.CreateUssdAdapterResponse:
+      type: object
+      properties:
+        adapter:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.UssdAdapter'
+          title: adapter
+      title: CreateUssdAdapterResponse
+      additionalProperties: false
     plux.v1.CreateWebhookRequest:
       type: object
       properties:
@@ -20603,6 +21317,30 @@ components:
             - $ref: '#/components/schemas/plux.v1.ApprovalRequest'
           title: approval
       title: DecideApprovalResponse
+      additionalProperties: false
+    plux.v1.DecideShortCodeRequest:
+      type: object
+      properties:
+        shortCodeId:
+          type: string
+          title: short_code_id
+        approve:
+          type: boolean
+          title: approve
+        note:
+          type: string
+          title: note
+          description: note is required for a refusal.
+      title: DecideShortCodeRequest
+      additionalProperties: false
+    plux.v1.DecideShortCodeResponse:
+      type: object
+      properties:
+        shortCode:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.ShortCode'
+          title: short_code
+      title: DecideShortCodeResponse
       additionalProperties: false
     plux.v1.DeleteAlertRuleRequest:
       type: object
@@ -20974,6 +21712,18 @@ components:
     plux.v1.DeleteUserIdentityProviderResponse:
       type: object
       title: DeleteUserIdentityProviderResponse
+      additionalProperties: false
+    plux.v1.DeleteUssdAdapterRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+      title: DeleteUssdAdapterRequest
+      additionalProperties: false
+    plux.v1.DeleteUssdAdapterResponse:
+      type: object
+      title: DeleteUssdAdapterResponse
       additionalProperties: false
     plux.v1.DeleteWebhookRequest:
       type: object
@@ -24575,6 +25325,66 @@ components:
       title: FunnelStep
       additionalProperties: false
       description: FunnelStep is one step of a funnel result.
+    plux.v1.GatewayProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+          description: id is the profile's name, such as "ethio-telecom-smpp".
+        title:
+          type: string
+          title: title
+        description:
+          type: string
+          title: description
+        kind:
+          type: string
+          title: kind
+          description: 'kind is the protocol: "http", "smpp", "africastalking" or "simulator".'
+        country:
+          type: string
+          title: country
+        capabilities:
+          type: array
+          items:
+            type: string
+          title: capabilities
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.GatewayProfileField'
+          title: fields
+          description: fields are the values to fill in for a connection.
+      title: GatewayProfile
+      additionalProperties: false
+      description: GatewayProfile is what is known about an operator's gateway.
+    plux.v1.GatewayProfileField:
+      type: object
+      properties:
+        name:
+          type: string
+          title: name
+        label:
+          type: string
+          title: label
+        description:
+          type: string
+          title: description
+        type:
+          type: string
+          title: type
+          description: type is "string", "integer", "boolean", "duration" or "secret".
+        required:
+          type: boolean
+          title: required
+        default:
+          type: string
+          title: default
+          description: default is the profile's own value, empty when there is none.
+      title: GatewayProfileField
+      additionalProperties: false
+      description: GatewayProfileField is a value of a connection.
     plux.v1.GenerateProjectRequest:
       type: object
       properties:
@@ -26370,6 +27180,23 @@ components:
           title: changes
       title: GetShellStatusResponse
       additionalProperties: false
+    plux.v1.GetShortCodeRoutesRequest:
+      type: object
+      properties:
+        shortCodeId:
+          type: string
+          title: short_code_id
+      title: GetShortCodeRoutesRequest
+      additionalProperties: false
+    plux.v1.GetShortCodeRoutesResponse:
+      type: object
+      properties:
+        routes:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.ShortCodeRoutes'
+          title: routes
+      title: GetShortCodeRoutesResponse
+      additionalProperties: false
     plux.v1.GetSignedControlRequest:
       type: object
       properties:
@@ -26510,6 +27337,26 @@ components:
             - $ref: '#/components/schemas/plux.v1.UserIdentityProvider'
           title: provider
       title: GetUserIdentityProviderResponse
+      additionalProperties: false
+    plux.v1.GetUssdSettingsRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environment:
+          type: string
+          title: environment
+      title: GetUssdSettingsRequest
+      additionalProperties: false
+    plux.v1.GetUssdSettingsResponse:
+      type: object
+      properties:
+        settings:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.UssdSettings'
+          title: settings
+      title: GetUssdSettingsResponse
       additionalProperties: false
     plux.v1.GetVisualDiffImageRequest:
       type: object
@@ -28925,6 +29772,20 @@ components:
           title: funnels
       title: ListFunnelsResponse
       additionalProperties: false
+    plux.v1.ListGatewayProfilesRequest:
+      type: object
+      title: ListGatewayProfilesRequest
+      additionalProperties: false
+    plux.v1.ListGatewayProfilesResponse:
+      type: object
+      properties:
+        profiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.GatewayProfile'
+          title: profiles
+      title: ListGatewayProfilesResponse
+      additionalProperties: false
     plux.v1.ListGrantsRequest:
       type: object
       properties:
@@ -29874,6 +30735,35 @@ components:
           title: page
       title: ListSessionsResponse
       additionalProperties: false
+    plux.v1.ListShortCodesRequest:
+      type: object
+      properties:
+        orgId:
+          type: string
+          title: org_id
+          description: |-
+            org_id is the organisation; an installation administrator may leave it
+             empty to list the codes that wait for a decision in every one.
+        page:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.Page'
+          title: page
+      title: ListShortCodesRequest
+      additionalProperties: false
+    plux.v1.ListShortCodesResponse:
+      type: object
+      properties:
+        shortCodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.ShortCode'
+          title: short_codes
+        page:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.PageResult'
+          title: page
+      title: ListShortCodesResponse
+      additionalProperties: false
     plux.v1.ListSignInProvidersRequest:
       type: object
       properties:
@@ -30146,6 +31036,32 @@ components:
             - $ref: '#/components/schemas/plux.v1.PageResult'
           title: page
       title: ListUsagesResponse
+      additionalProperties: false
+    plux.v1.ListUssdAdaptersRequest:
+      type: object
+      properties:
+        orgId:
+          type: string
+          title: org_id
+        page:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.Page'
+          title: page
+      title: ListUssdAdaptersRequest
+      additionalProperties: false
+    plux.v1.ListUssdAdaptersResponse:
+      type: object
+      properties:
+        adapters:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.UssdAdapter'
+          title: adapters
+        page:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.PageResult'
+          title: page
+      title: ListUssdAdaptersResponse
       additionalProperties: false
     plux.v1.ListVariablesRequest:
       type: object
@@ -32597,6 +33513,32 @@ components:
       type: object
       title: RegisterPushTokenResponse
       additionalProperties: false
+    plux.v1.RegisterShortCodeRequest:
+      type: object
+      properties:
+        orgId:
+          type: string
+          title: org_id
+        code:
+          type: string
+          title: code
+        country:
+          type: string
+          title: country
+        description:
+          type: string
+          title: description
+      title: RegisterShortCodeRequest
+      additionalProperties: false
+    plux.v1.RegisterShortCodeResponse:
+      type: object
+      properties:
+        shortCode:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.ShortCode'
+          title: short_code
+      title: RegisterShortCodeResponse
+      additionalProperties: false
     plux.v1.Release:
       type: object
       properties:
@@ -32807,6 +33749,18 @@ components:
       title: ReleaseRequest
       additionalProperties: false
       description: ReleaseRequest is the server-side state of one publish flow.
+    plux.v1.ReleaseShortCodeRequest:
+      type: object
+      properties:
+        shortCodeId:
+          type: string
+          title: short_code_id
+      title: ReleaseShortCodeRequest
+      additionalProperties: false
+    plux.v1.ReleaseShortCodeResponse:
+      type: object
+      title: ReleaseShortCodeResponse
+      additionalProperties: false
     plux.v1.RemoveMemberRequest:
       type: object
       properties:
@@ -35039,6 +35993,28 @@ components:
           title: settings
       title: SetShellSettingsResponse
       additionalProperties: false
+    plux.v1.SetShortCodeRoutesRequest:
+      type: object
+      properties:
+        routes:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.ShortCodeRoutes'
+          title: routes
+        expectedVersion:
+          type: string
+          title: expected_version
+          format: int64
+      title: SetShortCodeRoutesRequest
+      additionalProperties: false
+    plux.v1.SetShortCodeRoutesResponse:
+      type: object
+      properties:
+        routes:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.ShortCodeRoutes'
+          title: routes
+      title: SetShortCodeRoutesResponse
+      additionalProperties: false
     plux.v1.SetStateCommand:
       type: object
       properties:
@@ -35121,6 +36097,28 @@ components:
     plux.v1.SetUserIdentityProviderResponse:
       type: object
       title: SetUserIdentityProviderResponse
+      additionalProperties: false
+    plux.v1.SetUssdSettingsRequest:
+      type: object
+      properties:
+        settings:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.UssdSettings'
+          title: settings
+        expectedVersion:
+          type: string
+          title: expected_version
+          format: int64
+      title: SetUssdSettingsRequest
+      additionalProperties: false
+    plux.v1.SetUssdSettingsResponse:
+      type: object
+      properties:
+        settings:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.UssdSettings'
+          title: settings
+      title: SetUssdSettingsResponse
       additionalProperties: false
     plux.v1.SetVariableRequest:
       type: object
@@ -35264,6 +36262,120 @@ components:
       description: |-
         ShellSettings is everything about an app that needs a new store build
          when it changes (GEN-004, ADR-0024).
+    plux.v1.ShortCode:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        orgId:
+          type: string
+          title: org_id
+        code:
+          type: string
+          title: code
+          description: code is the short code without its star and hash, such as "847".
+        country:
+          type: string
+          title: country
+          description: |-
+            country is the ISO 3166-1 code of the country the code is dialled in;
+             the same code may belong to two organisations in two countries.
+        adapterId:
+          type: string
+          title: adapter_id
+          description: |-
+            adapter_id names the active connection that serves the code, empty when
+             there is none yet; a code has one at a time (USSD-010).
+        state:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.ShortCodeState'
+          title: state
+        proof:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.ShortCodeProof'
+          title: proof
+        description:
+          type: string
+          title: description
+        decisionNote:
+          type: string
+          title: decision_note
+          description: decision_note is the administrator's reason for a refusal.
+        createdAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: created_at
+        provenAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: proven_at
+        decidedAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: decided_at
+      title: ShortCode
+      additionalProperties: false
+    plux.v1.ShortCodeProof:
+      type: string
+      title: ShortCodeProof
+      enum:
+        - SHORT_CODE_PROOF_UNSPECIFIED
+        - SHORT_CODE_PROOF_DIAL
+        - SHORT_CODE_PROOF_OPERATOR
+      description: ShortCodeProof is how the ownership of a short code was shown.
+    plux.v1.ShortCodeRoutes:
+      type: object
+      properties:
+        shortCodeId:
+          type: string
+          title: short_code_id
+        version:
+          type: string
+          title: version
+          format: int64
+          description: |-
+            version counts the changes; SetShortCodeRoutes names the one it
+             replaces.
+        app:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.UssdAppTarget'
+          title: app
+          description: app is what the code itself opens when it belongs to one app.
+        menu:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.UssdMenuEntry'
+          title: menu
+          description: |-
+            menu lists the apps of a shared code, in order; it is empty when app is
+             set (USSD-013, USSD-014).
+        menuTitle:
+          type: object
+          title: menu_title
+          additionalProperties:
+            type: string
+            title: value
+          description: menu_title is the first line of the menu, by language.
+        subCodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.UssdSubCode'
+          title: sub_codes
+          description: sub_codes are the codes after the short code.
+      title: ShortCodeRoutes
+      additionalProperties: false
+      description: ShortCodeRoutes is what a short code opens.
+    plux.v1.ShortCodeState:
+      type: string
+      title: ShortCodeState
+      enum:
+        - SHORT_CODE_STATE_UNSPECIFIED
+        - SHORT_CODE_STATE_UNPROVEN
+        - SHORT_CODE_STATE_PROVEN
+        - SHORT_CODE_STATE_ACTIVE
+        - SHORT_CODE_STATE_REFUSED
+      description: ShortCodeState is how far a short code has come (USSD-012).
     plux.v1.SignInProvider:
       type: object
       properties:
@@ -35648,6 +36760,27 @@ components:
           title: expires_at
       title: StartSamlLoginResponse
       additionalProperties: false
+    plux.v1.StartShortCodeProofRequest:
+      type: object
+      properties:
+        shortCodeId:
+          type: string
+          title: short_code_id
+      title: StartShortCodeProofRequest
+      additionalProperties: false
+    plux.v1.StartShortCodeProofResponse:
+      type: object
+      properties:
+        dial:
+          type: string
+          title: dial
+          description: dial is what to dial, such as "*847*402913#".
+        expiresAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: expires_at
+      title: StartShortCodeProofResponse
+      additionalProperties: false
     plux.v1.StateChange:
       type: object
       properties:
@@ -35872,6 +37005,36 @@ components:
       title: SwitchMockCommand
       additionalProperties: false
       description: SwitchMockCommand switches a data-source mock and its state (DAT-080).
+    plux.v1.SwitchShortCodeAdapterRequest:
+      type: object
+      properties:
+        shortCodeId:
+          type: string
+          title: short_code_id
+        adapterId:
+          type: string
+          title: adapter_id
+        reason:
+          type: string
+          title: reason
+          description: reason is kept in the audit log.
+      title: SwitchShortCodeAdapterRequest
+      additionalProperties: false
+    plux.v1.SwitchShortCodeAdapterResponse:
+      type: object
+      properties:
+        shortCode:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.ShortCode'
+          title: short_code
+        pendingApprovalId:
+          type: string
+          title: pending_approval_id
+          description: |-
+            pending_approval_id names the approval the change waits for; empty when
+             it took effect.
+      title: SwitchShortCodeAdapterResponse
+      additionalProperties: false
     plux.v1.SyncEvent:
       type: object
       properties:
@@ -36583,6 +37746,53 @@ components:
           title: upstream
       title: UpdateUpstreamResponse
       additionalProperties: false
+    plux.v1.UpdateUssdAdapterRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        name:
+          type: string
+          title: name
+        values:
+          type: object
+          title: values
+          additionalProperties:
+            type: string
+            title: value
+        secrets:
+          type: object
+          title: secrets
+          additionalProperties:
+            type: string
+            title: value
+        allowedNetworks:
+          type: array
+          items:
+            type: string
+          title: allowed_networks
+        region:
+          type: string
+          title: region
+        enabled:
+          type: boolean
+          title: enabled
+        expectedVersion:
+          type: string
+          title: expected_version
+          format: int64
+      title: UpdateUssdAdapterRequest
+      additionalProperties: false
+    plux.v1.UpdateUssdAdapterResponse:
+      type: object
+      properties:
+        adapter:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.UssdAdapter'
+          title: adapter
+      title: UpdateUssdAdapterResponse
+      additionalProperties: false
     plux.v1.UploadAssetChunkRequest:
       type: object
       properties:
@@ -37115,6 +38325,185 @@ components:
       description: |-
         UserIdentityProvider is the customer identity provider an environment's
          user tokens come from (SEC-026).
+    plux.v1.UssdAdapter:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        orgId:
+          type: string
+          title: org_id
+        name:
+          type: string
+          title: name
+        profile:
+          type: string
+          title: profile
+        values:
+          type: object
+          title: values
+          additionalProperties:
+            type: string
+            title: value
+          description: values are the fields that are not secret, by name.
+        secretsSet:
+          type: array
+          items:
+            type: string
+          title: secrets_set
+          description: secrets_set names the secret fields that have a value.
+        allowedNetworks:
+          type: array
+          items:
+            type: string
+          title: allowed_networks
+          description: allowed_networks are the CIDR ranges the gateway calls from (USSD-011).
+        region:
+          type: string
+          title: region
+          description: |-
+            region is the ISO 3166-1 code of the country the endpoint is declared to
+             stand in (USSD-037).
+        enabled:
+          type: boolean
+          title: enabled
+        shortCodeIds:
+          type: array
+          items:
+            type: string
+          title: short_code_ids
+          description: short_code_ids are the codes the connection serves now.
+        ready:
+          type: boolean
+          title: ready
+          description: |-
+            ready says whether an instance has a working connection, and problem
+             why not.
+        problem:
+          type: string
+          title: problem
+        outsideResidencyRegion:
+          type: boolean
+          title: outside_residency_region
+          description: |-
+            outside_residency_region warns that region is not the installation's
+             data-residency region (USSD-037).
+        version:
+          type: string
+          title: version
+          format: int64
+        createdAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: created_at
+        updatedAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: updated_at
+      title: UssdAdapter
+      additionalProperties: false
+    plux.v1.UssdAppTarget:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environment:
+          type: string
+          title: environment
+      title: UssdAppTarget
+      additionalProperties: false
+      description: UssdAppTarget is an app in one environment.
+    plux.v1.UssdMenuEntry:
+      type: object
+      properties:
+        app:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.UssdAppTarget'
+          title: app
+        label:
+          type: object
+          title: label
+          additionalProperties:
+            type: string
+            title: value
+          description: |-
+            label is the entry's text by language; an absent language has the app's
+             name.
+        hidden:
+          type: boolean
+          title: hidden
+      title: UssdMenuEntry
+      additionalProperties: false
+      description: UssdMenuEntry is an app in the menu of a shared short code.
+    plux.v1.UssdSettings:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environment:
+          type: string
+          title: environment
+        version:
+          type: string
+          title: version
+          format: int64
+        paused:
+          type: boolean
+          title: paused
+          description: |-
+            paused ends every session of the app on the channel and answers new ones
+             with paused_message (CHN-024).
+        pausedMessage:
+          type: object
+          title: paused_message
+          additionalProperties:
+            type: string
+            title: value
+          description: |-
+            paused_message is the text by language; an absent language has the
+             channel's own.
+        testNumbers:
+          type: array
+          items:
+            type: string
+          title: test_numbers
+          description: |-
+            test_numbers are the E.164 numbers whose sessions may stream to the dev
+             tools (USSD-038).
+        updatedAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: updated_at
+      title: UssdSettings
+      additionalProperties: false
+      description: UssdSettings are an app's run-time settings on the channel.
+    plux.v1.UssdSubCode:
+      type: object
+      properties:
+        code:
+          type: string
+          title: code
+          description: code is digits separated by stars, such as "1" or "2*5".
+        app:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.UssdAppTarget'
+          title: app
+        plugin:
+          type: string
+          title: plugin
+          description: |-
+            plugin is the key of a plugin that the app has enabled for USSD; empty
+             opens the app's home menu.
+        route:
+          type: string
+          title: route
+          description: route is the route of a page, in place of plugin.
+      title: UssdSubCode
+      additionalProperties: false
+      description: UssdSubCode is what follows a short code and where it leads (USSD-013).
     plux.v1.ValidateDraftRequest:
       type: object
       properties:
@@ -37725,3 +39114,13 @@ tags:
        are sender-constrained with DPoP (SEC-020) and refresh needs fresh
        attestation (SEC-025). There is deliberately no long-lived refresh
        token.
+  - name: plux.v1.UssdService
+    description: |-
+      UssdService serves the short codes of an organisation, what each of them
+       opens, and an app's run-time settings on the USSD channel (USSD-012 to
+       USSD-014, CHN-024, ADR-0131). They are run-time configuration: a change is
+       audited and takes effect without a release.
+  - name: plux.v1.UssdAdapterService
+    description: |-
+      UssdAdapterService serves the connections to operators and providers
+       (USSD-002, USSD-010, ADR-0129).

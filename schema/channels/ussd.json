@@ -44,6 +44,15 @@
         "en": "More"
       },
       "description": "Shows the next part of a long text or list."
+    },
+    {
+      "name": "skip",
+      "key": "#",
+      "label": {
+        "am": "ዝለል",
+        "en": "Skip"
+      },
+      "description": "Leaves an optional input empty and goes to the next one."
     }
   ]
 }

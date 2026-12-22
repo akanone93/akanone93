@@ -4378,6 +4378,7 @@ var channels = [...]Channel{
 			{Name: "back", Key: "0", Label: map[string]string{"am": "ተመለስ", "en": "Back"}, Description: "Returns to the screen before this one."},
 			{Name: "home", Key: "00", Label: map[string]string{"am": "ዋና ማውጫ", "en": "Main menu"}, Description: "Returns to the app's home menu."},
 			{Name: "more", Key: "98", Label: map[string]string{"am": "ተጨማሪ", "en": "More"}, Description: "Shows the next part of a long text or list."},
+			{Name: "skip", Key: "#", Label: map[string]string{"am": "ዝለል", "en": "Skip"}, Description: "Leaves an optional input empty and goes to the next one."},
 		},
 	},
 }

@@ -10660,7 +10660,8 @@ export const textChannels: readonly TextChannelDescriptor[] = [
     "controls": [
       {"name": "back", "key": "0", "label": {"am": "ተመለስ", "en": "Back"}, "description": "Returns to the screen before this one."},
       {"name": "home", "key": "00", "label": {"am": "ዋና ማውጫ", "en": "Main menu"}, "description": "Returns to the app's home menu."},
-      {"name": "more", "key": "98", "label": {"am": "ተጨማሪ", "en": "More"}, "description": "Shows the next part of a long text or list."}
+      {"name": "more", "key": "98", "label": {"am": "ተጨማሪ", "en": "More"}, "description": "Shows the next part of a long text or list."},
+      {"name": "skip", "key": "#", "label": {"am": "ዝለል", "en": "Skip"}, "description": "Leaves an optional input empty and goes to the next one."}
     ]
   }
 ];

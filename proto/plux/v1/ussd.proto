@@ -1,0 +1,374 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package plux.v1;
+
+import "google/protobuf/timestamp.proto";
+import "plux/v1/common.proto";
+
+option go_package = "github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1";
+
+// UssdService serves the short codes of an organisation, what each of them
+// opens, and an app's run-time settings on the USSD channel (USSD-012 to
+// USSD-014, CHN-024, ADR-0131). They are run-time configuration: a change is
+// audited and takes effect without a release.
+service UssdService {
+  // RegisterShortCode records a short code of the organisation. It opens
+  // nothing until its ownership is proven and an installation administrator
+  // has approved it (USSD-012). PLX-3205 when another organisation has it.
+  rpc RegisterShortCode(RegisterShortCodeRequest) returns (RegisterShortCodeResponse) {}
+  // ListShortCodes lists the organisation's short codes.
+  rpc ListShortCodes(ListShortCodesRequest) returns (ListShortCodesResponse) {}
+  // StartShortCodeProof returns a one-time number to dial after the short
+  // code, such as *847*402913#. The dial proves the code when it arrives
+  // through the code's adapter (USSD-012).
+  rpc StartShortCodeProof(StartShortCodeProofRequest) returns (StartShortCodeProofResponse) {}
+  // ConfirmShortCode records that the operator has confirmed the route in
+  // writing, in place of a dial. It is for an installation administrator
+  // (USSD-012).
+  rpc ConfirmShortCode(ConfirmShortCodeRequest) returns (ConfirmShortCodeResponse) {}
+  // DecideShortCode approves or refuses a proven short code. It is for an
+  // installation administrator (USSD-012).
+  rpc DecideShortCode(DecideShortCodeRequest) returns (DecideShortCodeResponse) {}
+  // ReleaseShortCode gives a short code up; its routes are removed.
+  rpc ReleaseShortCode(ReleaseShortCodeRequest) returns (ReleaseShortCodeResponse) {}
+  // GetShortCodeRoutes returns what a short code and its sub-codes open.
+  rpc GetShortCodeRoutes(GetShortCodeRoutesRequest) returns (GetShortCodeRoutesResponse) {}
+  // SetShortCodeRoutes replaces the routes of a short code (USSD-013).
+  // PLX-3201 when a target is missing, or when the code itself would open a
+  // plugin; PLX-1030 when the routes changed since expected_version.
+  rpc SetShortCodeRoutes(SetShortCodeRoutesRequest) returns (SetShortCodeRoutesResponse) {}
+  // GetUssdSettings returns an app's settings on the channel in one
+  // environment.
+  rpc GetUssdSettings(GetUssdSettingsRequest) returns (GetUssdSettingsResponse) {}
+  // SetUssdSettings replaces them. Pausing the channel leaves every other
+  // channel as it is (CHN-024).
+  rpc SetUssdSettings(SetUssdSettingsRequest) returns (SetUssdSettingsResponse) {}
+}
+
+// ShortCodeState is how far a short code has come (USSD-012).
+enum ShortCodeState {
+  SHORT_CODE_STATE_UNSPECIFIED = 0;
+  // SHORT_CODE_STATE_UNPROVEN waits for a proof of ownership.
+  SHORT_CODE_STATE_UNPROVEN = 1;
+  // SHORT_CODE_STATE_PROVEN waits for an installation administrator.
+  SHORT_CODE_STATE_PROVEN = 2;
+  // SHORT_CODE_STATE_ACTIVE serves its routes.
+  SHORT_CODE_STATE_ACTIVE = 3;
+  // SHORT_CODE_STATE_REFUSED was refused by an installation administrator.
+  SHORT_CODE_STATE_REFUSED = 4;
+}
+
+// ShortCodeProof is how the ownership of a short code was shown.
+enum ShortCodeProof {
+  SHORT_CODE_PROOF_UNSPECIFIED = 0;
+  // SHORT_CODE_PROOF_DIAL is a dial of the one-time number.
+  SHORT_CODE_PROOF_DIAL = 1;
+  // SHORT_CODE_PROOF_OPERATOR is the operator's confirmation.
+  SHORT_CODE_PROOF_OPERATOR = 2;
+}
+
+message ShortCode {
+  string id = 1;
+  string org_id = 2;
+  // code is the short code without its star and hash, such as "847".
+  string code = 3;
+  // country is the ISO 3166-1 code of the country the code is dialled in;
+  // the same code may belong to two organisations in two countries.
+  string country = 4;
+  // adapter_id names the active connection that serves the code, empty when
+  // there is none yet; a code has one at a time (USSD-010).
+  string adapter_id = 5;
+  ShortCodeState state = 6;
+  ShortCodeProof proof = 7;
+  string description = 8;
+  // decision_note is the administrator's reason for a refusal.
+  string decision_note = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp proven_at = 11;
+  google.protobuf.Timestamp decided_at = 12;
+}
+
+message RegisterShortCodeRequest {
+  string org_id = 1;
+  string code = 2;
+  string country = 3;
+  string description = 4;
+}
+message RegisterShortCodeResponse {
+  ShortCode short_code = 1;
+}
+
+message ListShortCodesRequest {
+  // org_id is the organisation; an installation administrator may leave it
+  // empty to list the codes that wait for a decision in every one.
+  string org_id = 1;
+  Page page = 2;
+}
+message ListShortCodesResponse {
+  repeated ShortCode short_codes = 1;
+  PageResult page = 2;
+}
+
+message StartShortCodeProofRequest {
+  string short_code_id = 1;
+}
+message StartShortCodeProofResponse {
+  // dial is what to dial, such as "*847*402913#".
+  string dial = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+message ConfirmShortCodeRequest {
+  string short_code_id = 1;
+  // reference names the operator's confirmation, such as a contract number.
+  string reference = 2;
+}
+message ConfirmShortCodeResponse {
+  ShortCode short_code = 1;
+}
+
+message DecideShortCodeRequest {
+  string short_code_id = 1;
+  bool approve = 2;
+  // note is required for a refusal.
+  string note = 3;
+}
+message DecideShortCodeResponse {
+  ShortCode short_code = 1;
+}
+
+message ReleaseShortCodeRequest {
+  string short_code_id = 1;
+}
+message ReleaseShortCodeResponse {}
+
+// ShortCodeRoutes is what a short code opens.
+message ShortCodeRoutes {
+  string short_code_id = 1;
+  // version counts the changes; SetShortCodeRoutes names the one it
+  // replaces.
+  int64 version = 2;
+  // app is what the code itself opens when it belongs to one app.
+  UssdAppTarget app = 3;
+  // menu lists the apps of a shared code, in order; it is empty when app is
+  // set (USSD-013, USSD-014).
+  repeated UssdMenuEntry menu = 4;
+  // menu_title is the first line of the menu, by language.
+  map<string, string> menu_title = 5;
+  // sub_codes are the codes after the short code.
+  repeated UssdSubCode sub_codes = 6;
+}
+
+// UssdAppTarget is an app in one environment.
+message UssdAppTarget {
+  string app_id = 1;
+  string environment = 2;
+}
+
+// UssdMenuEntry is an app in the menu of a shared short code.
+message UssdMenuEntry {
+  UssdAppTarget app = 1;
+  // label is the entry's text by language; an absent language has the app's
+  // name.
+  map<string, string> label = 2;
+  bool hidden = 3;
+}
+
+// UssdSubCode is what follows a short code and where it leads (USSD-013).
+message UssdSubCode {
+  // code is digits separated by stars, such as "1" or "2*5".
+  string code = 1;
+  UssdAppTarget app = 2;
+  // plugin is the key of a plugin that the app has enabled for USSD; empty
+  // opens the app's home menu.
+  string plugin = 3;
+  // route is the route of a page, in place of plugin.
+  string route = 4;
+}
+
+message GetShortCodeRoutesRequest {
+  string short_code_id = 1;
+}
+message GetShortCodeRoutesResponse {
+  ShortCodeRoutes routes = 1;
+}
+
+message SetShortCodeRoutesRequest {
+  ShortCodeRoutes routes = 1;
+  int64 expected_version = 2;
+}
+message SetShortCodeRoutesResponse {
+  ShortCodeRoutes routes = 1;
+}
+
+// UssdSettings are an app's run-time settings on the channel.
+message UssdSettings {
+  string app_id = 1;
+  string environment = 2;
+  int64 version = 3;
+  // paused ends every session of the app on the channel and answers new ones
+  // with paused_message (CHN-024).
+  bool paused = 4;
+  // paused_message is the text by language; an absent language has the
+  // channel's own.
+  map<string, string> paused_message = 5;
+  // test_numbers are the E.164 numbers whose sessions may stream to the dev
+  // tools (USSD-038).
+  repeated string test_numbers = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+message GetUssdSettingsRequest {
+  string app_id = 1;
+  string environment = 2;
+}
+message GetUssdSettingsResponse {
+  UssdSettings settings = 1;
+}
+
+message SetUssdSettingsRequest {
+  UssdSettings settings = 1;
+  int64 expected_version = 2;
+}
+message SetUssdSettingsResponse {
+  UssdSettings settings = 1;
+}
+
+// UssdAdapterService serves the connections to operators and providers
+// (USSD-002, USSD-010, ADR-0129).
+service UssdAdapterService {
+  // ListGatewayProfiles lists the operator profiles of this installation.
+  rpc ListGatewayProfiles(ListGatewayProfilesRequest) returns (ListGatewayProfilesResponse) {}
+  // CreateUssdAdapter configures a connection from a profile. Secrets are
+  // stored sealed and never returned (SEC-106).
+  rpc CreateUssdAdapter(CreateUssdAdapterRequest) returns (CreateUssdAdapterResponse) {}
+  // UpdateUssdAdapter changes a connection. An absent secret stays as it is.
+  rpc UpdateUssdAdapter(UpdateUssdAdapterRequest) returns (UpdateUssdAdapterResponse) {}
+  // ListUssdAdapters lists an organisation's connections with their state.
+  rpc ListUssdAdapters(ListUssdAdaptersRequest) returns (ListUssdAdaptersResponse) {}
+  // DeleteUssdAdapter removes a connection that serves no short code.
+  rpc DeleteUssdAdapter(DeleteUssdAdapterRequest) returns (DeleteUssdAdapterResponse) {}
+  // SwitchShortCodeAdapter makes another connection the active one of a
+  // short code. It is never automatic; the change is approved where the
+  // environment's controls ask for it, and audited (USSD-010).
+  rpc SwitchShortCodeAdapter(SwitchShortCodeAdapterRequest) returns (SwitchShortCodeAdapterResponse) {}
+}
+
+// GatewayProfile is what is known about an operator's gateway.
+message GatewayProfile {
+  // id is the profile's name, such as "ethio-telecom-smpp".
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  // kind is the protocol: "http", "smpp", "africastalking" or "simulator".
+  string kind = 4;
+  string country = 5;
+  repeated string capabilities = 6;
+  // fields are the values to fill in for a connection.
+  repeated GatewayProfileField fields = 7;
+}
+
+// GatewayProfileField is a value of a connection.
+message GatewayProfileField {
+  string name = 1;
+  string label = 2;
+  string description = 3;
+  // type is "string", "integer", "boolean", "duration" or "secret".
+  string type = 4;
+  bool required = 5;
+  // default is the profile's own value, empty when there is none.
+  string default = 6;
+}
+
+message ListGatewayProfilesRequest {}
+message ListGatewayProfilesResponse {
+  repeated GatewayProfile profiles = 1;
+}
+
+message UssdAdapter {
+  string id = 1;
+  string org_id = 2;
+  string name = 3;
+  string profile = 4;
+  // values are the fields that are not secret, by name.
+  map<string, string> values = 5;
+  // secrets_set names the secret fields that have a value.
+  repeated string secrets_set = 6;
+  // allowed_networks are the CIDR ranges the gateway calls from (USSD-011).
+  repeated string allowed_networks = 7;
+  // region is the ISO 3166-1 code of the country the endpoint is declared to
+  // stand in (USSD-037).
+  string region = 8;
+  bool enabled = 9;
+  // short_code_ids are the codes the connection serves now.
+  repeated string short_code_ids = 10;
+  // ready says whether an instance has a working connection, and problem
+  // why not.
+  bool ready = 11;
+  string problem = 12;
+  // outside_residency_region warns that region is not the installation's
+  // data-residency region (USSD-037).
+  bool outside_residency_region = 13;
+  int64 version = 14;
+  google.protobuf.Timestamp created_at = 15;
+  google.protobuf.Timestamp updated_at = 16;
+}
+
+message CreateUssdAdapterRequest {
+  string org_id = 1;
+  string name = 2;
+  string profile = 3;
+  map<string, string> values = 4;
+  // secrets are the values of the secret fields. They appear in no response,
+  // log or audit entry (SEC-092).
+  map<string, string> secrets = 5;
+  repeated string allowed_networks = 6;
+  string region = 7;
+}
+message CreateUssdAdapterResponse {
+  UssdAdapter adapter = 1;
+}
+
+message UpdateUssdAdapterRequest {
+  string id = 1;
+  string name = 2;
+  map<string, string> values = 3;
+  map<string, string> secrets = 4;
+  repeated string allowed_networks = 5;
+  string region = 6;
+  bool enabled = 7;
+  int64 expected_version = 8;
+}
+message UpdateUssdAdapterResponse {
+  UssdAdapter adapter = 1;
+}
+
+message ListUssdAdaptersRequest {
+  string org_id = 1;
+  Page page = 2;
+}
+message ListUssdAdaptersResponse {
+  repeated UssdAdapter adapters = 1;
+  PageResult page = 2;
+}
+
+message DeleteUssdAdapterRequest {
+  string id = 1;
+}
+message DeleteUssdAdapterResponse {}
+
+message SwitchShortCodeAdapterRequest {
+  string short_code_id = 1;
+  string adapter_id = 2;
+  // reason is kept in the audit log.
+  string reason = 3;
+}
+message SwitchShortCodeAdapterResponse {
+  ShortCode short_code = 1;
+  // pending_approval_id names the approval the change waits for; empty when
+  // it took effect.
+  string pending_approval_id = 2;
+}
