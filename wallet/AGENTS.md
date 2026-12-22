@@ -60,6 +60,9 @@ These targets are created by the first work packages. Until then they do not exi
 | `make wallet-e2e` | End-to-end suite against the simulators |
 | `make wallet-load`, `make wallet-fault` | Load and fault suites |
 | `make wallet-breach PART=<name>` | Breach tests with an intruder inside one part |
+| `make wallet-security` | Scans and attacks against running portals and interfaces |
+| `make wallet-mutation` | Mutation test of the crates that decide about money, proofs and access |
+| `make wallet-attack HOURS=<n>` | Attack programs on an isolated copy |
 | `make wallet-restore-drill` | Rebuild of a cell with replay |
 | `make wallet-conformance CONNECTOR=<name>` | Conformance suite of one connector |
 
