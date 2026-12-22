@@ -157,6 +157,50 @@ func TestSharedHubResumesFramesOnTheOtherReplica_DEV_021(t *testing.T) {
 	}
 }
 
+// Verifies: DEV-021. A device that reconnects with a hello of 0, a
+// restarted app that carried out nothing, is not sent the frames of its
+// earlier run again; the frames after that are numbered on.
+func TestHelloZeroDropsTheOutbox_DEV_021(t *testing.T) {
+	a, b, _ := replicas(t)
+	ra, la := socketOn(t, a, "d1", 0)
+	for range 3 {
+		if err := a.Deliver("s", "d1", &pluxv1.DevServerFrame{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, _ := framesUntil(t, ra, "d1", la, 3); len(got) != 3 {
+		t.Fatalf("replica A wrote %d frames, want 3", len(got))
+	}
+	ra.detach("d1", la)
+	for name, h := range map[string]*Hub{"same replica": a, "other replica": b} {
+		r, l := socketOn(t, h, "d1", 0)
+		time.Sleep(100 * time.Millisecond) // let the hello record reach the replica
+		if frames, _, _ := r.pending("d1", l); len(frames) != 0 {
+			t.Errorf("%s: a hello of 0 was sent %d old frames, want none", name, len(frames))
+		}
+		r.detach("d1", l)
+	}
+}
+
+// Verifies: DEV-021. A hello after frame 2 still resumes: the frames
+// after it go out again and the earlier ones do not.
+func TestHelloAfterFramesStillResumes_DEV_021(t *testing.T) {
+	a, _, _ := replicas(t)
+	ra, la := socketOn(t, a, "d1", 0)
+	for range 3 {
+		if err := a.Deliver("s", "d1", &pluxv1.DevServerFrame{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	framesUntil(t, ra, "d1", la, 3)
+	ra.detach("d1", la)
+	r, l := socketOn(t, a, "d1", 2)
+	got, _ := framesUntil(t, r, "d1", l, 1)
+	if len(got) != 1 || got[0].GetSequence() != 3 {
+		t.Errorf("resumed with %v, want frame 3", got)
+	}
+}
+
 // Verifies: DEV-021. A replica that stops mid-session ends its follower;
 // the other replica keeps serving the session.
 func TestSharedHubSurvivesAStoppedReplica_DEV_021(t *testing.T) {
