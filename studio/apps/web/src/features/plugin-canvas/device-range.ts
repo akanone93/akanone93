@@ -219,7 +219,7 @@ export function rangeScreens(
     }
     const page = pages.get(s.id);
     let kept = cache.get(s.root);
-    if (kept?.designed !== page) {
+    if (kept === undefined || kept.designed !== page) {
       kept = { designed: page, scaled: textScaledOf(page, s.root) };
       cache.set(s.root, kept);
     }
