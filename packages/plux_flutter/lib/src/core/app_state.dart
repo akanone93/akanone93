@@ -11,10 +11,11 @@
 library;
 
 import 'dart:async';
-import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/material.dart' show Brightness, ThemeMode;
+import 'package:flutter/widgets.dart'
+    show WidgetsBinding, WidgetsBindingObserver;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:plux_flutter/src/core/active_release.dart';
@@ -81,22 +82,49 @@ final class AppStateNotifier extends Notifier<Map<String, Object?>>
   }
 }
 
+/// Tells a scope's `device` root that the platform changed: the window's
+/// size, its brightness, the text scale or an accessibility setting.
+final class _DeviceObserver with WidgetsBindingObserver {
+  _DeviceObserver(this._again);
+
+  final void Function() _again;
+
+  @override
+  void didChangeMetrics() => _again();
+
+  @override
+  void didChangePlatformBrightness() => _again();
+
+  @override
+  void didChangeTextScaleFactor() => _again();
+
+  @override
+  void didChangeAccessibilityFeatures() => _again();
+}
+
 /// What the app's and a plugin's computed entries read besides their
 /// scopes (STA-004, Appendix E.2, build log row 436): the `data` root of
 /// the sources the scope names and the `device` root, which is set again
-/// when the environment or the locale changes.
+/// when the environment, the locale or the platform changes.
 final class _ScopeRoots {
   _ScopeRoots(this.ref, this.renderer, this.release, this.plugin) {
     device = ValueNotifier(_deviceNow());
     data = renderer.dataScope(release, plugin, null, _roots, '');
-    ref.onDispose(() {
-      data?.dispose();
-      device.dispose();
-    });
     void again() {
       final next = _deviceNow();
       if (!sameValue(next, device.value)) device.value = next;
     }
+
+    // The platform's own changes reach the root as they reach a page's
+    // MediaQuery: through the binding's observers, which leave the
+    // dispatcher's callbacks to the framework.
+    final observer = _DeviceObserver(again);
+    WidgetsBinding.instance.addObserver(observer);
+    ref.onDispose(() {
+      WidgetsBinding.instance.removeObserver(observer);
+      data?.dispose();
+      device.dispose();
+    });
 
     ref.listen(environmentProvider, (_, _) => again());
     ref.listen(localeControllerProvider, (_, _) => again());
@@ -116,7 +144,7 @@ final class _ScopeRoots {
   };
 
   Map<String, Object?> _deviceNow() {
-    final d = PlatformDispatcher.instance;
+    final d = WidgetsBinding.instance.platformDispatcher;
     final view = d.views.isEmpty ? null : d.views.first;
     final env = ref.read(environmentProvider);
     return deviceRoot(
