@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useParams } from "@tanstack/react-router";
+import { memo } from "react";
 import { usePublishedLoader } from "../json-editor/use-published.ts";
 import { useAppSession } from "../localisation/l10n-sessions.tsx";
 import type { OverlayId } from "../overlay/index.ts";
@@ -22,7 +23,7 @@ export interface DesignersHostProps {
 }
 
 /** The data source (V6), DB schema (V7) and theme (V8) overlays of the plugin canvas, wired to the validator worker and the edit pipeline. */
-export function DesignersHost(props: DesignersHostProps) {
+export const DesignersHost = memo(function DesignersHost(props: DesignersHostProps) {
   const { plugin } = useParams({ strict: false }) as { plugin?: string };
   const loadPublished = usePublishedLoader(plugin ?? "");
   // The app's documents belong to the app lock, not the plugin's (ADR-0095): the designers edit them through the app session.
@@ -56,4 +57,4 @@ export function DesignersHost(props: DesignersHostProps) {
       />
     </>
   );
-}
+});

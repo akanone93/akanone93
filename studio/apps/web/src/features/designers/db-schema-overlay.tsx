@@ -6,6 +6,7 @@ import { Button, Dialog, Field, Icon, Input, Tooltip, TypeTag } from "@plux/ui";
 import type { Problem } from "@plux/validator";
 import { useEffect, useMemo, useState } from "react";
 import { FieldGrid, SheetEmpty, SheetLayout, SheetNavHead, SheetSection } from "../../components/editor-sheet.tsx";
+import { whileOpen } from "../../lib/steady.ts";
 import { jsonEqual } from "../editor/json-patch.ts";
 import type { LoadPublished } from "../json-editor/use-published.ts";
 import type { ValidatorClient } from "../problems/validator-client.ts";
@@ -386,7 +387,7 @@ function tidyPlan(p: Json): Json {
 }
 
 /** The DB schema designer V7 (STU-063): collections and fields of the on-device database, with the migration preview from the Go planner (DB-005). */
-export function DbSchemaOverlay(props: DbSchemaOverlayProps) {
+export const DbSchemaOverlay = whileOpen(function DbSchemaOverlay(props: DbSchemaOverlayProps) {
   const { i18n } = useLingui();
   const m = useMemo(() => designerMessages(i18n), [i18n]);
   const { path, value } = useDocumentValue(props.documents, "plugin.json");
@@ -535,4 +536,4 @@ export function DbSchemaOverlay(props: DbSchemaOverlayProps) {
       {guard.confirm}
     </Dialog>
   );
-}
+});
