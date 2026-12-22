@@ -198,15 +198,24 @@ func (u *unit) redactions(g *graph) {
 	for changed := true; changed; {
 		changed = false
 		for _, s := range g.lowered {
-			if len(s.redact) > 0 {
-				continue
-			}
-			if s.redact = redactedInputs(s, sensitive); len(s.redact) > 0 {
-				sensitive = append(sensitive, "steps."+s.id)
-				changed = true
+			for _, x := range stepAndAlternative(s) {
+				if redact(x, sensitive) {
+					sensitive = append(sensitive, "steps."+x.id)
+					changed = true
+				}
 			}
 		}
 	}
+}
+
+// redact marks the inputs of a step that read sensitive paths, and reports
+// whether it marked any now.
+func redact(s *step, sensitive []string) bool {
+	if len(s.redact) > 0 {
+		return false
+	}
+	s.redact = redactedInputs(s, sensitive)
+	return len(s.redact) > 0
 }
 
 // redactedInputs lists the IDs of a step's inputs that read sensitive

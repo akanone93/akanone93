@@ -39,7 +39,7 @@ func lower(u *unit) {
 	}
 	slices.SortFunc(u.appGraphs, byID)
 	for _, pl := range u.plugins {
-		pl.lowered = slices.SortedFunc(slices.Values(slices.Concat(pl.graphs, pl.inline)), byID)
+		pl.lowered = slices.SortedFunc(slices.Values(writtenGraphs(slices.Concat(pl.graphs, pl.inline))), byID)
 	}
 	u.noteLowered()
 }
@@ -115,6 +115,7 @@ func encodeNodes(e *valueEnc, sectionID [16]byte, all []*node) flatbuffers.UOffs
 type nodeParts struct {
 	props, handlers, children, variant, slots, visible flatbuffers.UOffsetT
 	semantics, overrides, typeArgs, animation          flatbuffers.UOffsetT
+	channels                                           flatbuffers.UOffsetT
 	testID, native                                     uint32
 }
 
@@ -139,6 +140,7 @@ func buildNodeParts(e *valueEnc, n *node) nodeParts {
 	p.overrides = overrides(e, n.overrides)
 	p.typeArgs = typeArguments(e, n)
 	p.animation = nodeAnimationTable(e, n)
+	p.channels = nodeChannelVector(e, n)
 	p.testID = e.strs.of(n.doc.TestID)
 	if n.widget == nil && n.target == nil && n.variant == nil {
 		p.native = e.strs.of(n.doc.Type)
@@ -184,6 +186,7 @@ func encodeNode(e *valueEnc, n *node) flatbuffers.UOffsetT {
 	if p.variant != 0 {
 		fbs.NodeAddVariant(b, p.variant)
 	}
+	addOptional(b, p.channels, fbs.NodeAddChannels)
 	return fbs.NodeEnd(b)
 }
 
@@ -353,6 +356,7 @@ func (u *unit) pageSection(o *out, pg *page) []byte {
 	gv := uuidVector(b, guards)
 	key, route := e.strs.of(pg.doc.Key), e.strs.of(pg.route)
 	opts := pageOptionsOf(e, pg)
+	channels := pageChannelVector(e, pg)
 	strs := e.strs.vector(b)
 	fbs.PageStart(b)
 	hi, lo := uuidHalves(id)
@@ -385,6 +389,7 @@ func (u *unit) pageSection(o *out, pg *page) []byte {
 		fbs.PageAddResult(b, opts.result)
 	}
 	addOptional(b, forms, fbs.PageAddForms)
+	addOptional(b, channels, fbs.PageAddChannels)
 	data := finish(b, fbs.PageEnd(b), bundle.SectionPage)
 	if max := u.opts.Limits.Get(limits.BundlePageSectionSize); int64(len(data)) > max {
 		u.report(plxerr.LimitExceeded, pg.file, "", "the page section has %d bytes, above bundle.pageSectionSize = %d", len(data), max)
@@ -541,6 +546,7 @@ func stepTable(e *valueEnc, s *step) flatbuffers.UOffsetT {
 		retry = fbs.RetryEnd(b)
 	}
 	redact := redactVector(b, s.redact)
+	channels := stepChannelVector(e, s)
 	id := e.strs.of(s.id)
 	fbs.StepStart(b)
 	fbs.StepAddId(b, id)
@@ -557,6 +563,7 @@ func stepTable(e *valueEnc, s *step) flatbuffers.UOffsetT {
 		fbs.StepAddTimeoutMs(b, s.timeoutMs)
 	}
 	addOptional(b, redact, fbs.StepAddRedact)
+	addOptional(b, channels, fbs.StepAddChannels)
 	return fbs.StepEnd(b)
 }
 
@@ -1322,6 +1329,7 @@ func (u *unit) metaSection(o *out) {
 		experiments = u.experimentDefaults(e)
 	}
 	capabilities := u.capabilitiesOf(b, o)
+	channels, templates := u.channelTables(e, o.pl)
 	nameOff, keyOff := b.CreateString(name), b.CreateString(key)
 	compiler, schemaVersion, minRuntime := b.CreateString(u.opts.Version), b.CreateString(schema.CurrentVersion), b.CreateString(app.MinRuntimeVersion)
 	tv := triggerTables(b, u.ownTriggers(o))
@@ -1376,6 +1384,8 @@ func (u *unit) metaSection(o *out) {
 		addOptional(b, localisation, fbs.MetaAddLocalisation)
 		addOptional(b, experiments, fbs.MetaAddExperiments)
 	}
+	addOptional(b, channels, fbs.MetaAddChannels)
+	addOptional(b, templates, fbs.MetaAddSmsTemplates)
 	o.add(bundle.SectionMeta, o.id, finish(b, fbs.MetaEnd(b), bundle.SectionMeta))
 }
 
@@ -1539,8 +1549,14 @@ func (u *unit) runtimeLimits(b *flatbuffers.Builder) flatbuffers.UOffsetT {
 
 // pageEntries lists a plugin's pages for cross-plugin navigation.
 func pageEntries(b *flatbuffers.Builder, pl *plugin) flatbuffers.UOffsetT {
-	offs := make([]flatbuffers.UOffsetT, len(pl.pages))
-	for i, pg := range pl.pages {
+	// A page of a text channel only is no page of a device (CHN-007).
+	return pageEntryVector(b, slices.DeleteFunc(slices.Clone(pl.pages), func(pg *page) bool { return pluginOnUSSD(pl) && pageOnly(pg) }))
+}
+
+// pageEntryVector writes pages as the entries that name them.
+func pageEntryVector(b *flatbuffers.Builder, list []*page) flatbuffers.UOffsetT {
+	offs := make([]flatbuffers.UOffsetT, len(list))
+	for i, pg := range list {
 		key, route := b.CreateString(pg.doc.Key), b.CreateString(pg.route)
 		fbs.PageEntryStart(b)
 		hi, lo := uuidHalves(uuidBytes(pg.doc.ID))
@@ -1621,6 +1637,7 @@ func capabilitiesTable(b *flatbuffers.Builder, c *schema.Capabilities, pins map[
 		fbs.DomainPinsAddPins(b, list)
 		pinOffs[i] = fbs.DomainPinsEnd(b)
 	}
+	messaging := messagingVector(b, c.Messaging)
 	var networkPins flatbuffers.UOffsetT
 	if len(pinOffs) > 0 {
 		networkPins = offsetVector(b, pinOffs)
@@ -1631,6 +1648,7 @@ func capabilitiesTable(b *flatbuffers.Builder, c *schema.Capabilities, pins map[
 	fbs.CapabilitiesAddDeviceApis(b, devices)
 	fbs.CapabilitiesAddNativeRoutes(b, routes)
 	addOptional(b, networkPins, fbs.CapabilitiesAddNetworkPins)
+	addOptional(b, messaging, fbs.CapabilitiesAddMessaging)
 	return fbs.CapabilitiesEnd(b)
 }
 
