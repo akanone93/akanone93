@@ -5,6 +5,7 @@ import { useLingui } from "@lingui/react";
 import { type Rollout, RolloutState } from "@plux/api";
 import { Button, Field, Input } from "@plux/ui";
 import { type ReactElement, useState } from "react";
+import { withReason } from "../../components/refusal.tsx";
 import { useGuarded } from "./guarded.tsx";
 import { releasesMessages } from "./releases.messages.ts";
 import { useReleaseActions } from "./use-releases.ts";
@@ -21,12 +22,12 @@ export function RolloutControls({
 }): ReactElement {
   const m = releasesMessages(useLingui().i18n);
   const actions = useReleaseActions(app);
-  const { guard, dialog, failed } = useGuarded();
+  const { guard, dialog, failed, error: guardError } = useGuarded();
   const [end, setEnd] = useState("");
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<unknown>();
   const run = (call: () => Promise<unknown>) => {
-    setError(false);
-    call().catch(() => setError(true));
+    setError(undefined);
+    call().catch(setError);
   };
   const open = rollout.state === RolloutState.ACTIVE || rollout.state === RolloutState.PAUSED;
   const moving = rollout.state === RolloutState.ACTIVE;
@@ -78,9 +79,9 @@ export function RolloutControls({
         </Button>
         <p className="text-caption text-muted-foreground">{m.abortHint}</p>
       </div>
-      {(error || failed) && (
+      {(error !== undefined || failed) && (
         <p role="alert" className="text-body text-danger">
-          {m.actionFailed}
+          {withReason(m.actionFailed, error ?? guardError)}
         </p>
       )}
       {dialog}
