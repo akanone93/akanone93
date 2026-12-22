@@ -81,6 +81,13 @@ describe("[STU-101] releases timeline (A3)", () => {
     expect(screen.getAllByText("Live")).toHaveLength(1);
   });
 
+  test("a promoted release whose manifest is not signed is not called live (REL-031)", async () => {
+    open("", { releases: { releases, live: 2, signed: 1 } });
+    const row = (await screen.findByText("Not signed yet")).closest("tr");
+    expect(within(row as HTMLElement).getByRole("link", { name: "2" })).toBeTruthy();
+    expect(screen.queryByText("Live")).toBeNull();
+  });
+
   test("a release opened from another channel's timeline stays on that channel (REL-005)", async () => {
     const { router } = open("?channel=beta", {
       releases: { releases, channels: ["beta"], rollouts: [{ ...rollout(ACTIVE), channel: "beta" }] },

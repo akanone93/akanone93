@@ -280,6 +280,8 @@ export interface ReleasesFixture {
   /** The channels of every environment beside `production`, and the release `production` serves. */
   channels?: string[];
   live?: number;
+  /** The release the newest signed manifest of `production` names; that of `live` when absent. */
+  signed?: number;
   /** The plugin versions of every release. */
   versions?: { pluginKey: string; version: number; bundleSha256: string }[];
   /** The server's refusal of a roll back or a kill switch, as its message. */
@@ -838,6 +840,7 @@ export function createUpstream(state: UpstreamData) {
             environmentId: "env-prod",
             key: "production",
             releaseSequence: state.productionRelease === true ? 3n : BigInt(state.releases?.live ?? 0),
+            signedReleaseSequence: BigInt(state.releases?.signed ?? state.releases?.live ?? 0),
           },
           ...(state.releases?.channels ?? []).map((key) => ({ id: `ch-${key}`, environmentId: "env-dev", key })),
         ],

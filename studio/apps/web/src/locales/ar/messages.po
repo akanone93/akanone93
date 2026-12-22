@@ -5658,17 +5658,17 @@ msgstr "فئة البيانات"
 msgid "releases.scopeData"
 msgstr "مصدر بيانات"
 
-#. The kind of a changed document.
-#. js-lingui-explicit-id
-#: apps/web/src/features/approvals/approvals.messages.ts
-msgid "approvals.kindDataSource"
-msgstr "مصدر بيانات"
-
 #. Heading of one data source page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.sourceTitle"
 msgstr "مصدر البيانات"
+
+#. The kind of a changed document.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.kindDataSource"
+msgstr "مصدر بيانات"
 
 #. Title of the full-screen data source designer.
 #. js-lingui-explicit-id
@@ -8315,17 +8315,17 @@ msgstr "من الإصدار {from}"
 msgid "releases.scopeFunction"
 msgstr "دالة"
 
-#. The kind of a changed document.
-#. js-lingui-explicit-id
-#: apps/web/src/features/approvals/approvals.messages.ts
-msgid "approvals.kindFunction"
-msgstr "دالة"
-
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.colName"
 msgstr "الدالة"
+
+#. The kind of a changed document.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.kindFunction"
+msgstr "دالة"
 
 #. Heading of one function.
 #. js-lingui-explicit-id
@@ -12676,6 +12676,12 @@ msgstr "غير معيّن: تستخدم هذه الحالة الافتراضي. 
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.assuranceUnsigned"
 msgstr "غير موقّع"
+
+#. Mark of the release the chosen channel was pointed at while its signature is missing: devices do not get it yet.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.notSigned"
+msgstr "لم يُوقَّع بعد"
 
 #. Short description of a requirement.
 #. js-lingui-explicit-id
@@ -18345,16 +18351,16 @@ msgstr "الحالات"
 msgid "style.statesOf"
 msgstr "حالات {field}"
 
-#. Column heading: whether the channel serves this release.
-#. js-lingui-explicit-id
-#: apps/web/src/features/releases/releases.messages.ts
-msgid "releases.colLive"
-msgstr "الحالة"
-
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.colStatus"
+msgstr "الحالة"
+
+#. Column heading: whether the channel serves this release.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colLive"
 msgstr "الحالة"
 
 #. Label of the list that filters the grid by the status of the messages.
@@ -22174,12 +22180,6 @@ msgstr "تم التحقق"
 msgid "auth.factor.verify"
 msgstr "تحقق"
 
-#. Column heading.
-#. js-lingui-explicit-id
-#: apps/web/src/features/releases/releases.messages.ts
-msgid "releases.colVersion"
-msgstr "النسخة"
-
 #. Label: the app version such as 1.0.0+1 (version, then build number).
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -22191,6 +22191,12 @@ msgstr "الإصدار"
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.profileVersion"
 msgstr "الإصدار"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colVersion"
+msgstr "النسخة"
 
 #. Column of a configuration value's version.
 #. js-lingui-explicit-id

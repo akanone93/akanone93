@@ -55,6 +55,9 @@ server refuses a step, Studio shows its reason ("The step failed: …") under th
 
 - **Releases** lists every release of an environment, newest first, with its notes and its rollout on
   the chosen **Channel**; the one that channel serves is marked **Live**.
+  A promotion reaches devices once the server has signed it, a moment later; until then the release is marked
+  **Not signed yet**. It stays so in a production environment of an installation that signs with the `file`
+  backend, which never signs for production (`SEC-056`).
 - Open a release for its **Content**, **Changelog**, **Bundle SHA-256**, **Adoption** and **Health
   against the previous release** (sessions, crashed sessions and errors; metrics that regressed
   beyond the gate are named).

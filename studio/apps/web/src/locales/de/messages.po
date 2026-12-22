@@ -5658,16 +5658,16 @@ msgstr "Datenklasse"
 msgid "releases.scopeData"
 msgstr "Datenquelle"
 
-#. The kind of a changed document.
-#. js-lingui-explicit-id
-#: apps/web/src/features/approvals/approvals.messages.ts
-msgid "approvals.kindDataSource"
-msgstr "Datenquelle"
-
 #. Heading of one data source page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.sourceTitle"
+msgstr "Datenquelle"
+
+#. The kind of a changed document.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.kindDataSource"
 msgstr "Datenquelle"
 
 #. Title of the full-screen data source designer.
@@ -8315,16 +8315,16 @@ msgstr "Ab Version {from}"
 msgid "releases.scopeFunction"
 msgstr "Funktion"
 
-#. The kind of a changed document.
-#. js-lingui-explicit-id
-#: apps/web/src/features/approvals/approvals.messages.ts
-msgid "approvals.kindFunction"
-msgstr "Funktion"
-
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.colName"
+msgstr "Funktion"
+
+#. The kind of a changed document.
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.kindFunction"
 msgstr "Funktion"
 
 #. Heading of one function.
@@ -12676,6 +12676,12 @@ msgstr "Nicht gesetzt: Dieser Zustand nutzt Standard. Die Arbeitsfläche zeigt i
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.assuranceUnsigned"
 msgstr "Nicht signiert"
+
+#. Mark of the release the chosen channel was pointed at while its signature is missing: devices do not get it yet.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.notSigned"
+msgstr "Noch nicht signiert"
 
 #. Short description of a requirement.
 #. js-lingui-explicit-id
@@ -18345,16 +18351,16 @@ msgstr "Zustände"
 msgid "style.statesOf"
 msgstr "Zustände von {field}"
 
-#. Column heading: whether the channel serves this release.
-#. js-lingui-explicit-id
-#: apps/web/src/features/releases/releases.messages.ts
-msgid "releases.colLive"
-msgstr "Status"
-
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.colStatus"
+msgstr "Status"
+
+#. Column heading: whether the channel serves this release.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colLive"
 msgstr "Status"
 
 #. Label of the list that filters the grid by the status of the messages.
@@ -22174,12 +22180,6 @@ msgstr "Geprüft"
 msgid "auth.factor.verify"
 msgstr "Bestätigen"
 
-#. Column heading.
-#. js-lingui-explicit-id
-#: apps/web/src/features/releases/releases.messages.ts
-msgid "releases.colVersion"
-msgstr "Version"
-
 #. Label: the app version such as 1.0.0+1 (version, then build number).
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -22190,6 +22190,12 @@ msgstr "Version"
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.profileVersion"
+msgstr "Version"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/releases/releases.messages.ts
+msgid "releases.colVersion"
 msgstr "Version"
 
 #. Column of a configuration value's version.
