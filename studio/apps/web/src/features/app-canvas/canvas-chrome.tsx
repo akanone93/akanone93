@@ -11,7 +11,7 @@ import { ToggleGroup, ToggleGroupItem } from "@plux/ui/components/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@plux/ui/components/tooltip";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type ReactElement, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 import { useApp } from "../../lib/use-app.tsx";
 import { CardVisual } from "../apps/card-visual.tsx";
 import { AppPagesMenu } from "../shell/app-pages-menu.tsx";
@@ -19,6 +19,7 @@ import { ThemeButton } from "../shell/theme-button.tsx";
 import type { appCanvasMessages } from "./app-canvas.messages.ts";
 import type { SceneBox } from "./app-canvas.scene.ts";
 import type { CanvasTool } from "./use-canvas-gestures.ts";
+import { type FollowedSurface, useFollowView } from "./use-follow-view.ts";
 
 type Messages = ReturnType<typeof appCanvasMessages>;
 
@@ -236,32 +237,20 @@ export function ZoomControls({
 }
 
 /** What a followed zoom reads: a surface's view, or null before the canvas starts. */
-type ZoomSource = () => { readonly viewport: { readonly zoom: number } } | null;
+type ZoomSource = () => FollowedSurface<{ readonly zoom: number }> | null;
 
 /**
- * The surface's zoom, read once a frame and kept only when it changes: a label follows a pinch or a wheel zoom without
- * the page around it re-rendering at each step (#214). `initial` stands until the surface exists.
+ * The surface's zoom, kept only when it changes: a label follows a pinch or a wheel zoom without the page around it
+ * re-rendering at each step (#214). `initial` stands until the surface exists.
  */
 export function useFollowedZoom(surface: ZoomSource | undefined, initial: number): number {
   const [zoom, setZoom] = useState(initial);
-  const latest = useRef(surface);
-  latest.current = surface;
-  useEffect(() => {
-    if (typeof requestAnimationFrame === "undefined") {
-      return undefined;
-    }
-    let frame = 0;
-    const tick = () => {
-      const z = latest.current?.()?.viewport.zoom;
-      if (z !== undefined) {
-        setZoom((prev) => (prev === z ? prev : z));
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  return latest.current?.()?.viewport.zoom ?? zoom;
+  useFollowView(
+    () => surface?.(),
+    (view) => setZoom(view.zoom),
+    surface !== undefined,
+  );
+  return surface?.()?.viewport.zoom ?? zoom;
 }
 
 /** The zoom controls with the percentage following the surface (`useFollowedZoom`); `zoom` stands until it exists. */
