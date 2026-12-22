@@ -38,6 +38,7 @@ import 'package:plux_flutter/src/sync/api_client.dart';
 import 'package:plux_flutter/src/sync/control_sync.dart';
 import 'package:plux_flutter/src/sync/device_targeting.dart';
 import 'package:plux_flutter/src/sync/downloader.dart';
+import 'package:plux_flutter/src/sync/object_access.dart';
 import 'package:plux_flutter/src/sync/sync_engine.dart';
 import 'package:plux_flutter/src/sync/sync_event.dart';
 import 'package:plux_flutter/src/telemetry/events.dart';
@@ -171,6 +172,35 @@ final class _GatewayRoute extends _Command {
   final GatewayRouteRequest request;
 }
 
+/// What the isolate handles while a sync runs, on a port of its own: the
+/// commands are read one after the other, and a sync can wait for minutes
+/// for the device's allowance.
+sealed class _Aside {
+  const _Aside();
+}
+
+/// The next request of a stored object as this device (DEP-041); replies an
+/// [ObjectRequest], or the [ApiError] or [PluxException] that kept the
+/// device from making one.
+final class _ObjectRequest extends _Aside {
+  const _ObjectRequest(this.reply, this.object);
+  final SendPort reply;
+  final StoredObject object;
+}
+
+/// Ends the waits of the sync's downloads; no reply.
+final class _GiveUp extends _Aside {
+  const _GiveUp();
+}
+
+/// How the server answered an [ObjectRequest]; no reply.
+final class _ObjectAnswered extends _Aside {
+  const _ObjectAnswered(this.request, this.nonce, this.refused);
+  final ObjectRequest request;
+  final String? nonce;
+  final bool refused;
+}
+
 /// A challenge for a transaction (SEC-027); replies a
 /// [TransactionChallenge] or a [DataFailure].
 final class _Challenge extends _Command {
@@ -265,17 +295,20 @@ final class _Purge {
 
 /// The UI isolate's handle on the sync isolate. It also carries the device's
 /// requests to the gateway, because that isolate holds the token and the
-/// DPoP key (SEC-030).
+/// DPoP key (SEC-030), and gives a download made elsewhere the two headers
+/// of each request it makes (DEP-041).
 final class SyncWorker
     implements
         GatewayTransport,
         ChallengeSource,
         InvocationChallenges,
         ConfigSource,
-        FunctionServer {
+        FunctionServer,
+        ObjectAccess {
   SyncWorker._(
     this._isolate,
     this._commands,
+    this._asides,
     this._baselineAssets,
     this._startSettings,
   );
@@ -291,15 +324,19 @@ final class SyncWorker
       config,
       ready.sendPort,
     ), debugName: 'plux-sync');
-    // The isolate answers with its command port and the settings it read,
-    // so the launch needs no round trip of its own for them (QA-007).
-    final (commands, settings) = await ready.first as (SendPort, Object?);
+    // The isolate answers with its ports and the settings it read, so the
+    // launch needs no round trip of its own for them (QA-007).
+    final (commands, asides, settings) =
+        await ready.first as (SendPort, SendPort, Object?);
     ready.close();
-    return SyncWorker._(isolate, commands, baselineAssets, settings);
+    return SyncWorker._(isolate, commands, asides, baselineAssets, settings);
   }
 
   final Isolate _isolate;
   final SendPort _commands;
+
+  /// Where an [_Aside] goes.
+  final SendPort _asides;
   final String? _baselineAssets;
   final Object? _startSettings;
   Future<SyncResult>? _running;
@@ -410,6 +447,17 @@ final class SyncWorker
       await _ask((p) => _GatewayRoute(p, request)) as GatewayRoute;
 
   @override
+  Future<ObjectRequest> objectRequest(StoredObject object) async =>
+      await _ask((p) => _ObjectRequest(p, object), _asides) as ObjectRequest;
+
+  @override
+  void objectAnswered(
+    ObjectRequest request, {
+    String? nonce,
+    bool refused = false,
+  }) => _asides.send(_ObjectAnswered(request, nonce, refused));
+
+  @override
   Future<LiveConfigValue> read(String key) async =>
       await _ask((p) => _ReadConfig(p, key)) as LiveConfigValue;
 
@@ -486,13 +534,17 @@ final class SyncWorker
     }
   }
 
-  Future<Object?> _ask(_Command Function(SendPort) command) async {
+  Future<Object?> _ask(
+    Object Function(SendPort) command, [
+    SendPort? to,
+  ]) async {
     final port = ReceivePort();
-    _commands.send(command(port.sendPort));
+    (to ?? _commands).send(command(port.sendPort));
     final reply = await port.first;
     port.close();
     if (reply is PluxException) throw reply;
     if (reply is DataFailure) throw reply;
+    if (reply is ApiError) throw reply;
     if (reply is _Failure) throw StateError(reply.message);
     return reply;
   }
@@ -533,11 +585,13 @@ final class SyncWorker
 
   /// Stops the isolate once the commands sent before are handled, so no
   /// platform call is left waiting: a reply to a call from an isolate that
-  /// no longer exists aborts the app on Android. One that has not ended
-  /// within [grace] is killed.
+  /// no longer exists aborts the app on Android. A sync whose downloads wait
+  /// for a retry or for the device's allowance fails instead of waiting. One
+  /// that has not ended within [grace] is killed.
   Future<void> close({Duration grace = const Duration(seconds: 5)}) async {
     final exited = ReceivePort();
     _isolate.addOnExitListener(exited.sendPort);
+    _asides.send(const _GiveUp());
     _commands.send(const _Close());
     try {
       await exited.first.timeout(grace);
@@ -594,12 +648,17 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
   var bufferBytes = PluxLimit.telemetryBufferBytes.defaultValue;
   // The installed-release report the next telemetry upload carries.
   (int, InstalledContext)? pendingInstalled;
+  final waits = DownloadWaits();
   final building = step('engine');
   final engine = SyncEngine(
     config: config.sync,
     store: store,
     api: api,
-    downloader: Downloader(client, parallelism: config.parallelism),
+    downloader: Downloader(
+      client,
+      parallelism: config.parallelism,
+      sleep: waits.sleep,
+    ),
     credentials: config.credentials(),
     keys: config.deviceKeys(),
     attestation: config.attestation(),
@@ -629,7 +688,8 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
     loading.finish();
   }
   span.finish();
-  ready.send((commands.sendPort, settings));
+  final asides = ReceivePort();
+  ready.send((commands.sendPort, asides.sendPort, settings));
   // Gateway work in flight, which a close waits for: a platform call left
   // without its isolate aborts the app on Android.
   final inFlight = <Future<void>>{};
@@ -638,6 +698,16 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
     unawaited(work.whenComplete(() => inFlight.remove(work)));
   }
 
+  asides.listen((message) {
+    switch (message as _Aside) {
+      case _ObjectRequest(:final reply, :final object):
+        track(_authenticate(reply, () => engine.objects.objectRequest(object)));
+      case _ObjectAnswered(:final request, :final nonce, :final refused):
+        engine.objects.objectAnswered(request, nonce: nonce, refused: refused);
+      case _GiveUp():
+        waits.cancel();
+    }
+  });
   await for (final c in commands) {
     switch (c) {
       case _Close():
@@ -884,6 +954,29 @@ Future<void> _serve(SendPort reply, Future<Object> Function() work) async {
         ActionErrorKind.custom,
         PluxErrorCode.dataSourceUnavailable,
         'the gateway call failed: ${e.runtimeType}',
+      ),
+    );
+  }
+}
+
+/// Replies the request [make] authenticates, or what kept the device from
+/// it. A failure that is not typed is replied by its type alone, as
+/// [_serve] does.
+Future<void> _authenticate(
+  SendPort reply,
+  Future<ObjectRequest> Function() make,
+) async {
+  try {
+    reply.send(await make());
+  } on ApiError catch (e) {
+    reply.send(e);
+  } on PluxException catch (e) {
+    reply.send(e);
+  } on Object catch (e) {
+    reply.send(
+      PluxException(
+        PluxErrorCode.syncFailed,
+        'the download could not be authenticated: ${e.runtimeType}',
       ),
     );
   }

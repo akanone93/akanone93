@@ -79,6 +79,7 @@ import 'package:plux_flutter/src/state/access.dart';
 import 'package:plux_flutter/src/state/persistence.dart';
 import 'package:plux_flutter/src/state/providers.dart';
 import 'package:plux_flutter/src/state/scope_state.dart';
+import 'package:plux_flutter/src/sync/object_access.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
 
 /// The builders by permanent widget ID: generated ones and hand-written
@@ -104,6 +105,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
     required this.failure,
     required this.imageCacheDirectory,
     this.httpClient,
+    this.objects,
     this.assets = AssetDevice.plain,
     this.actions,
     this.data,
@@ -184,6 +186,11 @@ final class PluxRenderer implements PageRenderer, RenderServices {
   /// Creates the HTTP client images are fetched with; the platform's, or
   /// the configuration's, when null.
   final http.Client Function()? httpClient;
+
+  /// Asks for on-demand asset files that are not public as this device
+  /// (AST-005, DEP-041); null where the runtime is no device of its app, in
+  /// a reconstruction, and only public files are fetched.
+  final ObjectAccess? objects;
 
   /// Reports a problem.
   final void Function(PluxException error) report;
@@ -1363,6 +1370,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
             endpoint: config.endpoint,
             client: _pinned,
             cap: config.diskQuota ?? PluxLimit.deviceDiskQuota.max,
+            device: objects,
           )
           .catchError((Object e) {
             final error = e is PluxException

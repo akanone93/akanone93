@@ -127,6 +127,7 @@ import 'package:plux_flutter/src/sync/control_sync.dart' show ControlOutcome;
 import 'package:plux_flutter/src/sync/device_auth.dart';
 import 'package:plux_flutter/src/sync/device_targeting.dart';
 import 'package:plux_flutter/src/sync/metadata_sync.dart';
+import 'package:plux_flutter/src/sync/object_access.dart';
 import 'package:plux_flutter/src/sync/sync_engine.dart';
 import 'package:plux_flutter/src/sync/sync_event.dart';
 import 'package:plux_flutter/src/sync/sync_lock.dart';
@@ -1153,6 +1154,9 @@ final class PluxRuntime with WidgetsBindingObserver {
     failure: (e) => unawaited(failure(e)),
     imageCacheDirectory: '$_root/images',
     httpClient: _httpClient,
+    // The sync isolate holds the device's token. A reconstruction runs as
+    // no device: it registers none and fetches public files only (SEC-142).
+    objects: reconstructing ? null : _worker,
     statePersistence: statePersistence,
     experiments: experiments,
     assets: assets,
@@ -2091,11 +2095,6 @@ final class PluxRuntime with WidgetsBindingObserver {
     if (container == null) {
       throw StateError('the runtime is not connected to its container');
     }
-    final applier = _devApplier(
-      container,
-      devRootKeys,
-      keepAs == null ? null : _devKeep(keepAs),
-    );
     final commands = RuntimeDevCommands(
       runtime: this,
       container: container,
@@ -2115,6 +2114,12 @@ final class PluxRuntime with WidgetsBindingObserver {
         runtimeVersion: PluxRuntimeInfo.version,
         hostBuild: config.hostBuild,
       ),
+    );
+    final applier = _devApplier(
+      container,
+      devRootKeys,
+      keepAs == null ? null : _devKeep(keepAs),
+      DeviceObjectAccess(api: api, auth: auth),
     );
     try {
       final channel = await DevChannel.pair(
@@ -2141,11 +2146,13 @@ final class PluxRuntime with WidgetsBindingObserver {
 
   /// The overlay applier of a dev session or a kept app over this
   /// runtime's store and active release, verified against [devRootKeys]
-  /// (development keys the host pinned, never the production ones).
+  /// (development keys the host pinned, never the production ones). It
+  /// downloads the session's files with the credentials of [objects].
   DevOverlayApplier _devApplier(
     ProviderContainer container,
     List<PluxPublicKey> devRootKeys,
     DevKeep? keep,
+    ObjectAccess objects,
   ) => DevOverlayApplier(
     storeRoot: _root,
     active: active,
@@ -2155,7 +2162,7 @@ final class PluxRuntime with WidgetsBindingObserver {
     devRootKeys: [for (final k in devRootKeys) k.toTrustedKey()],
     limits: _limits,
     httpClient: _httpClient,
-    endpoint: config.endpoint,
+    objects: objects,
     assets: assets,
     downloadParallelism: config.downloadParallelism,
     diskQuota: config.diskQuota,
@@ -2207,6 +2214,7 @@ final class PluxRuntime with WidgetsBindingObserver {
       container,
       devRootKeys,
       _devKeep(about?.name ?? config.appId),
+      _worker,
     ).openKept();
   }
 
