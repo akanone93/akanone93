@@ -97,6 +97,8 @@ describe("[STU-063] state designer V5", () => {
     expect(state()[2]).toMatchObject({ id: "s3", type: "string", default: "" });
     fireEvent.click(screen.getByLabelText("May be empty"));
     expect(state()[2]).toMatchObject({ type: "string?", default: null });
+    // The field shows the default that followed the type, so an edit does not write the old one back.
+    expect((screen.getByLabelText("Default (JSON)") as HTMLInputElement).value).toBe("null");
   });
 
   test("renames only to a valid, unused name", async () => {
