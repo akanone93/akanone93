@@ -58,7 +58,7 @@
   "PhoneInput": ["value", "region", "invalidMessage"],
   "PieChart": ["summaryTemplate", "showTable"],
   "PriceTag": ["wasLabel"],
-  "ProductCard": ["image", "badge", "addToCartLabel"],
+  "ProductCard": ["badge", "addToCartLabel"],
   "ProfileHeader": ["avatar"],
   "PromoBanner": ["image"],
   "QrCodeView": ["data", "errorCorrection", "foreground", "background", "quietZone"],
