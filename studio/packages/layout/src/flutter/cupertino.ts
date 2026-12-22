@@ -583,6 +583,20 @@ function sizedBox(width: number | null, height: number | null, child: RenderBox 
   return new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width, height }), child });
 }
 
+/** A list tile's padding and minimum height by its type and what it holds. */
+function tileMetrics(
+  base: boolean,
+  hasSubtitle: boolean,
+  hasLeading: boolean,
+): { readonly padding: EdgeInsetsGeometry; readonly minHeight: number } {
+  if (base) {
+    return { padding: EdgeInsetsDirectional.only({ start: 20, end: 14 }), minHeight: hasSubtitle ? 48 : 44 };
+  }
+  return hasLeading
+    ? { padding: EdgeInsets.symmetric({ horizontal: 14 }), minHeight: 54 }
+    : { padding: EdgeInsetsDirectional.fromSTEB(28, 10, 14, 10), minHeight: 50 };
+}
+
 /** `CupertinoListTile` / `CupertinoListTile.notched` (`_CupertinoListTileState.build`). */
 export function cupertinoListTile(options: {
   type: CupertinoListType;
@@ -592,25 +606,15 @@ export function cupertinoListTile(options: {
   leading: RenderBox | null;
   trailing: RenderBox | null;
   padding?: EdgeInsetsGeometry | null;
+  leadingSize?: number | null;
+  leadingToTitle?: number | null;
   textDirection: TextDirection;
 }): RenderBox {
   const base = options.type === "base";
-  const leadingSize = base ? 28 : 30;
-  const leadingToTitle = base ? 16 : 12;
-  const hasSubtitle = options.subtitle !== null;
-  const hasLeading = options.leading !== null;
-  let padding: EdgeInsetsGeometry;
-  let minHeight: number;
-  if (base) {
-    padding = EdgeInsetsDirectional.only({ start: 20, end: 14 });
-    minHeight = hasSubtitle ? leadingSize + 20 : leadingSize + 16;
-  } else if (hasLeading) {
-    padding = EdgeInsets.symmetric({ horizontal: 14 });
-    minHeight = leadingSize + 24;
-  } else {
-    padding = EdgeInsetsDirectional.fromSTEB(28, 10, 14, 10);
-    minHeight = leadingSize + 20;
-  }
+  // The minimum heights follow the default leading size, whatever `leadingSize` is.
+  const leadingSize = options.leadingSize ?? (base ? 28 : 30);
+  const leadingToTitle = options.leadingToTitle ?? (base ? 16 : 12);
+  const { padding, minHeight } = tileMetrics(base, options.subtitle !== null, options.leading !== null);
   const rowChildren: RenderBox[] = [];
   if (options.leading !== null) {
     rowChildren.push(
@@ -723,6 +727,36 @@ function rowsWithDividers(
   return result;
 }
 
+/** A section's rows on their surface, a hairline between them and, in the base style, above and below. */
+function rowsGroup(options: Parameters<typeof cupertinoListSection>[0], base: boolean): RenderBox {
+  const direction = options.textDirection;
+  const height = 1 / options.devicePixelRatio;
+  const without = base ? 0 : 14;
+  const additional = options.additionalDividerMargin ?? (options.hasLeading ? (base ? 44 : 42) : without);
+  const start = (options.dividerMargin ?? (base ? 20 : 14)) + additional;
+  let dividers = 0;
+  const line = (margin: number | null): RenderBox => {
+    const made = divider(height, margin, direction);
+    // The line itself, inside its start margin.
+    const own = made instanceof RenderPadding && made.child !== null ? made.child : made;
+    own.debugId = options.parts == null ? null : `${options.parts}#divider${dividers++}`;
+    return made;
+  };
+  const withDividers = rowsWithDividers(
+    options.rows,
+    base,
+    () => line(start),
+    () => line(null),
+  );
+  const group = new RenderDecoratedBox({
+    decoration: {},
+    child: new RenderFlex({ direction: Axis.vertical, textDirection: direction, children: withDividers }),
+  });
+  group.debugId = options.parts == null ? null : `${options.parts}#group`;
+  const margin = options.margin ?? rowsMargin(base, options.header !== null);
+  return new RenderPadding({ padding: margin, textDirection: direction, child: group });
+}
+
 /** `CupertinoListSection` and `CupertinoListSection.insetGrouped` (`build`). */
 export function cupertinoListSection(options: {
   type: CupertinoListType;
@@ -731,13 +765,15 @@ export function cupertinoListSection(options: {
   rows: readonly RenderBox[];
   hasLeading: boolean;
   topMargin?: number | null;
+  margin?: EdgeInsetsGeometry | null;
+  dividerMargin?: number | null;
+  additionalDividerMargin?: number | null;
+  /** The id whose `#group` and `#divider<n>` rects a canvas that draws the section reads. */
+  parts?: string | null;
   devicePixelRatio: number;
   textDirection: TextDirection;
 }): RenderBox {
   const base = options.type === "base";
-  const dividerHeight = 1 / options.devicePixelRatio;
-  const dividerMargin = base ? 20 : 14;
-  const additional = base ? 44 : options.hasLeading ? 42 : 14;
   const direction = options.textDirection;
   const column: RenderBox[] = [];
   if (base) {
@@ -753,15 +789,7 @@ export function cupertinoListSection(options: {
     );
   }
   if (options.rows.length > 0) {
-    const short = (): RenderBox => divider(dividerHeight, dividerMargin + additional, direction);
-    const withDividers = rowsWithDividers(options.rows, base, short, () => divider(dividerHeight, null, direction));
-    const group = new RenderDecoratedBox({
-      decoration: {},
-      child: new RenderFlex({ direction: Axis.vertical, textDirection: direction, children: withDividers }),
-    });
-    column.push(
-      new RenderPadding({ padding: rowsMargin(base, options.header !== null), textDirection: direction, child: group }),
-    );
+    column.push(rowsGroup(options, base));
   }
   if (options.footer !== null) {
     column.push(

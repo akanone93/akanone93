@@ -219,6 +219,7 @@ export const cupertinoComponents: readonly string[] = [
 
 /** Material components a painted screen builds from scene nodes, their texts and icons with them. */
 const componentTypes: readonly string[] = [
+  "CupertinoListSection",
   "FilledButton",
   "FilledTonalButton",
   "ElevatedButton",
@@ -312,13 +313,14 @@ function destinations(node: WidgetNode): SceneNode[] {
 function slotChildren(node: WidgetNode, bridge: Bridge, deep: boolean): SceneNode[] {
   const out: SceneNode[] = [];
   for (const [name, child] of Object.entries(node.slots ?? {})) {
-    if (unusedSlots.has(name) && node.type !== "NavigationDrawer") {
+    if (unusedSlots.has(name) && node.type !== "NavigationDrawer" && node.type !== "CupertinoListSection") {
       continue;
     }
     // A list slot (an app bar's `actions`) holds its widgets in order, each in the slot.
     for (const one of Array.isArray(child) ? (child as WidgetNode[]) : [child]) {
       const converted = convert(one, bridge, deep);
-      out.push(name === "child" || templateSlots.has(name) ? converted : { ...converted, slot: name });
+      const rows = name === "children" && node.type === "CupertinoListSection";
+      out.push(name === "child" || rows || templateSlots.has(name) ? converted : { ...converted, slot: name });
     }
   }
   return out;

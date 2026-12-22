@@ -129,6 +129,10 @@ const onWidget: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   ListTile: { style: "`ListTileStyle` only picks Material 2's title type; the runtime's theme is Material 3" },
   CheckboxListTile: { checkboxSemanticLabel: "read by assistive technology only" },
   ExpansionTile: { maintainState: "whether collapsed children keep their state; they take no room either way" },
+  CupertinoListSection: {
+    clipBehavior: "a base section's group has square corners, which its rows never overflow",
+  },
+  CupertinoListTile: { backgroundColorActivated: "the colour while the tile is being tapped" },
   RadioListTile: { toggleable: "what a tap on the selected radio does" },
 };
 

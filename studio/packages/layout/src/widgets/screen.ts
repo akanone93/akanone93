@@ -846,7 +846,7 @@ export const defaultWidgetBuilders: ReadonlyMap<string, WidgetBuilder> = new Map
   ["TextFormField", faithful(control)],
   ["CupertinoPageScaffold", wrapper],
   ["CupertinoTabScaffold", wrapper],
-  ["CupertinoListSection", listSection],
+  ["CupertinoListSection", faithful(listSection)],
   ...materialWidgetBuilders,
   ...layer2WidgetBuilders,
   ...cupertinoWidgetBuilders,

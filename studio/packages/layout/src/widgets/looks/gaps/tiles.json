@@ -1,17 +1,7 @@
 {
   "CheckboxListTile": ["fillColor", "checkColor", "side", "isError", "tristate", "checkboxShape", "adaptive"],
-  "CupertinoListSection": [
-    "margin",
-    "backgroundColor",
-    "decoration",
-    "clipBehavior",
-    "dividerMargin",
-    "additionalDividerMargin",
-    "topMargin",
-    "hasLeading",
-    "separatorColor"
-  ],
-  "CupertinoListTile": ["backgroundColor", "backgroundColorActivated", "leadingSize", "leadingToTitle"],
+  "CupertinoListSection": [],
+  "CupertinoListTile": [],
   "ExpansionTile": [],
   "ListTile": [],
   "RadioListTile": [
