@@ -120,6 +120,7 @@ export function AppDock({
   onHistory,
   onState,
   onLogic,
+  onVariables,
   appLockHolder,
   reveal,
 }: {
@@ -155,6 +156,8 @@ export function AppDock({
   readonly onLogic?: (() => void) | undefined;
   /** Opens the State designer on the app's own state (#283). */
   readonly onState?: (() => void) | undefined;
+  /** Opens the form with the value each environment gives the app's variables (STU-117). */
+  readonly onVariables?: (() => void) | undefined;
   /** Who holds the app's own lock (app.json, the theme, the keys); empty when nobody does (#267). */
   readonly appLockHolder?: string | undefined;
   /** A request to show a tab, unfolding the dock (#259); each new `nonce` is a new request. */
@@ -324,6 +327,12 @@ export function AppDock({
             <Button size="sm" variant="outline" className="self-start" onClick={onState}>
               <Icon name="database" data-icon="inline-start" />
               {m.appState}
+            </Button>
+          )}
+          {onVariables !== undefined && (
+            <Button size="sm" variant="outline" className="self-start" onClick={onVariables}>
+              <Icon name="variable" data-icon="inline-start" />
+              {m.appVariables}
             </Button>
           )}
           {onLogic !== undefined && (

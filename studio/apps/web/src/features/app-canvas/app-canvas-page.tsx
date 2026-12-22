@@ -1002,6 +1002,7 @@ function AppCanvasView({ appId, documents }: ViewProps): ReactNode {
             onHistory={() => setOverlay("history")}
             onState={() => setOverlay("state")}
             onLogic={() => setOverlay("logic")}
+            onVariables={() => setOverlay("variables")}
             appLockHolder={appLockHolder}
             reveal={problemReveal.reveal}
           />
