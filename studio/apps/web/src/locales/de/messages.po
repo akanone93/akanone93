@@ -22726,6 +22726,12 @@ msgstr "Du bist offline. Es wurde nichts geändert; versuche es erneut, sobald d
 msgid "chrome.signedout.title"
 msgstr "Sie sind abgemeldet"
 
+#. Shown beside the decision buttons of a request the reader made (four-eyes rule).
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.decideOwnRequest"
+msgstr "Sie haben diese Änderung angefragt, daher muss eine andere Person darüber entscheiden."
+
 #. Text in a sample app screen drawn beside the sign-in form.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts

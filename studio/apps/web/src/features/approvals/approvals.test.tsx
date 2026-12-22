@@ -102,6 +102,17 @@ describe("[STU-102] inbox and history", () => {
     expect(screen.queryByRole("link", { name: "Promote release 12" })).toBeNull();
   });
 
+  test("O7 and O8 name the app a request changes (STU-102)", async () => {
+    open("", { approvals: { requests } });
+    const row = (await screen.findByRole("link", { name: "Promote release 12" })).closest("tr");
+    await waitFor(() => expect(within(row as HTMLElement).getByText("Shop")).toBeTruthy());
+    cleanup();
+    open("/r1?app=app1", { approvals: { requests } });
+    await screen.findByText('{"op":"add"}');
+    const main = document.getElementById("request-title")?.closest("section") as HTMLElement;
+    await waitFor(() => expect(within(main).getByText("Shop")).toBeTruthy());
+  });
+
   test("O7 shows the empty and the error state", async () => {
     open("", { approvals: { requests: [] } });
     await screen.findByText("No approval requests match.");
@@ -196,6 +207,23 @@ describe("[STU-102] request and decision", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("you cannot approve it");
+  });
+
+  test("D47 tells the person who asked that another person decides (GOV-021)", async () => {
+    open("/r2?app=app1", { approvals: { requests } });
+    await screen.findByText("You asked for this change, so another person has to decide it.");
+    cleanup();
+    open("/r1?app=app1", { approvals: { requests } });
+    await screen.findByText('{"op":"add"}');
+    expect(screen.queryAllByText("You asked for this change, so another person has to decide it.")).toHaveLength(0);
+  });
+
+  test("O8 of a decided request offers no decision and asks for no permission", async () => {
+    open("/r3?app=app1", { approvals: { requests } });
+    await screen.findByText("Looks right");
+    const text = document.body.textContent;
+    expect(text).not.toContain("Your decision");
+    expect(text).not.toContain("You need the permission to decide approvals.");
   });
 
   test("D47 disables the decision without approvals.decide", async () => {

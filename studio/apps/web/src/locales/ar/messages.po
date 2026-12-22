@@ -22726,6 +22726,12 @@ msgstr "أنت غير متصل. لم يتغير شيء؛ حاول مرة أخر�
 msgid "chrome.signedout.title"
 msgstr "لقد سجّلت الخروج"
 
+#. Shown beside the decision buttons of a request the reader made (four-eyes rule).
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.decideOwnRequest"
+msgstr "أنت من طلب هذا التغيير، لذا يجب أن يبتّ فيه شخص آخر."
+
 #. Text in a sample app screen drawn beside the sign-in form.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts

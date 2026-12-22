@@ -22726,6 +22726,12 @@ msgstr "You are offline. Nothing was changed; try again when the connection is b
 msgid "chrome.signedout.title"
 msgstr "You are signed out"
 
+#. Shown beside the decision buttons of a request the reader made (four-eyes rule).
+#. js-lingui-explicit-id
+#: apps/web/src/features/approvals/approvals.messages.ts
+msgid "approvals.decideOwnRequest"
+msgstr "You asked for this change, so another person has to decide it."
+
 #. Text in a sample app screen drawn beside the sign-in form.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
