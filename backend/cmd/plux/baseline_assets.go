@@ -8,8 +8,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -82,21 +80,9 @@ func fileHasHash(path, h string) bool {
 
 // downloadAsset fetches an asset file by its SHA-256 and checks it.
 func (cl *clients) downloadAsset(ctx context.Context, h string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, cl.server+"/v1/objects/assets/"+h[:2]+"/"+h, nil)
+	data, err := cl.object(ctx, "assets", h, maxAssetFile)
 	if err != nil {
-		return nil, fmt.Errorf("download: %w", err)
-	}
-	res, err := cl.http.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("download asset %s: %w", h, err)
-	}
-	defer func() { _ = res.Body.Close() }()
-	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("download asset %s: status %d", h, res.StatusCode)
-	}
-	data, err := io.ReadAll(io.LimitReader(res.Body, maxAssetFile+1))
-	if err != nil {
-		return nil, fmt.Errorf("download asset %s: %w", h, err)
+		return nil, err
 	}
 	sum := sha256.Sum256(data)
 	if len(data) > maxAssetFile || hex.EncodeToString(sum[:]) != h {

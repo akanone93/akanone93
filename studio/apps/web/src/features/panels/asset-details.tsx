@@ -5,6 +5,7 @@ import { useLingui } from "@lingui/react";
 import type { Asset } from "@plux/api";
 import { Button, Field, Icon, Select } from "@plux/ui";
 import { type ReactElement, useRef } from "react";
+import { StoredImage } from "../../components/stored-image.tsx";
 import { assetsMessages } from "./assets.messages.ts";
 import "./asset-details.css";
 
@@ -50,7 +51,11 @@ export function AssetDetails(p: {
         </button>
       </header>
       <span className="asset-details-preview" aria-hidden="true">
-        {p.thumb === undefined ? <Icon name="image" /> : <img src={p.thumb} alt="" />}
+        {p.thumb === undefined ? (
+          <Icon name="image" />
+        ) : (
+          <StoredImage url={p.thumb} alt="" placeholder={<Icon name="image" />} />
+        )}
       </span>
       <dl className="asset-details-facts">
         <dt>{a.mediaType}</dt>

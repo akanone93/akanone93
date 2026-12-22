@@ -10,6 +10,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@plux/ui/component
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactElement, useCallback, useEffect, useRef, useState } from "react";
 import { withReason } from "../../components/refusal.tsx";
+import { StoredImage } from "../../components/stored-image.tsx";
 import { appAssetsKey } from "../../lib/app-queries.ts";
 import { previewUrlOf } from "../../lib/asset-forms.ts";
 import { type AssetUse, assetBudget, assetFileLimit } from "../plugin-canvas/asset-uses.ts";
@@ -112,6 +113,7 @@ function AssetCard(p: {
   const { a } = p;
   const k = assetKind(a);
   const thumb = isPicture(k) ? previewUrlOf(a) : undefined;
+  const icon = <Icon name={kindIcons[k]} />;
   return (
     <li
       className="asset-card"
@@ -124,7 +126,7 @@ function AssetCard(p: {
     >
       <button type="button" className="asset-open" aria-label={m.open(a.name)} onClick={p.onOpen}>
         <span className="asset-thumb" data-kind={k} aria-hidden="true">
-          {thumb === undefined ? <Icon name={kindIcons[k]} /> : <img src={thumb} alt="" loading="lazy" />}
+          {thumb === undefined ? icon : <StoredImage url={thumb} alt="" placeholder={icon} />}
         </span>
         <span className="asset-name font-mono" dir="ltr">
           {a.name}
