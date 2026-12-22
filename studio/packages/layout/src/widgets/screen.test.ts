@@ -1573,3 +1573,53 @@ describe("a dialog or sheet page's opener is a backdrop at the device's size (bu
     expect(layout.boxes.some((b) => b.id.startsWith("opt") && b.y >= device)).toBe(true);
   });
 });
+
+describe("a laid-out text says the scale it was measured at (build log row 514) [A11Y-005] [STU-006]", () => {
+  const paint = { scheme: colorSchemeFromSeed(0xff6750a4, false) };
+  const root: WidgetNode = {
+    id: "page",
+    type: "Scaffold",
+    slots: {
+      appBar: { id: "bar", type: "AppBar", slots: { title: text("title", "Registrations of the whole organisation") } },
+      body: {
+        id: "col",
+        type: "Column",
+        children: [
+          text("t", "Launch"),
+          { id: "i", type: "Icon", props: { icon: { name: "star" } } },
+          {
+            id: "st",
+            type: "Stepper",
+            props: { steps: [{ title: "Everything about the person who applies for the registration" }] },
+          },
+        ],
+      },
+    },
+  };
+  const boxesAt = (textScale: number) =>
+    new Map(layoutScreen(root, { engine, theme, paint, deviceHeight: 844, textScale }).boxes.map((b) => [b.id, b]));
+
+  test("each text carries its paragraph's own scale and the line its component keeps it on; an icon has none", () => {
+    const boxes = boxesAt(2);
+    expect(boxes.get("t")).toMatchObject({ textScale: 2, textStyle: { size: 14 } });
+    expect(boxes.get("t")?.textStyle).not.toHaveProperty("maxLines");
+    expect(boxes.get("title")).toMatchObject({
+      textScale: 1.34,
+      textStyle: { size: 22, maxLines: 1, overflow: "ellipsis" },
+    });
+    expect(boxes.get("i")).not.toHaveProperty("textScale");
+  });
+
+  test("a title a widget places itself is drawn on as many lines as its measure took", () => {
+    const boxes = boxesAt(2);
+    const at = boxes.get("st#title0");
+    const drawn = boxes.get("st")?.paint?.texts?.find((t) => t.text.startsWith("Everything"));
+    expect(drawn?.style.size).toBe(32);
+    expect(drawn?.lines).toBeGreaterThan(1);
+    expect((drawn?.lines ?? 0) * 32 * (drawn?.style.height ?? 0)).toBeCloseTo(at?.h ?? 0, 0);
+  });
+
+  test("at scale 1 no box carries a scale", () => {
+    expect([...boxesAt(1).values()].filter((b) => "textScale" in b)).toEqual([]);
+  });
+});

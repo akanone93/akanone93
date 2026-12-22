@@ -35,6 +35,20 @@ export interface PaintText {
   readonly color: Rgba;
   /** Centred in its width (a segment's label), or at its end (a right-to-left title); at its start when absent. */
   readonly align?: "center" | "end";
+  /** How many lines it may take, when its measure took more than one; one when absent. */
+  readonly lines?: number;
+}
+
+/** `style` at the text scale the text in `at` was measured at (A11Y-005); `style` itself where it was not scaled. */
+export function atScale(style: ResolvedText, at: Rect | undefined): ResolvedText {
+  return at?.textScale === undefined ? style : { ...style, size: style.size * at.textScale };
+}
+
+/** How a text laid out in `at` is drawn: `style` at its measure's text scale, on the lines a scaled one took. */
+export function asMeasured(style: ResolvedText, at: Rect): Pick<PaintText, "style" | "lines"> {
+  const scaled = atScale(style, at);
+  const lines = at.textScale === undefined ? 1 : Math.round(at.h / (scaled.size * scaled.height));
+  return { style: scaled, ...(lines > 1 ? { lines } : {}) };
 }
 
 /** An icon a widget draws itself, in a box of its own. */
@@ -154,7 +168,8 @@ export function fieldPaint(
   const texts: PaintText[] = [];
   const text = (t: string | undefined, at: Rect | undefined, role: TypeRole, c: Rgba) => {
     if (t !== undefined && at !== undefined) {
-      texts.push({ text: t, x: at.x, y: at.y, w: Math.max(at.w, r.x + r.w - at.x), style: style(role), color: c });
+      const w = Math.max(at.w, r.x + r.w - at.x);
+      texts.push({ text: t, x: at.x, y: at.y, w, style: atScale(style(role), at), color: c });
     }
   };
   text(model.value, input, "bodyLarge", color("onSurface"));
@@ -165,7 +180,8 @@ export function fieldPaint(
   // A floating label starts where the content does, before a prefix.
   const prefix = part("prefixText");
   const start = input === undefined ? undefined : { ...input, x: Math.min(input.x, prefix?.x ?? input.x) };
-  const label = labelPaint(model, box, start, theme, error, style("bodyLarge"), style("bodySmall"));
+  const [large, small] = [atScale(style("bodyLarge"), input), atScale(style("bodySmall"), input)];
+  const label = labelPaint(model, box, start, theme, error, large, small);
   texts.push(...label.texts);
   boxes.push(...label.boxes);
   text(model.prefix, part("prefixText"), "bodyLarge", color("onSurfaceVariant"));

@@ -25,6 +25,8 @@ export interface Rect {
   readonly y: number;
   readonly w: number;
   readonly h: number;
+  /** The text scale the text in it was measured at, when not 1 (A11Y-005): the laid-out paragraph's own. */
+  readonly textScale?: number;
 }
 
 /** A gradient's colours and stops along a line from `from` to `to` (linear), or round a centre (radial, sweep). */

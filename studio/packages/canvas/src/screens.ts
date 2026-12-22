@@ -69,7 +69,7 @@ function boxItem(s: ScreenDocument, b: Placed, style: FramedStyle): ItemSpec {
       kind: "text",
       ...common,
       text: b.text,
-      size: style.theme.fontSize,
+      size: style.theme.fontSize * (b.textScale ?? 1),
       families: style.theme.fontFamilies,
       color: beyond ? style.overflowText : style.text,
     };
@@ -90,10 +90,11 @@ export const LABEL_SUFFIX = "#label";
 
 /**
  * The label of a labelled box (a button's text, an input's hint, a placeholder's widget type), centred in it on one
- * line at the theme's control text size; a box too small to read a label in gets none.
+ * line at the theme's control text size, at the text scale it was measured at; a box too small to read a label in gets
+ * none.
  */
 function labelItem(s: ScreenDocument, b: Placed, style: FramedStyle): ItemSpec | null {
-  const size = Math.round(style.theme.fontSize * 0.875);
+  const size = Math.round(style.theme.fontSize * 0.875) * (b.textScale ?? 1);
   if (b.kind === "text" || b.text === undefined || b.text === "" || b.h < size * 1.5 || b.w < size * 2) {
     return null;
   }
@@ -148,14 +149,18 @@ function sidesOf(border: Extract<BorderPaint, { kind: "sides" }>): SidesSpec {
   };
 }
 
-/** The style fields of a screen text's item: the style it was measured in, else the theme's. */
+/**
+ * The style fields of a screen text's item: the style it was measured in, else the theme's, its sizes at the text scale
+ * it was measured at (A11Y-005). As in Flutter's `TextScaler`, the tracking and the line height's factor are not scaled.
+ */
 function textStyleOf(b: Placed, style: ScreenStyle) {
   const t = b.textStyle;
+  const scale = b.textScale ?? 1;
   if (t === undefined) {
-    return { size: style.theme.fontSize, families: style.theme.fontFamilies };
+    return { size: style.theme.fontSize * scale, families: style.theme.fontFamilies };
   }
   return {
-    size: t.size,
+    size: t.size * scale,
     families: t.family === undefined ? style.theme.fontFamilies : [t.family, ...style.theme.fontFamilies],
     ...(t.weight === 400 ? {} : { weight: t.weight }),
     ...(t.italic ? { italic: true } : {}),
@@ -165,15 +170,15 @@ function textStyleOf(b: Placed, style: ScreenStyle) {
     ...(t.align === undefined ? {} : { align: t.align }),
     ...(t.maxLines === undefined ? {} : { maxLines: t.maxLines }),
     ...(t.overflow === undefined ? {} : { overflow: t.overflow }),
-    ...(t.spans === undefined ? {} : { spans: t.spans.map(runOf) }),
+    ...(t.spans === undefined ? {} : { spans: t.spans.map((r) => runOf(r, scale)) }),
   };
 }
 
-/** A rich text's run as the canvas draws it; a run without a colour takes the text's. */
-function runOf(r: PlacedRun): TextRunSpec {
+/** A rich text's run as the canvas draws it, at the text's scale; a run without a colour takes the text's. */
+function runOf(r: PlacedRun, scale: number): TextRunSpec {
   return {
     text: r.text,
-    size: r.size,
+    size: r.size * scale,
     weight: r.weight,
     italic: r.italic,
     letterSpacing: r.letterSpacing,
@@ -437,7 +442,7 @@ function partItems(
       ...(t.style.weight === 400 ? {} : { weight: t.style.weight }),
       ...(t.style.letterSpacing === 0 ? {} : { letterSpacing: t.style.letterSpacing }),
       height: t.style.height,
-      maxLines: 1,
+      maxLines: t.lines ?? 1,
       ...(t.align === undefined ? {} : { align: t.align }),
       color: t.color,
       ...fade,
