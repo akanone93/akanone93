@@ -15,24 +15,25 @@ import (
 // TypeScript shapes of the registry, encoded as JSON object literals.
 type (
 	tsWidget struct {
-		Type           string         `json:"type"`
-		ID             uint32         `json:"id"`
-		Layer          int            `json:"layer"`
-		Phase          string         `json:"phase"`
-		Revision       int            `json:"revision"`
-		Runtimes       []string       `json:"runtimes"`
-		Category       string         `json:"category"`
-		Icon           string         `json:"icon"`
-		Description    string         `json:"description"`
-		Platforms      []string       `json:"platforms"`
-		Cost           int            `json:"cost"`
-		Accessibility  any            `json:"accessibility"`
-		TypeParameters []string       `json:"typeParameters"`
-		Props          []tsProp       `json:"props"`
-		Events         []tsEvent      `json:"events"`
-		Slots          []tsSlot       `json:"slots"`
-		Children       *tsChildren    `json:"children,omitempty"`
-		Deprecated     *tsDeprecation `json:"deprecated,omitempty"`
+		Type           string                           `json:"type"`
+		ID             uint32                           `json:"id"`
+		Layer          int                              `json:"layer"`
+		Phase          string                           `json:"phase"`
+		Revision       int                              `json:"revision"`
+		Runtimes       []string                         `json:"runtimes"`
+		Category       string                           `json:"category"`
+		Icon           string                           `json:"icon"`
+		Description    string                           `json:"description"`
+		Platforms      []string                         `json:"platforms"`
+		Cost           int                              `json:"cost"`
+		Accessibility  any                              `json:"accessibility"`
+		Channels       map[string]registry.ChannelClass `json:"channels"`
+		TypeParameters []string                         `json:"typeParameters"`
+		Props          []tsProp                         `json:"props"`
+		Events         []tsEvent                        `json:"events"`
+		Slots          []tsSlot                         `json:"slots"`
+		Children       *tsChildren                      `json:"children,omitempty"`
+		Deprecated     *tsDeprecation                   `json:"deprecated,omitempty"`
 	}
 	tsProp struct {
 		Name        string          `json:"name"`
@@ -121,17 +122,18 @@ type (
 		Description string         `json:"description,omitempty"`
 	}
 	tsAction struct {
-		Name           string               `json:"name"`
-		ID             uint32               `json:"id"`
-		Phase          string               `json:"phase"`
-		Category       string               `json:"category"`
-		Description    string               `json:"description"`
-		TypeParameters []registry.TypeParam `json:"typeParameters"`
-		Inputs         []tsInput            `json:"inputs"`
-		Output         string               `json:"output,omitempty"`
-		Branches       []string             `json:"branches"`
-		BranchesFrom   string               `json:"branchesFrom,omitempty"`
-		Effects        []string             `json:"effects"`
+		Name           string                           `json:"name"`
+		ID             uint32                           `json:"id"`
+		Phase          string                           `json:"phase"`
+		Category       string                           `json:"category"`
+		Description    string                           `json:"description"`
+		Channels       map[string]registry.ChannelClass `json:"channels"`
+		TypeParameters []registry.TypeParam             `json:"typeParameters"`
+		Inputs         []tsInput                        `json:"inputs"`
+		Output         string                           `json:"output,omitempty"`
+		Branches       []string                         `json:"branches"`
+		BranchesFrom   string                           `json:"branchesFrom,omitempty"`
+		Effects        []string                         `json:"effects"`
 	}
 	tsInput struct {
 		Name        string          `json:"name"`
@@ -152,6 +154,8 @@ func registryTS(r *registry.Registry) ([]byte, error) {
 	b.WriteString("import type { JsonValue } from \"./document.gen.ts\";\n\n")
 	fmt.Fprintf(&b, "/** A platform a widget supports. */\nexport type Platform = %s;\n\n", tsUnion(registry.Platforms()))
 	fmt.Fprintf(&b, "/** The accessibility role of a widget (A11Y-002). */\nexport type AccessibilityRole = %s;\n\n", tsUnion(registry.Roles()))
+	fmt.Fprintf(&b, "/** What an element becomes on a text channel (CHN-003). */\nexport type ChannelMapping = %s;\n\n", tsUnion(registry.ChannelMappings()))
+	fmt.Fprintf(&b, "/** The kinds of typed input on a text channel (USSD-017). */\nexport type ChannelInput = %s;\n\n", tsUnion(registry.ChannelInputs()))
 	fmt.Fprintf(&b, "/** A category of the action catalogue (Appendix D). */\nexport type ActionCategory = %s;\n\n", tsUnion(registry.ActionCategories()))
 	fmt.Fprintf(&b, "/** A kind of side effect an action has. */\nexport type ActionEffect = %s;\n\n", tsUnion(registry.ActionEffects()))
 	b.WriteString(tsRegistryInterfaces)
@@ -173,6 +177,7 @@ func registryTS(r *registry.Registry) ([]byte, error) {
 		{"Every value type, sorted by name.", "valueTypes: readonly ValueTypeDescriptor[]", tsValueTypes(r)},
 		{"Every enum, sorted by name.", "enums: readonly EnumDescriptor[]", tsEnums(r)},
 		{"Every action, sorted by name (Appendix D).", "actions: readonly ActionDescriptor[]", tsActions(r)},
+		{"Every text channel, sorted by key (CHN-002).", "textChannels: readonly TextChannelDescriptor[]", tsChannels(r)},
 	}
 	for _, s := range sections {
 		var js bytes.Buffer
@@ -276,7 +281,7 @@ func tsWidgets(r *registry.Registry) []tsWidget {
 		tw := tsWidget{
 			Type: w.Type, ID: w.ID, Layer: w.Layer, Phase: w.Phase, Revision: w.Revision, Runtimes: runtimes(w.Revisions),
 			Category: w.Category, Icon: w.Icon, Description: w.Description, Platforms: w.Platforms, Cost: w.Cost,
-			Accessibility: w.Accessibility, TypeParameters: nonNil(w.TypeParameters),
+			Accessibility: w.Accessibility, Channels: w.Channels, TypeParameters: nonNil(w.TypeParameters),
 			Props: []tsProp{}, Events: []tsEvent{}, Slots: []tsSlot{}, Deprecated: tsDep(w.Deprecated),
 		}
 		for _, p := range sortedByID(w.Props, func(p registry.Prop) uint32 { return p.ID }) {
@@ -347,13 +352,24 @@ func tsActions(r *registry.Registry) []tsAction {
 	for _, a := range r.Actions {
 		ta := tsAction{
 			Name: a.Name, ID: a.ID, Phase: a.Phase, Category: a.Category, Description: a.Description,
-			TypeParameters: nonNil(a.TypeParams), Inputs: []tsInput{}, Output: a.Output, Branches: nonNil(a.Branches),
+			Channels: a.Channels, TypeParameters: nonNil(a.TypeParams), Inputs: []tsInput{}, Output: a.Output, Branches: nonNil(a.Branches),
 			BranchesFrom: a.BranchesFrom, Effects: nonNil(a.Effects),
 		}
 		for _, in := range sortedByID(a.Inputs, func(in registry.Input) uint32 { return in.ID }) {
 			ta.Inputs = append(ta.Inputs, tsInput{Name: in.Name, ID: in.ID, Type: in.Type, Required: in.Required, Default: in.Default, Ref: in.Ref, Description: in.Description})
 		}
 		out = append(out, ta)
+	}
+	return out
+}
+
+// tsChannels returns the text channels without their files.
+func tsChannels(r *registry.Registry) []registry.Channel {
+	out := make([]registry.Channel, 0, len(r.Channels))
+	for _, c := range r.Channels {
+		ch := *c
+		ch.Schema = nil
+		out = append(out, ch)
 	}
 	return out
 }
@@ -427,6 +443,35 @@ export interface SlotDescriptor {
   readonly description?: string;
 }
 
+/** A text channel an app can be used through (CHN-002, ADR-0123). */
+export interface TextChannelDescriptor {
+  readonly channel: string;
+  readonly id: number;
+  readonly phase: string;
+  readonly title: string;
+  readonly description: string;
+  /** The encodings of its screens; limit is the key of the limit with the characters of one screen. */
+  readonly encodings: readonly { readonly name: string; readonly limit: string; readonly description: string }[];
+  /** The replies every screen understands, with their labels by language. */
+  readonly controls: readonly {
+    readonly name: string;
+    readonly key: string;
+    readonly label: Readonly<Record<string, string>>;
+    readonly description: string;
+  }[];
+}
+
+/** How a text channel treats a widget or an action (CHN-002, ADR-0123). */
+export interface ChannelClass {
+  readonly class: "native" | "silent" | "mapped" | "blocked";
+  /** What the element becomes on a screen; absent for silent and blocked elements. */
+  readonly mapping?: ChannelMapping;
+  /** With the mapping input: the kind of what is typed (USSD-017). */
+  readonly input?: ChannelInput;
+  /** Of a blocked element: why, and what to do instead. */
+  readonly reason?: string;
+}
+
 /** A widget descriptor (WGT-001). */
 export interface WidgetDescriptor {
   readonly type: string;
@@ -444,6 +489,8 @@ export interface WidgetDescriptor {
   /** Estimated build cost in microseconds on the mid-tier reference device (CMP-040). */
   readonly cost: number;
   readonly accessibility: { readonly role: AccessibilityRole; readonly interactive: boolean; readonly minTarget?: boolean };
+  /** The widget's class on each text channel, by the channel's key (CHN-002). */
+  readonly channels: Readonly<Record<string, ChannelClass>>;
   readonly typeParameters: readonly string[];
   readonly props: readonly PropDescriptor[];
   readonly events: readonly EventDescriptor[];
@@ -516,6 +563,8 @@ export interface ActionDescriptor {
   readonly category: ActionCategory;
   readonly description: string;
   /** Bound by the compiler from the step's context, as each description states. */
+  /** The action's class on each text channel, by the channel's key (CHN-002). */
+  readonly channels: Readonly<Record<string, ChannelClass>>;
   readonly typeParameters: readonly { readonly name: string; readonly description: string }[];
   readonly inputs: readonly InputDescriptor[];
   readonly output?: string;

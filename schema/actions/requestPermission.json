@@ -5,6 +5,12 @@
   "phase": "P5",
   "category": "device",
   "description": "Requests a device permission the plugin declares; takes the granted or denied branch.",
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "USSD has no app permissions to ask for."
+    }
+  },
   "inputs": [
     {
       "name": "permission",

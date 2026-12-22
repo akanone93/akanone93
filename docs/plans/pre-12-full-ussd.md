@@ -310,9 +310,9 @@ ADR-0056 (server-runtime caller, USSD SCA), ADR-0060 (PKCS#11 `Derive`).
 - Registry schemas: `widget-descriptor.schema.json` and `action.schema.json` gain `channels`;
   every descriptor is classified (U1); `make gen` regenerates the coverage table, the widget
   reference and the class tables.
-- Document schema: the optional `channels` fields of L-4; `schemaVersion` bump with its
-  migration and test.
-- Bundle: the manifest's `channel_features` list (L-5); the FlatBuffers tables for channel
+- Document schema: the optional `channels` fields of L-4. `schemaVersion` stays 1.0.0: the fields
+  are optional and reinterpret no document, as with every additive field since P1 (ADR-0123).
+- Bundle: the list of channel features in `ChannelSettings.features` (L-5); the FlatBuffers tables for channel
   settings, additive; `make gen`.
 - `schema/channels/ussd.json`: the channel definition (encodings, control labels, defaults);
   `schema/ussd/profiles/*.json`: gateway profiles (Ethio Telecom, Safaricom Ethiopia, Africa's

@@ -23,6 +23,11 @@
     "role": "none",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "silent"
+    }
+  },
   "props": [
     {
       "name": "timeline",

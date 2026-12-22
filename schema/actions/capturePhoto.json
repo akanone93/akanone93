@@ -5,6 +5,12 @@
   "phase": "P5",
   "category": "device",
   "description": "Takes a photo with the camera.",
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "USSD has no camera."
+    }
+  },
   "inputs": [
     {
       "name": "maxDimension",

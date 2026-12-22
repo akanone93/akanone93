@@ -53,6 +53,40 @@ export interface AnimTransition {
 /** How a node moves in or out (ANI-003). */
 export type AnimTransitionKind = "fade" | "scale" | "slideUp" | "slideDown" | "slideLeft" | "slideRight";
 
+/** The app's settings on a text channel. Short codes, gateways and delegates are run-time configuration and not part of the document. */
+export interface AppChannel {
+  /** `false` makes the app one that is used through text channels only (USSD-035). */
+  readonly flutter?: boolean;
+  /** The first line of the home menu; absent means the app's name. */
+  readonly title?: JsonValue;
+  /** The home menu in order; absent means every enabled plugin (USSD-014). */
+  readonly homeMenu?: readonly ChannelMenuEntry[];
+  /** Where text channels keep what a phone would store: with Plux, or behind the institution's storage delegate. A plugin that uses storage needs a choice (CHN-015). */
+  readonly userData?: UserDataMode;
+  /** What happens when a call outlasts the time budget: the run goes on and its result comes by SMS, or the session ends (CHN-020); absent means `end`. */
+  readonly slowCall?: SlowCallPolicy;
+  /** Asks for telemetry consent at the first contact (CHN-021). */
+  readonly consent?: boolean;
+  /** The link the "available in the app" screen offers by SMS (CHN-008). */
+  readonly appLink?: string;
+  /** Lets the app offer to continue over USSD when the phone has no data connection (USSD-036). */
+  readonly handoff?: boolean;
+  /** The app's own labels of the channel's controls (USSD-015). */
+  readonly controls?: ChannelControls;
+  /** The sensitive operations the channel may run, each within its limits; none is allowed without an entry (USSD-025). */
+  readonly riskLimits?: readonly ChannelRiskLimit[];
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+/** The app on text channels (spec §36). */
+export interface AppChannels {
+  /** The app's settings on a text channel. Short codes, gateways and delegates are run-time configuration and not part of the document. */
+  readonly ussd?: AppChannel;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
 /** An app: its plugins, theme, locales, environments, shared data and policies (SCH-020). File: `app.json`. */
 export interface AppDocument {
   /** Version of the document schema (SCH-000). Older documents are migrated before validation. */
@@ -115,6 +149,8 @@ export interface AppDocument {
   readonly localisation?: LocalisationSettings;
   /** Golden-image test policy (TST-003). */
   readonly goldens?: GoldenSettings;
+  /** The app on text channels (spec §36). */
+  readonly channels?: AppChannels;
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
   readonly [extension: `x-${string}`]: unknown;
 }
@@ -148,6 +184,8 @@ export interface ApprovedCapabilities {
   /** Optional certificate pins for customer API domains the runtime calls directly (SEC-042): a domain from `networkDomains`, without a wildcard, and at least two distinct pins, each the base64 of the SHA-256 of a certificate's SubjectPublicKeyInfo (RFC 7469), one of them a backup key. A connection to the domain is accepted only when a certificate of its chain has a pinned key, and fails closed otherwise (`PLX-6020`). */
   readonly networkPins?: { readonly [key: string]: readonly string[] };
   readonly functions?: readonly string[];
+  /** What the app approves for its plugins to send (CHN-027, USSD-029); absent means nothing. */
+  readonly messaging?: readonly MessagingCapability[];
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
   readonly [extension: `x-${string}`]: unknown;
 }
@@ -261,6 +299,53 @@ export interface Capabilities {
   readonly functions?: readonly FunctionGrant[];
   readonly deviceApis?: readonly DeviceAPI[];
   readonly nativeRoutes?: readonly string[];
+  /** What the plugin may send: `sms` to the person's own number, `sms.anyRecipient` to any number, `ussd.push` for sessions the server starts (CHN-027, USSD-029). */
+  readonly messaging?: readonly MessagingCapability[];
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+/** The app's own labels of the channel's controls (USSD-015). */
+export interface ChannelControls {
+  /** A prop value: a literal of the prop's type, or a binding (SCH-011). Literal objects and lists may contain bindings in their fields and items. */
+  readonly more?: JsonValue;
+  /** A prop value: a literal of the prop's type, or a binding (SCH-011). Literal objects and lists may contain bindings in their fields and items. */
+  readonly back?: JsonValue;
+  /** A prop value: a literal of the prop's type, or a binding (SCH-011). Literal objects and lists may contain bindings in their fields and items. */
+  readonly home?: JsonValue;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+/** An entry of the home menu: a plugin, or a page through its route. */
+export interface ChannelMenuEntry {
+  /** Immutable UUIDv7 identifier in canonical lower-case form (SCH-002). */
+  readonly plugin?: string;
+  /** App-wide unique route name (SCH-025). */
+  readonly route?: string;
+  /** The entry's text; absent means the plugin's label or the page's title. */
+  readonly label?: JsonValue;
+  /** Keeps the entry out of the menu. */
+  readonly hidden?: boolean;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+/** The limits of one signed operation on the channel. */
+export interface ChannelRiskLimit {
+  /** Identifier used in PXL and generated code: lowerCamelCase. */
+  readonly dataSource: string;
+  /** Identifier used in PXL and generated code: lowerCamelCase. */
+  readonly operation: string;
+  readonly currency: string;
+  /** The largest amount of one transaction. */
+  readonly maxAmount: string;
+  /** The largest amount when the operator gives no SIM-swap answer and `ussdSimSwapUnknown` is `limits`; absent means none. */
+  readonly maxAmountUnverifiedSim?: string;
+  /** Transactions per person and day. */
+  readonly perDay: number;
+  /** Also needs the person's approval in the registered app (USSD-028). */
+  readonly inAppApproval?: boolean;
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
   readonly [extension: `x-${string}`]: unknown;
 }
@@ -935,6 +1020,9 @@ export interface LocalisationSettings {
 /** Media type of an asset. */
 export type MediaType = "image/png" | "image/jpeg" | "image/webp" | "image/gif" | "image/svg+xml" | "font/ttf" | "font/otf" | "application/lottie+zip" | "application/riv" | "video/mp4" | "audio/mp4" | "audio/mpeg";
 
+/** What a plugin may send: SMS to the person's own number, SMS to any number, or USSD sessions the server starts (CHN-027, USSD-029). */
+export type MessagingCapability = "sms" | "sms.anyRecipient" | "ussd.push";
+
 /** Which change of the metric is an improvement. */
 export type MetricDirection = "increase" | "decrease";
 
@@ -1054,6 +1142,8 @@ export interface Node {
   readonly localeOverrides?: { readonly [key: string]: { readonly [key: string]: JsonValue } };
   /** Accessibility checks waived, each with its justification (A11Y-008). */
   readonly a11yWaivers?: { readonly [key: string]: string };
+  /** The node's settings for text channels; the Flutter channel ignores them (CHN-006). */
+  readonly channels?: NodeChannels;
   /** On a `Variant` node: the key of the experiment whose assigned variant this node shows (ABT-001, ABT-002). */
   readonly experiment?: string;
   /** On a `Variant` node: the subtree shown for the control, and for a variant that has no subtree of its own (ABT-001). */
@@ -1086,8 +1176,50 @@ export interface NodeAnimation {
   readonly [extension: `x-${string}`]: unknown;
 }
 
+/** How a text channel shows a node. Without settings the class of its widget decides (CHN-002). */
+export interface NodeChannel {
+  /** Leaves the node and its children out of the channel. */
+  readonly hide?: boolean;
+  /** The text of the node's choice or prompt on the channel; absent means the widget's own text. */
+  readonly label?: JsonValue;
+  /** What the channel shows in place of the node's content. */
+  readonly text?: JsonValue;
+  /** A node that takes this node's place on the channel only. It is checked in the same scope (CHN-006). */
+  readonly alternative?: Node;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+/** The node's settings for text channels; the Flutter channel ignores them (CHN-006). */
+export interface NodeChannels {
+  /** How a text channel shows a node. Without settings the class of its widget decides (CHN-002). */
+  readonly ussd?: NodeChannel;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
 /** `latn` for Western digits, `native` for the locale's own (I18N-011). */
 export type NumberingSystem = "latn" | "native";
+
+/** How a text channel treats the page. */
+export interface PageChannel {
+  /** Leaves the page out of the channel; a route to it ends on the "available in the app" screen (CHN-008). */
+  readonly exclude?: boolean;
+  /** Shows the page on the channel only: device runtimes never open it. */
+  readonly only?: boolean;
+  /** The first line of the page's screens; absent means the page's title. */
+  readonly title?: JsonValue;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+/** The page's settings for text channels (CHN-007). */
+export interface PageChannels {
+  /** How a text channel treats the page. */
+  readonly ussd?: PageChannel;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
 
 /** A page: route, parameters, state, data, lifecycle and node tree (SCH-022). File: `plugins/<plugin>/pages/<key>.page.json`. */
 export interface PageDocument {
@@ -1126,6 +1258,8 @@ export interface PageDocument {
   readonly animations?: readonly Timeline[];
   /** Accessibility checks waived, each with its justification (A11Y-008). */
   readonly a11yWaivers?: { readonly [key: string]: string };
+  /** The page's settings for text channels (CHN-007). */
+  readonly channels?: PageChannels;
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
   readonly [extension: `x-${string}`]: unknown;
 }
@@ -1167,6 +1301,26 @@ export type Persistence = "memory" | "session" | "persisted" | "secure";
 
 export type Placement = "server" | "device";
 
+/** The plugin on a text channel. */
+export interface PluginChannel {
+  /** Whether the channel offers the plugin. All its pages take part, except those that exclude themselves. */
+  readonly enabled: boolean;
+  /** The plugin's entry in the home menu; absent means its name. */
+  readonly label?: JsonValue;
+  /** The page the home menu opens; absent means the plugin's entry page. */
+  readonly entryPage?: string;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+/** The text channels the plugin can be used through; none without an entry (CHN-007). */
+export interface PluginChannels {
+  /** The plugin on a text channel. */
+  readonly ussd?: PluginChannel;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
 /** A plugin: its pages, state, collections and requested capabilities (SCH-021). File: `plugins/<key>/plugin.json`. */
 export interface PluginDocument {
   /** Version of the document schema (SCH-000). Older documents are migrated before validation. */
@@ -1204,6 +1358,10 @@ export interface PluginDocument {
   readonly dataSources?: readonly DataSource[];
   /** Triggers besides widget events and page lifecycle (ACT-002), and the owner's error handler (ACT-020). A page's runs are cancelled with the page; a plugin's and the app's run while the release is active. */
   readonly triggers?: Triggers;
+  /** The text channels the plugin can be used through; none without an entry (CHN-007). */
+  readonly channels?: PluginChannels;
+  /** The SMS the plugin can send with `sendSms` (CHN-027). */
+  readonly smsTemplates?: readonly SmsTemplate[];
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
   readonly [extension: `x-${string}`]: unknown;
 }
@@ -1550,6 +1708,24 @@ export interface ShellTab {
 /** The content of a slot: one node, or a list of nodes for list slots. */
 export type SlotFill = Node | readonly Node[];
 
+/** What a text channel does with a call that outlasts its time budget (CHN-020). */
+export type SlowCallPolicy = "sms" | "end";
+
+/** A message with typed parameters, translated like any other text. */
+export interface SmsTemplate {
+  /** Immutable UUIDv7 identifier in canonical lower-case form (SCH-002). */
+  readonly id: string;
+  /** Human-readable lower-kebab slug, unique within its parent (SCH-002). Files in the Git layout are named after it. */
+  readonly key: string;
+  /** Human-readable description. */
+  readonly description?: string;
+  readonly params?: readonly Param[];
+  /** The message. A translation takes the parameters by name. */
+  readonly text: JsonValue;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
 /** A spring that moves the timeline instead of its duration (ANI-006). */
 export interface Spring {
   readonly stiffness?: number;
@@ -1640,8 +1816,38 @@ export interface Step {
   /** Retry policy of a step (ACT-006). */
   readonly retry?: Retry;
   readonly timeoutMs?: number;
+  /** The step's settings for text channels; the Flutter channel ignores them (CHN-006). */
+  readonly channels?: StepChannels;
   /** Human-readable description. */
   readonly description?: string;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+/** An action that runs on the channel in the step's place. It has the step's edges, so its branches must be among them, and its output must have the type the original's has when a later step reads it. */
+export interface StepAlternative {
+  /** Action name from the catalogue (Appendix D). */
+  readonly action: string;
+  /** Prop values by prop name. */
+  readonly input?: { readonly [key: string]: JsonValue };
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+/** How a text channel runs a step: skipped, or with another action on the same edges. */
+export interface StepChannel {
+  /** Skips the step on the channel: the run goes on with `onSuccess` or `next`. */
+  readonly hide?: boolean;
+  /** An action that runs on the channel in the step's place. It has the step's edges, so its branches must be among them, and its output must have the type the original's has when a later step reads it. */
+  readonly alternative?: StepAlternative;
+  /** Extension properties are preserved and ignored by the compiler (SCH-004). */
+  readonly [extension: `x-${string}`]: unknown;
+}
+
+/** The step's settings for text channels; the Flutter channel ignores them (CHN-006). */
+export interface StepChannels {
+  /** How a text channel runs a step: skipped, or with another action on the same edges. */
+  readonly ussd?: StepChannel;
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
   readonly [extension: `x-${string}`]: unknown;
 }
@@ -1894,3 +2100,6 @@ export interface TypeDecl {
   /** Extension properties are preserved and ignored by the compiler (SCH-004). */
   readonly [extension: `x-${string}`]: unknown;
 }
+
+/** Who keeps the user data of text channels (CHN-016, CHN-017). */
+export type UserDataMode = "plux" | "institution";

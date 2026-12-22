@@ -5,6 +5,12 @@
   "phase": "P13",
   "category": "payments",
   "description": "Starts a payment the server verifies before it is confirmed (PAY-002).",
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "Payment providers are classified for USSD in Phase P13."
+    }
+  },
   "inputs": [
     {
       "name": "intent",

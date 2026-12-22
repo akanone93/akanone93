@@ -23,6 +23,12 @@
     "role": "none",
     "interactive": true
   },
+  "channels": {
+    "ussd": {
+      "class": "blocked",
+      "reason": "USSD has no camera. Do this step in the app or at a branch."
+    }
+  },
   "props": [
     {
       "name": "mode",

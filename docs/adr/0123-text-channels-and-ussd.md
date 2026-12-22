@@ -39,17 +39,23 @@ Chosen option: **1**.
   `native`, `silent`, `mapped` (with the name of the mapping) or `blocked` (with the reason).
   A generator writes the class tables for the compiler, the executor and Studio, and fails when a
   descriptor has no class. A disputed element is `blocked`, the safe default.
-- **Mappings** are a closed list: `menu`, `choice`, `input`, `text`, `paged-text`, `screen`,
-  `line-next-screen`, `pin-step`, `sms-link`, `sms-content`, `sca`. An `input` mapping names its
-  type.
+- **Mappings** are a closed list: `title`, `text`, `paged-text`, `option`, `menu`, `choice`,
+  `input`, `screen`, `line-next-screen`, `pin-step`, `sms-link`, `sms-content`, `sca`. An `input`
+  mapping names its type. A native element that shows something names its form from the same list,
+  so that the renderer reads one table.
 - **Channel settings.** App, plugin, page and node have an optional `channels.ussd` object. Being
   document fields, the settings are validated, compiled and signed. They never change what a
   device renders.
 - **Blocked elements** are computed on the graph of what a channel can reach, not on the
   document, so that an element behind a hidden button is no problem. The fixes are "hide on this
   channel" and "alternative for this channel".
-- **Manifest.** Features only a text channel needs are listed in `channel_features`, apart from
-  `required_features`: a device neither reads them nor refuses a release for them.
+- **Bundle.** A plugin's bundle holds channel data only when the plugin is enabled on the channel, so
+  other plugins keep their bytes. Features only a text channel needs are listed in the bundle's
+  `ChannelSettings.features`, apart from `required_features`: a device neither reads them nor
+  refuses a release for them. Pages of the channel only are listed there too, so a device has no
+  such page.
+- **Document version.** The fields are optional and change the meaning of no existing document, so
+  `schemaVersion` stays 1.0.0, as for each additive field since P1.
 - **Screen model.** The executor yields a title, text blocks, one input or a list of choices, and
   an end flag. The USSD renderer splits it into numbered screens within the budget of the encoding.
 - **Role.** `ussd` is a role of `plux-server` with a gateway ingress of its own, under the layering

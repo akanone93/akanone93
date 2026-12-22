@@ -12,10 +12,11 @@ import (
 // Registry is the complete, checked registry.
 type Registry struct {
 	// Widgets, value types, enums and actions, each sorted by name.
-	Widgets []*Widget
-	Types   []*ValueType
-	Enums   []*Enum
-	Actions []*Action
+	Widgets  []*Widget
+	Types    []*ValueType
+	Enums    []*Enum
+	Actions  []*Action
+	Channels []*Channel
 	// API is the Flutter snapshot the coverage was computed against.
 	API *FlutterAPI
 	// Coverage has one entry per Flutter class named by a widget or value
@@ -29,26 +30,28 @@ type Registry struct {
 
 // Widget is a widget descriptor (schema/json/registry/widget-descriptor.schema.json).
 type Widget struct {
-	Type           string        `json:"type"`
-	ID             uint32        `json:"id"`
-	Layer          int           `json:"layer"`
-	Phase          string        `json:"phase"`
-	Revision       int           `json:"revision"`
-	Revisions      []Revision    `json:"revisions"`
-	Flutter        *FlutterClass `json:"flutter,omitempty"`
-	Category       string        `json:"category"`
-	Icon           string        `json:"icon"`
-	Description    string        `json:"description"`
-	Platforms      []string      `json:"platforms"`
-	Cost           int           `json:"cost"`
-	Accessibility  Accessibility `json:"accessibility"`
-	TypeParameters []string      `json:"typeParameters,omitempty"`
-	Props          []Prop        `json:"props,omitempty"`
-	Events         []Event       `json:"events,omitempty"`
-	Children       *Children     `json:"children,omitempty"`
-	Slots          []Slot        `json:"slots,omitempty"`
-	Excluded       []Exclusion   `json:"excluded,omitempty"`
-	Deprecated     *Deprecation  `json:"deprecated,omitempty"`
+	Type          string        `json:"type"`
+	ID            uint32        `json:"id"`
+	Layer         int           `json:"layer"`
+	Phase         string        `json:"phase"`
+	Revision      int           `json:"revision"`
+	Revisions     []Revision    `json:"revisions"`
+	Flutter       *FlutterClass `json:"flutter,omitempty"`
+	Category      string        `json:"category"`
+	Icon          string        `json:"icon"`
+	Description   string        `json:"description"`
+	Platforms     []string      `json:"platforms"`
+	Cost          int           `json:"cost"`
+	Accessibility Accessibility `json:"accessibility"`
+	// Channels is the widget's class on each text channel (CHN-002).
+	Channels       map[string]ChannelClass `json:"channels"`
+	TypeParameters []string                `json:"typeParameters,omitempty"`
+	Props          []Prop                  `json:"props,omitempty"`
+	Events         []Event                 `json:"events,omitempty"`
+	Children       *Children               `json:"children,omitempty"`
+	Slots          []Slot                  `json:"slots,omitempty"`
+	Excluded       []Exclusion             `json:"excluded,omitempty"`
+	Deprecated     *Deprecation            `json:"deprecated,omitempty"`
 	// Package names the optional package whose builder renders the widget
 	// (RT-060, ADR-0071); empty for the core package.
 	Package string          `json:"package,omitempty"`
@@ -255,20 +258,22 @@ type EnumValue struct {
 
 // Action is a built-in action (schema/json/registry/action.schema.json).
 type Action struct {
-	Name         string          `json:"name"`
-	ID           uint32          `json:"id"`
-	Phase        string          `json:"phase"`
-	Category     string          `json:"category"`
-	Description  string          `json:"description"`
-	TypeParams   []TypeParam     `json:"typeParameters,omitempty"`
-	Inputs       []Input         `json:"inputs,omitempty"`
-	Output       string          `json:"output,omitempty"`
-	Branches     []string        `json:"branches,omitempty"`
-	BranchesFrom string          `json:"branchesFrom,omitempty"`
-	Effects      []string        `json:"effects,omitempty"`
-	Deprecated   *Deprecation    `json:"deprecated,omitempty"`
-	File         string          `json:"-"`
-	Schema       json.RawMessage `json:"$schema,omitempty"`
+	Name        string `json:"name"`
+	ID          uint32 `json:"id"`
+	Phase       string `json:"phase"`
+	Category    string `json:"category"`
+	Description string `json:"description"`
+	// Channels is the action's class on each text channel (CHN-002).
+	Channels     map[string]ChannelClass `json:"channels"`
+	TypeParams   []TypeParam             `json:"typeParameters,omitempty"`
+	Inputs       []Input                 `json:"inputs,omitempty"`
+	Output       string                  `json:"output,omitempty"`
+	Branches     []string                `json:"branches,omitempty"`
+	BranchesFrom string                  `json:"branchesFrom,omitempty"`
+	Effects      []string                `json:"effects,omitempty"`
+	Deprecated   *Deprecation            `json:"deprecated,omitempty"`
+	File         string                  `json:"-"`
+	Schema       json.RawMessage         `json:"$schema,omitempty"`
 }
 
 // TypeParam is a type parameter of an action, bound from the step's

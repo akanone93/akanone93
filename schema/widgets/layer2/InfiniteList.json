@@ -23,6 +23,11 @@
     "role": "list",
     "interactive": false
   },
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "typeParameters": [
     "T"
   ],

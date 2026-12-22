@@ -11,8 +11,14 @@ export type Platform = "android" | "ios";
 /** The accessibility role of a widget (A11Y-002). */
 export type AccessibilityRole = "none" | "button" | "checkbox" | "radio" | "switch" | "slider" | "textField" | "image" | "text" | "header" | "list" | "progress" | "tab" | "menu" | "menuItem" | "link" | "group" | "alert";
 
+/** What an element becomes on a text channel (CHN-003). */
+export type ChannelMapping = "choice" | "input" | "line-next-screen" | "menu" | "option" | "paged-text" | "pin-step" | "sca" | "screen" | "sms-content" | "sms-link" | "text" | "title";
+
+/** The kinds of typed input on a text channel (USSD-017). */
+export type ChannelInput = "amount" | "date" | "iban" | "number" | "otp" | "phone" | "pin" | "secret" | "text";
+
 /** A category of the action catalogue (Appendix D). */
-export type ActionCategory = "navigation" | "feedback" | "state" | "forms" | "data" | "localDb" | "compute" | "control" | "analytics" | "app" | "device" | "security" | "animation" | "component" | "host" | "plux" | "payments";
+export type ActionCategory = "navigation" | "feedback" | "state" | "forms" | "data" | "localDb" | "compute" | "control" | "analytics" | "app" | "device" | "security" | "animation" | "component" | "host" | "messaging" | "plux" | "payments";
 
 /** A kind of side effect an action has. */
 export type ActionEffect = "navigation" | "state" | "network" | "storage" | "device" | "ui" | "telemetry" | "security" | "host";
@@ -77,6 +83,35 @@ export interface SlotDescriptor {
   readonly description?: string;
 }
 
+/** A text channel an app can be used through (CHN-002, ADR-0123). */
+export interface TextChannelDescriptor {
+  readonly channel: string;
+  readonly id: number;
+  readonly phase: string;
+  readonly title: string;
+  readonly description: string;
+  /** The encodings of its screens; limit is the key of the limit with the characters of one screen. */
+  readonly encodings: readonly { readonly name: string; readonly limit: string; readonly description: string }[];
+  /** The replies every screen understands, with their labels by language. */
+  readonly controls: readonly {
+    readonly name: string;
+    readonly key: string;
+    readonly label: Readonly<Record<string, string>>;
+    readonly description: string;
+  }[];
+}
+
+/** How a text channel treats a widget or an action (CHN-002, ADR-0123). */
+export interface ChannelClass {
+  readonly class: "native" | "silent" | "mapped" | "blocked";
+  /** What the element becomes on a screen; absent for silent and blocked elements. */
+  readonly mapping?: ChannelMapping;
+  /** With the mapping input: the kind of what is typed (USSD-017). */
+  readonly input?: ChannelInput;
+  /** Of a blocked element: why, and what to do instead. */
+  readonly reason?: string;
+}
+
 /** A widget descriptor (WGT-001). */
 export interface WidgetDescriptor {
   readonly type: string;
@@ -94,6 +129,8 @@ export interface WidgetDescriptor {
   /** Estimated build cost in microseconds on the mid-tier reference device (CMP-040). */
   readonly cost: number;
   readonly accessibility: { readonly role: AccessibilityRole; readonly interactive: boolean; readonly minTarget?: boolean };
+  /** The widget's class on each text channel, by the channel's key (CHN-002). */
+  readonly channels: Readonly<Record<string, ChannelClass>>;
   readonly typeParameters: readonly string[];
   readonly props: readonly PropDescriptor[];
   readonly events: readonly EventDescriptor[];
@@ -166,6 +203,8 @@ export interface ActionDescriptor {
   readonly category: ActionCategory;
   readonly description: string;
   /** Bound by the compiler from the step's context, as each description states. */
+  /** The action's class on each text channel, by the channel's key (CHN-002). */
+  readonly channels: Readonly<Record<string, ChannelClass>>;
   readonly typeParameters: readonly { readonly name: string; readonly description: string }[];
   readonly inputs: readonly InputDescriptor[];
   readonly output?: string;
@@ -180,7 +219,7 @@ export interface ActionDescriptor {
 export type WidgetType = "AccountCard" | "ActionChip" | "Align" | "AmountInput" | "AnimatedAlign" | "AnimatedContainer" | "AnimatedCrossFade" | "AnimatedOpacity" | "AnimatedPadding" | "AnimatedPositioned" | "AnimatedRotation" | "AnimatedScale" | "AnimatedSize" | "AnimatedSlide" | "AnimatedSwitcher" | "AppBar" | "AspectRatio" | "AudioPlayer" | "Autocomplete" | "BackButton" | "BackdropFilter" | "Badge" | "BarChart" | "BarcodeScanner" | "Baseline" | "BiometricButton" | "BottomAppBar" | "BottomNavigationBar" | "CalendarDatePicker" | "Card" | "Carousel" | "CartSummary" | "Center" | "Checkbox" | "CheckboxListTile" | "Chip" | "ChoiceChip" | "CircleAvatar" | "CircularProgressIndicator" | "ClipOval" | "ClipRRect" | "CloseButton" | "ColoredBox" | "Column" | "ConsentCheckbox" | "ConstrainedBox" | "Container" | "CountdownTimer" | "CountryPicker" | "CupertinoActivityIndicator" | "CupertinoButton" | "CupertinoContextMenu" | "CupertinoDatePicker" | "CupertinoListSection" | "CupertinoListTile" | "CupertinoNavigationBar" | "CupertinoPicker" | "CupertinoSlider" | "CupertinoSlidingSegmentedControl" | "CupertinoSwitch" | "CupertinoTabBar" | "CupertinoTextField" | "CurrencyPicker" | "CustomScrollView" | "DataScope" | "DataTable" | "DecoratedBox" | "Dismissible" | "Divider" | "DragTarget" | "Draggable" | "Drawer" | "DropdownMenu" | "DualCalendarDatePicker" | "ElevatedButton" | "EmptyState" | "ErrorState" | "Expanded" | "ExpansionTile" | "FadeTransition" | "FileUploader" | "FilledButton" | "FilterBar" | "FilterChip" | "FittedBox" | "Flex" | "Flexible" | "FloatingActionButton" | "ForEach" | "FormScope" | "FractionallySizedBox" | "GestureDetector" | "GridView" | "Hero" | "IbanInput" | "Icon" | "IconButton" | "If" | "Image" | "ImageGallery" | "IndexedStack" | "InfiniteList" | "InkWell" | "InputChip" | "InteractiveViewer" | "KycCameraCapture" | "LimitedBox" | "LineChart" | "LinearProgressIndicator" | "ListTile" | "ListView" | "LiveEtaCard" | "LottieView" | "MapView" | "MarkdownView" | "MaskedText" | "Match" | "MaterialBanner" | "MenuAnchor" | "MoneyText" | "NativeSlot" | "NavigationBar" | "NavigationDrawer" | "NavigationRail" | "NestedScrollView" | "OfflineBanner" | "OnboardingPager" | "Opacity" | "OrderTrackerMap" | "OtpInput" | "OutlinedButton" | "Padding" | "PageView" | "PaymentCard" | "PhoneInput" | "PieChart" | "PopupMenuButton" | "Positioned" | "PositionedDirectional" | "PriceTag" | "ProductCard" | "ProfileHeader" | "PromoBanner" | "QrCodeView" | "QrScanner" | "QuantityStepper" | "Radio" | "RadioListTile" | "RangeSlider" | "RatingBar" | "RatingInput" | "RefreshIndicator" | "ReorderableListView" | "Responsive" | "RichText" | "RiveView" | "RotationTransition" | "Row" | "SafeArea" | "Scaffold" | "ScaleTransition" | "Scrollbar" | "SearchAnchor" | "SearchBar" | "SearchField" | "SecurePinPad" | "SecureTextField" | "SegmentedButton" | "SelectableText" | "SettingsList" | "SignaturePad" | "SingleChildScrollView" | "SizedBox" | "SkeletonLoader" | "SlideTransition" | "Slider" | "SliverAppBar" | "SliverFillRemaining" | "SliverGrid" | "SliverList" | "SliverPadding" | "SliverPersistentHeader" | "SliverToBoxAdapter" | "Slot" | "SortSheet" | "Spacer" | "Sparkline" | "Stack" | "StatusTimeline" | "Stepper" | "Switch" | "SwitchListTile" | "TabBar" | "TabBarView" | "Table" | "TermsViewer" | "Text" | "TextButton" | "TextField" | "TextFormField" | "Timeline" | "Tooltip" | "TransactionListItem" | "Transform" | "VerticalDivider" | "VideoPlayer" | "WizardForm" | "Wrap";
 
 /** An action name. */
-export type ActionName = "announce" | "apiCall" | "biometricAuth" | "callFlow" | "callNative" | "capturePhoto" | "condition" | "controlAnimation" | "copyToClipboard" | "dbDelete" | "dbInsert" | "dbQuery" | "dbUpdate" | "dbUpsert" | "delay" | "emitEvent" | "emitHostEvent" | "forEach" | "getLocation" | "haptic" | "invokeFunction" | "kvGet" | "kvRemove" | "kvSet" | "logout" | "navigate" | "openBottomSheet" | "openDialog" | "openUrl" | "parallel" | "patchState" | "pickFile" | "pickImage" | "pop" | "readConfig" | "refreshData" | "requestPermission" | "resetForm" | "resetState" | "scanCode" | "setLocale" | "setState" | "setThemeMode" | "share" | "showSnackbar" | "showToast" | "signTransaction" | "startAnimation" | "startPayment" | "stop" | "submitForm" | "subscribe" | "switch" | "switchTab" | "sync" | "trackEvent" | "unsubscribe" | "validateForm";
+export type ActionName = "announce" | "apiCall" | "biometricAuth" | "callFlow" | "callNative" | "capturePhoto" | "condition" | "controlAnimation" | "copyToClipboard" | "dbDelete" | "dbInsert" | "dbQuery" | "dbUpdate" | "dbUpsert" | "delay" | "emitEvent" | "emitHostEvent" | "forEach" | "getLocation" | "haptic" | "invokeFunction" | "kvGet" | "kvRemove" | "kvSet" | "logout" | "navigate" | "openBottomSheet" | "openDialog" | "openUrl" | "parallel" | "patchState" | "pickFile" | "pickImage" | "pop" | "readConfig" | "refreshData" | "requestPermission" | "resetForm" | "resetState" | "scanCode" | "sendSms" | "setLocale" | "setState" | "setThemeMode" | "share" | "showSnackbar" | "showToast" | "signTransaction" | "startAnimation" | "startPayment" | "stop" | "submitForm" | "subscribe" | "switch" | "switchTab" | "sync" | "trackEvent" | "unsubscribe" | "validateForm";
 
 /** Every widget descriptor, sorted by type name (WGT-001). */
 export const widgets: readonly WidgetDescriptor[] = [
@@ -197,6 +236,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 90,
     "accessibility": {"role": "button", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "name", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "translatable": true, "description": "The account's name."},
@@ -223,6 +265,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 25,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "option"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "labelStyle", "id": 1, "type": "TextStyle", "required": false, "revision": 1, "bindable": true},
@@ -265,6 +310,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 5,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "alignment", "id": 1, "type": "Alignment", "required": false, "default": "center", "revision": 1, "bindable": true},
@@ -289,6 +337,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 90,
     "accessibility": {"role": "textField", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "amount"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "label", "id": 1, "type": "string?", "required": false, "revision": 1, "bindable": true, "translatable": true, "description": "The field's label."},
@@ -316,6 +367,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "alignment", "id": 1, "type": "Alignment", "required": true, "revision": 1, "bindable": true},
@@ -344,6 +398,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "alignment", "id": 1, "type": "Alignment", "required": false, "revision": 1, "bindable": true},
@@ -380,6 +437,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "crossFadeState", "id": 1, "type": "CrossFadeState", "required": true, "revision": 1, "bindable": true},
@@ -413,6 +473,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "opacity", "id": 1, "type": "double", "required": true, "constraints": {"min": 0, "max": 1}, "revision": 1, "bindable": true},
@@ -440,6 +503,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "padding", "id": 1, "type": "EdgeInsets", "required": true, "revision": 1, "bindable": true},
@@ -466,6 +532,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "left", "id": 1, "type": "double", "required": false, "revision": 1, "bindable": true},
@@ -497,6 +566,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "turns", "id": 1, "type": "double", "required": true, "revision": 1, "bindable": true},
@@ -525,6 +597,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "scale", "id": 1, "type": "double", "required": true, "revision": 1, "bindable": true},
@@ -553,6 +628,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "alignment", "id": 1, "type": "Alignment", "required": false, "default": "center", "revision": 1, "bindable": true},
@@ -581,6 +659,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "offset", "id": 1, "type": "Offset", "required": true, "revision": 1, "bindable": true},
@@ -607,6 +688,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "duration", "id": 1, "type": "duration", "required": true, "revision": 1, "bindable": true, "description": "The animation's length in milliseconds; zero when the platform asks for reduced motion (ANI-007)."},
@@ -632,6 +716,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "header", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "title"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "automaticallyImplyLeading", "id": 1, "type": "bool", "required": false, "default": true, "revision": 1, "bindable": true},
@@ -681,6 +768,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 6,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "aspectRatio", "id": 1, "type": "double", "required": true, "revision": 1, "bindable": true}
@@ -703,6 +793,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 1000,
     "accessibility": {"role": "group", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD cannot play sound."}
+    },
     "typeParameters": [],
     "props": [
       {"name": "url", "id": 1, "type": "string", "required": true, "constraints": {"pattern": "^(https://|asset:)"}, "revision": 1, "bindable": true, "description": "The https address of the audio, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
@@ -732,6 +825,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "textField", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "options", "id": 1, "type": "list<string>", "required": true, "revision": 1, "bindable": true},
@@ -757,6 +853,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "option"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "color", "id": 1, "type": "color", "required": false, "revision": 1, "bindable": true},
@@ -780,6 +879,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "filter", "id": 1, "type": "BlurFilter", "required": false, "revision": 1, "bindable": true},
@@ -804,6 +906,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 10,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "backgroundColor", "id": 1, "type": "color", "required": false, "revision": 1, "bindable": true},
@@ -835,6 +940,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 400,
     "accessibility": {"role": "image", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "series", "id": 1, "type": "list<ChartSeries>", "required": true, "revision": 1, "bindable": true, "description": "The series; they share the labels."},
@@ -859,6 +967,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 400,
     "accessibility": {"role": "image", "interactive": false},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD has no camera. Ask for the number under the code."}
+    },
     "typeParameters": [],
     "props": [
       {"name": "formats", "id": 1, "type": "list<BarcodeFormat>?", "required": false, "revision": 1, "bindable": true, "description": "The formats to read; every format when empty or absent."},
@@ -888,6 +999,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 6,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "baseline", "id": 1, "type": "double", "required": true, "revision": 1, "bindable": true},
@@ -911,6 +1025,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 80,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "pin-step"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "label", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "translatable": true, "description": "The button text."},
@@ -935,6 +1052,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 25,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "color", "id": 1, "type": "color", "required": false, "revision": 1, "bindable": true},
@@ -964,6 +1084,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "tab", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "menu"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "items", "id": 1, "type": "list<Destination>", "required": true, "revision": 1, "bindable": true, "description": "Two or more items; `selectedIcon` is the active icon."},
@@ -997,6 +1120,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "group", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "date"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "initialDate", "id": 1, "type": "date", "required": true, "revision": 1, "bindable": true},
@@ -1023,6 +1149,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 15,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "color", "id": 1, "type": "color", "required": false, "revision": 1, "bindable": true},
@@ -1053,6 +1182,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 100,
     "accessibility": {"role": "list", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "autoplay", "id": 1, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true, "description": "Advances on its own."},
@@ -1079,6 +1211,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 100,
     "accessibility": {"role": "group", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "lines", "id": 1, "type": "list<CartLine>", "required": true, "revision": 1, "bindable": true, "description": "The cart's lines."},
@@ -1110,6 +1245,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 5,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "widthFactor", "id": 1, "type": "double", "required": false, "constraints": {"min": 0}, "revision": 1, "bindable": true},
@@ -1133,6 +1271,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "checkbox", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "bool", "required": false, "revision": 1, "bindable": true},
@@ -1171,6 +1312,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 45,
     "accessibility": {"role": "checkbox", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "bool", "required": false, "revision": 1, "bindable": true},
@@ -1229,6 +1373,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 25,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "labelStyle", "id": 1, "type": "TextStyle", "required": false, "revision": 1, "bindable": true},
@@ -1272,6 +1419,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "labelStyle", "id": 1, "type": "TextStyle", "required": false, "revision": 1, "bindable": true},
@@ -1320,6 +1470,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 15,
     "accessibility": {"role": "image", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "backgroundColor", "id": 1, "type": "color", "required": false, "revision": 1, "bindable": true},
@@ -1351,6 +1504,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 15,
     "accessibility": {"role": "progress", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "double", "required": false, "constraints": {"min": 0, "max": 1}, "revision": 1, "bindable": true},
@@ -1382,6 +1538,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 8,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "clipBehavior", "id": 1, "type": "Clip", "required": false, "default": "antiAlias", "revision": 1, "bindable": true}
@@ -1404,6 +1563,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 8,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "borderRadius", "id": 1, "type": "BorderRadius", "required": false, "default": "zero", "revision": 1, "bindable": true},
@@ -1427,6 +1589,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "option"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "color", "id": 1, "type": "color", "required": false, "revision": 1, "bindable": true},
@@ -1450,6 +1615,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 4,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "color", "id": 1, "type": "color", "required": true, "revision": 1, "bindable": true},
@@ -1473,6 +1641,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 8,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "mainAxisAlignment", "id": 1, "type": "MainAxisAlignment", "required": false, "default": "start", "revision": 1, "bindable": true},
@@ -1500,6 +1671,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 60,
     "accessibility": {"role": "checkbox", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "label", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "translatable": true, "description": "What the person consents to."},
@@ -1527,6 +1701,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 5,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "constraints", "id": 1, "type": "BoxConstraints", "required": true, "revision": 1, "bindable": true}
@@ -1549,6 +1726,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 15,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "alignment", "id": 1, "type": "Alignment", "required": false, "revision": 1, "bindable": true},
@@ -1582,6 +1762,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "text", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "endsAt", "id": 1, "type": "dateTime", "required": true, "revision": 1, "bindable": true, "description": "The instant the countdown ends."},
@@ -1605,6 +1788,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 90,
     "accessibility": {"role": "list", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "string?", "required": false, "revision": 1, "bindable": true, "description": "The ISO 3166 code selected."},
@@ -1628,6 +1814,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 12,
     "accessibility": {"role": "progress", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "color", "id": 1, "type": "color", "required": false, "revision": 1, "bindable": true},
@@ -1650,6 +1839,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 25,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "option"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "sizeStyle", "id": 1, "type": "CupertinoButtonSize", "required": false, "default": "large", "revision": 1, "bindable": true},
@@ -1687,6 +1879,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "menu", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "menu"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "actions", "id": 1, "type": "list<ContextMenuAction>", "required": true, "revision": 1, "bindable": true, "description": "The actions, in order."},
@@ -1712,6 +1907,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 60,
     "accessibility": {"role": "group", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "date"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "mode", "id": 1, "type": "CupertinoDatePickerMode", "required": false, "default": "dateAndTime", "revision": 1, "bindable": true},
@@ -1745,6 +1943,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "margin", "id": 1, "type": "EdgeInsets", "required": false, "revision": 1, "bindable": true},
@@ -1777,6 +1978,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "option"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "backgroundColor", "id": 1, "type": "color", "required": false, "revision": 1, "bindable": true},
@@ -1809,6 +2013,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "title"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "automaticallyImplyLeading", "id": 1, "type": "bool", "required": false, "default": true, "revision": 1, "bindable": true},
@@ -1840,6 +2047,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 50,
     "accessibility": {"role": "list", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "itemExtent", "id": 1, "type": "double", "required": true, "revision": 1, "bindable": true, "description": "The height of each child."},
@@ -1871,6 +2081,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "slider", "interactive": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "number"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "double", "required": true, "revision": 1, "bindable": true},
@@ -1900,6 +2113,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 50,
     "accessibility": {"role": "button", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "values", "id": 1, "type": "list<string>", "required": true, "revision": 1, "bindable": true, "description": "The value of each segment, in order."},
@@ -1931,6 +2147,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 25,
     "accessibility": {"role": "switch", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "bool", "required": true, "revision": 1, "bindable": true},
@@ -1970,6 +2189,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "tab", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "menu"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "items", "id": 1, "type": "list<TabBarItem>", "required": true, "revision": 1, "bindable": true, "description": "The tabs, at least two."},
@@ -1998,6 +2220,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 110,
     "accessibility": {"role": "textField", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "input", "input": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "string", "required": false, "revision": 1, "bindable": true, "description": "The text, bound two-way: the runtime owns the controller and updates bound state on every change."},
@@ -2077,6 +2302,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 90,
     "accessibility": {"role": "list", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "string?", "required": false, "revision": 1, "bindable": true, "description": "The ISO 4217 code selected."},
@@ -2101,6 +2329,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 25,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "scrollDirection", "id": 1, "type": "Axis", "required": false, "default": "vertical", "revision": 1, "bindable": true},
@@ -2134,6 +2365,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 10,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "status", "id": 1, "type": "ListStatus", "required": false, "default": "ready", "revision": 1, "bindable": true, "description": "Loading, error or ready; overrides the status derived from `source`."},
@@ -2161,6 +2395,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 60,
     "accessibility": {"role": "group", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "columns", "id": 1, "type": "list<DataColumn>", "required": true, "revision": 1, "bindable": true},
@@ -2205,6 +2442,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 8,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "decoration", "id": 1, "type": "BoxDecoration", "required": true, "revision": 1, "bindable": true},
@@ -2228,6 +2468,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "none", "interactive": true},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "Swiping has no equivalent on a keypad. Offer the action as a button on USSD."}
+    },
     "typeParameters": [],
     "props": [
       {"name": "direction", "id": 1, "type": "DismissDirection", "required": false, "default": "horizontal", "revision": 1, "bindable": true},
@@ -2259,6 +2502,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 5,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "height", "id": 1, "type": "double", "required": false, "revision": 1, "bindable": true},
@@ -2284,6 +2530,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "none", "interactive": true},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "Dragging has no equivalent on a keypad."}
+    },
     "typeParameters": ["T"],
     "props": [
       {"name": "accepts", "id": 1, "type": "T", "required": false, "revision": 1, "bindable": true, "description": "When set, only a `Draggable` whose `data` equals it is accepted; its type is the target's type."},
@@ -2312,6 +2561,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "none", "interactive": true},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "Dragging has no equivalent on a keypad."}
+    },
     "typeParameters": ["T"],
     "props": [
       {"name": "data", "id": 1, "type": "T", "required": false, "revision": 1, "bindable": true, "description": "The payload a `DragTarget` receives when the child is dropped on it."},
@@ -2348,6 +2600,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "menu"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "backgroundColor", "id": 1, "type": "color", "required": false, "revision": 1, "bindable": true},
@@ -2377,6 +2632,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 80,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "enabled", "id": 1, "type": "bool", "required": false, "default": true, "revision": 1, "bindable": true},
@@ -2426,6 +2684,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 120,
     "accessibility": {"role": "none", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "date"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "date?", "required": false, "revision": 1, "bindable": true, "description": "The selected date."},
@@ -2452,6 +2713,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "option"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "style", "id": 1, "type": "ButtonStyle", "required": false, "revision": 1, "bindable": true},
@@ -2482,6 +2746,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "icon", "id": 1, "type": "IconData?", "required": false, "revision": 1, "bindable": true, "description": "The illustration icon."},
@@ -2506,6 +2773,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "none", "interactive": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "icon", "id": 1, "type": "IconData?", "required": false, "revision": 1, "bindable": true, "description": "The illustration icon."},
@@ -2533,6 +2803,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 3,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "flex", "id": 1, "type": "int", "required": false, "default": 1, "constraints": {"min": 0}, "revision": 1, "bindable": true}
@@ -2555,6 +2828,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 45,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "showTrailingIcon", "id": 1, "type": "bool", "required": false, "default": true, "revision": 1, "bindable": true},
@@ -2605,6 +2881,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "timeline", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "description": "The name of a timeline of the page."},
@@ -2629,6 +2908,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 140,
     "accessibility": {"role": "button", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD cannot send a file. Do this step in the app."}
+    },
     "typeParameters": [],
     "props": [
       {"name": "dataSource", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "description": "The data source holding the upload operation."},
@@ -2657,6 +2939,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "option"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "style", "id": 1, "type": "ButtonStyle", "required": false, "revision": 1, "bindable": true},
@@ -2688,6 +2973,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 90,
     "accessibility": {"role": "list", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "filters", "id": 1, "type": "list<ChoiceItem>", "required": true, "revision": 1, "bindable": true, "description": "The chips."}
@@ -2710,6 +2998,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "labelStyle", "id": 1, "type": "TextStyle", "required": false, "revision": 1, "bindable": true},
@@ -2763,6 +3054,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 8,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "fit", "id": 1, "type": "BoxFit", "required": false, "default": "contain", "revision": 1, "bindable": true},
@@ -2787,6 +3081,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 8,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "direction", "id": 1, "type": "Axis", "required": true, "revision": 1, "bindable": true},
@@ -2816,6 +3113,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 3,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "flex", "id": 1, "type": "int", "required": false, "default": 1, "constraints": {"min": 0}, "revision": 1, "bindable": true},
@@ -2839,6 +3139,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 35,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "option"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "tooltip", "id": 1, "type": "string", "required": false, "revision": 1, "bindable": true, "translatable": true},
@@ -2886,6 +3189,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 3,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": ["T"],
     "props": [
       {"name": "items", "id": 1, "type": "list<T>", "required": true, "revision": 1, "bindable": true, "description": "The bounded list to repeat over; the item is `item`, its position `index`."}
@@ -2908,6 +3214,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 2,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "form", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "description": "The name of the form to scope; a literal naming a form the page or component declares."}
@@ -2930,6 +3239,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 6,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "alignment", "id": 1, "type": "Alignment", "required": false, "default": "center", "revision": 1, "bindable": true},
@@ -2954,6 +3266,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 15,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "option"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "behavior", "id": 1, "type": "HitTestBehavior", "required": false, "revision": 1, "bindable": true},
@@ -3039,6 +3354,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 35,
     "accessibility": {"role": "list", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": ["T"],
     "props": [
       {"name": "items", "id": 1, "type": "list<T>", "required": true, "revision": 1, "bindable": true, "description": "The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`."},
@@ -3088,6 +3406,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 15,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "tag", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "description": "The shared tag; the same strings as the node-level `hero` (ANI-004)."},
@@ -3113,6 +3434,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 80,
     "accessibility": {"role": "textField", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "iban"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "label", "id": 1, "type": "string?", "required": false, "revision": 1, "bindable": true, "translatable": true, "description": "The field's label."},
@@ -3137,6 +3461,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 8,
     "accessibility": {"role": "image", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "icon", "id": 1, "type": "IconData", "required": false, "revision": 1, "bindable": true},
@@ -3169,6 +3496,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 25,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "option"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "iconSize", "id": 1, "type": "double", "required": false, "constraints": {"min": 0}, "revision": 1, "bindable": true},
@@ -3213,6 +3543,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 2,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "condition", "id": 1, "type": "bool", "required": true, "revision": 1, "bindable": true, "description": "Which slot to render."}
@@ -3236,6 +3569,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "image", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "source", "id": 1, "type": "ImageSource", "required": true, "revision": 1, "bindable": true, "description": "The asset or URL to show."},
@@ -3275,6 +3611,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 120,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "images", "id": 1, "type": "list<ImageSource>", "required": true, "revision": 1, "bindable": true, "description": "The images."},
@@ -3300,6 +3639,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 8,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "alignment", "id": 1, "type": "Alignment", "required": false, "default": {"start": -1, "y": -1}, "revision": 1, "bindable": true},
@@ -3325,6 +3667,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 50,
     "accessibility": {"role": "list", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": ["T"],
     "props": [
       {"name": "items", "id": 1, "type": "list<T>", "required": true, "revision": 1, "bindable": true, "description": "The items loaded so far; the template repeats over them as `item` and `index`."},
@@ -3355,6 +3700,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "option"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "focusColor", "id": 1, "type": "color", "required": false, "revision": 1, "bindable": true},
@@ -3404,6 +3752,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "option"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "labelStyle", "id": 1, "type": "TextStyle", "required": false, "revision": 1, "bindable": true},
@@ -3459,6 +3810,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "none", "interactive": true},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "clipBehavior", "id": 1, "type": "Clip", "required": false, "default": "hardEdge", "revision": 1, "bindable": true},
@@ -3495,6 +3849,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 400,
     "accessibility": {"role": "none", "interactive": true},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD has no camera. Do this step in the app or at a branch."}
+    },
     "typeParameters": [],
     "props": [
       {"name": "mode", "id": 1, "type": "KycCaptureMode", "required": true, "revision": 1, "bindable": true, "description": "What to capture."}
@@ -3517,6 +3874,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 5,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "maxWidth", "id": 1, "type": "double", "required": false, "revision": 1, "bindable": true},
@@ -3540,6 +3900,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 400,
     "accessibility": {"role": "image", "interactive": false},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "A curve has no text form. Show its key figures on USSD."}
+    },
     "typeParameters": [],
     "props": [
       {"name": "series", "id": 1, "type": "list<ChartSeries>", "required": true, "revision": 1, "bindable": true, "description": "The series; they share the labels."},
@@ -3564,6 +3927,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 15,
     "accessibility": {"role": "progress", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "double", "required": false, "constraints": {"min": 0, "max": 1}, "revision": 1, "bindable": true},
@@ -3593,6 +3959,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 35,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "option"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "isThreeLine", "id": 1, "type": "bool", "required": false, "revision": 1, "bindable": true},
@@ -3647,6 +4016,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "list", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": ["T"],
     "props": [
       {"name": "items", "id": 1, "type": "list<T>", "required": true, "revision": 1, "bindable": true, "description": "The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`."},
@@ -3692,6 +4064,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 60,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "title", "id": 1, "type": "string?", "required": false, "revision": 1, "bindable": true, "translatable": true, "description": "The headline, such as the order or ride."},
@@ -3716,6 +4091,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 1200,
     "accessibility": {"role": "image", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "url", "id": 1, "type": "string", "required": true, "constraints": {"pattern": "^(https://|asset:)"}, "revision": 1, "bindable": true, "description": "The https address of the `.json` or `.lottie` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
@@ -3747,6 +4125,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 900,
     "accessibility": {"role": "group", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD cannot show a map. Show the address on USSD."}
+    },
     "typeParameters": [],
     "props": [
       {"name": "semanticLabel", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "translatable": true, "description": "What the map shows, spoken before its markers."},
@@ -3781,6 +4162,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 500,
     "accessibility": {"role": "text", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "paged-text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "source", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "translatable": true, "description": "The Markdown text."}
@@ -3803,6 +4187,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 50,
     "accessibility": {"role": "text", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "description": "The full value."},
@@ -3829,6 +4216,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 3,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "description": "The value compared with each case."},
@@ -3853,6 +4243,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "alert", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "contentTextStyle", "id": 1, "type": "TextStyle", "required": false, "revision": 1, "bindable": true},
@@ -3890,6 +4283,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "menu", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "menu"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "items", "id": 1, "type": "list<MenuItem>", "required": true, "revision": 1, "bindable": true, "description": "The menu entries."},
@@ -3917,6 +4313,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "text", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "money", "required": true, "revision": 1, "bindable": true, "description": "The amount."},
@@ -3940,6 +4339,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 10,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "The widget belongs to the host app, which does not run on USSD."}
+    },
     "typeParameters": [],
     "props": [
       {"name": "name", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "description": "The native slot name from the host catalogue; a literal."}
@@ -3960,6 +4362,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "tab", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "menu"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "destinations", "id": 1, "type": "list<Destination>", "required": true, "revision": 1, "bindable": true},
@@ -3990,6 +4395,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "group", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "menu"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "destinations", "id": 1, "type": "list<Destination>", "required": true, "revision": 1, "bindable": true},
@@ -4021,6 +4429,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "tab", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "menu"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "destinations", "id": 1, "type": "list<Destination>", "required": true, "revision": 1, "bindable": true},
@@ -4056,6 +4467,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "scrollDirection", "id": 1, "type": "Axis", "required": false, "default": "vertical", "revision": 1, "bindable": true},
@@ -4085,6 +4499,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 15,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "message", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "translatable": true, "description": "The text shown while offline."},
@@ -4106,6 +4523,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 140,
     "accessibility": {"role": "none", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "screen"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "currentPage", "id": 1, "type": "int", "required": false, "default": 0, "constraints": {"min": 0}, "revision": 1, "bindable": true, "description": "The zero-based page shown."},
@@ -4132,6 +4552,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 10,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "opacity", "id": 1, "type": "double", "required": true, "constraints": {"min": 0, "max": 1}, "revision": 1, "bindable": true},
@@ -4155,6 +4578,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 1000,
     "accessibility": {"role": "group", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD cannot show a map. Show the order's status on USSD."}
+    },
     "typeParameters": [],
     "props": [
       {"name": "semanticLabel", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "translatable": true, "description": "What the map shows, spoken before its markers."},
@@ -4186,6 +4612,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 140,
     "accessibility": {"role": "textField", "interactive": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "otp"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "length", "id": 1, "type": "int", "required": false, "default": 6, "constraints": {"min": 4, "max": 12}, "revision": 1, "bindable": true, "description": "The number of characters."},
@@ -4210,6 +4639,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "option"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "style", "id": 1, "type": "ButtonStyle", "required": false, "revision": 1, "bindable": true},
@@ -4240,6 +4672,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 5,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "padding", "id": 1, "type": "EdgeInsets", "required": true, "revision": 1, "bindable": true}
@@ -4262,6 +4697,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "list", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": ["T"],
     "props": [
       {"name": "items", "id": 1, "type": "list<T>", "required": true, "revision": 1, "bindable": true, "description": "The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`."},
@@ -4301,6 +4739,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 90,
     "accessibility": {"role": "button", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "brand", "id": 1, "type": "CardBrand", "required": false, "default": "other", "revision": 1, "bindable": true, "description": "The card network."},
@@ -4328,6 +4769,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 100,
     "accessibility": {"role": "textField", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "phone"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "label", "id": 1, "type": "string?", "required": false, "revision": 1, "bindable": true, "translatable": true, "description": "The field's label."},
@@ -4353,6 +4797,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 400,
     "accessibility": {"role": "image", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "slices", "id": 1, "type": "list<PieSlice>", "required": true, "revision": 1, "bindable": true, "description": "The slices."},
@@ -4376,6 +4823,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "menu", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "menu"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "items", "id": 1, "type": "list<MenuItem>", "required": true, "revision": 1, "bindable": true, "description": "The menu entries."},
@@ -4411,6 +4861,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 4,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "left", "id": 1, "type": "double", "required": false, "revision": 1, "bindable": true},
@@ -4438,6 +4891,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 4,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "start", "id": 1, "type": "double", "required": false, "revision": 1, "bindable": true},
@@ -4465,6 +4921,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "text", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "price", "id": 1, "type": "money", "required": true, "revision": 1, "bindable": true, "description": "The current price."},
@@ -4487,6 +4946,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 120,
     "accessibility": {"role": "button", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "image", "id": 1, "type": "ImageSource?", "required": false, "revision": 1, "bindable": true, "description": "The product image."},
@@ -4515,6 +4977,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 50,
     "accessibility": {"role": "header", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "name", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "description": "The person's name."},
@@ -4540,6 +5005,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 110,
     "accessibility": {"role": "button", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "title", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "translatable": true, "description": "The headline."},
@@ -4566,6 +5034,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 200,
     "accessibility": {"role": "image", "interactive": false},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD cannot show an image. Show the code as text or send it by SMS."}
+    },
     "typeParameters": [],
     "props": [
       {"name": "data", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "description": "The text the code holds. It can be sensitive; it is drawn on the device and never sent."},
@@ -4592,6 +5063,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 400,
     "accessibility": {"role": "image", "interactive": false},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD has no camera. Ask for the code as text."}
+    },
     "typeParameters": [],
     "props": [
       {"name": "torch", "id": 1, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true, "description": "Whether the torch is on."},
@@ -4620,6 +5094,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 60,
     "accessibility": {"role": "slider", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "number"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "int", "required": false, "default": 1, "revision": 1, "bindable": true, "description": "The current quantity."},
@@ -4647,6 +5124,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "radio", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true},
@@ -4686,6 +5166,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 45,
     "accessibility": {"role": "radio", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true},
@@ -4744,6 +5227,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "slider", "interactive": true},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "A range needs two values at once. Use two number inputs on USSD."}
+    },
     "typeParameters": [],
     "props": [
       {"name": "values", "id": 1, "type": "RangeValues", "required": true, "revision": 1, "bindable": true},
@@ -4776,6 +5262,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "text", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "double", "required": true, "constraints": {"min": 0}, "revision": 1, "bindable": true, "description": "The rating."},
@@ -4799,6 +5288,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 60,
     "accessibility": {"role": "none", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "number"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "int", "required": false, "default": 0, "constraints": {"min": 0}, "revision": 1, "bindable": true, "description": "The current rating, 0 for none."},
@@ -4823,6 +5315,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "displacement", "id": 1, "type": "double", "required": false, "default": 40.0, "revision": 1, "bindable": true},
@@ -4855,6 +5350,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "list", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "Changing the order needs dragging. Show a plain list on USSD."}
+    },
     "typeParameters": ["T"],
     "props": [
       {"name": "items", "id": 1, "type": "list<T>", "required": true, "revision": 1, "bindable": true, "description": "The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`."},
@@ -4899,6 +5397,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 3,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "props": [],
     "events": [],
@@ -4921,6 +5422,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "text", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "textSpan", "id": 1, "type": "TextSpan", "required": true, "revision": 1, "bindable": true},
@@ -4952,6 +5456,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 1500,
     "accessibility": {"role": "image", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "url", "id": 1, "type": "string", "required": true, "constraints": {"pattern": "^(https://|asset:)"}, "revision": 1, "bindable": true, "description": "The https address of the `.riv` file, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
@@ -4983,6 +5490,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "timeline", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "description": "The name of a timeline of the page."},
@@ -5008,6 +5518,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 8,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "mainAxisAlignment", "id": 1, "type": "MainAxisAlignment", "required": false, "default": "start", "revision": 1, "bindable": true},
@@ -5035,6 +5548,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 6,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "left", "id": 1, "type": "bool", "required": false, "default": true, "revision": 1, "bindable": true},
@@ -5062,6 +5578,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 60,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "floatingActionButtonLocation", "id": 1, "type": "FloatingActionButtonLocation", "required": false, "revision": 1, "bindable": true},
@@ -5107,6 +5626,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "timeline", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "description": "The name of a timeline of the page."},
@@ -5132,6 +5654,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 10,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "thumbVisibility", "id": 1, "type": "bool", "required": false, "revision": 1, "bindable": true},
@@ -5159,6 +5684,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "textField", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "suggestions", "id": 1, "type": "list<string>", "required": true, "revision": 1, "bindable": true, "description": "The suggestions; the runtime lists those that contain the typed text, ignoring case."},
@@ -5184,6 +5712,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "textField", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "string", "required": false, "revision": 1, "bindable": true, "description": "The text, bound two-way: the runtime owns the controller and updates bound state on every change."},
@@ -5212,6 +5743,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 120,
     "accessibility": {"role": "textField", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "string", "required": false, "default": "", "revision": 1, "bindable": true, "description": "The text in the field."},
@@ -5238,6 +5772,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 150,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "pin"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "length", "id": 1, "type": "int", "required": false, "default": 4, "constraints": {"min": 4, "max": 12}, "revision": 1, "bindable": true, "description": "The number of digits."},
@@ -5262,6 +5799,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 120,
     "accessibility": {"role": "textField", "interactive": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "secret"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "string", "required": false, "revision": 1, "bindable": true, "description": "The text, bound two-way. Sensitive: never logged, traced or persisted (SEC-092)."},
@@ -5288,6 +5828,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 50,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "segments", "id": 1, "type": "list<ButtonSegment>", "required": true, "revision": 1, "bindable": true},
@@ -5319,6 +5862,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "text", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "data", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "translatable": true},
@@ -5360,6 +5906,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 60,
     "accessibility": {"role": "list", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "menu"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "sections", "id": 1, "type": "list<SettingsSection>", "required": true, "revision": 1, "bindable": true, "description": "The groups; the children are divided among them in order by `count`."}
@@ -5381,6 +5930,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 800,
     "accessibility": {"role": "image", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD cannot take a drawn signature. Use a PIN step on USSD."}
+    },
     "typeParameters": [],
     "props": [
       {"name": "format", "id": 1, "type": "string", "required": false, "default": "svg", "constraints": {"pattern": "^(svg|png)$"}, "revision": 1, "bindable": true, "description": "`svg` for path data, `png` for a base64 PNG."},
@@ -5407,6 +5959,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "scrollDirection", "id": 1, "type": "Axis", "required": false, "default": "vertical", "revision": 1, "bindable": true},
@@ -5437,6 +5992,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 4,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "width", "id": 1, "type": "double", "required": false, "revision": 1, "bindable": true},
@@ -5460,6 +6018,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 25,
     "accessibility": {"role": "progress", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "lines", "id": 1, "type": "int", "required": false, "default": 3, "constraints": {"min": 1}, "revision": 1, "bindable": true, "description": "Number of text-line placeholders."},
@@ -5482,6 +6043,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "timeline", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "description": "The name of a timeline of the page."},
@@ -5508,6 +6072,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "slider", "interactive": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "input", "input": "number"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "double", "required": true, "revision": 1, "bindable": true},
@@ -5547,6 +6114,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 40,
     "accessibility": {"role": "header", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "title"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "automaticallyImplyLeading", "id": 1, "type": "bool", "required": false, "default": true, "revision": 1, "bindable": true},
@@ -5603,6 +6173,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 6,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "hasScrollBody", "id": 1, "type": "bool", "required": false, "default": true, "revision": 1, "bindable": true},
@@ -5626,6 +6199,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 30,
     "accessibility": {"role": "list", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": ["T"],
     "props": [
       {"name": "items", "id": 1, "type": "list<T>", "required": true, "revision": 1, "bindable": true, "description": "The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`."},
@@ -5665,6 +6241,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 25,
     "accessibility": {"role": "list", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": ["T"],
     "props": [
       {"name": "items", "id": 1, "type": "list<T>", "required": true, "revision": 1, "bindable": true, "description": "The list the template repeats over; bind it with `$expr`. The item is available as `item`, its position as `index`."},
@@ -5698,6 +6277,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 4,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "padding", "id": 1, "type": "EdgeInsets", "required": true, "revision": 1, "bindable": true}
@@ -5720,6 +6302,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "header", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "pinned", "id": 1, "type": "bool", "required": false, "default": false, "revision": 1, "bindable": true},
@@ -5745,6 +6330,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 4,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [],
     "events": [],
@@ -5765,6 +6353,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 1,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "name", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "description": "The component slot rendered here."}
@@ -5787,6 +6378,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 80,
     "accessibility": {"role": "radio", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "title", "id": 1, "type": "string?", "required": false, "revision": 1, "bindable": true, "translatable": true, "description": "A header above the rows."},
@@ -5811,6 +6405,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 2,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "flex", "id": 1, "type": "int", "required": false, "default": 1, "constraints": {"min": 1}, "revision": 1, "bindable": true}
@@ -5831,6 +6428,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 150,
     "accessibility": {"role": "image", "interactive": false},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "A curve has no text form. Show its key figures on USSD."}
+    },
     "typeParameters": [],
     "props": [
       {"name": "values", "id": 1, "type": "list<double>", "required": true, "revision": 1, "bindable": true, "description": "The values."},
@@ -5853,6 +6453,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 8,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "alignment", "id": 1, "type": "Alignment", "required": false, "default": {"start": -1, "y": -1}, "revision": 1, "bindable": true},
@@ -5877,6 +6480,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 70,
     "accessibility": {"role": "list", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "steps", "id": 1, "type": "list<TimelineStep>", "required": true, "revision": 1, "bindable": true, "description": "The steps, in order."}
@@ -5897,6 +6503,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 60,
     "accessibility": {"role": "group", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "screen"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "steps", "id": 1, "type": "list<StepItem>", "required": true, "revision": 1, "bindable": true},
@@ -5936,6 +6545,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 25,
     "accessibility": {"role": "switch", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "bool", "required": true, "revision": 1, "bindable": true},
@@ -5981,6 +6593,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 45,
     "accessibility": {"role": "switch", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "choice"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "bool", "required": true, "revision": 1, "bindable": true},
@@ -6041,6 +6656,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "tab", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "menu"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "tabs", "id": 1, "type": "list<TabItem>", "required": true, "revision": 1, "bindable": true},
@@ -6070,6 +6688,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "group", "interactive": false},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "screen"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "index", "id": 1, "type": "int", "required": false, "default": 0, "revision": 1, "bindable": true, "description": "The shown child; bind it to the state key a TabBar shares."},
@@ -6094,6 +6715,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "group", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "columns", "id": 1, "type": "int", "required": false, "default": 1, "constraints": {"min": 1}, "revision": 1, "bindable": true, "description": "Cells per row; the children are laid out row-major and the last row is padded with empty cells."},
@@ -6121,6 +6745,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 600,
     "accessibility": {"role": "group", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "paged-text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "source", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "translatable": true, "description": "The terms as Markdown."},
@@ -6147,6 +6774,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 20,
     "accessibility": {"role": "text", "interactive": false},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "data", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "translatable": true},
@@ -6178,6 +6808,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 25,
     "accessibility": {"role": "button", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "option"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "style", "id": 1, "type": "ButtonStyle", "required": false, "revision": 1, "bindable": true},
@@ -6209,6 +6842,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 120,
     "accessibility": {"role": "textField", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "input", "input": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "string", "required": false, "revision": 1, "bindable": true, "description": "The text, bound two-way: the runtime owns the controller and updates bound state on every change."},
@@ -6282,6 +6918,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 130,
     "accessibility": {"role": "textField", "interactive": true},
+    "channels": {
+      "ussd": {"class": "native", "mapping": "input", "input": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "value", "id": 1, "type": "string", "required": false, "revision": 1, "bindable": true, "description": "The text, bound two-way: the runtime owns the controller and updates bound state on every change."},
@@ -6358,6 +6997,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 5,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "timeline", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "description": "The name of a timeline of the page."},
@@ -6382,6 +7024,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 15,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "message", "id": 1, "type": "string", "required": false, "revision": 1, "bindable": true, "translatable": true},
@@ -6423,6 +7068,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 60,
     "accessibility": {"role": "button", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "text"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "title", "id": 1, "type": "string", "required": true, "revision": 1, "bindable": true, "translatable": true, "description": "What the transaction was."},
@@ -6450,6 +7098,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 8,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "origin", "id": 1, "type": "Offset", "required": false, "revision": 1, "bindable": true},
@@ -6482,6 +7133,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 5,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "width", "id": 1, "type": "double", "required": false, "revision": 1, "bindable": true},
@@ -6507,6 +7161,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 1500,
     "accessibility": {"role": "group", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD cannot show video."}
+    },
     "typeParameters": [],
     "props": [
       {"name": "url", "id": 1, "type": "string", "required": true, "constraints": {"pattern": "^(https://|asset:)"}, "revision": 1, "bindable": true, "description": "The https address of the video, or `asset:<key>` for an asset the plugin lists in `dynamicAssets`, fetched from Plux storage when shown (AST-005, revision 2)."},
@@ -6539,6 +7196,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 160,
     "accessibility": {"role": "none", "interactive": true, "minTarget": true},
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "screen"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "titles", "id": 1, "type": "list<string>", "required": true, "revision": 1, "bindable": true, "description": "The title of each step, in order."},
@@ -6569,6 +7229,9 @@ export const widgets: readonly WidgetDescriptor[] = [
     "platforms": ["android", "ios"],
     "cost": 10,
     "accessibility": {"role": "none", "interactive": false},
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "props": [
       {"name": "direction", "id": 1, "type": "Axis", "required": false, "default": "horizontal", "revision": 1, "bindable": true},
@@ -8915,6 +9578,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P8",
     "category": "feedback",
     "description": "Has the screen reader announce a message without moving focus (A11Y-006).",
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "line-next-screen"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "message", "id": 1, "type": "string", "required": true, "description": "The translated message to announce."},
@@ -8929,6 +9595,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "data",
     "description": "Calls a declared REST or GraphQL operation and returns its typed response.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "I", "description": "The input object type the operation declares."},
       {"name": "O", "description": "The response type the operation declares."},
@@ -8949,6 +9618,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P6",
     "category": "security",
     "description": "Asks the user to confirm with a biometric or the device credential; takes the success or failure branch.",
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "pin-step"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "reason", "id": 1, "type": "string", "required": true, "description": "Why the app asks, shown by the system prompt."},
@@ -8964,6 +9636,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "control",
     "description": "Runs a reusable named action graph with typed input and returns its output (ACT-061).",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "I", "description": "The input object type the referenced flow declares."},
       {"name": "O", "description": "The output type the referenced flow declares."}
@@ -8982,6 +9657,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P4",
     "category": "host",
     "description": "Invokes a custom action the host app registered, with typed input and output (ACT-060).",
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "The action belongs to the host app, which does not run on USSD."}
+    },
     "typeParameters": [
       {"name": "I", "description": "The input object type the host registered for the native action (ACT-060)."},
       {"name": "O", "description": "The output type the host registered for the native action (ACT-060)."}
@@ -9000,6 +9678,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "device",
     "description": "Takes a photo with the camera.",
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD has no camera."}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "maxDimension", "id": 1, "type": "int?", "required": false, "description": "Scale the photo down so neither side exceeds this many pixels."}
@@ -9014,6 +9695,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P4",
     "category": "control",
     "description": "Takes the then branch when a PXL condition holds, otherwise the else branch.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "when", "id": 1, "type": "bool", "required": true, "description": "The condition."}
@@ -9027,6 +9711,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "animation",
     "description": "Plays, pauses, reverses, seeks or stops a timeline.",
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "animation", "id": 1, "type": "string", "required": true, "ref": "animation", "description": "The timeline."},
@@ -9042,6 +9729,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "device",
     "description": "Copies text to the clipboard; blocked on secure pages.",
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "sms-content"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "text", "id": 1, "type": "string", "required": true, "description": "The text."}
@@ -9055,6 +9745,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "localDb",
     "description": "Deletes the record with a key; deleting a missing record succeeds.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "collection", "id": 1, "type": "string", "required": true, "ref": "collection", "description": "The collection."},
@@ -9069,6 +9762,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "localDb",
     "description": "Inserts a record into a local collection and returns its key.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "T", "description": "The record type of the referenced collection."}
     ],
@@ -9086,6 +9782,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "localDb",
     "description": "Returns the records of a collection that match a filter, in order.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "T", "description": "The record type of the referenced collection."}
     ],
@@ -9107,6 +9806,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "localDb",
     "description": "Updates fields of the record with a key; fails if it does not exist.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "T", "description": "The record type of the referenced collection."}
     ],
@@ -9124,6 +9826,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "localDb",
     "description": "Inserts a record, or replaces the record with the same key.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "T", "description": "The record type of the referenced collection."}
     ],
@@ -9141,6 +9846,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "control",
     "description": "Waits for a duration; the wait is cancelled with the run.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "duration", "id": 1, "type": "duration", "required": true, "description": "How long to wait, in milliseconds."}
@@ -9154,6 +9862,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "component",
     "description": "Inside a component, emits one of the component's declared events with a payload of its declared type, to the instance's handler or to PluxView.onEvent.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "E", "description": "The payload type the referenced component event declares."}
     ],
@@ -9170,6 +9881,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P4",
     "category": "host",
     "description": "Sends a typed event to the host app.",
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "The host app does not run on USSD."}
+    },
     "typeParameters": [
       {"name": "E", "description": "The payload object type the referenced host event declares."}
     ],
@@ -9186,6 +9900,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "control",
     "description": "Runs the body branch once per item of a list, in order, bounded by the list length and the action.forEachItems limit (ACT-005).",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "T", "description": "The element type of `items`; the body branch sees the element as `item` and its position as `index`."}
     ],
@@ -9201,6 +9918,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "device",
     "description": "Reads the device's current position once.",
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD has no access to the phone's location. Ask for the place."}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "accuracy", "id": 1, "type": "LocationAccuracy", "required": false, "default": "balanced", "description": "The accuracy to ask for."}
@@ -9215,6 +9935,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "feedback",
     "description": "Plays a haptic feedback pattern.",
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "pattern", "id": 1, "type": "HapticPattern", "required": false, "default": "light", "description": "The pattern."}
@@ -9228,6 +9951,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P7",
     "category": "compute",
     "description": "Calls a Plux Function with typed input and output, on the device or the server according to its placement.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "I", "description": "The input type the referenced function declares."},
       {"name": "O", "description": "The output type the referenced function declares."}
@@ -9246,6 +9972,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "localDb",
     "description": "Reads a value from the plugin's key-value store.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "T", "description": "The type of the stored value, fixed by the first kvSet for the key within the plugin."}
     ],
@@ -9262,6 +9991,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "localDb",
     "description": "Removes a key from the plugin's key-value store.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "key", "id": 1, "type": "string", "required": true, "description": "The key."}
@@ -9275,6 +10007,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "localDb",
     "description": "Writes a value to the plugin's key-value store.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "T", "description": "The type of the stored value, fixed by the first kvSet for the key within the plugin."}
     ],
@@ -9291,6 +10026,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "host",
     "description": "Signals logout to the host app, which wipes plugin data according to its policy.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "inputs": [],
     "branches": [],
@@ -9302,6 +10040,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P4",
     "category": "navigation",
     "description": "Pushes, replaces, pops until or clears and pushes a Plux route or native route with typed parameters.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "P", "description": "The parameter object type of the target route; each field of `params` is checked against the route parameter of the same name (SCH-025)."}
     ],
@@ -9320,6 +10061,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P4",
     "category": "navigation",
     "description": "Presents a bottom-sheet page and waits for its result.",
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "screen"}
+    },
     "typeParameters": [
       {"name": "P", "description": "The parameter object type of the target route; each field of `params` is checked against the route parameter of the same name (SCH-025)."},
       {"name": "R", "description": "The result type the presented page returns with pop."}
@@ -9339,6 +10083,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P4",
     "category": "navigation",
     "description": "Presents a dialog page and waits for its result.",
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "screen"}
+    },
     "typeParameters": [
       {"name": "P", "description": "The parameter object type of the target route; each field of `params` is checked against the route parameter of the same name (SCH-025)."},
       {"name": "R", "description": "The result type the presented page returns with pop."}
@@ -9358,6 +10105,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "navigation",
     "description": "Opens an external URL on an allowlisted domain, or a deep link, outside the app.",
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "sms-link"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "url", "id": 1, "type": "string", "required": true, "description": "The HTTPS URL or deep link; its domain must be declared by the plugin (SEC-080)."}
@@ -9371,6 +10121,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "control",
     "description": "Runs the named branches concurrently and continues when all have finished; the first error cancels the others.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "lanes", "id": 1, "type": "list<string>", "required": true, "description": "The branches to run."}
@@ -9385,6 +10138,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "state",
     "description": "Merges fields into an object state entry; with optimistic set, the patch is rolled back if a later step of the run fails (ACT-007).",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "T", "description": "The declared type of the state entry at `path`."}
     ],
@@ -9402,6 +10158,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "device",
     "description": "Lets the user pick files.",
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD cannot send a file."}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "mimeTypes", "id": 1, "type": "list<string>", "required": false, "description": "Accepted media types; any type when empty."},
@@ -9417,6 +10176,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "device",
     "description": "Lets the user pick images from the photo library.",
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD cannot send an image."}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "multiple", "id": 1, "type": "bool", "required": false, "default": false, "description": "Allow picking more than one image."},
@@ -9432,6 +10194,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P4",
     "category": "navigation",
     "description": "Pops the current page, optionally returning a typed result to the page that opened it.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "R", "description": "The result type the current page declares."}
     ],
@@ -9447,6 +10212,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P6",
     "category": "data",
     "description": "Reads a live server-held configuration value of the app's environment; a strict value is read from the server each time and fails closed when it cannot be (DAT-094, DAT-097).",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "T", "description": "The type of the value, named by `type`: string, int, decimal or bool. Without `type` the step's output cannot be read."}
     ],
@@ -9464,6 +10232,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "data",
     "description": "Reloads a data source, bypassing its cache, or loads the next page of a paginated source.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "source", "id": 1, "type": "string", "required": true, "ref": "dataSource", "description": "The data source."},
@@ -9478,6 +10249,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "device",
     "description": "Requests a device permission the plugin declares; takes the granted or denied branch.",
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD has no app permissions to ask for."}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "permission", "id": 1, "type": "string", "required": true, "ref": "permission", "description": "The permission."}
@@ -9492,6 +10266,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "forms",
     "description": "Resets every field of a form to its initial value and clears its errors.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "form", "id": 1, "type": "string", "required": true, "ref": "form", "description": "The form scope."}
@@ -9505,6 +10282,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "state",
     "description": "Resets a state entry to its declared initial value.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "path", "id": 1, "type": "string", "required": true, "ref": "state", "description": "The state entry."}
@@ -9518,6 +10298,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "device",
     "description": "Scans a QR code or barcode with the camera.",
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "USSD has no camera. Ask for the code as text."}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "formats", "id": 1, "type": "list<BarcodeFormat>", "required": false, "description": "Accepted formats; every format when empty."}
@@ -9527,11 +10310,34 @@ export const actions: readonly ActionDescriptor[] = [
     "effects": ["device"]
   },
   {
+    "name": "sendSms",
+    "id": 59,
+    "phase": "P17",
+    "category": "messaging",
+    "description": "Sends a declared SMS template through the app's SMS adapter. The recipient is the person's own verified number; any other needs the capability `sms.anyRecipient` (CHN-027, ADR-0130).",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
+    "typeParameters": [
+      {"name": "P", "description": "The parameter object of the template; each field of `params` is checked against the template parameter of the same name."}
+    ],
+    "inputs": [
+      {"name": "template", "id": 1, "type": "string", "required": true, "ref": "smsTemplate", "description": "The key of the template."},
+      {"name": "params", "id": 2, "type": "P", "required": false, "description": "The template's parameters."},
+      {"name": "to", "id": 3, "type": "string?", "required": false, "description": "Another recipient in E.164 form; absent means the person's own number."}
+    ],
+    "branches": [],
+    "effects": ["network"]
+  },
+  {
     "name": "setLocale",
     "id": 37,
     "phase": "P8",
     "category": "app",
     "description": "Changes the app's locale to one it supports.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "locale", "id": 1, "type": "string", "required": true, "description": "A BCP 47 language tag the app declares."}
@@ -9545,6 +10351,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "state",
     "description": "Writes a value to a state entry.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "T", "description": "The declared type of the state entry at `path`."}
     ],
@@ -9561,6 +10370,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P8",
     "category": "app",
     "description": "Changes the app's theme mode.",
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "mode", "id": 1, "type": "ThemeMode", "required": true, "description": "The theme mode."}
@@ -9574,6 +10386,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "device",
     "description": "Opens the platform share sheet with text, a URL or a picked file.",
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "sms-content"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "text", "id": 1, "type": "string?", "required": false, "description": "The text to share."},
@@ -9589,6 +10404,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "feedback",
     "description": "Shows a transient message at the bottom of the screen, with an optional action.",
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "line-next-screen"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "message", "id": 1, "type": "string", "required": true, "description": "The message."},
@@ -9604,6 +10422,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "feedback",
     "description": "Shows a short transient message.",
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "line-next-screen"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "message", "id": 1, "type": "string", "required": true, "description": "The message."},
@@ -9618,6 +10439,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P6",
     "category": "security",
     "description": "Signs a transaction for strong customer authentication with dynamic linking of amount and payee (SEC-027).",
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "sca"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "transaction", "id": 1, "type": "string", "required": true, "ref": "operation", "description": "The transaction to confirm, `<source>.<operation>` as apiCall names it: a mutating operation of a source that declares `transaction`. The runtime asks the server for its challenge."},
@@ -9634,6 +10458,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "animation",
     "description": "Plays a timeline from the start.",
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "animation", "id": 1, "type": "string", "required": true, "ref": "animation", "description": "The timeline."}
@@ -9647,6 +10474,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P13",
     "category": "payments",
     "description": "Starts a payment the server verifies before it is confirmed (PAY-002).",
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "Payment providers are classified for USSD in Phase P13."}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "intent", "id": 1, "type": "string", "required": true, "description": "The server-created payment intent."},
@@ -9662,6 +10492,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P4",
     "category": "control",
     "description": "Ends the run, returning an optional result or failing with a custom error.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "T", "description": "The output type of the enclosing graph."}
     ],
@@ -9678,6 +10511,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "forms",
     "description": "Validates a form and, when valid, returns its values as a typed object.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "T", "description": "The values object type the form declares."}
     ],
@@ -9694,6 +10530,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "data",
     "description": "Opens a WebSocket or server-sent-events stream; messages arrive as the stream's events.",
+    "channels": {
+      "ussd": {"class": "blocked", "reason": "A USSD screen cannot change while it is shown. Read the value once with refreshData."}
+    },
     "typeParameters": [
       {"name": "P", "description": "The parameter object type the stream declares."}
     ],
@@ -9710,6 +10549,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "control",
     "description": "Takes the branch named by the value of a PXL expression, or the default branch.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "value", "id": 1, "type": "string", "required": true, "description": "The value to branch on."},
@@ -9725,6 +10567,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P4",
     "category": "navigation",
     "description": "Switches to a tab of the enclosing tabbed shell.",
+    "channels": {
+      "ussd": {"class": "mapped", "mapping": "menu"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "tab", "id": 1, "type": "string", "required": true, "ref": "tab", "description": "The tab to show."}
@@ -9738,6 +10583,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "plux",
     "description": "Checks for new plugin releases now instead of waiting for the next scheduled sync.",
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "inputs": [],
     "branches": [],
@@ -9749,6 +10597,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "analytics",
     "description": "Records a custom telemetry event with typed properties.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [
       {"name": "P", "description": "The object type of `props`, inferred from its entries; every field must be a string, int, double, bool or decimal and none may be sensitive (ACT-031)."}
     ],
@@ -9765,6 +10616,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "data",
     "description": "Closes a stream opened by subscribe.",
+    "channels": {
+      "ussd": {"class": "silent"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "stream", "id": 1, "type": "string", "required": true, "ref": "stream", "description": "The stream."}
@@ -9778,6 +10632,9 @@ export const actions: readonly ActionDescriptor[] = [
     "phase": "P5",
     "category": "forms",
     "description": "Validates every field of a form and shows the errors; takes the valid or invalid branch.",
+    "channels": {
+      "ussd": {"class": "native"}
+    },
     "typeParameters": [],
     "inputs": [
       {"name": "form", "id": 1, "type": "string", "required": true, "ref": "form", "description": "The form scope."}
@@ -9785,5 +10642,25 @@ export const actions: readonly ActionDescriptor[] = [
     "output": "bool",
     "branches": ["valid", "invalid"],
     "effects": ["ui"]
+  }
+];
+
+/** Every text channel, sorted by key (CHN-002). */
+export const textChannels: readonly TextChannelDescriptor[] = [
+  {
+    "channel": "ussd",
+    "id": 1,
+    "phase": "P17",
+    "title": "USSD",
+    "description": "Numbered text screens on any GSM handset, without a data connection or an installation (spec §36, ADR-0123).",
+    "encodings": [
+      {"name": "gsm7", "limit": "ussd.screenCharsGsm", "description": "The GSM 7-bit default alphabet with its extension table; a character of the extension table counts twice."},
+      {"name": "ucs2", "limit": "ussd.screenCharsUnicode", "description": "UCS-2, counted in UTF-16 code units; used when a screen has a character GSM-7 lacks, such as Ethiopic."}
+    ],
+    "controls": [
+      {"name": "back", "key": "0", "label": {"am": "ተመለስ", "en": "Back"}, "description": "Returns to the screen before this one."},
+      {"name": "home", "key": "00", "label": {"am": "ዋና ማውጫ", "en": "Main menu"}, "description": "Returns to the app's home menu."},
+      {"name": "more", "key": "98", "label": {"am": "ተጨማሪ", "en": "More"}, "description": "Shows the next part of a long text or list."}
+    ]
   }
 ];

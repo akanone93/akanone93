@@ -5,6 +5,12 @@
   "phase": "P4",
   "category": "navigation",
   "description": "Presents a bottom-sheet page and waits for its result.",
+  "channels": {
+    "ussd": {
+      "class": "mapped",
+      "mapping": "screen"
+    }
+  },
   "typeParameters": [
     {
       "name": "P",

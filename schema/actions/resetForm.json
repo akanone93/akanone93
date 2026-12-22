@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "forms",
   "description": "Resets every field of a form to its initial value and clears its errors.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "inputs": [
     {
       "name": "form",

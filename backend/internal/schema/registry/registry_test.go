@@ -38,7 +38,7 @@ func compileRegistrySchemas(t *testing.T) map[string]*jsonschema.Schema {
 		}
 	}
 	out := map[string]*jsonschema.Schema{}
-	for _, name := range []string{"widget-descriptor", "value-type", "enum", "action"} {
+	for _, name := range []string{"widget-descriptor", "value-type", "enum", "action", "channel"} {
 		sch, err := c.Compile(registryBase + name + ".schema.json")
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
@@ -96,13 +96,14 @@ func TestRegistryFilesMatchSchemas(t *testing.T) {
 // TestSchemasRejectInvalidDescriptors checks that the schemas reject what
 // they must.
 //
-// Verifies: WGT-001, SCH-023.
+// Verifies: WGT-001, SCH-023, CHN-002.
 func TestSchemasRejectInvalidDescriptors(t *testing.T) {
 	sch := compileRegistrySchemas(t)["widget-descriptor"]
 	valid := `{"type": "Box", "id": 1, "layer": 1, "phase": "P3", "revision": 1,
 		"revisions": [{"revision": 1, "runtime": "0.1.0"}], "category": "layout", "icon": "box",
 		"description": "A box.", "platforms": ["android"], "cost": 5,
-		"accessibility": {"role": "none", "interactive": false}`
+		"accessibility": {"role": "none", "interactive": false},
+		"channels": {"ussd": {"class": "silent"}}`
 	tests := []struct {
 		name, doc string
 		ok        bool
@@ -112,6 +113,8 @@ func TestSchemasRejectInvalidDescriptors(t *testing.T) {
 		{"unknown property", valid + `, "colour": "red"}`, false},
 		{"unknown exclusion reason", valid + `, "excluded": [{"flutter": "key", "reason": "unwanted"}]}`, false},
 		{"zero ID", strings.Replace(valid, `"id": 1`, `"id": 0`, 1) + `}`, false},
+		{"no channel class", strings.Replace(valid, `"channels"`, `"x"`, 1) + `}`, false},
+		{"unknown channel class", strings.Replace(valid, `"silent"`, `"loud"`, 1) + `}`, false},
 		{"layer 3", strings.Replace(valid, `"layer": 1`, `"layer": 3`, 1) + `}`, false},
 	}
 	for _, tt := range tests {

@@ -189,6 +189,67 @@
         }
       },
       "additionalProperties": false
+    },
+    "channels": {
+      "type": "object",
+      "description": "The element's class on each text channel, by the channel's key (CHN-002, ADR-0123).",
+      "additionalProperties": {
+        "$ref": "#/$defs/channelClass"
+      }
+    },
+    "channelClass": {
+      "type": "object",
+      "description": "How a text channel treats the element: it runs as it is, is dropped with its children kept, has an automatic equivalent, or needs a developer decision.",
+      "required": [
+        "class"
+      ],
+      "properties": {
+        "class": {
+          "enum": [
+            "native",
+            "silent",
+            "mapped",
+            "blocked"
+          ]
+        },
+        "mapping": {
+          "enum": [
+            "choice",
+            "input",
+            "line-next-screen",
+            "menu",
+            "option",
+            "paged-text",
+            "pin-step",
+            "sca",
+            "screen",
+            "sms-content",
+            "sms-link",
+            "text",
+            "title"
+          ],
+          "description": "What the element becomes on a screen: required for `mapped`, optional for `native` (absent: structure or logic that shows nothing itself)."
+        },
+        "input": {
+          "enum": [
+            "amount",
+            "date",
+            "iban",
+            "number",
+            "otp",
+            "phone",
+            "pin",
+            "secret",
+            "text"
+          ],
+          "description": "With mapping `input`: what is typed and how it is validated (USSD-017)."
+        },
+        "reason": {
+          "$ref": "#/$defs/description",
+          "description": "With class `blocked`: why the channel cannot run it, and what to do instead."
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

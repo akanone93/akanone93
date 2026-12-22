@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "animation",
   "description": "Plays a timeline from the start.",
+  "channels": {
+    "ussd": {
+      "class": "silent"
+    }
+  },
   "inputs": [
     {
       "name": "animation",

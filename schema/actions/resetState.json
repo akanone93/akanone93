@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "state",
   "description": "Resets a state entry to its declared initial value.",
+  "channels": {
+    "ussd": {
+      "class": "native"
+    }
+  },
   "inputs": [
     {
       "name": "path",

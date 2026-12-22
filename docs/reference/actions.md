@@ -46,6 +46,7 @@ The built-in actions of the action catalogue (spec Appendix D), generated from t
 | [resetForm](#resetform) | forms | P5 | Resets every field of a form to its initial value and clears its errors. |
 | [resetState](#resetstate) | state | P5 | Resets a state entry to its declared initial value. |
 | [scanCode](#scancode) | device | P5 | Scans a QR code or barcode with the camera. |
+| [sendSms](#sendsms) | messaging | P17 | Sends a declared SMS template through the app's SMS adapter. The recipient is the person's own verified number; any other needs the capability `sms.anyRecipient` (CHN-027, ADR-0130). |
 | [setLocale](#setlocale) | app | P8 | Changes the app's locale to one it supports. |
 | [setState](#setstate) | state | P5 | Writes a value to a state entry. |
 | [setThemeMode](#setthememode) | app | P8 | Changes the app's theme mode. |
@@ -71,6 +72,8 @@ Has the screen reader announce a message without moving focus (A11Y-006).
 
 ID 58 · feedback · P8 · effects: ui
 
+Text channels: USSD mapped → line-next-screen
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `message` | 1 | `string`, required | — | The translated message to announce. |
@@ -81,6 +84,8 @@ ID 58 · feedback · P8 · effects: ui
 Calls a declared REST or GraphQL operation and returns its typed response.
 
 ID 16 · data · P5 · effects: network
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -102,6 +107,8 @@ Asks the user to confirm with a biometric or the device credential; takes the su
 
 ID 47 · security · P6 · effects: device, security
 
+Text channels: USSD mapped → pin-step
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `reason` | 1 | `string`, required | — | Why the app asks, shown by the system prompt. |
@@ -114,6 +121,8 @@ Output: `bool`. Branches: `success`, `failure`.
 Runs a reusable named action graph with typed input and returns its output (ACT-061).
 
 ID 29 · control · P5
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -133,6 +142,8 @@ Invokes a custom action the host app registered, with typed input and output (AC
 
 ID 52 · host · P4 · effects: host
 
+Text channels: USSD blocked: The action belongs to the host app, which does not run on USSD.
+
 Type parameters:
 
 - `I` — The input object type the host registered for the native action (ACT-060).
@@ -151,6 +162,8 @@ Takes a photo with the camera.
 
 ID 43 · device · P5 · effects: device
 
+Text channels: USSD blocked: USSD has no camera.
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `maxDimension` | 1 | `int?` | — | Scale the photo down so neither side exceeds this many pixels. |
@@ -162,6 +175,8 @@ Output: `PickedFile`. Branches: `cancelled`.
 Takes the then branch when a PXL condition holds, otherwise the else branch.
 
 ID 30 · control · P4
+
+Text channels: USSD native
 
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -175,6 +190,8 @@ Plays, pauses, reverses, seeks or stops a timeline.
 
 ID 50 · animation · P5 · effects: ui
 
+Text channels: USSD silent
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `animation` | 1 | `string`, required | — | The timeline. Names a animation. |
@@ -187,6 +204,8 @@ Copies text to the clipboard; blocked on secure pages.
 
 ID 39 · device · P5 · effects: device
 
+Text channels: USSD mapped → sms-content
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `text` | 1 | `string`, required | — | The text. |
@@ -196,6 +215,8 @@ ID 39 · device · P5 · effects: device
 Deletes the record with a key; deleting a missing record succeeds.
 
 ID 23 · localDb · P5 · effects: storage
+
+Text channels: USSD native
 
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -207,6 +228,8 @@ ID 23 · localDb · P5 · effects: storage
 Inserts a record into a local collection and returns its key.
 
 ID 20 · localDb · P5 · effects: storage
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -224,6 +247,8 @@ Output: `string`.
 Returns the records of a collection that match a filter, in order.
 
 ID 24 · localDb · P5 · effects: storage
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -246,6 +271,8 @@ Updates fields of the record with a key; fails if it does not exist.
 
 ID 21 · localDb · P5 · effects: storage
 
+Text channels: USSD native
+
 Type parameters:
 
 - `T` — The record type of the referenced collection.
@@ -261,6 +288,8 @@ Type parameters:
 Inserts a record, or replaces the record with the same key.
 
 ID 22 · localDb · P5 · effects: storage
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -278,6 +307,8 @@ Waits for a duration; the wait is cancelled with the run.
 
 ID 34 · control · P5
 
+Text channels: USSD native
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `duration` | 1 | `duration`, required | — | How long to wait, in milliseconds. |
@@ -287,6 +318,8 @@ ID 34 · control · P5
 Inside a component, emits one of the component's declared events with a payload of its declared type, to the instance's handler or to PluxView.onEvent.
 
 ID 56 · component · P5
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -303,6 +336,8 @@ Sends a typed event to the host app.
 
 ID 51 · host · P4 · effects: host
 
+Text channels: USSD blocked: The host app does not run on USSD.
+
 Type parameters:
 
 - `E` — The payload object type the referenced host event declares.
@@ -317,6 +352,8 @@ Type parameters:
 Runs the body branch once per item of a list, in order, bounded by the list length and the action.forEachItems limit (ACT-005).
 
 ID 32 · control · P5
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -334,6 +371,8 @@ Reads the device's current position once.
 
 ID 46 · device · P5 · effects: device
 
+Text channels: USSD blocked: USSD has no access to the phone's location. Ask for the place.
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `accuracy` | 1 | `LocationAccuracy` | `"balanced"` | The accuracy to ask for. |
@@ -346,6 +385,8 @@ Plays a haptic feedback pattern.
 
 ID 9 · feedback · P5 · effects: device
 
+Text channels: USSD silent
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `pattern` | 1 | `HapticPattern` | `"light"` | The pattern. |
@@ -355,6 +396,8 @@ ID 9 · feedback · P5 · effects: device
 Calls a Plux Function with typed input and output, on the device or the server according to its placement.
 
 ID 28 · compute · P7 · effects: network
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -374,6 +417,8 @@ Reads a value from the plugin's key-value store.
 
 ID 25 · localDb · P5 · effects: storage
 
+Text channels: USSD native
+
 Type parameters:
 
 - `T` — The type of the stored value, fixed by the first kvSet for the key within the plugin.
@@ -390,6 +435,8 @@ Removes a key from the plugin's key-value store.
 
 ID 27 · localDb · P5 · effects: storage
 
+Text channels: USSD native
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `key` | 1 | `string`, required | — | The key. |
@@ -399,6 +446,8 @@ ID 27 · localDb · P5 · effects: storage
 Writes a value to the plugin's key-value store.
 
 ID 26 · localDb · P5 · effects: storage
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -415,11 +464,15 @@ Signals logout to the host app, which wipes plugin data according to its policy.
 
 ID 54 · host · P5 · effects: storage, security, host
 
+Text channels: USSD native
+
 ### navigate
 
 Pushes, replaces, pops until or clears and pushes a Plux route or native route with typed parameters.
 
 ID 1 · navigation · P4 · effects: navigation
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -437,6 +490,8 @@ Type parameters:
 Presents a bottom-sheet page and waits for its result.
 
 ID 4 · navigation · P4 · effects: navigation, ui
+
+Text channels: USSD mapped → screen
 
 Type parameters:
 
@@ -457,6 +512,8 @@ Presents a dialog page and waits for its result.
 
 ID 3 · navigation · P4 · effects: navigation, ui
 
+Text channels: USSD mapped → screen
+
 Type parameters:
 
 - `P` — The parameter object type of the target route; each field of `params` is checked against the route parameter of the same name (SCH-025).
@@ -476,6 +533,8 @@ Opens an external URL on an allowlisted domain, or a deep link, outside the app.
 
 ID 6 · navigation · P5 · effects: navigation, device
 
+Text channels: USSD mapped → sms-link
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `url` | 1 | `string`, required | — | The HTTPS URL or deep link; its domain must be declared by the plugin (SEC-080). |
@@ -485,6 +544,8 @@ ID 6 · navigation · P5 · effects: navigation, device
 Runs the named branches concurrently and continues when all have finished; the first error cancels the others.
 
 ID 33 · control · P5
+
+Text channels: USSD native
 
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -497,6 +558,8 @@ Branches: one per value of `lanes`.
 Merges fields into an object state entry; with optimistic set, the patch is rolled back if a later step of the run fails (ACT-007).
 
 ID 12 · state · P5 · effects: state
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -514,6 +577,8 @@ Lets the user pick files.
 
 ID 44 · device · P5 · effects: device
 
+Text channels: USSD blocked: USSD cannot send a file.
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `mimeTypes` | 1 | `list<string>` | — | Accepted media types; any type when empty. |
@@ -526,6 +591,8 @@ Output: `list<PickedFile>`. Branches: `cancelled`.
 Lets the user pick images from the photo library.
 
 ID 42 · device · P5 · effects: device
+
+Text channels: USSD blocked: USSD cannot send an image.
 
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -540,6 +607,8 @@ Pops the current page, optionally returning a typed result to the page that open
 
 ID 2 · navigation · P4 · effects: navigation
 
+Text channels: USSD native
+
 Type parameters:
 
 - `R` — The result type the current page declares.
@@ -553,6 +622,8 @@ Type parameters:
 Reads a live server-held configuration value of the app's environment; a strict value is read from the server each time and fails closed when it cannot be (DAT-094, DAT-097).
 
 ID 57 · data · P6 · effects: network
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -571,6 +642,8 @@ Reloads a data source, bypassing its cache, or loads the next page of a paginate
 
 ID 17 · data · P5 · effects: state, network
 
+Text channels: USSD native
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `source` | 1 | `string`, required | — | The data source. Names a dataSource. |
@@ -581,6 +654,8 @@ ID 17 · data · P5 · effects: state, network
 Requests a device permission the plugin declares; takes the granted or denied branch.
 
 ID 41 · device · P5 · effects: device
+
+Text channels: USSD blocked: USSD has no app permissions to ask for.
 
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -594,6 +669,8 @@ Resets every field of a form to its initial value and clears its errors.
 
 ID 15 · forms · P5 · effects: state, ui
 
+Text channels: USSD native
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `form` | 1 | `string`, required | — | The form scope. Names a form. |
@@ -603,6 +680,8 @@ ID 15 · forms · P5 · effects: state, ui
 Resets a state entry to its declared initial value.
 
 ID 11 · state · P5 · effects: state
+
+Text channels: USSD native
 
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -614,17 +693,39 @@ Scans a QR code or barcode with the camera.
 
 ID 45 · device · P5 · effects: device
 
+Text channels: USSD blocked: USSD has no camera. Ask for the code as text.
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `formats` | 1 | `list<BarcodeFormat>` | — | Accepted formats; every format when empty. |
 
 Output: `ScanResult`. Branches: `cancelled`.
 
+### sendSms
+
+Sends a declared SMS template through the app's SMS adapter. The recipient is the person's own verified number; any other needs the capability `sms.anyRecipient` (CHN-027, ADR-0130).
+
+ID 59 · messaging · P17 · effects: network
+
+Text channels: USSD native
+
+Type parameters:
+
+- `P` — The parameter object of the template; each field of `params` is checked against the template parameter of the same name.
+
+| Input | ID | Type | Default | Description |
+|---|---|---|---|---|
+| `template` | 1 | `string`, required | — | The key of the template. Names a smsTemplate. |
+| `params` | 2 | `P` | — | The template's parameters. |
+| `to` | 3 | `string?` | — | Another recipient in E.164 form; absent means the person's own number. |
+
 ### setLocale
 
 Changes the app's locale to one it supports.
 
 ID 37 · app · P8 · effects: ui, host
+
+Text channels: USSD native
 
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -635,6 +736,8 @@ ID 37 · app · P8 · effects: ui, host
 Writes a value to a state entry.
 
 ID 10 · state · P5 · effects: state
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -651,6 +754,8 @@ Changes the app's theme mode.
 
 ID 38 · app · P8 · effects: ui, host
 
+Text channels: USSD silent
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `mode` | 1 | `ThemeMode`, required | — | The theme mode. |
@@ -660,6 +765,8 @@ ID 38 · app · P8 · effects: ui, host
 Opens the platform share sheet with text, a URL or a picked file.
 
 ID 40 · device · P5 · effects: device
+
+Text channels: USSD mapped → sms-content
 
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -672,6 +779,8 @@ ID 40 · device · P5 · effects: device
 Shows a transient message at the bottom of the screen, with an optional action.
 
 ID 7 · feedback · P5 · effects: ui
+
+Text channels: USSD mapped → line-next-screen
 
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -687,6 +796,8 @@ Shows a short transient message.
 
 ID 8 · feedback · P5 · effects: ui
 
+Text channels: USSD mapped → line-next-screen
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `message` | 1 | `string`, required | — | The message. |
@@ -697,6 +808,8 @@ ID 8 · feedback · P5 · effects: ui
 Signs a transaction for strong customer authentication with dynamic linking of amount and payee (SEC-027).
 
 ID 48 · security · P6 · effects: network, security
+
+Text channels: USSD mapped → sca
 
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -712,6 +825,8 @@ Plays a timeline from the start.
 
 ID 49 · animation · P5 · effects: ui
 
+Text channels: USSD silent
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `animation` | 1 | `string`, required | — | The timeline. Names a animation. |
@@ -721,6 +836,8 @@ ID 49 · animation · P5 · effects: ui
 Starts a payment the server verifies before it is confirmed (PAY-002).
 
 ID 55 · payments · P13 · effects: network, security
+
+Text channels: USSD blocked: Payment providers are classified for USSD in Phase P13.
 
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
@@ -734,6 +851,8 @@ Output: `string`. Branches: `cancelled`, `failed`.
 Ends the run, returning an optional result or failing with a custom error.
 
 ID 35 · control · P4
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -749,6 +868,8 @@ Type parameters:
 Validates a form and, when valid, returns its values as a typed object.
 
 ID 14 · forms · P5 · effects: ui
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -766,6 +887,8 @@ Opens a WebSocket or server-sent-events stream; messages arrive as the stream's 
 
 ID 18 · data · P5 · effects: network
 
+Text channels: USSD blocked: A USSD screen cannot change while it is shown. Read the value once with refreshData.
+
 Type parameters:
 
 - `P` — The parameter object type the stream declares.
@@ -781,6 +904,8 @@ Takes the branch named by the value of a PXL expression, or the default branch.
 
 ID 31 · control · P5
 
+Text channels: USSD native
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `value` | 1 | `string`, required | — | The value to branch on. |
@@ -794,6 +919,8 @@ Switches to a tab of the enclosing tabbed shell.
 
 ID 5 · navigation · P4 · effects: navigation
 
+Text channels: USSD mapped → menu
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `tab` | 1 | `string`, required | — | The tab to show. Names a tab. |
@@ -804,11 +931,15 @@ Checks for new plugin releases now instead of waiting for the next scheduled syn
 
 ID 53 · plux · P5 · effects: network
 
+Text channels: USSD silent
+
 ### trackEvent
 
 Records a custom telemetry event with typed properties.
 
 ID 36 · analytics · P5 · effects: telemetry
+
+Text channels: USSD native
 
 Type parameters:
 
@@ -825,6 +956,8 @@ Closes a stream opened by subscribe.
 
 ID 19 · data · P5 · effects: network
 
+Text channels: USSD silent
+
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|
 | `stream` | 1 | `string`, required | — | The stream. Names a stream. |
@@ -834,6 +967,8 @@ ID 19 · data · P5 · effects: network
 Validates every field of a form and shows the errors; takes the valid or invalid branch.
 
 ID 13 · forms · P5 · effects: ui
+
+Text channels: USSD native
 
 | Input | ID | Type | Default | Description |
 |---|---|---|---|---|

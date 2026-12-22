@@ -5,6 +5,11 @@
   "phase": "P5",
   "category": "animation",
   "description": "Plays, pauses, reverses, seeks or stops a timeline.",
+  "channels": {
+    "ussd": {
+      "class": "silent"
+    }
+  },
   "inputs": [
     {
       "name": "animation",

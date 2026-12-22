@@ -371,6 +371,40 @@ class _TextDirectionOverrideReader extends fb.Reader<TextDirectionOverride> {
       TextDirectionOverride.fromValue(const fb.Uint8Reader().read(bc, offset));
 }
 
+enum TextChannel {
+  None(0),
+  Ussd(1);
+
+  final int value;
+  const TextChannel(this.value);
+
+  factory TextChannel.fromValue(int value) {
+    switch (value) {
+      case 0: return TextChannel.None;
+      case 1: return TextChannel.Ussd;
+      default: throw StateError('Invalid value $value for bit flag enum');
+    }
+  }
+
+  static TextChannel? _createOrNull(int? value) =>
+      value == null ? null : TextChannel.fromValue(value);
+
+  static const int minValue = 0;
+  static const int maxValue = 1;
+  static const fb.Reader<TextChannel> reader = _TextChannelReader();
+}
+
+class _TextChannelReader extends fb.Reader<TextChannel> {
+  const _TextChannelReader();
+
+  @override
+  int get size => 1;
+
+  @override
+  TextChannel read(fb.BufferContext bc, int offset) =>
+      TextChannel.fromValue(const fb.Uint8Reader().read(bc, offset));
+}
+
 enum BundleKind {
   Unknown(0),
   Plugin(1),
@@ -443,6 +477,76 @@ class _HostEventDirectionReader extends fb.Reader<HostEventDirection> {
   @override
   HostEventDirection read(fb.BufferContext bc, int offset) =>
       HostEventDirection.fromValue(const fb.Uint8Reader().read(bc, offset));
+}
+
+enum UserDataMode {
+  Unset(0),
+  Plux(1),
+  Institution(2);
+
+  final int value;
+  const UserDataMode(this.value);
+
+  factory UserDataMode.fromValue(int value) {
+    switch (value) {
+      case 0: return UserDataMode.Unset;
+      case 1: return UserDataMode.Plux;
+      case 2: return UserDataMode.Institution;
+      default: throw StateError('Invalid value $value for bit flag enum');
+    }
+  }
+
+  static UserDataMode? _createOrNull(int? value) =>
+      value == null ? null : UserDataMode.fromValue(value);
+
+  static const int minValue = 0;
+  static const int maxValue = 2;
+  static const fb.Reader<UserDataMode> reader = _UserDataModeReader();
+}
+
+class _UserDataModeReader extends fb.Reader<UserDataMode> {
+  const _UserDataModeReader();
+
+  @override
+  int get size => 1;
+
+  @override
+  UserDataMode read(fb.BufferContext bc, int offset) =>
+      UserDataMode.fromValue(const fb.Uint8Reader().read(bc, offset));
+}
+
+enum SlowCallPolicy {
+  End(0),
+  Sms(1);
+
+  final int value;
+  const SlowCallPolicy(this.value);
+
+  factory SlowCallPolicy.fromValue(int value) {
+    switch (value) {
+      case 0: return SlowCallPolicy.End;
+      case 1: return SlowCallPolicy.Sms;
+      default: throw StateError('Invalid value $value for bit flag enum');
+    }
+  }
+
+  static SlowCallPolicy? _createOrNull(int? value) =>
+      value == null ? null : SlowCallPolicy.fromValue(value);
+
+  static const int minValue = 0;
+  static const int maxValue = 1;
+  static const fb.Reader<SlowCallPolicy> reader = _SlowCallPolicyReader();
+}
+
+class _SlowCallPolicyReader extends fb.Reader<SlowCallPolicy> {
+  const _SlowCallPolicyReader();
+
+  @override
+  int get size => 1;
+
+  @override
+  SlowCallPolicy read(fb.BufferContext bc, int offset) =>
+      SlowCallPolicy.fromValue(const fb.Uint8Reader().read(bc, offset));
 }
 
 enum PageKind {
@@ -2253,6 +2357,7 @@ class Node {
   NodeAnimation? get animation => NodeAnimation.reader.vTableGetNullable(_bc, _bcOffset, 34);
   TextDirectionOverride get direction => TextDirectionOverride.fromValue(const fb.Uint8Reader().vTableGet(_bc, _bcOffset, 36, 0));
   Variant? get variant => Variant.reader.vTableGetNullable(_bc, _bcOffset, 38);
+  List<NodeChannel>? get channels => const fb.ListReader<NodeChannel>(NodeChannel.reader).vTableGetNullable(_bc, _bcOffset, 40);
 
 }
 
@@ -2270,7 +2375,7 @@ class NodeBuilder {
   final fb.Builder fbBuilder;
 
   void begin() {
-    fbBuilder.startTable(18);
+    fbBuilder.startTable(19);
   }
 
   int addId(int offset) {
@@ -2345,6 +2450,10 @@ class NodeBuilder {
     fbBuilder.addOffset(17, offset);
     return fbBuilder.offset;
   }
+  int addChannelsOffset(int? offset) {
+    fbBuilder.addOffset(18, offset);
+    return fbBuilder.offset;
+  }
 
   int finish() {
     return fbBuilder.endTable();
@@ -2370,6 +2479,7 @@ class NodeObjectBuilder extends fb.ObjectBuilder {
   final NodeAnimationObjectBuilder? _animation;
   final TextDirectionOverride? _direction;
   final VariantObjectBuilder? _variant;
+  final List<NodeChannelObjectBuilder>? _channels;
 
   NodeObjectBuilder({
     UuidObjectBuilder? id,
@@ -2390,6 +2500,7 @@ class NodeObjectBuilder extends fb.ObjectBuilder {
     NodeAnimationObjectBuilder? animation,
     TextDirectionOverride? direction,
     VariantObjectBuilder? variant,
+    List<NodeChannelObjectBuilder>? channels,
   })
       : _id = id,
         _widget = widget,
@@ -2408,7 +2519,8 @@ class NodeObjectBuilder extends fb.ObjectBuilder {
         _nativeSlot = nativeSlot,
         _animation = animation,
         _direction = direction,
-        _variant = variant;
+        _variant = variant,
+        _channels = channels;
 
   /// Finish building, and store into the [fbBuilder].
   @override
@@ -2429,7 +2541,9 @@ class NodeObjectBuilder extends fb.ObjectBuilder {
         : fbBuilder.writeListUint32(_typeArguments!);
     final int? animationOffset = _animation?.getOrCreateOffset(fbBuilder);
     final int? variantOffset = _variant?.getOrCreateOffset(fbBuilder);
-    fbBuilder.startTable(18);
+    final int? channelsOffset = _channels == null ? null
+        : fbBuilder.writeList(_channels!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
+    fbBuilder.startTable(19);
     if (_id != null) {
       fbBuilder.addStruct(0, _id!.finish(fbBuilder));
     }
@@ -2452,6 +2566,7 @@ class NodeObjectBuilder extends fb.ObjectBuilder {
     fbBuilder.addOffset(15, animationOffset);
     fbBuilder.addUint8(16, _direction?.value);
     fbBuilder.addOffset(17, variantOffset);
+    fbBuilder.addOffset(18, channelsOffset);
     return fbBuilder.endTable();
   }
 
@@ -2606,6 +2721,313 @@ class VariantObjectBuilder extends fb.ObjectBuilder {
     fbBuilder.startTable(2);
     fbBuilder.addUint32(0, _experiment);
     fbBuilder.addOffset(1, armsOffset);
+    return fbBuilder.endTable();
+  }
+
+  /// Convenience method to serialize to byte list.
+  @override
+  Uint8List toBytes([String? fileIdentifier]) {
+    final fbBuilder = fb.Builder(deduplicateTables: false);
+    fbBuilder.finish(finish(fbBuilder), fileIdentifier);
+    return fbBuilder.buffer;
+  }
+}
+class NodeChannel {
+  NodeChannel._(this._bc, this._bcOffset);
+  factory NodeChannel(List<int> bytes) {
+    final rootRef = fb.BufferContext.fromBytes(bytes);
+    return reader.read(rootRef, 0);
+  }
+
+  static const fb.Reader<NodeChannel> reader = _NodeChannelReader();
+
+  final fb.BufferContext _bc;
+  final int _bcOffset;
+
+  TextChannel get channel => TextChannel.fromValue(const fb.Uint8Reader().vTableGet(_bc, _bcOffset, 4, 0));
+  bool get $hide => const fb.BoolReader().vTableGet(_bc, _bcOffset, 6, false);
+  Value? get label => Value.reader.vTableGetNullable(_bc, _bcOffset, 8);
+  Value? get text => Value.reader.vTableGetNullable(_bc, _bcOffset, 10);
+  int get alternative => const fb.Uint32Reader().vTableGet(_bc, _bcOffset, 12, 0);
+
+}
+
+class _NodeChannelReader extends fb.TableReader<NodeChannel> {
+  const _NodeChannelReader();
+
+  @override
+  NodeChannel createObject(fb.BufferContext bc, int offset) => 
+    NodeChannel._(bc, offset);
+}
+
+class NodeChannelBuilder {
+  NodeChannelBuilder(this.fbBuilder);
+
+  final fb.Builder fbBuilder;
+
+  void begin() {
+    fbBuilder.startTable(5);
+  }
+
+  int addChannel(TextChannel? channel) {
+    fbBuilder.addUint8(0, channel?.value);
+    return fbBuilder.offset;
+  }
+  int addHide(bool? $hide) {
+    fbBuilder.addBool(1, $hide);
+    return fbBuilder.offset;
+  }
+  int addLabelOffset(int? offset) {
+    fbBuilder.addOffset(2, offset);
+    return fbBuilder.offset;
+  }
+  int addTextOffset(int? offset) {
+    fbBuilder.addOffset(3, offset);
+    return fbBuilder.offset;
+  }
+  int addAlternative(int? alternative) {
+    fbBuilder.addUint32(4, alternative);
+    return fbBuilder.offset;
+  }
+
+  int finish() {
+    return fbBuilder.endTable();
+  }
+}
+
+class NodeChannelObjectBuilder extends fb.ObjectBuilder {
+  final TextChannel? _channel;
+  final bool? _$hide;
+  final ValueObjectBuilder? _label;
+  final ValueObjectBuilder? _text;
+  final int? _alternative;
+
+  NodeChannelObjectBuilder({
+    TextChannel? channel,
+    bool? $hide,
+    ValueObjectBuilder? label,
+    ValueObjectBuilder? text,
+    int? alternative,
+  })
+      : _channel = channel,
+        _$hide = $hide,
+        _label = label,
+        _text = text,
+        _alternative = alternative;
+
+  /// Finish building, and store into the [fbBuilder].
+  @override
+  int finish(fb.Builder fbBuilder) {
+    final int? labelOffset = _label?.getOrCreateOffset(fbBuilder);
+    final int? textOffset = _text?.getOrCreateOffset(fbBuilder);
+    fbBuilder.startTable(5);
+    fbBuilder.addUint8(0, _channel?.value);
+    fbBuilder.addBool(1, _$hide);
+    fbBuilder.addOffset(2, labelOffset);
+    fbBuilder.addOffset(3, textOffset);
+    fbBuilder.addUint32(4, _alternative);
+    return fbBuilder.endTable();
+  }
+
+  /// Convenience method to serialize to byte list.
+  @override
+  Uint8List toBytes([String? fileIdentifier]) {
+    final fbBuilder = fb.Builder(deduplicateTables: false);
+    fbBuilder.finish(finish(fbBuilder), fileIdentifier);
+    return fbBuilder.buffer;
+  }
+}
+class StepChannel {
+  StepChannel._(this._bc, this._bcOffset);
+  factory StepChannel(List<int> bytes) {
+    final rootRef = fb.BufferContext.fromBytes(bytes);
+    return reader.read(rootRef, 0);
+  }
+
+  static const fb.Reader<StepChannel> reader = _StepChannelReader();
+
+  final fb.BufferContext _bc;
+  final int _bcOffset;
+
+  TextChannel get channel => TextChannel.fromValue(const fb.Uint8Reader().vTableGet(_bc, _bcOffset, 4, 0));
+  bool get $hide => const fb.BoolReader().vTableGet(_bc, _bcOffset, 6, false);
+  int get action => const fb.Uint32Reader().vTableGet(_bc, _bcOffset, 8, 0);
+  List<Prop>? get input => const fb.ListReader<Prop>(Prop.reader).vTableGetNullable(_bc, _bcOffset, 10);
+  List<int>? get redact => const fb.ListReader<int>(fb.Uint32Reader()).vTableGetNullable(_bc, _bcOffset, 12);
+
+}
+
+class _StepChannelReader extends fb.TableReader<StepChannel> {
+  const _StepChannelReader();
+
+  @override
+  StepChannel createObject(fb.BufferContext bc, int offset) => 
+    StepChannel._(bc, offset);
+}
+
+class StepChannelBuilder {
+  StepChannelBuilder(this.fbBuilder);
+
+  final fb.Builder fbBuilder;
+
+  void begin() {
+    fbBuilder.startTable(5);
+  }
+
+  int addChannel(TextChannel? channel) {
+    fbBuilder.addUint8(0, channel?.value);
+    return fbBuilder.offset;
+  }
+  int addHide(bool? $hide) {
+    fbBuilder.addBool(1, $hide);
+    return fbBuilder.offset;
+  }
+  int addAction(int? action) {
+    fbBuilder.addUint32(2, action);
+    return fbBuilder.offset;
+  }
+  int addInputOffset(int? offset) {
+    fbBuilder.addOffset(3, offset);
+    return fbBuilder.offset;
+  }
+  int addRedactOffset(int? offset) {
+    fbBuilder.addOffset(4, offset);
+    return fbBuilder.offset;
+  }
+
+  int finish() {
+    return fbBuilder.endTable();
+  }
+}
+
+class StepChannelObjectBuilder extends fb.ObjectBuilder {
+  final TextChannel? _channel;
+  final bool? _$hide;
+  final int? _action;
+  final List<PropObjectBuilder>? _input;
+  final List<int>? _redact;
+
+  StepChannelObjectBuilder({
+    TextChannel? channel,
+    bool? $hide,
+    int? action,
+    List<PropObjectBuilder>? input,
+    List<int>? redact,
+  })
+      : _channel = channel,
+        _$hide = $hide,
+        _action = action,
+        _input = input,
+        _redact = redact;
+
+  /// Finish building, and store into the [fbBuilder].
+  @override
+  int finish(fb.Builder fbBuilder) {
+    final int? inputOffset = _input == null ? null
+        : fbBuilder.writeList(_input!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
+    final int? redactOffset = _redact == null ? null
+        : fbBuilder.writeListUint32(_redact!);
+    fbBuilder.startTable(5);
+    fbBuilder.addUint8(0, _channel?.value);
+    fbBuilder.addBool(1, _$hide);
+    fbBuilder.addUint32(2, _action);
+    fbBuilder.addOffset(3, inputOffset);
+    fbBuilder.addOffset(4, redactOffset);
+    return fbBuilder.endTable();
+  }
+
+  /// Convenience method to serialize to byte list.
+  @override
+  Uint8List toBytes([String? fileIdentifier]) {
+    final fbBuilder = fb.Builder(deduplicateTables: false);
+    fbBuilder.finish(finish(fbBuilder), fileIdentifier);
+    return fbBuilder.buffer;
+  }
+}
+class PageChannel {
+  PageChannel._(this._bc, this._bcOffset);
+  factory PageChannel(List<int> bytes) {
+    final rootRef = fb.BufferContext.fromBytes(bytes);
+    return reader.read(rootRef, 0);
+  }
+
+  static const fb.Reader<PageChannel> reader = _PageChannelReader();
+
+  final fb.BufferContext _bc;
+  final int _bcOffset;
+
+  TextChannel get channel => TextChannel.fromValue(const fb.Uint8Reader().vTableGet(_bc, _bcOffset, 4, 0));
+  bool get exclude => const fb.BoolReader().vTableGet(_bc, _bcOffset, 6, false);
+  bool get only => const fb.BoolReader().vTableGet(_bc, _bcOffset, 8, false);
+  Value? get title => Value.reader.vTableGetNullable(_bc, _bcOffset, 10);
+
+}
+
+class _PageChannelReader extends fb.TableReader<PageChannel> {
+  const _PageChannelReader();
+
+  @override
+  PageChannel createObject(fb.BufferContext bc, int offset) => 
+    PageChannel._(bc, offset);
+}
+
+class PageChannelBuilder {
+  PageChannelBuilder(this.fbBuilder);
+
+  final fb.Builder fbBuilder;
+
+  void begin() {
+    fbBuilder.startTable(4);
+  }
+
+  int addChannel(TextChannel? channel) {
+    fbBuilder.addUint8(0, channel?.value);
+    return fbBuilder.offset;
+  }
+  int addExclude(bool? exclude) {
+    fbBuilder.addBool(1, exclude);
+    return fbBuilder.offset;
+  }
+  int addOnly(bool? only) {
+    fbBuilder.addBool(2, only);
+    return fbBuilder.offset;
+  }
+  int addTitleOffset(int? offset) {
+    fbBuilder.addOffset(3, offset);
+    return fbBuilder.offset;
+  }
+
+  int finish() {
+    return fbBuilder.endTable();
+  }
+}
+
+class PageChannelObjectBuilder extends fb.ObjectBuilder {
+  final TextChannel? _channel;
+  final bool? _exclude;
+  final bool? _only;
+  final ValueObjectBuilder? _title;
+
+  PageChannelObjectBuilder({
+    TextChannel? channel,
+    bool? exclude,
+    bool? only,
+    ValueObjectBuilder? title,
+  })
+      : _channel = channel,
+        _exclude = exclude,
+        _only = only,
+        _title = title;
+
+  /// Finish building, and store into the [fbBuilder].
+  @override
+  int finish(fb.Builder fbBuilder) {
+    final int? titleOffset = _title?.getOrCreateOffset(fbBuilder);
+    fbBuilder.startTable(4);
+    fbBuilder.addUint8(0, _channel?.value);
+    fbBuilder.addBool(1, _exclude);
+    fbBuilder.addBool(2, _only);
+    fbBuilder.addOffset(3, titleOffset);
     return fbBuilder.endTable();
   }
 
@@ -2923,6 +3345,7 @@ class Capabilities {
   List<String>? get deviceApis => const fb.ListReader<String>(fb.StringReader()).vTableGetNullable(_bc, _bcOffset, 8);
   List<String>? get nativeRoutes => const fb.ListReader<String>(fb.StringReader()).vTableGetNullable(_bc, _bcOffset, 10);
   List<DomainPins>? get networkPins => const fb.ListReader<DomainPins>(DomainPins.reader).vTableGetNullable(_bc, _bcOffset, 12);
+  List<String>? get messaging => const fb.ListReader<String>(fb.StringReader()).vTableGetNullable(_bc, _bcOffset, 14);
 
 }
 
@@ -2940,7 +3363,7 @@ class CapabilitiesBuilder {
   final fb.Builder fbBuilder;
 
   void begin() {
-    fbBuilder.startTable(5);
+    fbBuilder.startTable(6);
   }
 
   int addNetworkDomainsOffset(int? offset) {
@@ -2963,6 +3386,10 @@ class CapabilitiesBuilder {
     fbBuilder.addOffset(4, offset);
     return fbBuilder.offset;
   }
+  int addMessagingOffset(int? offset) {
+    fbBuilder.addOffset(5, offset);
+    return fbBuilder.offset;
+  }
 
   int finish() {
     return fbBuilder.endTable();
@@ -2975,6 +3402,7 @@ class CapabilitiesObjectBuilder extends fb.ObjectBuilder {
   final List<String>? _deviceApis;
   final List<String>? _nativeRoutes;
   final List<DomainPinsObjectBuilder>? _networkPins;
+  final List<String>? _messaging;
 
   CapabilitiesObjectBuilder({
     List<String>? networkDomains,
@@ -2982,12 +3410,14 @@ class CapabilitiesObjectBuilder extends fb.ObjectBuilder {
     List<String>? deviceApis,
     List<String>? nativeRoutes,
     List<DomainPinsObjectBuilder>? networkPins,
+    List<String>? messaging,
   })
       : _networkDomains = networkDomains,
         _functions = functions,
         _deviceApis = deviceApis,
         _nativeRoutes = nativeRoutes,
-        _networkPins = networkPins;
+        _networkPins = networkPins,
+        _messaging = messaging;
 
   /// Finish building, and store into the [fbBuilder].
   @override
@@ -3002,12 +3432,15 @@ class CapabilitiesObjectBuilder extends fb.ObjectBuilder {
         : fbBuilder.writeList(_nativeRoutes!.map(fbBuilder.writeString).toList());
     final int? networkPinsOffset = _networkPins == null ? null
         : fbBuilder.writeList(_networkPins!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
-    fbBuilder.startTable(5);
+    final int? messagingOffset = _messaging == null ? null
+        : fbBuilder.writeList(_messaging!.map(fbBuilder.writeString).toList());
+    fbBuilder.startTable(6);
     fbBuilder.addOffset(0, networkDomainsOffset);
     fbBuilder.addOffset(1, functionsOffset);
     fbBuilder.addOffset(2, deviceApisOffset);
     fbBuilder.addOffset(3, nativeRoutesOffset);
     fbBuilder.addOffset(4, networkPinsOffset);
+    fbBuilder.addOffset(5, messagingOffset);
     return fbBuilder.endTable();
   }
 
@@ -4454,6 +4887,556 @@ class DynamicAssetObjectBuilder extends fb.ObjectBuilder {
     return fbBuilder.buffer;
   }
 }
+class ChannelMenuEntry {
+  ChannelMenuEntry._(this._bc, this._bcOffset);
+  factory ChannelMenuEntry(List<int> bytes) {
+    final rootRef = fb.BufferContext.fromBytes(bytes);
+    return reader.read(rootRef, 0);
+  }
+
+  static const fb.Reader<ChannelMenuEntry> reader = _ChannelMenuEntryReader();
+
+  final fb.BufferContext _bc;
+  final int _bcOffset;
+
+  Uuid? get plugin => Uuid.reader.vTableGetNullable(_bc, _bcOffset, 4);
+  Uuid? get page => Uuid.reader.vTableGetNullable(_bc, _bcOffset, 6);
+  Value? get label => Value.reader.vTableGetNullable(_bc, _bcOffset, 8);
+
+}
+
+class _ChannelMenuEntryReader extends fb.TableReader<ChannelMenuEntry> {
+  const _ChannelMenuEntryReader();
+
+  @override
+  ChannelMenuEntry createObject(fb.BufferContext bc, int offset) => 
+    ChannelMenuEntry._(bc, offset);
+}
+
+class ChannelMenuEntryBuilder {
+  ChannelMenuEntryBuilder(this.fbBuilder);
+
+  final fb.Builder fbBuilder;
+
+  void begin() {
+    fbBuilder.startTable(3);
+  }
+
+  int addPlugin(int offset) {
+    fbBuilder.addStruct(0, offset);
+    return fbBuilder.offset;
+  }
+  int addPage(int offset) {
+    fbBuilder.addStruct(1, offset);
+    return fbBuilder.offset;
+  }
+  int addLabelOffset(int? offset) {
+    fbBuilder.addOffset(2, offset);
+    return fbBuilder.offset;
+  }
+
+  int finish() {
+    return fbBuilder.endTable();
+  }
+}
+
+class ChannelMenuEntryObjectBuilder extends fb.ObjectBuilder {
+  final UuidObjectBuilder? _plugin;
+  final UuidObjectBuilder? _page;
+  final ValueObjectBuilder? _label;
+
+  ChannelMenuEntryObjectBuilder({
+    UuidObjectBuilder? plugin,
+    UuidObjectBuilder? page,
+    ValueObjectBuilder? label,
+  })
+      : _plugin = plugin,
+        _page = page,
+        _label = label;
+
+  /// Finish building, and store into the [fbBuilder].
+  @override
+  int finish(fb.Builder fbBuilder) {
+    final int? labelOffset = _label?.getOrCreateOffset(fbBuilder);
+    fbBuilder.startTable(3);
+    if (_plugin != null) {
+      fbBuilder.addStruct(0, _plugin!.finish(fbBuilder));
+    }
+    if (_page != null) {
+      fbBuilder.addStruct(1, _page!.finish(fbBuilder));
+    }
+    fbBuilder.addOffset(2, labelOffset);
+    return fbBuilder.endTable();
+  }
+
+  /// Convenience method to serialize to byte list.
+  @override
+  Uint8List toBytes([String? fileIdentifier]) {
+    final fbBuilder = fb.Builder(deduplicateTables: false);
+    fbBuilder.finish(finish(fbBuilder), fileIdentifier);
+    return fbBuilder.buffer;
+  }
+}
+class ChannelRiskLimit {
+  ChannelRiskLimit._(this._bc, this._bcOffset);
+  factory ChannelRiskLimit(List<int> bytes) {
+    final rootRef = fb.BufferContext.fromBytes(bytes);
+    return reader.read(rootRef, 0);
+  }
+
+  static const fb.Reader<ChannelRiskLimit> reader = _ChannelRiskLimitReader();
+
+  final fb.BufferContext _bc;
+  final int _bcOffset;
+
+  String? get dataSource => const fb.StringReader().vTableGetNullable(_bc, _bcOffset, 4);
+  String? get operation => const fb.StringReader().vTableGetNullable(_bc, _bcOffset, 6);
+  String? get currency => const fb.StringReader().vTableGetNullable(_bc, _bcOffset, 8);
+  String? get maxAmount => const fb.StringReader().vTableGetNullable(_bc, _bcOffset, 10);
+  String? get maxAmountUnverifiedSim => const fb.StringReader().vTableGetNullable(_bc, _bcOffset, 12);
+  int get perDay => const fb.Uint32Reader().vTableGet(_bc, _bcOffset, 14, 0);
+  bool get inAppApproval => const fb.BoolReader().vTableGet(_bc, _bcOffset, 16, false);
+
+}
+
+class _ChannelRiskLimitReader extends fb.TableReader<ChannelRiskLimit> {
+  const _ChannelRiskLimitReader();
+
+  @override
+  ChannelRiskLimit createObject(fb.BufferContext bc, int offset) => 
+    ChannelRiskLimit._(bc, offset);
+}
+
+class ChannelRiskLimitBuilder {
+  ChannelRiskLimitBuilder(this.fbBuilder);
+
+  final fb.Builder fbBuilder;
+
+  void begin() {
+    fbBuilder.startTable(7);
+  }
+
+  int addDataSourceOffset(int? offset) {
+    fbBuilder.addOffset(0, offset);
+    return fbBuilder.offset;
+  }
+  int addOperationOffset(int? offset) {
+    fbBuilder.addOffset(1, offset);
+    return fbBuilder.offset;
+  }
+  int addCurrencyOffset(int? offset) {
+    fbBuilder.addOffset(2, offset);
+    return fbBuilder.offset;
+  }
+  int addMaxAmountOffset(int? offset) {
+    fbBuilder.addOffset(3, offset);
+    return fbBuilder.offset;
+  }
+  int addMaxAmountUnverifiedSimOffset(int? offset) {
+    fbBuilder.addOffset(4, offset);
+    return fbBuilder.offset;
+  }
+  int addPerDay(int? perDay) {
+    fbBuilder.addUint32(5, perDay);
+    return fbBuilder.offset;
+  }
+  int addInAppApproval(bool? inAppApproval) {
+    fbBuilder.addBool(6, inAppApproval);
+    return fbBuilder.offset;
+  }
+
+  int finish() {
+    return fbBuilder.endTable();
+  }
+}
+
+class ChannelRiskLimitObjectBuilder extends fb.ObjectBuilder {
+  final String? _dataSource;
+  final String? _operation;
+  final String? _currency;
+  final String? _maxAmount;
+  final String? _maxAmountUnverifiedSim;
+  final int? _perDay;
+  final bool? _inAppApproval;
+
+  ChannelRiskLimitObjectBuilder({
+    String? dataSource,
+    String? operation,
+    String? currency,
+    String? maxAmount,
+    String? maxAmountUnverifiedSim,
+    int? perDay,
+    bool? inAppApproval,
+  })
+      : _dataSource = dataSource,
+        _operation = operation,
+        _currency = currency,
+        _maxAmount = maxAmount,
+        _maxAmountUnverifiedSim = maxAmountUnverifiedSim,
+        _perDay = perDay,
+        _inAppApproval = inAppApproval;
+
+  /// Finish building, and store into the [fbBuilder].
+  @override
+  int finish(fb.Builder fbBuilder) {
+    final int? dataSourceOffset = _dataSource == null ? null
+        : fbBuilder.writeString(_dataSource!);
+    final int? operationOffset = _operation == null ? null
+        : fbBuilder.writeString(_operation!);
+    final int? currencyOffset = _currency == null ? null
+        : fbBuilder.writeString(_currency!);
+    final int? maxAmountOffset = _maxAmount == null ? null
+        : fbBuilder.writeString(_maxAmount!);
+    final int? maxAmountUnverifiedSimOffset = _maxAmountUnverifiedSim == null ? null
+        : fbBuilder.writeString(_maxAmountUnverifiedSim!);
+    fbBuilder.startTable(7);
+    fbBuilder.addOffset(0, dataSourceOffset);
+    fbBuilder.addOffset(1, operationOffset);
+    fbBuilder.addOffset(2, currencyOffset);
+    fbBuilder.addOffset(3, maxAmountOffset);
+    fbBuilder.addOffset(4, maxAmountUnverifiedSimOffset);
+    fbBuilder.addUint32(5, _perDay);
+    fbBuilder.addBool(6, _inAppApproval);
+    return fbBuilder.endTable();
+  }
+
+  /// Convenience method to serialize to byte list.
+  @override
+  Uint8List toBytes([String? fileIdentifier]) {
+    final fbBuilder = fb.Builder(deduplicateTables: false);
+    fbBuilder.finish(finish(fbBuilder), fileIdentifier);
+    return fbBuilder.buffer;
+  }
+}
+class ChannelSettings {
+  ChannelSettings._(this._bc, this._bcOffset);
+  factory ChannelSettings(List<int> bytes) {
+    final rootRef = fb.BufferContext.fromBytes(bytes);
+    return reader.read(rootRef, 0);
+  }
+
+  static const fb.Reader<ChannelSettings> reader = _ChannelSettingsReader();
+
+  final fb.BufferContext _bc;
+  final int _bcOffset;
+
+  TextChannel get channel => TextChannel.fromValue(const fb.Uint8Reader().vTableGet(_bc, _bcOffset, 4, 0));
+  List<String>? get features => const fb.ListReader<String>(fb.StringReader()).vTableGetNullable(_bc, _bcOffset, 6);
+  Value? get label => Value.reader.vTableGetNullable(_bc, _bcOffset, 8);
+  Uuid? get entryPage => Uuid.reader.vTableGetNullable(_bc, _bcOffset, 10);
+  List<PageEntry>? get pages => const fb.ListReader<PageEntry>(PageEntry.reader).vTableGetNullable(_bc, _bcOffset, 12);
+  bool get textOnly => const fb.BoolReader().vTableGet(_bc, _bcOffset, 14, false);
+  Value? get title => Value.reader.vTableGetNullable(_bc, _bcOffset, 16);
+  List<ChannelMenuEntry>? get homeMenu => const fb.ListReader<ChannelMenuEntry>(ChannelMenuEntry.reader).vTableGetNullable(_bc, _bcOffset, 18);
+  UserDataMode get userData => UserDataMode.fromValue(const fb.Uint8Reader().vTableGet(_bc, _bcOffset, 20, 0));
+  SlowCallPolicy get slowCall => SlowCallPolicy.fromValue(const fb.Uint8Reader().vTableGet(_bc, _bcOffset, 22, 0));
+  bool get consent => const fb.BoolReader().vTableGet(_bc, _bcOffset, 24, false);
+  String? get appLink => const fb.StringReader().vTableGetNullable(_bc, _bcOffset, 26);
+  bool get handoff => const fb.BoolReader().vTableGet(_bc, _bcOffset, 28, false);
+  Value? get moreLabel => Value.reader.vTableGetNullable(_bc, _bcOffset, 30);
+  Value? get backLabel => Value.reader.vTableGetNullable(_bc, _bcOffset, 32);
+  Value? get homeLabel => Value.reader.vTableGetNullable(_bc, _bcOffset, 34);
+  List<ChannelRiskLimit>? get riskLimits => const fb.ListReader<ChannelRiskLimit>(ChannelRiskLimit.reader).vTableGetNullable(_bc, _bcOffset, 36);
+
+}
+
+class _ChannelSettingsReader extends fb.TableReader<ChannelSettings> {
+  const _ChannelSettingsReader();
+
+  @override
+  ChannelSettings createObject(fb.BufferContext bc, int offset) => 
+    ChannelSettings._(bc, offset);
+}
+
+class ChannelSettingsBuilder {
+  ChannelSettingsBuilder(this.fbBuilder);
+
+  final fb.Builder fbBuilder;
+
+  void begin() {
+    fbBuilder.startTable(17);
+  }
+
+  int addChannel(TextChannel? channel) {
+    fbBuilder.addUint8(0, channel?.value);
+    return fbBuilder.offset;
+  }
+  int addFeaturesOffset(int? offset) {
+    fbBuilder.addOffset(1, offset);
+    return fbBuilder.offset;
+  }
+  int addLabelOffset(int? offset) {
+    fbBuilder.addOffset(2, offset);
+    return fbBuilder.offset;
+  }
+  int addEntryPage(int offset) {
+    fbBuilder.addStruct(3, offset);
+    return fbBuilder.offset;
+  }
+  int addPagesOffset(int? offset) {
+    fbBuilder.addOffset(4, offset);
+    return fbBuilder.offset;
+  }
+  int addTextOnly(bool? textOnly) {
+    fbBuilder.addBool(5, textOnly);
+    return fbBuilder.offset;
+  }
+  int addTitleOffset(int? offset) {
+    fbBuilder.addOffset(6, offset);
+    return fbBuilder.offset;
+  }
+  int addHomeMenuOffset(int? offset) {
+    fbBuilder.addOffset(7, offset);
+    return fbBuilder.offset;
+  }
+  int addUserData(UserDataMode? userData) {
+    fbBuilder.addUint8(8, userData?.value);
+    return fbBuilder.offset;
+  }
+  int addSlowCall(SlowCallPolicy? slowCall) {
+    fbBuilder.addUint8(9, slowCall?.value);
+    return fbBuilder.offset;
+  }
+  int addConsent(bool? consent) {
+    fbBuilder.addBool(10, consent);
+    return fbBuilder.offset;
+  }
+  int addAppLinkOffset(int? offset) {
+    fbBuilder.addOffset(11, offset);
+    return fbBuilder.offset;
+  }
+  int addHandoff(bool? handoff) {
+    fbBuilder.addBool(12, handoff);
+    return fbBuilder.offset;
+  }
+  int addMoreLabelOffset(int? offset) {
+    fbBuilder.addOffset(13, offset);
+    return fbBuilder.offset;
+  }
+  int addBackLabelOffset(int? offset) {
+    fbBuilder.addOffset(14, offset);
+    return fbBuilder.offset;
+  }
+  int addHomeLabelOffset(int? offset) {
+    fbBuilder.addOffset(15, offset);
+    return fbBuilder.offset;
+  }
+  int addRiskLimitsOffset(int? offset) {
+    fbBuilder.addOffset(16, offset);
+    return fbBuilder.offset;
+  }
+
+  int finish() {
+    return fbBuilder.endTable();
+  }
+}
+
+class ChannelSettingsObjectBuilder extends fb.ObjectBuilder {
+  final TextChannel? _channel;
+  final List<String>? _features;
+  final ValueObjectBuilder? _label;
+  final UuidObjectBuilder? _entryPage;
+  final List<PageEntryObjectBuilder>? _pages;
+  final bool? _textOnly;
+  final ValueObjectBuilder? _title;
+  final List<ChannelMenuEntryObjectBuilder>? _homeMenu;
+  final UserDataMode? _userData;
+  final SlowCallPolicy? _slowCall;
+  final bool? _consent;
+  final String? _appLink;
+  final bool? _handoff;
+  final ValueObjectBuilder? _moreLabel;
+  final ValueObjectBuilder? _backLabel;
+  final ValueObjectBuilder? _homeLabel;
+  final List<ChannelRiskLimitObjectBuilder>? _riskLimits;
+
+  ChannelSettingsObjectBuilder({
+    TextChannel? channel,
+    List<String>? features,
+    ValueObjectBuilder? label,
+    UuidObjectBuilder? entryPage,
+    List<PageEntryObjectBuilder>? pages,
+    bool? textOnly,
+    ValueObjectBuilder? title,
+    List<ChannelMenuEntryObjectBuilder>? homeMenu,
+    UserDataMode? userData,
+    SlowCallPolicy? slowCall,
+    bool? consent,
+    String? appLink,
+    bool? handoff,
+    ValueObjectBuilder? moreLabel,
+    ValueObjectBuilder? backLabel,
+    ValueObjectBuilder? homeLabel,
+    List<ChannelRiskLimitObjectBuilder>? riskLimits,
+  })
+      : _channel = channel,
+        _features = features,
+        _label = label,
+        _entryPage = entryPage,
+        _pages = pages,
+        _textOnly = textOnly,
+        _title = title,
+        _homeMenu = homeMenu,
+        _userData = userData,
+        _slowCall = slowCall,
+        _consent = consent,
+        _appLink = appLink,
+        _handoff = handoff,
+        _moreLabel = moreLabel,
+        _backLabel = backLabel,
+        _homeLabel = homeLabel,
+        _riskLimits = riskLimits;
+
+  /// Finish building, and store into the [fbBuilder].
+  @override
+  int finish(fb.Builder fbBuilder) {
+    final int? featuresOffset = _features == null ? null
+        : fbBuilder.writeList(_features!.map(fbBuilder.writeString).toList());
+    final int? labelOffset = _label?.getOrCreateOffset(fbBuilder);
+    final int? pagesOffset = _pages == null ? null
+        : fbBuilder.writeList(_pages!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
+    final int? titleOffset = _title?.getOrCreateOffset(fbBuilder);
+    final int? homeMenuOffset = _homeMenu == null ? null
+        : fbBuilder.writeList(_homeMenu!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
+    final int? appLinkOffset = _appLink == null ? null
+        : fbBuilder.writeString(_appLink!);
+    final int? moreLabelOffset = _moreLabel?.getOrCreateOffset(fbBuilder);
+    final int? backLabelOffset = _backLabel?.getOrCreateOffset(fbBuilder);
+    final int? homeLabelOffset = _homeLabel?.getOrCreateOffset(fbBuilder);
+    final int? riskLimitsOffset = _riskLimits == null ? null
+        : fbBuilder.writeList(_riskLimits!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
+    fbBuilder.startTable(17);
+    fbBuilder.addUint8(0, _channel?.value);
+    fbBuilder.addOffset(1, featuresOffset);
+    fbBuilder.addOffset(2, labelOffset);
+    if (_entryPage != null) {
+      fbBuilder.addStruct(3, _entryPage!.finish(fbBuilder));
+    }
+    fbBuilder.addOffset(4, pagesOffset);
+    fbBuilder.addBool(5, _textOnly);
+    fbBuilder.addOffset(6, titleOffset);
+    fbBuilder.addOffset(7, homeMenuOffset);
+    fbBuilder.addUint8(8, _userData?.value);
+    fbBuilder.addUint8(9, _slowCall?.value);
+    fbBuilder.addBool(10, _consent);
+    fbBuilder.addOffset(11, appLinkOffset);
+    fbBuilder.addBool(12, _handoff);
+    fbBuilder.addOffset(13, moreLabelOffset);
+    fbBuilder.addOffset(14, backLabelOffset);
+    fbBuilder.addOffset(15, homeLabelOffset);
+    fbBuilder.addOffset(16, riskLimitsOffset);
+    return fbBuilder.endTable();
+  }
+
+  /// Convenience method to serialize to byte list.
+  @override
+  Uint8List toBytes([String? fileIdentifier]) {
+    final fbBuilder = fb.Builder(deduplicateTables: false);
+    fbBuilder.finish(finish(fbBuilder), fileIdentifier);
+    return fbBuilder.buffer;
+  }
+}
+class SmsTemplate {
+  SmsTemplate._(this._bc, this._bcOffset);
+  factory SmsTemplate(List<int> bytes) {
+    final rootRef = fb.BufferContext.fromBytes(bytes);
+    return reader.read(rootRef, 0);
+  }
+
+  static const fb.Reader<SmsTemplate> reader = _SmsTemplateReader();
+
+  final fb.BufferContext _bc;
+  final int _bcOffset;
+
+  Uuid? get id => Uuid.reader.vTableGetNullable(_bc, _bcOffset, 4);
+  String? get key => const fb.StringReader().vTableGetNullable(_bc, _bcOffset, 6);
+  List<Param>? get params => const fb.ListReader<Param>(Param.reader).vTableGetNullable(_bc, _bcOffset, 8);
+  Value? get text => Value.reader.vTableGetNullable(_bc, _bcOffset, 10);
+
+}
+
+class _SmsTemplateReader extends fb.TableReader<SmsTemplate> {
+  const _SmsTemplateReader();
+
+  @override
+  SmsTemplate createObject(fb.BufferContext bc, int offset) => 
+    SmsTemplate._(bc, offset);
+}
+
+class SmsTemplateBuilder {
+  SmsTemplateBuilder(this.fbBuilder);
+
+  final fb.Builder fbBuilder;
+
+  void begin() {
+    fbBuilder.startTable(4);
+  }
+
+  int addId(int offset) {
+    fbBuilder.addStruct(0, offset);
+    return fbBuilder.offset;
+  }
+  int addKeyOffset(int? offset) {
+    fbBuilder.addOffset(1, offset);
+    return fbBuilder.offset;
+  }
+  int addParamsOffset(int? offset) {
+    fbBuilder.addOffset(2, offset);
+    return fbBuilder.offset;
+  }
+  int addTextOffset(int? offset) {
+    fbBuilder.addOffset(3, offset);
+    return fbBuilder.offset;
+  }
+
+  int finish() {
+    return fbBuilder.endTable();
+  }
+}
+
+class SmsTemplateObjectBuilder extends fb.ObjectBuilder {
+  final UuidObjectBuilder? _id;
+  final String? _key;
+  final List<ParamObjectBuilder>? _params;
+  final ValueObjectBuilder? _text;
+
+  SmsTemplateObjectBuilder({
+    UuidObjectBuilder? id,
+    String? key,
+    List<ParamObjectBuilder>? params,
+    ValueObjectBuilder? text,
+  })
+      : _id = id,
+        _key = key,
+        _params = params,
+        _text = text;
+
+  /// Finish building, and store into the [fbBuilder].
+  @override
+  int finish(fb.Builder fbBuilder) {
+    final int? keyOffset = _key == null ? null
+        : fbBuilder.writeString(_key!);
+    final int? paramsOffset = _params == null ? null
+        : fbBuilder.writeList(_params!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
+    final int? textOffset = _text?.getOrCreateOffset(fbBuilder);
+    fbBuilder.startTable(4);
+    if (_id != null) {
+      fbBuilder.addStruct(0, _id!.finish(fbBuilder));
+    }
+    fbBuilder.addOffset(1, keyOffset);
+    fbBuilder.addOffset(2, paramsOffset);
+    fbBuilder.addOffset(3, textOffset);
+    return fbBuilder.endTable();
+  }
+
+  /// Convenience method to serialize to byte list.
+  @override
+  Uint8List toBytes([String? fileIdentifier]) {
+    final fbBuilder = fb.Builder(deduplicateTables: false);
+    fbBuilder.finish(finish(fbBuilder), fileIdentifier);
+    return fbBuilder.buffer;
+  }
+}
 class Meta {
   Meta._(this._bc, this._bcOffset);
   factory Meta(List<int> bytes) {
@@ -4498,6 +5481,8 @@ class Meta {
   LocalisationSettings? get localisation => LocalisationSettings.reader.vTableGetNullable(_bc, _bcOffset, 62);
   List<ExperimentDefaults>? get experiments => const fb.ListReader<ExperimentDefaults>(ExperimentDefaults.reader).vTableGetNullable(_bc, _bcOffset, 64);
   List<DynamicAsset>? get dynamicAssets => const fb.ListReader<DynamicAsset>(DynamicAsset.reader).vTableGetNullable(_bc, _bcOffset, 66);
+  List<ChannelSettings>? get channels => const fb.ListReader<ChannelSettings>(ChannelSettings.reader).vTableGetNullable(_bc, _bcOffset, 68);
+  List<SmsTemplate>? get smsTemplates => const fb.ListReader<SmsTemplate>(SmsTemplate.reader).vTableGetNullable(_bc, _bcOffset, 70);
 
 }
 
@@ -4515,7 +5500,7 @@ class MetaBuilder {
   final fb.Builder fbBuilder;
 
   void begin() {
-    fbBuilder.startTable(32);
+    fbBuilder.startTable(34);
   }
 
   int addKind(BundleKind? kind) {
@@ -4646,6 +5631,14 @@ class MetaBuilder {
     fbBuilder.addOffset(31, offset);
     return fbBuilder.offset;
   }
+  int addChannelsOffset(int? offset) {
+    fbBuilder.addOffset(32, offset);
+    return fbBuilder.offset;
+  }
+  int addSmsTemplatesOffset(int? offset) {
+    fbBuilder.addOffset(33, offset);
+    return fbBuilder.offset;
+  }
 
   int finish() {
     return fbBuilder.endTable();
@@ -4685,6 +5678,8 @@ class MetaObjectBuilder extends fb.ObjectBuilder {
   final LocalisationSettingsObjectBuilder? _localisation;
   final List<ExperimentDefaultsObjectBuilder>? _experiments;
   final List<DynamicAssetObjectBuilder>? _dynamicAssets;
+  final List<ChannelSettingsObjectBuilder>? _channels;
+  final List<SmsTemplateObjectBuilder>? _smsTemplates;
 
   MetaObjectBuilder({
     BundleKind? kind,
@@ -4719,6 +5714,8 @@ class MetaObjectBuilder extends fb.ObjectBuilder {
     LocalisationSettingsObjectBuilder? localisation,
     List<ExperimentDefaultsObjectBuilder>? experiments,
     List<DynamicAssetObjectBuilder>? dynamicAssets,
+    List<ChannelSettingsObjectBuilder>? channels,
+    List<SmsTemplateObjectBuilder>? smsTemplates,
   })
       : _kind = kind,
         _id = id,
@@ -4751,7 +5748,9 @@ class MetaObjectBuilder extends fb.ObjectBuilder {
         _hostEvents = hostEvents,
         _localisation = localisation,
         _experiments = experiments,
-        _dynamicAssets = dynamicAssets;
+        _dynamicAssets = dynamicAssets,
+        _channels = channels,
+        _smsTemplates = smsTemplates;
 
   /// Finish building, and store into the [fbBuilder].
   @override
@@ -4804,7 +5803,11 @@ class MetaObjectBuilder extends fb.ObjectBuilder {
         : fbBuilder.writeList(_experiments!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
     final int? dynamicAssetsOffset = _dynamicAssets == null ? null
         : fbBuilder.writeList(_dynamicAssets!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
-    fbBuilder.startTable(32);
+    final int? channelsOffset = _channels == null ? null
+        : fbBuilder.writeList(_channels!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
+    final int? smsTemplatesOffset = _smsTemplates == null ? null
+        : fbBuilder.writeList(_smsTemplates!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
+    fbBuilder.startTable(34);
     fbBuilder.addUint8(0, _kind?.value);
     if (_id != null) {
       fbBuilder.addStruct(1, _id!.finish(fbBuilder));
@@ -4845,6 +5848,8 @@ class MetaObjectBuilder extends fb.ObjectBuilder {
     fbBuilder.addOffset(29, localisationOffset);
     fbBuilder.addOffset(30, experimentsOffset);
     fbBuilder.addOffset(31, dynamicAssetsOffset);
+    fbBuilder.addOffset(32, channelsOffset);
+    fbBuilder.addOffset(33, smsTemplatesOffset);
     return fbBuilder.endTable();
   }
 
@@ -4887,6 +5892,7 @@ class Page {
   List<Trigger>? get triggers => const fb.ListReader<Trigger>(Trigger.reader).vTableGetNullable(_bc, _bcOffset, 36);
   List<Form>? get forms => const fb.ListReader<Form>(Form.reader).vTableGetNullable(_bc, _bcOffset, 38);
   int get transitionTimeline => const fb.Uint32Reader().vTableGet(_bc, _bcOffset, 40, 0);
+  List<PageChannel>? get channels => const fb.ListReader<PageChannel>(PageChannel.reader).vTableGetNullable(_bc, _bcOffset, 42);
 
 }
 
@@ -4904,7 +5910,7 @@ class PageBuilder {
   final fb.Builder fbBuilder;
 
   void begin() {
-    fbBuilder.startTable(19);
+    fbBuilder.startTable(20);
   }
 
   int addId(int offset) {
@@ -4983,6 +5989,10 @@ class PageBuilder {
     fbBuilder.addUint32(18, transitionTimeline);
     return fbBuilder.offset;
   }
+  int addChannelsOffset(int? offset) {
+    fbBuilder.addOffset(19, offset);
+    return fbBuilder.offset;
+  }
 
   int finish() {
     return fbBuilder.endTable();
@@ -5009,6 +6019,7 @@ class PageObjectBuilder extends fb.ObjectBuilder {
   final List<TriggerObjectBuilder>? _triggers;
   final List<FormObjectBuilder>? _forms;
   final int? _transitionTimeline;
+  final List<PageChannelObjectBuilder>? _channels;
 
   PageObjectBuilder({
     UuidObjectBuilder? id,
@@ -5030,6 +6041,7 @@ class PageObjectBuilder extends fb.ObjectBuilder {
     List<TriggerObjectBuilder>? triggers,
     List<FormObjectBuilder>? forms,
     int? transitionTimeline,
+    List<PageChannelObjectBuilder>? channels,
   })
       : _id = id,
         _key = key,
@@ -5049,7 +6061,8 @@ class PageObjectBuilder extends fb.ObjectBuilder {
         _result = result,
         _triggers = triggers,
         _forms = forms,
-        _transitionTimeline = transitionTimeline;
+        _transitionTimeline = transitionTimeline,
+        _channels = channels;
 
   /// Finish building, and store into the [fbBuilder].
   @override
@@ -5073,7 +6086,9 @@ class PageObjectBuilder extends fb.ObjectBuilder {
         : fbBuilder.writeList(_triggers!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
     final int? formsOffset = _forms == null ? null
         : fbBuilder.writeList(_forms!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
-    fbBuilder.startTable(19);
+    final int? channelsOffset = _channels == null ? null
+        : fbBuilder.writeList(_channels!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
+    fbBuilder.startTable(20);
     if (_id != null) {
       fbBuilder.addStruct(0, _id!.finish(fbBuilder));
     }
@@ -5095,6 +6110,7 @@ class PageObjectBuilder extends fb.ObjectBuilder {
     fbBuilder.addOffset(16, triggersOffset);
     fbBuilder.addOffset(17, formsOffset);
     fbBuilder.addUint32(18, _transitionTimeline);
+    fbBuilder.addOffset(19, channelsOffset);
     return fbBuilder.endTable();
   }
 
@@ -6000,6 +7016,7 @@ class Step {
   Retry? get retry => Retry.reader.vTableGetNullable(_bc, _bcOffset, 18);
   int get timeoutMs => const fb.Uint32Reader().vTableGet(_bc, _bcOffset, 20, 0);
   List<int>? get redact => const fb.ListReader<int>(fb.Uint32Reader()).vTableGetNullable(_bc, _bcOffset, 22);
+  List<StepChannel>? get channels => const fb.ListReader<StepChannel>(StepChannel.reader).vTableGetNullable(_bc, _bcOffset, 24);
 
 }
 
@@ -6017,7 +7034,7 @@ class StepBuilder {
   final fb.Builder fbBuilder;
 
   void begin() {
-    fbBuilder.startTable(10);
+    fbBuilder.startTable(11);
   }
 
   int addId(int? id) {
@@ -6060,6 +7077,10 @@ class StepBuilder {
     fbBuilder.addOffset(9, offset);
     return fbBuilder.offset;
   }
+  int addChannelsOffset(int? offset) {
+    fbBuilder.addOffset(10, offset);
+    return fbBuilder.offset;
+  }
 
   int finish() {
     return fbBuilder.endTable();
@@ -6077,6 +7098,7 @@ class StepObjectBuilder extends fb.ObjectBuilder {
   final RetryObjectBuilder? _retry;
   final int? _timeoutMs;
   final List<int>? _redact;
+  final List<StepChannelObjectBuilder>? _channels;
 
   StepObjectBuilder({
     int? id,
@@ -6089,6 +7111,7 @@ class StepObjectBuilder extends fb.ObjectBuilder {
     RetryObjectBuilder? retry,
     int? timeoutMs,
     List<int>? redact,
+    List<StepChannelObjectBuilder>? channels,
   })
       : _id = id,
         _action = action,
@@ -6099,7 +7122,8 @@ class StepObjectBuilder extends fb.ObjectBuilder {
         _branches = branches,
         _retry = retry,
         _timeoutMs = timeoutMs,
-        _redact = redact;
+        _redact = redact,
+        _channels = channels;
 
   /// Finish building, and store into the [fbBuilder].
   @override
@@ -6111,7 +7135,9 @@ class StepObjectBuilder extends fb.ObjectBuilder {
     final int? retryOffset = _retry?.getOrCreateOffset(fbBuilder);
     final int? redactOffset = _redact == null ? null
         : fbBuilder.writeListUint32(_redact!);
-    fbBuilder.startTable(10);
+    final int? channelsOffset = _channels == null ? null
+        : fbBuilder.writeList(_channels!.map((b) => b.getOrCreateOffset(fbBuilder)).toList());
+    fbBuilder.startTable(11);
     fbBuilder.addUint32(0, _id);
     fbBuilder.addUint32(1, _action);
     fbBuilder.addOffset(2, inputOffset);
@@ -6122,6 +7148,7 @@ class StepObjectBuilder extends fb.ObjectBuilder {
     fbBuilder.addOffset(7, retryOffset);
     fbBuilder.addUint32(8, _timeoutMs);
     fbBuilder.addOffset(9, redactOffset);
+    fbBuilder.addOffset(10, channelsOffset);
     return fbBuilder.endTable();
   }
 

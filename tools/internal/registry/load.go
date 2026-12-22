@@ -28,11 +28,12 @@ const (
 // schemaRefs is the `$schema` each kind of registry file must declare, so
 // editors validate it; the path is relative to the file.
 var schemaRefs = map[string]string{
-	"layer1":  "../../json/registry/widget-descriptor.schema.json",
-	"layer2":  "../../json/registry/widget-descriptor.schema.json",
-	"types":   "../../json/registry/value-type.schema.json",
-	"enums":   "../../json/registry/enum.schema.json",
-	"actions": "../json/registry/action.schema.json",
+	"layer1":   "../../json/registry/widget-descriptor.schema.json",
+	"layer2":   "../../json/registry/widget-descriptor.schema.json",
+	"types":    "../../json/registry/value-type.schema.json",
+	"enums":    "../../json/registry/enum.schema.json",
+	"actions":  "../json/registry/action.schema.json",
+	"channels": "../json/registry/channel.schema.json",
 }
 
 // Load reads the registry under root, checks it, computes the coverage of
@@ -47,6 +48,7 @@ func Load(root string) (*Registry, error) {
 	r.Types = loadDir[ValueType](root, WidgetsDir+"/types", "types", &p)
 	r.Enums = loadDir[Enum](root, WidgetsDir+"/enums", "enums", &p)
 	r.Actions = loadDir[Action](root, ActionsDir, "actions", &p)
+	r.Channels = loadDir[Channel](root, ChannelsDir, "channels", &p)
 	slices.SortFunc(r.Widgets, func(a, b *Widget) int { return strings.Compare(a.Type, b.Type) })
 
 	api, err := readAPI(filepath.Join(root, filepath.FromSlash(APIFile)))
@@ -75,7 +77,7 @@ func Load(root string) (*Registry, error) {
 
 // entry is implemented by the registry file types.
 type entry interface {
-	Widget | ValueType | Enum | Action
+	Widget | ValueType | Enum | Action | Channel
 }
 
 // loadDir decodes every *.json file of dir, sorted by name. A missing
@@ -124,6 +126,8 @@ func identify[T entry](v *T, file string) (name, schema string) {
 		e.File, name, raw = file, e.Name, e.Schema
 	case *Action:
 		e.File, name, raw = file, e.Name, e.Schema
+	case *Channel:
+		e.File, name, raw = file, e.Channel, e.Schema
 	}
 	_ = json.Unmarshal(raw, &schema)
 	return name, schema

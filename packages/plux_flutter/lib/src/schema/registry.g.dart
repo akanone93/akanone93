@@ -3213,6 +3213,12 @@ const List<ActionDescriptor> actionDescriptors = [
     inputs: {'formats': 1},
   ),
   ActionDescriptor(
+    'sendSms',
+    59,
+    phase: 'P17',
+    inputs: {'template': 1, 'params': 2, 'to': 3},
+  ),
+  ActionDescriptor(
     'setLocale',
     37,
     phase: 'P8',

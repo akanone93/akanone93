@@ -1,0 +1,49 @@
+{
+  "$schema": "../json/registry/channel.schema.json",
+  "channel": "ussd",
+  "id": 1,
+  "phase": "P17",
+  "title": "USSD",
+  "description": "Numbered text screens on any GSM handset, without a data connection or an installation (spec §36, ADR-0123).",
+  "encodings": [
+    {
+      "name": "gsm7",
+      "limit": "ussd.screenCharsGsm",
+      "description": "The GSM 7-bit default alphabet with its extension table; a character of the extension table counts twice."
+    },
+    {
+      "name": "ucs2",
+      "limit": "ussd.screenCharsUnicode",
+      "description": "UCS-2, counted in UTF-16 code units; used when a screen has a character GSM-7 lacks, such as Ethiopic."
+    }
+  ],
+  "controls": [
+    {
+      "name": "back",
+      "key": "0",
+      "label": {
+        "am": "ተመለስ",
+        "en": "Back"
+      },
+      "description": "Returns to the screen before this one."
+    },
+    {
+      "name": "home",
+      "key": "00",
+      "label": {
+        "am": "ዋና ማውጫ",
+        "en": "Main menu"
+      },
+      "description": "Returns to the app's home menu."
+    },
+    {
+      "name": "more",
+      "key": "98",
+      "label": {
+        "am": "ተጨማሪ",
+        "en": "More"
+      },
+      "description": "Shows the next part of a long text or list."
+    }
+  ]
+}
