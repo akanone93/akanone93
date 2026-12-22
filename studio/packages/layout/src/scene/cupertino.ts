@@ -29,7 +29,6 @@ import {
   cupertinoTabScaffold,
   cupertinoTextField,
   cupertinoTextTheme,
-  type EdgeInsets,
   kNavBarLargeTitleHeightExtension,
   kSlidingSegmentFontSize,
   kSlidingSegmentFontWeight,
@@ -387,7 +386,7 @@ function buildSlidingSegmentedControl(node: SceneNode, ctx: CupertinoContext): R
   return cupertinoSlidingSegmentedControl({
     segments,
     proportionalWidth: node.props["proportionalWidth"] === true,
-    padding: padding === undefined ? null : (ctx.padding(padding) as EdgeInsets),
+    padding: padding === undefined ? null : ctx.padding(padding),
     textDirection: ctx.textDirection,
   });
 }

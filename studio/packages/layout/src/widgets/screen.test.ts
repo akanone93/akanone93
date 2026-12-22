@@ -853,6 +853,21 @@ describe("Cupertino widgets in a screen ([STU-005], S4.4)", () => {
     expect(byId.get("sliding")?.h).toBeGreaterThanOrEqual(32);
   });
 
+  test("[STU-005] a sliding segmented control takes a padding by reading direction, as the inspector writes it", () => {
+    const paint = { scheme: colorSchemeFromSeed(0xff6750a4, false) };
+    const left = (textDirection: TextDirection, padding: unknown): number => {
+      const day = node("x", "Text", { props: { data: "Day" } });
+      const sliding = node("sliding", "CupertinoSlidingSegmentedControl", { props: { padding }, children: [day] });
+      const layout = layoutScreen(col(sliding), { engine, theme, textDirection, paint });
+      const box = (id: string) => layout.boxes.find((b) => b.id === id)?.x ?? Number.NaN;
+      return box("x") - box("sliding");
+    };
+    const plain = { start: 3, end: 3 };
+    const wide = { start: 23, end: 3 };
+    expect(left(TextDirection.ltr, wide) - left(TextDirection.ltr, plain)).toBeCloseTo(20, 3);
+    expect(left(TextDirection.rtl, wide) - left(TextDirection.rtl, plain)).toBeCloseTo(0, 3);
+  });
+
   test("a sliver navigation bar is shown expanded: toolbar and large title", () => {
     const layout = layoutScreen(
       col(node("large", "CupertinoSliverNavigationBar", { props: { data: { title: "Settings" } } })),
