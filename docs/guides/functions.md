@@ -46,6 +46,7 @@ creates:
 ```text
 functions/bank.transferFee/
   Cargo.toml
+  Cargo.lock             # the dependency versions the SDK is built with; commit it
   function.json
   src/lib.rs
   .cargo/config.toml     # points plux-fn at the SDK on this machine, for a hand-run cargo; not committed
@@ -53,7 +54,12 @@ functions/bank.transferFee/
 functions/.gitignore     # ignores functions/.target, the build directory the functions share
 ```
 
-`plux fn build`, `test` and `deploy` do not need that file: they tell Cargo on its command line to
+The lock file matters: a crate that runs code at build time (`serde`, `schemars` and what they use)
+must be a version on the builder's allowlist ([Function security](function-security.md)), and
+`cargo update` moves past it. The build then fails with `PLX-7202`, which names the crate and the
+version the allowlist has.
+
+`plux fn build`, `test` and `deploy` do not need `.cargo/config.toml`: they tell Cargo on its command line to
 resolve `plux-fn` to the SDK the CLI pins (`--sdk`, else `$PLUX_SDK`, else the copy installed next to
 `plux`), so a project checked out on another machine builds as it is.
 
