@@ -21,7 +21,7 @@ import {
   kMiddleSpacing,
 } from "../flutter/material/app-bar.ts";
 import { buildModalBottomSheet } from "../flutter/material/bottom-sheet.ts";
-import { type ButtonKind, buildButton, buildFab, type FabKind } from "../flutter/material/buttons.ts";
+import { type ButtonKind, buildButton } from "../flutter/material/buttons.ts";
 import { buildChip } from "../flutter/material/chip.ts";
 import { buildAlertDialog } from "../flutter/material/dialog.ts";
 import { buildInputDecorator, decoratorIcon, RenderEditableLine } from "../flutter/material/input-decorator.ts";
@@ -60,6 +60,7 @@ import type { RenderBox } from "../flutter/render-box.ts";
 import { RenderPadding } from "../flutter/shifted-box.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
 import { dropdownFieldProps } from "../paint/fields.ts";
+import { buildFabNode, buildIconButtonNode } from "./material-buttons.ts";
 import { leafBuilders } from "./material-leaves.ts";
 import { moreBuilders, safeBottom } from "./material-more.ts";
 import type { SceneNode, SceneText, TextDefaults, ViewPadding } from "./scene.ts";
@@ -117,13 +118,13 @@ function num(props: Record<string, unknown>, name: string, fallback: number): nu
 }
 
 export function tapTarget(props: Record<string, unknown>): MaterialTapTargetSize {
-  return prop(props, "tapTargetSize") === "shrinkWrap"
+  return (prop(props, "materialTapTargetSize") ?? prop(props, "tapTargetSize")) === "shrinkWrap"
     ? MaterialTapTargetSize.shrinkWrap
     : MaterialTapTargetSize.padded;
 }
 
 export function density(props: Record<string, unknown>): VisualDensity {
-  return VisualDensity.named(prop(props, "density"));
+  return VisualDensity.named(prop(props, "visualDensity") ?? prop(props, "density"));
 }
 
 const buttonKinds: Readonly<Record<string, ButtonKind>> = {
@@ -571,26 +572,8 @@ const builders: Record<string, Builder> = {
   ...moreBuilders,
   FilterChip: buildChipNode,
   InputChip: buildChipNode,
-  IconButton: (node, ctx) =>
-    buildButton({
-      kind: "icon",
-      label: ctx.build(required(node, "child")),
-      tapTargetSize: tapTarget(node.props),
-      density: density(node.props),
-      textDirection: ctx.direction,
-      textScale: ctx.text?.textScaler.textScaleFactor ?? 1,
-    }),
-  FloatingActionButton: (node, ctx) => {
-    const label = only(node, "label");
-    const child = only(node, "child");
-    return buildFab({
-      kind: (prop(node.props, "kind") ?? "regular") as FabKind,
-      child: child === null ? null : ctx.build(child),
-      label: label === null ? null : ctx.build(label, style("labelLarge")),
-      tapTargetSize: tapTarget(node.props),
-      textDirection: ctx.direction,
-    });
-  },
+  IconButton: buildIconButtonNode,
+  FloatingActionButton: buildFabNode,
 };
 
 for (const type of Object.keys(buttonKinds)) {

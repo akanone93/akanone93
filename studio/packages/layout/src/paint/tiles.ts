@@ -11,7 +11,7 @@
  */
 
 import type { ColorRole } from "../material-color/scheme.ts";
-import { type ControlNode, checkboxMark, controlPainters } from "./controls.ts";
+import { type ControlNode, controlPainters } from "./controls.ts";
 import { cupertinoPainterOf } from "./cupertino.ts";
 import type { PlacedGlyph } from "./fields.ts";
 import {
@@ -27,6 +27,7 @@ import {
   type SidePaint,
   shapePaint,
 } from "./paint.ts";
+import { checkboxMark } from "./selection.ts";
 import { previewedState } from "./widget-state.ts";
 
 type Obj = Record<string, unknown>;

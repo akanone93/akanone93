@@ -11,7 +11,7 @@
 
 import type { ColorRole } from "../material-color/scheme.ts";
 import { barPainters, barSurface } from "./bars.ts";
-import { buttonGlyph, checkboxMark, controlForeground, controlPainters, disabledControl } from "./controls.ts";
+import { buttonGlyph, controlForeground, controlPainters, disabledControl } from "./controls.ts";
 import { cupertinoForeground, cupertinoPainterOf, cupertinoPainters } from "./cupertino.ts";
 import {
   dropdownFieldProps,
@@ -49,6 +49,7 @@ import {
 } from "./paint.ts";
 import { pickerPaint, securePinPadPaint } from "./secure-pickers.ts";
 import { segmentedPaint } from "./segmented.ts";
+import { checkboxMark } from "./selection.ts";
 import { stepperPaint } from "./stepper.ts";
 import { TILE_TYPES, tileForeground, tilePaint } from "./tiles.ts";
 
@@ -729,6 +730,27 @@ function routeSurface(id: string, theme: PaintTheme, rects: ReadonlyMap<string, 
     : [{ ...sheet, fill: roleColor(theme, "surfaceContainerLow"), radii: [28, 28, 0, 0] }];
 }
 
+/** The widgets a `clipBehavior` clips to their container. */
+const CLIPPING: ReadonlySet<string> = new Set([
+  "FilledButton",
+  "FilledTonalButton",
+  "ElevatedButton",
+  "OutlinedButton",
+  "TextButton",
+  "FloatingActionButton",
+]);
+
+/** A control's boxes, and with a `clipBehavior` the clip of its content to its container's shape. */
+function controlled(boxes: readonly BoxPaint[], node: PaintNode, r: Rect): Painted {
+  const clips = node.props?.["clipBehavior"] !== undefined && node.props["clipBehavior"] !== "none";
+  if (!(clips && CLIPPING.has(node.type ?? ""))) {
+    return { boxes };
+  }
+  // A text button nothing fills has no box of its own: its container is its whole box.
+  const { x, y, w, h, radii } = boxes[0] ?? { ...r, radii: undefined };
+  return { boxes, clip: { x, y, w, h, ...(radii === undefined ? {} : { radii }) } };
+}
+
 /** What a widget paints in its box `r`: its parts, a surface, a Layer 2 component's, a control's, or its painter's. */
 /** `ProductCard`'s picture: covering the 4:3 top of its card (`AspectRatio` in the runtime's card). */
 function productPicture(node: PaintNode, card: BoxPaint | undefined): readonly BoxPaint[] {
@@ -753,7 +775,7 @@ function ownPaintOf(node: PaintNode, r: Rect, theme: PaintTheme, rects: Readonly
     (layer2 === undefined
       ? undefined
       : { boxes: [...layer2.boxes, ...productPicture(node, layer2.boxes[0])], parts: layer2.parts }) ??
-    (control === undefined ? undefined : { boxes: control(node, r, theme) }) ??
+    (control === undefined ? undefined : controlled(control(node, r, theme), node, r)) ??
     painters.get(type)?.(node.props ?? {}, r, theme, (name) => rects.get(`${node.id}#${name}`)) ??
     {}
   );
@@ -781,7 +803,7 @@ function ownIcon(node: PaintNode, theme: PaintTheme, icons: IconContext): IconPa
   }
   const button = buttonGlyph(node, theme);
   if (button !== undefined) {
-    return { name: button.name, set: "material", size: 24, color: button.color };
+    return { name: button.name, set: "material", size: button.size, color: button.color };
   }
   const mark = checkboxMark(node, theme);
   return mark === undefined ? undefined : { name: mark.name, set: "material", size: 18, color: mark.color };

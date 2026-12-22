@@ -1,27 +1,9 @@
 {
-  "CheckboxListTile": ["fillColor", "checkColor", "side", "isError", "tristate", "checkboxShape", "adaptive"],
+  "CheckboxListTile": [],
   "CupertinoListSection": [],
   "CupertinoListTile": [],
   "ExpansionTile": [],
   "ListTile": [],
-  "RadioListTile": [
-    "fillColor",
-    "radioBackgroundColor",
-    "radioSide",
-    "radioInnerRadius",
-    "adaptive",
-    "useCupertinoCheckmarkStyle"
-  ],
-  "SwitchListTile": [
-    "activeTrackColor",
-    "inactiveThumbColor",
-    "inactiveTrackColor",
-    "activeThumbImage",
-    "inactiveThumbImage",
-    "thumbColor",
-    "trackColor",
-    "trackOutlineColor",
-    "adaptive",
-    "applyCupertinoTheme"
-  ]
+  "RadioListTile": [],
+  "SwitchListTile": []
 }

@@ -136,9 +136,27 @@ export interface Base {
   readonly props: Props;
   readonly acts: boolean;
   readonly icons: boolean;
-  /** Slots left empty, where what fills one replaces what the widget draws itself. */
+  /** Slots left empty, where filling them hides properties. */
   readonly without?: readonly string[];
+  /** The platform the state is previewed on; Material when absent. */
+  readonly platform?: "cupertino";
 }
+
+/** Further states a widget needs to show some of its properties: a value inside its range, a selected radio. */
+const extraStates: Readonly<Record<string, readonly (Props & { readonly without?: readonly string[] })[]>> = {
+  CupertinoSlider: [{ value: 5 }],
+  CupertinoSwitch: [{ value: false }, { trackOutlineColor: "#000000FF" }],
+  FloatingActionButton: [{ without: ["label"] }, { mini: true, without: ["label"] }],
+  IconButton: [{ constraints: { minWidth: 80, minHeight: 80 } }, { isSelected: true }, { enabled: false }],
+  Radio: [{ value: "a", groupValue: "a" }],
+  RangeSlider: [{ values: { start: 2, end: 5 } }],
+  Slider: [{ value: 5 }, { value: 0.2 }],
+  Switch: [{ value: false }],
+  SwitchListTile: [{ value: false }],
+};
+
+/** The state an adaptive control is tried in on iOS, where a selected radio has to be asked for. */
+const iosStates: Readonly<Record<string, Props>> = { Radio: { value: "a", groupValue: "a" } };
 
 const content = /label|title|text|value|data|name|icon|status|message/i;
 const on = /^(value|selected|checked|filled|initiallyExpanded|expanded)$/;
@@ -167,11 +185,30 @@ export function basesOf(d: Descriptor): readonly Base[] {
   );
   const switched = pick((p) => p.type === "bool" && on.test(p.name));
   const more = extraBases[d.name]?.map((b) => ({ ...b, props: { ...required, ...b.props }, acts: true, icons: true }));
+  const extra = (extraStates[d.name] ?? []).map(({ without, ...props }) => ({
+    props: { ...required, ...filled, ...switched, ...props },
+    acts: true,
+    icons: true,
+    ...(without === undefined ? {} : { without }),
+  }));
+  // An `adaptive` control looks different only on iOS.
+  const ios: readonly Base[] = d.props.some((p) => p.name === "adaptive")
+    ? [
+        {
+          props: { ...required, ...filled, ...switched, adaptive: true, ...iosStates[d.name] },
+          acts: true,
+          icons: true,
+          platform: "cupertino",
+        },
+      ]
+    : [];
   return [
     ...(more ?? []),
     { props: required, acts: true, icons: false },
     { props: { ...required, ...filled, ...switched }, acts: true, icons: true },
     { props: { ...required, ...filled }, acts: false, icons: false },
+    ...extra,
+    ...ios,
   ];
 }
 

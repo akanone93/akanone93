@@ -134,6 +134,26 @@ const onWidget: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   },
   CupertinoListTile: { backgroundColorActivated: "the colour while the tile is being tapped" },
   RadioListTile: { toggleable: "what a tap on the selected radio does" },
+  // Flutter's default (2023) progress indicators take these and draw nothing for them.
+  CircularProgressIndicator: { trackGap: "Flutter draws the gap only on its 2024 indicator" },
+  LinearProgressIndicator: {
+    stopIndicatorColor: "Flutter draws the stop indicator only on its 2024 indicator",
+    stopIndicatorRadius: "Flutter draws the stop indicator only on its 2024 indicator",
+    trackGap: "Flutter draws the gap only on its 2024 indicator",
+  },
+  Slider: { allowedInteraction: "which gestures move the thumb" },
+  Radio: { toggleable: "what tapping a selected radio does" },
+  IconButton: { tooltip: "seen only on a long press or hover" },
+  FloatingActionButton: {
+    tooltip: "seen only on a long press or hover",
+    enabled: "Flutter draws a disabled button like an enabled one; only its `disabledElevation` differs",
+  },
+  CupertinoSlider: { divisions: "where a drag snaps; the thumb stays at the value" },
+  CupertinoActivityIndicator: { animating: "the spinner stands still in a picture either way" },
+  CupertinoSwitch: {
+    onLabelColor: "seen only with the iOS On/Off Labels accessibility setting",
+    offLabelColor: "seen only with the iOS On/Off Labels accessibility setting",
+  },
 };
 
 /** Whether `prop` of `widget` has no look of its own. */

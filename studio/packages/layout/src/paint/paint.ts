@@ -83,7 +83,13 @@ export interface BoxPaint extends Rect {
   /** Drawn over the widget's children (a foreground decoration). */
   readonly foreground?: boolean;
   /** Only an arc of the box's oval: a filled wedge, or a stroke `width` wide (degrees clockwise from 3 o'clock). */
-  readonly arc?: { readonly start: number; readonly sweep: number; readonly width?: number };
+  readonly arc?: {
+    readonly start: number;
+    readonly sweep: number;
+    readonly width?: number;
+    /** How a stroked arc's ends are capped; butt when absent. */
+    readonly cap?: "round" | "square";
+  };
   /** An image painted inside the box's shape, over its fill (`Image`, a `CircleAvatar`'s image). */
   readonly image?: ImagePaint;
 }

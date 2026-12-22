@@ -721,18 +721,15 @@ function fieldScene(id: string, props: Record<string, unknown>): SceneNode {
 }
 
 /**
- * An icon button's or a floating action button's children as the scene reads them: the `icon` slot is the child (an
- * icon button's selected icon is not shown).
+ * An icon button's or a floating action button's children as the scene reads them: the `icon` slot is the child.
  */
 function withChild(children: SceneNode[]): { children?: SceneNode[] } {
   const hasChild = children.some((c) => c.slot === undefined);
-  const out = children
-    .filter((c) => c.slot !== "selectedIcon")
-    .map((c) =>
-      c.slot === "icon" && !hasChild
-        ? { id: c.id, type: c.type, props: c.props, ...(c.children === undefined ? {} : { children: c.children }) }
-        : c,
-    );
+  const out = children.map((c) =>
+    c.slot === "icon" && !hasChild
+      ? { id: c.id, type: c.type, props: c.props, ...(c.children === undefined ? {} : { children: c.children }) }
+      : c,
+  );
   return out.length === 0 ? {} : { children: out };
 }
 
