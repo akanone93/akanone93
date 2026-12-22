@@ -1,0 +1,412 @@
+# Reporting (`RPT`)
+
+One place produces every report of the institution: finance, regulator, agents, merchants, risk, customers, operations and marketing. A report is a definition in configuration. The module reads the data of all modules through read models, ties financial figures to closed business days, keeps the calendar of regulatory returns and changes no data of another module.
+
+| | |
+|---|---|
+| Module | `reporting` · prefix `RPT` · risk High |
+| Depends on | Every module (read only), `configuration`, `connectors` |
+| Used by | `migration`, the operations portal |
+| Package and schema | `wallet/backend/internal/report`, schema `report` in `core` |
+| Errors | `WLT-2550` to `WLT-2599` |
+
+Small reports are served by the role `portal`; large reports are produced by the role `worker`.
+
+## 1. Scope
+
+**In:** report definitions, data sets and their freshness, financial correctness, report runs and files, regulatory calendar and submission, suspicious-activity reports, general ledger export, management figures, warehouse extract, access rights to reports and columns.
+**Out:** the calculation of balances, limits and fees (their owner modules), cases and decisions on money laundering (`risk`), exports of single customer records by staff (`operations`), the statements of customers (`accounts`).
+
+## 2. Data
+
+No field holds a name or other personal value in the schema `report`; data sets carry party IDs. Where a definition needs personal columns, the values are read from `parties` for a purpose while the file is written and are not stored.
+
+### 2.1 Definition (document of the kind `reports`)
+
+| Field | Type | Notes |
+|---|---|---|
+| `code`, `version` | text, integer | Version from `configuration` |
+| `data_set` | code | §2.2 |
+| `columns` | list | Field code, title by language, class |
+| `filters` | list | Field, operator, value or parameter |
+| `period` | `day`, `week`, `month`, `quarter`, `year`, `range` | |
+| `grouping` | list | With sums and counts |
+| `formats` | `csv`, `xlsx`, `pdf`, `xml` with template | |
+| `schedule` | calendar rule or empty | |
+| `receivers` | roles, connector or mail list of staff | |
+| `class` | `open`, `confidential`, `secret` | |
+| `owner` | role | |
+| `kind` | `management`, `financial`, `regulatory`, `suspicious` | Decides the rules that apply |
+| `checks` | list of check rules | For regulatory and financial |
+
+### 2.2 Data set
+
+| Field | Type | Notes |
+|---|---|---|
+| `code` | text | For example `movements` |
+| `fields` | list | Name, type, meaning, class, `personal` marker |
+| `fill` | `events`, `nightly`, both | |
+| `freshness_class` | `operational`, `financial` | |
+| `as_of` | instant and business date | Time up to which complete |
+| `rebuild_at` | instant | Last complete rebuild |
+
+### 2.3 Report run
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `rpt_` | |
+| `definition_code`, `definition_version` | | Fixed at request |
+| `parameters`, `period_from`, `period_to` | | |
+| `requested_by` | user ID or `schedule` | |
+| `state` | §3.1 | |
+| `data_as_of` | instant | |
+| `totals` | per currency | For financial |
+| `file_ref`, `sha256`, `rows`, `expires_at` | | Encrypted file in object storage |
+| `supersedes` | `rpt_` or empty | Correction |
+| `difference_ref` | object | What changed against the superseded run |
+
+### 2.4 Submission
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `rpt_` of the run plus attempt number | |
+| `obligation_code` | text | Entry of the calendar |
+| `due_at` | instant | |
+| `state` | §3.2 | |
+| `approved_by` | user ID | Compliance officer |
+| `channel` | `connector`, `download` | |
+| `receipt_ref`, `external_reference` | | |
+
+### 2.5 Other records
+
+| Record | Content |
+|---|---|
+| `download` | Run ID, user ID, time, reason, client |
+| `gl_delivery` | Business date, mapping version, control sum, state, receipt, attempts |
+| `warehouse_batch` | Date, data set, schema version, file, row count, hash, state |
+| `sar_entry` | Number `STR` with year and counter, case ID, run ID, state, authorised group only |
+| `deletion_list` | Pseudonym, date of erasure, delivered at |
+
+## 3. States
+
+### 3.1 Report run
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued
+  queued --> running
+  queued --> cancelled
+  running --> ready
+  running --> blocked
+  running --> failed
+  running --> cancelled
+  blocked --> queued
+  ready --> expired
+  failed --> queued
+```
+
+| From | To | When |
+|---|---|---|
+| — | `queued` | `report.RequestReport` or a schedule |
+| `queued` | `running` | A worker takes it |
+| `running` | `ready` | Checks passed and the file is stored |
+| `running` | `blocked` | A financial total differs from the ledger, or a check rule fails |
+| `running` | `failed` | An error after the last attempt |
+| `queued`, `running` | `cancelled` | By the requester or an administrator |
+| `blocked`, `failed` | `queued` | Repeated after correction |
+| `ready` | `expired` | After `report.fileLifetime`, except submitted files |
+
+`cancelled` and `expired` are final.
+
+### 3.2 Submission
+
+| From | To | When |
+|---|---|---|
+| — | `open` | The calendar creates the obligation |
+| `open` | `prepared` | A run is `ready` and attached |
+| `prepared` | `approved` | The compliance officer approves this file hash |
+| `prepared` | `open` | Returned for correction |
+| `approved` | `sending` | `report.SubmitReport` |
+| `sending` | `submitted` | A receipt is stored |
+| `sending` | `approved` | Sending failed; repeated later |
+| `open`, `prepared`, `approved`, `sending` | `overdue` | `due_at` passed |
+| `overdue` | `submitted` | Sent late, with a reason |
+
+`submitted` is final; a correction is a new obligation linked to it.
+
+## 4. How it works
+
+Events fill the operational read models; a nightly job after the day closing rebuilds the financial ones from the tables of the owner modules through their interfaces. A run takes the definition version and the data set at a stated time, writes the file, computes totals and, for financial reports, compares them with the ledger before release.
+
+## 5. Requirements
+
+### 5.1 Definitions and data sets
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `RPT-001` | Every report **MUST** come from a definition of the kind `reports` with the fields of §2.1, changed only through the life cycle of `configuration`. | I, C | High | SPEC |
+| `RPT-002` | If a definition names an unknown field, a column above the class of the definition, or a format without its template, then the check **MUST** refuse it with `WLT-2550`. | U | Medium | SPEC |
+| `RPT-003` | The installation **MUST** deliver all definitions of §14, and a country pack **MUST** be able to add the regulator's with templates and check rules. | I, U | Medium | SPEC |
+| `RPT-004` | Every data set **MUST** have documented fields with type, meaning and class, and every run **MUST** state `data_as_of`. | C, U | Medium | SPEC |
+| `RPT-005` | Operational data sets **MUST** be at most `report.freshness` behind; financial data sets **MUST** be filled from closed business days only. | I, L | High | SPEC |
+| `RPT-006` | If a data set is older than its limit, then the module **MUST** show the age on the report and, for financial and regulatory reports, refuse the run with `WLT-2551`. | F | High | SPEC |
+| `RPT-007` | An event received twice or out of order **MUST** leave the read model as if each arrived once in order. | P, F | High | SPEC |
+| `RPT-008` | A read model **MUST** be rebuildable from the tables of the owner modules without stopping reports, and a nightly comparison of counts and sums **MUST** alert on a difference. | I, F | High | SPEC |
+| `RPT-009` | The module **MUST NOT** change data of another module. | S, U | High | SPEC |
+
+### 5.2 Correctness
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `RPT-010` | A financial report **MUST** name the business days it covers and **MUST** be refused with `WLT-2552` while any of them is not `closed`. | I | High | SPEC |
+| `RPT-011` | A financial report **MUST** state the totals of the ledger for its scope, and if its own totals differ by one minor unit, the run **MUST** become `blocked`, not be released and alert the finance controller. | I, P | High | SPEC |
+| `RPT-012` | The same definition version, parameters and closed days **MUST** give a byte-identical file. | P, I | High | SPEC |
+| `RPT-013` | A change after release **MUST** be a new run that supersedes the old one, with the difference per line shown; the old file **MUST** stay. | I | High | SPEC |
+| `RPT-014` | Amounts **MUST** be written with the decimals of the currency and never rounded across currencies; totals **MUST** be per currency. | U | High | SPEC |
+
+### 5.3 Runs, files and rights
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `RPT-020` | A request above `report.syncMaxRows` **MUST** run in the role `worker` on a replica with bounded memory, and **MUST NOT** raise the latency of payments above target. | L, F | High | SPEC |
+| `RPT-021` | At most `report.concurrentRuns` large runs **MUST** run per institution; further ones **MUST** wait in order. | I | Medium | SPEC |
+| `RPT-022` | The requester **MUST** be able to cancel a queued or running run, and **MUST** be told when it is ready or failed. | E | Low | SPEC |
+| `RPT-023` | A crash of a worker **MUST** lead to a repeat of the run, with at most `report.maxAttempts`, and **MUST NOT** leave a partial file readable. | F | High | SPEC |
+| `RPT-024` | A repeated request with the same definition version, parameters and data time **MUST** return the existing run. | I | Medium | SPEC |
+| `RPT-025` | Files **MUST** be encrypted, expire after `report.fileLifetime` and every download **MUST** be recorded with person and time. | S, I | High | SPEC |
+| `RPT-026` | The rights on a report and on each column **MUST** be checked at request and at download; a missing right **MUST** refuse with `WLT-2553`. | S | High | SPEC |
+| `RPT-027` | Personal columns **MUST** need the matching right and a reason, be limited by PTY-043 and be recorded in the audit log. | S | High | SPEC |
+| `RPT-028` | A scheduled report **MUST** be sent only to receivers who hold the rights at the time of sending; others are removed and the owner told. | S, I | High | SPEC |
+
+### 5.4 Regulatory returns
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `RPT-030` | The module **MUST** create each obligation of the calendar with its due time from the country pack and the institution. | U, I | High | SPEC |
+| `RPT-031` | A submission **MUST** pass the check rules before approval; a failed rule **MUST** be shown with the line and **MUST** block approval with `WLT-2554`. | U, E | High | SPEC |
+| `RPT-032` | A submission **MUST** be approved by the compliance officer, who **MUST** differ from the preparer, on the file hash; a changed file **MUST** need a new approval. | S, I | High | SPEC |
+| `RPT-033` | An approved file **MUST** be sent through `report_delivery`, or downloaded with proof of hand-over, and the receipt **MUST** be stored. | C, E | High | SPEC |
+| `RPT-034` | If sending fails or no receipt arrives, then the module **MUST** repeat with the same reference so that the authority receives it once, and alert after `report.sendAlertAfter`. | F, C | High | SPEC |
+| `RPT-035` | The module **MUST** remind the owner `report.reminderBefore` the due time, mark `overdue` after it, publish `report.overdue` and alert the compliance officer. | I | High | SPEC |
+| `RPT-036` | A sent report and its receipt **MUST** be kept for `report.retention` and **MUST NOT** be removed earlier. | S | High | SPEC |
+
+### 5.5 Suspicious-activity reports
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `RPT-040` | A suspicious-activity report **MUST** be prepared only from a case of `risk`, have its own number series without gaps and the class `secret`. | I, S | High | SPEC |
+| `RPT-041` | It **MUST** be visible only to the authorised group; other persons **MUST** receive `WLT-0004` for it, and **MUST NOT** find it in lists, searches, counts, exports, notices or the audit views. | S | High | SPEC |
+| `RPT-042` | No event, message, customer view or log **MUST** show that a report exists or was asked for. | S | High | SPEC |
+
+### 5.6 General ledger, figures and warehouse
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `RPT-050` | After each day closing the module **MUST** map the day export of LED-085 with `report.glMapping` and deliver it through `general_ledger` with the control sum. | I, C | High | SPEC |
+| `RPT-051` | If an account code has no mapping or the mapped control sum differs, then the delivery **MUST NOT** be sent and **MUST** fail with `WLT-2555` and an alert. | U, I | High | SPEC |
+| `RPT-052` | A delivery **MUST** be repeated until a receipt, with the same date and file, so that a repeat has no second effect; an institution **MUST** be able to repeat a date. | F, C | High | SPEC |
+| `RPT-053` | Every management figure **MUST** be calculated exactly as defined in §15, and the same definition **MUST** be used on every page and report. | U, C | Medium | SPEC |
+| `RPT-054` | Drill-down **MUST NOT** show a group of fewer than `report.minGroupSize` persons without the right for personal data, and small groups **MUST** be combined. | S, P | High | SPEC |
+| `RPT-055` | The warehouse extract **MUST** carry pseudonymous IDs, never party IDs or personal values, a schema version and a control sum per file. | S, C | High | SPEC |
+| `RPT-056` | On `consent.dataErased` the module **MUST** remove the person from read models and files still held and add the pseudonym to the deletion list sent with the next extract. | I | High | SPEC |
+| `RPT-057` | A schema change of the extract **MUST** only add fields within a version; a breaking change **MUST** be a new version with both delivered for `report.warehouseOverlap`. | C | Medium | SPEC |
+| `RPT-058` | If the receiver of the extract is unreachable, then batches **MUST** be kept and delivered in order when it returns, without gaps. | F | Medium | SPEC |
+
+## 6. Operations
+
+| Operation | Caller | Purpose | Approval |
+|---|---|---|---|
+| `report.ListReports` | `staff` | Definitions and runs the person may see | `permission` |
+| `report.RequestReport`, `CancelReport` | `staff`, `system` | Start or cancel a run | `permission+reason` |
+| `report.GetReport`, `DownloadReport` | `staff` | State and file | `permission+reason` |
+| `report.ListObligations`, `PrepareSubmission` | `staff` | Calendar and preparation | `permission` |
+| `report.ApproveSubmission` | `staff` | Compliance approval | `four-eyes` |
+| `report.SubmitReport` | `staff` | Send or record hand-over | `permission` |
+| `report.PrepareSuspiciousReport` | `staff` | From a risk case | `permission+reason` |
+| `report.RepeatDelivery` | `staff` | General ledger or warehouse again | `permission+reason` |
+| `report.GetFigures` | `staff` | Management pages | `permission` |
+
+## 7. Events
+
+| Event | When | Content |
+|---|---|---|
+| `report.ready` | A run is ready | Run ID, definition code, requester |
+| `report.blocked`, `report.failed` | A run was stopped or failed | Run ID, definition code, reason code |
+| `report.submitted` | A receipt was stored | Run ID, obligation code, time |
+| `report.overdue` | A due time passed | Obligation code, due time |
+| `report.glDelivered` | A receipt for a day export | Business date, control sum |
+
+Suspicious-activity reports publish no event (RPT-042).
+
+## 8. Errors
+
+| Code | Reason | When | Customer sees |
+|---|---|---|---|
+| `WLT-2550` | `DEFINITION_INVALID` | A definition fails its checks | — (staff) |
+| `WLT-2551` | `DATA_NOT_CURRENT` | A data set is older than its limit | — (staff) |
+| `WLT-2552` | `DAY_NOT_CLOSED` | A covered business day is open | — (staff) |
+| `WLT-2553` | `REPORT_NOT_PERMITTED` | Missing right for report or column | — (staff) |
+| `WLT-2554` | `CHECK_RULE_FAILED` | A regulatory check failed | — (staff) |
+| `WLT-2555` | `GL_MAPPING_INCOMPLETE` | Missing mapping or control sum differs | — (staff) |
+| `WLT-2556` | `FILE_EXPIRED` | The file has expired | — (staff) |
+| `WLT-2557` | `SUBMISSION_STATE` | Approval or sending not possible in this state | — (staff) |
+
+## 9. Settings
+
+| Key | Default | Bounds | Set by | Change |
+|---|---|---|---|---|
+| `report.definitions` | delivered set of §14 | valid definitions | Country, Institution | Four-eyes |
+| `report.freshness` | 5 min | 1–60 min | Institution | Live |
+| `report.syncMaxRows` | 5,000 | 100–50,000 | Installation | Restart |
+| `report.concurrentRuns` | 3 | 1–20 | Installation | Restart |
+| `report.maxAttempts` | 3 | 1–10 | Installation | Restart |
+| `report.fileLifetime` | 30 d | 1–90 d | Institution | Four-eyes |
+| `report.retention` | country value | not below the law | Country, Institution | Dated |
+| `report.calendar` | country pack | dates and rules | Country, Institution | Dated |
+| `report.reminderBefore` | 3 bd | 1–15 bd | Institution | Live |
+| `report.sendAlertAfter` | 1 h | 5 min–24 h | Institution | Live |
+| `report.glMapping` | none | every code of the chart | Institution | Four-eyes |
+| `report.minGroupSize` | 10 | 10–1,000 | Country, Institution | Four-eyes |
+| `report.warehouseMode` | `off` | `off`, `daily_files`, `stream` | Institution | Four-eyes |
+| `report.warehouseOverlap` | 90 d | 30–365 d | Installation | Restart |
+
+## 10. Permissions
+
+| Permission | Allows |
+|---|---|
+| `wallet.report.view` | List and read `open` reports |
+| `wallet.report.confidential` | Read `confidential` reports of the own area |
+| `wallet.report.secret` | Read `secret` reports |
+| `wallet.report.personal` | Include personal columns, with a reason |
+| `wallet.report.finance` | Run financial reports and general ledger deliveries |
+| `wallet.report.figures` | Management pages |
+| `wallet.report.regulatory.prepare` | Prepare submissions |
+| `wallet.report.regulatory.approve` | Approve submissions |
+| `wallet.report.regulatory.send` | Send or record hand-over |
+| `wallet.report.suspicious` | The authorised group for suspicious-activity reports |
+
+## 11. App pages
+
+None. Customers receive statements from `accounts`.
+
+## 12. Portal pages
+
+- Report list, request, run state and download: [operations portal](../ui/operations-portal.md).
+- Regulatory calendar, check results, approval and sending: [operations portal](../ui/operations-portal.md).
+- Management pages with drill-down: [operations portal](../ui/operations-portal.md).
+- General ledger deliveries, warehouse extract, suspicious-activity reports (authorised group only): [operations portal](../ui/operations-portal.md).
+
+## 13. Acceptance examples
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| `RPT-002/a` | A definition of class `open` with a `secret` column | It is checked | `WLT-2550` |
+| `RPT-007/a` | The event of a completed movement of 250 arrives twice | The read model is filled | The sum counts 250 once |
+| `RPT-010/a` | 14 December is still `closing` | A monthly balance report that covers it is run | `WLT-2552` |
+| `RPT-011/a` | The read model lacks one journal of 100.00 | A day report is run | State `blocked`; the finance controller is alerted; no file is released |
+| `RPT-012/a` | A closed month | The same report is run on two days | The two files have the same SHA-256 |
+| `RPT-013/a` | A correction on the open day with a value date in a released month | The report is run again | A new run shows the line difference; the first file is unchanged |
+| `RPT-023/a` | A worker stops after half of 2,000,000 rows | Another takes the run | One complete file exists; the partial file is not readable |
+| `RPT-026/a` | A marketing user without `wallet.report.personal` | A report with telephone numbers is requested | `WLT-2553` |
+| `RPT-032/a` | A prepared return approved on hash A, then regenerated with hash B | `report.SubmitReport` is called | `WLT-2557`; a new approval is needed |
+| `RPT-034/a` | The connector times out after the authority received the file | The module repeats | One receipt is stored; the authority holds one submission |
+| `RPT-035/a` | A return due on 15 January is still `prepared` on 16 January | The check runs | `overdue`, `report.overdue` and an alert |
+| `RPT-041/a` | A support lead asks for the run ID of a suspicious-activity report | `report.GetReport` is called | `WLT-0004`; it appears in no list or audit search of the lead |
+| `RPT-051/a` | A new account code `4300` without mapping | The day is closed | `WLT-2555`; nothing is delivered |
+| `RPT-054/a` | A drill-down to 6 persons without the right | The page is opened | The group is combined with others; 6 is not shown |
+| `RPT-056/a` | A person erased today with a pseudonym in yesterday's extract | The next extract is produced | The pseudonym is in the deletion list |
+
+## 14. Delivered definitions
+
+Class: O open, C confidential, S secret. Country packs add the regulator's returns and their templates.
+
+| Code | Area | Content | Period | Class |
+|---|---|---|---|---|
+| `trial_balance` | finance | Balances per account code and currency | day | C |
+| `ledger_movements` | finance | Totals per movement type | day | C |
+| `fee_income` | finance | Fees and taxes on fees by type | month | C |
+| `fx_position` | finance | Open positions and margin | day | C |
+| `safeguarding` | finance | Customer money against safeguarded money | day | C |
+| `money_in_transit` | finance | Accounts 1200 and 2400 by age | day | C |
+| `open_differences` | finance | Accounts 1900 and 2900 and exceptions | day | C |
+| `adjustments` | finance | All adjustments with persons and reasons | day | C |
+| `settlement_summary` | finance | Batches and payouts | day | C |
+| `tax_due` | finance | Taxes to pay per tax | month | C |
+| `unclaimed_money` | finance | Account 2600 and age | month | C |
+| `loan_portfolio` | finance | Principal, arrears by age, write-offs | month | C |
+| `savings_balances` | finance | Goals, deposits, groups, interest | month | C |
+| `regulator_wallet_returns` | regulator | Wallet counts, balances and volumes, template of the country | month, quarter | C |
+| `regulator_safeguarding` | regulator | Safeguarding evidence | day, month | C |
+| `regulator_payments` | regulator | Payments by channel and route | month | C |
+| `regulator_complaints` | regulator | Complaints, age, outcome | quarter | C |
+| `regulator_fraud` | regulator | Fraud cases and losses | quarter | S |
+| `suspicious_activity` | regulator | Report from a case | on demand | S |
+| `agent_network` | agents | Outlets, active, areas, status | week | C |
+| `agent_cash` | agents | Cash-in, cash-out, float level and shortage | day | C |
+| `agent_commission` | agents | Commission earned, paid, taken back | month | C |
+| `agent_quality` | agents | Complaints, refused registrations, risk flags | month | C |
+| `merchant_volume` | merchants | Payments, refunds, shops | day | C |
+| `merchant_settlement` | merchants | Unsettled and reserve | day | C |
+| `merchant_disputes` | merchants | Disputes and chargebacks | month | C |
+| `risk_decisions` | risk | Allow, challenge, hold, refuse by rule | day | C |
+| `risk_queue` | risk | Age and outcome of risk items | day | C |
+| `screening_summary` | risk | Hits, true and false | month | C |
+| `customer_growth` | customers | Registrations, levels, funnel | week | O |
+| `customer_activity` | customers | Active customers by 30 and 90 days | month | O |
+| `customer_closures` | customers | Closures and reasons codes | month | C |
+| `dormant_wallets` | customers | Dormant and unclaimed wallets | month | C |
+| `queue_service` | operations | Volume, age, breaches by kind | day | C |
+| `system_health` | operations | Success rates, latency, connectors, failed jobs | day | O |
+| `complaint_handling` | operations | Complaints, deadlines, reasons | month | C |
+| `staff_access` | operations | Searches, views, exports by role | month | S |
+| `campaign_results` | marketing | Sent, delivered, read, effect | per campaign | C |
+| `product_use` | marketing | Use by feature and channel | month | O |
+| `points_and_offers` | marketing | Points issued, redeemed, offers used | month | C |
+
+## 15. Figures
+
+"Completed" counts movements in `completed`; refunded and reversed ones are netted where stated.
+
+| Figure | Definition |
+|---|---|
+| Registered customer | Party with a wallet, state `active` or `restricted` |
+| Active customer 30 d | Customer with at least one completed movement they started in the last 30 days |
+| Active customer 90 d | The same for 90 days |
+| Activation rate | New customers with a first completed movement within 30 days, divided by new customers |
+| Active agent | Outlet with at least one completed cash movement in the last 30 days |
+| Active merchant | Merchant with at least one payment received in the last 30 days |
+| Payment count | Completed movements excluding own transfers and probes |
+| Payment value | Sum of amounts of payment count, per currency |
+| Success rate | Completed divided by completed plus failed and refused, excluding refusals for limits |
+| Refusal rate | Refused divided by all movements started |
+| Pending rate | Movements older than 1 h and not final, divided by all started |
+| Average time to complete | Median and 95th percentile from `received` to `completed` |
+| Cost per movement | Costs of code `5100` plus messaging and run costs, divided by payment count |
+| Fee income | Credits less debits on code `4000` |
+| Net revenue | Codes 4000, 4100, 4200 less 5000, 5100, 5300, 5500 |
+| Float | Sum of code `2100` at day end |
+| Float shortage rate | Outlets refused a cash-out for float, divided by outlets with a cash-out |
+| Customer money | Sum of codes 2000, 2010, 2020, 2030, 2050, 2200, 2210, 2300, 2600 |
+| Open points | Balance of code `2700` |
+| Money in transit | Balance of code `1200` |
+| Share of arrears | Principal of loans with a payment 30 days or more late, divided by principal outstanding |
+| Loss rate of loans | Written-off principal in 12 months divided by average principal |
+| Fraud loss rate | Confirmed fraud losses divided by payment value |
+| Complaint rate | Complaints per 1,000 active customers in 30 days |
+| Complaints on time | Answered within the deadline, divided by due |
+| Dispute rate | Disputes per 1,000 payments |
+| Queue timeliness | Items decided before the deadline divided by items due |
+| Support load | Conversations started per 1,000 active customers in a day |
+| Message delivery rate | Delivered divided by sent |
+| Availability | Share of time in which payment operations answered within target |
+
+## 16. Decisions taken here
+
+| Decision | Reason | How to change it |
+|---|---|---|
+| Financial reports use only closed days | Figures that can still change cannot be reconciled | — |
+| A financial difference blocks release completely | A nearly right figure is used as if right | Decision record |
+| Suspicious-activity reports are answered with "not found" to others | A refusal would reveal that one exists | — |
+| Groups below 10 are combined | Protects against identifying single persons | `report.minGroupSize` |
+| Read models, not queries on the live tables | Payments must not slow down | Decision record |
+| Returns are approved by the compliance officer | Legal duty rests there | Country pack |

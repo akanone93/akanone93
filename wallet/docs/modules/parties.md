@@ -1,0 +1,625 @@
+# Parties and Personal Data (`PTY`)
+
+One register of persons and organisations. A real person is one party for ever and holds several roles through relations. This module is the only place that keeps names, contact data, identity numbers, dates of birth, addresses, tax data and references to photographs; every other module knows the opaque ID `pty_` only. Personal values are encrypted with a data key per party, so that destroying the key erases the person.
+
+| | |
+|---|---|
+| Module | `parties` · prefix `PTY` · risk High |
+| Depends on | `configuration` |
+| Used by | `identity`, `consent`, `onboarding` and every service |
+| Package and schema | `wallet/backend/internal/party`, schema `party` in `vault` |
+| Errors | `WLT-1300` to `WLT-1349` |
+
+## 1. Scope
+
+**In:** persons, organisations, names, contacts, identity documents, identity numbers, addresses, tax data, relations and the rights they give, beneficial owners, nominees, field history, duplicates and merging, phone number changes and reassigned numbers, matching of phone contacts, death, encryption of personal values, rules for reading them, details of outside accounts and private texts kept for other modules.
+**Out:** the identity check itself and level decisions (`onboarding`), sign-in, PIN and approval (`identity`), consents, privacy requests and retention periods (`consent`), screening (`risk`), delivery of messages (`messages`), document images (object storage; only the reference is kept here).
+
+## 2. Data
+
+Fields marked `personal` are encrypted with the data key of the party. Fields named `*_hash` are keyed hashes and are marked `secret`. Every entity carries `etag`, `created_at` and `updated_at`.
+
+### 2.1 Party
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `pty_` | Never reused |
+| `kind` | `person`, `organisation` | Never changes |
+| `state` | state of §3.1 | |
+| `level` | `level0`–`level3` | Set only through `party.SetLevel` |
+| `language` | BCP 47 | Preferred language of messages |
+| `segment` | code | Set by the institution; used by pricing conditions |
+| `residence_country` | ISO 3166-1 | `personal` |
+| `date_of_birth` | calendar date | `personal`; persons only |
+| `birth_date_precision` | `day`, `month`, `year` | For records without a full date; the latest possible date is used for age rules |
+| `gender` | code of the country pack or empty | `personal` |
+| `tax_residence`, `tax_number` | list, text | `personal` |
+| `face_ref` | text | `personal`; reference returned by the identity check, never an image |
+| `photo_ref` | object reference | `personal` |
+| `findable` | boolean | Whether phone contacts may find the person |
+| `contacts_matching_allowed` | boolean | Copy of the consent `contacts_matching`, kept from events of `consent` |
+| `data_key_wrapped`, `key_version` | bytes, integer | `secret` |
+| `dob_hash` | bytes | `secret` |
+| `created_at` | instant | |
+
+### 2.2 Person name
+
+| Field | Type | Notes |
+|---|---|---|
+| `party_id`, `script` | `pty_`, `latin` or `local` | One row per script |
+| `given`, `fathers`, `grandfathers`, `family` | text | `personal`; only the parts the country uses; no part except `given` is required |
+| `display` | text | `personal`; composed by the server from the parts |
+| `preferred` | text | `personal`; chosen by the customer; never used for identity |
+| `verified` | boolean, source | |
+| `part_hashes` | set of bytes | `secret`; hashes of normalised parts |
+
+### 2.3 Organisation
+
+| Field | Type | Notes |
+|---|---|---|
+| `party_id` | `pty_` | |
+| `legal_name`, `trade_name` | text | `personal` |
+| `registration_number` | text | `personal`; with `registration_hash` `secret` |
+| `legal_form` | code of the country pack | |
+| `registration_date` | calendar date | `personal` |
+| `activity_code` | code | |
+| `verified` | boolean, source | |
+
+### 2.4 Contact
+
+| Field | Type | Notes |
+|---|---|---|
+| `id`, `party_id` | | |
+| `type` | `phone`, `email`, `address` | |
+| `value` | phone in E.164, email, or address parts | `personal` |
+| `value_hash` | bytes | `secret`; phone and email only |
+| `state` | `pending`, `verified`, `replaced`, `removed` | §3.3 |
+| `verified_at`, `method` | instant, `otp`, `link`, `staff_document`, `register`, `import` | |
+| `primary` | boolean | At most one primary per type |
+
+### 2.5 Identity document
+
+| Field | Type | Notes |
+|---|---|---|
+| `id`, `party_id` | | |
+| `type` | code of the country pack | Card, passport, licence, registration certificate |
+| `number`, `number_hash` | text, bytes | `personal`, `secret` |
+| `issuing_country` | ISO 3166-1 | |
+| `issued_on`, `expires_on` | calendar date | `personal`; `expires_on` may be empty |
+| `source` | `verification`, `register`, `staff`, `import` | With `ver_` where one exists |
+| `image_ref` | list of object references | `personal` |
+| `state` | `valid`, `expiring`, `expired`, `replaced` | §3.4 |
+
+### 2.6 Identity number
+
+| Field | Type | Notes |
+|---|---|---|
+| `party_id`, `register` | code of the country pack | National ID, tax register, company register |
+| `number`, `number_hash` | text, bytes | `personal`, `secret` |
+| `verified` | boolean, time, source | |
+
+### 2.7 Relation
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `rel_` | |
+| `kind` | `owner_of`, `director_of`, `operates_outlet`, `assistant_of`, `cashier_of`, `business_user_of`, `guardian_of`, `joint_holder_of`, `member_of`, `nominee_of`, `super_agent_of` | |
+| `from`, `to` | `pty_` or outlet ID | `from` holds the role towards `to` |
+| `rights` | set of codes | Given by the owning service, for example `view`, `operate`, `approve`, `manage` |
+| `valid_from`, `valid_to` | instant | `valid_to` may be empty |
+| `evidence` | references | `personal` |
+| `state` | state of §3.2 | |
+| `end_reason` | code | |
+
+### 2.8 Beneficial owner
+
+| Field | Type | Notes |
+|---|---|---|
+| `organisation_id`, `person_id` | `pty_` | |
+| `share` | `Ppm` | Direct and indirect share added |
+| `path` | list of `pty_` | The chain of organisations |
+| `control` | `share`, `other_control`, `senior_manager` | |
+| `evidence`, `checked_at` | references, instant | `personal` |
+
+### 2.9 Nominee
+
+| Field | Type | Notes |
+|---|---|---|
+| `relation_id` | `rel_` of kind `nominee_of` | The nominee is a party |
+| `order`, `share` | integer, `Ppm` | Shares of the active nominees add up to 1 000 000 |
+| `relationship` | code | `personal` |
+
+### 2.10 Field history
+
+| Field | Type | Notes |
+|---|---|---|
+| `party_id`, `field` | | |
+| `old_value` | bytes | `personal` |
+| `source`, `evidence`, `actor`, `at` | | `actor` is a party ID or staff ID |
+
+### 2.11 Alias
+
+| Field | Type | Notes |
+|---|---|---|
+| `alias_id`, `surviving_id` | `pty_` | `surviving_id` is never itself an alias |
+| `merged_at`, `proposed_by`, `approved_by`, `reason` | | |
+
+### 2.12 Phone change
+
+| Field | Type | Notes |
+|---|---|---|
+| `party_id`, `new_value`, `new_hash` | | `personal`, `secret` |
+| `state` | state of §3.5 | |
+| `approval_id`, `proof_at`, `effective_at` | | |
+
+### 2.13 Number claim
+
+| Field | Type | Notes |
+|---|---|---|
+| `number_hash` | bytes | `secret` |
+| `holder_id`, `claimant_id` | `pty_` | Claimant is a party in `prospect` or an existing party |
+| `state`, `deadline_at` | state of §3.6, instant | |
+| `decision`, `decided_by`, `reason` | | |
+
+### 2.14 Duplicate case
+
+| Field | Type | Notes |
+|---|---|---|
+| `party_a`, `party_b` | `pty_` | |
+| `signals` | set of `name_birth`, `face`, `document`, `reported` | |
+| `state` | `open`, `distinct`, `merge_proposed`, `merged` | §3.7 |
+
+### 2.15 Outside account
+
+Details of a person or company that is not a customer: a payee at another bank, a supplier, a receiver abroad. They belong to the customer who entered them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `id`, `owner_id` | `xac_`, `pty_` | Encrypted with the data key of the owner |
+| `kind` | `bank_account`, `wallet_abroad`, `cash_pickup`, `alias`, `biller_reference` | |
+| `name`, `address`, `country` | text, address parts, ISO 3166-1 | `personal`; the parts that the network or the law asks for |
+| `institution_code` | code | Bank, network or biller |
+| `number` | text | `personal`; account number, IBAN, alias, meter or customer number |
+| `number_hash` | bytes | `secret`; for comparison within the institution |
+| `display` | text | Masked by the server (ARC-056); may be stored by other modules |
+| `purpose` | code | The module that stored it |
+
+### 2.16 Private text
+
+| Field | Type | Notes |
+|---|---|---|
+| `id`, `owner_id` | `nte_`, `pty_` | Encrypted with the data key of the owner |
+| `kind` | `transfer_note`, `reason`, `case_text`, `invoice_text`, `label` | |
+| `text` | text | `personal`; at most `party.textMaxLength` characters |
+| `purpose` | code | The module that stored it |
+| `expires_at` | instant or empty | Set by the owning module from its retention rule |
+
+## 3. States
+
+### 3.1 Party
+
+```mermaid
+stateDiagram-v2
+  [*] --> prospect
+  prospect --> active
+  prospect --> erased
+  active --> restricted
+  restricted --> active
+  active --> deceased
+  restricted --> deceased
+  active --> closed
+  restricted --> closed
+  prospect --> closed
+  closed --> active
+  closed --> deceased
+  deceased --> closed
+  closed --> erased
+  erased --> [*]
+```
+
+| From | To | When |
+|---|---|---|
+| — | `prospect` | `party.Create` |
+| `prospect` | `active` | `onboarding` completes registration |
+| `prospect` | `erased` | Registration abandoned and the retention rule asks for erasure |
+| `prospect` | `closed` | Registration refused |
+| `active` | `restricted` | A decision of `risk`, staff or a court order |
+| `restricted` | `active` | Every restriction reason is lifted |
+| `active`, `restricted`, `closed` | `deceased` | Death confirmed (§5.10) |
+| `active`, `restricted` | `closed` | The relationship ended |
+| `closed` | `active` | The same person registers again and passes the identity check |
+| `deceased` | `closed` | The estate is settled |
+| `closed` | `erased` | `party.Erase` by `consent` |
+
+`erased` is final.
+
+### 3.2 Relation
+
+```mermaid
+stateDiagram-v2
+  [*] --> proposed
+  [*] --> active
+  proposed --> active
+  proposed --> ended
+  active --> suspended
+  suspended --> active
+  active --> ended
+  suspended --> ended
+  ended --> [*]
+```
+
+| From | To | When |
+|---|---|---|
+| — | `proposed` | The kind needs acceptance or a check |
+| — | `active` | The owning service created it with evidence and no acceptance is needed |
+| `proposed` | `active` | Accepted or checked, and `valid_from` reached |
+| `proposed` | `ended` | Declined, withdrawn, or older than `party.relationProposalLifetime` |
+| `active` | `suspended` | Staff, the owning service, or a restricted party on either side for kinds that act |
+| `suspended` | `active` | The cause is removed |
+| `active`, `suspended` | `ended` | Ended, `valid_to` reached, majority of the ward, or death of either side |
+
+`ended` is final. A renewed relation is a new relation.
+
+### 3.3 Contact
+
+| From | To | When |
+|---|---|---|
+| — | `pending` | Added without proof |
+| — | `verified` | Added with proof |
+| `pending` | `verified` | Proof received |
+| `pending` | `removed` | Removed, or no proof within `party.contactProofLifetime` |
+| `verified` | `replaced` | A new verified contact takes its place |
+| `verified` | `removed` | Removed; never the only verified phone of a person who signs in by phone |
+
+`replaced` and `removed` are final.
+
+### 3.4 Identity document
+
+| From | To | When |
+|---|---|---|
+| — | `valid` | Recorded |
+| `valid` | `expiring` | `party.documentReminderDays` before `expires_on` is reached |
+| `valid`, `expiring` | `expired` | The day after `expires_on` |
+| `valid`, `expiring`, `expired` | `replaced` | A newer document of the same type is recorded |
+
+`replaced` is final.
+
+### 3.5 Phone change
+
+| From | To | When |
+|---|---|---|
+| — | `requested` | Approved by the customer or prepared by staff |
+| `requested` | `cooling_off` | The new number is proven |
+| `requested` | `cancelled` | No proof within `party.contactProofLifetime`, or cancelled |
+| `cooling_off` | `completed` | The cooling-off period has passed |
+| `cooling_off` | `cancelled` | Cancelled by the customer, staff or a security event |
+
+`completed` and `cancelled` are final.
+
+### 3.6 Number claim
+
+| From | To | When |
+|---|---|---|
+| — | `waiting_holder` | A person proves possession of a number held by another party |
+| `waiting_holder` | `kept` | The holder signs in and confirms the number before `deadline_at` |
+| `waiting_holder` | `checking` | `deadline_at` passed, or the holder states that the number is no longer theirs |
+| `checking` | `waiting_decision` | The claimant passed the identity check |
+| `checking` | `expired` | The claimant did not pass it within `party.claimCheckLifetime` |
+| `waiting_decision` | `transferred` | Staff give the number to the claimant |
+| `waiting_decision` | `rejected` | Staff refuse |
+
+`kept`, `expired`, `transferred` and `rejected` are final.
+
+### 3.7 Duplicate case
+
+| From | To | When |
+|---|---|---|
+| — | `open` | Signals found |
+| `open` | `distinct` | Staff find two different persons |
+| `open` | `merge_proposed` | One member of staff proposes the merge |
+| `merge_proposed` | `merged` | A second member of staff approves |
+| `merge_proposed` | `open` | The second member of staff refuses |
+
+`distinct` and `merged` are final.
+
+## 4. How personal values are protected
+
+1. At creation the module makes a data key for the party, asks the key service to wrap it with the key of the institution, and stores the wrapped form only.
+2. A personal value is encrypted with AES-256-GCM. The additional data is the party ID, the table and the column name, so that a value moved to another party or column does not decrypt.
+3. Look-ups use HMAC-SHA-256 with a separate key of the institution over the normalised value and a label of its kind: phone, identity number with register, email, document number with issuing country and type, bank account.
+4. Names are normalised (Unicode NFKC, lower case, marks and punctuation removed, spaces joined) and each part is hashed. A search matches only exact parts, together with the date of birth.
+5. A new key of the institution re-wraps data keys. Data is not read.
+6. Erasure destroys the wrapped data key and every hash of the party. Copies in backups can then not be read.
+
+## 5. Requirements
+
+### 5.1 The register
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PTY-001` | The module **MUST** be the only store of names, contacts, identity numbers, dates of birth, addresses, tax data and photograph references; a build check **MUST** fail when a column of another module is marked `personal` outside the schemas of `vault`. | U, S | High | SPEC |
+| `PTY-002` | Each person **MUST** have at most one party that is not an alias or `erased` per institution; further roles **MUST** be relations, never further parties. | I, P | High | SPEC |
+| `PTY-004` | If a value does not fit its format (phone not E.164, unknown country, date in the future, age above 130 years), then the module **MUST** refuse the whole request with `WLT-1301` and name the field; no name part except `given` **MUST** be required. | U | Medium | SPEC |
+| `PTY-005` | Every change of state, level or relation **MUST** follow §3; any other change **MUST** be refused with `WLT-1302`, also for staff and migration. | M, I | High | SPEC |
+| `PTY-006` | The level **MUST** be changed only through `party.SetLevel` called by `onboarding`; a call from any other caller **MUST** be refused with `WLT-1303`. | S | High | SPEC |
+| `PTY-007` | While a party is `restricted`, `deceased`, `closed` or `erased`, `party.CheckRight` **MUST** refuse every right of the party to act for others, and **MUST** publish the state so that other modules refuse new actions. | I, E | High | SPEC |
+| `PTY-008` | `party.SetStatus` with `restricted` **MUST** record a reason code and the source; the party returns to `active` only when no restriction reason remains. | I | High | SPEC |
+
+### 5.2 Encryption and look-up
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PTY-010` | Every field marked `personal` **MUST** be encrypted with the data key of its party and bound to party ID, table and column; a moved ciphertext **MUST** fail to decrypt. | U, S | High | SPEC |
+| `PTY-011` | Look-ups by phone, identity number, email, document number and bank account **MUST** use keyed hashes with a key separate from the encryption keys; no plain or unkeyed hash of these values **MUST** be stored. | U, S | High | SPEC |
+| `PTY-012` | A search by name **MUST** need at least one exact normalised name part and the full date of birth, **MUST** return at most `party.searchMaxResults` masked entries, and **MUST** refuse partial or wildcard text with `WLT-1304`. | U, S | High | SPEC |
+| `PTY-013` | A change of the key of the institution **MUST** re-wrap every data key without decrypting any personal value, **MUST** continue after a crash from the last party done, and **MUST** keep reading possible with old and new key versions meanwhile. | I, F | High | SPEC |
+| `PTY-014` | If the key service does not answer within `party.keyTimeout`, then an operation that needs a personal value **MUST** fail with `WLT-1305`; it **MUST NOT** return stored ciphertext, empty values or a stale copy older than the cache allows. | F | High | SPEC |
+| `PTY-015` | An unwrapped data key **MUST** be kept only in memory, for at most `party.dataKeyCache`, and **MUST** be dropped at once on every replica when the party is erased. | S, F | High | SPEC |
+| `PTY-016` | `party.Erase` **MUST** destroy the wrapped data key, all hashes and all contact and name rows of the party, set `erased`, and keep only the ID, kind, state, relations without evidence and alias links. | I, S | High | SPEC |
+| `PTY-017` | If `party.Erase` is asked for a party that is not `closed` or `prospect`, or that `consent` holds under a legal hold, then the module **MUST** refuse with `WLT-1306`. | I | High | SPEC |
+
+### 5.3 Phone numbers
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PTY-020` | A verified phone number **MUST** belong to at most one party that is not `closed` or `erased` in an institution, also when two requests arrive at the same time. | I, P | High | SPEC |
+| `PTY-021` | If a person proves possession of a number verified for another party, then the module **MUST** open a number claim, answer `WLT-1307`, and give neither person any new access. | I, S, E | High | SPEC |
+| `PTY-022` | While a number claim is open, the module **MUST** leave the number with the holder, publish `party.numberClaimed` so that the holder is informed by other channels, and wait `party.claimHolderPeriod` for a confirmation by sign-in. | I, E | High | SPEC |
+| `PTY-023` | The number **MUST** pass to the claimant only when the holder did not confirm it, the claimant passed the identity check and a member of staff decided it with a reason; the holder's contact then becomes `replaced` and `party.phoneChanged` is published for both. | I, E | High | SPEC |
+| `PTY-024` | A change of number **MUST** need an approval by the customer, or staff with a new identity check where the old number is lost, and a proof of the new number (`WLT-1319` without it); `party.phoneChangeStarted` **MUST** be published so that the old number is told. | S, E | High | SPEC |
+| `PTY-025` | A change of number **MUST** take effect only after the period `identity.coolingOff`, during which the old number stays the verified phone and the customer or a security event can cancel it; a second request meanwhile **MUST** be refused with `WLT-1308`. | I, F | High | SPEC |
+
+### 5.4 Duplicates and merging
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PTY-030` | If `party.Create` or `party.SetIdentityNumber` gives a verified identity number held by another party that is not `erased`, then the module **MUST** refuse with `WLT-1309`; the customer text asks to sign in, and the existing party ID **MUST NOT** be shown to an unauthenticated caller. | I, S | High | SPEC |
+| `PTY-031` | If name parts and date of birth, or the face reference, equal those of another party, then the module **MUST** create the party, open a duplicate case in the queue `identity_review` and tell the caller `suspected_duplicate`. | I | High | SPEC |
+| `PTY-032` | While a duplicate case is `open` or `merge_proposed`, the module **MUST** refuse `party.SetLevel` above `level1` for the newer party with `WLT-1310`. | I | High | SPEC |
+| `PTY-033` | A merge **MUST** need one member of staff to propose and another to approve (`WLT-1311` otherwise); of two concurrent merges of one party exactly one **MUST** succeed, the other receiving `WLT-0006`. | S | High | SPEC |
+| `PTY-034` | A merge **MUST** keep both rows, make one an alias and move relations, contacts and documents in one transaction with field history, and no operation **MUST** reverse it; a wrong merge is corrected only by a recorded four-eyes procedure that creates a new party. | I, F | High | SPEC |
+| `PTY-035` | Every operation called with an alias ID **MUST** act on the surviving party and return the surviving ID; aliases of an alias **MUST** be re-pointed at the merge, so that one step always suffices. | P, I | High | SPEC |
+
+### 5.5 Reading personal data
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PTY-040` | `party.Get` **MUST** require a purpose code and a field list, and **MUST** return only fields registered for the calling module and purpose (§15); any other field **MUST** refuse the whole call with `WLT-1312` and raise an alert. | U, S | High | SPEC |
+| `PTY-041` | `party.GetMasked` **MUST** return values masked by the server (ARC-056) and no date of birth, identity number or address. | U, S | High | SPEC |
+| `PTY-042` | Staff **MUST** see masked values by default; a full value **MUST** need the permission and a reason, **MUST** be recorded with staff ID, party, fields and time, and **MUST** expire from the screen after `ops.customerViewLifetime`. | S, E | High | SPEC |
+| `PTY-043` | If a member of staff reads full values of more than `party.staffRevealDailyMax` parties in a day, or an export exceeds `party.exportMaxRecords` records or lacks a second person, then the module **MUST** refuse (`WLT-1313`, `WLT-1311`) and alert; every export **MUST** be counted. | S, I | High | SPEC |
+| `PTY-045` | Personal values **MUST NOT** appear in logs, traces, events, error texts, metrics or test data. | S | High | SPEC |
+| `PTY-046` | A masked read **MUST** answer within 20 ms at the 95th percentile on the reference installation when the data key is cached. | L | Medium | SPEC |
+
+### 5.6 Changing data
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PTY-050` | A verified name, date of birth or identity number **MUST** be changed only with new evidence by staff or by a register answer; a customer request **MUST** be refused with `WLT-1314`. | S, U | High | SPEC |
+| `PTY-051` | An unverified field, the language, the preferred name and `findable` **MUST** be changeable by the customer in `party.Update`. | E | Low | SPEC |
+| `PTY-052` | Every change **MUST** write field history with old value, source, evidence, actor and time, readable only with `wallet.party.history`. | I, S | High | SPEC |
+| `PTY-054` | After a change the module **MUST** publish `party.changed` with the names of the fields and never their values, in the same transaction as the change. | I, F | High | SPEC |
+
+### 5.7 Relations and rights
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PTY-060` | `party.CheckRight` **MUST** answer yes only for a relation that is `active`, within its validity, between parties neither `deceased`, `closed` nor `erased`, and whose rights include the asked right; otherwise the action **MUST** be refused with `WLT-1318`. | U, P | High | SPEC |
+| `PTY-061` | `identity` calls `party.CheckRight` at every switch of role, and every service calls it at every approval made for another party; the answer **MUST** be read from current data and **MUST NOT** be cached longer than 5 s. | I, S | High | SPEC |
+| `PTY-062` | When a relation is ended or suspended, the module **MUST** publish `party.relationEnded` or `party.statusChanged` in the same transaction, and `party.CheckRight` **MUST** refuse from that moment. | I, F | High | SPEC |
+| `PTY-063` | A relation that carries rights to act **MUST** need evidence, and for `joint_holder_of`, `member_of` and `nominee_of` the acceptance of the other party; without them it stays `proposed`. | I | High | SPEC |
+| `PTY-064` | If a relation would give a party rights to itself, a second active relation of the same kind between the same two, or an ownership cycle, then the module **MUST** refuse with `WLT-1315`. | U, P | Medium | SPEC |
+| `PTY-065` | A guardian relation **MUST** end at the start of the birthday on which the ward reaches `party.majorityAge`, in the time zone of the institution, and `party.guardianshipEnding` **MUST** be published once, `party.majorityNoticeDays` before. | U, F | High | SPEC |
+
+### 5.8 Organisations and documents
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PTY-070` | For an organisation the module **MUST** compute beneficial owners as all persons whose direct and indirect share reaches `party.ownerThreshold`; where none does, a senior manager **MUST** be recorded. | P, U | High | SPEC |
+| `PTY-071` | A representative of an organisation **MUST** be a relation with evidence of authority; if the evidence has expired, then `party.CheckRight` **MUST** refuse. | I | High | SPEC |
+| `PTY-073` | A daily job **MUST** publish `party.documentExpiring` once per document and, when an expired identity document has not been replaced after `party.documentGrace`, `party.documentExpired`, so that `onboarding` lowers the level with `party.SetLevel`. | I, E | High | SPEC |
+
+### 5.9 Contacts of a phone
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PTY-080` | `party.MatchContacts` **MUST** be refused with `WLT-1316` unless the consent `contacts_matching` of the caller is in force. | S, I | High | SPEC |
+| `PTY-081` | A match **MUST** be answered only for persons who are `active`, `findable` and have a verified phone equal to the number, with the number and masked name alone; all other numbers **MUST** give the same empty answer. | S | High | SPEC |
+| `PTY-082` | A principal **MUST** be able to send at most `party.contactMatchRequestMax` numbers per call and `party.contactMatchDailyMax` distinct numbers per day, across devices; above this the answer is `WLT-1317`. | S, I | High | SPEC |
+| `PTY-083` | Submitted numbers **MUST NOT** be stored or logged; only a counter of distinct keyed hashes for the day is kept and deleted after the day. | S | High | SPEC |
+
+### 5.10 Death and heirs
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PTY-090` | A death **MUST** be recorded only by staff with a document, or be reported by an active nominee and then confirmed by staff with a document; a report alone **MUST NOT** change the state. | I, S | High | SPEC |
+| `PTY-091` | When death is confirmed, the module **MUST** set `deceased`, end every relation that gives rights to or from the party except `nominee_of`, and publish `party.statusChanged` so that other modules block. | I, E | High | SPEC |
+| `PTY-092` | Heirs **MUST** get access to data or property only through a staff case with evidence; no relation **MUST** be created for an heir automatically. | S | High | SPEC |
+| `PTY-093` | A death recorded in error **MUST** be reversible only by two members of staff with a reason; the party returns to `restricted` until a new identity check. | I | High | SPEC |
+
+### 5.11 Outside accounts and private texts
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PTY-100` | A module of `core` **MUST** store the name, number and address of an outsider only with `party.PutExternalAccount`, and free text written by or about a person only with `party.PutNote`; it keeps the ID, the masked display value and the keyed hash. | S, I | High | SPEC |
+| `PTY-101` | Both **MUST** be encrypted with the data key of the owner, so that the erasure of the owner makes them unreadable without a further step. | S, I | High | SPEC |
+| `PTY-102` | The same details given again by the same owner **MUST** return the existing ID. | P, I | Medium | SPEC |
+| `PTY-103` | Full values **MUST** be returned only to the module and purpose of §15; every other caller receives `WLT-1312`. | S | High | SPEC |
+| `PTY-104` | `party.GetExternalAccount` **MUST** serve the instruction that `movement` sends to a connector; the values **MUST NOT** be written to a step, event, log or trace of the caller. | S, I | High | SPEC |
+| `PTY-105` | `party.PutExternalAccount` and `party.PutNote` **MUST** accept up to 500 entries in one call and answer it within 250 ms at the 95th percentile on the reference installation. | L | Medium | SPEC |
+| `PTY-106` | A text longer than `party.textMaxLength`, or with control characters other than line breaks, **MUST** be refused with `WLT-1301`; text **MUST** be returned exactly as stored and be shown as plain text only. | U, S | Medium | SPEC |
+| `PTY-107` | An entry **MUST** be deleted when its owning module calls `party.DeletePrivate` or `expires_at` is reached; a missing or deleted entry **MUST** be answered with `WLT-1320`, and the caller **MUST** then show the masked value alone. | I, E | Medium | SPEC |
+
+## 6. Operations
+
+| Operation | Caller | Purpose | Approval |
+|---|---|---|---|
+| `party.Create` | `system` | Create a person or organisation in `prospect` | `none` |
+| `party.Get` | `system`, `customer`, `staff` | Full values of registered fields for a purpose | `session`, `permission+reason` |
+| `party.GetMasked` | `system`, `customer`, `agent`, `merchant`, `business`, `staff` | Masked view | `session`, `permission` |
+| `party.FindByValue`, `party.SearchByName` | `system`, `staff` | Look up by keyed hash | `permission+reason` |
+| `party.Update` | `customer`, `staff`, `system` | Change fields | `session`, `permission+reason` |
+| `party.AddDocument`, `party.SetIdentityNumber`, `party.AddContact` | `system`, `staff` | Record verified data | `permission` |
+| `party.ChangePhone`, `party.CancelPhoneChange` | `system`, `staff`, `customer` | Change of number; `identity` calls after approval | `approve`, `permission+reason` |
+| `party.ClaimNumber`, `party.ConfirmNumber` | `system`, `customer` | Reassigned number | `session` |
+| `party.DecideNumberClaim` | `staff` | Give or keep the number | `permission+reason` |
+| `party.AddRelation`, `party.AcceptRelation`, `party.EndRelation`, `party.ListRelations` | `system`, `customer`, `business`, `agent`, `staff` | Relations | `session`, `approve`, `permission+reason` |
+| `party.CheckRight` | `system` | Whether a party may act for another | `none` |
+| `party.SetOwnership`, `party.PutNominee` | `system`, `customer`, `staff` | Owners and nominees | `approve`, `permission` |
+| `party.SetLevel` | `system` | Level; only `onboarding` | `none` |
+| `party.SetStatus` | `system`, `staff` | State | `four-eyes+reason` |
+| `party.Merge`, `party.DecideDuplicate` | `staff` | Duplicates | `four-eyes+reason` |
+| `party.MatchContacts` | `customer` | Which contacts are customers | `session` |
+| `party.ReportDeath` | `customer`, `staff` | Nominee reports, staff confirm | `session`, `permission+reason` |
+| `party.CancelDeath` | `staff` | Correct an error | `four-eyes+reason` |
+| `party.Export`, `party.Erase` | `system` | Copy and erasure for `consent` | `none` |
+| `party.PutExternalAccount`, `party.GetExternalAccount` | `system` | Details of an outside account | `none` |
+| `party.PutNote`, `party.GetNote` | `system` | Private text | `none` |
+| `party.DeletePrivate` | `system` | Delete an outside account or a private text | `none` |
+
+## 7. Events
+
+| Event | When | Content |
+|---|---|---|
+| `party.created` | A party was made | Party ID, kind |
+| `party.changed` | Fields changed | Party ID, field names |
+| `party.phoneChangeStarted`, `party.phoneChanged` | A change started or took effect | Party ID, effective time |
+| `party.numberClaimed` | A claim was opened | Holder ID, claimant ID, deadline |
+| `party.relationAdded`, `party.relationEnded` | A relation became active or ended | Relation ID, kind, the two IDs, reason code |
+| `party.statusChanged` | State of a party or relation changed | ID, old and new state, reason code |
+| `party.levelChanged` | Level changed | Party ID, old and new level |
+| `party.guardianshipEnding` | Notice before majority | Relation ID, ward ID, date |
+| `party.documentExpiring`, `party.documentExpired` | Before expiry; after the grace period | Party ID, document type code |
+| `party.merged` | Two parties became one | Alias ID, surviving ID |
+| `party.erased` | Data key destroyed | Party ID |
+
+## 8. Errors
+
+| Code | Reason | When | Customer sees |
+|---|---|---|---|
+| `WLT-1300` | `PARTY_NOT_FOUND` | Unknown or erased party | The person was not found |
+| `WLT-1301` | `FIELD_INVALID` | Format or range wrong | Check the marked field |
+| `WLT-1302` | `STATE_NOT_ALLOWED` | Change outside §3 or action not allowed in the state | This is not possible at the moment |
+| `WLT-1303` | `CALLER_NOT_ALLOWED` | Level set by another caller | — (fault) |
+| `WLT-1304` | `SEARCH_TOO_BROAD` | Partial name or no date of birth | — (staff) |
+| `WLT-1305` | `KEY_SERVICE_UNAVAILABLE` | Data key cannot be unwrapped | The service is not available at the moment. Try again later |
+| `WLT-1306` | `ERASURE_NOT_ALLOWED` | State or legal hold | — (staff) |
+| `WLT-1307` | `NUMBER_IN_USE` | Number belongs to another party | This number needs a check. The bank will contact the applicant |
+| `WLT-1308` | `CHANGE_ALREADY_OPEN` | A change of number is open | A change is already waiting, with its date |
+| `WLT-1309` | `IDENTITY_ALREADY_REGISTERED` | Identity number held by another party | A registration exists. Sign in or use account recovery |
+| `WLT-1310` | `DUPLICATE_UNDER_REVIEW` | Level blocked by an open case | The application is being checked |
+| `WLT-1311` | `SECOND_PERSON_REQUIRED` | Same person proposes and approves | — (staff) |
+| `WLT-1312` | `FIELD_NOT_PERMITTED` | Field or purpose not registered | — (fault) |
+| `WLT-1313` | `REVEAL_LIMIT_REACHED` | Daily limit of full views | — (staff) |
+| `WLT-1314` | `VERIFIED_FIELD_LOCKED` | Customer changes a verified field | This detail can be changed only with a new document, at a branch or in the identity check |
+| `WLT-1315` | `RELATION_NOT_VALID` | Self, double or cycle | This link cannot be made |
+| `WLT-1316` | `CONTACT_MATCHING_NOT_ALLOWED` | No consent | Allow contact matching in Data and consents |
+| `WLT-1317` | `CONTACT_MATCHING_LIMIT` | Daily or call limit | Too many contacts were checked today. Try again tomorrow |
+| `WLT-1318` | `NO_RIGHT_TO_ACT` | No active relation with the right | This account cannot be used for this action |
+| `WLT-1319` | `PROOF_MISSING` | Phone or evidence not proven | The number or document has not been confirmed |
+| `WLT-1320` | `PRIVATE_VALUE_NOT_FOUND` | Outside account or text is deleted, erased or unknown | The details are no longer stored |
+
+## 9. Settings
+
+| Key | Default | Bounds | Set by | Change |
+|---|---|---|---|---|
+| `party.nameParts` | given, father's, grandfather's | any subset with `given` | Country | Four-eyes |
+| `party.ownerThreshold` | 25% | 5–50% | Country, Institution | Four-eyes |
+| `party.majorityAge` | 18 | 14–25 | Country | Dated |
+| `party.majorityNoticeDays` | 30 d | 7–90 d | Country, Institution | Live |
+| `party.dataKeyCache` | 5 min | 0–5 min | Installation | Restart |
+| `party.keyTimeout` | 2 s | 0.2–10 s | Installation | Restart |
+| `party.searchMaxResults` | 20 | 1–100 | Institution | Four-eyes |
+| `party.staffRevealDailyMax` | 200 | 10–2 000 | Institution | Four-eyes |
+| `party.exportMaxRecords` | 1 000 | 1–100 000 | Institution | Four-eyes |
+| `party.contactProofLifetime` | 24 h | 10 min–7 d | Institution | Live |
+| `party.claimHolderPeriod` | 14 d | 3–90 d | Country, Institution | Four-eyes |
+| `party.claimCheckLifetime` | 30 d | 7–90 d | Institution | Four-eyes |
+| `party.relationProposalLifetime` | 30 d | 1–180 d | Institution | Live |
+| `party.documentReminderDays` | 30 d | 7–180 d | Country, Institution | Live |
+| `party.documentGrace` | 30 d | 0–180 d | Country, Institution | Four-eyes |
+| `party.contactMatchRequestMax` | 500 | 1–2 000 | Institution | Four-eyes |
+| `party.contactMatchDailyMax` | 2 000 | 1–10 000 | Institution | Four-eyes |
+| `party.textMaxLength` | 2 000 | 140–10 000 | Installation | Restart |
+| `party.findableDefault` | off | on, off | Country | Four-eyes |
+
+## 10. Permissions
+
+| Permission | Allows |
+|---|---|
+| `wallet.party.view` | Read masked records and relations |
+| `wallet.party.reveal` | Read full values with a reason |
+| `wallet.party.search` | Look up by value or name |
+| `wallet.party.edit` | Change data with evidence |
+| `wallet.party.history` | Read field history |
+| `wallet.party.merge` | Propose or approve merges and duplicate decisions |
+| `wallet.party.status` | Change state |
+| `wallet.party.claim` | Decide number claims |
+| `wallet.party.export` | Prepare or approve exports |
+
+## 11. App pages
+
+None. The module has no plugin of its own; the pages of `onboarding`, `security` and `home` call its operations.
+
+## 12. Portal pages
+
+Customer record with masked values and reveal, relations and owners, duplicate cases and merging, number claims, death reports, exports: [operations portal](../ui/operations-portal.md).
+
+## 13. Acceptance examples
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| `PTY-012/a` | A staff search with the part `Abe` and no date of birth | `party.SearchByName` is called | `WLT-1304`; nothing is returned |
+| `PTY-020/a` | Two registrations prove the number `+251900000001` in the same second | Both add the contact | One contact is `verified`; the other request receives `WLT-1307` and one number claim exists |
+| `PTY-023/a` | A claim is `waiting_holder` and the holder does not sign in for 14 d | The claimant passes the check and staff decide | The number is `transferred`, the old contact is `replaced`, two events `party.phoneChanged` exist |
+| `PTY-025/a` | A change of number is in `cooling_off` | The customer reports fraud before the period ends | The change is `cancelled` and the old number stays verified |
+| `PTY-030/a` | A party holds the verified identity number `A123` | An unauthenticated registration gives `A123` | `WLT-1309`; no party ID appears in the answer |
+| `PTY-033/a` | A merge is proposed by one member of staff | The same member approves it | `WLT-1311`; the case stays `merge_proposed` |
+| `PTY-035/a` | Party B was merged into A | `party.GetMasked` is called with the ID of B | The answer carries the ID of A |
+| `PTY-040/a` | The module `insight` asks for `date_of_birth` with purpose `spending` | `party.Get` is called | `WLT-1312` and an alert; no field is returned |
+| `PTY-043/a` | A member of staff has revealed 200 parties today | The 201st reveal is asked | `WLT-1313` and an alert |
+| `PTY-050/a` | A verified date of birth | The customer sends `party.Update` with another date | `WLT-1314`; history has no new row |
+| `PTY-061/a` | A cashier relation is ended at 10:00:00 | The cashier approves a refund at 10:00:06 | `WLT-1318` |
+| `PTY-065/a` | A ward reaches 18 on 2027-03-10 | The day begins in the zone of the institution | The guardian relation is `ended`; on 2027-02-08 one `party.guardianshipEnding` was published |
+| `PTY-070/a` | A person owns 50% of a company that owns 60% of the organisation | Owners are computed with 25% | The person is a beneficial owner with 30% |
+| `PTY-082/a` | 1 900 distinct numbers were checked today | A call sends 200 new numbers | `WLT-1317`; no answer for any of them |
+| `PTY-091/a` | A nominee reports a death without a document | Staff have not confirmed it | The state stays `active` |
+| `PTY-014/a` | The key service does not answer | A full read is asked and the key is not cached | `WLT-1305` after 2 s; no value is returned |
+| `PTY-101/a` | A customer saved the outside account `xac_` with a name, was closed and then erased | `party.GetExternalAccount` is called | `WLT-1320`; the backup of the day before holds only ciphertext without its key |
+| `PTY-102/a` | The same customer enters the same bank and account number twice | `party.PutExternalAccount` is called the second time | The first ID is returned; one row exists |
+
+## 14. Decisions taken here
+
+| Decision | Reason | How to change it |
+|---|---|---|
+| One data key per party, erasure by destroying it | Deletion also reaches backups and leaves the ledger complete | ADR |
+| Name search only by exact parts plus date of birth | Encrypted names cannot be searched partially without leaking them | ADR |
+| A verified phone passes to a new person only after a holder period, an identity check and a staff decision | Operators reassign numbers; automatic transfer would hand over accounts | `party.claimHolderPeriod` |
+| The module learns the consent `contacts_matching` from events of `consent` | The module may not call other modules | Module map |
+| The level is lowered by `onboarding` after `party.documentExpired` | Only `onboarding` sets levels | — |
+| A person who returns after erasure becomes a new party | The erased data cannot be matched any more | — |
+| A wrong merge is not undone by an operation | Later movements and relations depend on the surviving ID | ADR |
+| Persons are not findable by phone contacts until they allow it | Nothing is switched on for a person without a choice | `party.findableDefault` |
+| Nominees are parties | One person is one party, also when only named | — |
+| Details of outsiders belong to the customer who entered them | One place for personal data, and one act of erasure reaches all of it | ADR |
+
+## 15. Fields registered for modules
+
+The table is configuration of the release. A module reads no field that is not listed for it. `name_display` is the display name; `phone` and `email` are the primary verified contacts.
+
+| Module | Fields | Purpose |
+|---|---|---|
+| `identity` | `phone`, `email`, `language`, `name_display`, `date_of_birth`, `face_ref` | `sign_in`, `recovery` |
+| `onboarding` | all fields of the applicant | `identity_check` |
+| `consent` | all fields through `party.Export`; `name_display`, `date_of_birth` | `privacy_request`, `guardian_consent` |
+| `message` | `phone`, `email`, `language`, `name_display` | `delivery` |
+| `risk` | `name_display`, all name parts, `date_of_birth`, `residence_country`, `identity_number`, `address`, beneficial owners | `screening`, `case` |
+| `account` | `name_display`, `address`, `language` | `statement` |
+| `transfer`, `payment` | masked `name_display`; own outside accounts and texts | `payee_confirmation`, `own_records` |
+| `movement` | outside account of the instruction | `instruction` |
+| `card` | `name_display`, `address`, `phone` | `card_issue` |
+| `lending` | name parts, `date_of_birth`, `identity_number`, `address`, `phone` | `credit_application` |
+| `agent`, `merchant`, `business` | masked `name_display`; for their organisation legal name, registration number, activity code, `address`; own outside accounts and texts | `counterparty`, `agreement`, `own_records` |
+| `savings`, `market`, `insight` | masked `name_display`, `language`, `segment`; own texts | `membership`, `offer`, `own_records` |
+| `support` | masked values; `phone` to call back; own texts | `support_case`, `own_records` |
+| `report` | fields named in a regulatory report, through an export job | `regulatory_report` |
