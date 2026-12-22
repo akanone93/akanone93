@@ -38,6 +38,22 @@ export function refusalMessages(i18n: I18n) {
         "This session was signed in with a password only. Sign out, then sign in with a passkey or your second factor to open this page.",
       comment: "Explains how to get a session with a second factor.",
     }),
+    noKeyTitle: i18n._({
+      id: "refusal.no-key.title",
+      message: "Add a security key to open this page",
+      comment: "Title shown when a page needs a second factor and the person's account has none.",
+    }),
+    noKeyBody: i18n._({
+      id: "refusal.no-key.body",
+      message:
+        "This page needs a second factor, and your account has none yet. Add a security key or passkey on your profile, then open this page again.",
+      comment: "Explains a page refused for a second factor to a person who has none.",
+    }),
+    noKeyAction: i18n._({
+      id: "refusal.no-key.action",
+      message: "Add a security key",
+      comment: "Button that opens the person's security keys.",
+    }),
     licenceTitle: i18n._({
       id: "refusal.licence.title",
       message: "Not included in your licence",

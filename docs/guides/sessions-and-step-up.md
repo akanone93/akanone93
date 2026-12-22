@@ -71,6 +71,10 @@ In the browser, a guarded action that needs a step-up asks the server to begin o
 (`IdentityService.BeginStepUp`), the browser performs the WebAuthn ceremony, and the server
 completes it (`IdentityService.CompleteStepUp`). The retry then succeeds while the window is open.
 
+An account without a security key cannot confirm anything. Studio then says so and leads to
+**Profile › Security keys**: after a refused action in a dialog, and on a page that needs a second
+factor in place of its content. Add a key there, then try the action again.
+
 ## 5. Step-up from the CLI
 
 The CLI has no authenticator of its own, so it borrows the person's browser session. The grant

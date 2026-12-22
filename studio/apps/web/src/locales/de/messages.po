@@ -2062,6 +2062,30 @@ msgstr "Sprache hinzufügen"
 msgid "onboarding.step.invite-hint"
 msgstr "Fügen Sie ein Mitglied hinzu, damit Sie gemeinsam arbeiten können."
 
+#. Button that opens the person's security keys.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.no-key.action"
+msgstr "Sicherheitsschlüssel hinzufügen"
+
+#. Button that opens the person's security keys.
+#. js-lingui-explicit-id
+#: apps/web/src/components/dialogs/dialogs.messages.ts
+msgid "dialog.nokey.add"
+msgstr "Sicherheitsschlüssel hinzufügen"
+
+#. Title of the dialog shown when an action needs a security key and the person's account has none.
+#. js-lingui-explicit-id
+#: apps/web/src/components/dialogs/dialogs.messages.ts
+msgid "dialog.nokey.title"
+msgstr "Zuerst einen Sicherheitsschlüssel hinzufügen"
+
+#. Title shown when a page needs a second factor and the person's account has none.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.no-key.title"
+msgstr "Füge einen Sicherheitsschlüssel hinzu, um diese Seite zu öffnen"
+
 #. Button: the gateway adds a configuration value to the request.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -20914,6 +20938,12 @@ msgstr "Sie stehen erst nach dem Übernehmen im Dokument."
 msgid "pluginCanvas.unboundedFlex"
 msgstr "Dieses {type} hat Expanded- oder Flexible-Kinder, aber entlang seiner Achse keine Begrenzung, etwa in einem scrollbaren Bereich: Ein Debug-Build auf dem Gerät meldet einen Fehler und zeichnet nichts, während die Arbeitsfläche und Release-Builds sie als nicht flexibel anordnen. Entfernen Sie Expanded oder Flexible, oder geben Sie dem {type} eine begrenzte Größe."
 
+#. Explains why the action did not run and what to do about it.
+#. js-lingui-explicit-id
+#: apps/web/src/components/dialogs/dialogs.messages.ts
+msgid "dialog.nokey.body"
+msgstr "Diese Aktion braucht eine Bestätigung mit einem Sicherheitsschlüssel oder Passkey, und dein Konto hat noch keinen. Füge einen in deinem Profil hinzu und versuche es dann erneut."
+
 #. Explains why the step-up dialog appears.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts
@@ -21201,6 +21231,12 @@ msgstr "Diese Seite existiert nicht oder Sie dürfen sie nicht sehen."
 #: apps/web/src/features/shell/shell-chrome.messages.ts
 msgid "chrome.licence.body"
 msgstr "Diese Seite gehört zur Enterprise-Edition. Bitten Sie eine Installationsadministratorin oder einen Installationsadministrator, eine Lizenz einzuspielen."
+
+#. Explains a page refused for a second factor to a person who has none.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.no-key.body"
+msgstr "Diese Seite braucht einen zweiten Faktor, und dein Konto hat noch keinen. Füge in deinem Profil einen Sicherheitsschlüssel oder Passkey hinzu und öffne diese Seite dann erneut."
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
