@@ -29,22 +29,23 @@ function stubAssertion() {
 
 const base = `/o/${orgA}/approvals`;
 const decide = ["app.read", "approvals.decide", "audit.read", "policies.manage"];
+// The server names the person who asked, not their ID (governance.proto ApprovalRequest.requested_by).
 const requests = [
   {
     id: "r1",
     appId: "app1",
     status: "open",
-    requestedBy: "u2",
+    requestedBy: "Grace",
     summary: "Promote release 12",
     diff: '{"op":"add"}',
     risk: "high",
   },
-  { id: "r2", appId: "app1", status: "open", requestedBy: "u1", summary: "Promote release 13" },
+  { id: "r2", appId: "app1", status: "open", requestedBy: "Ada", summary: "Promote release 13" },
   {
     id: "r3",
     appId: "app1",
     status: "approved",
-    requestedBy: "u2",
+    requestedBy: "Grace",
     summary: "Promote release 9",
     decisions: [{ id: "d1", decider: "Grace", decision: "approve", comment: "Looks right", auditSequence: 77 }],
   },
