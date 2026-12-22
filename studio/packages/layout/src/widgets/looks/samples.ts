@@ -145,6 +145,23 @@ export interface Base {
 /** Further states a widget needs to show some of its properties: a value inside its range, a selected radio. */
 const extraStates: Readonly<Record<string, readonly (Props & { readonly without?: readonly string[] })[]>> = {
   CupertinoSlider: [{ value: 5 }],
+  CupertinoButton: [
+    { color: "#FF007AFF", enabled: false },
+    { sizeStyle: "small" },
+    { minimumSize: { width: 200, height: 100 } },
+  ],
+  MenuAnchor: [{ without: ["child"] }],
+  PopupMenuButton: [{ without: ["child"] }],
+  SegmentedButton: [
+    { selected: [] },
+    {
+      segments: [
+        { value: "Changed text here", label: "A" },
+        { value: "Other", label: "B" },
+      ],
+      without: ["selected"],
+    },
+  ],
   CupertinoSwitch: [{ value: false }, { trackOutlineColor: "#000000FF" }],
   FloatingActionButton: [{ without: ["label"] }, { mini: true, without: ["label"] }],
   IconButton: [{ constraints: { minWidth: 80, minHeight: 80 } }, { isSelected: true }, { enabled: false }],
@@ -170,7 +187,10 @@ export function basesOf(d: Descriptor): readonly Base[] {
   );
   const switched = pick((p) => p.type === "bool" && on.test(p.name));
   const extra = (extraStates[d.name] ?? []).map(({ without, ...props }) => ({
-    props: { ...required, ...filled, ...switched, ...props },
+    // `without` also drops a prop, for a state where the sample values could not be told apart.
+    props: Object.fromEntries(
+      Object.entries({ ...required, ...filled, ...switched, ...props }).filter(([name]) => !without?.includes(name)),
+    ),
     acts: true,
     icons: true,
     ...(without === undefined ? {} : { without }),
@@ -227,6 +247,8 @@ export function screenOf(d: Descriptor, base: Base, props: Props): WidgetNode {
       .filter((s) => s.list !== true && base.without?.includes(s.name) !== true)
       .map((s) => [s.name, base.icons && s.name !== "title" ? icon(`s-${s.name}`) : text(`s-${s.name}`)]),
   );
+  // The sliding control reads its list slot, `segments`.
+  const listSlot = d.name === "CupertinoSlidingSegmentedControl" ? "segments" : undefined;
   const events = base.acts
     ? Object.fromEntries(d.events.map((e) => [e.name, [{ id: "a", action: "showSnackBar", input: {} }]]))
     : {};
@@ -234,9 +256,11 @@ export function screenOf(d: Descriptor, base: Base, props: Props): WidgetNode {
     id: "n",
     type: d.name,
     props: { ...base.props, ...props },
-    slots,
+    slots: (listSlot === undefined ? slots : { ...slots, [listSlot]: childrenOf(d) }) as Readonly<
+      Record<string, WidgetNode>
+    >,
     events,
-    children: childrenOf(d),
+    children: listSlot === undefined ? childrenOf(d) : [],
   };
   if (d.name === "Scaffold") {
     return node;

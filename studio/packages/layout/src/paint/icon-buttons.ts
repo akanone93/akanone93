@@ -34,7 +34,7 @@ const num = (v: unknown): number | undefined => (typeof v === "number" && Number
 /** An icon button's icon colour and size. */
 export function iconButtonForeground(node: ControlNode, theme: PaintTheme): Foreground {
   const p = node.props ?? {};
-  // The back and close buttons pop the page without an action of their own.
+  // The back and close buttons pop the page, and a menu button opens its menu, without an action of their own.
   const disabled = node.type === "IconButton" ? disabledControl(node) : p["enabled"] === false;
   const selected = p["isSelected"] === true;
   const fallback = disabled

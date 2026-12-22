@@ -339,12 +339,23 @@ export const controlPainters: ReadonlyMap<string, ControlPainter> = new Map<stri
 /** The glyphs of the icon buttons that bring their own (#69): Material's `close` and `arrow_back`. */
 const BUTTON_GLYPHS: Readonly<Record<string, string>> = { CloseButton: "close", BackButton: "arrow_back" };
 
+/** Menu buttons show Material's `more_vert` when they are given no `child` of their own. */
+const MENU_BUTTONS: ReadonlySet<string> = new Set(["PopupMenuButton", "MenuAnchor"]);
+
+function glyphName(node: ControlNode): string | undefined {
+  const type = node.type ?? "";
+  if (!MENU_BUTTONS.has(type)) {
+    return BUTTON_GLYPHS[type];
+  }
+  return isObj(node.slots) && node.slots["child"] !== undefined ? undefined : "more_vert";
+}
+
 /** The glyph a `CloseButton` or `BackButton` draws, in an icon button's colour and size; undefined for any other. */
 export function buttonGlyph(
   node: ControlNode,
   theme: PaintTheme,
 ): { name: string; color: Rgba; size: number } | undefined {
-  const name = BUTTON_GLYPHS[node.type ?? ""];
+  const name = glyphName(node);
   if (name === undefined) {
     return undefined;
   }

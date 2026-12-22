@@ -294,6 +294,21 @@ const popupMenuButton: Builder = (node, ctx) => {
   return new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width: side, height: side }) });
 };
 
+/** The segmented button's room, [width] wide; `expandedInsets` shares the whole width, less the insets, instead. */
+function segmentTrack(node: SceneNode, ctx: Parameters<Builder>[1], width: number): RenderBox {
+  const box = (of: number) =>
+    new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width: of, height: 48 }) });
+  const expanded = node.props["expandedInsets"];
+  if (expanded === undefined) {
+    return box(width);
+  }
+  return new RenderPadding({
+    padding: padding(expanded),
+    textDirection: ctx.direction,
+    child: box(Number.POSITIVE_INFINITY),
+  });
+}
+
 /** `SegmentedButton`: every segment as wide as the widest, 48 high with its tap target. */
 const segmentedButton: Builder = (node, ctx) => {
   if (node.props["direction"] === "vertical") {
@@ -318,9 +333,7 @@ const segmentedButton: Builder = (node, ctx) => {
       : scaledSides(scale, [12, 8, 12, 8], [8, 0, 8, 0], [4, 0, 4, 0]);
     widest = Math.max(widest, start + end + body + (icon && text !== null ? iconWidth + spacing : 0));
   }
-  return new RenderConstrainedBox({
-    additionalConstraints: BoxConstraints.tightFor({ width: widest * segments.length, height: 48 }),
-  });
+  return segmentTrack(node, ctx, widest * segments.length);
 };
 
 /** A box named as a part of `node` (`<id>#<name>`), which its painter draws in. */

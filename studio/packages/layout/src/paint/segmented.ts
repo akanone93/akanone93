@@ -9,8 +9,9 @@
  */
 
 import type { PaintText, PlacedGlyph } from "./fields.ts";
-import { type BoxPaint, type PaintTheme, type Rect, roleColor } from "./paint.ts";
-import { M3_TYPE_SCALE, type ResolvedText, typeScaleOf } from "./text-style.ts";
+import { type BoxPaint, deflate, edgeInsets, type PaintTheme, type Rect, resolveColor, roleColor } from "./paint.ts";
+import { M3_TYPE_SCALE, type ResolvedText, resolveTextStyle, typeScaleOf } from "./text-style.ts";
+import { resolveState, type WidgetStateName } from "./widget-state.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -46,16 +47,16 @@ interface Track {
   readonly rtl: boolean;
   readonly style: ResolvedText;
   readonly showCheck: boolean;
+  /** The button's own `style`. */
+  readonly own: Obj;
 }
 
+const statesOf = (selected: boolean) => new Set<WidgetStateName>(selected ? ["selected"] : []);
+
 /** The fill of a selected segment, rounded at the track's ends. */
-function selectedFill(seg: Rect, first: boolean, last: boolean, theme: PaintTheme): BoxPaint {
+function segmentFill(seg: Rect, first: boolean, last: boolean, fill: number): BoxPaint {
   const r = TRACK / 2;
-  return {
-    ...seg,
-    radii: [first ? r : 0, last ? r : 0, last ? r : 0, first ? r : 0],
-    fill: roleColor(theme, "secondaryContainer"),
-  };
+  return { ...seg, radii: [first ? r : 0, last ? r : 0, last ? r : 0, first ? r : 0], fill };
 }
 
 /** One segment's fill, divider, check and label into `out`. */
@@ -69,13 +70,19 @@ function drawSegment(
   // In a right-to-left layout the first segment stands at the right.
   const at = t.rtl ? t.count - 1 - i : i;
   const seg: Rect = { x: t.rect.x + at * t.width, y: t.rect.y, w: t.width, h: TRACK };
-  if (segment.selected) {
-    out.boxes.push(selectedFill(seg, at === 0, at === t.count - 1, theme));
+  const states = statesOf(segment.selected);
+  const fill =
+    resolveColor(resolveState(t.own["backgroundColor"], states), theme) ??
+    (segment.selected ? roleColor(theme, "secondaryContainer") : undefined);
+  if (fill !== undefined) {
+    out.boxes.push(segmentFill(seg, at === 0, at === t.count - 1, fill));
   }
   if (at > 0) {
     out.boxes.push({ x: seg.x, y: seg.y, w: 1, h: TRACK, fill: roleColor(theme, "outline") });
   }
-  const color = roleColor(theme, segment.selected ? "onSecondaryContainer" : "onSurface");
+  const color =
+    resolveColor(resolveState(t.own["foregroundColor"], states), theme) ??
+    roleColor(theme, segment.selected ? "onSecondaryContainer" : "onSurface");
   const check = segment.selected && t.showCheck;
   if (check) {
     const y = seg.y + (TRACK - CHECK) / 2;
@@ -97,19 +104,34 @@ function drawSegment(
   });
 }
 
+/** The outline: the style's `side` over Material's 1 pixel of `outline`. */
+function outline(own: Obj, theme: PaintTheme): { color: number; width: number } {
+  const value = resolveState(own["side"], new Set());
+  const side = isObj(value) ? value : {};
+  const width = typeof side["width"] === "number" ? side["width"] : 1;
+  return { color: resolveColor(side["color"], theme) ?? roleColor(theme, "outline"), width };
+}
+
 /** The paint of a `SegmentedButton` in `r`; undefined when it has no segments. */
 export function segmentedPaint(props: Obj, r: Rect, theme: PaintTheme): SegmentedPaint | undefined {
   const segments = segmentsOf(props);
   if (segments.length === 0) {
     return undefined;
   }
-  const rect: Rect = { x: r.x, y: r.y + (r.h - TRACK) / 2, w: r.w, h: TRACK };
+  const room = props["expandedInsets"] === undefined ? r : deflate(r, edgeInsets(props["expandedInsets"]));
+  const rect: Rect = { x: room.x, y: r.y + (r.h - TRACK) / 2, w: room.w, h: TRACK };
+  const own = isObj(props["style"]) ? props["style"] : {};
+  const label = typeScaleOf(theme).labelLarge ?? M3_TYPE_SCALE.labelLarge;
+  const textStyle = resolveState(own["textStyle"], new Set());
   const track: Track = {
     rect,
     width: rect.w / segments.length,
     count: segments.length,
     rtl: theme.rtl === true,
-    style: { ...(typeScaleOf(theme).labelLarge ?? M3_TYPE_SCALE.labelLarge), italic: false },
+    style: isObj(textStyle)
+      ? resolveTextStyle(textStyle, theme, { ...label, italic: false })
+      : { ...label, italic: false },
+    own,
     showCheck: props["showSelectedIcon"] !== false,
   };
   const out = { boxes: [] as BoxPaint[], texts: [] as PaintText[], glyphs: [] as PlacedGlyph[] };
@@ -120,7 +142,7 @@ export function segmentedPaint(props: Obj, r: Rect, theme: PaintTheme): Segmente
   out.boxes.push({
     ...rect,
     radii: [radius, radius, radius, radius],
-    border: { kind: "all", side: { color: roleColor(theme, "outline"), width: 1 } },
+    border: { kind: "all", side: outline(own, theme) },
   });
   return out;
 }
