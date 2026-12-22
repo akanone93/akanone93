@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { create } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
-import { DevEventSchema, DevJoinState, type DevSessionServiceSendCommandRequest } from "@plux/api";
+import { DevCommandStatus, DevEventSchema, DevJoinState, type DevSessionServiceSendCommandRequest } from "@plux/api";
 import { createStudioI18n } from "@plux/i18n";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -88,6 +88,30 @@ describe("S6.4 device bay ([STU-131] to [STU-134], [WGT-031], [NFR-030])", () =>
     await waitFor(() => expect(commands.map((c) => c.command.case)).toContain("inspectSelect"));
     const sent = commands.find((c) => c.command.case === "inspectSelect");
     expect(sent?.command.value).toMatchObject({ nodePath: "/pages/home/root/children/1/children/0" });
+  });
+
+  test("a device that cannot highlight the selection says why, once [STU-131]", async () => {
+    const commands: DevSessionServiceSendCommandRequest[] = [];
+    const failed = create(DevEventSchema, {
+      sequence: 1n,
+      deviceId: "d1",
+      payload: {
+        case: "commandResult",
+        value: {
+          commandId: "c1",
+          status: DevCommandStatus.FAILED,
+          error: { code: "PLX-9201", reason: "NODE_NOT_FOUND", message: "no node /pages/home/root is on screen" },
+        },
+      },
+    });
+    const bay = renderBay({ devSession: { devices, commands, events: [failed] } });
+    fireEvent.click(await screen.findByRole("button", { name: "Developer console" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Highlight selection on device" }));
+    bay.update({ selectedPath: "/pages/home/root" });
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("The device could not highlight the selected widget");
+    expect(alert.textContent).toContain("no node /pages/home/root is on screen");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 
   test("with the editor open the session runs without the console: a tap still selects in Studio [STU-131]", async () => {

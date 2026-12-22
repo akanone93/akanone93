@@ -19335,6 +19335,12 @@ msgstr "تعذرت قراءة الدوال المنشورة: يُعرض ما ي�
 msgid "functions.placementDevice"
 msgstr "الجهاز"
 
+#. Shown when the device cannot highlight the widget selected in Studio. {reason} is the device's reason.
+#. js-lingui-explicit-id
+#: apps/web/src/features/devices/devices.messages.ts
+msgid "devices.highlightFailed"
+msgstr "تعذّر على الجهاز إبراز الودجت المحدد: {reason}"
+
 #. Below the web address field of the image picker.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/style.messages.ts
