@@ -40,6 +40,7 @@ import 'package:plux_flutter/src/sync/device_targeting.dart';
 import 'package:plux_flutter/src/sync/downloader.dart';
 import 'package:plux_flutter/src/sync/gateway_agent.dart';
 import 'package:plux_flutter/src/sync/metadata_sync.dart';
+import 'package:plux_flutter/src/sync/object_access.dart';
 import 'package:plux_flutter/src/sync/sync_event.dart';
 import 'package:plux_flutter/src/verify/bundle_verifier.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
@@ -202,6 +203,7 @@ final class SyncEngine {
       clock: _clock,
     );
     gateway = GatewayAgent(api: api, auth: _auth, clock: _clock);
+    objects = DeviceObjectAccess(api: api, auth: _auth);
     _metadata = MetadataSync(
       api: api,
       store: MetadataStore(store.root),
@@ -256,6 +258,10 @@ final class SyncEngine {
   /// The device's calls to the gateway, which share its token and DPoP key
   /// (SEC-030).
   late final GatewayAgent gateway;
+
+  /// The device's downloads of stored objects that are not public, which
+  /// share its token and DPoP key too (DEP-041, SEC-021).
+  late final DeviceObjectAccess objects;
   late final MetadataSync _metadata;
   late final ControlSync _control;
   final SecurityConfigStore? _configs;
@@ -274,8 +280,13 @@ final class SyncEngine {
       : SecuritySettings.fromDocument(stored.document, version: stored.version);
 
   /// Fetches the signed control document once (SYN-060) and carries out the
-  /// forced rollback it orders. Never throws; runs beside a sync, since it
-  /// shares only the token and the metadata state.
+  /// forced rollback it orders. Never throws.
+  ///
+  /// It runs beside a sync, which can wait for minutes for a download, and
+  /// never waits for one. The two share the token, the metadata state and
+  /// the store's pointer; each changes them in single steps on what is
+  /// stored then, and a sync looks again at what it started from before it
+  /// accepts a release and before it stages one.
   Future<ControlOutcome> checkControl() => _control.check();
 
   /// Syncs once, reporting [SyncEvent]s to [emit]. Never throws: a failure
@@ -301,6 +312,7 @@ final class SyncEngine {
       _auth.beginSync();
       final token = await _auth.token();
       final pointer = store.pointer;
+      final rollbacks = _control.rollbacksFollowed;
       final active = pointer.active == null
           ? null
           : store.record(pointer.active!);
@@ -432,6 +444,7 @@ final class SyncEngine {
             configError = error;
         }
       }
+      _checkNotRolledBack(rollbacks, m.releaseSequence);
       final accepted = trust;
       if (accepted != null) _metadata.commit(accepted);
       store.accept(m.releaseSequence, res.etag);
@@ -542,6 +555,11 @@ final class SyncEngine {
       for (final w in wanted.where((w) => w.confidential)) {
         await sealed!.plain(w);
       }
+      if (accepted != null && !_metadata.holds(accepted)) {
+        await verify(res);
+        _metadata.commit(trust!);
+      }
+      _checkNotRolledBack(rollbacks, seq);
       final record = ReleaseRecord(
         sequence: seq,
         source: ReleaseSource.sync,
@@ -603,6 +621,23 @@ final class SyncEngine {
     }
   }
 
+  /// Ends the sync of release [sequence] when a forced rollback was followed
+  /// after the sync began, at [before] of them: the device is on the release
+  /// the order names, and must not leave it for one it was fetching before
+  /// (SYN-060, REL-006). What was downloaded stays for a later sync.
+  void _checkNotRolledBack(int before, int sequence) {
+    if (_control.rollbacksFollowed == before) return;
+    throw PluxException(
+      PluxErrorCode.syncFailed,
+      'release $sequence was not staged: a rollback was ordered while it was '
+      'fetched',
+      details: {
+        'sequence': '$sequence',
+        'cause': PluxErrorCode.forcedRollbackApplied.id,
+      },
+    );
+  }
+
   /// The failure of an API call: a refusal for assurance (`PLX-6002`) or a
   /// revoked device (`PLX-6006`) keeps its own code, so the app can tell
   /// them from a network failure; others are sync failures.
@@ -643,8 +678,12 @@ final class SyncEngine {
   /// store lacks, one file per asset as this device prefers it (AST-001),
   /// each checked against the SHA-256 its signed bundle lists; returns the
   /// files the release uses and, apart, those it delivers on demand, which
-  /// no sync downloads (AST-005). [bundleBytes] were already counted against
-  /// [quota]; [planned] learns the bytes the assets add to the download.
+  /// no sync downloads (AST-005). The files of a confidential release are
+  /// served to a device only, so they are asked for as this device at once
+  /// (SEC-053); any other release's first without credentials, and as this
+  /// device when they are not public (DEP-041). [bundleBytes] were already
+  /// counted against [quota]; [planned] learns the bytes the assets add to
+  /// the download.
   Future<(List<String>, List<String>)> _obtainAssets(
     List<RecordBundle> bundles,
     int quota,
@@ -704,18 +743,24 @@ final class SyncEngine {
       );
     }
     planned(needed);
+    final confidential = bundles.any((b) => b.confidential);
     final queue = [...missing];
     Future<void> worker() async {
       while (queue.isNotEmpty) {
         final h = queue.removeAt(0);
         final part = store.partPath('asset-$h');
+        final object = (kind: ObjectKind.assets, hash: h);
         await downloader.fetch(
-          Download(
-            api.endpoint.resolve('v1/objects/assets/${h.substring(0, 2)}/$h'),
-            part,
-            expectedSize: sizes[h],
-          ),
+          confidential
+              ? Download.asDevice(object, part, expectedSize: sizes[h])
+              : Download(
+                  api.objectUrl(ObjectKind.assets, h),
+                  part,
+                  expectedSize: sizes[h],
+                  object: object,
+                ),
           onBytes: progress,
+          device: objects,
         );
         final got = sha256.convert(File(part).readAsBytesSync()).toString();
         if (got != h) {
@@ -742,7 +787,7 @@ final class SyncEngine {
   Future<DeviceToken> recentToken() => _auth.token();
 
   /// Forgets the held token, after the server refused it.
-  void forgetToken() => _auth.forgetToken();
+  void forgetToken(DeviceToken? refused) => _auth.forgetToken(refused);
 
   /// Re-attests the device's key now, after a risk signal (SEC-006).
   Future<void> reattest() => _auth.reattestNow();
@@ -782,8 +827,11 @@ final class SyncEngine {
   }
 
   /// Obtains one bundle: by its delta when the plan offers one against
-  /// the bundle this device holds, else — or when the rebuilt bundle is
-  /// not the signed one — as the full bundle (SYN-011).
+  /// the bundle this device holds, else — or when the delta is not served
+  /// to it, or the rebuilt bundle is not the signed one — as the full bundle
+  /// (SYN-011). The full bundle comes from the plan's URL without
+  /// credentials; when that answers 404 it is asked for by its signed hash
+  /// from the configured server, as this device (DEP-041).
   Future<void> _obtain(
     RecordBundle w,
     ServedBundle? step,
@@ -839,6 +887,10 @@ final class SyncEngine {
           rethrow;
         }
         // Discard the result and fall back to the full bundle, once.
+      } on DownloadFailed catch (e) {
+        // A delta is served while its release is public, and to no device
+        // otherwise: the full bundle then takes its place.
+        if (!e.notFound) rethrow;
       } finally {
         final f = File(part);
         if (f.existsSync()) f.deleteSync();
@@ -846,8 +898,14 @@ final class SyncEngine {
     }
     final part = store.partPath('bundle-${w.hash}');
     await downloader.fetch(
-      Download(step.url, part, expectedSize: size),
+      Download(
+        step.url,
+        part,
+        expectedSize: size,
+        object: (kind: ObjectKind.bundles, hash: w.hash),
+      ),
       onBytes: progress,
+      device: objects,
     );
     try {
       final file = File(part);

@@ -258,6 +258,9 @@ type room struct {
 	// the newest relayed before the logs were read again after a gap.
 	trimmedUpTo uint64
 	replayUpTo  uint64
+	// gaps counts the times a log had dropped entries this replica never
+	// read, which may have been a device's refusal (standing).
+	gaps uint64
 	// users counts the sockets and watchers that keep the follower
 	// running; stop ends it.
 	users int
@@ -279,6 +282,14 @@ type relayDevice struct {
 	outbox   []outFrame
 	outBytes int64
 	link     *link
+	// bundle is the newest bundle frame for the device and doubts counts
+	// what puts in doubt that it holds that set (standing). unchanged is
+	// the manifest hash of its last event when that was a hotApply event
+	// that changed nothing, refused its last refusal of a frame (heard).
+	bundle    lastBundle
+	doubts    uint64
+	unchanged string
+	refused   refusal
 	// socket and connected follow the device's connection events: the
 	// socket the newest one named and whether it was open (DEV-020).
 	socket    string
@@ -442,6 +453,7 @@ func (r *room) read(log string, cursor *string, apply func([]byte)) error {
 			*cursor, r.fresh = "", true
 			r.mu.Lock()
 			r.replayUpTo = r.seq
+			r.gaps++
 			r.mu.Unlock()
 			if last == "" {
 				r.end(plxerr.DevSessionExpired)
@@ -485,6 +497,7 @@ func (r *room) applyEvent(payload []byte) {
 		return
 	}
 	r.seq = max(r.seq, seq)
+	d.heard(deviceSeq, ev)
 	r.relay(ev)
 }
 
@@ -505,22 +518,12 @@ func (r *room) applyFrame(payload []byte) {
 	d := r.device(rec.device)
 	switch rec.kind {
 	case recordHello:
-		d.done = max(d.done, rec.done)
-		d.outSeq = max(d.outSeq, rec.done)
-		kept := d.outbox[:0]
-		d.outBytes = 0
-		for _, f := range d.outbox {
-			// A hello of 0 is a device that carried out nothing, a
-			// restarted app: it is sent the draft afresh, not the frames of
-			// its earlier run, which it would refuse (PLX-9230).
-			if rec.done > 0 && f.frame.GetSequence() > d.done {
-				kept = append(kept, f)
-				d.outBytes += f.size
-			}
-		}
-		d.outbox = kept
+		d.resume(rec.done)
 	case recordFrame:
 		n := rec.frame.GetSequence()
+		if b := rec.frame.GetBundle(); b != nil && n > d.bundle.number {
+			d.bundle = lastBundleOf(n, b)
+		}
 		if n <= d.done || slices.ContainsFunc(d.outbox, func(f outFrame) bool { return f.frame.GetSequence() == n }) {
 			return
 		}
@@ -541,6 +544,28 @@ func (r *room) applyFrame(payload []byte) {
 			signal(d.link.wake)
 		}
 	}
+}
+
+// resume takes a device's hello, which shows the frames up to done carried
+// out; the caller holds the lock.
+func (d *relayDevice) resume(done uint64) {
+	if done == 0 {
+		d.doubts++ // a fresh pairing or a restarted app holds no bundle
+	}
+	d.done = max(d.done, done)
+	d.outSeq = max(d.outSeq, done)
+	kept := d.outbox[:0]
+	d.outBytes = 0
+	for _, f := range d.outbox {
+		// A hello of 0 is a device that carried out nothing, a restarted
+		// app: it is sent the draft afresh, not the frames of its earlier
+		// run, which it would refuse (PLX-9230).
+		if done > 0 && f.frame.GetSequence() > d.done {
+			kept = append(kept, f)
+			d.outBytes += f.size
+		}
+	}
+	d.outbox = kept
 }
 
 // append writes a record to one of the session's logs.

@@ -8,6 +8,7 @@
 // its plugin lists in dynamicAssets (AST-004), and gets the stored file;
 // any other key is reported and never fetched.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -36,11 +37,50 @@ final _dotPath = '/v1/objects/assets/${_dotHash.substring(0, 2)}/$_dotHash';
 /// answers every request with 400, so the objects are served by a mock.
 final List<String> _asked = [];
 
+/// The `Authorization` of each request for the image that is not public.
+final List<String?> _credentials = [];
+
 http.Client _storage() => MockClient((r) async {
   _asked.add(r.url.path);
   return r.url.path == _dotPath
       ? http.Response.bytes(_dot, 200)
       : http.Response('', 404);
+});
+
+/// Plux storage where the image is not public, and the calls that give the
+/// device its token, which the runtime makes on its sync isolate.
+http.Client _guardedStorage() => MockClient((r) async {
+  if (r.url.path == _dotPath) {
+    final authorization = r.headers['authorization'];
+    _credentials.add(authorization);
+    return authorization == 'DPoP plux_dat_dev_1' &&
+            r.headers.containsKey('dpop')
+        ? http.Response.bytes(_dot, 200)
+        : http.Response('', 404);
+  }
+  final answer = switch (r.url.pathSegments.last) {
+    'CreateRegistrationChallenge' => {
+      'challenge': base64.encode(List.filled(32, 1)),
+      'expiresAt': '2100-01-01T00:00:00Z',
+    },
+    'RegisterAttestedDevice' => {
+      'device': {'id': 'dev_1'},
+    },
+    'RefreshDeviceToken' => {
+      'accessToken': 'plux_dat_dev_1',
+      'expiresAt': '2100-01-01T00:00:00Z',
+      'tokenType': 'DPoP',
+      'assuranceLevel': 'AL0',
+    },
+    _ => null,
+  };
+  return answer == null
+      ? http.Response('', 404)
+      : http.Response(
+          jsonEncode(answer),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
 });
 
 /// The widget the probe of [_Probe] stands in for.
@@ -95,6 +135,7 @@ void main() {
   late Harness h;
   setUp(() async {
     _asked.clear();
+    _credentials.clear();
     h = await Harness.create();
   });
   tearDown(() => h.close());
@@ -102,7 +143,11 @@ void main() {
   /// Compiles the widgets project with `dot` delivered on demand and listed
   /// in the gallery's dynamicAssets, starts Plux from it and opens the
   /// media page, the divider built by [probe].
-  Future<void> open(WidgetTester tester, {NodeBuilder? probe}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    NodeBuilder? probe,
+    http.Client Function() storage = _storage,
+  }) async {
     final bundles = await tester.runAsync(
       () => compileDocuments('widgets', (dir) {
         editJson('$dir/assets/index.json', (d) {
@@ -123,7 +168,7 @@ void main() {
       () => h.startFrom(
         bundles!['']!,
         {'gallery': bundles['gallery']!},
-        client: _storage,
+        client: storage,
         widgetPackages: [
           const PluxComponents(),
           if (probe != null) _Probe({_probed: probe}),
@@ -194,6 +239,27 @@ void main() {
       for (final e in h.errors)
         if (e.code != PluxErrorCode.syncFailed) e,
     ], isEmpty);
+  });
+
+  testWidgets('an image that is not public is fetched with the credentials '
+      'the sync isolate gives and shown [AST-005] [DEP-041]', (tester) async {
+    // Another test's page may have shown the same image.
+    imageCache
+      ..clear()
+      ..clearLiveImages();
+    await open(tester, storage: _guardedStorage);
+    final release = h.runtime.active.value!;
+    RawImage raw() => tester.widget<RawImage>(
+      find.descendant(of: image(), matching: find.byType(RawImage)),
+    );
+    await until(tester, () => raw().image != null);
+    expect(
+      release.onDemandPath(_dotHash),
+      isNotNull,
+      reason: 'asked with $_credentials; reported ${h.errors}',
+    );
+    expect(_credentials, [null, 'DPoP plux_dat_dev_1']);
+    expect(raw().image, isNotNull, reason: 'decoded from the fetched file');
   });
 
   testWidgets('a media widget gets the stored file of the listed asset '

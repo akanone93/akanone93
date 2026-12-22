@@ -29,14 +29,19 @@ import 'package:plux_flutter/src/state/scope_state.dart';
 /// its state (STA-001).
 final class PageInstance {
   /// Creates an instance with the [initial] state, or the values [model]
-  /// gives: stored, migrated or default, and computed (STA-003, STA-004).
-  PageInstance(this.initial, {this.model});
+  /// gives: stored, migrated or default, and computed (STA-003, STA-004);
+  /// an entry in [keep] starts with that value.
+  PageInstance(this.initial, {this.model, this.keep = const {}});
 
   /// The declared initial state, by entry name, when there is no [model].
   final Map<String, Object?> initial;
 
   /// The instance's declarations and services.
   final ScopeModel? model;
+
+  /// The values it takes over, by entry name: a page of a hot-applied dev
+  /// bundle from the page it replaces (DEV-010).
+  final Map<String, Object?> keep;
 }
 
 /// The state of a page, component or run instance (STA-001). Nodes
@@ -53,8 +58,9 @@ final class PageStateNotifier extends Notifier<Map<String, Object?>>
   ScopeModel? get model => instance.model;
 
   @override
-  Map<String, Object?> build() =>
-      instance.model == null ? instance.initial : initialValues();
+  Map<String, Object?> build() => instance.model == null
+      ? instance.initial
+      : initialValues(keep: instance.keep);
 }
 
 /// The state of each page, component and run instance, disposed with it.

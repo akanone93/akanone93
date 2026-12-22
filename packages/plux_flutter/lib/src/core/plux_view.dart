@@ -298,6 +298,22 @@ PluxView routedPluxView(
   bool guarded = false,
 }) => PluxView._routed(route, inputs: params, guarded: guarded);
 
+/// The view that shows the page at [context], which stays on screen when a
+/// new release builds its page anew: of a page its guards entered, the view
+/// that ran them. Null outside a [PluxView].
+Object? pluxViewOf(BuildContext context) {
+  Element? view;
+  var last = false;
+  context.visitAncestorElements((e) {
+    // The guards' gate goes with the release; the view above it stays.
+    if (last && e.widget is! _GuardGate) return false;
+    last = e.widget is PluxView;
+    if (last) view = e;
+    return true;
+  });
+  return view;
+}
+
 /// Runs the guards of [view]'s route, then shows the page they enter in
 /// its place, which may be a redirect's target, or the fallback of the
 /// route they refuse (NAV-009). Nothing of the guarded page builds before

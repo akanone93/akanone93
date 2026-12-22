@@ -22,6 +22,7 @@ import type { RenderBox } from "../flutter/render-box.ts";
 import { RenderPadding, RenderPositionedBox } from "../flutter/shifted-box.ts";
 import { IntrinsicColumnWidth, RenderTable, TableCellVerticalAlignment } from "../flutter/table.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
+import { TextScaledBox } from "../measured-text.ts";
 import type { MaterialContext } from "./material-scene.ts";
 import { padding, type SceneNode, type ViewPadding } from "./scene.ts";
 
@@ -318,9 +319,7 @@ const segmentedButton: Builder = (node, ctx) => {
       : scaledSides(scale, [12, 8, 12, 8], [8, 0, 8, 0], [4, 0, 4, 0]);
     widest = Math.max(widest, start + end + body + (icon && text !== null ? iconWidth + spacing : 0));
   }
-  return new RenderConstrainedBox({
-    additionalConstraints: BoxConstraints.tightFor({ width: widest * segments.length, height: 48 }),
-  });
+  return new TextScaledBox(BoxConstraints.tightFor({ width: widest * segments.length, height: 48 }), scale);
 };
 
 /** A box named as a part of `node` (`<id>#<name>`), which its painter draws in. */
@@ -423,33 +422,35 @@ const stepper: Builder = (node, ctx) => {
   const steps = records(node.props["steps"]);
   const current = num(node, "currentStep", 0);
   const parts: RenderBox[] = [];
+  // A canvas that draws the stepper is told where its titles and headers are, as its painter needs at a text scale.
+  const shown = (name: string, box: RenderBox): RenderBox => (ctx.text?.parts === true ? part(node, name, box) : box);
   steps.forEach((step, index) => {
-    const lines: RenderBox[] = [label(node, `title${index}`, String(step["title"] ?? ""), ctx, style("bodyLarge"))];
+    const title = label(node, `title${index}`, String(step["title"] ?? ""), ctx, style("bodyLarge"));
+    const lines: RenderBox[] = [shown(`title${index}`, title)];
     if (typeof step["subtitle"] === "string") {
       lines.push(
         new RenderPadding({
           padding: EdgeInsets.only({ top: 2 }),
           textDirection: ctx.direction,
-          child: label(node, `subtitle${index}`, step["subtitle"], ctx, style("bodySmall")),
+          child: shown(`subtitle${index}`, label(node, `subtitle${index}`, step["subtitle"], ctx, style("bodySmall"))),
         }),
       );
     }
-    parts.push(
-      new RenderConstrainedBox({
-        additionalConstraints: new BoxConstraints({ minHeight: 72 }),
-        child: new RenderPositionedBox({
-          alignment: AlignmentDirectional.centerStart,
+    const header = new RenderConstrainedBox({
+      additionalConstraints: new BoxConstraints({ minHeight: 72 }),
+      child: new RenderPositionedBox({
+        alignment: AlignmentDirectional.centerStart,
+        textDirection: ctx.direction,
+        widthFactor: null,
+        heightFactor: null,
+        child: new RenderPadding({
+          padding: EdgeInsetsDirectional.fromSTEB(60, 0, 24, 0),
           textDirection: ctx.direction,
-          widthFactor: null,
-          heightFactor: null,
-          child: new RenderPadding({
-            padding: EdgeInsetsDirectional.fromSTEB(60, 0, 24, 0),
-            textDirection: ctx.direction,
-            child: column(lines, CrossAxisAlignment.start),
-          }),
+          child: column(lines, CrossAxisAlignment.start),
         }),
       }),
-    );
+    });
+    parts.push(shown(`step${index}`, header));
     if (index === current) {
       parts.push(
         new RenderPadding({

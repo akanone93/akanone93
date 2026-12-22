@@ -156,6 +156,8 @@ export interface TextSpec {
   readonly align?: "center" | "end" | "justify";
   /** At most this many lines, the last ending in an ellipsis; unlimited when absent. */
   readonly maxLines?: number;
+  /** False for lines that do not wrap at `w` but run on past it, from its start; its `clips` cut them at its box. */
+  readonly softWrap?: false;
   /**
    * The font families, in fallback order, the text was measured with (a screen's theme); the canvas's own when absent.
    * Drawing with the measuring fonts keeps a line the layout fitted on one line from wrapping onto the next.

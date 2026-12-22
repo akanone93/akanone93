@@ -8,6 +8,7 @@ import { FileDrop } from "@plux/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactElement, useId, useState } from "react";
 import { withReason } from "../../components/refusal.tsx";
+import { StoredImage } from "../../components/stored-image.tsx";
 import { appAssetsKey, appAssetsQuery } from "../../lib/app-queries.ts";
 import { previewUrlOf } from "../../lib/asset-forms.ts";
 import { useApp } from "../../lib/use-app.tsx";
@@ -90,7 +91,9 @@ export function IconPicker({
               label={asset.name}
               {...(asset.width > 0 && { hint: m.iconSize(asset.width, asset.height) })}
               {...(url !== undefined && {
-                leading: <img src={url} alt={m.iconPreview(asset.name)} className="size-10 rounded-md object-cover" />,
+                leading: (
+                  <StoredImage url={url} alt={m.iconPreview(asset.name)} className="size-10 rounded-md object-cover" />
+                ),
               })}
               onChange={() => onChange(asset.id)}
             />

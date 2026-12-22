@@ -4,14 +4,17 @@
 /**
  * Likenesses of three Layer 2 components that drew as grey boxes (build log #127), as their packages build them on a
  * device: `SecurePinPad` (`plux_flutter`'s secure widgets) and `CurrencyPicker` and `CountryPicker`
- * (`plux_components`). The scene lays each out at the device's size; this draws its parts.
+ * (`plux_components`). The scene lays each out at the device's size; this draws its parts, at another text scale where
+ * and as large as the scene laid them out (`scaled-parts.ts`).
  */
 
-import type { PaintText, PartsPaint, PlacedGlyph } from "./fields.ts";
-import { type BoxPaint, type PaintTheme, type Rect, roleColor } from "./paint.ts";
+import { asMeasured, atScale, type PaintText, type PartsPaint, type PlacedGlyph } from "./fields.ts";
+import { type BoxPaint, type PaintTheme, type Rect, type Rgba, roleColor } from "./paint.ts";
 import { M3_TYPE_SCALE, type ResolvedText, type TypeRole, typeScaleOf } from "./text-style.ts";
 
 type Obj = Record<string, unknown>;
+/** The rect of a part the scene laid out (`key`, `name0`), by name. */
+type PartOf = (name: string) => Rect | undefined;
 
 const styleOf = (theme: PaintTheme, role: TypeRole): ResolvedText => ({
   ...(typeScaleOf(theme)[role] ?? M3_TYPE_SCALE[role]),
@@ -36,9 +39,11 @@ const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"];
  * `SecurePinPad`: `length` empty rings of 14 pixels in `onSurface`, each in a 26-pixel cell, centred; 16 below them
  * four rows of three 80 by 60 keys with their digits in `headlineSmall`, the last row a blank, 0 and delete. The
  * canvas draws the digits in order; a pad with `randomizeLayout` shuffles them on the device only. A right-to-left
- * screen lays each row from the right, as a `Row` does.
+ * screen lays each row from the right, as a `Row` does. The digits, and delete, which is a character on the device,
+ * follow the text scale the keys were laid out with (`#key`); the keys do not, so a line higher than one starts at its
+ * top.
  */
-export function securePinPadPaint(props: Obj, r: Rect, theme: PaintTheme): PartsPaint {
+export function securePinPadPaint(props: Obj, r: Rect, theme: PaintTheme, part?: PartOf): PartsPaint {
   const length = Math.min(12, Math.max(0, Math.trunc(typeof props["length"] === "number" ? props["length"] : 4)));
   const ink = roleColor(theme, "onSurface");
   const rtl = theme.rtl === true;
@@ -55,8 +60,10 @@ export function securePinPadPaint(props: Obj, r: Rect, theme: PaintTheme): Parts
       border: { kind: "all", side: { color: ink, width: 1.5 } },
     });
   }
-  const style = styleOf(theme, "headlineSmall");
-  const lineHeight = style.size * style.height;
+  const key = part?.("key");
+  const style = atScale(styleOf(theme, "headlineSmall"), key);
+  const lineHeight = Math.min(KEY_H, style.size * style.height);
+  const erase = 24 * (key?.textScale ?? 1);
   const keysStart = (r.w - 3 * KEY_W) / 2;
   const texts: PaintText[] = [];
   const glyphs: PlacedGlyph[] = [];
@@ -67,12 +74,12 @@ export function securePinPadPaint(props: Obj, r: Rect, theme: PaintTheme): Parts
       glyphs.push({
         name: "backspace",
         set: "material",
-        size: 24,
+        size: erase,
         color: ink,
-        x: x + (KEY_W - 24) / 2,
-        y: y + (KEY_H - 24) / 2,
-        w: 24,
-        h: 24,
+        x: x + (KEY_W - erase) / 2,
+        y: y + (KEY_H - erase) / 2,
+        w: erase,
+        h: erase,
       });
     } else if (label !== "") {
       texts.push({ text: label, x, y: y + (KEY_H - lineHeight) / 2, w: KEY_W, style, color: ink, align: "center" });
@@ -94,7 +101,7 @@ const COMMON_CURRENCIES = ["CHF", "EUR", "GBP", "JPY", "USD"];
 const SAMPLE_TERRITORIES = ["AT", "CH", "DE", "FR", "GB", "US"];
 
 /** One entry: its code, the name shown and the lead before it. */
-interface Entry {
+export interface PickerEntry {
   readonly code: string;
   readonly name: string;
   readonly lead: string;
@@ -109,8 +116,13 @@ function englishName(code: string, type: "currency" | "region"): string {
   }
 }
 
+/** The hint of a picker's search field. */
+export function pickerHint(props: Obj): string {
+  return typeof props["searchHint"] === "string" ? props["searchHint"] : "Search";
+}
+
 /** The entries a picker of `kind` lists, sorted by name. */
-function entriesOf(props: Obj, kind: "currency" | "country"): Entry[] {
+export function pickerEntries(props: Obj, kind: "currency" | "country"): PickerEntry[] {
   const only = Array.isArray(props["currencies"])
     ? props["currencies"].filter((c): c is string => typeof c === "string")
     : undefined;
@@ -120,90 +132,126 @@ function entriesOf(props: Obj, kind: "currency" | "country"): Entry[] {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Where a picker draws its search field. */
+interface FieldParts {
+  readonly field: Rect;
+  readonly icon: Rect;
+  readonly hint: Rect;
+}
+
+/** Where a picker draws one of its rows, `check` when it is the selected one. */
+interface RowParts {
+  readonly lead: Rect;
+  readonly name: Rect;
+  readonly code: Rect;
+  readonly check?: Rect | undefined;
+}
+
+/** What a picker's parts are placed by without a text scale: its box, its text styles, its direction. */
+interface PickerFrame {
+  readonly r: Rect;
+  readonly large: ResolvedText;
+  readonly medium: ResolvedText;
+  readonly rtl: boolean;
+}
+
+function fieldParts({ r, large, rtl }: PickerFrame): FieldParts {
+  const field: Rect = { x: r.x + PAD, y: r.y + PAD, w: Math.max(0, r.w - 2 * PAD), h: FIELD };
+  const w = Math.max(0, field.w - 60);
+  const h = large.size * large.height;
+  return {
+    field,
+    icon: { x: fromStart(field, 12, 24, rtl), y: field.y + (FIELD - 24) / 2, w: 24, h: 24 },
+    hint: { x: fromStart(field, 48, w, rtl), y: field.y + (FIELD - h) / 2, w, h },
+  };
+}
+
+/** The parts of row `i`, or undefined for a row that is not whole in the box. */
+function rowParts({ r, large, medium, rtl }: PickerFrame, i: number, selected: boolean): RowParts | undefined {
+  const top = r.y + FIELD + 2 * PAD;
+  if (i >= Math.floor((r.y + r.h - top) / TILE)) {
+    return undefined;
+  }
+  const y = top + i * TILE;
+  const textStart = INSET + LEAD + INSET;
+  const w = Math.max(0, r.w - textStart - INSET - (selected ? 40 : 0));
+  const x = fromStart(r, textStart, w, rtl);
+  const nameH = large.size * large.height;
+  const codeH = medium.size * medium.height;
+  const textTop = y + (TILE - nameH - codeH) / 2;
+  return {
+    lead: { x: fromStart(r, INSET, LEAD, rtl), y: y + (TILE - nameH) / 2, w: LEAD, h: codeH },
+    name: { x, y: textTop, w, h: nameH },
+    code: { x, y: textTop + nameH, w, h: codeH },
+    check: { x: fromStart(r, r.w - INSET - 24, 24, rtl), y: y + (TILE - 24) / 2, w: 24, h: 24 },
+  };
+}
+
+/** The search field where the scene laid it out, or undefined without a text scale. */
+function laidField(part: PartOf): FieldParts | undefined {
+  const [field, icon, hint] = [part("field"), part("icon"), part("hint")];
+  return field === undefined || icon === undefined || hint === undefined ? undefined : { field, icon, hint };
+}
+
+/** The parts of row `i` where the scene laid them out, or undefined for a row that is not whole in the box `r`. */
+function laidRow(part: PartOf, r: Rect, i: number): RowParts | undefined {
+  const [row, lead, name, code] = [part(`row${i}`), part(`lead${i}`), part(`name${i}`), part(`code${i}`)];
+  if (row === undefined || lead === undefined || name === undefined || code === undefined) {
+    return undefined;
+  }
+  return row.y + row.h > r.y + r.h ? undefined : { lead, name, code, check: part(`check${i}`) };
+}
+
 /**
  * `CurrencyPicker` and `CountryPicker`: a search field 8 pixels in — a search icon and the hint, over the underline —
  * then two-line list tiles: the lead (the currency's code; a territory's code where the device shows its flag), the
  * name in `bodyLarge` and the code in `bodyMedium` under it, the selected one in `primary` with a check at its end. The
  * canvas has no locale data, so it names them in English; the device names them in its locale and lists every
- * territory.
+ * territory. At another text scale the field and the rows are drawn where the scene laid them out, a row's lead in the
+ * tile's own `labelSmall`.
  */
-export function pickerPaint(props: Obj, r: Rect, theme: PaintTheme, kind: "currency" | "country"): PartsPaint {
+export function pickerPaint(
+  props: Obj,
+  r: Rect,
+  theme: PaintTheme,
+  kind: "currency" | "country",
+  part: PartOf = () => undefined,
+): PartsPaint {
   const rtl = theme.rtl === true;
-  const field: Rect = { x: r.x + PAD, y: r.y + PAD, w: Math.max(0, r.w - 2 * PAD), h: FIELD };
   const muted = roleColor(theme, "onSurfaceVariant");
-  const large = styleOf(theme, "bodyLarge");
-  const medium = styleOf(theme, "bodyMedium");
-  const boxes: BoxPaint[] = [{ ...field, border: { kind: "sides", bottom: { color: muted, width: 1 } } }];
-  const glyphs: PlacedGlyph[] = [
-    {
-      name: "search",
-      set: "material",
-      size: 24,
-      color: muted,
-      x: fromStart(field, 12, 24, rtl),
-      y: field.y + (FIELD - 24) / 2,
-      w: 24,
-      h: 24,
-    },
-  ];
-  const hint = typeof props["searchHint"] === "string" ? props["searchHint"] : "Search";
-  const align = rtl ? ("end" as const) : undefined;
-  const texts: PaintText[] = [
-    {
-      text: hint,
-      x: fromStart(field, 48, Math.max(0, field.w - 60), rtl),
-      y: field.y + (FIELD - large.size * large.height) / 2,
-      w: Math.max(0, field.w - 60),
-      style: large,
-      color: muted,
-      ...(align === undefined ? {} : { align }),
-    },
-  ];
-  const top = r.y + FIELD + 2 * PAD;
-  const fits = Math.max(0, Math.floor((r.y + r.h - top) / TILE));
-  entriesOf(props, kind)
-    .slice(0, fits)
-    .forEach((entry, i) => {
-      const y = top + i * TILE;
-      const selected = entry.code === props["value"];
-      const color = roleColor(theme, selected ? "primary" : "onSurface");
-      const textStart = INSET + LEAD + INSET;
-      const textW = Math.max(0, r.w - textStart - INSET - (selected ? 40 : 0));
-      const lead = { x: fromStart(r, INSET, LEAD, rtl), w: LEAD };
-      const body = { x: fromStart(r, textStart, textW, rtl), w: textW };
-      const titleH = large.size * large.height;
-      const subH = medium.size * medium.height;
-      const textTop = y + (TILE - titleH - subH) / 2;
-      texts.push(
-        {
-          text: entry.lead,
-          ...lead,
-          y: y + (TILE - large.size * large.height) / 2,
-          style: medium,
-          color: roleColor(theme, selected ? "primary" : "onSurfaceVariant"),
-        },
-        { text: entry.name, ...body, y: textTop, style: large, color, ...(align === undefined ? {} : { align }) },
-        {
-          text: entry.code,
-          ...body,
-          y: textTop + titleH,
-          style: medium,
-          color: selected ? color : muted,
-          ...(align === undefined ? {} : { align }),
-        },
-      );
-      if (selected) {
-        glyphs.push({
-          name: "check",
-          set: "material",
-          size: 24,
-          color,
-          x: fromStart(r, r.w - INSET - 24, 24, rtl),
-          y: y + (TILE - 24) / 2,
-          w: 24,
-          h: 24,
-        });
-      }
-    });
+  const frame: PickerFrame = { r, large: styleOf(theme, "bodyLarge"), medium: styleOf(theme, "bodyMedium"), rtl };
+  const laid = laidField(part);
+  const { field, icon, hint } = laid ?? fieldParts(frame);
+  const align = rtl ? { align: "end" as const } : {};
+  const glyph = (name: string, at: Rect, color: Rgba): PlacedGlyph => {
+    const { x, y, w, h } = at;
+    return { name, set: "material", size: 24, color, x, y, w, h };
+  };
+  const place = (text: string, at: Rect, style: ResolvedText, color: Rgba): PaintText => {
+    const { x, y, w } = at;
+    return { text, x, y, w, ...asMeasured(style, at), color };
+  };
+  const underline = { kind: "sides" as const, bottom: { color: muted, width: 1 } };
+  const boxes: BoxPaint[] = [{ x: field.x, y: field.y, w: field.w, h: field.h, border: underline }];
+  const glyphs: PlacedGlyph[] = [glyph("search", icon, muted)];
+  const texts: PaintText[] = [{ ...place(pickerHint(props), hint, frame.large, muted), ...align }];
+  const leadStyle = laid === undefined ? frame.medium : styleOf(theme, "labelSmall");
+  for (const [i, entry] of pickerEntries(props, kind).entries()) {
+    const selected = entry.code === props["value"];
+    const at = laid === undefined ? rowParts(frame, i, selected) : laidRow(part, r, i);
+    if (at === undefined) {
+      break;
+    }
+    const strong = roleColor(theme, selected ? "primary" : "onSurface");
+    const weak = selected ? strong : muted;
+    texts.push(
+      place(entry.lead, at.lead, leadStyle, weak),
+      { ...place(entry.name, at.name, frame.large, strong), ...align },
+      { ...place(entry.code, at.code, frame.medium, weak), ...align },
+    );
+    if (selected && at.check !== undefined) {
+      glyphs.push(glyph("check", at.check, strong));
+    }
+  }
   return { boxes, texts, glyphs };
 }

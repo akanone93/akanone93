@@ -26,6 +26,7 @@ import 'package:plux_flutter/src/verify/bundle_verifier.dart';
 import 'package:plux_flutter/src/verify/jcs.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
 
+import '../sync/fake_device.dart';
 import '../sync/fake_server.dart';
 
 const _limits = VerifierLimits(maxDepth: 64, maxVisits: 1000000);
@@ -183,6 +184,8 @@ void main() {
   late Uint8List app;
   late Uint8List loans;
   late FakePluxServer server;
+  late http.Client client;
+  late FakeDeviceKeys deviceKeys;
 
   ActiveRelease openProduction() {
     final store = ReleaseStore.open(dir.path);
@@ -211,7 +214,7 @@ void main() {
     devRootKeys: keys ?? [devKey],
     limits: _limits,
     httpClient: http.Client.new,
-    endpoint: server.endpoint,
+    objects: fakeObjectAccess(client, server.endpoint, keys: deviceKeys),
     supportsFeature: (_) => true,
     runtimeVersion: '99.0.0',
     reloadProduction: () async {
@@ -224,6 +227,8 @@ void main() {
 
   setUp(() async {
     server = await FakePluxServer.start();
+    client = http.Client();
+    deviceKeys = FakeDeviceKeys();
     base = Directory.systemTemp.createTempSync('plux_dev_overlay');
     // The runtime's layout: <storage>/<app>/<environment>/<channel>.
     dir = Directory('${base.path}/demo/dev/main')..createSync(recursive: true);
@@ -262,6 +267,7 @@ void main() {
   });
 
   tearDown(() async {
+    client.close();
     await server.close();
     if (base.existsSync()) base.deleteSync(recursive: true);
   });
@@ -318,6 +324,110 @@ void main() {
       server.requests.skip(before).where((p) => p.startsWith('/v1/objects/')),
       isEmpty,
     );
+  });
+
+  group('the files of a draft are served to the paired device only', () {
+    late Uint8List changed;
+    late Set<String> files;
+    setUp(() {
+      (changed, _) = _changedLoans();
+      files = filesOf([app, changed]);
+      server.privateObjects.addAll(files.map(objectPath));
+    });
+
+    Future<DevBundle> frame() => _bundle(
+      signer: devPair,
+      keyId: 'dev-1',
+      sequence: 7,
+      app: app,
+      plugin: changed,
+      supply: {changed},
+    );
+
+    test(
+      'every request carries the credentials of the paired device, made on '
+      'the isolate that holds its key [DEV-010] [DEP-041] [SEC-021]',
+      () async {
+        server.objectNonce = 'n-1';
+        final result = await applier().apply(await frame());
+        expect(result.error, isNull);
+        for (final h in files) {
+          expect(active.value!.assetPath(h), isNotNull);
+        }
+        final asked = server.objectRequests;
+        expect(asked.map((r) => r.path).toSet(), files.map(objectPath).toSet());
+        expect(asked.where((r) => !r.asDevice), isEmpty);
+        expect({
+          for (final r in asked) r.claims['jti'],
+        }, hasLength(asked.length));
+        // A key copied to the background isolate would leave these uncounted:
+        // one signature per request, and one for the token exchange.
+        expect(
+          deviceKeys.signed,
+          hasLength(asked.length + server.tokensIssued),
+        );
+        expect(server.tokensIssued, 1);
+      },
+    );
+
+    test('a spent allowance is waited for, a refused token replaced, and the '
+        'frame applied [DEV-010] [DEP-041]', () async {
+      final victim = objectPath(files.first);
+      server
+        ..faults[victim] = [const StatusFault(429, retryAfter: '1')]
+        ..tokenEndsAt = victim;
+      final result = await applier().apply(await frame());
+      expect(result.error, isNull);
+      expect(
+        server.objectRequests.where((r) => r.path == victim),
+        hasLength(3),
+      );
+      expect(server.tokensIssued, 2);
+    });
+
+    test('ending the session gives up a frame that waits for the allowance '
+        '[DEV-010] [DEP-041]', () async {
+      final victim = objectPath(files.first);
+      server.faults[victim] = [const StatusFault(429, retryAfter: '300')];
+      final production = active.value;
+      final overlay = applier();
+      final applying = overlay.apply(await frame());
+      while (!server.objectRequests.any((r) => r.path == victim)) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await overlay.discard().timeout(const Duration(seconds: 30));
+      final result = await applying;
+      expect(result.refused, isTrue);
+      expect(result.error, _code(PluxErrorCode.syncFailed));
+      expect(active.value, same(production));
+      expect(Directory('${dir.path}/dev-session').existsSync(), isFalse);
+      // The next session's frames wait again.
+      server.faults[victim] = [const StatusFault(429, retryAfter: '1')];
+      expect((await overlay.apply(await frame())).error, isNull);
+    });
+
+    test('a file this device may not have, and a device that gets no token, '
+        'refuse the frame without naming a credential '
+        '[DEV-010] [DEP-041] [SEC-021]', () async {
+      final victim = objectPath(files.first);
+      server.deniedObjects.add(victim);
+      final production = active.value;
+      final denied = await applier().apply(await frame());
+      expect(denied.error, _code(PluxErrorCode.syncFailed));
+      final sent = server.objectRequests.where((r) => r.path == victim);
+      expect(sent, hasLength(1), reason: 'a 404 with credentials is final');
+      expect('${denied.error}', isNot(contains(sent.single.token)));
+      expect('${denied.error}', isNot(contains(sent.single.proof)));
+
+      server.objectRequests.clear();
+      server.faults['/plux.v1.DeviceService/RegisterAttestedDevice'] = [
+        const StatusFault(403, code: 'permission_denied'),
+      ];
+      final refused = await applier().apply(await frame());
+      expect(refused.error, _code(PluxErrorCode.syncFailed));
+      expect(server.objectRequests, isEmpty, reason: 'never asked without');
+      expect(active.value, same(production));
+    });
   });
 
   test('an asset file that does not match its signed hash refuses the frame and changes nothing [SEC-052]', () async {
@@ -536,15 +646,16 @@ void main() {
         app: app,
         plugin: changed,
         incompatible: {
-          pageId: ['page', 'session'],
+          pageId: ['page.count', 'page.label', 'page.nothing', 'session'],
         },
       ),
     );
     expect(second.refused, isFalse);
-    expect(second.scopesReset, ['$pageId/page', '$pageId/session']);
+    // The scopes the page declares, as the compiler names them.
+    expect(second.scopesReset, ['$pageId/page.count', '$pageId/page.label']);
     expect(second.error, _code(PluxErrorCode.hotApplyRefused));
     expect(resets.single.$1, pageId);
-    expect(resets.single.$2, ['page', 'session']);
+    expect(resets.single.$2, ['page.count', 'page.label']);
     // Nothing of the second bundle changed a page.
     expect(second.pagesApplied, isEmpty);
     expect(active.value!.sequence, 8);

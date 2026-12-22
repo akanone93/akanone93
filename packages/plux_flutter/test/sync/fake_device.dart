@@ -8,11 +8,15 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:http/http.dart' as http;
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/security/attestation.dart';
 import 'package:plux_flutter/src/security/device_keys.dart';
 import 'package:plux_flutter/src/security/dpop.dart';
 import 'package:plux_flutter/src/sync/api_client.dart';
+import 'package:plux_flutter/src/sync/device_auth.dart';
+import 'package:plux_flutter/src/sync/object_access.dart';
+import 'package:plux_flutter/src/sync/sync_engine.dart';
 
 /// [DeviceKeys] in memory; every created key is new and distinct.
 final class FakeDeviceKeys implements DeviceKeys {
@@ -96,6 +100,33 @@ final class FakeDeviceKeys implements DeviceKeys {
     deleted.add(alias);
     stored.remove(alias);
   }
+}
+
+/// The credentials [keys] give this isolate for the stored objects of the
+/// server at [endpoint], through [client] (DEP-041).
+DeviceObjectAccess fakeObjectAccess(
+  http.Client client,
+  Uri endpoint, {
+  required DeviceKeys keys,
+}) {
+  final api = PluxApiClient(client, endpoint);
+  return DeviceObjectAccess(
+    api: api,
+    auth: DeviceAuth(
+      api: api,
+      keys: keys,
+      attestation: FakeAttestation(),
+      credentials: MemoryCredentialStore(),
+      appId: 'app_fake',
+      environment: 'production',
+      device: const DeviceInfo(
+        platform: 'android',
+        osVersion: '14',
+        runtimeVersion: '0.1.0',
+        hostBuild: '1',
+      ),
+    ),
+  );
 }
 
 /// [Attestation] with canned answers that records its calls.

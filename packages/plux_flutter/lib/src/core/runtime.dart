@@ -64,6 +64,7 @@ import 'package:plux_flutter/src/devtools_api/dev_commands.dart';
 import 'package:plux_flutter/src/devtools_api/dev_events.dart';
 import 'package:plux_flutter/src/devtools_api/dev_kept.dart';
 import 'package:plux_flutter/src/devtools_api/dev_overlay.dart';
+import 'package:plux_flutter/src/devtools_api/dev_page_state.dart';
 import 'package:plux_flutter/src/devtools_api/dev_pairing.dart';
 import 'package:plux_flutter/src/devtools_api/dev_preview.dart';
 import 'package:plux_flutter/src/devtools_api/dev_session.dart'
@@ -127,6 +128,7 @@ import 'package:plux_flutter/src/sync/control_sync.dart' show ControlOutcome;
 import 'package:plux_flutter/src/sync/device_auth.dart';
 import 'package:plux_flutter/src/sync/device_targeting.dart';
 import 'package:plux_flutter/src/sync/metadata_sync.dart';
+import 'package:plux_flutter/src/sync/object_access.dart';
 import 'package:plux_flutter/src/sync/sync_engine.dart';
 import 'package:plux_flutter/src/sync/sync_event.dart';
 import 'package:plux_flutter/src/sync/sync_lock.dart';
@@ -1153,6 +1155,9 @@ final class PluxRuntime with WidgetsBindingObserver {
     failure: (e) => unawaited(failure(e)),
     imageCacheDirectory: '$_root/images',
     httpClient: _httpClient,
+    // The sync isolate holds the device's token. A reconstruction runs as
+    // no device: it registers none and fetches public files only (SEC-142).
+    objects: reconstructing ? null : _worker,
     statePersistence: statePersistence,
     experiments: experiments,
     assets: assets,
@@ -1162,6 +1167,7 @@ final class PluxRuntime with WidgetsBindingObserver {
     data: reconstructing ? null : _dataServices,
     secureUi: secureUi,
     devStateTap: kPluxDevtools ? _devState : null,
+    devPages: _devPages,
     replayStateTap: _replayState,
     pinnedMedia: () => settings.value.flag(SecuritySetting.pinnedMediaOnly),
     actions: ActionServices(
@@ -2091,11 +2097,6 @@ final class PluxRuntime with WidgetsBindingObserver {
     if (container == null) {
       throw StateError('the runtime is not connected to its container');
     }
-    final applier = _devApplier(
-      container,
-      devRootKeys,
-      keepAs == null ? null : _devKeep(keepAs),
-    );
     final commands = RuntimeDevCommands(
       runtime: this,
       container: container,
@@ -2115,6 +2116,12 @@ final class PluxRuntime with WidgetsBindingObserver {
         runtimeVersion: PluxRuntimeInfo.version,
         hostBuild: config.hostBuild,
       ),
+    );
+    final applier = _devApplier(
+      container,
+      devRootKeys,
+      keepAs == null ? null : _devKeep(keepAs),
+      DeviceObjectAccess(api: api, auth: auth),
     );
     try {
       final channel = await DevChannel.pair(
@@ -2141,11 +2148,13 @@ final class PluxRuntime with WidgetsBindingObserver {
 
   /// The overlay applier of a dev session or a kept app over this
   /// runtime's store and active release, verified against [devRootKeys]
-  /// (development keys the host pinned, never the production ones).
+  /// (development keys the host pinned, never the production ones). It
+  /// downloads the session's files with the credentials of [objects].
   DevOverlayApplier _devApplier(
     ProviderContainer container,
     List<PluxPublicKey> devRootKeys,
     DevKeep? keep,
+    ObjectAccess objects,
   ) => DevOverlayApplier(
     storeRoot: _root,
     active: active,
@@ -2155,7 +2164,7 @@ final class PluxRuntime with WidgetsBindingObserver {
     devRootKeys: [for (final k in devRootKeys) k.toTrustedKey()],
     limits: _limits,
     httpClient: _httpClient,
-    endpoint: config.endpoint,
+    objects: objects,
     assets: assets,
     downloadParallelism: config.downloadParallelism,
     diskQuota: config.diskQuota,
@@ -2163,13 +2172,10 @@ final class PluxRuntime with WidgetsBindingObserver {
     supportsFeature: features.supports,
     runtimeVersion: PluxRuntimeInfo.version,
     reloadProduction: _load,
-    resetScopes: (page, scopes) {
-      // App and plugin scopes restart; page and component scopes are
-      // rebuilt from the overlay release when its pages render again.
-      if (scopes.contains('app')) {
-        container.read(appStateProvider.notifier).restart();
-      }
-    },
+    // The compiler names scopes of pages only. The app's and a plugin's
+    // entries keep their values by name and type in every new release.
+    hotApplied: _devPages?.applied,
+    resetScopes: (page, scopes) => _devPages?.reset(page, scopes),
     report: _report,
     live: () => control.value,
     facts: _targetingFacts,
@@ -2207,8 +2213,13 @@ final class PluxRuntime with WidgetsBindingObserver {
       container,
       devRootKeys,
       _devKeep(about?.name ?? config.appId),
+      _worker,
     ).openKept();
   }
+
+  /// What the pages on screen keep when a dev bundle is hot-applied
+  /// (`DEV-010`); null in a build without devtools.
+  final DevPageState? _devPages = kPluxDevtools ? DevPageState() : null;
 
   DevEventBridge? _devBridge;
 

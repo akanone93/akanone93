@@ -133,13 +133,25 @@ func (s *Service) CreateRelease(ctx context.Context, p auth.Principal, appID, en
 		if err != nil {
 			return failure(err, "release")
 		}
-		if err := storeReports(ctx, q, row, reports); err != nil {
-			return err
-		}
-		out.Functions, err = s.pinFunctions(ctx, tx, env, storage.MustUUID(out.ID), grants)
+		out.Functions, err = s.completeRelease(ctx, tx, env, row, reports, grants)
 		return err
 	})
 	return out, diags, err
+}
+
+// completeRelease stores what belongs to a release just made: its reports,
+// the functions it pins, which it returns, and last who may download its
+// objects (place).
+func (s *Service) completeRelease(ctx context.Context, tx pgx.Tx, env dbgen.Environment, row dbgen.Release, reports map[ReportKind][]byte, grants []functionGrant) ([]Function, error) {
+	q := dbgen.New(tx)
+	if err := storeReports(ctx, q, row, reports); err != nil {
+		return nil, err
+	}
+	functions, err := s.pinFunctions(ctx, tx, env, row.ID, grants)
+	if err != nil {
+		return nil, err
+	}
+	return functions, s.place(ctx, q, env.OrganizationID, placement{release: row, env: env})
 }
 
 // CheckRelease runs the checks CreateRelease makes of a set of versions in an
@@ -637,7 +649,8 @@ func CoveredBy(approvalRequestID string) PromoteOption {
 	return func(o *promoteOptions) { o.coveredBy = approvalRequestID }
 }
 
-// point sets a channel to a release.
+// point sets a channel to a release. It is the last thing its transaction
+// changes (place).
 func (s *Service) point(ctx context.Context, tx pgx.Tx, p auth.Principal, env dbgen.Environment, channelKey string, row dbgen.Release) error {
 	q := dbgen.New(tx)
 	if channelKey == "" {
@@ -665,10 +678,13 @@ func (s *Service) point(ctx context.Context, tx pgx.Tx, p auth.Principal, env db
 			return failure(err, "release")
 		}
 	}
-	return s.record(ctx, tx, p, audit.Entry{
+	if err := s.record(ctx, tx, p, audit.Entry{
 		Action: audit.ReleasePromoted, TargetKind: "release", TargetID: storage.ID(row.ID),
 		Detail: fmt.Sprintf("sequence %d to %s/%s", row.Sequence, env.Key, channelKey),
-	})
+	}); err != nil {
+		return err
+	}
+	return s.place(ctx, q, env.OrganizationID, placement{release: row, env: env, delivered: true})
 }
 
 // RollbackRelease creates a release whose content equals an earlier one,

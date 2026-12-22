@@ -8,11 +8,11 @@
     {
       "plugin": "",
       "version": 1,
-      "sha256": "ae4a3896fcca48ef387ed51d32cae1f0668b06e58bed0af9976891a670463302",
+      "sha256": "2252c30bfb7bb448fc643a4f49f809b12f8de5fb758f947a8cd63249dfd183e0",
       "file": "bundles/_app.pxb",
       "keyId": "6f2f732c84351d4da8d053c8f7e4e1de",
       "algorithm": "ed25519",
-      "signature": "FWZwebX7eTiGfo4DHKVRlMaBOzGbPSqFpdGK1l1R1j3eW/MZVHJUeE17vWbp9c7MzPXrmnwMzR7Yk8iZFUR+AA=="
+      "signature": "bdgoSWQGqr4K+/QgX2goy1IPfLFSJQpAKVExN1aVxucXySihpF7kyDquGWeg5sUzANuJU7mIeZDcqAlhaPsSBw=="
     },
     {
       "plugin": "welcome",

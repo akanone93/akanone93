@@ -131,7 +131,12 @@ sealed class Fault {
 /// Answer with [status] and an optional `Retry-After`.
 final class StatusFault extends Fault {
   /// Creates the fault.
-  const StatusFault(this.status, {this.retryAfter, this.code = 'unavailable'});
+  const StatusFault(
+    this.status, {
+    this.retryAfter,
+    this.code = 'unavailable',
+    this.headers = const {},
+  });
 
   /// The status.
   final int status;
@@ -141,6 +146,9 @@ final class StatusFault extends Fault {
 
   /// The header value.
   final String? retryAfter;
+
+  /// Other headers of the answer.
+  final Map<String, String> headers;
 }
 
 /// Send the first [bytes] of the body, then close the connection.
@@ -156,6 +164,35 @@ final class DropFault extends Fault {
 final class CorruptFault extends Fault {
   /// Creates the fault.
   const CorruptFault();
+}
+
+/// A request of a stored object, as the server received it.
+final class SeenObject {
+  /// Creates the record.
+  const SeenObject(this.path, this.authorization, this.proof, this.range);
+
+  /// The object's path.
+  final String path;
+
+  /// The `Authorization` header, if any.
+  final String? authorization;
+
+  /// The `DPoP` header, if any.
+  final String? proof;
+
+  /// The `Range` header, if any.
+  final String? range;
+
+  /// Whether it carried credentials of any kind.
+  bool get asDevice => authorization != null || proof != null;
+
+  /// The access token it carried.
+  String get token => authorization!.substring('DPoP '.length);
+
+  /// The claims of its proof (the fake checks no signature).
+  Map<String, Object?> get claims => jsonDecode(
+    utf8.decode(base64Url.decode(base64Url.normalize(proof!.split('.')[1]))),
+  ) as Map<String, Object?>;
 }
 
 /// The fake server.
@@ -219,6 +256,10 @@ final class FakePluxServer {
   /// The server's base URL.
   Uri get endpoint => Uri.parse('http://127.0.0.1:${_server.port}/');
 
+  /// Answers a request itself, before anything here does, and says whether
+  /// it did: a dev session's pairing and socket.
+  Future<bool> Function(HttpRequest request)? intercept;
+
   /// The app, environment and channel it serves.
   static const app = 'app_fake',
       environment = 'production',
@@ -258,6 +299,38 @@ final class FakePluxServer {
 
   /// `Range` headers of object requests.
   final List<String> ranges = [];
+
+  /// The paths of the objects that are not public (DEP-041, ADR-0117): a
+  /// request without credentials is told they do not exist, one with the
+  /// device's token and a valid proof of this very request is served.
+  final Set<String> privateObjects = {};
+
+  /// The private objects this device may not have either.
+  final Set<String> deniedObjects = {};
+
+  /// Every request of a stored object, in order.
+  final List<SeenObject> objectRequests = [];
+
+  /// When set, the nonce the proof of a private object's request must carry
+  /// (RFC 9449 §8.2); every answer to such a request names it.
+  String? objectNonce;
+
+  /// The proofs' `jti` seen: a second use of one is a replay.
+  final Set<Object?> _jtis = {};
+
+  /// Which tokens are good for objects: raising it ends those issued before.
+  int tokenGeneration = 0;
+
+  /// When set, the private object whose next request with credentials finds
+  /// that its token has ended.
+  String? tokenEndsAt;
+
+  /// Token exchanges answered.
+  int tokensIssued = 0;
+
+  /// When set, where the manifest says its bundles and deltas are, instead
+  /// of on this server: a CDN or a storage service.
+  Uri? storage;
 
   /// Bytes of each manifest response body.
   final List<int> manifestResponseSizes = [];
@@ -439,8 +512,51 @@ final class FakePluxServer {
     deltas['${Goldens.hashOf(from)}→${Goldens.hashOf(to)}'] = delta;
   }
 
+  /// The answer to a request of the private object at [seen] that is not
+  /// the object: its status and `WWW-Authenticate` error; null to serve it.
+  (int, String?)? _refusal(SeenObject seen) {
+    if (!seen.asDevice) return (404, null);
+    final auth = seen.authorization;
+    if (auth == null || !auth.startsWith('DPoP ') || seen.proof == null) {
+      return (401, 'invalid_token');
+    }
+    if (tokenEndsAt == seen.path) {
+      tokenEndsAt = null;
+      tokenGeneration++;
+    }
+    if (!seen.token.endsWith(_tokenSuffix)) return (401, 'invalid_token');
+    final claims = seen.claims;
+    final ath = base64Url
+        .encode(sha256.convert(utf8.encode(seen.token)).bytes)
+        .replaceAll('=', '');
+    if (claims['htm'] != 'GET' ||
+        claims['htu'] != endpoint.resolve(seen.path).toString() ||
+        claims['ath'] != ath ||
+        !_jtis.add(claims['jti'])) {
+      return (401, 'invalid_dpop_proof');
+    }
+    if (objectNonce != null && claims['nonce'] != objectNonce) {
+      return (401, 'use_dpop_nonce');
+    }
+    return deniedObjects.contains(seen.path) ? (404, null) : null;
+  }
+
+  String get _tokenSuffix => tokenGeneration == 0 ? '' : '_g$tokenGeneration';
+
   Future<void> _handle(HttpRequest req) async {
     requests.add(req.uri.path);
+    if (await intercept?.call(req) ?? false) return;
+    SeenObject? seen;
+    if (req.uri.path.startsWith('/v1/objects/')) {
+      objectRequests.add(
+        seen = SeenObject(
+          req.uri.path,
+          req.headers.value('authorization'),
+          req.headers.value('dpop'),
+          req.headers.value('range'),
+        ),
+      );
+    }
     final queued = faults[req.uri.path];
     final fault = queued == null || queued.isEmpty ? null : queued.removeAt(0);
     final res = req.response;
@@ -449,6 +565,7 @@ final class FakePluxServer {
       if (fault.retryAfter != null) {
         res.headers.set('Retry-After', fault.retryAfter!);
       }
+      fault.headers.forEach(res.headers.set);
       res.headers.contentType = ContentType.json;
       res.write(jsonEncode({'code': fault.code, 'message': 'injected'}));
       await res.close();
@@ -477,6 +594,18 @@ final class FakePluxServer {
       res.write(text);
       await res.close();
       return;
+    }
+    if (seen != null && privateObjects.contains(seen.path)) {
+      final nonce = objectNonce;
+      if (seen.asDevice && nonce != null) res.headers.set('DPoP-Nonce', nonce);
+      if (_refusal(seen) case (final status, final error)?) {
+        res.statusCode = status;
+        if (error != null) {
+          res.headers.set('WWW-Authenticate', 'DPoP error="$error"');
+        }
+        await res.close();
+        return;
+      }
     }
     final meta = metadata;
     final named = meta == null
@@ -580,10 +709,11 @@ final class FakePluxServer {
             {'code': 'unauthenticated', 'message': 'unknown device'},
           );
         }
+        tokensIssued++;
         return (
           200,
           {
-            'accessToken': 'plux_dat_${body['deviceId']}',
+            'accessToken': 'plux_dat_${body['deviceId']}$_tokenSuffix',
             'expiresAt': '2100-01-01T00:00:00Z',
             'tokenType': 'DPoP',
             'assuranceLevel': assuranceLevel,
@@ -780,7 +910,8 @@ final class FakePluxServer {
         .sign(signed, keyPair: _key);
     Map<String, Object?> descriptor(String key, Uint8List b) {
       final hash = Goldens.hashOf(b);
-      final full = serveObject('bundles', b, name: hash);
+      String at(String path) => storage?.resolve(path).toString() ?? path;
+      final full = at(serveObject('bundles', b, name: hash));
       final have = installed[key];
       Map<String, Object?> step;
       if (have == hash) {
@@ -792,7 +923,7 @@ final class FakePluxServer {
         step = {
           'action': 'delta',
           'from': 'sha256:$have',
-          'url': serveObject('deltas', d),
+          'url': at(serveObject('deltas', d)),
           'size': '${d.length}',
         };
       } else {

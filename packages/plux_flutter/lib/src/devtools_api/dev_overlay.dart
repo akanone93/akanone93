@@ -29,8 +29,9 @@
 ///
 /// The overlay release brings its own asset files (ADR-0117): those the
 /// verified bundles index, downloaded by hash from the server's object route
-/// and checked against the size and SHA-256 the signed bundles list, as a
-/// release's sync does; a dev session needs no published release.
+/// as the device paired with the session (`DEP-041`), and checked against
+/// the size and SHA-256 the signed bundles list, as a release's sync does; a
+/// dev session needs no published release.
 ///
 /// A host that keeps its dev bundles — the Plux Dev app, through [DevKeep]
 /// — keeps the last applied set after the session, sealed, and opens it
@@ -38,7 +39,8 @@
 /// any other host discards the overlay when the session ends.
 ///
 /// The hashing, writing and downloading run on a background isolate
-/// (layering rule L-6).
+/// (layering rule L-6), which asks this one for the credentials of each
+/// request and never holds the device's token or key.
 /// Everything here sits behind [kPluxDevtools].
 library;
 
@@ -58,6 +60,9 @@ import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
 import 'package:plux_flutter/src/control/live_control.dart';
 import 'package:plux_flutter/src/core/active_release.dart';
 import 'package:plux_flutter/src/devtools_api/dev_kept.dart';
+import 'package:plux_flutter/src/devtools_api/dev_objects.dart';
+import 'package:plux_flutter/src/devtools_api/dev_page_state.dart'
+    show devPageScopes;
 import 'package:plux_flutter/src/devtools_api/dev_session.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
 import 'package:plux_flutter/src/experiments/targeting.dart';
@@ -68,6 +73,7 @@ import 'package:plux_flutter/src/store/release_record.dart';
 import 'package:plux_flutter/src/store/release_store.dart';
 import 'package:plux_flutter/src/sync/api_client.dart' show ApiError;
 import 'package:plux_flutter/src/sync/downloader.dart';
+import 'package:plux_flutter/src/sync/object_access.dart';
 import 'package:plux_flutter/src/verify/bundle_verifier.dart';
 import 'package:plux_flutter/src/verify/jcs.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
@@ -78,8 +84,8 @@ export 'package:plux_flutter/src/devtools_api/dev_kept.dart'
 /// The largest dev manifest envelope accepted, in bytes.
 const int _maxEnvelopeBytes = 2 << 20;
 
-/// Resets the state [scopes] of the page [pageId] to the defaults of the
-/// release now active.
+/// Resets the state [scopes] of the page [pageId], each `page.<entry>`, to
+/// the defaults of the release now active.
 typedef DevScopeReset = FutureOr<void> Function(
   String pageId,
   List<String> scopes,
@@ -115,7 +121,9 @@ final class DevOverlayApplier implements DevBundleApplier {
   /// keys the host pinned — never the production ones — and sign dev
   /// manifests directly with the `targets` role. [reloadProduction] opens
   /// the production store's active release into [active] again, as the
-  /// runtime does after an activation; [resetScopes] resets state.
+  /// runtime does after an activation; [resetScopes] resets state, and
+  /// [hotApplied] hears of each release a dev bundle becomes before it is
+  /// active.
   DevOverlayApplier({
     required this.storeRoot,
     required this.active,
@@ -125,11 +133,12 @@ final class DevOverlayApplier implements DevBundleApplier {
     required this.devRootKeys,
     required this.limits,
     required this.httpClient,
-    required this.endpoint,
+    required this.objects,
     required this.supportsFeature,
     required this.runtimeVersion,
     required this.reloadProduction,
     required this.resetScopes,
+    this.hotApplied,
     this.assets = AssetDevice.plain,
     this.downloadParallelism = 4,
     this.diskQuota,
@@ -170,9 +179,10 @@ final class DevOverlayApplier implements DevBundleApplier {
   /// isolate: the runtime's, as for a release's sync (ADR-0117).
   final http.Client Function() httpClient;
 
-  /// The Plux server, whose content-addressed object route serves the asset
-  /// files the dev bundles index (ADR-0117).
-  final Uri endpoint;
+  /// The credentials of the paired device, which every download of a file
+  /// the dev bundles index carries: a draft's files are served to no one
+  /// else (ADR-0117, `DEP-041`). They are used on this isolate.
+  final ObjectAccess objects;
 
   /// Which file of each asset this device uses, as for a release.
   final AssetDevice assets;
@@ -200,6 +210,10 @@ final class DevOverlayApplier implements DevBundleApplier {
   /// Resets the state scopes of a page.
   final DevScopeReset resetScopes;
 
+  /// Called with the release of each applied bundle, before [active] shows
+  /// it, and with null when the session is over.
+  final void Function(ActiveRelease? release)? hotApplied;
+
   /// Receives problems of the overlay release.
   final void Function(PluxException error)? report;
 
@@ -223,7 +237,14 @@ final class DevOverlayApplier implements DevBundleApplier {
   DateTime? _receivedAt;
   int _highest = 0;
   bool _started = false;
+
+  /// The scopes the frames since the last applied bundle named, by page: a
+  /// frame says what changed since the one before it, so when this device
+  /// refuses one, the next that applies brings that change without naming
+  /// it.
+  final Map<String, Set<String>> _incompatible = {};
   Future<void> _tail = Future<void>.value();
+  DownloadWaits _waits = DownloadWaits();
 
   @override
   Future<DevApplyResult> apply(DevBundle bundle) {
@@ -246,7 +267,11 @@ final class DevOverlayApplier implements DevBundleApplier {
   }
 
   Future<DevApplyResult> _apply(DevBundle bundle) async {
+    for (final e in bundle.incompatibleScopes.entries) {
+      (_incompatible[e.key] ??= {}).addAll(e.value);
+    }
     final now = _clock();
+    final access = DevObjectServer(objects, _waits);
     final job = _Job(
       manifest: bundle.manifest,
       sections: bundle.sections,
@@ -266,7 +291,7 @@ final class DevOverlayApplier implements DevBundleApplier {
       keeps: keep != null,
       fetch: _AssetFetch(
         httpClient: httpClient,
-        endpoint: endpoint,
+        access: access.port,
         device: assets,
         parallelism: downloadParallelism,
         diskQuota: diskQuota ?? PluxLimit.deviceDiskQuota.max,
@@ -279,6 +304,8 @@ final class DevOverlayApplier implements DevBundleApplier {
     } on PluxException catch (e) {
       _discardUnreferenced();
       return DevApplyResult(error: _refusal(e));
+    } finally {
+      access.close();
     }
     for (final f in staged.features) {
       if (!supportsFeature(f)) {
@@ -313,12 +340,22 @@ final class DevOverlayApplier implements DevBundleApplier {
     _receivedAt = now;
     final previous = active.value;
     _production ??= previous;
+    // The frame is not signed as the bundle is: a scope that no version of
+    // the page declares is not one, and is ignored.
+    final resets = <String, List<String>>{
+      for (final MapEntry(key: page, value: scopes) in _incompatible.entries)
+        page: scopes.intersection({
+          ...devPageScopes(release, page),
+          if (previous != null) ...devPageScopes(previous, page),
+        }).toList(),
+    };
+    _incompatible.clear();
     if (_overlay != null) _overlay!.retire();
     _overlay = release;
+    hotApplied?.call(release);
     active.value = release;
     final reset = <String>[];
-    for (final MapEntry(key: page, value: scopes)
-        in bundle.incompatibleScopes.entries) {
+    for (final MapEntry(key: page, value: scopes) in resets.entries) {
       if (scopes.isEmpty) continue;
       await resetScopes(page, scopes);
       reset.addAll([for (final s in scopes) '$page/$s']);
@@ -338,7 +375,11 @@ final class DevOverlayApplier implements DevBundleApplier {
 
   @override
   Future<void> discard() async {
+    // The session is over: a frame whose downloads wait for the device's
+    // allowance is given up rather than waited for.
+    _waits.cancel();
     await _tail;
+    _waits = DownloadWaits();
     if (keep != null) return _closeLive();
     final production = _production;
     final overlay = _overlay;
@@ -346,6 +387,8 @@ final class DevOverlayApplier implements DevBundleApplier {
     _overlay = null;
     _started = false;
     _highest = 0;
+    _incompatible.clear();
+    hotApplied?.call(null);
     if (overlay != null) await reloadProduction();
     production?.retire();
     final dir = Directory(_overlayRoot);
@@ -381,6 +424,8 @@ final class DevOverlayApplier implements DevBundleApplier {
   Future<void> _closeLive() async {
     _started = false;
     _highest = 0;
+    _incompatible.clear();
+    hotApplied?.call(null);
     if (_overlay == null) return;
     try {
       if (await _openKept() == null) return;
@@ -571,7 +616,7 @@ final class _Job {
 final class _AssetFetch {
   const _AssetFetch({
     required this.httpClient,
-    required this.endpoint,
+    required this.access,
     required this.device,
     required this.parallelism,
     required this.diskQuota,
@@ -579,7 +624,9 @@ final class _AssetFetch {
   });
 
   final http.Client Function() httpClient;
-  final Uri endpoint;
+
+  /// The [DevObjectServer] that authenticates each request.
+  final SendPort access;
   final AssetDevice device;
   final int parallelism;
   final int diskQuota;
@@ -1030,8 +1077,9 @@ int _quotaOf(Uint8List app, int cap) {
   return quota < cap ? quota : cap;
 }
 
-/// Downloads [missing] from the object route into [overlay], each checked
-/// against the size and SHA-256 its bundle lists before it is committed.
+/// Downloads [missing] from the object route into [overlay] as the paired
+/// device, each checked against the size and SHA-256 its bundle lists before
+/// it is committed.
 Future<void> _download(
   _AssetFetch fetch,
   ReleaseStore overlay,
@@ -1041,17 +1089,26 @@ Future<void> _download(
   final token = fetch.rootIsolateToken;
   if (token != null) BackgroundIsolateBinaryMessenger.ensureInitialized(token);
   final client = fetch.httpClient();
-  final downloader = Downloader(client, parallelism: fetch.parallelism);
+  final access = DevObjectClient(fetch.access);
+  final downloader = Downloader(
+    client,
+    parallelism: fetch.parallelism,
+    sleep: access.sleep,
+  );
   final queue = [...missing];
   Future<void> worker() async {
     while (queue.isNotEmpty) {
       final h = queue.removeAt(0);
       final part = overlay.partPath('asset-$h');
-      final url = fetch.endpoint.resolve(
-        'v1/objects/assets/${h.substring(0, 2)}/$h',
-      );
       try {
-        await downloader.fetch(Download(url, part, expectedSize: sizes[h]));
+        await downloader.fetch(
+          Download.asDevice(
+            (kind: ObjectKind.assets, hash: h),
+            part,
+            expectedSize: sizes[h],
+          ),
+          device: access,
+        );
       } on DownloadFailed catch (e) {
         throw PluxException(
           PluxErrorCode.syncFailed,

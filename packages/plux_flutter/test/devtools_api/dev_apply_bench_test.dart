@@ -21,6 +21,7 @@ import 'package:plux_flutter/src/verify/bundle_verifier.dart';
 import 'package:plux_flutter/src/verify/jcs.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
 
+import '../sync/fake_device.dart';
 import '../sync/fake_server.dart';
 
 /// The device's share of the edit-to-device latency (NFR-030, DEV-010):
@@ -147,6 +148,8 @@ void main() {
       // them once, and no measured edit adds one (ADR-0117).
       final server = await FakePluxServer.start();
       addTearDown(server.close);
+      final client = http.Client();
+      addTearDown(client.close);
       final (devKey, devPair) = await _key('dev-1');
       final app = _read('loan-calculator/demo.pxb');
       final loans = _read('loan-calculator/loans.pxb');
@@ -194,7 +197,11 @@ void main() {
         devRootKeys: [devKey],
         limits: _limits,
         httpClient: http.Client.new,
-        endpoint: server.endpoint,
+        objects: fakeObjectAccess(
+          client,
+          server.endpoint,
+          keys: FakeDeviceKeys(),
+        ),
         supportsFeature: (_) => true,
         runtimeVersion: '99.0.0',
         reloadProduction: () async {
