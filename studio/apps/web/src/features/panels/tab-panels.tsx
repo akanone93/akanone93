@@ -66,7 +66,7 @@ function StateRow({
     name,
     names.filter((n) => n !== entry.name),
   );
-  const defaultBad = parseDefault(text) === undefined;
+  const defaultBad = parseDefault(text, entry.type) === undefined;
   const commit = (field: string, value: unknown) => {
     if (path !== undefined) {
       session.edit(path, setFieldRecipe(entry.id, field, value), { group: `state:${entry.id}:${field}` });
@@ -78,7 +78,7 @@ function StateRow({
     }
   };
   const commitDefault = () => {
-    const parsed = parseDefault(text);
+    const parsed = parseDefault(text, entry.type);
     if (parsed !== undefined && text !== entry.defaultText) {
       commit("default", parsed === null ? undefined : parsed.value);
     }
