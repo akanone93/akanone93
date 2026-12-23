@@ -1,0 +1,27 @@
+DRAFT — for legal review before the first delivery to an institution (wallet
+ADR W-0012).
+
+Proprietary Licence for the Wallet System
+
+Copyright 2026 Plux contributors. All rights reserved.
+
+1. Scope. This licence covers every file in the directories wallet/ and
+   coordination/ of this repository ("the Software"), including documents,
+   source code, plugins, configuration and generated files.
+
+2. No public licence. The Software is confidential. No right to use, copy,
+   modify, publish, distribute, sublicense or sell the Software is granted by
+   access to this repository or to any copy of the Software.
+
+3. Use by agreement only. Rights to use the Software are granted only by a
+   separate written agreement with the copyright holders, to the extent and
+   for the period stated in that agreement.
+
+4. Third-party components. Components of third parties remain under their own
+   licences, which are listed with each delivery.
+
+5. No warranty. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+   KIND, EXPRESS OR IMPLIED, EXCEPT AS STATED IN A WRITTEN AGREEMENT. IN NO
+   EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+   DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE, EXCEPT AS
+   STATED IN SUCH AN AGREEMENT.

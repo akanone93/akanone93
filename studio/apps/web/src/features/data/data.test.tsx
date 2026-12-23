@@ -97,6 +97,17 @@ describe("pure helpers", () => {
   });
 });
 
+describe("[STU-113] the plugin choice of the area", () => {
+  test("shows each plugin by its name, not its id (E-B3-05)", async () => {
+    renderApp(base, {
+      ...state(),
+      appsGrid: { apps: [], calls: [], plugins: [{ id: "pl", key: "basket", name: "Basket" }] },
+    });
+    const choice = await screen.findByRole("combobox", { name: "Plugin" });
+    await waitFor(() => expect(choice.textContent).toContain("Basket"));
+  });
+});
+
 describe("[STU-113] A20 API definitions [DAT-002]", () => {
   test("lists the sources and imports an OpenAPI definition through the importer", async () => {
     let edit: EditSession | undefined;

@@ -9,7 +9,7 @@
 
 import type { ArrowBox, ColorRgba, ItemSpec, NavigateEdge, SceneOp } from "@plux/canvas";
 import type { AppSceneStyle } from "../app-canvas/app-canvas.scene.ts";
-import { documentJson, firstText, type Node } from "./plugin-model.ts";
+import { documentJson, type Node, screenTitle, titleKeyOf } from "./plugin-model.ts";
 import type { Point } from "./positions.ts";
 import { DEVICE } from "./scene.ts";
 
@@ -18,6 +18,8 @@ export interface AppScreen {
   readonly id: string;
   readonly route: string;
   readonly title: string;
+  /** The key of a translated title, which `titledScreens` resolves. */
+  readonly titleKey?: string;
   readonly pluginId: string;
 }
 
@@ -45,10 +47,12 @@ export function readAppScreens(documents: readonly DocLike[]): AppScreen[] {
     if (p.pageKind !== undefined && p.pageKind !== "screen") {
       continue;
     }
+    const key = titleKeyOf(p.title);
     out.push({
       id: p.id,
       route: p.route,
-      title: firstText(p.root) ?? (typeof p.title === "string" ? p.title : p.route),
+      title: screenTitle(p, p.root, p.route),
+      ...(key === undefined ? {} : { titleKey: key }),
       pluginId: d.pluginId,
     });
   }

@@ -660,3 +660,39 @@ func TestRolloutGateChecksBeforeAdvancing_REL_053(t *testing.T) {
 		t.Fatalf("the due stage was entered without a check: %+v", got)
 	}
 }
+
+// A rollback, or a promotion of a newer release, reaches every device while a
+// rollout is in progress, also those the rollout gave its candidate: the
+// candidate is no longer newer than what the channel serves. The rollout ends
+// at the scheduler's next pass and leaves the channel alone.
+//
+// Verifies: REL-006, REL-050.
+func TestRollbackDuringARolloutReachesEveryDevice_REL_006(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	w := newRolloutWorld(t)
+	r := w.create(t, w.input(rollout.Stage{BasisPoints: 5000, DurationSeconds: 3600}, rollout.Stage{BasisPoints: 10000}))
+	in := w.inSet(t, 20)
+	if len(in) == 0 || len(in) == 20 {
+		t.Fatalf("%d of 20 devices are in at 50%%", len(in))
+	}
+	back, err := w.rel.RollbackRelease(ctx, w.owner, w.app, w.prod.ID, "", w.first.Sequence, "the new release is broken")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.settle(t)
+	for i := range 20 {
+		if got := w.served(t, deviceID(i), "android"); got != back.Sequence {
+			t.Errorf("device %d (in the rollout: %t) is served release %d after the rollback, want %d", i, in[i], got, back.Sequence)
+		}
+	}
+	releases := w.releaseCount(t)
+	w.tick(t, w.svc)
+	got := w.get(t, r.ID)
+	if got.State != rollout.StateAborted || !strings.Contains(got.Reason, "no longer newer") {
+		t.Errorf("the overtaken rollout = %s, %q; want it aborted with the reason", got.State, got.Reason)
+	}
+	if now := w.channelRelease(t); now != back.Sequence || w.releaseCount(t) != releases {
+		t.Errorf("ending the rollout changed the channel: release %d, %d releases, want %d and %d", now, w.releaseCount(t), back.Sequence, releases)
+	}
+}

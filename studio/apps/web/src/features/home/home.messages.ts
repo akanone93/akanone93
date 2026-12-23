@@ -55,11 +55,12 @@ export function homeMessages(i18n: I18n) {
       message: "Organisation home",
       comment: "Small label above the organisation home's headline.",
     }),
-    heroCount: (apps: number, devices: string) =>
+    heroCount: (apps: number, count: number, devices: string) =>
       i18n._({
         id: "home.hero.count",
-        message: "{apps, plural, one {# app} other {# apps}} on {devices} devices.",
-        values: { apps, devices },
+        message:
+          "{apps, plural, one {# app} other {# apps}} on {count, plural, one {{devices} device} other {{devices} devices}}.",
+        values: { apps, count, devices },
         comment: "Second line of the home headline; devices is the formatted number of active devices.",
       }),
     heroEmpty: i18n._({
@@ -141,11 +142,11 @@ export function homeMessages(i18n: I18n) {
       message: "Empty layers, waiting for the first app.",
       comment: "Accessible name of the decorative picture while the organisation has no apps.",
     }),
-    stackDevices: (devices: string) =>
+    stackDevices: (count: number, devices: string) =>
       i18n._({
         id: "home.stack.devices",
-        message: "{devices} devices",
-        values: { devices },
+        message: "{count, plural, one {{devices} device} other {{devices} devices}}",
+        values: { count, devices },
         comment: "Active devices on a layer of the home picture; devices is a compact number such as 184K.",
       }),
     stackLive: (release: number) =>

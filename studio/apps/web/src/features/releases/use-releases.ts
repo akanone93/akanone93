@@ -2,9 +2,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { createClient } from "@connectrpc/connect";
-import { ControlService, KillSwitchScope, ReleaseService, RolloutService } from "@plux/api";
+import { AppService, ControlService, KillSwitchScope, ReleaseService, RolloutService } from "@plux/api";
 import { useQuery } from "@tanstack/react-query";
+import { useSearch } from "@tanstack/react-router";
 import { useApp } from "../../lib/use-app.tsx";
+import { defaultChannel } from "./releases.schema.ts";
+
+/** The channel of `?channel`, or the default one: a release, its rollouts and the switches act on this channel only. */
+export function useChannelKey(): string {
+  return (useSearch({ strict: false }) as { channel?: string }).channel ?? defaultChannel;
+}
+
+/** The channels of an environment with the release each one serves (REL-005). */
+export function useChannels(app: string, environmentId: string | undefined) {
+  const { session } = useApp();
+  return useQuery({
+    queryKey: ["channels", app, environmentId],
+    enabled: environmentId !== undefined,
+    queryFn: async () =>
+      (await createClient(AppService, session.transport).listChannels({ environmentId: environmentId ?? "" })).channels,
+  });
+}
 
 export function useReleases(app: string, environmentId: string | undefined) {
   const { session } = useApp();
@@ -40,17 +58,24 @@ export function useRollouts(app: string) {
   });
 }
 
+/**
+ * What is switched off on a channel: the control document holds every switch, whatever it disables (REL-060); the
+ * switch of the whole app exists only in the older control record.
+ */
 export function useControl(app: string, environmentId: string | undefined, channel: string) {
   const { session } = useApp();
   return useQuery({
     queryKey: ["control", app, environmentId, channel],
     enabled: environmentId !== undefined,
-    queryFn: () =>
-      createClient(ControlService, session.transport).getControl({
-        appId: app,
-        environmentId: environmentId ?? "",
-        channelKey: channel,
-      }),
+    queryFn: async () => {
+      const client = createClient(ControlService, session.transport);
+      const ref = { appId: app, environmentId: environmentId ?? "", channelKey: channel };
+      const [document, record] = await Promise.all([client.getControlDocument(ref), client.getControl(ref)]);
+      return {
+        switches: document.document?.killSwitches ?? [],
+        appKillSwitch: record.control?.appKillSwitch === true,
+      };
+    },
   });
 }
 
@@ -61,11 +86,15 @@ export function useReleaseActions(app: string) {
   const releases = createClient(ReleaseService, session.transport);
   const control = createClient(ControlService, session.transport);
   const refresh = async () => {
-    for (const key of ["rollouts", "releases", "release", "control"]) {
+    for (const key of ["rollouts", "releases", "release", "control", "channels"]) {
       await session.queryClient.invalidateQueries({ queryKey: [key, app] });
     }
   };
-  const done = <T>(call: Promise<T>) => call.then(refresh);
+  const done = async <T>(call: Promise<T>): Promise<T> => {
+    const answer = await call;
+    await refresh();
+    return answer;
+  };
   return {
     pause: (id: string) => done(rollouts.pauseRollout({ id })),
     resume: (id: string) => done(rollouts.resumeRollout({ id })),
@@ -92,14 +121,7 @@ export function useReleaseActions(app: string) {
           killSwitch: { scope: KillSwitchScope.PLUGIN, target },
         }),
       ),
-    clearKillSwitch: (environmentId: string, channelKey: string, target: string) =>
-      done(
-        control.clearKillSwitch({
-          appId: app,
-          environmentId,
-          channelKey,
-          killSwitch: { scope: KillSwitchScope.PLUGIN, target },
-        }),
-      ),
+    clearKillSwitch: (environmentId: string, channelKey: string, scope: KillSwitchScope, target: string) =>
+      done(control.clearKillSwitch({ appId: app, environmentId, channelKey, killSwitch: { scope, target } })),
   };
 }

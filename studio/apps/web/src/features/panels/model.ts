@@ -90,7 +90,8 @@ export const layoutRoots: ReadonlySet<string> = new Set([
 
 /**
  * The empty single (non-list) slot a new node of `type` goes to: a chrome slot made for it (an AppBar's `appBar`),
- * else the content slot (a Scaffold's `body`, a wrapper's `child`), else another slot that is not chrome. A widget of
+ * else the content slot (a Scaffold's `body`, a wrapper's `child`), else a required slot (an IconButton's `icon`), else
+ * another slot that is not chrome. A widget of
  * no known type takes the content slot or the first empty one.
  */
 export function freeSlot(model: PanelModel, id: string, type?: string): string | null {
@@ -100,8 +101,9 @@ export function freeSlot(model: PanelModel, id: string, type?: string): string |
   );
   const made = type === undefined ? undefined : slots.find((s) => chromeSlots[s.name]?.includes(type) === true);
   const content = slots.find((s) => contentSlots.includes(s.name));
+  const needed = slots.find((s) => s.required && chromeSlots[s.name] === undefined);
   const other = slots.find((s) => type === undefined || chromeSlots[s.name] === undefined);
-  return (made ?? content ?? other)?.name ?? null;
+  return (made ?? content ?? needed ?? other)?.name ?? null;
 }
 
 /** The node in `id`'s content slot, when that slot is taken. */
@@ -127,12 +129,43 @@ export function placeIn(model: PanelModel, id: string, type?: string, depth = 0)
     return { parent: id, index: model.listKids.get(id)?.length ?? 0, slot: null };
   }
   const slot = freeSlot(model, id, type);
+  const declared = node?.type === undefined ? [] : (widget(node.type)?.slots ?? []);
+  // A required list slot (a Match's `branches`) takes the widget before an optional single slot does.
+  const list = declared.find((s) => s.list && s.required);
+  if (list !== undefined && !declared.some((s) => s.name === slot && (s.required || contentSlots.includes(s.name)))) {
+    const items = (node?.slots as Record<string, unknown> | undefined)?.[list.name];
+    return { parent: id, index: Array.isArray(items) ? items.length : 0, slot: list.name, list: true };
+  }
   if (slot !== null) {
     const screenContent = node?.type === "Scaffold" && slot === "body" && type !== undefined && !layoutRoots.has(type);
     return { parent: id, index: 0, slot, ...(screenContent ? { screenContent } : {}) };
   }
   const inner = contentOf(model, id);
   return inner === undefined || depth >= 4 ? null : placeIn(model, inner, type, depth + 1);
+}
+
+/**
+ * Where a new widget of `type` goes in the slot whose row a person chose in Layers: last in a list slot, or in a single
+ * slot while it is empty. Null when the slot is taken or Flutter would not build the widget there.
+ */
+export function slotPlace(
+  model: PanelModel,
+  into: { readonly parent: string; readonly slot: string },
+  type: string,
+): Place | null {
+  const node = model.nodes.get(into.parent);
+  const declared = widget(node?.type ?? "")?.slots.find((d) => d.name === into.slot);
+  const held = (node?.slots as Readonly<Record<string, unknown>> | undefined)?.[into.slot];
+  if (node?.type === undefined || declared === undefined || (!declared.list && held !== undefined)) {
+    return null;
+  }
+  const p = placement(node.type, into.slot, type);
+  if (typeof p === "string") {
+    return null;
+  }
+  const index = Array.isArray(held) ? held.length : 0;
+  const wrap = p.wrap === undefined ? {} : { wrap: p.wrap };
+  return { parent: into.parent, index, slot: into.slot, ...(declared.list ? { list: true } : {}), ...wrap };
 }
 
 /** Keyboard insert: into the anchor, else the nearest ancestor that can take it, else the first screen root. */

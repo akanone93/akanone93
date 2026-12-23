@@ -10,7 +10,9 @@ import { useApp } from "../../lib/use-app.tsx";
 import { useLock } from "../editor/editor-provider.tsx";
 import { assetsMessages } from "../panels/assets.messages.ts";
 import { AssetsTab } from "../panels/assets-tab.tsx";
-import { underAppLock, useAssetDelivery } from "../plugin-canvas/use-assets-tab.ts";
+import { documentsNaming } from "../plugin-canvas/asset-uses.ts";
+import { assetIdsByKey } from "../plugin-canvas/dynamic-assets.ts";
+import { underAppLock, useAssetIndex } from "../plugin-canvas/use-assets-tab.ts";
 import { useAppDocuments, type usePluginDocuments } from "../plugin-canvas/use-plugin-documents.ts";
 
 /**
@@ -39,18 +41,16 @@ export function AppAssets({
     [session.transport, lock],
   );
   const readLock = useMemo(() => () => lock, [lock]);
-  const delivery = useAssetDelivery(appId, readLock);
+  const delivery = useAssetIndex(appId, readLock);
   const elsewhere = useMemo(() => {
-    const decoder = new TextDecoder();
-    const docs = [...(project.data ?? []), ...(documents ?? [])]
-      .filter((d) => d.path !== "assets/index.json")
-      .map((d) => ({ path: d.path, text: decoder.decode(d.content) }));
+    const all = [...(project.data ?? []), ...(documents ?? [])];
+    const named = documentsNaming(
+      all.filter((d) => d.path !== "assets/index.json"),
+      assetIdsByKey(all),
+    );
     const icon = appRecord.data?.iconAssetId ?? "";
     const label = assetsMessages(i18n).appIcon;
-    return (id: string): readonly string[] => [
-      ...(icon === id ? [label] : []),
-      ...[...new Set(docs.filter((d) => d.text.includes(id)).map((d) => d.path))],
-    ];
+    return (id: string): readonly string[] => [...(icon === id ? [label] : []), ...named(id)];
   }, [project.data, documents, appRecord.data, i18n]);
   return <AssetsTab client={client} appId={appId} session="" elsewhere={elsewhere} delivery={delivery} />;
 }

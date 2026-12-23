@@ -110,6 +110,8 @@ export interface FieldDescriptor {
   readonly type: string;
   readonly required: boolean;
   readonly default?: JsonValue;
+  /** True when the field's text is localised and can move to a translation key (I18N-007). */
+  readonly translatable?: boolean;
   readonly revision: number;
   readonly deprecated?: Deprecation;
   readonly description?: string;
@@ -6732,8 +6734,8 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "fields": [
       {"name": "value", "id": 1, "type": "string", "required": false, "revision": 1},
       {"name": "icon", "id": 2, "type": "IconData", "required": false, "revision": 1, "description": "Icon of the segment."},
-      {"name": "label", "id": 3, "type": "string", "required": false, "revision": 1, "description": "Text of the segment."},
-      {"name": "tooltip", "id": 4, "type": "string", "required": false, "revision": 1},
+      {"name": "label", "id": 3, "type": "string", "required": false, "translatable": true, "revision": 1, "description": "Text of the segment."},
+      {"name": "tooltip", "id": 4, "type": "string", "required": false, "translatable": true, "revision": 1},
       {"name": "enabled", "id": 5, "type": "bool", "required": false, "default": true, "revision": 1}
     ],
     "constants": []
@@ -6776,7 +6778,7 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "runtimes": ["0.5.0"],
     "description": "One line of a CartSummary.",
     "fields": [
-      {"name": "label", "id": 1, "type": "string", "required": true, "revision": 1, "description": "What the line is."},
+      {"name": "label", "id": 1, "type": "string", "required": true, "translatable": true, "revision": 1, "description": "What the line is."},
       {"name": "amount", "id": 2, "type": "money", "required": true, "revision": 1, "description": "The line's amount."}
     ],
     "constants": []
@@ -6801,7 +6803,7 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "description": "One choice of a FilterBar or SortSheet.",
     "fields": [
       {"name": "id", "id": 1, "type": "string", "required": true, "revision": 1, "description": "The stable identifier the events report."},
-      {"name": "label", "id": 2, "type": "string", "required": true, "revision": 1, "description": "The text shown."},
+      {"name": "label", "id": 2, "type": "string", "required": true, "translatable": true, "revision": 1, "description": "The text shown."},
       {"name": "selected", "id": 3, "type": "bool", "required": false, "default": false, "revision": 1, "description": "Whether the choice is on."}
     ],
     "constants": []
@@ -6825,7 +6827,7 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "runtimes": ["0.5.0"],
     "description": "One action of a CupertinoContextMenu.",
     "fields": [
-      {"name": "label", "id": 1, "type": "string", "required": true, "revision": 1},
+      {"name": "label", "id": 1, "type": "string", "required": true, "translatable": true, "revision": 1},
       {"name": "icon", "id": 2, "type": "IconData", "required": false, "revision": 1, "description": "Icon after the label."},
       {"name": "destructive", "id": 3, "type": "bool", "required": false, "default": false, "revision": 1, "description": "Drawn in the destructive colour."}
     ],
@@ -6838,9 +6840,9 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "runtimes": ["0.5.0"],
     "description": "A column heading of a DataTable.",
     "fields": [
-      {"name": "label", "id": 1, "type": "string", "required": true, "revision": 1, "description": "The heading text."},
+      {"name": "label", "id": 1, "type": "string", "required": true, "translatable": true, "revision": 1, "description": "The heading text."},
       {"name": "numeric", "id": 2, "type": "bool", "required": false, "default": false, "revision": 1, "description": "Right-aligns the column, for numbers."},
-      {"name": "tooltip", "id": 3, "type": "string", "required": false, "revision": 1, "description": "Shown on long press of the heading."}
+      {"name": "tooltip", "id": 3, "type": "string", "required": false, "translatable": true, "revision": 1, "description": "Shown on long press of the heading."}
     ],
     "constants": []
   },
@@ -6851,7 +6853,7 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "runtimes": ["0.5.0"],
     "description": "One destination of a NavigationBar, BottomNavigationBar, NavigationDrawer or NavigationRail.",
     "fields": [
-      {"name": "label", "id": 1, "type": "string", "required": true, "revision": 1},
+      {"name": "label", "id": 1, "type": "string", "required": true, "translatable": true, "revision": 1},
       {"name": "icon", "id": 2, "type": "IconData", "required": true, "revision": 1},
       {"name": "selectedIcon", "id": 3, "type": "IconData", "required": false, "revision": 1, "description": "Icon while the destination is selected; `icon` when absent."}
     ],
@@ -6865,7 +6867,7 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "description": "One entry of a DropdownMenu.",
     "fields": [
       {"name": "value", "id": 1, "type": "string", "required": false, "revision": 1},
-      {"name": "label", "id": 2, "type": "string", "required": false, "revision": 1},
+      {"name": "label", "id": 2, "type": "string", "required": false, "translatable": true, "revision": 1},
       {"name": "leadingIcon", "id": 3, "type": "IconData", "required": false, "revision": 1, "description": "Icon before the label."},
       {"name": "trailingIcon", "id": 4, "type": "IconData", "required": false, "revision": 1, "description": "Icon after the label."},
       {"name": "enabled", "id": 5, "type": "bool", "required": false, "default": true, "revision": 1},
@@ -7050,20 +7052,20 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "fields": [
       {"name": "icon", "id": 1, "type": "IconData", "required": false, "revision": 1, "description": "An icon (Plux expresses icon widgets as icon data)."},
       {"name": "iconColor", "id": 2, "type": "color", "required": false, "revision": 1},
-      {"name": "labelText", "id": 3, "type": "string", "required": false, "revision": 1},
+      {"name": "labelText", "id": 3, "type": "string", "required": false, "translatable": true, "revision": 1},
       {"name": "labelStyle", "id": 4, "type": "TextStyle", "required": false, "revision": 1},
       {"name": "floatingLabelStyle", "id": 5, "type": "TextStyle", "required": false, "revision": 1},
-      {"name": "helperText", "id": 6, "type": "string", "required": false, "revision": 1},
+      {"name": "helperText", "id": 6, "type": "string", "required": false, "translatable": true, "revision": 1},
       {"name": "helperStyle", "id": 7, "type": "TextStyle", "required": false, "revision": 1},
       {"name": "helperMaxLines", "id": 8, "type": "int", "required": false, "revision": 1},
-      {"name": "hintText", "id": 9, "type": "string", "required": false, "revision": 1},
+      {"name": "hintText", "id": 9, "type": "string", "required": false, "translatable": true, "revision": 1},
       {"name": "hintStyle", "id": 10, "type": "TextStyle", "required": false, "revision": 1},
       {"name": "hintTextDirection", "id": 11, "type": "TextDirection", "required": false, "revision": 1},
       {"name": "hintMaxLines", "id": 12, "type": "int", "required": false, "revision": 1},
       {"name": "hintFadeDuration", "id": 13, "type": "duration", "required": false, "revision": 1},
       {"name": "maintainHintSize", "id": 14, "type": "bool", "required": false, "default": true, "revision": 1},
       {"name": "maintainLabelSize", "id": 15, "type": "bool", "required": false, "default": false, "revision": 1},
-      {"name": "errorText", "id": 16, "type": "string", "required": false, "revision": 1},
+      {"name": "errorText", "id": 16, "type": "string", "required": false, "translatable": true, "revision": 1},
       {"name": "errorStyle", "id": 17, "type": "TextStyle", "required": false, "revision": 1},
       {"name": "errorMaxLines", "id": 18, "type": "int", "required": false, "revision": 1},
       {"name": "floatingLabelBehavior", "id": 19, "type": "FloatingLabelBehavior", "required": false, "revision": 1},
@@ -7073,15 +7075,15 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
       {"name": "contentPadding", "id": 23, "type": "EdgeInsets", "required": false, "revision": 1},
       {"name": "prefixIcon", "id": 24, "type": "IconData", "required": false, "revision": 1, "description": "An icon (Plux expresses icon widgets as icon data)."},
       {"name": "prefixIconConstraints", "id": 25, "type": "BoxConstraints", "required": false, "revision": 1},
-      {"name": "prefixText", "id": 26, "type": "string", "required": false, "revision": 1},
+      {"name": "prefixText", "id": 26, "type": "string", "required": false, "translatable": true, "revision": 1},
       {"name": "prefixStyle", "id": 27, "type": "TextStyle", "required": false, "revision": 1},
       {"name": "prefixIconColor", "id": 28, "type": "color", "required": false, "revision": 1},
       {"name": "suffixIcon", "id": 29, "type": "IconData", "required": false, "revision": 1, "description": "An icon (Plux expresses icon widgets as icon data)."},
-      {"name": "suffixText", "id": 30, "type": "string", "required": false, "revision": 1},
+      {"name": "suffixText", "id": 30, "type": "string", "required": false, "translatable": true, "revision": 1},
       {"name": "suffixStyle", "id": 31, "type": "TextStyle", "required": false, "revision": 1},
       {"name": "suffixIconColor", "id": 32, "type": "color", "required": false, "revision": 1},
       {"name": "suffixIconConstraints", "id": 33, "type": "BoxConstraints", "required": false, "revision": 1},
-      {"name": "counterText", "id": 34, "type": "string", "required": false, "revision": 1},
+      {"name": "counterText", "id": 34, "type": "string", "required": false, "translatable": true, "revision": 1},
       {"name": "counterStyle", "id": 35, "type": "TextStyle", "required": false, "revision": 1},
       {"name": "filled", "id": 36, "type": "bool", "required": false, "revision": 1},
       {"name": "fillColor", "id": 37, "type": "color", "required": false, "revision": 1},
@@ -7094,7 +7096,7 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
       {"name": "enabledBorder", "id": 44, "type": "InputBorder", "required": false, "revision": 1},
       {"name": "border", "id": 45, "type": "InputBorder", "required": false, "revision": 1},
       {"name": "enabled", "id": 46, "type": "bool", "required": false, "default": true, "revision": 1},
-      {"name": "semanticCounterText", "id": 47, "type": "string", "required": false, "revision": 1},
+      {"name": "semanticCounterText", "id": 47, "type": "string", "required": false, "translatable": true, "revision": 1},
       {"name": "alignLabelWithHint", "id": 48, "type": "bool", "required": false, "revision": 1},
       {"name": "constraints", "id": 49, "type": "BoxConstraints", "required": false, "revision": 1},
       {"name": "visualDensity", "id": 50, "type": "VisualDensity", "required": false, "revision": 1}
@@ -7160,7 +7162,7 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "description": "One entry of a PopupMenuButton or MenuAnchor menu.",
     "fields": [
       {"name": "value", "id": 1, "type": "string", "required": true, "revision": 1, "description": "What `onSelected` carries when the entry is chosen."},
-      {"name": "label", "id": 2, "type": "string", "required": true, "revision": 1},
+      {"name": "label", "id": 2, "type": "string", "required": true, "translatable": true, "revision": 1},
       {"name": "icon", "id": 3, "type": "IconData", "required": false, "revision": 1, "description": "Icon before the label."},
       {"name": "enabled", "id": 4, "type": "bool", "required": false, "default": true, "revision": 1}
     ],
@@ -7201,7 +7203,7 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "runtimes": ["0.5.0"],
     "description": "One slice of a PieChart.",
     "fields": [
-      {"name": "label", "id": 1, "type": "string", "required": true, "revision": 1, "description": "The slice's name."},
+      {"name": "label", "id": 1, "type": "string", "required": true, "translatable": true, "revision": 1, "description": "The slice's name."},
       {"name": "value", "id": 2, "type": "double", "required": true, "revision": 1, "description": "The slice's size; negative values count as zero."}
     ],
     "constants": []
@@ -7262,7 +7264,7 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "runtimes": ["0.5.0"],
     "description": "One group of rows of a SettingsList.",
     "fields": [
-      {"name": "title", "id": 1, "type": "string", "required": true, "revision": 1, "description": "The section header."},
+      {"name": "title", "id": 1, "type": "string", "required": true, "translatable": true, "revision": 1, "description": "The section header."},
       {"name": "count", "id": 2, "type": "int", "required": true, "revision": 1, "description": "How many of the list's children, in order, belong to the section."}
     ],
     "constants": []
@@ -7313,9 +7315,9 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "runtimes": ["0.5.0"],
     "description": "One step of a Stepper; its content is the child at the same index.",
     "fields": [
-      {"name": "title", "id": 1, "type": "string", "required": true, "revision": 1},
-      {"name": "subtitle", "id": 2, "type": "string", "required": false, "revision": 1},
-      {"name": "label", "id": 3, "type": "string", "required": false, "revision": 1, "description": "Shown in place of the step number."},
+      {"name": "title", "id": 1, "type": "string", "required": true, "translatable": true, "revision": 1},
+      {"name": "subtitle", "id": 2, "type": "string", "required": false, "translatable": true, "revision": 1},
+      {"name": "label", "id": 3, "type": "string", "required": false, "translatable": true, "revision": 1, "description": "Shown in place of the step number."},
       {"name": "state", "id": 4, "type": "StepState", "required": false, "default": "indexed", "revision": 1},
       {"name": "isActive", "id": 5, "type": "bool", "required": false, "default": false, "revision": 1}
     ],
@@ -7328,7 +7330,7 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "runtimes": ["0.5.0"],
     "description": "One item of a CupertinoTabBar.",
     "fields": [
-      {"name": "label", "id": 1, "type": "string", "required": true, "revision": 1},
+      {"name": "label", "id": 1, "type": "string", "required": true, "translatable": true, "revision": 1},
       {"name": "icon", "id": 2, "type": "IconData", "required": true, "revision": 1, "description": "Icon of the item."}
     ],
     "constants": []
@@ -7340,7 +7342,7 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "runtimes": ["0.5.0"],
     "description": "One tab of a TabBar.",
     "fields": [
-      {"name": "label", "id": 1, "type": "string", "required": true, "revision": 1},
+      {"name": "label", "id": 1, "type": "string", "required": true, "translatable": true, "revision": 1},
       {"name": "icon", "id": 2, "type": "IconData", "required": false, "revision": 1, "description": "Icon above the label."}
     ],
     "constants": []
@@ -7352,10 +7354,10 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "runtimes": ["0.1.0"],
     "description": "A run of styled text with optional child spans.",
     "fields": [
-      {"name": "text", "id": 1, "type": "string", "required": false, "revision": 1},
+      {"name": "text", "id": 1, "type": "string", "required": false, "translatable": true, "revision": 1},
       {"name": "children", "id": 2, "type": "list<TextSpan>", "required": false, "revision": 1, "description": "Child spans, styled on top of this one."},
       {"name": "style", "id": 3, "type": "TextStyle", "required": false, "revision": 1},
-      {"name": "semanticsLabel", "id": 4, "type": "string", "required": false, "revision": 1},
+      {"name": "semanticsLabel", "id": 4, "type": "string", "required": false, "translatable": true, "revision": 1},
       {"name": "semanticsIdentifier", "id": 5, "type": "string", "required": false, "revision": 1},
       {"name": "locale", "id": 6, "type": "string", "required": false, "revision": 1},
       {"name": "spellOut", "id": 7, "type": "bool", "required": false, "revision": 1}
@@ -7400,8 +7402,8 @@ export const valueTypes: readonly ValueTypeDescriptor[] = [
     "runtimes": ["0.5.0"],
     "description": "One step of a StatusTimeline.",
     "fields": [
-      {"name": "label", "id": 1, "type": "string", "required": true, "revision": 1, "description": "The step's name."},
-      {"name": "detail", "id": 2, "type": "string?", "required": false, "revision": 1, "description": "A line below the label, such as a time or a reason."},
+      {"name": "label", "id": 1, "type": "string", "required": true, "translatable": true, "revision": 1, "description": "The step's name."},
+      {"name": "detail", "id": 2, "type": "string?", "required": false, "translatable": true, "revision": 1, "description": "A line below the label, such as a time or a reason."},
       {"name": "state", "id": 3, "type": "TimelineStepState", "required": false, "default": "pending", "revision": 1, "description": "Where the step stands."}
     ],
     "constants": []

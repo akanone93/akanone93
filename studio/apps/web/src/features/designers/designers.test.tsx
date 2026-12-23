@@ -2,14 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { createBrowserHistory } from "@tanstack/react-router";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { orgA, renderApp } from "../../test-harness.tsx";
 import type { EditSession } from "../editor/edit-session.ts";
 import type { CanvasSurface } from "../plugin-canvas/surface.ts";
 import type { ValidatorClient } from "../problems/validator-client.ts";
-import { draftDocument as dataDraft, parseImport } from "./data-source-overlay.tsx";
+import { parseImport } from "./data-source-overlay.tsx";
 import { draftDocument as dbDraft, parseRename, splitList } from "./db-schema-overlay.tsx";
 import { flattenTokens, tokenValue } from "./theme-overlay.tsx";
+import { draftDocument as dataDraft } from "./use-source-draft.ts";
 import { uuid7 } from "./uuid7.ts";
 
 // Booting the whole app (router, documents, validator) takes seconds under the coverage run.
@@ -146,6 +148,25 @@ describe("[STU-063] V6 data source designer [DAT-080]", () => {
     ]);
   });
 
+  test("a new data source is born with a name the compiler accepts and no other source has ([DAT-001])", async () => {
+    renderApp(path, {
+      permissions: ["plugin.edit"],
+      documents,
+      appDocuments,
+      surface: surface(),
+      editor: () => undefined,
+      validator: validator(undefined),
+    });
+    await open("Data sources");
+    const add = await screen.findByRole("button", { name: "Add data source" });
+    const name = () => (screen.getByLabelText("Name") as HTMLInputElement).value;
+    fireEvent.click(add);
+    expect(name()).toBe("source2");
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "source3" } });
+    fireEvent.click(add);
+    expect(name()).toBe("source4");
+  });
+
   test("imports an OpenAPI document in the validator module and adds the result to the draft (L-12)", async () => {
     toolCalls.length = 0;
     let edit: EditSession | undefined;
@@ -237,6 +258,56 @@ describe("[STU-063] V7 DB schema designer [DB-005]", () => {
     fireEvent.click(apply);
     const tasks = (content(edit, "plugin.json")["collections"] as Record<string, unknown>[])[0];
     expect(tasks).toMatchObject({ version: 2, migrations: [{ from: 1, drop: ["title"] }] });
+  });
+
+  test("closing with an unapplied draft asks first: keep editing keeps it, discard drops it", async () => {
+    renderApp(path, { permissions: ["plugin.edit"], documents, appDocuments, surface: surface() });
+    await open("DB schema");
+    const close = await screen.findByRole("button", { name: "Close the DB schema designer" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Add collection" })[0] as HTMLElement);
+    fireEvent.click(close);
+    fireEvent.click(await screen.findByRole("button", { name: "Keep editing" }));
+    expect(screen.getByRole("button", { name: "Close the DB schema designer" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close the DB schema designer" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Discard changes" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Close the DB schema designer" }) === null).toBe(true),
+    );
+  });
+
+  test("leaving or reloading the page with an unapplied draft asks first; a discarded one does not", async () => {
+    const { happyDOM } = window as unknown as { readonly happyDOM: { readonly setURL: (url: string) => void } };
+    const before = window.location.href;
+    happyDOM.setURL(`http://localhost${path}`);
+    const history = createBrowserHistory();
+    const { router } = renderApp(path, {
+      permissions: ["plugin.edit"],
+      documents,
+      appDocuments,
+      surface: surface(),
+      history,
+    });
+    const unload = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    await open("DB schema");
+    const close = await screen.findByRole("button", { name: "Close the DB schema designer" });
+    expect(unload()).toBe(false);
+    fireEvent.click(screen.getAllByRole("button", { name: "Add collection" })[0] as HTMLElement);
+    await waitFor(() => expect(unload()).toBe(true));
+    // The canvas writes its place to the address while it is open: that leaves nothing.
+    await act(() => router.navigate({ to: ".", search: { x: 1 }, replace: true }));
+    expect(screen.queryByRole("alertdialog") === null).toBe(true);
+    // Not in act: the navigation waits for the answer.
+    void router.navigate({ to: "/o/$org", params: { org: orgA } });
+    const ask = await screen.findByRole("alertdialog", { name: "Leave without saving?" });
+    fireEvent.click(within(ask).getByRole("button", { name: "Stay" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog") === null).toBe(true));
+    expect(router.state.location.pathname).toBe(path);
+    fireEvent.click(close);
+    fireEvent.click(await screen.findByRole("button", { name: "Discard changes" }));
+    await waitFor(() => expect(unload()).toBe(false));
+    cleanup();
+    history.destroy();
+    happyDOM.setURL(before);
   });
 
   test("without a published release there is nothing to compare with", async () => {

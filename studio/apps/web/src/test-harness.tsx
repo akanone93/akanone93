@@ -4,10 +4,10 @@
 import { readFileSync } from "node:fs";
 import type { Messages } from "@lingui/core";
 import { createStudioI18n } from "@plux/i18n";
-import { createMemoryHistory } from "@tanstack/react-router";
+import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
-import { StrictMode } from "react";
+import { Profiler, StrictMode } from "react";
 import { App } from "./app.tsx";
 import type { EditSession } from "./features/editor/edit-session.ts";
 import type { SurfaceFactory } from "./features/plugin-canvas/surface.ts";
@@ -31,6 +31,10 @@ export interface Upstream extends UpstreamData {
   editor?: (edit: EditSession) => void;
   /** Renders under React's StrictMode, as `main.tsx` does: a development build mounts every effect twice. */
   strict?: boolean;
+  /** Called at each commit that rendered something, from React's own profiler. */
+  onCommit?: () => void;
+  /** The router's history; in memory by default, which hears nothing of the browser unloading the page. */
+  history?: RouterHistory;
 }
 
 /** Renders the whole app at `path` against the in-memory upstream. */
@@ -38,7 +42,7 @@ export function renderApp(path: string, state: Upstream = {}) {
   configureZod();
   const session = createSession("/api", createUpstream(state), createObjectStore(state));
   const studio = createStudioI18n({ load: async () => loadSourceCatalogue(), pseudo: false });
-  const history = createMemoryHistory({ initialEntries: [path] });
+  const history = state.history ?? createMemoryHistory({ initialEntries: [path] });
   const router = createAppRouter(
     {
       session,
@@ -49,11 +53,19 @@ export function renderApp(path: string, state: Upstream = {}) {
     },
     history,
   );
-  const app = (
+  const studioApp = (
     <I18nProvider studio={studio}>
       <App session={session} router={router} />
     </I18nProvider>
   );
+  const app =
+    state.onCommit === undefined ? (
+      studioApp
+    ) : (
+      <Profiler id="studio" onRender={state.onCommit}>
+        {studioApp}
+      </Profiler>
+    );
   const utils = render(state.strict === true ? <StrictMode>{app}</StrictMode> : app);
   return { ...utils, router, session };
 }
@@ -131,7 +143,12 @@ function compileIcu(text: string): Compiled {
 
 /** The English source catalogue, parsed from the extracted PO file, in Lingui's compiled form. */
 export function loadSourceCatalogue(): Messages {
-  const text = readFileSync(new URL("./locales/en/messages.po", import.meta.url), "utf-8");
+  return loadCatalogue("en");
+}
+
+/** A committed catalogue, compiled: a test of another language reads the real translations. */
+export function loadCatalogue(locale: "en" | "de" | "ar"): Messages {
+  const text = readFileSync(new URL(`./locales/${locale}/messages.po`, import.meta.url), "utf-8");
   const out: Messages = {};
   for (const m of text.matchAll(/msgid "([^"]+)"\nmsgstr "((?:[^"\\]|\\.)*)"/g)) {
     const id = m[1];

@@ -29,22 +29,23 @@ function stubAssertion() {
 
 const base = `/o/${orgA}/approvals`;
 const decide = ["app.read", "approvals.decide", "audit.read", "policies.manage"];
+// The server names the person who asked, not their ID (governance.proto ApprovalRequest.requested_by).
 const requests = [
   {
     id: "r1",
     appId: "app1",
     status: "open",
-    requestedBy: "u2",
+    requestedBy: "Grace",
     summary: "Promote release 12",
     diff: '{"op":"add"}',
     risk: "high",
   },
-  { id: "r2", appId: "app1", status: "open", requestedBy: "u1", summary: "Promote release 13" },
+  { id: "r2", appId: "app1", status: "open", requestedBy: "Ada", summary: "Promote release 13" },
   {
     id: "r3",
     appId: "app1",
     status: "approved",
-    requestedBy: "u2",
+    requestedBy: "Grace",
     summary: "Promote release 9",
     decisions: [{ id: "d1", decider: "Grace", decision: "approve", comment: "Looks right", auditSequence: 77 }],
   },
@@ -99,6 +100,17 @@ describe("[STU-102] inbox and history", () => {
     open("?mine=true", { approvals: { requests } });
     await screen.findByRole("link", { name: "Promote release 13" });
     expect(screen.queryByRole("link", { name: "Promote release 12" })).toBeNull();
+  });
+
+  test("O7 and O8 name the app a request changes (STU-102)", async () => {
+    open("", { approvals: { requests } });
+    const row = (await screen.findByRole("link", { name: "Promote release 12" })).closest("tr");
+    await waitFor(() => expect(within(row as HTMLElement).getByText("Shop")).toBeTruthy());
+    cleanup();
+    open("/r1?app=app1", { approvals: { requests } });
+    await screen.findByText('{"op":"add"}');
+    const main = document.getElementById("request-title")?.closest("section") as HTMLElement;
+    await waitFor(() => expect(within(main).getByText("Shop")).toBeTruthy());
   });
 
   test("O7 shows the empty and the error state", async () => {
@@ -195,6 +207,23 @@ describe("[STU-102] request and decision", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("you cannot approve it");
+  });
+
+  test("D47 tells the person who asked that another person decides (GOV-021)", async () => {
+    open("/r2?app=app1", { approvals: { requests } });
+    await screen.findByText("You asked for this change, so another person has to decide it.");
+    cleanup();
+    open("/r1?app=app1", { approvals: { requests } });
+    await screen.findByText('{"op":"add"}');
+    expect(screen.queryAllByText("You asked for this change, so another person has to decide it.")).toHaveLength(0);
+  });
+
+  test("O8 of a decided request offers no decision and asks for no permission", async () => {
+    open("/r3?app=app1", { approvals: { requests } });
+    await screen.findByText("Looks right");
+    const text = document.body.textContent;
+    expect(text).not.toContain("Your decision");
+    expect(text).not.toContain("You need the permission to decide approvals.");
   });
 
   test("D47 disables the decision without approvals.decide", async () => {

@@ -82,6 +82,12 @@ export interface CanvasSurface {
    */
   gesture?(kind: Exclude<InteractionKind, "drag">, active: boolean): void;
   readonly viewport: { readonly x: number; readonly y: number; readonly zoom: number };
+  /**
+   * Calls `changed` after each change of the view or the canvas's size and when the surface is disposed; returns what
+   * ends it. A reader of the view then needs no frame of its own while nothing moves. A stub without it is read once a
+   * frame.
+   */
+  onView?(changed: () => void): () => void;
   dispose(): void;
 }
 
@@ -161,11 +167,28 @@ export const browserSurface: SurfaceFactory = (canvas, size) => {
   let disposed = false;
   let view = { x: 0, y: 0, zoom: 1 };
   const queued: ((h: CanvasHost) => void)[] = [];
+  const followers = new Set<() => void>();
+  const moved = (): void => {
+    for (const changed of [...followers]) {
+      changed();
+    }
+  };
   const run = (action: (h: CanvasHost) => void): void => {
     if (host) {
       action(host);
     } else if (!disposed) {
       queued.push(action);
+    }
+  };
+  /** Runs what changes the view or its size and says so: at once, and again when a queued one reaches the host. */
+  const move = (action: (h: CanvasHost) => void): void => {
+    const waits = host === null;
+    run((h) => {
+      action(h);
+      moved();
+    });
+    if (waits) {
+      moved();
     }
   };
   // A canvas hands its control to a worker once. React's development double mount disposes the first
@@ -236,7 +259,7 @@ export const browserSurface: SurfaceFactory = (canvas, size) => {
         return;
       }
       view = { x, y, zoom };
-      run((h) => h.setViewport(x, y, zoom));
+      move((h) => h.setViewport(x, y, zoom));
     },
     patch: (ops) => run((h) => h.patch(ops)),
     checkRange: (screens, style, configs) =>
@@ -245,9 +268,9 @@ export const browserSurface: SurfaceFactory = (canvas, size) => {
       new Promise((resolve) => run((h) => void h.thumbnail(id, width, content).then(resolve))),
     setImages: (images) => run((h) => h.setImages(images)),
     setPaused: (paused) => run((h) => h.setPaused(paused)),
-    resize: (width, height, dpr) => run((h) => h.resize(width, height, dpr)),
-    pan: (dx, dy) => run((h) => h.pan(dx, dy)),
-    zoomAbout: (factor, x, y) => run((h) => h.zoomAbout(factor, x, y)),
+    resize: (width, height, dpr) => move((h) => h.resize(width, height, dpr)),
+    pan: (dx, dy) => move((h) => h.pan(dx, dy)),
+    zoomAbout: (factor, x, y) => move((h) => h.zoomAbout(factor, x, y)),
     gesture: (kind, active) => run((h) => (active ? h.startInteraction(kind) : h.endInteraction(kind))),
     hitTest: (x, y) => host?.hitTest(x, y) ?? [],
     hitTestRect: (rect, mode) => host?.hitTestRect(rect, mode) ?? [],
@@ -260,9 +283,14 @@ export const browserSurface: SurfaceFactory = (canvas, size) => {
     get scenesReplaced() {
       return host?.scenesReplaced ?? 0;
     },
+    onView: (changed) => {
+      followers.add(changed);
+      return () => void followers.delete(changed);
+    },
     dispose: () => {
       disposed = true;
       host?.dispose();
+      moved();
     },
   };
 };

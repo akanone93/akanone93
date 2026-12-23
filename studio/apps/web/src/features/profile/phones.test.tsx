@@ -58,6 +58,18 @@ describe("[DEV-002] phones on the profile (ADR-0104)", () => {
     expect(screen.queryByText("42")).toBeNull();
   });
 
+  test("a person without a security key is led to where one is added [SEC-103]", async () => {
+    const phones = { phones: [], calls: [] as string[], signIn: [] };
+    const identity = { factors: [], calls: [] as string[] };
+    const { router } = renderApp("/me/phones", { phones, identity, security: { stepUps: [], noKey: true } });
+    fireEvent.click(await screen.findByRole("button", { name: "Connect a phone" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add a security key first" });
+    expect(phones.calls).toEqual([]);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add a security key" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/me/security-keys"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   test("a wrong number says so and offers a new code", async () => {
     stubAssertion();
     const phones = {

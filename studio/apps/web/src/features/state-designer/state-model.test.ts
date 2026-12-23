@@ -66,15 +66,30 @@ describe("[STA-002] state entries", () => {
     expect(parseDefault("{oops")).toBeUndefined();
   });
 
+  test("a default nobody has changed follows the type (E-A-w1-08) [STA-002]", () => {
+    const d: Record<string, unknown> = {
+      state: [
+        { id: "a", name: "a", type: "map<string,string>", default: {} },
+        { id: "b", name: "b", type: "string", default: "typed" },
+      ],
+    };
+    setFieldRecipe("a", "type", "money")(d);
+    setFieldRecipe("b", "type", "money")(d);
+    const defaults = () => (d["state"] as { default: unknown }[]).map((e) => e.default);
+    expect(defaults()).toEqual([{ amount: "0", currency: "EUR" }, "typed"]);
+    setFieldRecipe("a", "type", "date")(d);
+    expect(defaults()[0]).toBe("2000-01-01");
+  });
+
   test("recipes add, change and remove an entry", () => {
     const d: Record<string, unknown> = {};
     addEntryRecipe({ id: "a", name: "count", type: "int" })(d);
-    expect(d["state"]).toEqual([{ id: "a", name: "count", type: "int", persistence: "memory" }]);
+    expect(d["state"]).toEqual([{ id: "a", name: "count", type: "int", default: 0, persistence: "memory" }]);
     setFieldRecipe("a", "default", 5)(d);
     setFieldRecipe("a", "sensitive", true)(d);
     setFieldRecipe("a", "sensitive", undefined)(d);
     setFieldRecipe("zz", "default", 1)(d);
-    expect(d["state"]).toEqual([{ id: "a", name: "count", type: "int", persistence: "memory", default: 5 }]);
+    expect(d["state"]).toEqual([{ id: "a", name: "count", type: "int", default: 5, persistence: "memory" }]);
     removeEntryRecipe("a")(d);
     expect(d["state"]).toEqual([]);
   });

@@ -191,12 +191,17 @@ const statusTimeline: WidgetBuilder = (node, ctx) => {
   return named(node, stack(ctx, steps));
 };
 
-/** `SettingsList`: a header (16, 16, 16, 8) in `titleSmall` per section; the rows are children. */
+/**
+ * `SettingsList`: a header (16, 16, 16, 8) in `titleSmall` per section, then as many children as the section counts;
+ * children beyond the counts follow, as the runtime draws them.
+ */
 const settingsList: WidgetBuilder = (node, ctx) => {
-  const headers = structs(node, "sections").map((section) =>
+  const rows = (node.children ?? []).map((child) => ctx.build(child));
+  const laid = structs(node, "sections").flatMap((section) => [
     padded(ctx, EdgeInsets.fromLTRB(16, 16, 16, 8), line(ctx, field(section, "title") ?? "", "titleSmall")),
-  );
-  return named(node, stack(ctx, headers));
+    ...rows.splice(0, typeof section["count"] === "number" ? Math.max(0, section["count"]) : 0),
+  ]);
+  return named(node, stack(ctx, [...laid, ...rows]));
 };
 
 /** `TransactionListItem`: title and details beside amount and status, at least 56 high, padded 16 by 8. */

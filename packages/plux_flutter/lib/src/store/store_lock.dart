@@ -31,7 +31,7 @@ final class StoreLock {
     this.poll = const Duration(milliseconds: 2),
     this.takeover = const Duration(seconds: 10),
     LockSwap swap = nativeStoreLockSwap,
-  }) : _swap = swap;
+  }) : _swap = swap; // ignore: prefer_initializing_formals
 
   /// The pause between two attempts.
   final Duration poll;

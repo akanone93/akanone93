@@ -6,9 +6,11 @@ import { Button, Dialog, Icon, type IconName, Tooltip, TypeTag } from "@plux/ui"
 import type { Problem } from "@plux/validator";
 import { type ReactElement, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { SheetLayout, SheetNavHead } from "../../components/editor-sheet.tsx";
+import { designerMessages } from "../designers/designers.messages.ts";
+import { useDiscardGuard } from "../designers/parts.tsx";
 import type { EditSession } from "../editor/edit-session.ts";
-import { useCanEdit, useEditor, useEditSession } from "../editor/editor-provider.tsx";
-import type { JsonValue } from "../editor/json-patch.ts";
+import { useCanEdit, useContents, useEditSession } from "../editor/editor-provider.tsx";
+import { type JsonValue, jsonEqual } from "../editor/json-patch.ts";
 import { type JsonEditorMessages, jsonEditorMessages } from "./json-editor.messages.ts";
 import { MonacoView } from "./lazy-view.tsx";
 import { lineColumn, locate } from "./locate.ts";
@@ -129,7 +131,7 @@ type Published =
 
 /** The buffer the user edits: seeded from the document each time the overlay opens or another document is chosen. */
 function useBuffer(props: JsonEditorOverlayProps) {
-  const local = useEditor((st) => st.docs);
+  const local = useContents();
   const appLocal = useAppDocs(props.app?.session);
   const paths = useMemo(() => props.documents.map((d) => d.path).sort(), [props.documents]);
   const appPaths = useMemo(() => (props.app?.documents ?? []).map((d) => d.path).sort(), [props.app?.documents]);
@@ -146,7 +148,7 @@ function useBuffer(props: JsonEditorOverlayProps) {
             props.app?.documents.find((d) => d.path === path),
           )
         : documentText(
-            local[path]?.content,
+            local[path],
             props.documents.find((d) => d.path === path),
           ),
     [isApp, appLocal, local, path, props.documents, props.app?.documents],
@@ -180,6 +182,21 @@ function documentText(edited: unknown, doc: JsonDocument | undefined): string {
     return formatDocument(JSON.parse(raw));
   } catch {
     return raw;
+  }
+}
+
+/**
+ * Whether `text` holds changes the document, shown as `current`, lacks. Another layout or order of the same values is
+ * none: an applied text keeps the person's own, and the document takes its values.
+ */
+function unapplied(text: string, current: string): boolean {
+  if (text === current) {
+    return false;
+  }
+  try {
+    return !jsonEqual(JSON.parse(text), JSON.parse(current));
+  } catch {
+    return true;
   }
 }
 
@@ -361,6 +378,15 @@ export function JsonEditorOverlay(props: JsonEditorOverlayProps) {
   const changed = text !== current;
   const canApply = canEdit && valid && changed;
   const status = statusOf(verdict, valid, changed, m);
+  // Text that was not applied lives in this overlay only: closing it, choosing another document, or leaving the page
+  // asks first.
+  const lost = useMemo(() => props.open && canEdit && unapplied(text, current), [props.open, canEdit, text, current]);
+  const guard = useDiscardGuard(lost, props.onClose, designerMessages(i18n));
+  const choose = (next: string) => {
+    if (next !== path) {
+      guard.ask(() => setPath(next));
+    }
+  };
 
   // A note ("Applied") belongs to the text it was made for.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the note clears when the text or document changes
@@ -381,7 +407,7 @@ export function JsonEditorOverlay(props: JsonEditorOverlayProps) {
       open={props.open}
       onOpenChange={(open) => {
         if (!open) {
-          props.onClose();
+          guard.requestClose();
         }
       }}
       size="full"
@@ -411,11 +437,11 @@ export function JsonEditorOverlay(props: JsonEditorOverlayProps) {
             <SheetNavHead title={m.document} count={paths.length + appPaths.length} />
             {appPaths.length > 0 && <p className="sheet-nav-group">{m.pluginGroup}</p>}
             {paths.map((p) => (
-              <DocumentButton key={p} path={p} chosen={p === path} onChoose={setPath} />
+              <DocumentButton key={p} path={p} chosen={p === path} onChoose={choose} />
             ))}
             {appPaths.length > 0 && <p className="sheet-nav-group">{m.appGroup}</p>}
             {appPaths.map((p) => (
-              <DocumentButton key={p} path={p} chosen={p === path} onChoose={setPath} />
+              <DocumentButton key={p} path={p} chosen={p === path} onChoose={choose} />
             ))}
           </nav>
         }
@@ -441,6 +467,7 @@ export function JsonEditorOverlay(props: JsonEditorOverlayProps) {
           )}
         </div>
       </SheetLayout>
+      {guard.confirm}
     </Dialog>
   );
 }

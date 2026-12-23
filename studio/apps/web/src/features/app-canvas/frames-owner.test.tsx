@@ -64,6 +64,8 @@ describe("[STU-034] D17 the owning-team picker", () => {
         onDuplicate={() => {}}
         onEntry={() => {}}
         onFrame={() => {}}
+        saving={false}
+        refusal={undefined}
       />,
     );
     expect(screen.getAllByText("Core").length).toBeGreaterThan(0);

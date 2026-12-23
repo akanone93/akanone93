@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { Problem } from "@plux/validator";
-import { type ReactNode, useCallback, useMemo } from "react";
+import { memo, type ReactNode, useCallback, useMemo } from "react";
 import type { DrawnLook } from "../devices/compare-view.tsx";
 import type { DeviceBayProps } from "../devices/device-bay.tsx";
 import type { DrawerTab } from "../devices/drawer-model.ts";
 import { DeviceBay } from "../devices/index.ts";
 import { nodePathOf, resolveNodePath } from "../devices/inspect-path.ts";
 import type { ScreenMock } from "../devices/screen-params.ts";
-import type { DocState } from "../editor/edit-session.ts";
+import { useEditor } from "../editor/editor-provider.tsx";
 import { uploadAsset } from "../panels/upload-asset.ts";
 import type { DeviceLook } from "../preview/preview-bar.tsx";
 import { ProblemsContent } from "../problems/problems-panel.tsx";
@@ -27,7 +27,6 @@ interface BridgeInput {
   readonly store: SelectionStore;
   readonly index: NodeIndex;
   readonly selection: Selection;
-  readonly local: Readonly<Record<string, DocState>>;
   readonly assets: ReturnType<typeof useAssetsTab>;
 }
 
@@ -35,10 +34,10 @@ interface BridgeInput {
  * What the canvas gives the device bay (STU-131, STU-134, NFR-030): the document path of the selected node, the
  * selection a device tap makes, the screenshot store over the asset upload, and the count of accepted autosaves.
  */
-function useDeviceBridge({ screens, store, index, selection, local, assets }: BridgeInput) {
+function useDeviceBridge({ screens, store, index, selection, assets }: BridgeInput) {
   const only = selection.ids.length === 1 ? selection.ids[0] : undefined;
   const selectedPath = only === undefined ? undefined : nodePathOf(screens, only);
-  const accepted = useMemo(() => Object.values(local).reduce((n, d) => n + Number(d.revision), 0), [local]);
+  const accepted = useEditor((st) => Object.values(st.docs).reduce((n, d) => n + Number(d.revision), 0));
   const inspect = useCallback(
     (path: string) => {
       const hit = resolveNodePath(screens, path);
@@ -64,7 +63,7 @@ function useDeviceBridge({ screens, store, index, selection, local, assets }: Br
 }
 
 /** The device bay of the canvas page, wired to its selection, documents and assets. */
-export function DeviceBayHost({
+export const DeviceBayHost = memo(function DeviceBayHost({
   appId,
   validation,
   screenOf,
@@ -135,4 +134,4 @@ export function DeviceBayHost({
       onDeviceLink={onDeviceLink}
     />
   );
-}
+});

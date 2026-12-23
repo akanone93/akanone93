@@ -110,6 +110,7 @@ export function ClipboardReportDialog({
     invalid: m.refusedInvalid,
     "no-widgets": m.refusedNoWidgets,
     "no-place": m.refusedNoPlace,
+    unreadable: m.refusedUnreadable,
   };
   const reason = { forbidden: m.dropForbidden, limit: m.dropLimit, rejected: m.dropRejected };
   const change = (item: ReportItem, next: Resolution) =>

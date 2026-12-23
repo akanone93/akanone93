@@ -1,0 +1,165 @@
+{
+  "name": "control-sizes",
+  "root": {
+    "id": "frame",
+    "type": "Align",
+    "props": {
+      "alignment": {
+        "start": -1,
+        "y": -1
+      }
+    },
+    "children": [
+      {
+        "id": "col",
+        "type": "Column",
+        "props": {
+          "crossAxisAlignment": "start",
+          "mainAxisSize": "min"
+        },
+        "children": [
+          {
+            "id": "checkbox",
+            "type": "Checkbox",
+            "props": {
+              "materialTapTargetSize": "shrinkWrap",
+              "visualDensity": "compact"
+            }
+          },
+          {
+            "id": "radio",
+            "type": "Radio",
+            "props": {
+              "visualDensity": "comfortable"
+            }
+          },
+          {
+            "id": "switch",
+            "type": "Switch",
+            "props": {
+              "value": true,
+              "materialTapTargetSize": "shrinkWrap",
+              "padding": {
+                "all": 6
+              }
+            }
+          },
+          {
+            "id": "ring",
+            "type": "CircularProgressIndicator",
+            "props": {
+              "value": 0.5,
+              "constraints": {
+                "minWidth": 48,
+                "minHeight": 48,
+                "maxWidth": 48,
+                "maxHeight": 48
+              },
+              "padding": {
+                "all": 5
+              }
+            }
+          },
+          {
+            "id": "icon-big",
+            "type": "IconButton",
+            "props": {
+              "iconSize": 40
+            },
+            "children": [
+              {
+                "id": "icon-big-i",
+                "type": "Icon",
+                "props": {},
+                "slot": "child"
+              }
+            ]
+          },
+          {
+            "id": "icon-pad",
+            "type": "IconButton",
+            "props": {
+              "padding": {
+                "all": 2
+              },
+              "constraints": {
+                "minWidth": 56,
+                "minHeight": 52,
+                "maxWidth": 100,
+                "maxHeight": 100
+              }
+            },
+            "children": [
+              {
+                "id": "icon-pad-i",
+                "type": "Icon",
+                "props": {},
+                "slot": "child"
+              }
+            ]
+          },
+          {
+            "id": "icon-compact",
+            "type": "IconButton",
+            "props": {
+              "visualDensity": "compact"
+            },
+            "children": [
+              {
+                "id": "icon-compact-i",
+                "type": "Icon",
+                "props": {},
+                "slot": "child"
+              }
+            ]
+          },
+          {
+            "id": "fab-mini",
+            "type": "FloatingActionButton",
+            "props": {
+              "mini": true
+            },
+            "children": [
+              {
+                "id": "fab-mini-i",
+                "type": "Icon",
+                "props": {},
+                "slot": "child"
+              }
+            ]
+          },
+          {
+            "id": "fab-extended",
+            "type": "FloatingActionButton",
+            "props": {
+              "kind": "extended",
+              "extendedIconLabelSpacing": 20,
+              "extendedPadding": {
+                "all": 24
+              }
+            },
+            "children": [
+              {
+                "id": "fab-ei",
+                "type": "Icon",
+                "props": {},
+                "slot": "child"
+              },
+              {
+                "id": "fab-el",
+                "type": "Text",
+                "props": {
+                  "text": "Add",
+                  "style": {
+                    "fontSize": 14
+                  }
+                },
+                "slot": "label"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

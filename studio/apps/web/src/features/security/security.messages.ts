@@ -126,7 +126,8 @@ export function securityMessages(i18n: I18n) {
     capsTitle: i18n._({ id: "security.capsTitle", message: "Capability grants", comment: "Heading." }),
     capsCaption: i18n._({
       id: "security.capsCaption",
-      message: "What plugins of this app may do (SEC-080).",
+      message:
+        "What the app approves for its plugins. Device APIs must be listed; without a list of domains or functions, a plugin may ask for any.",
       comment: "Caption.",
     }),
     deviceApis: i18n._({ id: "security.deviceApis", message: "Device APIs", comment: "Label." }),
@@ -138,6 +139,58 @@ export function securityMessages(i18n: I18n) {
       id: "security.editGrantsDescription",
       message: "One entry per line. Releases are published only when every plugin requests a subset.",
       comment: "Description of the dialog.",
+    }),
+    plugin: i18n._({ id: "security.plugin", message: "Plugin", comment: "Label of the plugin choice." }),
+    pluginGrantsTitle: i18n._({
+      id: "security.pluginGrantsTitle",
+      message: "Plugin requests",
+      comment: "Heading and tab: what each plugin asks for.",
+    }),
+    pluginGrantsCaption: i18n._({
+      id: "security.pluginGrantsCaption",
+      message:
+        "What each plugin may use: only what is listed here. The app must approve it under Capability grants, or a release is refused.",
+      comment: "Caption of the page.",
+    }),
+    noFunctionGrants: i18n._({
+      id: "security.noFunctionGrants",
+      message: "This plugin may call no function.",
+      comment: "Shown while a plugin has no function grant.",
+    }),
+    addFunction: i18n._({
+      id: "security.addFunction",
+      message: "Add a function",
+      comment: "Label and placeholder of the choice that grants a deployed function.",
+    }),
+    noMoreFunctions: i18n._({
+      id: "security.noMoreFunctions",
+      message: "The development environment has no other deployed function to add.",
+      comment: "Shown instead of the choice when every deployed function is granted.",
+    }),
+    functionAlias: (name: string) =>
+      i18n._({
+        id: "security.functionAlias",
+        message: "Alias of {name}",
+        values: { name },
+        comment: "Label of the alias field of a granted function.",
+      }),
+    functionAliasHint: i18n._({
+      id: "security.functionAliasHint",
+      message: "Empty: the newest version.",
+      comment: "Help of the alias field: which version an empty alias means.",
+    }),
+    remove: i18n._({ id: "security.remove", message: "Remove", comment: "Button that removes a function grant." }),
+    removeFunction: (name: string) =>
+      i18n._({
+        id: "security.removeFunction",
+        message: "Remove {name}",
+        values: { name },
+        comment: "Accessible name of the button that removes a function grant.",
+      }),
+    networkDomainsHint: i18n._({
+      id: "security.networkDomainsHint",
+      message: "One domain per line, such as api.example.com or *.example.com.",
+      comment: "Help of the network domains field.",
     }),
     save: i18n._({ id: "security.save", message: "Save", comment: "Button." }),
     cancel: i18n._({ id: "security.cancel", message: "Cancel", comment: "Button." }),
@@ -151,3 +204,5 @@ export function securityMessages(i18n: I18n) {
       i18n._({ id: "security.device-of", message: "Device {id}", values: { id }, comment: "Page title of a device." }),
   };
 }
+
+export type SecurityMessages = ReturnType<typeof securityMessages>;

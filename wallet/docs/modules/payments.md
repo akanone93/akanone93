@@ -1,0 +1,477 @@
+# Payments (`PMT`)
+
+Everything a customer pays for: bills, prepaid services, airtime and data, government and school fees, and purchases at merchants by code, till number or link. The module knows the billers, checks what is to be paid, prepares the payment and delivers what was bought; the movement engine carries the money.
+
+| | |
+|---|---|
+| Module | `payments` · prefix `PMT` · risk High |
+| Depends on | `movement`, `merchants`, `connectors` (biller), `wallets`, `parties`, `messages`, `reach` (blocked categories), `configuration` |
+| Used by | `business`; `support`, `insights` and `messages` through events |
+| Package and schema | `wallet/backend/modules/payments`, package `payment`, schema `payment` in `core` |
+| Errors | `WLT-1850` to `WLT-1899` |
+
+## 1. Scope
+
+**In:** biller catalogue, reference and bill checks, preparation of the types `bill_payment`, `prepaid_purchase`, `airtime_purchase` and, for the paying customer, `merchant_payment`, tokens and official receipt numbers, saved billers, reminders, automatic payment, favourites, service level of billers, the plugin `pay`.
+**Out:** states of payments and approval (`movement`), merchants, tills, codes, links and refunds (`merchants`), fees and limits (`pricing-limits`), the code shown by the customer (`identity`), card and contactless payment (`cards`), settlement with billers (`settlement`), disputes (`support`), transfers to persons (`transfers`).
+
+## 2. Data
+
+No field of this schema holds a name, a phone number, a customer reference or free text in full. Such values are stored in the vault by `parties`; this schema holds the reference (`xac_…` or `nte_…`), a masked value and a keyed hash.
+
+### 2.1 `biller`
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `bil_` ID | |
+| `source` | `connector`, `institution` | |
+| `external_code`, `catalogue_version` | text | Version of the import or of the configuration document |
+| `ussd_code` | digits | Unique in the institution |
+| `name`, `region`, `opening_hours` | per language; codes; hours | |
+| `logo`, `category` | file reference, code | Categories include government, tax and school |
+| `kind` | `bill`, `prepaid`, `airtime`, `data` | |
+| `fields` | list | §2.2 |
+| `amount_rule` | `fixed`, `range`, with `minimum`, `maximum`, `partial_allowed`, `overpay_allowed` | |
+| `fee_rule_ref` | code | Read by `pricing` |
+| `reads_bill`, `returns_token`, `returns_official_receipt`, `name_check` | boolean | |
+| `state` | `active`, `disturbed`, `stopped` | §3.1 |
+| `state_reason`, `state_set_by` | code; `staff`, `measurement`, `catalogue` | |
+
+### 2.2 `biller_field` and `product`
+
+| Field | Type | Notes |
+|---|---|---|
+| `field.key`, `field.label` | text; per language | |
+| `field.type`, `field.length` | `digits`, `text`, `period`, `choice`; minimum and maximum | |
+| `field.check_rule` | `none`, `luhn`, `mod97`, `mod11`, `prefix`, `choices` | Fixed list |
+| `field.example_picture` | file reference | Where the value stands on a paper bill |
+| `field.identifies` | boolean | Part of the customer reference |
+| `product.id`, `product.biller_id`, `product.name`, `product.price`, `product.validity` | | Bundle or fixed item |
+| `product.state` | `offered`, `withdrawn` | |
+
+### 2.3 `bill_lookup`
+
+| Field | Type | Notes |
+|---|---|---|
+| `id`, `party_id`, `biller_id` | | |
+| `reference_ref`, `reference_hash`, `reference_masked` | `xac_`, bytes, text | |
+| `customer_name_masked` | text | Already masked by the module before storing |
+| `bill_no`, `amount_due`, `due_date` | text, `Money`, date | Empty where the biller cannot read bills |
+| `checked_at`, `expires_at` | instant | |
+
+### 2.4 `purchase`
+
+| Field | Type | Notes |
+|---|---|---|
+| `id`, `party_id`, `acting_for` | UUID, `pty_` | One per prepared payment |
+| `kind` | `bill`, `prepaid`, `airtime`, `data`, `merchant` | |
+| `biller_id`, `product_id`, `lookup_id` | | For all but merchant |
+| `merchant_id`, `shop_id`, `till_id`, `code_id` | `mer_`, `sto_`, `til_`, `qrc_` or `lnk_` | For merchant |
+| `target_ref`, `target_hash`, `target_masked` | | Number credited or customer reference |
+| `bill_key` | bytes | Hash of biller, reference and bill number; without a number, of biller, reference, due date and amount |
+| `amount`, `tip`, `note_ref` | `Money`, `Money`, `nte_` | |
+| `quote_id`, `quote_expires_at`, `movement_id` | | |
+| `state` | `prepared`, `submitted`, `succeeded`, `failed`, `abandoned` | §3.2 |
+| `official_receipt_no`, `biller_ref` | text | |
+
+### 2.5 `token`
+
+| Field | Type | Notes |
+|---|---|---|
+| `purchase_id` | UUID | |
+| `state` | `awaited`, `ready`, `missing` | §3.3 |
+| `token` | text, `secret` | Encrypted |
+| `units`, `deductions` | number with unit; list of code and `Money` | Deductions for debts and tax |
+| `attempts`, `next_attempt_at`, `ready_at`, `delete_after` | | |
+
+### 2.6 `saved_biller`, `auto_pay`, `auto_pay_run`, `favourite`
+
+| Field | Type | Notes |
+|---|---|---|
+| `saved.id` | `sbl_` ID | Unique per party, biller and reference hash |
+| `saved.nickname_ref`, `saved.reference_ref`, `saved.reminders` | `nte_`, `xac_`, boolean | |
+| `auto.saved_id`, `auto.source`, `auto.amount_limit`, `auto.approval_id` | | The approval of the set-up (`MOV-053`) |
+| `auto.state`, `auto.failures_in_row` | `active`, `paused`, `cancelled` | §3.4 |
+| `run.auto_id`, `run.bill_key` | | Unique together |
+| `run.state` | `noticed`, `skipped`, `submitted`, `paid`, `failed` | §3.5 |
+| `run.pay_date`, `run.amount`, `run.attempt`, `run.movement_id`, `run.reason` | | |
+| `favourite.party_id`, `favourite.number_ref`, `favourite.hash`, `favourite.nickname_ref`, `favourite.operator_code` | | Airtime and data |
+
+## 3. States
+
+### 3.1 Biller
+
+```mermaid
+stateDiagram-v2
+  [*] --> active
+  active --> disturbed
+  disturbed --> active
+  active --> stopped
+  disturbed --> stopped
+  stopped --> active
+```
+
+| From | To | When |
+|---|---|---|
+| — | `active` | Imported or published |
+| `active` | `disturbed` | Measurement passed the threshold, or staff set it |
+| `disturbed` | `active` | Measurement recovered (only if set by measurement), or staff set it |
+| `active`, `disturbed` | `stopped` | Staff, or the biller left the catalogue |
+| `stopped` | `active` | Staff, or the biller returned to the catalogue (only if stopped by the catalogue) |
+
+No state is final; a biller is never deleted.
+
+### 3.2 Purchase
+
+```mermaid
+stateDiagram-v2
+  [*] --> prepared
+  prepared --> submitted
+  prepared --> abandoned
+  submitted --> succeeded
+  submitted --> failed
+  succeeded --> [*]
+  failed --> [*]
+  abandoned --> [*]
+```
+
+| From | To | When |
+|---|---|---|
+| — | `prepared` | A quote was returned |
+| `prepared` | `submitted` | The first event of a movement with this quote arrives |
+| `prepared` | `abandoned` | The quote expired and no movement exists for it |
+| `submitted` | `succeeded` | `movement.completed` |
+| `submitted` | `failed` | `movement.failed`, `refused`, `cancelled` or `expired` |
+
+`succeeded`, `failed` and `abandoned` are final. A pending movement leaves the purchase `submitted`.
+
+### 3.3 Token
+
+```mermaid
+stateDiagram-v2
+  [*] --> awaited
+  awaited --> ready
+  awaited --> missing
+  missing --> ready
+  ready --> [*]
+```
+
+| From | To | When |
+|---|---|---|
+| — | `awaited` | The payment of a biller that returns a token completed |
+| `awaited` | `ready` | The token was received |
+| `awaited` | `missing` | Not received within `payment.tokenAlertAge` |
+| `missing` | `ready` | Received later; `ready` is final until deletion |
+
+### 3.4 Automatic payment
+
+```mermaid
+stateDiagram-v2
+  [*] --> active
+  active --> paused
+  paused --> active
+  active --> cancelled
+  paused --> cancelled
+  cancelled --> [*]
+```
+
+| From | To | When |
+|---|---|---|
+| — | `active` | Set up with an approval |
+| `active` | `paused` | By the customer, repeated failures, or a stopped biller |
+| `paused` | `active` | By the customer |
+| `active`, `paused` | `cancelled` | By the customer, removal of the saved biller, or closing of the party; final |
+
+### 3.5 Automatic payment run
+
+```mermaid
+stateDiagram-v2
+  [*] --> noticed
+  noticed --> skipped
+  noticed --> submitted
+  noticed --> failed
+  submitted --> paid
+  submitted --> noticed
+  submitted --> failed
+  skipped --> [*]
+  paid --> [*]
+  failed --> [*]
+```
+
+| From | To | When |
+|---|---|---|
+| — | `noticed` | A bill within the limit was found and the notice sent |
+| `noticed` | `skipped` | By the customer, or the bill was paid otherwise |
+| `noticed` | `submitted` | The pay date is reached |
+| `noticed` | `failed` | The amount is now above the limit or the biller is stopped |
+| `submitted` | `paid` | The movement completed |
+| `submitted` | `noticed` | Refused for missing funds with a retry time left |
+| `submitted` | `failed` | Any other refusal or failure, or no retry time left |
+
+## 4. How a bill is paid
+
+```mermaid
+sequenceDiagram
+  participant P as Plugin pay
+  participant Y as payments
+  participant B as biller connector
+  participant M as movement
+  P->>Y: payment.GetBill
+  Y->>B: ValidateReference, GetBill
+  Y-->>P: masked name, amount, due date
+  P->>Y: payment.PrepareBill
+  Y->>M: movement.Quote
+  P->>M: movement.Submit or movement.ApproveWithPin
+  M->>B: PayBill
+  M-->>Y: movement.completed, failed or pending
+  Y->>B: GetPayment (token, receipt number)
+```
+
+The engine sends the payment to the biller. The module connects the movement to its purchase by the quote ID carried by the movement events, and reads the token and receipt number with `biller.GetPayment`.
+
+## 5. Requirements
+
+### 5.1 Catalogue
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PMT-001` | The module **MUST** import billers and products with `biller.ListBillers` and `biller.ListProducts` every `payment.catalogueRefresh` as a new catalogue version; prepared payments keep the version they were made with. | C, I | Medium | SPEC |
+| `PMT-002` | If an import fails, is empty, or would stop more than `payment.catalogueMaxRemoval` of the billers, then the module **MUST** keep the previous version and alert staff. | F, C | High | SPEC |
+| `PMT-003` | The billers of the institution **MUST** be documents of `configuration` with all fields of §2.1 and §2.2; a document with a check rule outside the list, a missing language or a duplicate `ussd_code` **MUST** be refused. A new biller **MUST** need no change of code. | U, E | Medium | SPEC |
+| `PMT-004` | `payment.ListBillers` **MUST** search by name, category and region and find a name with one wrong, missing or swapped letter per word of five letters or more. | U, E | Low | SPEC |
+| `PMT-005` | A `disturbed` biller **MUST** be marked in the list and on the entry page before anything is entered; a `stopped` or unknown one **MUST** be refused with `WLT-1850`. | E | Medium | SPEC |
+| `PMT-006` | The module **MUST** measure for each biller the share of confirmed payments, the time to confirm and the missing tokens. When failures pass `payment.billerFailureShare` with at least `payment.billerMinimumSample` payments in `payment.billerWindow`, it **MUST** set `disturbed` and publish `payment.billerFlagged`. | I, F | Medium | SPEC |
+
+### 5.2 Checking a bill
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PMT-010` | If an entered value breaks the type, length or check rule of its field, then the module **MUST** refuse with `WLT-1851` naming the field, without calling the biller. | U | Medium | SPEC |
+| `PMT-011` | Before approval the module **MUST** check the reference with `biller.ValidateReference` and, where the biller can, read the bill with `biller.GetBill`, and return the masked name, amount and due date. | C, E | High | SPEC |
+| `PMT-012` | If the biller does not know the reference, then the module **MUST** answer `WLT-1852`; if nothing is due, `WLT-1853`; no payment **MUST** be prepared. | C | Medium | SPEC |
+| `PMT-013` | If the biller does not answer within `payment.lookupTimeout`, then the module **MUST** answer `WLT-1854` and prepare nothing. | F | High | SPEC |
+| `PMT-014` | A look-up result **MUST** be valid for `payment.billLifetime` and be bound to the party and the quote; a preparation with an older or foreign result **MUST** be refused with `WLT-1855`. | S, I | High | SPEC |
+| `PMT-015` | If a party makes more reference checks than `payment.lookupLimit`, then the module **MUST** refuse with `WLT-1856`, so that references cannot be searched by trial. | S | High | SPEC |
+| `PMT-016` | A customer **MUST** be able to report that the name or amount shown is wrong; the module **MUST** store the report with the look-up, publish `payment.billMismatchReported` and not count it as a payment. | E | Low | SPEC |
+
+### 5.3 Paying and outcome
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PMT-020` | `payment.PrepareBill` **MUST** call `movement.Quote` and return the quote unchanged with its `approval_summary`; the module **MUST NOT** submit a movement for a customer. | C | High | SPEC |
+| `PMT-021` | If the amount breaks the amount rule, then the module **MUST** refuse with `WLT-1857` and the allowed range; part and over payment only where the biller allows. | U, P | High | SPEC |
+| `PMT-022` | While a purchase with the same `bill_key` of any party has an unexpired quote or a movement that is not final, another preparation **MUST** be refused with `WLT-1858`; for a biller without bill numbers this applies to the same party only. | P, F | High | SPEC |
+| `PMT-023` | While the movement is pending, the customer **MUST** see "Pending" with the expected time and the text that nothing must be paid twice. | E, F | High | SPEC |
+| `PMT-024` | If the biller refuses finally, then the purchase **MUST** become `failed`; the money is free through the failed movement, which also causes the message, and the bill can be paid again. | I, C | High | SPEC |
+| `PMT-025` | The module **MUST** treat a repeated or late movement event and a repeated answer of `biller.GetPayment` without a second effect. | P, C | High | SPEC |
+| `PMT-026` | When a payment completes, the module **MUST** publish `payment.billPaid`, store the biller's reference and, where given, the official receipt number of the authority, and show both on the receipt. | E, C | Medium | SPEC |
+
+### 5.4 Tokens
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PMT-030` | When a payment to a biller that returns a token completes, the module **MUST** read it with `biller.GetPayment`, store it encrypted, publish `payment.tokenReady` and send it in the inbox and by SMS with `message.Send`. | I, E | High | SPEC |
+| `PMT-031` | If the biller confirmed but the token is missing, then the module **MUST** ask again after each interval of `payment.tokenRetrySchedule`, show that the token is coming, and never pay again. | F, C | High | SPEC |
+| `PMT-032` | If the token is still missing after `payment.tokenAlertAge`, then the module **MUST** set `missing`, publish `payment.tokenMissing`, tell the customer and keep asking daily. A dispute is opened from this event without the customer (`SUP-072`). | F | High | SPEC |
+| `PMT-033` | A token **MUST** be kept for `payment.tokenRetention`, shown large in groups with copy and share, together with units and every deduction. | E, A | Medium | SPEC |
+| `PMT-034` | `payment.SendToken` **MUST** send the token again by SMS free of charge to the verified number of the owner only; more than `payment.tokenResendLimit` in a day **MUST** be refused with `WLT-1859`, and a token not yet there with `WLT-1860`. | S, I | High | SPEC |
+| `PMT-035` | Where the biller returns a meter or account holder name, it **MUST** be shown masked and confirmed before approval; a preparation without the confirmation **MUST** be refused with `WLT-1861`. | E, S | High | SPEC |
+| `PMT-036` | A token **MUST NOT** appear in events, logs or traces. | S | High | SPEC |
+
+### 5.5 Saved billers and automatic payment
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PMT-040` | A customer **MUST** be able to save a biller with reference and nickname; saving the same biller and reference again **MUST** return the existing entry. | I, P | Low | SPEC |
+| `PMT-041` | With reminders on, the module **MUST** publish `payment.billDue` once `payment.reminderLead` before the due date and once on the day, and none for a bill already paid through the module. | F, I | Medium | SPEC |
+| `PMT-042` | Automatic payment **MUST** be set up only for a biller that reads bills, with an approval of source, biller, reference and upper limit; otherwise `WLT-1862` or `WLT-1863`. Raising the limit or changing the source **MUST** need a new approval. The set-up **MUST** be a mandate (`movement.PutMandate`) and end with `movement.EndMandate`. | S, I | High | SPEC |
+| `PMT-043` | The module **MUST** announce each automatic payment `payment.autoPayNotice` before the pay date with `payment.autoPayUpcoming`; the customer **MUST** be able to skip it until submission, after which a skip is refused with `WLT-1864`. | E, F | High | SPEC |
+| `PMT-044` | If a bill is above the limit, when noticed or on the pay date, then the module **MUST NOT** pay any part and **MUST** publish `payment.autoPayFailed`. | U, I | High | SPEC |
+| `PMT-045` | One bill **MUST** be paid at most once by automatic payment, with a manual payment at the same time, several workers or a crash: the run is unique by `bill_key`, the idempotency key derives from run and attempt, and the bill is read again before submission. | P, F | High | SPEC |
+| `PMT-046` | If a run is refused for missing funds, then the module **MUST** try again at `payment.autoPayRetryTimes` of that day, then fail it; after `payment.autoPayPauseAfter` failed runs in a row it **MUST** pause the set-up. | F, I | Medium | SPEC |
+| `PMT-047` | If the outcome of a run is pending, then the module **MUST NOT** make another attempt for that bill. | F | High | SPEC |
+| `PMT-048` | When `party.statusChanged` to a state other than `active` arrives for the party, the module **MUST** stop all automatic payments and reminders. | I | High | SPEC |
+| `PMT-049` | As a `ClosureParticipant`, the module **MUST** list as obligations: payments that are not final and prepaid purchases whose token is missing. At closing it **MUST** end automatic payments and reminders and remove saved billers. | I | High | SPEC |
+
+### 5.6 Airtime and data
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PMT-050` | `payment.PrepareAirtime` **MUST** accept the own or another number, with the operator named by `biller.ValidateReference` and never guessed from the prefix; if none is found, then `WLT-1865`. | C, U | Medium | SPEC |
+| `PMT-051` | Amounts and bundles **MUST** show price and validity from the catalogue; a withdrawn bundle or changed price **MUST** be refused with `WLT-1866` and the current offer. | C, E | Medium | SPEC |
+| `PMT-052` | For a number other than the verified number of the customer, the review **MUST** show the number in full and state that the purchase cannot be undone, and preparation without this confirmation **MUST** be refused with `WLT-1867`. | E, S | High | SPEC |
+| `PMT-053` | If the operator refuses, then the money **MUST** be free at once through the failed movement. An unknown outcome follows `PMT-023` and no second top-up is sent. | C, F | High | SPEC |
+| `PMT-054` | A customer **MUST** be able to keep up to `payment.favouritesMax` favourite numbers, stored in the vault. | I | Low | SPEC |
+
+### 5.7 Merchants, codes and links
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PMT-060` | A scanned code, stored picture, till number or payment link **MUST** be resolved only with `merchant.ResolveCode`, which gives name, category, shop, verified mark and amount; the name shown **MUST** be that answer, never the text inside the code. | C, S | High | SPEC |
+| `PMT-061` | The shop name **MUST** be shown large and confirmed before approval; a preparation without the confirmation **MUST** be refused with `WLT-1861`. | E | High | SPEC |
+| `PMT-062` | The review **MUST** warn when the merchant is younger than `payment.newMerchantAge` or unverified, when the name inside the code differs from the registered name, or when it differs from the name the customer entered. | U, E | High | SPEC |
+| `PMT-063` | If the code is a receive code of a person, then the module **MUST NOT** prepare a merchant payment, **MUST** answer `WLT-1868` and offer a transfer with a warning that this is not a shop. | E, S | High | SPEC |
+| `PMT-064` | If a code or link is expired, already paid, unknown, or its merchant or shop is not active, then the module **MUST** refuse with `WLT-1869`; a code of an unsupported scheme or one with a web address **MUST** be refused with `WLT-1870` and the address never opened. | U, S, C | High | SPEC |
+| `PMT-065` | Where the code fixes the amount, a different amount **MUST** be refused with `WLT-1857`; a single-use code **MUST** be paid at most once, also when two customers prepare it together. | P, F | High | SPEC |
+| `PMT-066` | A tip **MUST** be offered only where the merchant accepts tips, be shown apart from the price in the summary and be at most `payment.tipMax` of it, else `WLT-1871`; a note follows the rule for notes of `party.PutNote`. | U, E | Medium | SPEC |
+| `PMT-067` | A payment link opened from a message **MUST** open the app, ask for sign-in first where needed, and never a web form that asks for data. | E, S | High | SPEC |
+| `PMT-068` | The code shown by the customer **MUST** be made online with `identity.CreatePayerCode` after approval of a ceiling, shown only while the phone is unlocked, removed when its lifetime ends and never stored for offline use. | S, E | High | SPEC |
+| `PMT-069` | Where the device, the card feature and the scheme allow contactless payment, the page **MUST** open the card part; this module **MUST NOT** handle card data. | E, S | High | SPEC |
+
+### 5.8 Channels
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `PMT-070` | USSD **MUST** offer: bill by biller code, saved billers, airtime, data, merchant by till number and the last token again, with the same checks and confirmations. | E | Medium | SPEC |
+| `PMT-071` | If a USSD session ends before approval, then nothing **MUST** be paid; if after submission, then result and token **MUST** be sent by message. | F | High | SPEC |
+
+## 6. Operations
+
+| Operation | Caller | Purpose | Approval |
+|---|---|---|---|
+| `payment.ListBillers`, `ListProducts` | `customer`, `agent`, `business`, `system`, `staff` | Catalogue and search | `session`, `permission` |
+| `payment.GetBill`, `ReportBillMismatch` | `customer`, `agent`, `business` | Check reference and bill; report | `session` |
+| `payment.PrepareBill`, `PrepareAirtime` | `customer`, `agent`, `business`, `system` | Quote | `session` |
+| `payment.PrepareMerchant` | `customer`, `business` | Resolve and quote | `session` |
+| `payment.GetToken` | `customer`, `staff` | Token, units, deductions | `session`, `permission+reason` |
+| `payment.SendToken` | `customer`, `staff` | Send again by SMS | `session`, `permission+reason` |
+| `payment.ListPurchases` | `customer`, `staff` | Own purchases and receipt numbers | `session`, `permission` |
+| `payment.SaveBiller`, `ListSavedBillers`, `RemoveBiller`, `SaveFavourite`, `RemoveFavourite` | `customer`, `business` | Saved entries; the list names reminder, automatic payment with its limit, next run and last result | `session` |
+| `payment.SetAutoPay` | `customer`, `business` | Set up or change | `approve` |
+| `payment.SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay` | `customer`, `business`, `staff` | Manage | `session`, `permission+reason` |
+| `payment.SetBillerState` | `staff` | Mark disturbed, stop, restore | `permission+reason` |
+| `payment.GetBillerStatistics` | `staff` | Service level | `permission` |
+
+## 7. Events
+
+| Event | When | Content |
+|---|---|---|
+| `payment.billPaid` | A payment to a biller completed | Purchase ID, biller ID, movement ID, amount |
+| `payment.tokenReady` | A token was received | Purchase ID, movement ID |
+| `payment.tokenMissing` | No token after the alert age | Purchase ID, biller ID, movement ID |
+| `payment.billDue` | A reminder is due | Saved biller ID, amount, due date |
+| `payment.autoPayUpcoming` | A payment is announced | Run ID, saved biller ID, amount, pay date |
+| `payment.autoPayFailed` | A run did not pay | Run ID, saved biller ID, reason code |
+| `payment.billerFlagged` | A biller became disturbed by measurement | Biller ID, measure, value |
+| `payment.billMismatchReported` | A customer reported a wrong bill | Look-up ID, biller ID |
+
+## 8. Errors
+
+| Code | Reason | When | Customer sees |
+|---|---|---|---|
+| `WLT-1850` | `BILLER_NOT_AVAILABLE` | Stopped or unknown biller | This biller cannot be paid at the moment |
+| `WLT-1851` | `REFERENCE_FORMAT` | Field rule broken | The field is marked with its rule |
+| `WLT-1852` | `REFERENCE_UNKNOWN` | Biller does not know it | This number was not found |
+| `WLT-1853` | `NOTHING_TO_PAY` | No open bill | There is nothing to pay |
+| `WLT-1854` | `BILLER_NO_ANSWER` | Check timed out | The biller does not answer. Nothing was charged |
+| `WLT-1855` | `BILL_CHECK_EXPIRED` | Result too old or of another party | The bill is read again |
+| `WLT-1856` | `TOO_MANY_CHECKS` | Check limit reached | Too many attempts. Try again later |
+| `WLT-1857` | `AMOUNT_NOT_ALLOWED` | Breaks the amount rule or the code | The allowed amount |
+| `WLT-1858` | `ALREADY_BEING_PAID` | Same bill in progress | This bill is already being paid. Do not pay again |
+| `WLT-1859` | `RESEND_LIMIT` | Too many resends | The token is in the app. It can be sent again tomorrow |
+| `WLT-1860` | `TOKEN_NOT_READY` | Not yet received | The token is coming and will be sent |
+| `WLT-1861` | `CONFIRMATION_NEEDED` | Name of shop or meter not confirmed | Please check the name and confirm |
+| `WLT-1862` | `AUTOPAY_NOT_POSSIBLE` | Biller cannot read bills | Automatic payment is not offered for this biller |
+| `WLT-1863` | `AUTOPAY_APPROVAL_NEEDED` | Missing approval or outside it | Please approve the automatic payment |
+| `WLT-1864` | `RUN_ALREADY_SENT` | Skip after submission | This payment has already been sent |
+| `WLT-1865` | `OPERATOR_NOT_FOUND` | No operator for the number | This number cannot be topped up |
+| `WLT-1866` | `PRODUCT_CHANGED` | Bundle withdrawn or price changed | The current offer |
+| `WLT-1867` | `IRREVERSIBLE_CONFIRMATION` | Other number not confirmed | This cannot be undone. Check the number |
+| `WLT-1868` | `PERSONAL_CODE` | Code of a person | This code belongs to a person, not a shop |
+| `WLT-1869` | `CODE_NOT_PAYABLE` | Expired, paid, unknown or inactive | This code cannot be paid |
+| `WLT-1870` | `CODE_NOT_SUPPORTED` | Other scheme or web address | This code cannot be used here |
+| `WLT-1871` | `TIP_NOT_ALLOWED` | Not accepted or too high | The largest tip, or that tips are not accepted |
+
+## 9. Settings
+
+| Key | Default | Bounds | Set by | Change |
+|---|---|---|---|---|
+| `payment.catalogueRefresh` | 24 h | 1–168 h | Installation, Institution | Live |
+| `payment.catalogueMaxRemoval` | 10% | 1–100% | Institution | Four-eyes |
+| `payment.lookupTimeout` | 10 s | 2–30 s | Institution, by biller | Live |
+| `payment.lookupLimit` | 30 per hour | 5–300 | Institution | Live |
+| `payment.billLifetime` | 15 min | 1–60 min | Institution, by biller | Live |
+| `payment.billerFailureShare` | 20% | 1–90% | Institution | Live |
+| `payment.billerMinimumSample` | 20 | 5–1,000 | Institution | Live |
+| `payment.billerWindow` | 1 h | 10 min–24 h | Institution | Live |
+| `payment.tokenRetrySchedule` | 5 s, 30 s, 2 min, 10 min, then every 30 min | first ≤ 60 s | Institution, by biller | Live |
+| `payment.tokenAlertAge` | 30 min | 5 min–24 h | Institution, by biller | Live |
+| `payment.tokenRetention` | 730 d | 90–3,650 d | Country, Institution | Four-eyes |
+| `payment.tokenResendLimit` | 5 per day | 1–20 | Institution | Live |
+| `payment.reminderLead` | 3 d | 1–14 d | Institution, Customer | Live |
+| `payment.autoPayNotice` | 2 d | 1–7 d | Country, Institution | Four-eyes |
+| `payment.autoPayTime` | 06:00 | 00:00–23:59 | Institution | Four-eyes |
+| `payment.autoPayRetryTimes` | 12:00, 18:00 | none to 5 times after the run time | Institution | Live |
+| `payment.autoPayPauseAfter` | 3 | 1–10 | Institution | Live |
+| `payment.favouritesMax` | 20 | 1–100 | Institution | Live |
+| `payment.newMerchantAge` | 30 d | 1–365 d | Institution | Live |
+| `payment.tipMax` | 30% | 0–100% | Country, Institution | Four-eyes |
+
+## 10. Permissions
+
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.payment.view` | Read purchases, automatic payments and billers, masked | `payment.ListBillers`, `ListProducts`, `ListPurchases` |
+| `wallet.payment.support` | Read and resend a token, manage a customer's automatic payment, with a reason | `payment.GetToken`, `SendToken`, `SkipAutoPay`, `PauseAutoPay`, `ResumeAutoPay`, `CancelAutoPay` |
+| `wallet.payment.biller` | Set the state of a biller and read service levels | `payment.SetBillerState`, `GetBillerStatistics` |
+
+## 11. App pages
+
+| Plugin / page | Purpose | Guard | Special states |
+|---|---|---|---|
+| `pay` / `home` | Scan, billers, saved, airtime, pending | signed in | Bill due; token coming |
+| `pay` / `billers` | Search and categories | signed in | Disturbed biller |
+| `pay` / `bill` | Enter reference, check, amount | signed in | Unknown reference; nothing due; biller silent |
+| `pay` / `review` | Name, amount, fee, approve | signed in, `approve` | Warnings; check expired; already being paid |
+| `pay` / `result` | Outcome, receipt, token | signed in | Pending; token coming |
+| `pay` / `saved` | Saved billers, reminders, automatic payment | signed in, `approve` to set up | Paused; upcoming with skip |
+| `pay` / `airtime` | Number, amount or bundle | signed in | Operator not found |
+| `pay` / `scan` | Merchant code, till number, picture | signed in | Camera refused; code not payable; receive code of a person |
+| `pay` / `mycode` | Code shown to a merchant | signed in, `approve` | Offline; lifetime ended; phone locked |
+
+**`pay` / `bill`.** Biller with logo and state; its fields with labels and example pictures (`WizardForm`); after the check a card with masked name, amount and due date, a link to report a mismatch; `AmountInput` within the rule; official fields such as student number or tax period as defined by the biller.
+
+**`pay` / `scan`.** `QrScanner` with torch and reading of a stored picture; till number entry. Then the shop name in large type, category, shop and verified mark, warnings, amount or `AmountInput`, tip choice, note. Web addresses are never opened.
+
+**`pay` / `result`.** State and `StatusTimeline`; for pending the expected time and that nothing must be paid twice; the token large and in groups with copy, share and send by SMS, units and deductions; official receipt number; points earned where the feature `points` is on, read from the offers service.
+
+**`pay` / `mycode`.** Ceiling entry and approval, then `QrCodeView` with remaining time; renewed only by the customer.
+
+**USSD:** as `PMT-070`.
+
+## 12. Portal pages
+
+Billers, their state and service level, catalogue documents, purchases and tokens of a customer: [operations portal](../ui/operations-portal.md).
+
+## 13. Acceptance examples
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| `PMT-002/a` | 200 billers and a removal bound of 10% | An import holds 150 | The old version stays and staff are alerted |
+| `PMT-006/a` | 20 payments in an hour, 5 failed | The measure runs | `disturbed` and `payment.billerFlagged` |
+| `PMT-013/a` | The biller takes 12 s and the time-out is 10 s | A bill is checked | `WLT-1854`, no purchase |
+| `PMT-014/a` | A bill read at 10:00 | It is prepared at 10:16 | `WLT-1855` |
+| `PMT-022/a` | Two family members hold bill 778 of ETB 420.00 | Both prepare it at once | One quote; the other gets `WLT-1858` |
+| `PMT-024/a` | A pending payment of ETB 420.00 | The biller refuses finally after 20 min | Purchase `failed`, money free, message sent, bill payable again |
+| `PMT-031/a` | A completed prepaid payment without token | The second request returns it | `ready`, one SMS, no second payment |
+| `PMT-032/a` | No token after 30 min | The alert age passes | `missing`, `payment.tokenMissing`, daily requests continue |
+| `PMT-034/a` | 5 resends today | A sixth is asked | `WLT-1859` |
+| `PMT-043/a` | A run noticed for 5 May | The customer skips on 4 May | `skipped`, nothing paid |
+| `PMT-044/a` | Limit ETB 1,000.00, bill ETB 1,000.01 | The bill is noticed | No payment, `payment.autoPayFailed` |
+| `PMT-045/a` | An automatic run and a manual preparation of one bill | Both start together | One movement; the other is refused or `skipped` |
+| `PMT-046/a` | Balance too low at 06:00, 12:00 and 18:00 | The run ends | `failed`, one `payment.autoPayFailed` |
+| `PMT-052/a` | Another number without confirmation | ETB 50.00 of airtime is prepared | `WLT-1867`; with confirmation a quote |
+| `PMT-063/a` | A sticker with a person's receive code on a shop counter | It is scanned in `pay` | `WLT-1868` and no merchant payment |
+| `PMT-064/a` | A code containing a web address | It is scanned | `WLT-1870`; nothing is opened |
+| `PMT-065/a` | A single-use code of ETB 75.00 | Two customers prepare and submit it | One payment completes; the other is refused with `WLT-1869` |
+| `PMT-071/a` | A USSD session drops after submission | The payment completes | The result and token arrive by SMS |
+
+## 14. Decisions taken here
+
+| Decision | Reason | How to change it |
+|---|---|---|
+| Own billers are configuration documents; imported ones are data of the module | One approval path for what staff write; a daily import cannot wait for approval | — |
+| An import that removes many billers is rejected | A faulty answer of a supplier must not empty the catalogue | `payment.catalogueMaxRemoval` |
+| Automatic payment only for billers that read bills | The limit and the rule of one payment per bill need a bill | Specify fixed schedules under `transfers` |
+| One bill is blocked while in payment, for all parties | Two relatives must not pay the same bill | `PMT-022` |
+| The tip is part of one payment, recorded apart | One approval and one journal | Specify a second movement |

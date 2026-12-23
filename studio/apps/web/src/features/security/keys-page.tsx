@@ -4,6 +4,7 @@
 import { useLingui } from "@lingui/react";
 import type { ReactElement } from "react";
 import { PageEmpty } from "../../components/page.tsx";
+import { EnvironmentPicker } from "../releases/environment-picker.tsx";
 import { Frame, SecurityTabs, Table } from "./parts.tsx";
 import { securityMessages } from "./security.messages.ts";
 import { useRootKeys, useScope } from "./use-security.ts";
@@ -30,6 +31,7 @@ export function KeysPage(): ReactElement {
       id="keys-title"
       title={m.keysTitle}
       caption={m.keysCaption}
+      actions={<EnvironmentPicker />}
       loading={result.isPending}
       failed={result.isError}
       error={result.error}

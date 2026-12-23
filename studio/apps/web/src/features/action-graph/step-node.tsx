@@ -3,7 +3,7 @@
 
 import { Button, Field, Icon, Input, Select } from "@plux/ui";
 import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { ActionGraphMessages } from "./action-graph.messages.ts";
 import { useGraph } from "./graph-context.ts";
 import {
@@ -11,6 +11,8 @@ import {
   connectRecipe,
   entryOf,
   exprOf,
+  fieldsOf,
+  flowChoice,
   inputAt,
   literalText,
   literalValue,
@@ -35,19 +37,37 @@ function InputRow({ step, field }: { step: Step; field: StepField }) {
   const label = field.name;
   const group = `graph:${step.id}:${field.path.join(".")}`;
   const set = (v: unknown) => g.apply(setInputRecipe(g.location, step.id, field.path, v), group);
-  const source = expr === undefined ? undefined : g.pxlSource(step, field);
+  // An empty expression is not a document (SCH-011), so the choice of PXL is held here until there is one.
+  const [wanted, setWanted] = useState(false);
+  const pxl = wanted || expr !== undefined;
+  const toggle = () => {
+    setWanted(!pxl);
+    if (pxl) {
+      if (expr !== undefined) {
+        set(literalValue(expr, field.type));
+      }
+    } else if (literalText(value) !== "") {
+      set({ $expr: literalText(value) });
+    }
+  };
+  // The same editor for an expression not typed yet: another one would take the focus at the first character.
+  const source = pxl ? g.pxlSource(step, field) : undefined;
+  const write = (text: string) => {
+    setWanted(true);
+    set(text === "" ? undefined : { $expr: text });
+  };
   const plain = (
     <Input
       value={expr ?? ""}
       readOnly={!g.canEdit}
       aria-label={g.m.pxlNamed(label)}
-      onChange={(e) => set(e.target.value === "" ? undefined : { $expr: e.target.value })}
+      onChange={(e) => write(e.target.value)}
     />
   );
   return (
     <div className="flex flex-col gap-1">
       <Field label={field.required ? `${label} (${g.m.required})` : label} description={field.type}>
-        {expr === undefined ? (
+        {!pxl ? (
           <Input
             value={literalText(value)}
             readOnly={!g.canEdit}
@@ -59,27 +79,76 @@ function InputRow({ step, field }: { step: Step; field: StepField }) {
         ) : (
           <Suspense fallback={plain}>
             <PxlEditor
-              value={expr}
+              value={expr ?? ""}
               label={g.m.pxlNamed(label)}
               readOnly={!g.canEdit}
               source={source}
-              onChange={(text) => set(text === "" ? undefined : { $expr: text })}
+              onChange={write}
               onBlur={() => undefined}
             />
           </Suspense>
         )}
       </Field>
-      <Button
-        size="sm"
-        variant="ghost"
-        aria-pressed={expr !== undefined}
-        disabled={!g.canEdit}
-        onClick={() => set(expr === undefined ? { $expr: literalText(value) } : literalValue(expr, field.type))}
-      >
+      <Button size="sm" variant="ghost" aria-pressed={pxl} disabled={!g.canEdit} onClick={toggle}>
         <Icon name="pencil-simple" />
         {g.m.pxl}
       </Button>
     </div>
+  );
+}
+
+/** The flow a `callFlow` step runs, from the plugin's named flows (ACT-061). */
+function FlowRow({ step }: { step: Step }) {
+  const g = useGraph();
+  const choice = flowChoice(step, g.catalogue);
+  if (choice === undefined || exprOf(step.input?.[choice.field]) !== undefined) {
+    return null;
+  }
+  return (
+    <Field label={`${choice.field} (${g.m.required})`}>
+      <Select
+        label={choice.field}
+        value={choice.flow}
+        placeholder={choice.flows.length === 0 ? g.m.noFlows : g.m.chooseFlow}
+        options={choice.flows.map((f) => ({ value: f, label: f }))}
+        disabled={!g.canEdit || choice.flows.length === 0}
+        onValueChange={(v) => g.apply(setInputRecipe(g.location, step.id, [choice.field], v))}
+      />
+    </Field>
+  );
+}
+
+/** An input that names something declared elsewhere, such as an event of the component (`emitEvent`), from what is. */
+function NameRow({ step, field, names }: { step: Step; field: StepField; names: readonly string[] }) {
+  const g = useGraph();
+  const now = literalText(inputAt(step, field.path));
+  // A name nothing declares any more stays shown as it is.
+  const options = now === "" || names.includes(now) ? names : [...names, now];
+  return (
+    <Field
+      label={`${field.name} (${g.m.required})`}
+      description={options.length === 0 ? g.m.declaredWhere(field.ref ?? "") : undefined}
+    >
+      <Select
+        label={field.name}
+        value={now}
+        placeholder={options.length === 0 ? g.m.noDeclaredEvents : g.m.chooseEvent}
+        options={options.map((n) => ({ value: n, label: n }))}
+        disabled={!g.canEdit || options.length === 0}
+        onValueChange={(v) => g.apply(setInputRecipe(g.location, step.id, field.path, v))}
+      />
+    </Field>
+  );
+}
+
+/** The control of one input: a list where what it names is declared, else a value or an expression. */
+function FieldRow({ step, field }: { step: Step; field: StepField }) {
+  const g = useGraph();
+  const names = g.names[field.ref ?? ""];
+  return names === undefined || exprOf(inputAt(step, field.path)) !== undefined ? (
+    <InputRow step={step} field={field} />
+  ) : (
+    <NameRow step={step} field={field} names={names.map((n) => n.name)} />
   );
 }
 
@@ -92,6 +161,10 @@ function PortRow({ step, port, m }: { step: Step; port: Port; m: ActionGraphMess
   ];
   return (
     <div className="relative flex flex-col gap-1">
+      {/* The list's name, shown: without it every branch reads "Nowhere". */}
+      <span aria-hidden="true" className="text-caption text-muted-foreground">
+        {m.continuesTo(port.name)}
+      </span>
       <Select
         label={m.continuesTo(port.name)}
         value={target ?? NONE}
@@ -141,8 +214,9 @@ export function StepNode({ id }: NodeProps) {
         {entry?.label ?? step.action} · {entry?.category ?? ""}
       </p>
       <div className="nodrag nopan flex flex-col gap-2">
-        {(entry?.fields ?? []).map((f) => (
-          <InputRow key={f.path.join(".")} step={step} field={f} />
+        <FlowRow step={step} />
+        {fieldsOf(entry, step, g.names).map((f) => (
+          <FieldRow key={f.path.join(".")} step={step} field={f} />
         ))}
         {portsOf(entry, step).map((p) => (
           <PortRow key={p.name} step={step} port={p} m={g.m} />

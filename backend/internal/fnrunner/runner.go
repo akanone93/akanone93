@@ -179,7 +179,7 @@ func (r *Runner) invoke(ctx context.Context, msg *fnpb.FunctionRunnerServiceInvo
 			r.metrics.memoryPeak.Observe(float64(stats.PeakMemoryBytes))
 		}
 		r.logFailure(ctx, msg, err)
-		return nil, toConnect(err)
+		return nil, withLogs(toConnect(err), logs)
 	}
 	r.metrics.memoryPeak.Observe(float64(stats.PeakMemoryBytes))
 	resp := &fnpb.FunctionRunnerServiceInvokeResponse{
@@ -201,6 +201,20 @@ func (r *Runner) invoke(ctx context.Context, msg *fnpb.FunctionRunnerServiceInvo
 	r.metrics.invocations.WithLabelValues(resultOK).Inc()
 	resp.Result = &fnpb.FunctionRunnerServiceInvokeResponse_Output{Output: out.Output}
 	return connect.NewResponse(resp), nil
+}
+
+// withLogs adds what the function logged before it failed to its error, as
+// a response without a result: the author finds the cause of a system error
+// in the function's logs (FN-022, FN-032). The caller stores them like the
+// logs of a success and passes none of them to a device.
+func withLogs(err *connect.Error, logs []*fnpb.FunctionLog) error {
+	if len(logs) == 0 {
+		return err
+	}
+	if d, derr := connect.NewErrorDetail(&fnpb.FunctionRunnerServiceInvokeResponse{Logs: logs}); derr == nil {
+		err.AddDetail(d)
+	}
+	return err
 }
 
 // logFailure writes the one line of a system error: identifiers and the

@@ -496,6 +496,37 @@ func TestClientAddressTrustsOnlyConfiguredProxies(t *testing.T) {
 	}
 }
 
+// Verifies: SRV-006.
+// A refusal the caller can act on keeps its code and its words: it is never
+// reported as an internal error with an incident number.
+func TestCallersRefusalsKeepTheirWords_SRV_006(t *testing.T) {
+	t.Parallel()
+	for code, want := range map[plxerr.Code]connect.Code{
+		plxerr.DuplicateKey:                   connect.CodeAlreadyExists,
+		plxerr.DuplicateID:                    connect.CodeInvalidArgument,
+		plxerr.UnresolvedReference:            connect.CodeInvalidArgument,
+		plxerr.PXLSyntaxError:                 connect.CodeInvalidArgument,
+		plxerr.PluginNotPublished:             connect.CodeFailedPrecondition,
+		plxerr.WarningsNotAcknowledged:        connect.CodeFailedPrecondition,
+		plxerr.PseudoLocalesInProduction:      connect.CodeFailedPrecondition,
+		plxerr.ReleaseProfileBelowEnvironment: connect.CodeFailedPrecondition,
+		plxerr.FunctionDependencyNotVendored:  connect.CodeInvalidArgument,
+		plxerr.DevCommandNotAllowed:           connect.CodePermissionDenied,
+		plxerr.DeviceNotPaired:                connect.CodeFailedPrecondition,
+		plxerr.NumberMismatch:                 connect.CodeFailedPrecondition,
+		plxerr.NoLiveStudioSession:            connect.CodeFailedPrecondition,
+		plxerr.PhoneRequestClosed:             connect.CodeFailedPrecondition,
+	} {
+		err := api.Error(plxerr.New(code, "what the caller can do about it"), "i1")
+		if got := connect.CodeOf(err); got != want {
+			t.Errorf("%s is reported as %s, want %s", code, got, want)
+		}
+		if !strings.Contains(err.Error(), code.String()+": what the caller can do about it") {
+			t.Errorf("%s says %q", code, err)
+		}
+	}
+}
+
 func TestConnectCodeOfAnUnmappedCode(t *testing.T) {
 	t.Parallel()
 	if got := api.ConnectCode(plxerr.ContentIDCollision); got != connect.CodeInternal {

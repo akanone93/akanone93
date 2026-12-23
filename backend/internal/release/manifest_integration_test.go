@@ -225,7 +225,7 @@ func TestManifestAndDeltas(t *testing.T) {
 	// A backend that keeps keys on disk never signs for production.
 	onDisk, err := release.NewService(release.Options{
 		DB: f.db, Audit: audit.NewLog(ids{g: uuid7.NewGenerator(time.Now, rand.Reader)}, nil), Tenancy: f.tenancy, Documents: f.docs,
-		Objects: f.store, IDs: ids{g: uuid7.NewGenerator(time.Now, rand.Reader)}, Signer: f.signer,
+		Objects: f.store, IDs: ids{g: uuid7.NewGenerator(time.Now, rand.Reader)}, Signer: f.signer, Now: func() time.Time { return f.now },
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -233,6 +233,11 @@ func TestManifestAndDeltas(t *testing.T) {
 	channels, err := f.tenancy.ListChannels(ctx, f.owner, prod.ID, tenancy.Page{Size: 10})
 	if err != nil || len(channels) != 1 {
 		t.Fatalf("channels: %v", err)
+	}
+	// A refresh counts what was signed, not what was tried.
+	f.now = f.now.Add(release.ManifestLifetime)
+	if n, err := onDisk.RefreshManifests(ctx, f.org); code(err) != plxerr.PermissionDenied || n != 0 {
+		t.Errorf("a refresh that signed nothing: %d %v", n, err)
 	}
 	if err := onDisk.SignManifest(ctx, release.ManifestJob{OrganizationID: f.org, ChannelID: channels[0].ID}); code(err) != plxerr.PermissionDenied {
 		t.Errorf("SEC-056: the file backend signed a production manifest: %v", err)

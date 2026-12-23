@@ -1,0 +1,587 @@
+# Money Movement Engine (`MOV`)
+
+Every instruction that moves money, whoever gives it and whichever way it travels, is one movement with one life cycle. The engine prices it, checks it, reserves the money, sends it, finds out what happened, and records the result in the ledger. All services use this one path, so limits, risk checks, repeats, reversals and receipts work the same everywhere.
+
+| | |
+|---|---|
+| Module | `movement` · prefix `MOV` · risk High |
+| Depends on | `wallets`, `ledger`, `pricing-limits`, `risk`, `connectors`, `identity` (check of confirmations), `guard` (permits), `parties` (outside accounts) |
+| Used by | Every service, `settlement`, `operations` |
+| Package and schema | `wallet/backend/modules/movement`, schema `movement` in `core`; part `engine` |
+| Errors | `WLT-1100` to `WLT-1199` |
+
+## 1. Scope
+
+**In:** quotes, movement types and their definitions, life cycle, instructions to the exits, steps with external systems, unknown outcomes, cancelling, returns, reversals, links between movements, containers for many movements.
+**Out:** the meaning of a service (payees, bills, loans), fee and limit rules (`pricing-limits`), decisions on risk (`risk`), permission for money to leave (`guard`), comparison with statements (`settlement`).
+
+## 2. Data
+
+### 2.1 `quote`
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `qte_` ID | |
+| `type` | movement type | §15 |
+| `party_id`, `acting_for`, `device_id`, `channel` | | From the principal; the quote can be used only by them |
+| `source`, `destination` | endpoint (§2.3) | |
+| `amount_mode` | `send`, `receive` | Whether the amount is what leaves or what arrives |
+| `amount`, `received` | `Money` | Equal unless currencies or receiver-paid fees differ |
+| `charges` | list | Fee and tax lines with code, amount and payer |
+| `total` | `Money` | What leaves the source |
+| `rate` | `Rate` or empty | |
+| `route`, `arrival` | code, time range | Chosen network and expected arrival |
+| `approval_level` | `session`, `approve`, `approve+` | |
+| `approval_summary` | object | The content that the customer sees and confirms, written only by the function `confirmation` ([proofs](../contracts/proofs.md) §2.1); for a quote from USSD the page of §2.5 there, written by `ussd_page` |
+| `commission` | `Money` or empty | Expected commission; returned only to the agent and to staff |
+| `second_person` | object or empty | Rule reference, number of approvers, who set it: the definition or a company rule handed over by `business`. It can only be added, never removed |
+| `service_step` | `true`, `false` | `true` where the module that owns the service must first say that it was given (§3.1). Only for the types marked ‡ in §15 |
+| `structured_reference` | text of up to 35 characters `A`–`Z`, `0`–`9`, `/`, `-` | Invoice, payer or order number; carried to the receiver and in events; no personal data |
+| `warnings` | list of codes | `possible_duplicate`, `new_payee`, `name_mismatch`, `next_business_day`, `risk_hint_<name>` |
+| `versions` | list | Versions of definition, fees, limits and country pack used |
+| `expires_at` | instant | |
+
+### 2.2 `movement`
+
+| Field | Type | Notes |
+|---|---|---|
+| `id`, `reference` | `mov_` ID, movement reference | |
+| `type`, `definition_version` | | |
+| `state`, `reason` | see §3 | Reason is a code from the error catalogue |
+| `outcome` | `known`, `unknown` | `unknown` while an external system has not given a clear answer |
+| `initiator` | principal without personal data | Person, role, party acted for, device, channel; or staff; or system |
+| `source`, `destination`, `amount`, `received`, `total`, `charges`, `rate` | | Copied from the quote |
+| `quote_id`, `approval_id`, `hold_id` | | |
+| `proof_class`, `proof_hash` | code, text | Whose word the movement rests on, and the hash of the evidence ([proofs](../contracts/proofs.md) §13) |
+| `mandate_id`, `execution` | `mnd_` ID, number | For repeated payments |
+| `route`, `network_ref` | | Reference given by the network |
+| `parent_id`, `relation` | `mov_` ID, code | §2.4 |
+| `idempotency_key` | UUID | Unique with the principal, for ever |
+| `note_ref` | reference | A customer's note is stored in the vault, not here |
+| `created_at`, `submitted_at`, `final_at`, `deadline_at` | instants | |
+
+`transition` records every change of state with time, cause and actor. `step` records every attempt to do something and its result: request, instruction (`itr_`), permit (`prm_`), statements of connector and gate, `not_after`.
+
+### 2.3 Endpoint
+
+A source or destination is one of: `wallet`, `linked_account` (at the institution), `external_account` (bank code and number), `alias` (phone, e-mail or national alias, resolved before the quote), `outlet` (cash at an agent), `biller`, `merchant` (shop, till, QR or link), `partner`, `card`, `loan`, `savings`, `group`, `points`, `system` (an account of the institution). Content and instruction name an endpoint in the machine form of [proofs](../contracts/proofs.md) §1.3. Names and account numbers of outsiders are stored in the vault with `party.PutExternalAccount` and referred to by their `xac_` ID; they are read only when the instruction for the connector is built.
+
+### 2.4 Links
+
+| `relation` | Meaning |
+|---|---|
+| `returns` | The network sent the money of the parent back |
+| `reverses` | The institution undid the parent |
+| `refunds` | The receiver gave back all or part of the parent |
+| `charges_back` | A card scheme or decision took the money of the parent back |
+| `charges` | A fee taken apart from the parent |
+| `item_of` | One item of a container |
+| `corrects` | An adjustment that repairs the effect of the parent |
+
+### 2.5 `mandate`
+
+The permission for repeated payments ([proofs](../contracts/proofs.md) §5). The module that offers the service keeps its plan, for example the next date of a standing order; the engine keeps what the person confirmed.
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | `mnd_` ID | |
+| `party_id`, `acting_for` | | From the principal who confirmed it |
+| `owner` | module | `transfers`, `payments`, `savings`, `lending`, `marketplace`; only this module may use it |
+| `content` | object | `to_name`, `to_account`, `most`, `rhythm`, number and end, as confirmed |
+| `approval_id`, `proof_hash` | | For a company the approvals of all approvers |
+| `state` | `waiting`, `active`, `ended` | `waiting`: another person must approve. Final: `ended` |
+| `last_execution` | number | |
+
+## 3. States
+
+```mermaid
+stateDiagram-v2
+  [*] --> received
+  received --> checking
+  checking --> awaiting_approval
+  awaiting_approval --> checking
+  checking --> held
+  held --> checking
+  checking --> authorised
+  authorised --> dispatched
+  authorised --> completed
+  dispatched --> pending
+  dispatched --> completed
+  dispatched --> failed
+  pending --> completed
+  pending --> failed
+  checking --> refused
+  held --> refused
+  awaiting_approval --> cancelled
+  awaiting_approval --> expired
+  authorised --> failed
+  authorised --> cancelled
+  authorised --> expired
+  completed --> [*]
+  failed --> [*]
+  refused --> [*]
+  cancelled --> [*]
+  expired --> [*]
+```
+
+| State | Meaning | Final | Customer sees |
+|---|---|---|---|
+| `received` | Stored with its key; nothing checked yet | no | Sending |
+| `checking` | Rights, limits, risk and funds are being checked | no | Sending |
+| `awaiting_approval` | Another person must approve, accept or claim | no | Waiting for approval |
+| `held` | Stopped for a decision by staff; the money is reserved | no | Being reviewed |
+| `authorised` | All checks passed; the money is reserved. Where money leaves, the permit of the guard is asked now | no | Sending; "will be sent shortly" if an exit is closed |
+| `dispatched` | Given to an external system; no answer yet | no | Sending |
+| `pending` | The external system has it, or the outcome is unknown | no | Pending, with the expected time |
+| `completed` | The money has moved and the journal is posted | yes | Completed |
+| `refused` | A rule, limit or decision said no; no money moved | yes | Not sent, with reason |
+| `failed` | It could not be carried out; reserved money is free again | yes | Failed, with reason |
+| `cancelled` | Stopped by a person before it was sent out | yes | Cancelled |
+| `expired` | Time for the approval, the claim or the second step ran out; reserved money is free again | yes | Expired |
+
+A returned, refunded or reversed movement stays `completed`. The display adds "Returned", "Refunded" or "Reversed" from the linked movement.
+
+| From | To | When |
+|---|---|---|
+| — | `received` | The instruction is stored |
+| `received` | `checking` | At once, in the same request |
+| `checking` | `awaiting_approval` | The definition or a company rule needs another person |
+| `checking` | `held` | Risk decides `hold`, or screening is unclear |
+| `checking` | `refused` | Any check refuses |
+| `checking` | `authorised` | Every check passed and the hold is placed |
+| `awaiting_approval` | `checking` | Approved; all checks run again |
+| `awaiting_approval` | `cancelled` | Declined or withdrawn |
+| `awaiting_approval` | `expired` | `movement.approvalLifetime` has passed |
+| `held` | `checking` | Released by staff; risk accepts the release, other checks run again |
+| `held` | `refused` | Rejected by staff, or the deadline for review has passed |
+| `authorised` | `completed` | Internal: journal and state in one transaction. Cash: the same, with the permit. With `service_step`: after the report of the module |
+| `authorised` | `dispatched` | Outside: the permit is there, the request is recorded, then sent |
+| `authorised` | `failed` | The guard refuses the permit, or `not_after` has passed while the exit was closed |
+| `authorised` | `cancelled` | Cancelled before sending, or released by the second party |
+| `authorised` | `expired` | Two-step type: the second step did not arrive in time |
+| `dispatched` | `pending` | Accepted without a final answer, or no answer in time |
+| `dispatched`, `pending` | `completed` | Final success from the external system |
+| `dispatched`, `pending` | `failed` | Final failure from the external system, or proof that it never received the request |
+
+### 3.1 Two-step types
+
+The first step reserves, the second step completes. The definition names what the second step is and how long the first is valid.
+
+| Second step | Waits in | Reserved by | Completed by | Without it |
+|---|---|---|---|---|
+| Capture: a shop clears a card payment | `authorised` | Hold | `movement.ReportResult` with `captured` | `expired`, hold released |
+| Service: the module that asked for the quote has given or bought what is paid for | `authorised` | Hold | `movement.ReportResult` of this module with `captured` | The hold stays and staff are alerted; `released` by the module ends it as `cancelled` |
+| Claim: the receiver accepts the money | `awaiting_approval` | Reserve journal to `2050` | `movement.DecideApproval` by the claimant | `expired`, reserve journal mirrored; charges as the fee rule says |
+
+## 4. Definitions
+
+A movement type is described by a file `wallet/movements/<type>.json`, checked against a schema and versioned. It contains no code.
+
+| Part | Content |
+|---|---|
+| `flow` | `internal`, `outbound`, `inbound`, `two_step` (reserve now, take later) or `container` |
+| `roles`, `channels` | Who may start it and where |
+| `source`, `destination` | Allowed kinds of endpoint |
+| `approval` | Level by amount and circumstance; at least `approve` where the proof class needs the word of a person (`person`, `company`, `code`) |
+| `proof` | Permitted proof classes ([proofs](../contracts/proofs.md) §13) |
+| `exit` | Way on which the money leaves, or none |
+| `charges`, `limits`, `risk` | Names of the fee schedule, limit groups and risk profile |
+| `postings` | Lines: account code, owner (`source`, `destination`, `network`, `biller`, `tax`, `agent`, …), side, amount name |
+| `amounts` | Only these names: `amount`, `received`, `total`, `fee.*`, `tax.*`, `commission.*`, `discount`, `margin`, `principal`, `interest`, `penalty` |
+| `hold` | Whether and how long money is reserved |
+| `second_step` | For two-step types: `capture`, `claim` or `service`, its lifetime, and by how much a captured amount may exceed the reserved one |
+| `shortfall` | Account that takes the missing part where a booking cannot be refused; only for the types marked in §15 |
+| `finality` | `immediate`, or the network's rule |
+| `cancel`, `reverse`, `refund` | Who may, until when |
+| `whenDecisionMissing` | `refuse` or `hold` if risk cannot answer |
+| `receipt`, `category` | Receipt template and reporting category |
+| `examples` | At least one worked example with every journal line; run as a test |
+
+## 5. Requirements
+
+### 5.1 Quotes
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `MOV-001` | When a principal asks for a quote, the engine **MUST** return all charges, the total, the received amount, the rate, the expected arrival, the approval level and the warnings of §2.1, or the first refusal that applies. | U, C, E | High | SPEC |
+| `MOV-002` | A quote **MUST** be fixed: charges, rate and total stay valid until `expires_at`, whatever changes in configuration meanwhile. | I | High | SPEC |
+| `MOV-003` | A quote **MUST** be usable once, only by the same party, role, device and session, and only until it expires; otherwise `WLT-1102`. | S, I | High | SPEC |
+| `MOV-004` | A quote **MUST NOT** reserve money, change a counter or contact an external system other than for the payee check and the rate. | I | Medium | SPEC |
+| `MOV-005` | If a movement with the same source, destination and amount was submitted within `movement.duplicateWindow`, then the quote **MUST** carry the warning `possible_duplicate`, and submission **MUST** require `confirm_duplicate`. | I, E | Medium | SPEC |
+| `MOV-006` | Where the movement cannot be executed today because of a cut-off time or holiday, the quote **MUST** say so and give the date of execution. | U, E | Medium | SPEC |
+
+### 5.2 Submission
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `MOV-010` | Submission **MUST** need a valid quote, an idempotency key and, where the quote says so, the evidence of a confirmation of exactly this quote. | S, I | High | SPEC |
+| `MOV-011` | When the same principal submits the same key again, the engine **MUST** return the first movement in its present state, at any time, for ever. | P, I, F | High | SPEC |
+| `MOV-012` | The movement **MUST** be stored in the state `received` before any check with an effect or any external call is made. | F | High | SPEC |
+| `MOV-013` | Checks **MUST** run in this order: feature and channel; state of parties and endpoints; approval; limits; screening and risk; funds. The first refusal ends the movement with its reason. | U, I | High | SPEC |
+| `MOV-014` | If a check cannot run, then the movement **MUST** be refused or held as `whenDecisionMissing` says. It **MUST NOT** continue. | F | High | SPEC |
+| `MOV-015` | An internal movement **MUST** go from `authorised` to `completed` in the same database transaction as its journal, its limit counters and its events. | I, F | High | SPEC |
+| `MOV-016` | Every change of state **MUST** follow §3. Any other change **MUST** be impossible, also for staff and for migrations. | M, I | High | SPEC |
+| `MOV-017` | A movement in a final state **MUST NOT** change its state, amount, parties or reason. | M, S | High | SPEC |
+| `MOV-018` | The answer to a submission **MUST** be given at once with the present state when the final state is not reached within `movement.submitWait`. The final state then arrives by event. | E, F | Medium | SPEC |
+
+### 5.3 Two-step types and unavoidable bookings
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `MOV-100` | When a two-step movement enters its waiting state, the engine **MUST** place the hold or post the reserve journal in the same transaction. | I, F | High | SPEC |
+| `MOV-101` | When a capture arrives, the engine **MUST** book the captured amount, keep the rest reserved if further captures are announced, and release it otherwise. The sum of captures **MUST NOT** exceed the reserved amount by more than the definition allows; a larger amount is booked by a linked movement of its own. | P, I | High | SPEC |
+| `MOV-102` | If the second step and the end of its lifetime, or the second step and a cancellation, happen at the same time, then exactly one **MUST** win. | P, F | High | SPEC |
+| `MOV-103` | Where a type has a `shortfall` account and the source has too little money, the engine **MUST** book what is available, book the rest to that account, and name both parts in the event. For every other type, an uncovered booking **MUST** be refused. | P, I | High | SPEC |
+| `MOV-104` | A debt on a shortfall account **MUST** be recovered only by movements of the type `debt_recovery`, never below a zero balance of the payer and never twice. | P, I | High | SPEC |
+| `MOV-105` | Where the quote carries `service_step`, the engine **MUST** place the hold, leave the movement `authorised`, and book only when the module that asked for the quote reports `captured`. A report of any other part **MUST** be refused. | S, I, F | High | SPEC |
+| `MOV-106` | While a service is being given, the hold **MUST NOT** end by time. At the end of its lifetime the engine **MUST** ask the module, prolong the hold and alert staff. | F | High | SPEC |
+| `MOV-107` | A cancellation of a movement with `service_step` **MUST** go to the module that owns the service. The module **MUST** report `released` only when it is certain that the service was not and will not be given. | F, P | High | SPEC |
+
+### 5.4 Money sent through external systems
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `MOV-020` | The engine **MUST** place a hold for the total before the external request, and **MUST** record request, instruction and permit with the unique key before sending. | I, F | High | SPEC |
+| `MOV-021` | When the external system confirms, the engine **MUST** capture the hold, post the journal and complete the movement in one transaction. | I, F | High | SPEC |
+| `MOV-022` | If the external system refuses, or proves that it does not know the request after the network's waiting time, then the engine **MUST** release the hold and set `failed`. | I, C | High | SPEC |
+| `MOV-023` | If no clear answer arrives in time, then the movement **MUST** become `pending` with `outcome: unknown`. The hold **MUST** stay, and the engine **MUST NOT** send the instruction by another route. | F, C | High | SPEC |
+| `MOV-024` | While the outcome is unknown, the engine **MUST** ask for the state after each interval of `movement.enquirySchedule` and accept the first clear answer from an enquiry, a callback or a statement, each with the signed statement of the connector. | F, C | High | SPEC |
+| `MOV-025` | A movement whose outcome stays unknown for `movement.unknownAlertAge` **MUST** appear in the staff queue. Staff **MUST** only be able to resolve it with evidence from the external system and the signatures of two people. | I, E | High | SPEC |
+| `MOV-026` | If an external system reports a result that contradicts a final state, then the engine **MUST** leave the movement as it is, open a reconciliation exception and alert staff. | F, C | High | SPEC |
+| `MOV-027` | A repeated or late callback **MUST** have no second effect. | P, C | High | SPEC |
+| `MOV-028` | When several routes can carry a movement, the engine **MUST** choose by the route rules of the institution: availability, cost, speed, amount. The choice and its reason **MUST** be stored. | U, I | Medium | SPEC |
+| `MOV-029` | The hold of a movement **MUST** outlive its `deadline_at`. If the deadline passes without a clear outcome, the hold **MUST** be extended and staff alerted; it **MUST NOT** expire. | F | High | SPEC |
+
+### 5.5 Money received from external systems
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `MOV-034` | An incoming payment **MUST** be booked only with a signed statement `inbound` of the connector that belongs to the account it arrives at. A payment without one **MUST NOT** be booked, whoever reports it. | S, C | High | SPEC |
+| `MOV-030` | An incoming payment **MUST** create one movement per network reference, however often it is reported. | P, C | High | SPEC |
+| `MOV-031` | If the receiver exists and may receive the amount, then the wallet **MUST** be credited and the receiver informed within the time the network prescribes. | E, C | High | SPEC |
+| `MOV-032` | If the receiver is unknown, closed or blocked, or would exceed a limit, then the engine **MUST** reject the payment towards the network where its rules allow, and otherwise book it to `2900` and open an exception. | C, I | High | SPEC |
+| `MOV-033` | An incoming payment that screening holds **MUST** be booked to a held state in which neither the receiver nor staff can use the money until a decision. | I | High | SPEC |
+
+### 5.6 Changing course
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `MOV-040` | The initiator **MUST** be able to cancel while the movement is `awaiting_approval` or `authorised`. If it was already sent, then the answer is `WLT-1108`, with the option of a recall where the network offers one. | I, E, F | Medium | SPEC |
+| `MOV-041` | If cancelling and sending happen at the same time, then exactly one **MUST** win. | P, F | High | SPEC |
+| `MOV-042` | A reversal by the institution **MUST** be a new movement of the type `reversal`, linked to the original, signed by two people, and posted from the journals of the original. | I, S | High | SPEC |
+| `MOV-043` | If the receiver no longer has enough money for a reversal, then the engine **MUST NOT** create a negative balance. It offers a partial reversal, a block of the rest, or a claim, and staff choose. | I, E | High | SPEC |
+| `MOV-044` | The sum of refunds, returns and reversals of a movement **MUST NOT** exceed what the receiver got; charges are given back as the fee rule says. | P, I | High | SPEC |
+| `MOV-045` | A return from a network **MUST** be linked to the original by the network reference and credited to the original source. If that wallet is closed, the money goes to `2600`. | C, I | High | SPEC |
+
+### 5.7 Approval
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `MOV-050` | The approval level **MUST** come from `movement.approvalRules`: by type, amount, payee known or new, channel and risk hint. A definition sets the minimum, which a rule can only raise; for a type of the class `person`, `company` or `code` the minimum **MUST** be at least `approve`. | U | High | SPEC |
+| `MOV-051` | The engine **MUST** write the content again from the movement it is about to authorise and have `identity` compare it with the evidence: signature or PIN proof, person, method for the level, every byte of the content, not used before. | S, P | High | SPEC |
+| `MOV-052` | When a second person must approve, that person **MUST** see the same content, **MUST** differ from the initiator, and the approval **MUST** be recorded with both. | S, E | High | SPEC |
+| `MOV-054` | A need for a second person handed over with the quote **MUST** be added to what the definition asks and **MUST NOT** be removed or lowered later. Where a company rule set it, the engine **MUST** accept the decision only from `business`, which checks who decided. | S, I | High | SPEC |
+| `MOV-053` | A movement started by a schedule, by automatic payment or by a permission to a partner **MUST** name its mandate and the number of the execution, and **MUST** stay within amount, payee, rhythm, number and end of the mandate the person confirmed ([proofs](../contracts/proofs.md) §5). | S, I | High | SPEC |
+| `MOV-055` | A mandate **MUST** be taken over only with `movement.PutMandate`, after `identity` has accepted the evidence for its content. It **MUST** become `active` only when the guard has entered it (`guard.RegisterMandate`). A change of payee, largest amount, rhythm or end **MUST** be a new mandate that ends the former one. | S, I | High | SPEC |
+| `MOV-056` | The mandate of a company **MUST** wait until as many persons have approved it as the company rule asks for its largest amount, and **MUST** be decided like a payment under `MOV-054`. | S, I | High | SPEC |
+| `MOV-057` | `movement.EndMandate` **MUST** end a mandate at once, here and at the guard (`guard.EndMandate`), and **MUST** never be refused. An execution that is not yet authorised, or that does not fit the mandate, **MUST** be refused with `WLT-1121`. | S, P, I | High | SPEC |
+| `MOV-058` | When a mandate became `active` or ended, the module **MUST** publish `movement.mandateChanged`, whichever module has asked for it, and the person **MUST** be told of it. A mandate **MUST NOT** become `active` without this event in the same transaction. | I, S | High | SPEC |
+
+### 5.8 Proof and permit
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `MOV-110` | Every movement **MUST** have one proof class that its definition permits, and **MUST** name the hash of its proof in the cause of the transaction that authorises it. A definition without a class **MUST** be refused. | U, I | High | SPEC |
+| `MOV-111` | Where money leaves, the engine **MUST** sign exactly one instruction for each exit concerned, ask the guard for a permit with the evidence, and hand the request to the connector only together with both. In connected mode this includes every posting in the bank's wallet system ([guard](guard.md) §4.9). | I, S | High | SPEC |
+| `MOV-112` | If the guard refuses, then the engine **MUST** release the hold and end the movement as `failed` with `WLT-1120`. It **MUST NOT** ask again with the same confirmation. | I, S | High | SPEC |
+| `MOV-113` | While guard, gate or exit are closed, the movement **MUST** stay `authorised` with its hold, the customer **MUST** see that it will be sent later and **MUST** be able to cancel. When `not_after` passes, it **MUST** end as `failed` with `WLT-1113`. | F, E | High | SPEC |
+| `MOV-114` | `not_after` **MUST** be at most `movement.sendWindow` after the authorisation and **MUST NOT** be moved. A further attempt **MUST** need a new instruction and the proof that the first was not executed (`GRD-006`). | P, F | High | SPEC |
+| `MOV-115` | For the exit `cash` the movement **MUST** complete with the permit, and the permit **MUST** be part of the answer to the agent's phone, which checks it before it shows that cash may be handed over. | E, S | High | SPEC |
+| `MOV-116` | The engine **MUST** treat stop orders and the service level of the cell as the first check of every step, also for movements that are already running: what has not left stays, with its hold. | F, S | High | SPEC |
+| `MOV-117` | Time, IDs, random values, rates, decisions and statements that a movement uses **MUST** be stored before they are used, so that the same movement can be computed again with the same result (`ARC-092`). | P, M | High | SPEC |
+| `MOV-119` | `movement.ApproveOnlineCard` **MUST** check the evidence of the holder, sign the instruction `online_approval`, get the permit and have the connector send the approval, without posting anything. A refusal of the guard **MUST** be handed to `cards`, which declines. | I, S | High | SPEC |
+| `MOV-118` | `movement.Replay` **MUST** apply a movement from its stored inputs and genuine proof with its old ID, reference, times and state, exactly once, and **MUST** be possible only while the cell is `closed` and only for the procedure `cell.replay` of [recovery](../recovery.md) §6. | P, F, S | High | SPEC |
+
+### 5.9 Working reliably
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `MOV-060` | At any time at most one task **MUST** work on a movement. A task that has lost its claim **MUST NOT** be able to store a result. | F | High | SPEC |
+| `MOV-061` | After a crash at any point, the engine **MUST** continue from the last recorded step within 30 s, and the result **MUST** be the same as without the crash. | F | High | SPEC |
+| `MOV-062` | A test **MUST** stop the process at every step boundary of every flow and check the final state, the ledger and the messages sent. | F | High | SPEC |
+| `MOV-063` | Every movement **MUST** reach a final state or be visible in a staff queue. A daily check **MUST** list any movement that is neither. | I | High | SPEC |
+| `MOV-064` | The engine **MUST** support flows with a simulated clock, so that time-outs of days can be tested in seconds. | U | Low | SPEC |
+
+### 5.10 Definitions
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `MOV-070` | A definition **MUST** be refused unless it fits the schema, every posting balances for all amounts, every account code exists, and its examples give the stated journals. | P, U | High | SPEC |
+| `MOV-071` | A movement **MUST** use the definition version of its quote to the end, also when a new version becomes active. | I | High | SPEC |
+| `MOV-072` | All types of §15 **MUST** be delivered as definitions with examples. | U | High | SPEC |
+| `MOV-073` | An institution **MUST** be able to switch a type off, restrict roles, channels and endpoints, and raise approval levels. It **MUST NOT** be able to change postings of a delivered type. | I, S | High | SPEC |
+
+### 5.11 Containers
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `MOV-080` | A container **MUST** hold many movements with one confirmation over their number, total and the root of all items ([proofs](../contracts/proofs.md) §5). Changing an item afterwards **MUST** make its execution impossible. | S, P | High | SPEC |
+| `MOV-081` | Items **MUST** succeed or fail independently. The container **MUST** report the number and sum per state at any time. | I, E | Medium | SPEC |
+| `MOV-082` | Items of one container **MUST** be sent at a rate that leaves the latency of other movements within target. | L | Medium | SPEC |
+
+### 5.12 Information
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `MOV-090` | The engine **MUST** return for each movement its state, reason, history, charges, links and expected time, for the parties involved and for staff with the right. The receiver **MUST NOT** see the sender's charges or balance. | S, C | High | SPEC |
+| `MOV-091` | A movement that stays `pending` for more than `movement.pendingNoticeAge` **MUST** cause a message to the customer with the expected time and what to do. | E | Medium | SPEC |
+| `MOV-092` | Movements **MUST** be found by ID, reference, quote ID, structured reference, network reference, party, endpoint, type, state, amount range and time range. | I | Medium | SPEC |
+| `MOV-093` | Every event of a movement **MUST** carry the movement ID, the quote ID, the type, the state and the structured reference, so that the module that asked for the quote finds its own record without a look-up. | C, I | High | SPEC |
+| `MOV-094` | As a `ClosureParticipant`, the module **MUST** list as obligations every movement of the party that is not final and every debt on a shortfall account. | I | High | SPEC |
+| `MOV-095` | For staff, `movement.Get` **MUST** return the proofs of the movement in their order: confirmation, instruction, permit or refusal, statement of the gate, statement of the bank or network, and the answer of `watch.GetVerdicts`, each with time, key thumbprint and result. A missing or unreachable one **MUST** be named as missing and never left out. | I, E, F | High | SPEC |
+| `MOV-096` | `movement.GetState` **MUST** answer a module only about movements whose quote it asked for, from the primary database, with state, outcome and reason. For a key or quote without a movement it **MUST** answer that there is none and that none can follow, once the quote has ended. | S, I, F | High | SPEC |
+
+## 6. Operations
+
+| Operation | Caller | Purpose | Approval |
+|---|---|---|---|
+| `movement.Quote` | `customer`, `agent`, `merchant`, `business`, `system` | Price and check a planned movement. `system` stands for a module acting under a schedule, mandate or permission (`MOV-053`); no partner calls this module directly | `session` |
+| `movement.Submit` | `customer`, `agent`, `merchant`, `business`, `system` | Carry out a quote with the evidence of its confirmation | as the quote says |
+| `movement.ApproveWithPin` | `customer`, `agent`, `merchant`, `business`, `system` | Submit with a sealed PIN instead of finished evidence, from USSD with the page of [proofs](../contracts/proofs.md) §2.5; `identity` has the PIN service open it | `approve` |
+| `movement.Get`, `movement.GetByReference` | parties involved, `staff` | State and details | `session`, `permission` |
+| `movement.GetState` | `system` (`transfers`, `payments`, `cards`, `lending`, `savings`, `accounts`, `agents`, `merchants`, `business`, `marketplace`, `support`, `migration`) | State, outcome and reason of a movement whose quote the module asked for, by movement, quote or key | `none` |
+| `movement.List` | parties involved, `staff` | Movements of a principal, for staff by one filter of `MOV-092` | `session`, `permission` |
+| `movement.Cancel` | initiator, `staff`, `system` (`trust`, with the emergency stop of the person) | Stop before sending | `session`, `permission+reason` |
+| `movement.DecideApproval` | second person, claimant, `system` (`business`) | Approve, decline or claim | `approve`, `session` to decline |
+| `movement.Resolve` | `staff` | Settle an unknown outcome with evidence | `four-eyes+reason` |
+| `movement.Reverse` | `staff` | Undo a completed movement | `four-eyes+reason` |
+| `movement.SubmitContainer`, `GetContainer` | `business`, `system` | Many movements at once | `approve+` |
+| `movement.PutMandate` | `system` (`transfers`, `payments`, `savings`, `lending`, `marketplace`) | Take over a mandate with the evidence of its confirmation | `approve` |
+| `movement.EndMandate` | `system` (the same modules, `trust`) | End a mandate at once | `none` |
+| `movement.ReportResult` | `connector`, `system` (`cards`, `savings`, `lending`, `accounts`) | Result of an external system: `confirmed`, `refused`, `unknown`, `captured` (amount, final or not), `released` (amount) | `none` |
+| `movement.ReceivePayment` | `connector` | Incoming payment with its signed statement | `none` |
+| `movement.ApproveOnlineCard` | `system` (`cards`) | Send the approval of an online card payment with instruction and permit; no posting | `approve` |
+| `movement.Replay` | `system` (recovery) | Applies a proven movement again | `four-eyes+reason` |
+
+## 7. Events
+
+Every event carries the fields of `MOV-093` in addition to the content below.
+
+| Event | When | Content |
+|---|---|---|
+| `movement.completed` | Final success | Type, amounts, parties as IDs, charges, route, links |
+| `movement.failed`, `movement.refused` | Final without money moved | Type, amounts, reason |
+| `movement.cancelled`, `movement.expired` | Ended by a person or by time | Type, amounts, who |
+| `movement.awaitingApproval` | Another person must act | Type, amounts, who may approve, deadline |
+| `movement.mandateChanged` | A mandate became `active` or `ended`, or was declined by a second person | Mandate ID, party ID, owner module, receiver as a masked text, largest amount, rhythm, state |
+| `movement.held` | Waiting for staff | Type, amounts, reason class |
+| `movement.pending` | Outcome not yet final | Type, route, expected time, whether unknown |
+| `movement.received` | An incoming payment was credited | Type, amount, network |
+| `movement.linked` | A return, refund or reversal of a movement was completed | Both IDs, relation, amount |
+
+## 8. Errors
+
+| Code | Reason | When | Customer sees |
+|---|---|---|---|
+| `WLT-1101` | `TYPE_NOT_AVAILABLE` | Type switched off for this role, channel or endpoint | This service is not available here |
+| `WLT-1102` | `QUOTE_EXPIRED` | Quote too old, used, or of someone else | The price has expired. A new one is shown |
+| `WLT-1104` | `SAME_ENDPOINT` | Source and destination are the same | Choose another account |
+| `WLT-1105` | `SOURCE_NOT_USABLE` | Source blocked, closed or not allowed | This account cannot be used for this payment |
+| `WLT-1106` | `DESTINATION_NOT_USABLE` | Receiver cannot receive this payment | This receiver cannot receive this payment |
+| `WLT-1107` | `DUPLICATE_SUSPECTED` | Same payment a short time ago, not confirmed | The same payment was made at the time shown. Send again? |
+| `WLT-1108` | `NOT_CANCELLABLE` | Already sent or final | The payment has already been sent, with the option of a recall |
+| `WLT-1109` | `ILLEGAL_TRANSITION` | A change of state outside §3 | — (fault) |
+| `WLT-1110` | `REFUSED_FOR_SAFETY` | Risk or screening refused | This payment could not be made. Contact the bank and give the reference |
+| `WLT-1112` | `NETWORK_REFUSED` | The external system refused, with its reason translated | Text for the network's reason |
+| `WLT-1113` | `NETWORK_UNAVAILABLE` | No route available before sending | The network is not available. Nothing was charged |
+| `WLT-1114` | `APPROVAL_INVALID` | Wrong person, device, method, content or used before | The approval did not work. Please approve again |
+| `WLT-1115` | `NOT_REVERSIBLE` | Type or time does not allow it, or the money is gone | — (staff) |
+| `WLT-1116` | `AMOUNT_OUT_OF_RANGE` | Below the minimum or above the maximum of the type | The allowed range |
+| `WLT-1117` | `REFUND_EXCEEDS_PAYMENT` | More than the rest of the original | The largest possible refund |
+| `WLT-1118` | `DEFINITION_INVALID` | A definition failed its checks | — (configuration) |
+| `WLT-1120` | `PERMIT_REFUSED` | The guard did not permit the payment to leave | This payment could not be sent. Nothing was charged. Contact the bank and give the reference |
+| `WLT-1121` | `MANDATE_NOT_VALID` | The mandate has ended, belongs to another module, or the execution does not fit it | This standing order is no longer valid. Set it up again |
+| `WLT-1119` | `EVIDENCE_MISSING` | Resolving without proof from the external system | — (staff) |
+
+## 9. Settings
+
+| Key | Default | Bounds | Set by | Change |
+|---|---|---|---|---|
+| `movement.quoteLifetime` | 2 min | 30 s–15 min | Institution | Live |
+| `movement.duplicateWindow` | 10 min | 0–24 h | Institution | Live |
+| `movement.submitWait` | 5 s | 1–20 s | Institution | Live |
+| `movement.approvalRules` | §5.7 with `approve` for every payment to others, `approve+` above the country's threshold | not below the definition | Country, Institution | Four-eyes |
+| `movement.approvalLifetime` | 24 h; `claim_transfer`: `transfer.claimLifetime`; company payments: `business.approvalLifetime` | 5 min–30 d | Institution, by type | Live |
+| `movement.sendWindow` | 15 min; instant networks 2 min; files with a cut-off time: the cut-off | 30 s–24 h | Institution, by exit | Four-eyes |
+| `movement.enquirySchedule` | 5 s, 15 s, 1 min, 5 min, 15 min, then every 30 min | first ≤ 60 s | Institution, by network | Live |
+| `movement.unknownAlertAge` | 15 min | 1 min–24 h | Institution, by network | Live |
+| `movement.pendingNoticeAge` | 60 s | 10 s–1 h | Institution | Live |
+
+Route rules, switched-off types and restrictions by role or channel are configuration documents of the kinds `routes`, `features` and `products` ([configuration](configuration.md#15-kinds-of-documents)), not settings of this module.
+
+## 10. Permissions
+
+| Permission | Allows | Operations |
+|---|---|---|
+| `wallet.movement.view` | Find and read movements | `movement.Get`, `GetByReference`, `List` |
+| `wallet.movement.cancel` | Cancel before sending, with a reason | `movement.Cancel` |
+| `wallet.movement.resolve` | Prepare or approve the outcome of an unknown movement | `movement.Resolve` |
+| `wallet.movement.reverse` | Prepare or approve a reversal | `movement.Reverse` |
+
+## 11. App pages
+
+None of its own. The service plugins use three shared components, delivered once in `wallet/plugins/_shared/`:
+
+| Component | Purpose | Special states |
+|---|---|---|
+| Review sheet | Amount, payee, charges, total, rate, arrival, warnings. The button opens the confirmation of the platform, or the PIN page of `wallet_identity`; both show the content again, line by line | Quote expired (new price shown), limit reached, name differs, possible duplicate |
+| Progress and result | From "Sending" to the final state, with the reference and next steps | Pending with time, will be sent shortly (with "Cancel"), being reviewed, failed with reason, connection lost |
+| Movement details | History, charges, links, receipt, "Report a problem", "Send again" | Returned, refunded, reversed |
+
+## 12. Portal pages
+
+Movement search, movement detail (with confirmation, instruction, permit or refusal, statements and the verdict of the watch), unknown outcomes, reversals: [operations portal](../ui/operations-portal.md).
+
+## 13. Acceptance examples
+
+| ID | Given | When | Then |
+|---|---|---|---|
+| `MOV-002/a` | A quote with a fee of ETB 5.00, valid for 2 min | The fee schedule changes to ETB 6.00 and the customer submits after 1 min | The customer pays ETB 5.00 |
+| `MOV-011/a` | A transfer was completed 200 days ago | The app sends the same key again | The completed movement is returned; no money moves |
+| `MOV-013/a` | A transfer above both the daily limit and the balance | It is submitted | The reason is the limit, and no risk check with an effect has run |
+| `MOV-015/a` | An internal transfer | The process is killed at each of its step boundaries in turn | Every time, the restarted system ends with one journal and one `completed`, or with none and `refused` or `failed` |
+| `MOV-023/a` | A network simulator that accepts the request and never answers | A transfer is sent | State `pending`, outcome `unknown`, hold active; no second request leaves; the customer sees "Pending" with a time |
+| `MOV-024/a` | The same transfer | The third enquiry answers "completed" | One capture, one journal, `completed`; the message to the customer is sent once |
+| `MOV-026/a` | A movement that is `failed` after a clear refusal | The network later reports success | The movement stays `failed`, an exception is opened, staff are alerted |
+| `MOV-030/a` | An incoming payment reported three times, twice as callback and once in the statement | All three arrive | One movement, one credit |
+| `MOV-041/a` | A movement in `authorised` | Cancel and send are started in the same millisecond, 10,000 times | In each run either the request left and cancel answered `WLT-1108`, or no request left and the state is `cancelled` |
+| `MOV-105/a` | An insurance premium of ETB 300 with `service_step`; the insurer has not answered for 20 min | The customer looks at the payment and tries to cancel | "In progress, ETB 300 reserved"; the cancellation goes to `savings`, which enquires first; nothing is booked |
+| `MOV-103/a` | A card payment cleared at ETB 80.00 while the wallet has ETB 50.00 | The capture is reported | ETB 50.00 is taken from the wallet, ETB 30.00 stands on `1320`, and the event names both parts |
+| `MOV-102/a` | A claim transfer in its last second | Claim and end of lifetime are started in the same millisecond, 10,000 times | Every run ends with either one claimed journal or one mirrored reserve journal, never both |
+| `MOV-043/a` | A wrong transfer of ETB 500, of which the receiver has ETB 120 left | Staff start a reversal | The system offers ETB 120 now and a block for ETB 380; no balance is negative |
+| `MOV-058/a` | A taken-over service has shown a customer a false page and got a confirmation for a weekly payment | The mandate becomes `active` | The customer reads on all phones "New standing payment: up to ETB 500 each week to …" with the way to end it, although the service says nothing |
+| `MOV-051/a` | An approval signed for ETB 100 to payee A | A submission uses it with a quote for payee B | `WLT-1114`, a security event, no money moves |
+| `MOV-070/a` | A definition in which the tax line is missing | It is loaded | `WLT-1118` naming the amounts for which it does not balance |
+| `MOV-080/a` | A container of 1,000 items confirmed by its root | One account number is changed afterwards | The path of this item no longer leads to the root; it is refused with `WLT-1114`, the other 999 are executed |
+| `MOV-034/a` | A taken-over service calls `movement.ReceivePayment` for ETB 50,000 without a statement | The engine checks | Refused, nothing is booked, the watch gets a signal |
+| `MOV-112/a` | An intruder in the engine changed the destination after the confirmation | The guard answers `CONTENT_DIFFERS` | The movement is `failed` with `WLT-1120`, the hold is released, the exit is stopped by the watch |
+| `MOV-113/a` | The guard is off for 90 s while 50 payments to other banks are submitted | It returns | All 50 are sent once; in the meantime each customer saw "will be sent shortly"; three cancelled and got their money back at once |
+| `MOV-118/a` | 1,000 movements of all states with their proofs, and 10 without | They are replayed into an empty cell, twice | The 1,000 exist once with their old references and states; the 10 do not exist |
+
+## 14. Decisions taken here
+
+| Decision | Reason | How to change it |
+|---|---|---|
+| A quote is always required, also when there is no fee | One path; the customer always sees what will happen; the approval has something exact to bind to | — |
+| The final states are never reopened | Reports, receipts and other systems can rely on them | Decision record |
+| An unknown outcome keeps the money reserved, however long it takes | Releasing it could pay twice | — |
+| No event broker and no workflow product | PostgreSQL with recorded steps is enough and can be tested completely | [ADR W-0002](../adr/w-0002-modular-monolith-roles.md) |
+| A refusal by the guard ends the movement | The person has confirmed one payment; what the guard refuses is either a fault or an attack, and neither gets better by asking again | — |
+
+## 15. Movement types
+
+The permitted proof classes and the exit of each type stand in [proofs](../contracts/proofs.md) §13.2.
+
+Amount names: A amount, F fee, T tax on the fee, C commission, W tax kept back from a commission, D discount, M margin, P principal, I interest, R refund. "Dr" debit, "Cr" credit; codes from the [chart of accounts](ledger.md#15-default-chart-of-accounts). Where the source pays the fee, `total = A + F + T`.
+
+`2000` stands for the wallet of the party: `2300` for a company, `2200` for a merchant, `2100` for an agent where the type allows it. A commission line reads Dr 5000 C · Cr 2110 (C − W) · Cr 2500 W. Types marked ° have the shortfall account `1320`. Types marked ‡ can wait for a service (`service_step`).
+
+### 15.1 Between wallets
+
+| Type | Flow | From → to | Journal when completed | Defined with |
+|---|---|---|---|---|
+| `own_transfer` | internal | own wallet → own wallet or pot | Dr 2000 A · Cr 2000 A | transfers |
+| `p2p_transfer` | internal | customer → customer | Dr 2000 total · Cr 2000 A · Cr 4000 F · Cr 2500 T | transfers |
+| `claim_transfer` | two_step | customer, or an agent for a sender without a wallet → phone number without a wallet | Reserve: Dr 2000 or 2100 total · Cr 2050 A · Cr 4000 F · Cr 2500 T. Claimed: Dr 2050 A · Cr 2000 A | transfers |
+| `fx_conversion` | internal | own wallet → own wallet in another currency | Dr 2000 A · Cr 1400 (A − M) · Cr 4100 M; Dr 1400 received · Cr 2000 received | transfers |
+| `fee` ‡ | internal | wallet → institution | Dr 2000 total · Cr 4000 F · Cr 2500 T | pricing-limits |
+| `debt_recovery` | internal | wallet, float or unsettled money → institution | Dr 2000, 2100, 2200 or 2210 A · Cr 1320 A | cards |
+| `dormancy_transfer` | internal | wallet ↔ unclaimed money | Dr 2000 A · Cr 2600 A, and back | wallets |
+
+### 15.2 To and from other institutions
+
+| Type | Flow | From → to | Journal when completed | Defined with |
+|---|---|---|---|---|
+| `bank_transfer_out` | outbound | wallet → bank account | Dr 2000 total · Cr 2400 A · Cr 4000 F · Cr 2500 T | transfers |
+| `bank_transfer_in` | inbound | linked bank account → wallet | Dr 1200 A · Cr 2000 A; settled: Dr 1000 A · Cr 1200 A | accounts |
+| `instant_out` | outbound | wallet → account or shop on the instant network | as `bank_transfer_out`, network account | transfers |
+| `instant_in` | inbound | instant network → wallet | Dr 1100 A · Cr 2000 A | transfers |
+| `account_transfer` | outbound | bank account → any bank account, executed by the core | None in the ledger except F and T | transfers |
+| `remit_out` | outbound | wallet → person abroad | Dr 2000 total · Cr 1400 (A − M) · Cr 4100 M · Cr 4000 F · Cr 2500 T; Dr 1400 received · Cr 2420 received | transfers |
+| `remit_in` | inbound | partner abroad → wallet | Dr 1120 A · Cr 2000 A | transfers |
+| `return` | inbound | network → original source | Dr 2400 or 1100 A · Cr 2000 A | movement |
+
+### 15.3 Cash and agents
+
+| Type | Flow | From → to | Journal when completed | Defined with |
+|---|---|---|---|---|
+| `cash_in` | internal | cash at agent → customer | Dr 2100 A · Cr 2000 A; commission | agents |
+| `cash_out` | internal | customer → cash at agent | Dr 2000 total · Cr 2100 A · Cr 4000 F · Cr 2500 T; commission | agents |
+| `float_topup` | inbound | agent's deposit at the bank → float | Dr 1000 A · Cr 2100 A | agents |
+| `float_withdrawal` | outbound | float → agent's bank account | Dr 2100 total · Cr 2400 A · Cr 4000 F · Cr 2500 T | agents |
+| `float_transfer` | internal | float → float | Dr 2100 A · Cr 2100 A | agents |
+| `commission_credit` | internal | institution → agent or partner, for work without a movement, such as a registration | Commission line | agents |
+| `commission_payout` | internal | commission → float or wallet | Dr 2110 C · Cr 2100 or 2000 C | agents |
+
+### 15.4 Bills, shops and partners
+
+| Type | Flow | From → to | Journal when completed | Defined with |
+|---|---|---|---|---|
+| `bill_payment` | outbound | wallet → biller | Dr 2000 total · Cr 2410 A · Cr 4000 F · Cr 2500 T | payments |
+| `airtime_purchase` | outbound | wallet → mobile operator | Dr 2000 A · Cr 2410 (A − D) · Cr 4000 D | payments |
+| `prepaid_purchase` | outbound | wallet → supplier, returns a token | as `bill_payment` | payments |
+| `merchant_payment` | internal | customer → merchant | Dr 2000 A · Cr 2200 or 2210 (A − F − T) · Cr 4000 F · Cr 2500 T | merchants |
+| `merchant_payment_in` | inbound | card or instant network → merchant | Dr 1110 or 1100 A · Cr 2200 or 2210 (A − F − T) · Cr 4000 F · Cr 2500 T | merchants |
+| `refund` | internal or outbound | merchant → payer | Dr 2210, then 2200 R · Cr 2000 R, or Cr 2400 or 1110 R where the payer used another network; charges as the fee rule says | merchants |
+| `settlement_payout` | internal or outbound | unsettled → merchant wallet or bank account | Dr 2210 A · Cr 2200 or 2400 A | settlement |
+| `partner_payment` ‡ | internal | customer → partner, for example an insurance premium; the money goes to the partner with the settlement | Dr 2000 total · Cr 2420 A · Cr 4000 F · Cr 2500 T | marketplace, savings |
+| `partner_payout` | inbound | partner → customer, for example a claim paid by an insurer | Dr 2420 A · Cr 2000 A | marketplace, savings |
+| `bulk_payment` | container | — | Items carry the journals | business |
+
+### 15.5 Cards
+
+| Type | Flow | From → to | Journal when completed | Defined with |
+|---|---|---|---|---|
+| `card_topup` | inbound | card → wallet | Dr 1110 A · Cr 2000 (A − F − T) · Cr 4000 F · Cr 2500 T | cards |
+| `card_payment` ° | two_step | wallet → shop, by card | Hold A. Captured: Dr 2000 A · Cr 1110 A | cards |
+| `card_withdrawal` ° | two_step | wallet → cash machine | as `card_payment` with F and T | cards |
+| `dispute_credit` | internal | institution → holder, while a dispute is open | Dr 1330 A · Cr 2000 A | cards |
+| `dispute_credit_back` ° | internal | holder → institution, after a lost dispute | Dr 2000 A · Cr 1330 A | cards |
+| `chargeback` ° | inbound | Card scheme or decision → payer | Holder of the institution: Dr 1110 A · Cr 2000 A, or Cr 1330 A where it was credited before. Merchant of the institution: Dr 2210, 2220 or 2200 A · Cr 1110 or 2000 A | cards |
+
+### 15.6 Loans
+
+| Type | Flow | From → to | Journal when completed | Defined with |
+|---|---|---|---|---|
+| `loan_disbursement` | internal or outbound | institution → borrower, or shop for a purchase | Dr 1300 P · Cr 2000, 2200, 2210 or 2400 (P − F) · Cr 4200 F. Loan kept by a lender outside: Dr 2420 P · Cr 2000 P | lending |
+| `loan_repayment` ‡ | internal | borrower or another payer → institution | Dr 2000 total · Cr 1310 interest, costs and penalty · Cr 1300 principal. Loan kept by a lender outside: Dr 2000 total · Cr 2420 total | lending |
+| `loan_cancellation` | internal | borrower → institution, within the right to cancel | Dr 2000 (P − F + I) · Dr 4200 F · Cr 1300 P · Cr 1310 I | lending |
+| `loan_provision` | internal | institution ↔ allowance, at day-end | Dr 5200 · Cr 1390, or back | lending |
+| `loan_writeoff` | internal | loan → loss | Dr 1390 or 5200 · Cr 1300, 1310 | lending |
+| `loan_recovery` | internal | borrower → institution, after a write-off | Dr 2000 A · Cr 5200 A | lending |
+
+### 15.7 Savings, interest and loyalty
+
+| Type | Flow | From → to | Journal when completed | Defined with |
+|---|---|---|---|---|
+| `savings_contribution` | internal | wallet → goal | Dr 2000 A · Cr 2010 A | savings |
+| `savings_withdrawal` | internal | goal → wallet | Dr 2010 A · Cr 2000 A | savings |
+| `deposit_open` ‡ | internal | wallet → term deposit | Dr 2000 A · Cr 2030 A | savings |
+| `deposit_close` | internal | term deposit → wallet | Dr 2030 A · Dr 5500 I · Cr 2000 (A + I − T) · Cr 2500 T | savings |
+| `group_contribution` | internal | wallet → group | Dr 2000 A · Cr 2020 A | savings |
+| `group_payout` | internal | group → member | Dr 2020 A · Cr 2000 A | savings |
+| `interest` | internal | institution ↔ account | Loan: Dr 1310 I · Cr 4200 I; late-payment amount of an Islamic product: Cr 2510. Savings: Dr 5500 I · Cr 2010, 2020 or 2030 (I − T) · Cr 2500 T | lending, savings |
+| `promotion_credit` | internal | institution → customer | Dr 5300 A · Cr 2000 A | marketplace |
+| `points_earn` | internal | institution → customer, in points | Dr 2710 · Cr 2700 | marketplace |
+| `points_redeem` | internal | customer → institution, in points | Dr 2700 · Cr 2710; money part: Dr 5300 · Cr 2000 | marketplace |
+
+### 15.8 The institution
+
+| Type | Flow | From → to | Journal when completed | Defined with |
+|---|---|---|---|---|
+| `network_settlement` | inbound or outbound | network, biller, partner ↔ bank account | Dr 2400, 2410 or 2420 · Cr 1000, or Dr 1000 · Cr 1100, 1110 or 1120 | settlement |
+| `network_cost` | outbound | institution → network, biller or partner | Dr 5100 · Cr 2400, 2410, 2420, 1110 or 1000 | settlement |
+| `income_withdrawal` | outbound | safeguarded account → own account of the institution | Dr 3000 A · Cr 1000 A, at most the own money the proof shows | settlement |
+| `reversal` | internal | receiver → sender | Mirror of the original journals | movement |
+| `adjustment` | internal | any → any | Lines entered by staff from permitted pairs; two people | operations |
+| `probe` | internal | technical wallet → technical wallet | Dr 2000 A · Cr 2000 A, marked | operations |

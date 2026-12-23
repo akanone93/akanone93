@@ -99,6 +99,24 @@ void main() {
     expect(asLocales(d, ['en']), [const Locale('en')]);
   });
 
+  test(
+    'an optional field bound to null is as if it was not given [WGT-002]',
+    () {
+      const errorText = 16;
+      for (final v in <Object?>[
+        const _Object({}),
+        const _Object({errorText: null}),
+        const {'errorText': null},
+      ]) {
+        expect(decodeInputDecoration(d, v), const InputDecoration());
+      }
+      expect(
+        decodeInputDecoration(d, const _Object({errorText: 'Wrong'})),
+        const InputDecoration(errorText: 'Wrong'),
+      );
+    },
+  );
+
   test('enums by permanent ID or by name', () {
     expect(decodeMainAxisAlignment(d, 'center'), MainAxisAlignment.center);
     expect(decodeMainAxisAlignment(d, 'nope'), isNull);

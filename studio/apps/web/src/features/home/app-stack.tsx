@@ -44,7 +44,10 @@ function Layer({
   // Each layer starts rising a little after the one below it, so the stack builds from the floor up.
   const z = useTransform(build, (b) => Math.min(1, Math.max(0, b * HEIGHTS.length - index * 0.6)) * height);
   const { app, summary } = entry;
-  const devices = new Intl.NumberFormat(locale, { notation: "compact" }).format(summary?.activeDevices ?? 0n);
+  const active = summary?.activeDevices ?? 0n;
+  const devices = new Intl.NumberFormat(locale, { notation: "compact" }).format(active);
+  // A shortened figure such as 103K takes the word of a thousand, not of the exact number (Arabic).
+  const deviceCount = active < 1000n ? Number(active) : 1000;
   const live = summary?.releases.find((r) => r.environmentKey === productionKey && r.liveSequence > 0n);
   const health = summary === undefined ? undefined : healthOf(summary);
   const rate =
@@ -69,7 +72,7 @@ function Layer({
         )}
         <span className="hs-devices">
           <Icon name="device-mobile" size="pill" />
-          {copy.stackDevices(devices)}
+          {copy.stackDevices(deviceCount, devices)}
         </span>
       </div>
       {top && live !== undefined && (

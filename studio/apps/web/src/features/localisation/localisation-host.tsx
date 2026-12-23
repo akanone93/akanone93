@@ -6,7 +6,8 @@ import type { Document } from "@plux/api";
 import { Dialog } from "@plux/ui";
 import { useMemo } from "react";
 import { SheetEmpty } from "../../components/editor-sheet.tsx";
-import { useEditor } from "../editor/index.ts";
+import { whileOpen } from "../../lib/steady.ts";
+import { useContents, useEditor } from "../editor/index.ts";
 import type { JsonValue } from "../editor/json-patch.ts";
 import { uuidv7 } from "../plugin-canvas/screens.ts";
 import { keyUsage, readMessages, referencedKeys } from "./l10n-model.ts";
@@ -32,16 +33,16 @@ function parse(content: Uint8Array): unknown {
 }
 
 /** The localisation table of the plugin canvas: keys of the plugin or the selection by locale (STU-063). */
-export function LocalisationHost(props: LocalisationHostProps) {
+export const LocalisationHost = whileOpen(function LocalisationHost(props: LocalisationHostProps) {
   const sessions = useL10nSessions();
-  const local = useEditor((st) => st.docs);
+  const local = useContents();
   const selected = useEditor((st) => st.selection.ids);
   const { pluginKeys, selectionKeys } = useMemo(() => {
     const picked = new Set(selected);
     const plugin = new Set<string>();
     const selection = new Set<string>();
     for (const d of props.documents ?? []) {
-      const content = local[d.path]?.content ?? parse(d.content);
+      const content = local[d.path] ?? parse(d.content);
       for (const r of referencedKeys(content)) {
         plugin.add(r.id);
         if (picked.has(r.nodeId)) {
@@ -54,9 +55,7 @@ export function LocalisationHost(props: LocalisationHostProps) {
   // Every document of the app, this plugin's with its unsaved edits, so that a key used anywhere is kept (STU-072).
   const usage = useMemo(
     () =>
-      keyUsage(
-        (props.appDocuments ?? []).map((d) => ({ path: d.path, content: local[d.path]?.content ?? parse(d.content) })),
-      ),
+      keyUsage((props.appDocuments ?? []).map((d) => ({ path: d.path, content: local[d.path] ?? parse(d.content) }))),
     [props.appDocuments, local],
   );
   const others = useMemo(() => {
@@ -99,7 +98,7 @@ export function LocalisationHost(props: LocalisationHostProps) {
       onAddLocale={sessions.addLocale}
     />
   );
-}
+});
 
 /** The translations editor before the app's languages are loaded: it opens and says what is missing. */
 function NotReady({ open, onClose }: { readonly open: boolean; readonly onClose: () => void }) {

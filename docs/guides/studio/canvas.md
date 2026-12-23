@@ -45,8 +45,8 @@ Canvas, and you can drive both from the keyboard.
      owner, version and state — search it, or show only **Unpublished**, **With errors** or
      **Archived** ones; choose a row to select the plugin and bring it into view, double-click to
      open it. **Frames** lists the frames to rename or resize them, and **Overview** counts the
-     plugins, screens, frames and problems and names the entry plugin. Fold the dock away with its
-     arrow;
+     plugins, screens, frames and problems and names the entry plugin; its **App navigation…** opens
+     the [app's navigation](#the-apps-navigation) in a form. Fold the dock away with its arrow;
    - on the end side, the plugin's **detail panel**;
    - bottom left, **Zoom out**, the zoom (choose it to go back to 100%), **Zoom in** and **Zoom to
      fit**, and above them a map of the whole canvas with a frame on the part in view: drag the frame,
@@ -94,6 +94,29 @@ The canvas follows the light, dark and contrast themes.
 
 Positions are read-only while someone else is editing the app.
 
+
+### The app's navigation
+
+**App canvas › Overview › App navigation…** edits the `navigation` of the app document in a form, under the app lock.
+Every change is saved at once and is one step of the app canvas's undo; what the compiler finds shows beside its field.
+
+- **Not-found page**: the page an unknown route opens, instead of Plux's own or the host app's.
+- **Deep links**: the hosts whose `https` links open the app, its own schemes, and the paths that open a page. A path
+  names the page's parameters in braces, as in `/places/{name}`; the list under the page says which it has.
+- **Tabbed shells**: **Add shell** makes one of the app's first two pages, since a shell has at least two tabs. Each
+  tab has a page, a key for the `switchTab` action, a label (text, a translated text or a PXL expression) and an icon;
+  the arrows put it earlier or later. The host app shows a shell with `PluxShell('<key>')`.
+
+**App canvas › Overview › App types…** lists the types the app declares for all its plugins, made and edited as a
+[plugin's own](#types).
+
+**App canvas › Overview › Host events…** lists the events the app and the host app around it send each other: a name,
+a **Direction**, and the fields the event carries, each with a type. An `emitHostEvent` step of any plugin then offers
+the ones that go to the host, and **App logic…** a handler for each. An event a plugin's step sends keeps its name and
+cannot be removed until the step is gone.
+
+How routes, links and shells behave on the device is in the [routing guide](../routing.md) §5 to §7.
+
 ## Edit a plugin
 
 1. Double-click a plugin. The **Plugin canvas** shows its screens arranged by flow on the same
@@ -133,7 +156,8 @@ Positions are read-only while someone else is editing the app.
    widgets the rectangle meets (Alt: only those inside it). Right-click a widget, a screen or the empty canvas for its
    actions: copy, cut, paste, duplicate, wrap, unwrap, select the parent or the first child, zoom to the selection
    (Shift+2) and delete (Delete or Backspace); a screen's rename, duplicate, move and delete; a new screen and fit all
-   (Shift+1). The current screen in the top bar follows the selection.
+   (Shift+1). The current screen in the top bar follows the selection. Where the browser does not let Studio read
+   the clipboard, paste uses what you last copied or cut here, or says why nothing was pasted.
 3. Insert a widget from **Insert**: search it, choose a kind under **Categories** (**Layout**, **Content**,
    **Inputs**, **Interaction**, **Navigation**, **Motion**, **Platform**, **More**) to show it, or open a kind's
    section or **Recently used**. In every pane of both docks only the first folding section is open at first (in
@@ -161,7 +185,7 @@ Positions are read-only while someone else is editing the app.
    page the selection is on: its title, description, kind, route name (a new name takes this plugin's links with it;
    links from other plugins block it), key, whether it is the plugin's entry, a dialog's result type, its typed
    parameters with defaults and design-time mocks, its state and data sources (each opens its editor), its lifecycle
-   handlers, its transition, timeline and guards, and whether it blocks screenshots or needs an assurance level. A
+   handlers (edited in the action graph editor with the screen selected, whose event list has them), its transition, timeline and guards (**New flow…** makes one and sets it), and whether it blocks screenshots or needs an assurance level. A
    text field there changes the page when you leave it or press Enter; Escape takes the change back. **Properties** lists one property per
    row — its name, a dot when it is set, and its editor — in folding sections: **Content**, the list, **Layout** (with
    how the widget sits in its row, column or stack and how it lays out its children), **Appearance**, **Theme**,
@@ -191,9 +215,11 @@ Positions are read-only while someone else is editing the app.
    and size.
 6. The **Developer console** at the bottom lists validation errors, warnings and information under
    **Problems** as you type. The canvas adds warnings (`PLX-4001`) of its own: a widget it could not build as a device
-   does, drawn as a stand-in, and a Row, Column or Flex whose Expanded or Flexible children have no limit along its
-   axis, as inside a scroll view, which a debug build on the device reports as an error and leaves blank while the
-   canvas draws it as a release build does; and a Row, Column or Flex whose children are larger than its box. That one
+   does, drawn as a stand-in; a widget without any limit on its size, such as a Stack with only positioned children in a
+   scroll view, which leaves the whole page blank on a device; a Row, Column or Flex whose Expanded or Flexible children
+   have no limit along its axis, as inside a scroll view, which a debug build on the device reports as an error and
+   leaves blank while the canvas draws it as a release build does; and a Row, Column or Flex whose children are larger
+   than its box. That one
    is checked on a range of devices, not only the frame you draw in: shortly after you stop editing, the canvas lays
    every screen out again, off the main thread and between its frames, on the phones of the frame list (small Android,
    iPhone SE, Galaxy A-series, iPhone, Pixel and iPhone Pro Max), at the normal text size and at the largest the app
@@ -273,7 +299,7 @@ bar on each side of the child, and a row or column one in each gap between its c
 padding (with Alt both sides of the axis, with Shift all four) or the gap, live and as one undo step. A value near one
 of the theme's spacing tokens snaps to it and is saved as that token (`space.md`), so the design keeps to the theme;
 resizing a widget snaps its width and height to a dimension token near them the same way. A bar of quick actions stands
-above the selected widget: **Wrap in** a container (a column, a row, a container, a padding, a card…), **Convert to** a
+above the selected widget: **Wrap in** a container (a column, a row, a container, a padding, a card, or a scroll view for content that runs past the screen…), **Convert to** a
 related widget (a column to a row, a filled button to an outlined one; the props both have and the children are kept),
 **Add after** it a text, a button, an icon, a space, a divider, an image or a box, **Align in row or column** to line up
 the children of the row or column it is in, **Duplicate**, **Add an action** (opens **Actions**) and **Delete**. Drag a widget anywhere: among its siblings, into
@@ -282,7 +308,7 @@ onto another screen, where it lands at the drop as one undo step across both pag
 onto an image or an avatar replaces its picture; dropped anywhere else it adds an image. An app bar shows the button it implies on the
 device: the menu with a drawer, back on a page another opens, close on a full-screen dialog. Screens are drawn in the app theme's colours: switch **Theme** to **Dark**, or choose a **Brand** under
 **Preview**, and they recolour. A colour property opens a picker with the theme's colours, its colour tokens and a
-custom colour with its opacity; a decoration has its own editor for fill, gradient, corners (or a circle), border and
+custom colour with its opacity, which takes a pasted code such as `#CC0000`; a decoration has its own editor for fill, gradient, corners (or a circle), border and
 a shadow by Material elevation. A property set per interaction state — a button's background, content colour,
 outline, shape, elevation or padding — shows a chip for each state (**Default**, **Pressed**, **Hovered**,
 **Focused**, **Disabled**, **Selected**, **Error**, **Dragged**), marked in its colour when it is set: pick one to edit
@@ -333,14 +359,17 @@ data**, a branch, **Shown** or **Hidden** — to design a branch the data does n
 **Length**, **Range**, **Pattern**, **Email**, **Phone**, **IBAN**, **Date range**, **Decimals**, **Custom rule**,
 **Server check**), each with its options and message. Select a text field, a checkbox, a switch or a slider and pick
 a field under **Form field** to bind it in one step: its value reads the field, a change writes it, leaving it marks it
-touched, and a text field shows the field's error under it. Preview a form **Pristine**, with its **Errors** (the
+touched, and a text field shows the field's error under it. A field bound to a **SecureTextField**,
+**PhoneInput**, **IbanInput** or **AmountInput** is marked **Sensitive** with it, so its value is never logged, traced
+or sent to analytics; the mark stays when you bind another widget, until you take it away. Preview a form **Pristine**, with its **Errors** (the
 checks run on the initial values, as the device would), **Valid** (filled with values every check accepts) or
 **Submitting**; widgets bound to `page.<form>.status` or `.valid` follow. A widget whose events run actions has an
 amber badge on its corner (with their count), and the selected one lists each event, its action and what it acts on.
 Under **Actions › Quick actions**, pick the event and a common action — **Open a dialog**, **Open a sheet**, **Show a
 message** (with an optional button), **Open a link**, **Go back**, **Set state** or **Submit a form** — and **Add
-action**: it replaces what the event runs, or runs after it. **What its events run** lists every step, each with a
-button to remove it. A selected widget that shows a message draws it at the bottom of its screen as the device's
+action**: it replaces what the event runs, or runs after it. The value of **Set state** is written in the type of the
+state entry; a value that is not one of that type is a PXL expression (`event ?? false`), and the button **PXL
+expression** makes any text one. **What its events run** lists every step, each with a button to remove it. A selected widget that shows a message draws it at the bottom of its screen as the device's
 snackbar shows it, above the navigation bar, with the action button lifted over it. An arrow's lane names the
 parameters its link passes (`Orders → Order (orderId: item.id)`); pick a lane to give the page it opens each parameter
 the page declares — an expression such as `item.id`, a number, `true` or `false`, or `"text"` in quotes — with the
@@ -353,7 +382,10 @@ canvas, as the device would — **Animate changes** (its numbers and colours ani
 with a duration, a delay and a curve; a curve is one of Flutter's or a **Cubic Bézier** you set by its four
 control points), a **Hero tag** (widgets of other screens with the same tag are outlined while
 it is selected: it flies to them when one opens the other), and what it does when the device asks to **Reduce
-motion**. A page's timelines are under **Page › Timelines**: **Add a timeline**, or open one on the canvas. Its strip
+motion**. A page's timelines are under **Page › Timelines**: **Add a timeline**, or open one on the canvas. A new timeline starts with
+one track on the selected widget, or on the page's root: an opacity fade where the widget has an opacity, else one of its
+numbers or colours held at its value, ready to change. A timeline always keeps a track with two keyframes; to remove it,
+use the bin beside its name. Its strip
 over the canvas plays and pauses it and scrubs it with the **Playhead** — the canvas draws the page at that moment — and
 lists a row per track with its keyframes: click one to go to it, Shift+click to remove it. Select a widget, pick a
 property and a value, and **Add keyframe** at the playhead; a new track starts from the widget's value. Its settings set
@@ -414,13 +446,19 @@ container follows its properties, and a page body that does not scroll is as hig
 from Material Symbols and the Cupertino icons in their colour and size; an icon property opens a picker of every icon
 of both sets, searched by name. The canvas draws Material Symbols at their default fill and weight. Images of the
 app's uploaded assets are drawn in their fit and corners, and avatars in their image or colour with their initials;
-drag an image from **Assets** onto a screen to add it, or pick one for an image property. In **Assets** each file shows how many
-places use it (or **Unused**): the plugin's widgets, the app icon, `app.json` and other plugins' documents; deleting a
+drag an image from **Assets** onto a screen to add it, or pick one for an image property. Beside the
+**Url** of a video player, an audio player, a Lottie or a Rive view, **Choose a file of the app for url** lists the
+app's files that widget plays, or uploads one: it writes `asset:<key>` and lists the key in the plugin's
+`dynamicAssets` in one step, so one undo takes both back. In **Assets** each file shows how many
+places use it (or **Unused**): the plugin's widgets, by the file itself or by its key (`asset:<key>`), a key the plugin
+only lists in `dynamicAssets`, the app icon, `app.json` and other plugins' documents; deleting a
 file that is used says where, and a delete the server refuses says why, and a meter shows what the plugin's used files weigh against the limit
 publish enforces (`plugin.assetBytes`, amber from 80 %); a file above `asset.fileSize` is refused before it is sent.
 Choose a file for its details — preview, type, pixels, bytes, content hash, processing and variants, the server's
 findings — then **Select its uses** on the canvas or **Replace…** it: the new file is uploaded and the plugin's uses
-point at it, the old file staying until you delete it. An image, Lottie or Rive file's **Delivery** is **With the
+point at it, the old file staying until you delete it. Where a use names the file by its key, the new file takes that
+key, so the `asset:<key>` urls, the listing and your API's answers stay as they are, and every plugin that names the
+key shows the new file. An image, Lottie or Rive file's **Delivery** is **With the
 release** or **On demand**, downloaded the first time a widget shows it; video and audio (MP4, MP3, filed under
 `media/`) are always on demand, and files delivered on demand do not count against the meter
 ([data guide](../data.md#media-from-plux-storage)). Deleting a file the plugin uses says how many widgets lose
@@ -459,12 +497,38 @@ or target, or remove it. An arrow starts with a dot at its screen and ends with 
 the screens and their titles in its way; the arrows of the screen you are working in, and of a screen or target box
 you rest the pointer on, light up while the others fade.
 Arrows follow a screen while you drag it. Open the **Action graph** for anything a link cannot express:
-add built-in, host, function and flow steps and connect their ports. The **State designer** edits
+add built-in, host, function and flow steps and connect their ports; a step says which required inputs it still
+lacks. The host's actions and the functions the plugin may call are in the list by their own names, once there are any.
+The **State designer** edits
 state entries (single value, list or map; in memory, for the session, saved on the device or in
-secure storage; sensitive or not), and the **JSON editor** edits the document itself with a
+secure storage; sensitive or not), with the default of an entry of one of your own [types](#types) filled in field by
+field, and the **JSON editor** edits the document itself with a
 comparison against the last published version. Each object and list folds from the gutter, the path of the section
 you are in stays at the top while you scroll, and the bar above the text has **Collapse all**, **Expand all**,
-**Outline** (the document's top-level parts, folded), **Format** and **Find**. **Apply** writes only a valid document.
+**Outline** (the document's top-level parts, folded), **Format** and **Find**. **Apply** writes only a valid document;
+closing the editor, or choosing another document, with text you have not applied asks first.
+
+Under **Editors** › **Logic**, **Flows** lists the plugin's named action graphs. **New flow** asks for its name and
+whether it holds steps other actions run (`callFlow`, whose step then offers it) or is a **Page guard**, which starts
+by letting signed-in users in and showing the page's fallback to everyone else. A flow opens in the action graph
+editor; **Rename** takes every `callFlow` that names it along, and one that is in use cannot be deleted: Studio lists
+where it is used instead.
+
+Below them, **Components** lists the components the plugin's own documents hold, each with the **events** it sends to
+the places that use it. A component opens its events: **Add event**, its name (`onSelected`) and, if it carries a value,
+the type of its **Payload**; a new name takes the component's `emitEvent` steps and the plugin's handlers of the event
+along. The button beside a component opens the action graph editor on the component's widgets, where an `emitEvent` step
+offers these events. A placed component then offers them wherever a widget offers its own: in the action graph and in
+the **Actions** tab.
+
+### Types
+
+Under **Editors** › **Data**, **Types** lists the types the plugin declares. **New type** makes an object, whose fields
+each have a name, a type (built in, or another of your types; one, a list or a map; with or without nothing) and may be
+sensitive, or an enum, which is a list of values. Everywhere a type is chosen, in the State designer, the data source
+designer and a page's parameters, it is offered at once. **Rename** takes everything that names the type along, and a
+type that is in use cannot be deleted: Studio lists where it is used instead, and each entry goes there. A plugin's types
+and the app's share their names, so no two can have the same one.
 
 ## Undo, locks and conflicts
 

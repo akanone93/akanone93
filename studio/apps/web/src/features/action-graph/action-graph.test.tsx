@@ -37,6 +37,18 @@ const page = (handler: unknown) => ({
     root: { id: "btn", type: "ElevatedButton", events: handler === undefined ? {} : { onPressed: handler } },
   },
 });
+const screenPage = {
+  kind: "page",
+  path: pagePath,
+  json: {
+    id: "home",
+    key: "home",
+    route: "home",
+    kind: "page",
+    pageKind: "screen",
+    root: { id: "root", type: "Scaffold", slots: {} },
+  },
+};
 const plugin = {
   kind: "plugin",
   path: "plugin.json",
@@ -109,6 +121,8 @@ describe("[STU-065] action graph editor", () => {
     expect(await screen.findByText(/no steps yet/)).toBeTruthy();
     const catalogue = screen.getByRole("region", { name: "Actions" });
     expect(within(catalogue).getByRole("region", { name: "Built-in" })).toBeTruthy();
+    // Nothing in the step could name what it calls (E-A-x3-01).
+    expect(within(catalogue).queryByRole("button", { name: "Add invokeFunction to the graph" })).toBeNull();
     fireEvent.change(within(catalogue).getByRole("textbox", { name: "Search actions" }), {
       target: { value: "kvget" },
     });
@@ -120,12 +134,14 @@ describe("[STU-065] action graph editor", () => {
       {
         op: "add",
         path: "/root/events/onPressed",
-        value: { steps: [{ id: "kvGet1", action: "kvGet", input: { key: "" } }] },
+        value: { steps: [{ id: "kvGet1", action: "kvGet" }] },
       },
     ]);
     expect(await screen.findByLabelText("kvGet1", {}, { timeout: 10_000 })).toBeTruthy();
     await waitFor(() => expect(screen.getByText("1 problem")).toBeTruthy());
     expect(screen.getByText("key is empty")).toBeTruthy();
+    // The surface is a flex row: a canvas that does not grow is zero wide and shows no step.
+    expect(document.querySelector(".react-flow")?.parentElement?.className).toContain("flex-1");
   }, 40_000);
 
   test("a step is a form: a literal input becomes a PXL expression, a port connects by keyboard-reachable lists, and a step removes", async () => {
@@ -141,6 +157,8 @@ describe("[STU-065] action graph editor", () => {
     fireEvent.click(within(node).getByRole("button", { name: "PXL expression" }));
     expect(steps(s)[0]?.input).toEqual({ key: { $expr: "b" } });
     expect(within(node).getByDisplayValue("b")).toBeTruthy();
+    // Each branch list says which branch it is, to the eye too.
+    expect(within(node).getByText("onSuccess goes to")).toBeTruthy();
     fireEvent.click(within(node).getByRole("combobox", { name: "onSuccess goes to" }));
     const option = await screen.findByRole("option", { name: "pop1" });
     // Base UI ignores a selection that follows the opening too closely, as a click that opened it would.
@@ -155,6 +173,33 @@ describe("[STU-065] action graph editor", () => {
     fireEvent.click(within(node).getByRole("button", { name: "Remove step kvGet1", hidden: true }));
     await waitFor(() => expect(steps(s).map((x) => x.id)).toEqual(["pop1"]));
     expect(await screen.findByRole("region", { name: "pop1", hidden: true })).toBeTruthy();
+  }, 40_000);
+
+  test("an empty input can be turned to PXL: the field stays until an expression is typed or erased (SCH-011)", async () => {
+    const s = await openEditor({ steps: [{ id: "kvGet1", action: "kvGet", input: { key: "" } }] });
+    const node = await screen.findByLabelText("kvGet1", {}, { timeout: 10_000 });
+    const toggle = within(node).getByRole("button", { name: "PXL expression" });
+    fireEvent.click(toggle);
+    // An empty expression is not a document: nothing is written until there is one.
+    expect(steps(s)[0]?.input).toEqual({ key: "" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    const field = await within(node).findByLabelText(/PXL/, { selector: "input" });
+    fireEvent.change(field, { target: { value: "item" } });
+    expect(steps(s)[0]?.input).toEqual({ key: { $expr: "item" } });
+    fireEvent.change(await within(node).findByDisplayValue("item"), { target: { value: "" } });
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+  }, 40_000);
+
+  test("the PXL switch of an empty input opens the editor without writing an empty expression", async () => {
+    const s = await openEditor({ steps: [{ id: "kvGet1", action: "kvGet", input: {} }] });
+    const node = await screen.findByLabelText("kvGet1", {}, { timeout: 10_000 });
+    const toggle = within(node).getByRole("button", { name: "PXL expression" });
+    fireEvent.click(toggle);
+    // An empty expression is not valid: the server would refuse the whole change.
+    expect(steps(s)[0]?.input).toEqual({});
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
   }, 40_000);
 
   test("dragging an action from the catalogue onto the graph adds it there with its position, as one edit", async () => {
@@ -195,5 +240,20 @@ describe("[STU-065] action graph editor", () => {
       name: "Add pop to the graph",
     });
     expect(add.matches(":disabled, [aria-disabled=true]")).toBe(true);
+  }, 40_000);
+
+  test("the screen itself offers its page lifecycle events first, and edits them in the page (ACT-002)", async () => {
+    const s = await openEditor(undefined, { documents: [plugin, screenPage] });
+    s.store.setState({ selection: { ids: ["root"], anchor: "root", scope: null } });
+    const picker = await screen.findByRole("combobox", { name: "Event" }, { timeout: 10_000 });
+    expect(picker.textContent).toContain("onInit");
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "Actions" })).getByRole("button", { name: "Add pop to the graph" }),
+    );
+    await waitFor(() =>
+      expect(s.store.getState().docs[pagePath]?.content).toHaveProperty("lifecycle", {
+        onInit: { steps: [{ id: "pop1", action: "pop" }] },
+      }),
+    );
   }, 40_000);
 });

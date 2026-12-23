@@ -136,6 +136,21 @@ double _number(Object? value) {
 double? _optionalNumber(Map<String, Object?> props, String name) =>
     props.containsKey(name) ? _number(props[name]) : null;
 
+BoxConstraints? _boxConstraints(Object? value) {
+  if (value == null) {
+    return null;
+  }
+  final Map<String, Object?> sides = value as Map<String, Object?>;
+  double side(String name, double unset) =>
+      sides.containsKey(name) ? _number(sides[name]) : unset;
+  return BoxConstraints(
+    minWidth: side('minWidth', 0),
+    maxWidth: side('maxWidth', double.infinity),
+    minHeight: side('minHeight', 0),
+    maxHeight: side('maxHeight', double.infinity),
+  );
+}
+
 EdgeInsetsGeometry _padding(Object? value) {
   if (value is List<Object?>) {
     return EdgeInsets.fromLTRB(
@@ -609,16 +624,76 @@ Widget _materialScope(Widget child, TextDirection direction) => Localizations(
 );
 
 MaterialTapTargetSize _tapTarget(Map<String, Object?> props) =>
-    props['tapTargetSize'] == 'shrinkWrap'
+    (props['materialTapTargetSize'] ?? props['tapTargetSize']) == 'shrinkWrap'
     ? MaterialTapTargetSize.shrinkWrap
     : MaterialTapTargetSize.padded;
 
 VisualDensity _density(Map<String, Object?> props) =>
-    switch (props['density']) {
+    switch (props['visualDensity'] ?? props['density']) {
       'comfortable' => VisualDensity.comfortable,
       'compact' => VisualDensity.compact,
       _ => VisualDensity.standard,
     };
+
+/// A chip slot's `BoxConstraints`: unset minimums are 0, unset maximums unbounded.
+BoxConstraints? _chipSlot(Object? value) {
+  if (value == null) {
+    return null;
+  }
+  final Map<String, Object?> given = value as Map<String, Object?>;
+  return BoxConstraints(
+    minWidth: _optional(given['minWidth']) ?? 0,
+    minHeight: _optional(given['minHeight']) ?? 0,
+    maxWidth: _optional(given['maxWidth']) ?? double.infinity,
+    maxHeight: _optional(given['maxHeight']) ?? double.infinity,
+  );
+}
+
+double? _optional(Object? value) => value == null ? null : _number(value);
+
+EdgeInsetsGeometry? _insets(Object? value) =>
+    value == null ? null : _padding(value);
+
+/// A tile's text style, in the scene's font: it replaces the style the tile
+/// gives the text, so it names the family the goldens load.
+TextStyle? _tileStyle(Object? value) {
+  if (value == null) {
+    return null;
+  }
+  final Map<String, Object?> style = value as Map<String, Object?>;
+  return TextStyle(
+    fontFamily: 'NotoSans',
+    fontSize: _optional(style['fontSize']),
+    fontWeight: style['fontWeight'] == 'w700' ? FontWeight.w700 : null,
+  );
+}
+
+VisualDensity? _tileDensity(Map<String, Object?> props) =>
+    props['visualDensity'] == null
+    ? null
+    : _density(<String, Object?>{'density': props['visualDensity']});
+
+ListTileTitleAlignment? _titleAlignment(Object? value) => value == null
+    ? null
+    : ListTileTitleAlignment.values.byName(value as String);
+
+ListTileControlAffinity? _affinity(Object? value) => value == null
+    ? null
+    : ListTileControlAffinity.values.byName(value as String);
+
+MaterialTapTargetSize? _tapTargetSize(Object? value) =>
+    value == null ? null : MaterialTapTargetSize.values.byName(value as String);
+
+Alignment? _corner(Object? value) {
+  if (value == null) {
+    return null;
+  }
+  final Map<String, Object?> at = value as Map<String, Object?>;
+  return Alignment(_number(at['x']), _number(at['y']));
+}
+
+CrossAxisAlignment? _cross(Object? value) =>
+    value == null ? null : CrossAxisAlignment.values.byName(value as String);
 
 /// The slot children of [node] built, keyed by slot name.
 Map<String, List<Widget>> _buildSlots(
@@ -880,6 +955,13 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
           key: key,
           onPressed: onPressed,
           style: style,
+          iconSize: _optionalNumber(props, 'iconSize'),
+          padding: props['padding'] == null
+              ? null
+              : EdgeInsets.all(
+                  _number((props['padding']! as Map<String, Object?>)['all']),
+                ),
+          constraints: _boxConstraints(props['constraints']),
           icon: one('child')!,
         ),
       };
@@ -902,11 +984,24 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
           key: key,
           onPressed: onPressed,
           materialTapTargetSize: target,
+          isExtended: props['isExtended'] != false,
+          extendedIconLabelSpacing: _optionalNumber(
+            props,
+            'extendedIconLabelSpacing',
+          ),
+          extendedPadding: props['extendedPadding'] == null
+              ? null
+              : EdgeInsets.all(
+                  _number(
+                    (props['extendedPadding']! as Map<String, Object?>)['all'],
+                  ),
+                ),
           icon: one('child'),
           label: one('label')!,
         ),
         _ => FloatingActionButton(
           key: key,
+          mini: props['mini'] == true,
           onPressed: onPressed,
           materialTapTargetSize: target,
           child: one('child'),
@@ -930,6 +1025,11 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         centerTitle: props['centerTitle'] == true,
         titleSpacing: _optionalNumber(props, 'titleSpacing'),
         leadingWidth: _optionalNumber(props, 'leadingWidth'),
+        titleTextStyle: _tileStyle(props['titleTextStyle']),
+        toolbarTextStyle: _tileStyle(props['toolbarTextStyle']),
+        actionsPadding: props['actionsPadding'] == null
+            ? null
+            : _insets(props['actionsPadding']),
       );
     case 'Scaffold':
       return Scaffold(
@@ -958,6 +1058,10 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         label: one('label')!,
         avatar: one('avatar'),
         onPressed: () {},
+        padding: _insets(props['padding']),
+        labelPadding: _insets(props['labelPadding']),
+        labelStyle: _tileStyle(props['labelStyle']),
+        avatarBoxConstraints: _chipSlot(props['avatarBoxConstraints']),
         visualDensity: _density(props),
         materialTapTargetSize: _tapTarget(props),
       );
@@ -968,6 +1072,11 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         avatar: one('avatar'),
         selected: props['selected'] == true,
         onSelected: (bool _) {},
+        padding: _insets(props['padding']),
+        labelPadding: _insets(props['labelPadding']),
+        labelStyle: _tileStyle(props['labelStyle']),
+        avatarBoxConstraints: _chipSlot(props['avatarBoxConstraints']),
+        showCheckmark: props['showCheckmark'] != false,
         visualDensity: _density(props),
         materialTapTargetSize: _tapTarget(props),
       );
@@ -985,6 +1094,11 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         value: props['value'] == true,
         onChanged: (bool _) {},
         materialTapTargetSize: _tapTarget(props),
+        padding: props['padding'] == null
+            ? null
+            : EdgeInsets.all(
+                _number((props['padding']! as Map<String, Object?>)['all']),
+              ),
       );
     case 'Radio':
       return RadioGroup<int>(
@@ -1013,12 +1127,20 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
       return CircleAvatar(
         key: key,
         radius: _optionalNumber(props, 'radius'),
+        minRadius: _optionalNumber(props, 'minRadius'),
+        maxRadius: _optionalNumber(props, 'maxRadius'),
         child: one('child'),
       );
     case 'CircularProgressIndicator':
       return CircularProgressIndicator(
         key: key,
         value: _optionalNumber(props, 'value'),
+        constraints: _boxConstraints(props['constraints']),
+        padding: props['padding'] == null
+            ? null
+            : EdgeInsets.all(
+                _number((props['padding']! as Map<String, Object?>)['all']),
+              ),
       );
     case 'LinearProgressIndicator':
       return LinearProgressIndicator(
@@ -1035,7 +1157,9 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
       final String? label = props['label'] as String?;
       return Badge(
         key: key,
-        label: label == null ? null : Text(label),
+        label: one('label') ?? (label == null ? null : Text(label)),
+        padding: _insets(props['padding']),
+        textStyle: _tileStyle(props['textStyle']),
         child: one('child'),
       );
     case 'Drawer':
@@ -1087,6 +1211,14 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
           onSelected: (bool _) {},
           deleteIcon: deleteIcon,
           deleteButtonTooltipMessage: '',
+          padding: _insets(props['padding']),
+          labelPadding: _insets(props['labelPadding']),
+          labelStyle: _tileStyle(props['labelStyle']),
+          avatarBoxConstraints: _chipSlot(props['avatarBoxConstraints']),
+          showCheckmark: props['showCheckmark'] != false,
+          deleteIconBoxConstraints: _chipSlot(
+            props['deleteIconBoxConstraints'],
+          ),
           visualDensity: density,
           materialTapTargetSize: target,
         ),
@@ -1099,6 +1231,13 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
           onDeleted: onDeleted,
           deleteIcon: deleteIcon,
           deleteButtonTooltipMessage: '',
+          padding: _insets(props['padding']),
+          labelPadding: _insets(props['labelPadding']),
+          labelStyle: _tileStyle(props['labelStyle']),
+          avatarBoxConstraints: _chipSlot(props['avatarBoxConstraints']),
+          deleteIconBoxConstraints: _chipSlot(
+            props['deleteIconBoxConstraints'],
+          ),
           visualDensity: density,
           materialTapTargetSize: target,
         ),
@@ -1109,6 +1248,13 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
           onDeleted: onDeleted,
           deleteIcon: deleteIcon,
           deleteButtonTooltipMessage: '',
+          padding: _insets(props['padding']),
+          labelPadding: _insets(props['labelPadding']),
+          labelStyle: _tileStyle(props['labelStyle']),
+          avatarBoxConstraints: _chipSlot(props['avatarBoxConstraints']),
+          deleteIconBoxConstraints: _chipSlot(
+            props['deleteIconBoxConstraints'],
+          ),
           visualDensity: density,
           materialTapTargetSize: target,
         ),
@@ -1122,7 +1268,18 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         trailing: one('trailing'),
         dense: props['dense'] == true ? true : null,
         isThreeLine: props['isThreeLine'] == true,
-        visualDensity: _density(props),
+        visualDensity: _tileDensity(props) ?? _density(props),
+        contentPadding: _insets(props['contentPadding']),
+        horizontalTitleGap: _optional(props['horizontalTitleGap']),
+        minLeadingWidth: _optional(props['minLeadingWidth']),
+        minVerticalPadding: _optional(props['minVerticalPadding']),
+        minTileHeight: _optional(props['minTileHeight']),
+        titleAlignment: _titleAlignment(props['titleAlignment']),
+        titleTextStyle: _tileStyle(props['titleTextStyle']),
+        subtitleTextStyle: _tileStyle(props['subtitleTextStyle']),
+        leadingAndTrailingTextStyle: _tileStyle(
+          props['leadingAndTrailingTextStyle'],
+        ),
       );
     case 'SearchBar':
       return SearchBar(
@@ -1148,6 +1305,8 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         type: props['type'] == 'shifting'
             ? BottomNavigationBarType.shifting
             : BottomNavigationBarType.fixed,
+        iconSize: _optional(props['iconSize']) ?? 24,
+        selectedFontSize: _optional(props['selectedFontSize']) ?? 14,
         items: <BottomNavigationBarItem>[
           for (int i = 0; i < (props['items']! as num).toInt(); i++)
             BottomNavigationBarItem(
@@ -1163,6 +1322,25 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         leading: one('leading'),
         title: one('title')!,
         subtitle: one('subtitle'),
+        initiallyExpanded: props['initiallyExpanded'] == true,
+        tilePadding: _insets(props['tilePadding']),
+        childrenPadding: _insets(props['childrenPadding']),
+        expandedCrossAxisAlignment: _cross(props['expandedCrossAxisAlignment']),
+        expandedAlignment: _corner(props['expandedAlignment']),
+        controlAffinity: _affinity(props['controlAffinity']),
+        minTileHeight: _optional(props['minTileHeight']),
+        visualDensity: _tileDensity(props),
+        shape: props['shape'] == null
+            ? null
+            : RoundedRectangleBorder(
+                side: BorderSide(
+                  width: _number(
+                    ((props['shape']! as Map<String, Object?>)['side']!
+                        as Map<String, Object?>)['width'],
+                  ),
+                ),
+              ),
+        children: slots['child'] ?? const <Widget>[],
       );
     case 'BackButton':
       return BackButton(key: key, onPressed: () {});
@@ -1186,6 +1364,11 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         subtitle: one('subtitle'),
         dense: props['dense'] == true ? true : null,
         isThreeLine: props['isThreeLine'] == true,
+        controlAffinity: _affinity(props['controlAffinity']),
+        materialTapTargetSize: _tapTargetSize(props['materialTapTargetSize']),
+        visualDensity: _tileDensity(props),
+        contentPadding: _insets(props['contentPadding']),
+        horizontalTitleGap: _optional(props['horizontalTitleGap']),
       );
     case 'SwitchListTile':
       return SwitchListTile(
@@ -1197,6 +1380,11 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         subtitle: one('subtitle'),
         dense: props['dense'] == true ? true : null,
         isThreeLine: props['isThreeLine'] == true,
+        controlAffinity: _affinity(props['controlAffinity']),
+        materialTapTargetSize: _tapTargetSize(props['materialTapTargetSize']),
+        visualDensity: _tileDensity(props),
+        contentPadding: _insets(props['contentPadding']),
+        horizontalTitleGap: _optional(props['horizontalTitleGap']),
       );
     case 'RadioListTile':
       return RadioGroup<int>(
@@ -1210,6 +1398,11 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
           subtitle: one('subtitle'),
           dense: props['dense'] == true ? true : null,
           isThreeLine: props['isThreeLine'] == true,
+          controlAffinity: _affinity(props['controlAffinity']),
+          materialTapTargetSize: _tapTargetSize(props['materialTapTargetSize']),
+          visualDensity: _tileDensity(props),
+          contentPadding: _insets(props['contentPadding']),
+          horizontalTitleGap: _optional(props['horizontalTitleGap']),
         ),
       );
   }

@@ -1,0 +1,158 @@
+{
+  "name": "material-chip-props",
+  "root": {
+    "id": "frame",
+    "type": "Align",
+    "props": {
+      "alignment": {
+        "start": -1,
+        "y": -1
+      }
+    },
+    "children": [
+      {
+        "id": "col",
+        "type": "Column",
+        "props": {
+          "crossAxisAlignment": "start",
+          "mainAxisSize": "min"
+        },
+        "children": [
+          {
+            "id": "padded",
+            "type": "ActionChip",
+            "props": {
+              "padding": {
+                "start": 2,
+                "end": 14,
+                "top": 4,
+                "bottom": 4
+              },
+              "labelPadding": {
+                "start": 12,
+                "end": 2
+              }
+            },
+            "children": [
+              {
+                "id": "padded-t",
+                "type": "Text",
+                "props": {
+                  "text": "Chip"
+                },
+                "slot": "label"
+              }
+            ]
+          },
+          {
+            "id": "styled",
+            "type": "ChoiceChip",
+            "props": {
+              "labelStyle": {
+                "fontSize": 18
+              }
+            },
+            "children": [
+              {
+                "id": "styled-t",
+                "type": "Text",
+                "props": {
+                  "text": "Chip"
+                },
+                "slot": "label"
+              },
+              {
+                "id": "styled-a",
+                "type": "Icon",
+                "props": {
+                  "size": 18
+                },
+                "slot": "avatar"
+              }
+            ]
+          },
+          {
+            "id": "unchecked",
+            "type": "FilterChip",
+            "props": {
+              "selected": true,
+              "showCheckmark": false
+            },
+            "children": [
+              {
+                "id": "unchecked-t",
+                "type": "Text",
+                "props": {
+                  "text": "Chip"
+                },
+                "slot": "label"
+              }
+            ]
+          },
+          {
+            "id": "sized",
+            "type": "Chip",
+            "props": {
+              "avatarBoxConstraints": {
+                "minWidth": 16,
+                "minHeight": 16,
+                "maxWidth": 16,
+                "maxHeight": 16
+              },
+              "deletable": true,
+              "deleteIconBoxConstraints": {
+                "minWidth": 30,
+                "minHeight": 16,
+                "maxWidth": 30,
+                "maxHeight": 16
+              }
+            },
+            "children": [
+              {
+                "id": "sized-t",
+                "type": "Text",
+                "props": {
+                  "text": "Chip"
+                },
+                "slot": "label"
+              },
+              {
+                "id": "sized-a",
+                "type": "Icon",
+                "props": {
+                  "size": 18
+                },
+                "slot": "avatar"
+              },
+              {
+                "id": "sized-d",
+                "type": "Icon",
+                "props": {
+                  "size": 18
+                },
+                "slot": "deleteIcon"
+              }
+            ]
+          },
+          {
+            "id": "min",
+            "type": "CircleAvatar",
+            "props": {
+              "minRadius": 30
+            },
+            "children": []
+          },
+          {
+            "id": "both",
+            "type": "CircleAvatar",
+            "props": {
+              "minRadius": 10,
+              "maxRadius": 24
+            },
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
+}

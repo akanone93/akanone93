@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { LABEL_SUFFIX } from "@plux/canvas";
+import { shallow } from "zustand/shallow";
 import type { Node } from "../plugin-model.ts";
 import { armLabel, variantArms } from "../variants.ts";
 
@@ -71,6 +72,18 @@ export function indexNodes(roots: readonly (Node | undefined)[]): NodeIndex {
     }
   }
   return { parent, children, depth, type, slot };
+}
+
+/** Whether two indexes say the same of the same nodes, as they do after an edit of a property (STU-121). */
+export function sameIndex(a: NodeIndex, b: NodeIndex): boolean {
+  return (
+    shallow(a.parent, b.parent) &&
+    shallow(a.depth, b.depth) &&
+    shallow(a.type, b.type) &&
+    shallow(a.slot, b.slot) &&
+    a.children.size === b.children.size &&
+    [...a.children].every(([id, kids]) => shallow(kids, b.children.get(id)))
+  );
 }
 
 /**
