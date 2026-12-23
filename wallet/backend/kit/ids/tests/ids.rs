@@ -160,6 +160,29 @@ proptest! {
         }
     }
 
+    // Verifies: ARC-054.
+    #[test]
+    fn every_wrong_character_and_every_neighbour_swap_is_mistyped(seed: u64) {
+        let reference = MovementReference::new(&SeededRandom::new(seed));
+        let text: Vec<char> = reference.to_string().chars().filter(|c| *c != '-').collect();
+        let read = |c: &[char]| MovementReference::parse(&c.iter().collect::<String>());
+        prop_assert_eq!(text.len(), 11);
+        for place in 0..text.len() {
+            for wrong_character in ALPHABET.chars().filter(|c| *c != text[place]) {
+                let mut wrong = text.clone();
+                wrong[place] = wrong_character;
+                prop_assert_eq!(read(&wrong), Err(IdError::Mistyped), "place {}", place);
+            }
+        }
+        for left in 0..text.len() - 1 {
+            let mut swapped = text.clone();
+            swapped.swap(left, left + 1);
+            if swapped != text {
+                prop_assert_eq!(read(&swapped), Err(IdError::Mistyped), "places from {}", left);
+            }
+        }
+    }
+
     #[test]
     fn a_changed_or_swapped_digit_is_found(
         seed: u64, length in 6_usize..=9, place in 0_usize..12, other in 0_u8..10,
