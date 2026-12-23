@@ -9,14 +9,16 @@
  */
 
 import { BoxConstraints } from "../flutter/constraints.ts";
-import { Alignment, EdgeInsets } from "../flutter/geometry.ts";
+import { Alignment, EdgeInsets, type EdgeInsetsGeometry } from "../flutter/geometry.ts";
 import { kMinInteractiveDimension, MaterialTapTargetSize, VisualDensity } from "../flutter/material/theme.ts";
 import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
 import { RenderLimitedBox } from "../flutter/proxy-boxes.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
 import { RenderPadding, RenderPositionedBox } from "../flutter/shifted-box.ts";
-import { type MaterialContext, style } from "./material-scene.ts";
+import type { TextStyle } from "../flutter/text-style.ts";
+import { type MaterialContext, materialFontFamily, style } from "./material-scene.ts";
 import { padding, type SceneNode } from "./scene.ts";
+import { ownFields } from "./tiles.ts";
 
 type LeafBuilder = (node: SceneNode, ctx: MaterialContext) => RenderBox;
 
@@ -70,6 +72,25 @@ const searchBar: LeafBuilder = () =>
     additionalConstraints: new BoxConstraints({ minWidth: 360, maxWidth: 800, minHeight: 56 }),
     child: expanding("horizontal", 56),
   });
+
+/** `Badge.padding`: 4 across by default. */
+const badgePadding = (value: unknown): EdgeInsetsGeometry =>
+  typeof value === "object" && value !== null ? padding(value) : EdgeInsets.symmetric({ horizontal: 4 });
+
+/**
+ * A badge's label style: its `textStyle` in place of `labelSmall` (`textStyle ?? defaults.textStyle`), over the role
+ * only when it starts from a typography token.
+ */
+function badgeText(given: unknown, ctx: MaterialContext): TextStyle {
+  if (typeof given !== "object" || given === null) {
+    return style("labelSmall");
+  }
+  const themed = "$token" in given || "base" in given;
+  const under = themed
+    ? style("labelSmall")
+    : { fontFamily: materialFontFamily, fontSize: 14, fontWeight: 400, letterSpacing: 0 };
+  return { ...under, ...ownFields(given, ctx) };
+}
 
 /** What a `Container` without a child holds: as much as it may take, unless its constraints are tight. */
 function emptyContainer(constraints: BoxConstraints): RenderBox | null {
@@ -178,14 +199,15 @@ export const leafBuilders: Readonly<Record<string, LeafBuilder>> = {
     }
     const side = number(node, "largeSize", 16);
     return new RenderConstrainedBox({
-      additionalConstraints: new BoxConstraints({ minWidth: side, minHeight: side, maxHeight: side }),
+      additionalConstraints: new BoxConstraints({ minWidth: side, minHeight: side }),
       child: new RenderPadding({
-        padding: EdgeInsets.symmetric({ horizontal: 4 }),
+        padding: badgePadding(node.props["padding"]),
         textDirection: ctx.direction,
         child: new RenderPositionedBox({
           alignment: Alignment.center,
           widthFactor: 1,
-          child: ctx.build(label, style("labelSmall")),
+          heightFactor: 1,
+          child: ctx.build(label, badgeText(node.props["textStyle"], ctx)),
         }),
       }),
     });

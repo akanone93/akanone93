@@ -1152,7 +1152,9 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
       final String? label = props['label'] as String?;
       return Badge(
         key: key,
-        label: label == null ? null : Text(label),
+        label: one('label') ?? (label == null ? null : Text(label)),
+        padding: _insets(props['padding']),
+        textStyle: _tileStyle(props['textStyle']),
         child: one('child'),
       );
     case 'Drawer':

@@ -295,13 +295,31 @@ function badge(node: ControlNode, r: Rect, theme: PaintTheme): BoxPaint[] {
     // A badge whose slots hold no child is the badge alone: its whole box is the pill (or the dot).
     return [{ ...r, ...(label ? { radii: pill(r) } : { oval: true }), fill }];
   }
-  if (!label) {
-    const size = num(node.props?.["smallSize"]) ?? 6;
-    return [{ x: r.x + r.w - size, y: r.y, w: size, h: size, oval: true, fill, foreground: true }];
+  return [badgeOnChild(node.props ?? {}, r, theme, label, fill)];
+}
+
+/** `Badge.alignment` as physical fractions; `AlignmentDirectional.topEnd` by default. */
+function badgeAlignment(value: unknown, rtl: boolean): { readonly x: number; readonly y: number } {
+  if (!isObj(value)) {
+    return { x: rtl ? -1 : 1, y: -1 };
   }
-  const size = num(node.props?.["largeSize"]) ?? 16;
-  const b = { x: r.x + r.w - 12, y: r.y + 4 - size / 2, w: size, h: size };
-  return [{ ...b, radii: pill(b), fill, foreground: true }];
+  const start = num(value["start"]) ?? 0;
+  return { x: num(value["x"]) ?? (rtl ? -start : start), y: num(value["y"]) ?? 0 };
+}
+
+/**
+ * `_RenderBadge`: the dot or pill at `alignment` of what it badges (`topEnd` by default), a pill moved by `offset`
+ * (4 towards the end and 4 up by default) plus Flutter's 8 down, and lifted by half its height.
+ */
+function badgeOnChild(props: Obj, r: Rect, theme: PaintTheme, label: boolean, fill: Rgba): BoxPaint {
+  const rtl = theme.rtl === true;
+  const size = label ? (num(props["largeSize"]) ?? 16) : (num(props["smallSize"]) ?? 6);
+  const { x: ax, y: ay } = badgeAlignment(props["alignment"], rtl);
+  const offset = isObj(props["offset"]) ? props["offset"] : { dx: rtl ? -4 : 4, dy: -4 };
+  const x = r.x + ((ax + 1) / 2) * (r.w - size) + (label ? (num(offset["dx"]) ?? 0) : 0);
+  const moved = label ? (num(offset["dy"]) ?? 0) + 8 - size / 2 : 0;
+  const box = { x, y: r.y + ((ay + 1) / 2) * r.h + moved, w: size, h: size };
+  return { ...box, ...(label ? { radii: pill(box) } : { oval: true }), fill, foreground: true };
 }
 
 type ControlPainter = (node: ControlNode, r: Rect, theme: PaintTheme) => BoxPaint[];

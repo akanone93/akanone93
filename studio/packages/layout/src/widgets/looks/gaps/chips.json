@@ -1,6 +1,6 @@
 {
   "ActionChip": [],
-  "Badge": ["textStyle", "padding", "alignment", "offset"],
+  "Badge": [],
   "Card": [],
   "Chip": [],
   "ChoiceChip": [],

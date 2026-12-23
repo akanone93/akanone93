@@ -181,7 +181,7 @@ const extraStates: Readonly<
   Switch: [{ value: false }],
   ActionChip: chipStates,
   Chip: chipStates,
-  Badge: [{ without: ["label"] }],
+  Badge: [{ without: ["label"] }, { without: ["child"] }],
   Card: [{ shape: { side: { color: "#000000FF", width: 2 } } }],
   ChoiceChip: chipStates,
   FilterChip: chipStates,
@@ -279,7 +279,10 @@ export function screenOf(d: Descriptor, base: Base, props: Props): WidgetNode {
   const slots = Object.fromEntries(
     d.slots
       .filter((s) => s.list !== true && base.without?.includes(s.name) !== true)
-      .map((s) => [s.name, base.icons && s.name !== "title" ? icon(`s-${s.name}`) : text(`s-${s.name}`)]),
+      .map((s) => [
+        s.name,
+        base.icons && s.name !== "title" && s.name !== "label" ? icon(`s-${s.name}`) : text(`s-${s.name}`),
+      ]),
   );
   // The sliding control reads its list slot, `segments`.
   const listSlot = d.name === "CupertinoSlidingSegmentedControl" ? "segments" : undefined;

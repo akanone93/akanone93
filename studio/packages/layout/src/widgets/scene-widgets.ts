@@ -454,7 +454,7 @@ function convert(node: WidgetNode, bridge: Bridge, deep: boolean): SceneNode {
 
 /** A list tile's and a chip's insets and sizes may be dimension tokens: on a painted screen, their literals. */
 function tokenised(type: string, raw: Record<string, unknown>, paint: PaintTheme | undefined) {
-  const resolved = TILE_TYPES.has(type) || CHIP_TYPES.has(type);
+  const resolved = TILE_TYPES.has(type) || CHIP_TYPES.has(type) || type === "Badge";
   return paint !== undefined && resolved ? (literalProps(raw, paint) as typeof raw) : raw;
 }
 
