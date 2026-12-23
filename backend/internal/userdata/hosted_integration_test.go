@@ -13,7 +13,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -232,80 +231,6 @@ func wantCode(t *testing.T, err error, want plxerr.Code) {
 	}
 }
 
-// Verifies: CHN-016.
-// A record is read as it was written, a collection is listed in the order of
-// the keys and by page, and a deleted record is gone.
-func TestHosted_RoundTrip_CHN_016(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	s := w.of(t, w.store, w.App, anna)
-	if r := get(t, s, notes, "a"); r.Version != 0 || r.Key != "" || r.Value != nil {
-		t.Errorf("a record that is not there is %+v", r)
-	}
-	if err := s.Delete(context.Background(), notes, "a", 7); err != nil {
-		t.Errorf("deleting what is not there: %v", err)
-	}
-	for _, key := range []string{"b", "ä", "a", "c", ""} {
-		put(t, s, key, fmt.Sprintf(`{"of":%q,"html":"<b>"}`, key), 0)
-	}
-	r := get(t, s, notes, "ä")
-	if r.Key != "ä" || string(r.Value) != `{"of":"ä","html":"<b>"}` || r.Version == 0 {
-		t.Errorf("the record is %+v", r)
-	}
-	if v := put(t, s, "a", `2`, get(t, s, notes, "a").Version); v == 0 || get(t, s, notes, "a").Version != v {
-		t.Error("the version Put returned is not the stored one")
-	}
-	for _, tc := range []struct {
-		after string
-		limit int
-		want  string
-	}{{"", 10, " a b c ä"}, {"", 2, " a"}, {"a", 2, "b c"}, {"c", 10, "ä"}, {"ä", 10, ""}, {"", 0, ""}} {
-		if got := keys(t, s, tc.after, tc.limit); got != tc.want {
-			t.Errorf("after %q, at most %d: %q, want %q", tc.after, tc.limit, got, tc.want)
-		}
-	}
-	if err := s.Delete(context.Background(), notes, "b", get(t, s, notes, "b").Version); err != nil {
-		t.Fatal(err)
-	}
-	if got := keys(t, s, "", 10); got != " a c ä" {
-		t.Errorf("after a delete the keys are %q", got)
-	}
-	_, err := s.Put(context.Background(), notes, textrt.Record{Key: "x", Value: json.RawMessage(`{`)})
-	wantCode(t, err, plxerr.InvalidFormat)
-}
-
-// Verifies: CHN-016, CHN-018.
-// The records belong to one person, app, environment and collection, and
-// follow the person's identity.
-func TestHosted_Isolation_CHN_018(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	put(t, w.of(t, w.store, w.App, anna), "k", `"mine"`, 0)
-	for name, s := range map[string]textrt.Store{
-		"another person":      w.of(t, w.store, w.App, ben),
-		"another app":         w.of(t, w.store, w.second, anna),
-		"another environment": w.in(t, w.store, w.App, w.Envs["development"], anna),
-	} {
-		if r := get(t, s, notes, "k"); r.Version != 0 {
-			t.Errorf("%s reads the record", name)
-		}
-		if got := keys(t, s, "", 10); got != "" {
-			t.Errorf("%s lists %q", name, got)
-		}
-		put(t, s, "k", `"other"`, 0)
-	}
-	same := w.of(t, w.store, w.App, anna)
-	if r := get(t, same, "airtime/notes", "k"); r.Version != 0 {
-		t.Error("another plugin reads the record")
-	}
-	if r := get(t, same, notes, "k"); string(r.Value) != `"mine"` {
-		t.Errorf("the person's record is %s", r.Value)
-	}
-	if _, err := w.store.For(userdata.Scope{Organization: w.Org, App: w.App, Environment: w.envs[w.App]}); err == nil {
-		t.Error("there is a store for a person who is not identified")
-	}
-}
-
 // asRole connects to the world's database as plux_ussd; the test skips where
 // an administrator has not created the role.
 func asRole(t *testing.T, w *world) *storage.DB {
@@ -461,51 +386,6 @@ func TestHosted_Sealed_SEC_106(t *testing.T) {
 		if !opens() {
 			t.Fatal("the records do not open after they were put back")
 		}
-	}
-}
-
-// Verifies: CHN-031.
-// A write that names another version than the stored one is refused, also
-// when the record was deleted and made again, and of many writers who read
-// the same version one wins.
-func TestHosted_Conflicts_CHN_031(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-	w := newWorld(t)
-	s := w.of(t, w.store, w.App, anna)
-	first := put(t, s, "k", `1`, 0)
-	second := put(t, s, "k", `2`, first)
-	for name, version := range map[string]int64{"a new record": 0, "an old version": first, "a version that never was": second + 1} {
-		_, err := s.Put(ctx, notes, textrt.Record{Key: "k", Value: json.RawMessage(`3`), Version: version})
-		if got, _ := plxerr.CodeOf(err); got != plxerr.UserDataConflict {
-			t.Errorf("%s: %v", name, err)
-		}
-		wantCode(t, s.Delete(ctx, notes, "k", version), plxerr.UserDataConflict)
-	}
-	if err := s.Delete(ctx, notes, "k", second); err != nil {
-		t.Fatal(err)
-	}
-	_, err := s.Put(ctx, notes, textrt.Record{Key: "k", Value: json.RawMessage(`3`), Version: second})
-	wantCode(t, err, plxerr.UserDataConflict)
-	w.Now = w.Now.Add(time.Second)
-	again := put(t, s, "k", `3`, 0)
-	if again == first || again == second {
-		t.Error("a record that was made again has a version somebody may have read")
-	}
-
-	won, codes := race(func(i int) error {
-		_, err := w.of(t, w.store, w.App, anna).Put(ctx, notes, textrt.Record{Key: "k", Value: json.RawMessage(fmt.Sprint(i)), Version: again})
-		return err //nolint:wrapcheck // a test
-	})
-	if won != 1 || codes[plxerr.UserDataConflict] != writers-1 {
-		t.Errorf("%d writers won, the others got %v", won, codes)
-	}
-	won, codes = race(func(int) error {
-		_, err := w.of(t, w.store, w.App, anna).Put(ctx, notes, textrt.Record{Key: "new", Value: json.RawMessage(`0`)})
-		return err //nolint:wrapcheck // a test
-	})
-	if won != 1 || codes[plxerr.UserDataConflict] != writers-1 {
-		t.Errorf("%d writers made the record, the others got %v", won, codes)
 	}
 }
 

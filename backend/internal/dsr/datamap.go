@@ -181,7 +181,7 @@ func endUserStores() []Store {
 			Name: "user_data", Description: "What a phone would keep in its own storage, for the people who use an app over a text channel (CHN-016, ADR-0128).",
 			EndUserKey: "user_hash", Personal: []string{"user_hash", "key_hash", "record"},
 			Retention: "userData.retentionDays, 365 by default, after the person last wrote anything in the app; the sweep deletes older records.", Erase: EraseDelete,
-			Note: "Records are sealed with a data key of the app (SEC-106), and the person is a hash under it. Holds only what Plux hosts: an institution that keeps the data itself answers for it (CHN-017).",
+			Note: "Records are sealed with a data key of the app (SEC-106), and the person is a hash under it. Holds only what Plux hosts. What an institution keeps itself is not here; its storage delegate gets each export and erasure and its answer is recorded (CHN-017).",
 		},
 	}
 }

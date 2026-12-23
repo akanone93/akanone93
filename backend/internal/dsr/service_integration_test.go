@@ -59,7 +59,9 @@ type world struct {
 	// users is the store the records of the end users are in, and keys makes
 	// the text-channel keys it seals them under.
 	users *userdata.Hosted
-	keys  *runtimes.Service
+	// options are those of svc, for a test that changes one.
+	options dsr.Options
+	keys    *runtimes.Service
 }
 
 // noSettings stands for the security settings, which no key depends on here.
@@ -113,7 +115,7 @@ func newWorld(t *testing.T) *world {
 	if w.users, err = userdata.New(userdata.Options{DB: w.db, Keys: ring{db: w.db, crypter: signer}, Limits: func(context.Context, string, string) (limits.Set, error) { return limits.Defaults(), nil }}); err != nil {
 		t.Fatal(err)
 	}
-	svc, err := dsr.NewService(dsr.Options{
+	w.options = dsr.Options{
 		DB: w.db, Audit: audit.NewLog(g, nil), IDs: g,
 		Limits: func(context.Context, pgx.Tx, string) (limits.Set, error) {
 			return limits.Defaults().Tighten(limits.DsrExportBytes, limits.ScopeOrganization, w.budget)
@@ -121,11 +123,10 @@ func newWorld(t *testing.T) *world {
 		UserData: userdata.NewSubjects(func(ctx context.Context, q *dbgen.Queries, _, app string) ([]userdata.Key, error) {
 			return keyring.Keys(ctx, q, signer, app)
 		}),
-	})
-	if err != nil {
+	}
+	if w.svc, err = dsr.NewService(w.options); err != nil {
 		t.Fatal(err)
 	}
-	w.svc = svc
 	w.a, w.b = w.tenant("acme"), w.tenant("globex")
 	return w
 }

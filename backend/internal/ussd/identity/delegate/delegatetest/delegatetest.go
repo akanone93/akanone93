@@ -4,7 +4,7 @@
 // Package delegatetest is a reference auth delegate: an institution's side of the
 // contract in docs/reference/ussd-auth-delegate.md, for tests and the walkthrough.
 //
-// It is an HTTPS server on the loopback interface that demands a client
+// It is a Listener, an HTTPS server on the loopback interface that demands a client
 // certificate, opens sealed PINs with its own key, accepts each nonce once, counts
 // attempts, issues tokens bound to a session and a proof key, and signs approvals.
 // Its accounts live in memory and it can be told to fail. It is no template for
@@ -14,26 +14,15 @@
 package delegatetest
 
 import (
-	"bytes"
 	"crypto/ecdh"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
-	"crypto/tls"
-	"crypto/x509"
-	"crypto/x509/pkix"
 	"encoding/base64"
 	"encoding/json"
-	"encoding/pem"
 	"fmt"
-	"io"
-	"log"
-	"math/big"
-	"net/http"
-	"net/http/httptest"
-	"strconv"
 	"sync"
 	"time"
 
@@ -78,53 +67,6 @@ type Options struct {
 	Now func() time.Time
 }
 
-// Fault answers one request in place of the delegate. It returns when the response
-// is complete.
-type Fault func(w http.ResponseWriter, r *http.Request)
-
-// Body answers 200 with body.
-func Body(body string) Fault {
-	return func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, body)
-	}
-}
-
-// Status answers with an HTTP status and body.
-func Status(code int, body string) Fault {
-	return func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(code)
-		_, _ = io.WriteString(w, body)
-	}
-}
-
-// Redirect sends the caller to another address.
-func Redirect(to string) Fault {
-	return func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, to, http.StatusTemporaryRedirect) }
-}
-
-// Drop closes the connection before a response begins.
-func Drop() Fault {
-	return func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) }
-}
-
-// Raw writes bytes to the connection in place of an HTTP response and closes it.
-func Raw(response string) Fault {
-	return func(w http.ResponseWriter, _ *http.Request) {
-		conn, _, err := http.NewResponseController(w).Hijack()
-		if err != nil {
-			return
-		}
-		_, _ = io.WriteString(conn, response)
-		_ = conn.Close()
-	}
-}
-
-// Hang never answers. It ends when the caller gives up or the server closes.
-func Hang() Fault {
-	return func(_ http.ResponseWriter, r *http.Request) { <-r.Context().Done() }
-}
-
 // person is an account with what happened to it.
 type person struct {
 	Account
@@ -135,19 +77,17 @@ type person struct {
 
 // Server is the reference delegate.
 type Server struct {
-	options     Options
-	http        *httptest.Server
-	certificate tls.Certificate
-	pin         *ecdh.PrivateKey
-	approval    *ecdsa.PrivateKey
-	token       *ecdsa.PrivateKey
+	*Listener
 
-	mu       sync.Mutex
-	people   map[string]*person
-	consent  map[string]delegate.Consent
-	nonces   map[[pinenv.NonceSize]byte]bool
-	faults   map[string][]Fault
-	requests map[string][][]byte
+	options  Options
+	pin      *ecdh.PrivateKey
+	approval *ecdsa.PrivateKey
+	token    *ecdsa.PrivateKey
+
+	mu      sync.Mutex
+	people  map[string]*person
+	consent map[string]delegate.Consent
+	nonces  map[[pinenv.NonceSize]byte]bool
 }
 
 // New starts a server. The caller closes it.
@@ -167,85 +107,21 @@ func New(o Options) (*Server, error) {
 	s := &Server{
 		options: o,
 		people:  map[string]*person{}, consent: map[string]delegate.Consent{},
-		nonces: map[[pinenv.NonceSize]byte]bool{}, faults: map[string][]Fault{}, requests: map[string][][]byte{},
+		nonces: map[[pinenv.NonceSize]byte]bool{},
 	}
 	var err error
 	if s.pin, err = ecdh.P256().GenerateKey(rand.Reader); err != nil {
 		return nil, fmt.Errorf("delegatetest: PIN key: %w", err)
 	}
-	var client *ecdsa.PrivateKey
-	for _, key := range []**ecdsa.PrivateKey{&s.approval, &s.token, &client} {
+	for _, key := range []**ecdsa.PrivateKey{&s.approval, &s.token} {
 		if *key, err = ecdsa.GenerateKey(elliptic.P256(), rand.Reader); err != nil {
 			return nil, fmt.Errorf("delegatetest: signing key: %w", err)
 		}
 	}
-	trusted, err := s.issueClientCertificate(client)
-	if err != nil {
+	if s.Listener, err = NewListener(httpx.KindAuthDelegate, s.answer); err != nil {
 		return nil, err
 	}
-	s.http = httptest.NewUnstartedServer(http.HandlerFunc(s.serve))
-	s.http.Config.ErrorLog = log.New(io.Discard, "", 0)
-	s.http.TLS = &tls.Config{MinVersion: tls.VersionTLS12, ClientAuth: tls.RequireAndVerifyClientCert, ClientCAs: trusted}
-	s.http.StartTLS()
 	return s, nil
-}
-
-// issueClientCertificate makes the certificate Plux presents, and the pool that
-// trusts it and nothing else. TLS checks it against the real clock.
-func (s *Server) issueClientCertificate(key *ecdsa.PrivateKey) (*x509.CertPool, error) {
-	now := time.Now()
-	template := &x509.Certificate{
-		SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "plux"},
-		NotBefore: now.Add(-time.Hour), NotAfter: now.Add(24 * time.Hour),
-		KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth},
-	}
-	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
-	if err != nil {
-		return nil, fmt.Errorf("delegatetest: client certificate: %w", err)
-	}
-	leaf, err := x509.ParseCertificate(der)
-	if err != nil {
-		return nil, fmt.Errorf("delegatetest: client certificate: %w", err)
-	}
-	s.certificate = tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key, Leaf: leaf}
-	pool := x509.NewCertPool()
-	pool.AddCert(leaf)
-	return pool, nil
-}
-
-// Close stops the server, also when a request hangs.
-func (s *Server) Close() {
-	s.http.CloseClientConnections()
-	s.http.Close()
-}
-
-// Endpoint is the address an app registers.
-func (s *Server) Endpoint() string { return s.http.URL + "/plux" }
-
-// RootPEM is the certificate that verifies the server.
-func (s *Server) RootPEM() []byte {
-	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: s.http.Certificate().Raw})
-}
-
-// ClientCertificate is the one certificate the server accepts.
-func (s *Server) ClientCertificate() tls.Certificate { return s.certificate }
-
-// Client returns the outbound client an installation would build for the endpoint,
-// allowed to reach the loopback interface.
-func (s *Server) Client(timeout time.Duration) (*http.Client, error) {
-	config, err := httpx.ClientTLS(httpx.ClientTLSOptions{
-		ServerName: "example.com", RootsPEM: s.RootPEM(), Certificate: &s.certificate,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("delegatetest: client TLS: %w", err)
-	}
-	client, err := httpx.NewClient(httpx.Options{
-		Destination: httpx.KindAuthDelegate, Policy: httpx.Policy{AllowLoopback: true}, Timeout: timeout, TLS: config,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("delegatetest: client: %w", err)
-	}
-	return client, nil
 }
 
 // PINKey is the key PINs are sealed to; its ID is PINKeyID.
@@ -278,24 +154,6 @@ func (s *Server) consentOf(msisdn string) delegate.Consent {
 	return delegate.ConsentUnknown
 }
 
-// Script makes the next requests of an operation fail, one fault each.
-func (s *Server) Script(op string, faults ...Fault) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.faults[op] = append(s.faults[op], faults...)
-}
-
-// Requests returns the bodies received for an operation, faults included.
-func (s *Server) Requests(op string) [][]byte {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	out := make([][]byte, 0, len(s.requests[op]))
-	for _, body := range s.requests[op] {
-		out = append(out, bytes.Clone(body))
-	}
-	return out
-}
-
 // Approve signs an approval as the institution would at a given time.
 func (s *Server) Approve(challengeID string, summaryHash []byte, at time.Time) (delegate.WireApproval, error) {
 	signedAt := at.UTC().Format(time.RFC3339)
@@ -306,56 +164,22 @@ func (s *Server) Approve(challengeID string, summaryHash []byte, at time.Time) (
 	return delegate.WireApproval{Signature: signature, KeyID: ApprovalKeyID, SignedAt: signedAt}, nil
 }
 
-// maxRequest is more than any request of the contract takes.
-const maxRequest = 64 << 10
-
-func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxRequest))
-	if err != nil {
-		http.Error(w, "the request is too large", http.StatusRequestEntityTooLarge)
-		return
-	}
+// answer decides about one request.
+func (s *Server) answer(body []byte) (any, error) {
 	var request delegate.WireRequest
-	if json.Unmarshal(body, &request) != nil || request.V != delegate.Version ||
-		r.Method != http.MethodPost || r.Header.Get(delegate.VersionHeader) != strconv.Itoa(delegate.Version) {
-		http.Error(w, "the request does not follow the contract", http.StatusBadRequest)
-		return
+	if json.Unmarshal(body, &request) != nil {
+		return nil, ErrRequest
 	}
-	if fault := s.record(request.Op, body); fault != nil {
-		fault(w, r)
-		return
-	}
-	var reply any
 	switch request.Op {
 	case delegate.OpIdentify:
-		reply = s.identify(request)
+		return s.identify(request), nil
 	case delegate.OpVerify:
-		reply, err = s.verify(request)
+		return s.verify(request)
 	case delegate.OpConsent:
-		reply = s.setConsent(request)
+		return s.setConsent(request), nil
 	default:
-		http.Error(w, "the operation is not known", http.StatusBadRequest)
-		return
+		return nil, ErrRequest
 	}
-	if err != nil {
-		http.Error(w, "the delegate failed", http.StatusInternalServerError)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(reply)
-}
-
-// record keeps a request and takes the next fault of its operation.
-func (s *Server) record(op string, body []byte) Fault {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.requests[op] = append(s.requests[op], body)
-	if len(s.faults[op]) == 0 {
-		return nil
-	}
-	next := s.faults[op][0]
-	s.faults[op] = s.faults[op][1:]
-	return next
 }
 
 func (s *Server) identify(r delegate.WireRequest) delegate.WireIdentifyReply {
