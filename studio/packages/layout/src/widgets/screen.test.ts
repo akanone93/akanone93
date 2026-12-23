@@ -1337,6 +1337,29 @@ describe("[#212] a widget the canvas cannot size", () => {
     expect(layout.boxes.every((b) => [b.x, b.y, b.w, b.h].every(Number.isFinite))).toBe(true);
     expect(layout.unbounded).toContain("list");
     expect(layout.boxes.some((b) => b.id === "after")).toBe(true);
+    // The device refuses the page, so the widget is among the ones Studio's Problems list explains (E-A-L18).
+    expect(layout.unbuilt).toEqual([{ id: "list", type: "ListView", reason: "no limit on its size", unsized: true }]);
+  });
+
+  test("a stack with only positioned children in a scroll view is one a device cannot lay out (E-A-L18)", () => {
+    const page = (stack: WidgetNode): WidgetNode => ({
+      id: "scroll",
+      type: "SingleChildScrollView",
+      slots: { child: { id: "column", type: "Column", children: [stack] } },
+    });
+    const badge = { id: "badge", type: "Text", props: { data: "Gold badge" } };
+    const floating: WidgetNode = {
+      id: "stack",
+      type: "Stack",
+      children: [{ id: "at", type: "Positioned", props: { left: 8, top: 4 }, slots: { child: badge } }],
+    };
+    const options = { engine, theme, paint: { scheme: colorSchemeFromSeed(0xff6750a4, false) } };
+    expect(layoutScreen(page(floating), options).unbuilt).toEqual([
+      { id: "stack", type: "Stack", reason: "no limit on its size", unsized: true },
+    ]);
+    const sized: WidgetNode = { id: "box", type: "SizedBox", props: { height: 32 }, slots: { child: floating } };
+    expect(layoutScreen(page(sized), options).unbuilt).toBeUndefined();
+    expect(layoutScreen(page({ id: "stack", type: "Stack", children: [badge] }), options).unbuilt).toBeUndefined();
   });
 
   test("a screen that lays out normally names none", () => {
