@@ -155,7 +155,7 @@ import type { ScreenRequest } from "./screens-controller.tsx";
 import { ScreensController } from "./screens-controller.tsx";
 import { useScriptFonts } from "./script-fonts.ts";
 import { canvasCommands, type StructureKind } from "./select/canvas-commands.ts";
-import { type EditFn, findNode } from "./select/edits.ts";
+import { type EditFn, type EditPageFn, findNode } from "./select/edits.ts";
 import type { Box } from "./select/geometry.ts";
 import { structureEdit } from "./select/gesture.ts";
 import { handleKey } from "./select/keys.ts";
@@ -1203,14 +1203,18 @@ function PluginCanvasView({
     return out;
   }, [docs.data]);
   const pathOf = useKept(pagePaths);
-  const edit = useCallback<EditFn>(
+  const editPage = useCallback<EditPageFn>(
     (docId, recipe, options) => {
       const path = pathOf.get(docId);
       if (canEdit && path !== undefined) {
-        session.edit(path, (draft) => recipe((draft as { root?: unknown }).root), options);
+        session.edit(path, (draft) => recipe(draft as Record<string, unknown>), options);
       }
     },
     [canEdit, pathOf, session],
+  );
+  const edit = useCallback<EditFn>(
+    (docId, recipe, options) => editPage(docId, (page) => recipe(page["root"]), options),
+    [editPage],
   );
   const editTimeline = useCallback(
     (path: string, recipe: (page: Record<string, unknown>) => void) => {
@@ -2507,6 +2511,7 @@ function PluginCanvasView({
                               index={index}
                               screenOf={screenOf}
                               edit={edit}
+                              editPage={editPage}
                               pathOf={pathOf}
                               problems={problems}
                               documents={docs.data}

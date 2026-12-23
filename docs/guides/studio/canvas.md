@@ -352,7 +352,9 @@ data**, a branch, **Shown** or **Hidden** — to design a branch the data does n
 **Length**, **Range**, **Pattern**, **Email**, **Phone**, **IBAN**, **Date range**, **Decimals**, **Custom rule**,
 **Server check**), each with its options and message. Select a text field, a checkbox, a switch or a slider and pick
 a field under **Form field** to bind it in one step: its value reads the field, a change writes it, leaving it marks it
-touched, and a text field shows the field's error under it. Preview a form **Pristine**, with its **Errors** (the
+touched, and a text field shows the field's error under it. A field bound to a **SecureTextField** is marked
+**Sensitive** with it, so its value is never logged, traced or sent to analytics; the mark stays when you bind another
+widget. Preview a form **Pristine**, with its **Errors** (the
 checks run on the initial values, as the device would), **Valid** (filled with values every check accepts) or
 **Submitting**; widgets bound to `page.<form>.status` or `.valid` follow. A widget whose events run actions has an
 amber badge on its corner (with their count), and the selected one lists each event, its action and what it acts on.

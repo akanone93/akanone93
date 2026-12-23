@@ -8,7 +8,7 @@ import { bindFieldRecipe } from "../forms-model.ts";
 import { styleMessages } from "../style.messages.ts";
 import { emptyValue } from "../value-defaults.ts";
 import { all, click, i18n, labelled, mount, settle, type } from "./harness.tsx";
-import { KEY, type Obj, page, validator } from "./validator.ts";
+import { KEY, page, validator } from "./validator.ts";
 
 const style = styleMessages(i18n);
 const offersToken = () => all(`[aria-label="${style.bindToken("v")}"]`).length > 0;
@@ -95,13 +95,19 @@ describe("[STU-062] what an editor offers, the compiler accepts", () => {
     expect(ed.value()).toEqual([{ label: "", icon: { name: "circle", set: "material" } }]);
   });
 
-  test("a text field bound to a form field has no findings (E-A-d1-07) [STA-020]", async () => {
+  test("a text field bound to a form field has no findings (E-A-d1-07, E-A-L15) [STA-020]", async () => {
     const id = "01e0c450-6c00-7000-8000-0000000000aa";
-    const node: Obj = { id, type: "TextField", props: { decoration: { labelText: { $t: KEY } } } };
-    bindFieldRecipe(id, "signup", "name")(node);
-    expect(node).toHaveProperty(["props", "decoration", "errorText"], { $expr: "page.signup.errors.name" });
-    const fields = [{ name: "name", type: "string", initial: "" }];
-    const found = (await validator()).validate({ ...page([node]), forms: [{ id: KEY, name: "signup", fields }] });
-    expect(found.filter((p) => p.path !== "/root").map((p) => `${p.code} ${p.path} ${p.message}`)).toEqual([]);
+    const label = { $t: KEY };
+    for (const [type_, props] of [
+      ["TextField", { decoration: { labelText: label } }],
+      ["SecureTextField", { label }],
+    ] as const) {
+      const fields = [{ name: "name", type: "string", initial: "" }];
+      const doc = { ...page([{ id, type: type_, props }]), forms: [{ id: KEY, name: "signup", fields }] };
+      bindFieldRecipe(id, "signup", "name")(doc);
+      expect(doc.root.children[0]).toHaveProperty(["props", "value"], { $expr: "page.signup.values.name" });
+      const found = (await validator()).validate(doc).filter((p) => p.path !== "/root");
+      expect(found.map((p) => `${p.code} ${p.path} ${p.message}`)).toEqual([]);
+    }
   });
 });

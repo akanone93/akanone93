@@ -370,6 +370,8 @@ interface InputBinding {
   readonly written: string;
   /** Whether the widget shows an error text in its decoration. */
   readonly errorText: boolean;
+  /** Whether what the event gives is never logged, traced or persisted, so the field that takes it is not either. */
+  readonly sensitive: boolean;
 }
 
 const input = (more: Partial<InputBinding> = {}): InputBinding => ({
@@ -377,6 +379,7 @@ const input = (more: Partial<InputBinding> = {}): InputBinding => ({
   event: "onChanged",
   written: "event",
   errorText: false,
+  sensitive: false,
   ...more,
 });
 
@@ -385,7 +388,7 @@ export const INPUT_TYPES: Readonly<Record<string, InputBinding>> = {
   TextField: input({ errorText: true }),
   TextFormField: input({ errorText: true }),
   CupertinoTextField: input(),
-  SecureTextField: input(),
+  SecureTextField: input({ sensitive: true }),
   PhoneInput: input(),
   IbanInput: input(),
   AmountInput: input(),
@@ -412,19 +415,30 @@ export function boundField(node: Obj): { readonly form: string; readonly field: 
   return m === null ? undefined : { form: m[1] as string, field: m[2] as string };
 }
 
+/** Marks the field `name` of the page's form `form` sensitive (SCH-012, SEC-092) when what is written to it is. */
+function markSensitive(page: Obj, form: string, name: string, sensitive: boolean): void {
+  const named = (list: unknown, x: string) =>
+    (Array.isArray(list) ? list : []).find((f): f is Obj => isObj(f) && f["name"] === x);
+  const field = named(named(page["forms"], form)?.["fields"], name);
+  if (sensitive && field !== undefined) {
+    field["sensitive"] = true;
+  }
+}
+
 /**
- * The recipe that binds input widget `id` to `form`'s `field` (ADR-0047): its value reads the field, a change writes
- * it, leaving the field marks it touched, and a text field shows the field's error under it.
+ * The recipe over the page's document that binds input widget `id` to `form`'s `field` (ADR-0047): its value reads
+ * the field, a change writes it, leaving the field marks it touched, and a text field shows the field's error under
+ * it. A field a sensitive event writes becomes sensitive; no binding takes that mark away.
  */
-export function bindFieldRecipe(id: string, form: string, field: string): (root: unknown) => void {
-  return (root) => {
-    const node = findNode(root, id)?.node as Obj | undefined;
+export function bindFieldRecipe(id: string, form: string, field: string): (page: Obj) => void {
+  return (page) => {
+    const node = findNode(page["root"], id)?.node as Obj | undefined;
     if (node === undefined) {
       return;
     }
     const at = `page.${form}`;
     const props: Obj = isObj(node["props"]) ? node["props"] : {};
-    const { prop, event, written, errorText } = INPUT_TYPES[String(node["type"])] ?? input();
+    const { prop, event, written, errorText, sensitive } = INPUT_TYPES[String(node["type"])] ?? input();
     props[prop] = { $expr: `${at}.values.${field}` };
     if (errorText) {
       const decoration = isObj(props["decoration"]) ? props["decoration"] : {};
@@ -441,5 +455,6 @@ export function bindFieldRecipe(id: string, form: string, field: string): (root:
       };
     }
     node["events"] = events;
+    markSensitive(page, form, field, sensitive);
   };
 }
