@@ -1,0 +1,1797 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Every request to an external system and every message from one: calls,
+// callbacks, files, targets and the harm of a failing system limited. It decides
+// nothing about money and holds no credential. Every text field ends its comment
+// with "Type:" and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Hands calls on, takes in callbacks and files, and keeps the call log.
+service ConnectorService {
+  // Stores a call that is then sent until its end; a repeat returns the first one.
+  rpc StoreCall(ConnectorServiceStoreCallRequest) returns (ConnectorServiceStoreCallResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["store_call"]
+    };
+  }
+  // Sends a request at once; its content is never stored.
+  rpc CallDirect(ConnectorServiceCallDirectRequest) returns (ConnectorServiceCallDirectResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["record_attempt", "send_request", "store_answer"]
+    };
+  }
+  // Asks the external system now about an open call; never sends the request again.
+  rpc Enquire(ConnectorServiceEnquireRequest) returns (ConnectorServiceEnquireResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["record_attempt", "send_enquiry", "store_answer"]
+    };
+  }
+  // Ends an open call with evidence, or stops waiting; never gives up a call with money.
+  rpc CloseCall(ConnectorServiceCloseCallRequest) returns (ConnectorServiceCloseCallResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["close_call"]
+    };
+  }
+  // One call with its attempts, without content.
+  rpc GetCall(ConnectorServiceGetCallRequest) returns (ConnectorServiceGetCallResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Calls by connector, state, class, movement and time, in pages.
+  rpc ListCalls(ConnectorServiceListCallsRequest) returns (ConnectorServiceListCallsResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Active connectors of a type and whether they are available.
+  rpc ListRoutes(ConnectorServiceListRoutesRequest) returns (ConnectorServiceListRoutesResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Registers or changes a target of file deliveries and returns its public key.
+  rpc PutTarget(ConnectorServicePutTargetRequest) returns (ConnectorServicePutTargetResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["record_target", "make_key_pair", "store_public_key"]
+    };
+  }
+  // Delivers a test file without customer data to a target.
+  rpc TestTarget(ConnectorServiceTestTargetRequest) returns (ConnectorServiceTestTargetResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["deliver_test_file", "store_test_result"]
+    };
+  }
+  // Removes a target.
+  rpc RemoveTarget(ConnectorServiceRemoveTargetRequest) returns (ConnectorServiceRemoveTargetResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["remove_target_at_gate", "mark_target_removed"]
+    };
+  }
+  // One target of file deliveries.
+  rpc GetTarget(ConnectorServiceGetTargetRequest) returns (ConnectorServiceGetTargetResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Takes a message from a callback address and acknowledges it only when stored.
+  rpc ReceiveCallback(ConnectorServiceReceiveCallbackRequest) returns (ConnectorServiceReceiveCallbackResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["read_message", "store_callback", "decide_answer"]
+    };
+  }
+  // Takes messages that arrived on a connection held by the gate.
+  rpc Deliver(ConnectorServiceDeliverRequest) returns (ConnectorServiceDeliverResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["store_callback", "decide_answer"]
+    };
+  }
+  // Connectors with use, state and load, in pages.
+  rpc ListConnectors(ConnectorServiceListConnectorsRequest) returns (ConnectorServiceListConnectorsResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One connector with state, reason, breakers, slots and credentials.
+  rpc GetHealth(ConnectorServiceGetHealthRequest) returns (ConnectorServiceGetHealthResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Files with calendar, state and faults, in pages.
+  rpc ListFiles(ConnectorServiceListFilesRequest) returns (ConnectorServiceListFilesResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One file with its faults.
+  rpc GetFile(ConnectorServiceGetFileRequest) returns (ConnectorServiceGetFileResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Items that need a decision, by kind and age, in pages.
+  rpc ListOpenItems(ConnectorServiceListOpenItemsRequest) returns (ConnectorServiceListOpenItemsResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Shows the masked messages of one attempt after a reason.
+  rpc OpenMessage(ConnectorServiceOpenMessageRequest) returns (ConnectorServiceOpenMessageResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.message"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["record_opening"]
+    };
+  }
+  // Takes a file brought by hand where no file server exists.
+  rpc AddFile(ConnectorServiceAddFileRequest) returns (ConnectorServiceAddFileResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.operate"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["add_file"]
+    };
+  }
+  // Decides an item; two people where the kind asks for it.
+  rpc DecideOpenItem(ConnectorServiceDecideOpenItemRequest) returns (ConnectorServiceDecideOpenItemResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.operate"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      act: "change:connector_open_item:code"
+      effect: EFFECT_WRITES
+      steps: ["decide_item"]
+    };
+  }
+  // Hands a result or callback over again after a fault of the owner.
+  rpc RepeatHandOver(ConnectorServiceRepeatHandOverRequest) returns (ConnectorServiceRepeatHandOverResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.operate"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["queue_hand_over"]
+    };
+  }
+  // Stops a connector at once, with or without held callbacks.
+  rpc Pause(ConnectorServicePauseRequest) returns (ConnectorServicePauseResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.operate"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["pause_connector"]
+    };
+  }
+  // Opens a paused connector again; it does not lift a stop order.
+  rpc Resume(ConnectorServiceResumeRequest) returns (ConnectorServiceResumeResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.operate"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: "change:connector_resume:code"
+      effect: EFFECT_WRITES
+      steps: ["resume_connector"]
+    };
+  }
+  // Orders a change of a credential in the gate; the value is never seen.
+  rpc RotateCredential(ConnectorServiceRotateCredentialRequest) returns (ConnectorServiceRotateCredentialResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.credential"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: "change:connector_credential:code"
+      effect: EFFECT_ACTS
+      steps: ["check_signatures", "change_at_gate", "store_credential_state"]
+    };
+  }
+  // Runs the conformance suite; only in test.
+  rpc StartConformance(ConnectorServiceStartConformanceRequest) returns (ConnectorServiceStartConformanceResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.test"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["run_cases", "store_report"]
+    };
+  }
+  // One conformance report.
+  rpc GetReport(ConnectorServiceGetReportRequest) returns (ConnectorServiceGetReportResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Conformance reports, in pages.
+  rpc ListReports(ConnectorServiceListReportsRequest) returns (ConnectorServiceListReportsResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Brings a signed report from test to live.
+  rpc ImportReport(ConnectorServiceImportReportRequest) returns (ConnectorServiceImportReportResponse) {
+    option (declaration) = {
+      permission: "wallet.connector.test"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["import_report"]
+    };
+  }
+}
+
+// What a connector is used for.
+enum ConnectorUse {
+  // Not given; refused.
+  CONNECTOR_USE_UNSPECIFIED = 0;
+  // Prepared.
+  CONNECTOR_USE_PREPARED = 1;
+  // Active.
+  CONNECTOR_USE_ACTIVE = 2;
+  // Draining.
+  CONNECTOR_USE_DRAINING = 3;
+  // Retired.
+  CONNECTOR_USE_RETIRED = 4;
+}
+
+// The health of a connector.
+enum ConnectorHealthState {
+  // Not given; refused.
+  CONNECTOR_HEALTH_STATE_UNSPECIFIED = 0;
+  // Closed.
+  CONNECTOR_HEALTH_STATE_CLOSED = 1;
+  // Healthy.
+  CONNECTOR_HEALTH_STATE_HEALTHY = 2;
+  // Degraded.
+  CONNECTOR_HEALTH_STATE_DEGRADED = 3;
+  // Paused.
+  CONNECTOR_HEALTH_STATE_PAUSED = 4;
+}
+
+// Why the health is what it is.
+enum ConnectorHealthReason {
+  // Not given; refused.
+  CONNECTOR_HEALTH_REASON_UNSPECIFIED = 0;
+  // Breaker.
+  CONNECTOR_HEALTH_REASON_BREAKER = 1;
+  // Down.
+  CONNECTOR_HEALTH_REASON_DOWN = 2;
+  // Limited.
+  CONNECTOR_HEALTH_REASON_LIMITED = 3;
+  // Slow.
+  CONNECTOR_HEALTH_REASON_SLOW = 4;
+  // Hours.
+  CONNECTOR_HEALTH_REASON_HOURS = 5;
+  // Credential.
+  CONNECTOR_HEALTH_REASON_CREDENTIAL = 6;
+  // Gate.
+  CONNECTOR_HEALTH_REASON_GATE = 7;
+  // Manifest differs.
+  CONNECTOR_HEALTH_REASON_MANIFEST_DIFFERS = 8;
+  // Staff.
+  CONNECTOR_HEALTH_REASON_STAFF = 9;
+  // Stop order.
+  CONNECTOR_HEALTH_REASON_STOP_ORDER = 10;
+  // Restored.
+  CONNECTOR_HEALTH_REASON_RESTORED = 11;
+}
+
+// The breaker of an operation or target.
+enum ConnectorBreakerState {
+  // Not given; refused.
+  CONNECTOR_BREAKER_STATE_UNSPECIFIED = 0;
+  // Passing.
+  CONNECTOR_BREAKER_STATE_PASSING = 1;
+  // Blocking.
+  CONNECTOR_BREAKER_STATE_BLOCKING = 2;
+  // Probing.
+  CONNECTOR_BREAKER_STATE_PROBING = 3;
+}
+
+// The way a call was made.
+enum ConnectorCallMode {
+  // Not given; refused.
+  CONNECTOR_CALL_MODE_UNSPECIFIED = 0;
+  // Stored.
+  CONNECTOR_CALL_MODE_STORED = 1;
+  // Direct.
+  CONNECTOR_CALL_MODE_DIRECT = 2;
+}
+
+// The state of a call.
+enum ConnectorCallState {
+  // Not given; refused.
+  CONNECTOR_CALL_STATE_UNSPECIFIED = 0;
+  // Waiting.
+  CONNECTOR_CALL_STATE_WAITING = 1;
+  // Sending.
+  CONNECTOR_CALL_STATE_SENDING = 2;
+  // Done.
+  CONNECTOR_CALL_STATE_DONE = 3;
+  // Refused.
+  CONNECTOR_CALL_STATE_REFUSED = 4;
+  // Accepted.
+  CONNECTOR_CALL_STATE_ACCEPTED = 5;
+  // Unknown.
+  CONNECTOR_CALL_STATE_UNKNOWN = 6;
+  // Not executed.
+  CONNECTOR_CALL_STATE_NOT_EXECUTED = 7;
+  // Given up.
+  CONNECTOR_CALL_STATE_GIVEN_UP = 8;
+}
+
+// What is certain about an attempt.
+enum ConnectorAnswerClass {
+  // Not given; refused.
+  CONNECTOR_ANSWER_CLASS_UNSPECIFIED = 0;
+  // Done.
+  CONNECTOR_ANSWER_CLASS_DONE = 1;
+  // Refused.
+  CONNECTOR_ANSWER_CLASS_REFUSED = 2;
+  // Accepted.
+  CONNECTOR_ANSWER_CLASS_ACCEPTED = 3;
+  // Not sent.
+  CONNECTOR_ANSWER_CLASS_NOT_SENT = 4;
+  // Unknown.
+  CONNECTOR_ANSWER_CLASS_UNKNOWN = 5;
+  // Busy.
+  CONNECTOR_ANSWER_CLASS_BUSY = 6;
+}
+
+// The common error of the contract §5.
+enum ConnectorDetail {
+  // Not given; refused.
+  CONNECTOR_DETAIL_UNSPECIFIED = 0;
+  // Connect failed.
+  CONNECTOR_DETAIL_CONNECT_FAILED = 1;
+  // Gate unavailable.
+  CONNECTOR_DETAIL_GATE_UNAVAILABLE = 2;
+  // Authentication failed.
+  CONNECTOR_DETAIL_AUTHENTICATION_FAILED = 3;
+  // Permit invalid.
+  CONNECTOR_DETAIL_PERMIT_INVALID = 4;
+  // Not registered.
+  CONNECTOR_DETAIL_NOT_REGISTERED = 5;
+  // Rate reached.
+  CONNECTOR_DETAIL_RATE_REACHED = 6;
+  // Stopped.
+  CONNECTOR_DETAIL_STOPPED = 7;
+  // Config unknown.
+  CONNECTOR_DETAIL_CONFIG_UNKNOWN = 8;
+  // Wrong connector.
+  CONNECTOR_DETAIL_WRONG_CONNECTOR = 9;
+  // Request invalid.
+  CONNECTOR_DETAIL_REQUEST_INVALID = 10;
+  // Consent missing.
+  CONNECTOR_DETAIL_CONSENT_MISSING = 11;
+  // Not supported.
+  CONNECTOR_DETAIL_NOT_SUPPORTED = 12;
+  // Outside hours.
+  CONNECTOR_DETAIL_OUTSIDE_HOURS = 13;
+  // Deadline too short.
+  CONNECTOR_DETAIL_DEADLINE_TOO_SHORT = 14;
+  // Not known.
+  CONNECTOR_DETAIL_NOT_KNOWN = 15;
+  // External busy.
+  CONNECTOR_DETAIL_EXTERNAL_BUSY = 16;
+  // Timeout.
+  CONNECTOR_DETAIL_TIMEOUT = 17;
+  // Connection lost.
+  CONNECTOR_DETAIL_CONNECTION_LOST = 18;
+  // Server error.
+  CONNECTOR_DETAIL_SERVER_ERROR = 19;
+  // Answer unreadable.
+  CONNECTOR_DETAIL_ANSWER_UNREADABLE = 20;
+  // Answer differs.
+  CONNECTOR_DETAIL_ANSWER_DIFFERS = 21;
+  // Not known yet.
+  CONNECTOR_DETAIL_NOT_KNOWN_YET = 22;
+}
+
+// What decided the result of a call.
+enum ConnectorEvidence {
+  // Not given; refused.
+  CONNECTOR_EVIDENCE_UNSPECIFIED = 0;
+  // Answer.
+  CONNECTOR_EVIDENCE_ANSWER = 1;
+  // Enquiry.
+  CONNECTOR_EVIDENCE_ENQUIRY = 2;
+  // Callback.
+  CONNECTOR_EVIDENCE_CALLBACK = 3;
+  // File.
+  CONNECTOR_EVIDENCE_FILE = 4;
+  // Staff.
+  CONNECTOR_EVIDENCE_STAFF = 5;
+}
+
+// How a call is closed.
+enum ConnectorCloseResult {
+  // Not given; refused.
+  CONNECTOR_CLOSE_RESULT_UNSPECIFIED = 0;
+  // Done.
+  CONNECTOR_CLOSE_RESULT_DONE = 1;
+  // Refused.
+  CONNECTOR_CLOSE_RESULT_REFUSED = 2;
+  // Not executed.
+  CONNECTOR_CLOSE_RESULT_NOT_EXECUTED = 3;
+  // Given up.
+  CONNECTOR_CLOSE_RESULT_GIVEN_UP = 4;
+}
+
+// What an attempt was.
+enum ConnectorAttemptKind {
+  // Not given; refused.
+  CONNECTOR_ATTEMPT_KIND_UNSPECIFIED = 0;
+  // Request.
+  CONNECTOR_ATTEMPT_KIND_REQUEST = 1;
+  // Enquiry.
+  CONNECTOR_ATTEMPT_KIND_ENQUIRY = 2;
+  // Read.
+  CONNECTOR_ATTEMPT_KIND_READ = 3;
+  // Probe.
+  CONNECTOR_ATTEMPT_KIND_PROBE = 4;
+}
+
+// How an unknown request of an operation is found out.
+enum ConnectorEnquiryKind {
+  // Not given; refused.
+  CONNECTOR_ENQUIRY_KIND_UNSPECIFIED = 0;
+  // Supported.
+  CONNECTOR_ENQUIRY_KIND_SUPPORTED = 1;
+  // Reversal.
+  CONNECTOR_ENQUIRY_KIND_REVERSAL = 2;
+  // Statement only.
+  CONNECTOR_ENQUIRY_KIND_STATEMENT_ONLY = 3;
+}
+
+// The state of a credential in the gate.
+enum ConnectorCredentialState {
+  // Not given; refused.
+  CONNECTOR_CREDENTIAL_STATE_UNSPECIFIED = 0;
+  // Prepared.
+  CONNECTOR_CREDENTIAL_STATE_PREPARED = 1;
+  // Current.
+  CONNECTOR_CREDENTIAL_STATE_CURRENT = 2;
+  // Previous.
+  CONNECTOR_CREDENTIAL_STATE_PREVIOUS = 3;
+  // Rejected.
+  CONNECTOR_CREDENTIAL_STATE_REJECTED = 4;
+  // Removed.
+  CONNECTOR_CREDENTIAL_STATE_REMOVED = 5;
+}
+
+// What is ordered for a credential.
+enum ConnectorCredentialAction {
+  // Not given; refused.
+  CONNECTOR_CREDENTIAL_ACTION_UNSPECIFIED = 0;
+  // Rotate.
+  CONNECTOR_CREDENTIAL_ACTION_ROTATE = 1;
+  // Take back.
+  CONNECTOR_CREDENTIAL_ACTION_TAKE_BACK = 2;
+  // End now.
+  CONNECTOR_CREDENTIAL_ACTION_END_NOW = 3;
+}
+
+// How a target is reached.
+enum ConnectorTargetWay {
+  // Not given; refused.
+  CONNECTOR_TARGET_WAY_UNSPECIFIED = 0;
+  // Sftp.
+  CONNECTOR_TARGET_WAY_SFTP = 1;
+  // Webhook.
+  CONNECTOR_TARGET_WAY_WEBHOOK = 2;
+}
+
+// The state of a target.
+enum ConnectorTargetState {
+  // Not given; refused.
+  CONNECTOR_TARGET_STATE_UNSPECIFIED = 0;
+  // Pending.
+  CONNECTOR_TARGET_STATE_PENDING = 1;
+  // Active.
+  CONNECTOR_TARGET_STATE_ACTIVE = 2;
+  // Removed.
+  CONNECTOR_TARGET_STATE_REMOVED = 3;
+}
+
+// The direction of a file.
+enum ConnectorFileDirection {
+  // Not given; refused.
+  CONNECTOR_FILE_DIRECTION_UNSPECIFIED = 0;
+  // In.
+  CONNECTOR_FILE_DIRECTION_IN = 1;
+  // Out.
+  CONNECTOR_FILE_DIRECTION_OUT = 2;
+}
+
+// The state of a file.
+enum ConnectorFileState {
+  // Not given; refused.
+  CONNECTOR_FILE_STATE_UNSPECIFIED = 0;
+  // Expected.
+  CONNECTOR_FILE_STATE_EXPECTED = 1;
+  // Missing.
+  CONNECTOR_FILE_STATE_MISSING = 2;
+  // Received.
+  CONNECTOR_FILE_STATE_RECEIVED = 3;
+  // Waiting.
+  CONNECTOR_FILE_STATE_WAITING = 4;
+  // Changed.
+  CONNECTOR_FILE_STATE_CHANGED = 5;
+  // Processing.
+  CONNECTOR_FILE_STATE_PROCESSING = 6;
+  // Processed.
+  CONNECTOR_FILE_STATE_PROCESSED = 7;
+  // Refused.
+  CONNECTOR_FILE_STATE_REFUSED = 8;
+  // Dismissed.
+  CONNECTOR_FILE_STATE_DISMISSED = 9;
+  // Prepared.
+  CONNECTOR_FILE_STATE_PREPARED = 10;
+  // Sent.
+  CONNECTOR_FILE_STATE_SENT = 11;
+}
+
+// Why an item was opened.
+enum ConnectorItemKind {
+  // Not given; refused.
+  CONNECTOR_ITEM_KIND_UNSPECIFIED = 0;
+  // Reference unknown.
+  CONNECTOR_ITEM_KIND_REFERENCE_UNKNOWN = 1;
+  // Message unreadable.
+  CONNECTOR_ITEM_KIND_MESSAGE_UNREADABLE = 2;
+  // Contradiction.
+  CONNECTOR_ITEM_KIND_CONTRADICTION = 3;
+  // Outcome unknown.
+  CONNECTOR_ITEM_KIND_OUTCOME_UNKNOWN = 4;
+  // File missing.
+  CONNECTOR_ITEM_KIND_FILE_MISSING = 5;
+  // File gap.
+  CONNECTOR_ITEM_KIND_FILE_GAP = 6;
+  // File refused.
+  CONNECTOR_ITEM_KIND_FILE_REFUSED = 7;
+  // File changed.
+  CONNECTOR_ITEM_KIND_FILE_CHANGED = 8;
+  // Code unmapped.
+  CONNECTOR_ITEM_KIND_CODE_UNMAPPED = 9;
+}
+
+// The state of an item.
+enum ConnectorItemState {
+  // Not given; refused.
+  CONNECTOR_ITEM_STATE_UNSPECIFIED = 0;
+  // Open.
+  CONNECTOR_ITEM_STATE_OPEN = 1;
+  // Decided.
+  CONNECTOR_ITEM_STATE_DECIDED = 2;
+}
+
+// A decision on an item.
+enum ConnectorDecision {
+  // Not given; refused.
+  CONNECTOR_DECISION_UNSPECIFIED = 0;
+  // Match.
+  CONNECTOR_DECISION_MATCH = 1;
+  // Dismiss.
+  CONNECTOR_DECISION_DISMISS = 2;
+  // Repeat.
+  CONNECTOR_DECISION_REPEAT = 3;
+  // Keep.
+  CONNECTOR_DECISION_KEEP = 4;
+  // Inform owner.
+  CONNECTOR_DECISION_INFORM_OWNER = 5;
+  // Done.
+  CONNECTOR_DECISION_DONE = 6;
+  // Refused.
+  CONNECTOR_DECISION_REFUSED = 7;
+  // Given up.
+  CONNECTOR_DECISION_GIVEN_UP = 8;
+  // Wait.
+  CONNECTOR_DECISION_WAIT = 9;
+  // Skip.
+  CONNECTOR_DECISION_SKIP = 10;
+  // Ask again.
+  CONNECTOR_DECISION_ASK_AGAIN = 11;
+  // Accept.
+  CONNECTOR_DECISION_ACCEPT = 12;
+}
+
+// The result of a conformance run or case.
+enum ConnectorReportResult {
+  // Not given; refused.
+  CONNECTOR_REPORT_RESULT_UNSPECIFIED = 0;
+  // Passed.
+  CONNECTOR_REPORT_RESULT_PASSED = 1;
+  // Failed.
+  CONNECTOR_REPORT_RESULT_FAILED = 2;
+}
+
+// The piece that refused a permit.
+enum ConnectorPiece {
+  // Not given; refused.
+  CONNECTOR_PIECE_UNSPECIFIED = 0;
+  // Program.
+  CONNECTOR_PIECE_PROGRAM = 1;
+  // Gate.
+  CONNECTOR_PIECE_GATE = 2;
+}
+
+// Why a message from outside was refused.
+enum ConnectorRefusalReason {
+  // Not given; refused.
+  CONNECTOR_REFUSAL_REASON_UNSPECIFIED = 0;
+  // Too large.
+  CONNECTOR_REFUSAL_REASON_TOO_LARGE = 1;
+  // Address.
+  CONNECTOR_REFUSAL_REASON_ADDRESS = 2;
+  // Certificate.
+  CONNECTOR_REFUSAL_REASON_CERTIFICATE = 3;
+  // Signature.
+  CONNECTOR_REFUSAL_REASON_SIGNATURE = 4;
+  // Time.
+  CONNECTOR_REFUSAL_REASON_TIME = 5;
+  // Limits.
+  CONNECTOR_REFUSAL_REASON_LIMITS = 6;
+  // Unread.
+  CONNECTOR_REFUSAL_REASON_UNREAD = 7;
+}
+
+// One attempt of a call, without content.
+message ConnectorAttempt {
+  // Kind.
+  ConnectorAttemptKind kind = 1;
+  // Number, from 1.
+  uint32 number = 2;
+  // Purpose, of a request without money. Type: code.
+  optional string purpose = 3;
+  // Instant of sending. Type: instant.
+  string sent_at = 4;
+  // Instant at which the answer was stored. Type: instant.
+  optional string answered_at = 5;
+  // Class of the answer; absent while there is none.
+  optional ConnectorAnswerClass class = 6;
+  // Common error.
+  optional ConnectorDetail detail = 7;
+  // Code exactly as received. Type: code.
+  optional string external_code = 8;
+  // Hash of the request. Type: hash.
+  optional string request_hash = 9;
+  // Hash of the answer. Type: hash.
+  optional string answer_hash = 10;
+  // Version of the program. Type: code.
+  string version = 11;
+  // Registration in force. Type: cfg_.
+  string document_id = 12;
+  // Trace. Type: code.
+  optional string trace_id = 13;
+}
+
+// A call, without its content.
+message ConnectorCall {
+  // Call. Type: uuid.
+  string id = 1;
+  // Connector. Type: code.
+  string connector_id = 2;
+  // Operation of the contract. Type: code.
+  string operation = 3;
+  // Way of the call.
+  ConnectorCallMode mode = 4;
+  // Request key. Type: uuid.
+  string request_key = 5;
+  // Request number, unique per connector.
+  int64 request_number = 6;
+  // Module that asked. Type: code.
+  string owner = 7;
+  // Reference of that module. Type: code.
+  optional string owner_ref = 8;
+  // Movement. Type: mov_.
+  optional string movement_id = 9;
+  // Entity it is about. Type: entity.
+  optional string subject = 10;
+  // Instruction of a call with money. Type: itr_.
+  optional string instruction_id = 11;
+  // Permit of a call with money. Type: prm_.
+  optional string permit_id = 12;
+  // Keyed hash of the content. Type: hash.
+  string content_hash = 13;
+  // State.
+  ConnectorCallState state = 14;
+  // Class of the last answer.
+  optional ConnectorAnswerClass class = 15;
+  // Common error of it.
+  optional ConnectorDetail detail = 16;
+  // Reference of the external system. Type: personal.
+  optional string external_ref = 17;
+  // Code exactly as received. Type: code.
+  optional string external_code = 18;
+  // Translated reason. Type: code.
+  optional string reason = 19;
+  // Signed statement of the outcome. Type: base64.
+  optional string statement = 20;
+  // Latest instant of sending. Type: instant.
+  optional string send_before = 21;
+  // Instant of the final result, as the external system says. Type: instant.
+  optional string expected_by = 22;
+  // Next attempt. Type: instant.
+  optional string next_attempt_at = 23;
+  // Next enquiry. Type: instant.
+  optional string next_enquiry_at = 24;
+  // Instant of the end. Type: instant.
+  optional string finished_at = 25;
+  // Instant at which the owner had stored the result. Type: instant.
+  optional string handed_over_at = 26;
+  // What decided the result.
+  optional ConnectorEvidence result_evidence = 27;
+  // Attempts; only from GetCall.
+  repeated ConnectorAttempt attempts = 28;
+}
+
+// Request of StoreCall. The content is fetched from the owner for each attempt.
+message ConnectorServiceStoreCallRequest {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Operation of the contract. Type: code.
+  string operation = 2;
+  // Request key of the intention. Type: uuid.
+  string request_key = 3;
+  // Keyed hash of the content in canonical JSON. Type: hash.
+  string content_hash = 4;
+  // Purpose; only without money. Type: code.
+  optional string purpose = 5;
+  // Reference of the asking module. Type: code.
+  optional string owner_ref = 6;
+  // Movement. Type: mov_.
+  optional string movement_id = 7;
+  // Entity it is about. Type: entity.
+  optional string subject = 8;
+  // Consent, where the operation needs one. Type: cns_.
+  optional string consent_id = 9;
+  // Latest instant of sending; with money the end of the permit. Type: instant.
+  string send_before = 10;
+}
+
+// Answer of StoreCall.
+message ConnectorServiceStoreCallResponse {
+  // The call.
+  ConnectorCall call = 1;
+}
+
+// Request of CallDirect.
+message ConnectorServiceCallDirectRequest {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Operation of the contract. Type: code.
+  string operation = 2;
+  // Request key of the intention. Type: uuid.
+  string request_key = 3;
+  // Keyed hash of the content in canonical JSON. Type: hash.
+  string content_hash = 4;
+  // Purpose; only without money. Type: code.
+  optional string purpose = 5;
+  // Reference of the asking module. Type: code.
+  optional string owner_ref = 6;
+  // Movement. Type: mov_.
+  optional string movement_id = 7;
+  // Entity it is about. Type: entity.
+  optional string subject = 8;
+  // Consent, where the operation needs one. Type: cns_.
+  optional string consent_id = 9;
+  // Content of the request, never stored. Canonical JSON in parts joined in order; it can hold personal data and secrets. Type: personal.
+  repeated string content_parts = 10;
+}
+
+// Answer of CallDirect.
+message ConnectorServiceCallDirectResponse {
+  // The call; absent for a reading.
+  optional ConnectorCall call = 1;
+  // Class of the answer: done or accepted.
+  ConnectorAnswerClass class = 2;
+  // Reference of the external system. Type: personal.
+  optional string external_ref = 3;
+  // Content of the answer, never stored. Canonical JSON in parts joined in order; it can hold personal data and secrets. Type: personal.
+  repeated string content_parts = 4;
+}
+
+// Request of Enquire.
+message ConnectorServiceEnquireRequest {
+  // Call. Type: uuid.
+  string call_id = 1;
+}
+
+// Answer of Enquire.
+message ConnectorServiceEnquireResponse {
+  // The call after the enquiry.
+  ConnectorCall call = 1;
+}
+
+// Request of CloseCall.
+message ConnectorServiceCloseCallRequest {
+  // Call. Type: uuid.
+  string call_id = 1;
+  // How it ends.
+  ConnectorCloseResult result = 2;
+  // Evidence: file or staff; absent when the owner stops waiting.
+  optional ConnectorEvidence evidence = 3;
+  // File or case that holds the evidence. Type: code.
+  optional string evidence_ref = 4;
+}
+
+// Answer of CloseCall.
+message ConnectorServiceCloseCallResponse {
+  // The closed call.
+  ConnectorCall call = 1;
+}
+
+// Request of GetCall.
+message ConnectorServiceGetCallRequest {
+  // Call. Type: uuid.
+  string call_id = 1;
+}
+
+// Answer of GetCall.
+message ConnectorServiceGetCallResponse {
+  // The call with its attempts.
+  ConnectorCall call = 1;
+}
+
+// Request of ListCalls.
+message ConnectorServiceListCallsRequest {
+  // Only this connector. Type: code.
+  optional string connector_id = 1;
+  // Only this state.
+  optional ConnectorCallState state = 2;
+  // Only this class.
+  optional ConnectorAnswerClass class = 3;
+  // Only this movement. Type: mov_.
+  optional string movement_id = 4;
+  // Only calls made from this instant. Type: instant.
+  optional string from = 5;
+  // Only calls made before this instant. Type: instant.
+  optional string until = 6;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 7;
+  // Token of the answer before. Type: token.
+  optional string page_token = 8;
+}
+
+// Answer of ListCalls.
+message ConnectorServiceListCallsResponse {
+  // The entries of this page.
+  repeated ConnectorCall calls = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// A feature of a connector type.
+message ConnectorFeature {
+  // Name. Type: code.
+  string name = 1;
+  // Value as text. Type: code.
+  string value = 2;
+}
+
+// What a route says about one operation.
+message ConnectorRouteOperation {
+  // Operation. Type: code.
+  string name = 1;
+  // How an unknown request is found out.
+  optional ConnectorEnquiryKind enquiry = 2;
+  // Usual time to the final result. Type: duration.
+  string expected_duration = 3;
+}
+
+// An active connector of the asked type.
+message ConnectorRoute {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Whether a new call is accepted now.
+  bool available = 2;
+  // Next opening, where it is closed by hours. Type: instant.
+  optional string next_opening = 3;
+  // Currencies. Type: currency.
+  repeated string currencies = 4;
+  // Largest amounts, one per currency.
+  repeated Money largest_amounts = 5;
+  // Features.
+  repeated ConnectorFeature features = 6;
+  // Operations.
+  repeated ConnectorRouteOperation operations = 7;
+}
+
+// Request of ListRoutes.
+message ConnectorServiceListRoutesRequest {
+  // Connector type. Type: code.
+  string type = 1;
+}
+
+// Answer of ListRoutes.
+message ConnectorServiceListRoutesResponse {
+  // Active connectors of the type.
+  repeated ConnectorRoute routes = 1;
+}
+
+// A server that receives files or notices.
+message ConnectorTarget {
+  // Target. Type: code.
+  string target_ref = 1;
+  // Connector. Type: code.
+  string connector_id = 2;
+  // Module that registered it. Type: code.
+  string owner = 3;
+  // Entity it belongs to. Type: entity.
+  optional string subject = 4;
+  // Way.
+  ConnectorTargetWay way = 5;
+  // Host. Type: personal.
+  string host = 6;
+  // Port.
+  uint32 port = 7;
+  // Path. Type: personal.
+  optional string path = 8;
+  // Name for signing in. Type: personal.
+  optional string sign_in_name = 9;
+  // SHA-256 of the host key. Type: hash.
+  optional string host_key_sha256 = 10;
+  // Public key of the pair made by the gate. Type: base64.
+  optional string public_key = 11;
+  // Approval of who registered it. Type: entity.
+  string evidence = 12;
+  // State.
+  ConnectorTargetState state = 13;
+  // Instant of the last test. Type: instant.
+  optional string tested_at = 14;
+  // Instant of the last delivery. Type: instant.
+  optional string last_delivery_at = 15;
+}
+
+// Request of PutTarget.
+message ConnectorServicePutTargetRequest {
+  // Target. Type: code.
+  string target_ref = 1;
+  // Connector. Type: code.
+  string connector_id = 2;
+  // Entity it belongs to. Type: entity.
+  optional string subject = 3;
+  // Way.
+  ConnectorTargetWay way = 4;
+  // Host. Type: personal.
+  string host = 5;
+  // Port.
+  uint32 port = 6;
+  // Path. Type: personal.
+  optional string path = 7;
+  // Name for signing in. Type: personal.
+  optional string sign_in_name = 8;
+  // SHA-256 of the host key, with SFTP. Type: hash.
+  optional string host_key_sha256 = 9;
+  // Approval that the gate checks. Type: entity.
+  string evidence = 10;
+}
+
+// Answer of PutTarget.
+message ConnectorServicePutTargetResponse {
+  // The target.
+  ConnectorTarget target = 1;
+}
+
+// Request of TestTarget.
+message ConnectorServiceTestTargetRequest {
+  // Target. Type: code.
+  string target_ref = 1;
+}
+
+// Answer of TestTarget.
+message ConnectorServiceTestTargetResponse {
+  // The target.
+  ConnectorTarget target = 1;
+}
+
+// Request of RemoveTarget.
+message ConnectorServiceRemoveTargetRequest {
+  // Target. Type: code.
+  string target_ref = 1;
+}
+
+// Answer of RemoveTarget.
+message ConnectorServiceRemoveTargetResponse {
+  // The target.
+  ConnectorTarget target = 1;
+}
+
+// Request of GetTarget.
+message ConnectorServiceGetTargetRequest {
+  // Target. Type: code.
+  string target_ref = 1;
+}
+
+// Answer of GetTarget.
+message ConnectorServiceGetTargetResponse {
+  // The target.
+  ConnectorTarget target = 1;
+}
+
+// A registered header of a message.
+message ConnectorHeader {
+  // Name. Type: code.
+  string name = 1;
+  // Value. Type: personal.
+  string value = 2;
+}
+
+// Request of ReceiveCallback. The message is sealed for the connector program.
+message ConnectorServiceReceiveCallbackRequest {
+  // Random part of the callback address. Type: code.
+  string callback_path = 1;
+  // Address of the sender. Type: personal.
+  string sender_address = 2;
+  // Original, sealed, in parts joined in order. Type: base64.
+  repeated string sealed_parts = 3;
+  // Hash of the original. Type: hash.
+  string raw_hash = 4;
+  // Instant of arrival. Type: instant.
+  string received_at = 5;
+}
+
+// Answer of ReceiveCallback: what the sender gets back.
+message ConnectorServiceReceiveCallbackResponse {
+  // HTTP status.
+  uint32 status = 1;
+  // Headers.
+  repeated ConnectorHeader headers = 2;
+  // Body, in parts joined in order. Type: base64.
+  repeated string body_parts = 3;
+}
+
+// One callback read from a message.
+message ConnectorInboundCallback {
+  // Unique within the message. Type: code.
+  string callback_ref = 1;
+  // Name in the contract. Type: code.
+  string name = 2;
+  // Connector type. Type: code.
+  string type = 3;
+  // Message ID of the sender. Type: personal.
+  optional string external_message_id = 4;
+  // Request key. Type: uuid.
+  optional string request_key = 5;
+  // Reference of the external system. Type: personal.
+  optional string external_ref = 6;
+  // When it happened. Type: instant.
+  optional string occurred_at = 7;
+  // By when an answer is wanted. Type: instant.
+  optional string answer_by = 8;
+  // Fields of the callback. Canonical JSON in parts joined in order; it can hold personal data and secrets. Type: personal.
+  repeated string content_parts = 9;
+  // Signed statement of the program. Type: base64.
+  optional string statement = 10;
+}
+
+// The answer of an owner to a callback.
+message ConnectorInboundAnswer {
+  // The callback. Type: code.
+  string callback_ref = 1;
+  // Fields of the answer. Canonical JSON in parts joined in order; it can hold personal data and secrets. Type: personal.
+  repeated string content_parts = 2;
+  // Signed instruction, with money. Type: base64.
+  optional string instruction = 3;
+  // Signed permit, with money. Type: base64.
+  optional string permit = 4;
+}
+
+// Request of Deliver.
+message ConnectorServiceDeliverRequest {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Hash of the original. Type: hash.
+  string raw_hash = 2;
+  // Masked body in parts joined in order. Type: personal.
+  repeated string masked_body_parts = 3;
+  // Callbacks in the message.
+  repeated ConnectorInboundCallback callbacks = 4;
+}
+
+// Answer of Deliver. The message is acknowledged only after stored is true.
+message ConnectorServiceDeliverResponse {
+  // Whether the message is stored.
+  bool stored = 1;
+  // Whether it had arrived before.
+  bool repeated = 2;
+  // Answers for an external system that waits.
+  repeated ConnectorInboundAnswer answers = 3;
+}
+
+// The breaker of an operation or a target.
+message ConnectorBreaker {
+  // Operation or target. Type: code.
+  string scope = 1;
+  // State.
+  ConnectorBreakerState state = 2;
+  // Instant of the opening. Type: instant.
+  optional string opened_at = 3;
+  // Next probe. Type: instant.
+  optional string next_probe_at = 4;
+}
+
+// A credential as the gate reports it, never its value.
+message ConnectorCredential {
+  // Name. Type: code.
+  string name = 1;
+  // Format. Type: code.
+  string format = 2;
+  // Fingerprint. Type: code.
+  string fingerprint = 3;
+  // State.
+  ConnectorCredentialState state = 4;
+  // Start of validity. Type: instant.
+  optional string valid_from = 5;
+  // End of validity. Type: instant.
+  optional string expires_at = 6;
+  // Last test. Type: instant.
+  optional string tested_at = 7;
+  // Change that ordered it. Type: chg_.
+  optional string change_id = 8;
+}
+
+// A connector as staff and modules see it.
+message ConnectorStatus {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Connector types. Type: code.
+  repeated string types = 2;
+  // Use.
+  ConnectorUse use = 3;
+  // Version of the program. Type: code.
+  string version = 4;
+  // Health.
+  ConnectorHealthState state = 5;
+  // Why.
+  optional ConnectorHealthReason reason = 6;
+  // Since when. Type: instant.
+  string since = 7;
+  // Last health check. Type: instant.
+  optional string checked_at = 8;
+  // Whether callbacks wait.
+  bool hold_callbacks = 9;
+  // Breakers.
+  repeated ConnectorBreaker breakers = 10;
+  // Slots in use.
+  uint32 slots_used = 11;
+  // Slots of the connector.
+  uint32 slots_total = 12;
+  // Open calls.
+  uint32 open_calls = 13;
+  // Credentials.
+  repeated ConnectorCredential credentials = 14;
+}
+
+// Request of ListConnectors.
+message ConnectorServiceListConnectorsRequest {
+  // Only this type. Type: code.
+  optional string type = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListConnectors.
+message ConnectorServiceListConnectorsResponse {
+  // The entries of this page.
+  repeated ConnectorStatus connectors = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetHealth.
+message ConnectorServiceGetHealthRequest {
+  // Connector. Type: code.
+  string connector_id = 1;
+}
+
+// Answer of GetHealth.
+message ConnectorServiceGetHealthResponse {
+  // The connector.
+  ConnectorStatus connector = 1;
+}
+
+// A fault in a line of a file.
+message ConnectorLineFault {
+  // Line.
+  int64 line = 1;
+  // Code of the fault. Type: code.
+  string code = 2;
+}
+
+// A file of a connector.
+message ConnectorFile {
+  // File. Type: uuid.
+  string id = 1;
+  // Connector. Type: code.
+  string connector_id = 2;
+  // Kind of file. Type: code.
+  string kind = 3;
+  // Direction.
+  ConnectorFileDirection direction = 4;
+  // Name. Type: personal.
+  string name = 5;
+  // Size in bytes.
+  int64 size = 6;
+  // Checksum. Type: hash.
+  optional string sha256 = 7;
+  // Number of the file.
+  int64 file_number = 8;
+  // Number of the file before.
+  int64 previous_number = 9;
+  // Number of lines.
+  int64 line_count = 10;
+  // Total of the debits per currency.
+  repeated Money total_debit = 11;
+  // Total of the credits per currency.
+  repeated Money total_credit = 12;
+  // Values that the format lacks. Type: code.
+  repeated string calculated = 13;
+  // State.
+  ConnectorFileState state = 14;
+  // First line not yet handed over.
+  int64 next_line = 15;
+  // At most 100 faults.
+  repeated ConnectorLineFault faults = 16;
+  // When it is expected. Type: instant.
+  optional string expected_at = 17;
+  // When it arrived. Type: instant.
+  optional string received_at = 18;
+  // When it was processed. Type: instant.
+  optional string processed_at = 19;
+  // Who brought it by hand. Type: stf_.
+  optional string added_by = 20;
+}
+
+// Request of ListFiles.
+message ConnectorServiceListFilesRequest {
+  // Only this connector. Type: code.
+  optional string connector_id = 1;
+  // Only this kind. Type: code.
+  optional string kind = 2;
+  // Only this state.
+  optional ConnectorFileState state = 3;
+  // Only this day of the calendar. Type: calendar date.
+  optional string day = 4;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 5;
+  // Token of the answer before. Type: token.
+  optional string page_token = 6;
+}
+
+// Answer of ListFiles.
+message ConnectorServiceListFilesResponse {
+  // The entries of this page.
+  repeated ConnectorFile files = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetFile.
+message ConnectorServiceGetFileRequest {
+  // File. Type: uuid.
+  string file_id = 1;
+}
+
+// Answer of GetFile.
+message ConnectorServiceGetFileResponse {
+  // The file.
+  ConnectorFile file = 1;
+}
+
+// An item that needs a decision.
+message ConnectorOpenItem {
+  // Item. Type: uuid.
+  string id = 1;
+  // Kind.
+  ConnectorItemKind kind = 2;
+  // Connector. Type: code.
+  string connector_id = 3;
+  // Call, callback, file or code it concerns. Type: code.
+  string subject_ref = 4;
+  // Amount, where there is one.
+  optional Money amount = 5;
+  // State.
+  ConnectorItemState state = 6;
+  // Instant of the opening. Type: instant.
+  string opened_at = 7;
+  // Decision.
+  optional ConnectorDecision decision = 8;
+  // Reason of the decision. Type: code.
+  optional string reason_code = 9;
+  // Who decided. Type: stf_.
+  optional string decided_by = 10;
+  // Signed change. Type: chg_.
+  optional string change_id = 11;
+  // Instant of the decision. Type: instant.
+  optional string decided_at = 12;
+}
+
+// Request of ListOpenItems.
+message ConnectorServiceListOpenItemsRequest {
+  // Only this connector. Type: code.
+  optional string connector_id = 1;
+  // Only this kind.
+  optional ConnectorItemKind kind = 2;
+  // Only this state.
+  optional ConnectorItemState state = 3;
+  // Only items opened before this instant. Type: instant.
+  optional string opened_before = 4;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 5;
+  // Token of the answer before. Type: token.
+  optional string page_token = 6;
+}
+
+// Answer of ListOpenItems.
+message ConnectorServiceListOpenItemsResponse {
+  // The entries of this page.
+  repeated ConnectorOpenItem items = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of OpenMessage.
+message ConnectorServiceOpenMessageRequest {
+  // Call. Type: uuid.
+  string call_id = 1;
+  // Kind of the attempt.
+  ConnectorAttemptKind kind = 2;
+  // Number of the attempt.
+  uint32 number = 3;
+  // Reason of the staff person. Type: code.
+  string reason_code = 4;
+}
+
+// A message with names, numbers and addresses replaced by dots.
+message ConnectorMaskedMessage {
+  // "sent" or "received". Type: code.
+  string direction = 1;
+  // Instant. Type: instant.
+  string at = 2;
+  // Hash of the original. Type: hash.
+  string sha256 = 3;
+  // Body in parts joined in order. Type: personal.
+  repeated string body_parts = 4;
+}
+
+// Answer of OpenMessage.
+message ConnectorServiceOpenMessageResponse {
+  // Messages of the attempt.
+  repeated ConnectorMaskedMessage messages = 1;
+}
+
+// Request of AddFile.
+message ConnectorServiceAddFileRequest {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Kind of file. Type: code.
+  string kind = 2;
+  // Name. Type: personal.
+  string name = 3;
+  // Size in bytes.
+  int64 size = 4;
+  // Checksum of the file. Type: hash.
+  string sha256 = 5;
+  // File, sealed for the program, in parts joined in order. Type: base64.
+  repeated string sealed_parts = 6;
+  // Reason of the staff person. Type: code.
+  string reason_code = 7;
+}
+
+// Answer of AddFile.
+message ConnectorServiceAddFileResponse {
+  // The file.
+  ConnectorFile file = 1;
+}
+
+// Request of DecideOpenItem.
+message ConnectorServiceDecideOpenItemRequest {
+  // Item. Type: uuid.
+  string item_id = 1;
+  // Decision.
+  ConnectorDecision decision = 2;
+  // Reason of the staff person. Type: code.
+  string reason_code = 3;
+  // Call to match. Type: uuid.
+  optional string call_id = 4;
+  // Evidence for done or refused. Type: code.
+  optional string evidence_ref = 5;
+  // New end of waiting, with wait. Type: instant.
+  optional string wait_until = 6;
+}
+
+// Answer of DecideOpenItem.
+message ConnectorServiceDecideOpenItemResponse {
+  // The item.
+  ConnectorOpenItem item = 1;
+}
+
+// Request of RepeatHandOver. Exactly one of call and callback is given.
+message ConnectorServiceRepeatHandOverRequest {
+  // Call whose result is handed over again. Type: uuid.
+  optional string call_id = 1;
+  // Callback that is handed over again. Type: uuid.
+  optional string callback_id = 2;
+  // Reason of the staff person. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of RepeatHandOver.
+message ConnectorServiceRepeatHandOverResponse {
+  // Whether the hand-over is queued.
+  bool queued = 1;
+}
+
+// Request of Pause.
+message ConnectorServicePauseRequest {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Whether callbacks wait.
+  bool hold_callbacks = 2;
+  // Reason of the staff person. Type: code.
+  string reason_code = 3;
+  // Note of the staff person. Type: personal.
+  optional string note = 4;
+}
+
+// Answer of Pause.
+message ConnectorServicePauseResponse {
+  // The connector.
+  ConnectorStatus connector = 1;
+}
+
+// Request of Resume.
+message ConnectorServiceResumeRequest {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Reason of the staff person. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of Resume.
+message ConnectorServiceResumeResponse {
+  // The connector.
+  ConnectorStatus connector = 1;
+}
+
+// Request of RotateCredential.
+message ConnectorServiceRotateCredentialRequest {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Name of the credential. Type: code.
+  string name = 2;
+  // What is ordered.
+  ConnectorCredentialAction action = 3;
+  // Reason of the staff person. Type: code.
+  string reason_code = 4;
+  // Signed change of class S3. Type: chg_.
+  string change_id = 5;
+}
+
+// Answer of RotateCredential.
+message ConnectorServiceRotateCredentialResponse {
+  // The credential.
+  ConnectorCredential credential = 1;
+}
+
+// One case of a conformance run.
+message ConnectorCaseResult {
+  // Code of the case. Type: code.
+  string code = 1;
+  // Result.
+  ConnectorReportResult result = 2;
+  // Duration. Type: duration.
+  string duration = 3;
+  // Remark. Type: code.
+  optional string remark = 4;
+}
+
+// A conformance report.
+message ConnectorReport {
+  // Report. Type: uuid.
+  string id = 1;
+  // Name of the program. Type: code.
+  string connector_name = 2;
+  // Connector types. Type: code.
+  repeated string types = 3;
+  // Version. Type: code.
+  string version = 4;
+  // Hash of the delivered build. Type: hash.
+  string build_id = 5;
+  // Hash of the settings that change behaviour. Type: hash.
+  string behaviour_hash = 6;
+  // Version of the suite. Type: code.
+  string suite_version = 7;
+  // Version of the contract. Type: code.
+  string contract_version = 8;
+  // Simulator or the test system. Type: code.
+  string against = 9;
+  // Result.
+  ConnectorReportResult result = 10;
+  // Cases.
+  repeated ConnectorCaseResult cases = 11;
+  // Instant of the end. Type: instant.
+  string finished_at = 12;
+  // Signature of the test environment. Type: base64.
+  string signature = 13;
+}
+
+// Request of StartConformance.
+message ConnectorServiceStartConformanceRequest {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // Simulator or the test system. Type: code.
+  string against = 2;
+}
+
+// Answer of StartConformance.
+message ConnectorServiceStartConformanceResponse {
+  // The report.
+  ConnectorReport report = 1;
+}
+
+// Request of GetReport.
+message ConnectorServiceGetReportRequest {
+  // Report. Type: uuid.
+  string report_id = 1;
+}
+
+// Answer of GetReport.
+message ConnectorServiceGetReportResponse {
+  // The report.
+  ConnectorReport report = 1;
+}
+
+// Request of ListReports.
+message ConnectorServiceListReportsRequest {
+  // Only this program. Type: code.
+  optional string connector_name = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListReports.
+message ConnectorServiceListReportsResponse {
+  // The entries of this page.
+  repeated ConnectorReport reports = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ImportReport.
+message ConnectorServiceImportReportRequest {
+  // The signed report.
+  ConnectorReport report = 1;
+}
+
+// Answer of ImportReport.
+message ConnectorServiceImportReportResponse {
+  // The stored report.
+  ConnectorReport report = 1;
+}
+
+// What the module asks the owner of a stored call before each attempt (CallOwner).
+message ConnectorBuildContentRequest {
+  // Call. Type: uuid.
+  string call_id = 1;
+  // Operation. Type: code.
+  string operation = 2;
+  // Request key. Type: uuid.
+  string request_key = 3;
+  // Reference of the owner. Type: code.
+  optional string owner_ref = 4;
+  // Movement. Type: mov_.
+  optional string movement_id = 5;
+}
+
+// The content of a stored call, or that it is no longer wanted.
+message ConnectorBuildContentResponse {
+  // Whether the request is no longer wanted.
+  bool no_longer_wanted = 1;
+  // Content of the request. Canonical JSON in parts joined in order; it can hold personal data and secrets. Type: personal.
+  repeated string content_parts = 2;
+  // Signed instruction, where money leaves. Type: base64.
+  optional string instruction = 3;
+  // Signed permit, where money leaves. Type: base64.
+  optional string permit = 4;
+}
+
+// A result that the owner stores; the same content on every repeat (CallOwner).
+message ConnectorHandleResultRequest {
+  // The call.
+  ConnectorCall call = 1;
+  // Content of the answer, where there is one. Canonical JSON in parts joined in order; it can hold personal data and secrets. Type: personal.
+  repeated string content_parts = 2;
+  // Whether it contradicts the final state of the call.
+  bool contradiction = 3;
+}
+
+// A callback that the owner stores (CallbackHandler).
+message ConnectorHandleCallbackRequest {
+  // Connector. Type: code.
+  string connector_id = 1;
+  // The callback.
+  ConnectorInboundCallback callback = 2;
+  // Matched call. Type: uuid.
+  optional string call_id = 3;
+}
+
+// The decision an external system waits for.
+message ConnectorHandleCallbackResponse {
+  // The answer, where one is waited for.
+  optional ConnectorInboundAnswer answer = 1;
+}
+
+// One line of a file.
+message ConnectorLine {
+  // Position in the file, from 1.
+  int64 line = 1;
+  // Fields of the line. Canonical JSON in parts joined in order; it can hold personal data and secrets. Type: personal.
+  repeated string content_parts = 2;
+  // Signed statement, where one is needed. Type: base64.
+  optional string statement = 3;
+}
+
+// Up to 500 lines of a file with their positions (FileHandler).
+message ConnectorHandleLinesRequest {
+  // File. Type: uuid.
+  string file_id = 1;
+  // Connector. Type: code.
+  string connector_id = 2;
+  // Kind of file. Type: code.
+  string kind = 3;
+  // At most 500 lines.
+  repeated ConnectorLine lines = 4;
+}

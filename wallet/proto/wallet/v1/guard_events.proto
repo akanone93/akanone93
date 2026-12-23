@@ -1,0 +1,92 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of the guard. They go into the records for the watch and
+// to the safety console, not into the event system of the cell. The envelope is the
+// same for every event and stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/guard.proto";
+import "wallet/v1/types.proto";
+
+// guard.permitGranted: a permit was given.
+message GuardPermitGranted {
+  // Number of the permit.
+  uint64 n = 1;
+  // The movement, or the approval of an online card payment. Type: entity.
+  string movement_id = 2;
+  // Exit.
+  GuardExit exit = 3;
+  // Proof class.
+  GuardClass class = 4;
+  // Amount.
+  Money amount = 5;
+  // Batch of cover that counted; absent where a hold of the bank's system counted.
+  optional uint64 cover_batch = 6;
+}
+
+// guard.permitRefused: a permit was refused.
+message GuardPermitRefused {
+  // Number of the refusal.
+  uint64 n = 1;
+  // The movement; absent if the instruction could not be read. Type: entity.
+  optional string movement_id = 2;
+  // Reason, such as CAP_REACHED. Type: code.
+  string reason = 3;
+}
+
+// guard.capReached: a cap that is not one of a single person was reached.
+message GuardCapReached {
+  // The cap.
+  GuardCapKind cap = 1;
+  // The window.
+  GuardWindow window = 2;
+  // The amount, or the number for a cap that counts.
+  GuardCapValue amount = 3;
+}
+
+// guard.keyRegistered: an approval key was entered.
+message GuardKeyRegistered {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // Thumbprint. Type: token.
+  string thumbprint = 2;
+  // End of the quiet period. Type: instant.
+  string quiet_until = 3;
+}
+
+// guard.keyEnded: an approval key was ended.
+message GuardKeyEnded {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // Thumbprint. Type: token.
+  string thumbprint = 2;
+  // End of the quiet period; absent if none runs. Type: instant.
+  optional string quiet_until = 3;
+}
+
+// guard.destinationChanged: a payout account was entered, became active or ended.
+message GuardDestinationChanged {
+  // The payout account. Type: uuid.
+  string destination_id = 1;
+  // Owner. Type: entity.
+  string owner = 2;
+  // Exit.
+  GuardExit exit = 3;
+  // State now.
+  GuardDestinationState state = 4;
+}
+
+// guard.policyChanged: a policy was signed, objected to or came into force.
+message GuardPolicyChanged {
+  // Version.
+  uint32 version = 1;
+  // Digest. Type: hash.
+  string digest = 2;
+  // Who has signed. Type: stf_.
+  repeated string signers = 3;
+  // From when it acts; absent before the second signature. Type: instant.
+  optional string effective_at = 4;
+}
