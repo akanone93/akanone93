@@ -35,6 +35,7 @@ import 'package:plux_flutter/src/core/app_state.dart';
 import 'package:plux_flutter/src/core/config.dart';
 import 'package:plux_flutter/src/core/fallback.dart';
 import 'package:plux_flutter/src/core/plux_view.dart' show pluxViewOf;
+import 'package:plux_flutter/src/core/ussd_offer.dart';
 import 'package:plux_flutter/src/data/client.dart' show DataCaller;
 import 'package:plux_flutter/src/data/services.dart';
 import 'package:plux_flutter/src/data/source.dart';
@@ -1717,6 +1718,11 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
           false,
       presenter: (error) {
         if (!mounted) return;
+        // Where the app can be dialled, the offer says it instead.
+        if (error.kind == ActionErrorKind.network &&
+            PluxUssdOffer.take(context)) {
+          return;
+        }
         final strings = ref.read(localeControllerProvider).strings;
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
           SnackBar(content: Text(fallbackMessage(error, strings))),

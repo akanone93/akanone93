@@ -258,3 +258,16 @@ Every page that is shown records `screen_view` when it is removed, with:
 - how long it was shown.
 
 Parameters are never recorded.
+
+## Continuing over USSD without data (`USSD-036`)
+
+An app with `channels.ussd.handoff: true` that an active short code leads to
+names, in its signed manifest, what to dial: the app's code and a sub-code for
+each plugin or page that has one. When a request of a page fails for lack of a
+connection, or a page opens while the last sync found none, the page shows a
+bar, once per visit, with the dial string of the page, else of its plugin, else
+of the app. Android opens the dialler with the code and places no call; iOS,
+which cannot open such a code, shows it with a copy button. Nothing of the
+page's state goes with it. `PluxConfig(offerUssd: false)` switches the offer
+off; the host hears of it as the host event `pluxUssdOffer`, with `action`
+(`shown`, `dialled`, `copied` or `dismissed`) and `route`.

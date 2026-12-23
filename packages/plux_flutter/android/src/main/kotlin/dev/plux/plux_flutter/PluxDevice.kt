@@ -6,6 +6,8 @@ package dev.plux.plux_flutter
 import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.net.Uri
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -19,6 +21,9 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
 import java.io.File
+
+/** A USSD string: stars, digits and one closing hash. */
+private val DIAL_STRING = Regex("""\*[0-9]+(\*[0-9]+)*#""")
 
 /**
  * The device actions that need the platform (SEC-080): the share sheet and
@@ -46,6 +51,24 @@ internal class PluxDevice(private val context: Context) :
     private var prompting = false
     private val pending = HashMap<Int, MethodChannel.Result>()
     private var nextCode = REQUEST_BASE
+
+    fun dial(call: MethodCall, result: MethodChannel.Result) {
+        // Only the dialler, never ACTION_CALL: the user places the call.
+        val code = call.argument<String>("code")
+        if (code == null || !DIAL_STRING.matches(code)) {
+            result.success(false)
+            return
+        }
+        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(code)))
+        val host: Context = activity ?: context
+        if (activity == null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            host.startActivity(intent)
+            result.success(true)
+        } catch (e: ActivityNotFoundException) {
+            result.success(false)
+        }
+    }
 
     fun share(call: MethodCall, result: MethodChannel.Result) {
         val host: Context = activity ?: context

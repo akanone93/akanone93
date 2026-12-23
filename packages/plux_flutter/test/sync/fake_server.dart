@@ -88,6 +88,7 @@ final class FakeRelease {
     this.appKillSwitch = false,
     this.message = '',
     this.mandatory = false,
+    this.ussd,
     this.requiredFeatures = const ['pxl.v1'],
     this.sealed,
   });
@@ -112,6 +113,9 @@ final class FakeRelease {
 
   /// Whether it is mandatory.
   final bool mandatory;
+
+  /// The manifest's `ussd` member, when it has one (USSD-036).
+  final Map<String, Object?>? ussd;
 
   /// The features the manifest names for every bundle.
   final List<String> requiredFeatures;
@@ -894,6 +898,7 @@ final class FakePluxServer {
         'message': r.message,
       },
       'experiments': <Object?>[],
+      'ussd': ?r.ussd,
       if (metadata != null) 'version': metadata!.targetsVersion,
       if (pinsConfig)
         'config': {

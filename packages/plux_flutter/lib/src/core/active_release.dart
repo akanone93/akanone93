@@ -35,6 +35,7 @@ import 'package:plux_flutter/src/sync/downloader.dart';
 import 'package:plux_flutter/src/sync/object_access.dart';
 import 'package:plux_flutter/src/verify/bundle_verifier.dart';
 import 'package:plux_flutter/src/verify/manifest.dart';
+import 'package:plux_flutter/src/verify/ussd.dart';
 
 /// One mapped bundle.
 final class MappedBundle {
@@ -169,6 +170,10 @@ final class ActiveRelease {
 
   /// The release sequence.
   int get sequence => record.sequence;
+
+  /// What to dial without a data connection, as the newest accepted
+  /// manifest said (USSD-036).
+  UssdDialling? get ussd => _store.control()?.ussd;
 
   /// Pages currently holding this release.
   int get leases => _leases;
