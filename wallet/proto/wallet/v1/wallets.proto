@@ -23,6 +23,7 @@ service WalletService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
       effect: EFFECT_ACTS
+      act: "change:wallet_open:code"
       steps: ["open_wallet"]
     };
   }
@@ -35,6 +36,7 @@ service WalletService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
       effect: EFFECT_WRITES
+      act: "change:wallet_invitation:code"
       steps: ["answer_invitation"]
     };
   }
@@ -47,6 +49,7 @@ service WalletService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
       effect: EFFECT_WRITES
+      act: "change:wallet_holders:text"
       steps: ["set_holders"]
     };
   }
@@ -127,6 +130,7 @@ service WalletService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
       effect: EFFECT_WRITES
+      act: "change:wallet_reactivate:account"
       steps: ["reactivate"]
     };
   }
@@ -139,6 +143,7 @@ service WalletService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
       effect: EFFECT_WRITES
+      act: "change:wallet_claim:amount"
       steps: ["claim"]
     };
   }
@@ -220,6 +225,7 @@ service WalletService {
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
       effect: EFFECT_ACTS
+      act: "change:wallet_close:account"
       steps: ["close_wallet"]
     };
   }
