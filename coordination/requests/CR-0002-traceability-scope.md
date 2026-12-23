@@ -5,7 +5,7 @@
 | From | wallet, `claude/cool-cerf-suik3f` |
 | To | platform |
 | Date | 2026-12-22 |
-| State | open |
+| State | delivered |
 | Needed before | First test in `wallet/` (package W0-02) |
 
 ## Need
@@ -35,10 +35,12 @@ A pull request that changes only `wallet/backend/kit/money/src/lib.rs` starts th
 
 | No. | Question to the maintainer | Recommendation | Answer | Date |
 |---|---|---|---|---|
+| D1 | May the wallet session make the entry in `reqtrace` itself? Asked in the conversation of the wallet session | Yes | Yes | 2026-12-23 |
+| D2 | Rules for the CI jobs (`ci/affected.json`, workflow of the wallet system, weekly job without `wallet/`) | With the entry | Not now. No CI for the wallet system until the maintainer says so | 2026-12-23 |
 
 ## Delivered
 
-—
+Made by the wallet session on `plux3_cld`: `tools/internal/trace/scan.go` skips the top-level folder `wallet/`, with a test. Points 2 to 4 of the proposal wait for the word of the maintainer about CI.
 
 ## History
 
@@ -46,3 +48,4 @@ A pull request that changes only `wallet/backend/kit/money/src/lib.rs` starts th
 |---|---|---|
 | 2026-12-22 | wallet | Written |
 | 2026-12-22 | wallet | The backend of the wallet system is written in Rust ([ADR W-0014](../../wallet/docs/adr/w-0014-backend-in-rust.md)). Only the example under "Acceptance" changed; the request is the same |
+| 2026-12-23 | wallet | Point 1 made on the word of the maintainer; the rest postponed |

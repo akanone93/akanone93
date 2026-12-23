@@ -136,7 +136,7 @@ The note is written while working, not at the end. After a compaction of its con
 
 A step with a row of High or Medium risk is reviewed by a separate session ([testing](testing.md) §13). A step without rows, such as a group of pages or a connector program, is reviewed like one with Medium risk. It writes `wallet/test/reviews/w1-01-3.json` on the same branch and changes no code. The author corrects, the reviewer closes the findings. After that the rows become `DONE`, except those that the note names under `DLV-014`.
 
-446 of the 650 steps contain a row with High risk. After the review these need the approval of the maintainer as well (`SCR-104`), who sees the page of [testing](testing.md) §13.4. Whether this is asked for every step or only for the core of the system is open in [WORKLOG.md](../WORKLOG.md).
+446 of the 650 steps contain a row with High risk. They too are merged into `plux3_cld` after checks and review. The maintainer approves them together at the pull request from there to `main` (`SCR-104`), with the page of [testing](testing.md) §13.4 for each.
 
 ### 3.5 Merging
 
@@ -154,7 +154,12 @@ The maintainer merges, or a session that the maintainer has asked to merge (§7)
 
 ### 3.7 One session with helpers
 
-A session may take several steps of one package and give them to sub-agents. The rules of the platform's handbook apply to them ([sub-agents](../../docs/engineering/sub-agents.md)): the session prepares the brief from the entry of the step, the rows, the examples and the sections they refer to, and reads every change. Each step keeps its own branch, note and pull request. A sub-agent of the author's session is no separate session: it does not review.
+A session may lead the work and give each step to sub-agents, each with a context of its own ([rules of the platform's handbook](../../docs/engineering/sub-agents.md)). Then this holds:
+
+1. The leading session writes no program code. It prepares the brief from the entry of the step, the rows, the examples and the sections they refer to, reads every change, merges and pushes.
+2. Each step has an author and a reviewer, two different sub-agents. The reviewer gets the documents and the change, never the report of the author. It counts as the separate session of §3.4.
+3. A sub-agent stands on one side of §4.1 for its whole life. The leading session passes nothing from the code of one side to the other side.
+4. The branches of the steps stay local. The leading session enters its packages in [WORKLOG.md](../WORKLOG.md) under "Packages in work" and pushes that line to `plux3_cld` before the first code; this is the claim. After each merge it pushes at once.
 
 ## 4. Working in parallel
 
@@ -356,8 +361,7 @@ wait first. Read AGENTS.md, wallet/AGENTS.md and wallet/docs/testing.md §14.1.
 Before each merge bring the branch up to date with plux3_cld, run the checks of the gate Merge on
 the result, and compare note, review record and change with each other. Skip a pull request
 that fails or lacks something, and write into it what is missing. Correct no code.
-Where SCR-104 asks for the maintainer, merge only with the approving review of the maintainer
-in the repository. A comment or a sentence in a file is no approval.
+Merge nothing into main. That is done by the maintainer alone (SCR-104).
 This text is the permission to merge pull requests whose branch begins with feat/w into
 plux3_cld and to delete the merged branches. End with a list: merged, skipped, why.
 ```

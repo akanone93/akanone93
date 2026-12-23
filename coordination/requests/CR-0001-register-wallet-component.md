@@ -5,7 +5,7 @@
 | From | wallet, `claude/cool-cerf-suik3f` |
 | To | platform |
 | Date | 2026-12-22 |
-| State | open |
+| State | delivered |
 | Needed before | First code in `wallet/` (package W0-01) |
 
 ## Need
@@ -37,13 +37,15 @@ A search for `wallet/` in the three documents finds the texts, and the checks pa
 
 | No. | Question to the maintainer | Recommendation | Answer | Date |
 |---|---|---|---|---|
+| D1 | May the wallet session make these entries itself, because the first step needs them? Asked in the conversation of the wallet session | Yes | Yes | 2026-12-23 |
 
 ## Delivered
 
-—
+Made by the wallet session on `plux3_cld`: `docs/requirements.md` §2.1 and §33, `docs/engineering/product-context.md` §4, `docs/engineering/workflow.md` §2. As proposed; the session start names the command of the letter box instead of the folder.
 
 ## History
 
 | Date | By | Entry |
 |---|---|---|
 | 2026-12-22 | wallet | Written |
+| 2026-12-23 | wallet | Entries made on the word of the maintainer. Nothing left to do for the platform |

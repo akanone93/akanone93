@@ -13,8 +13,25 @@ Decisions, closed waves and the state of the specification. This file is changed
 
 | Item | Value |
 |---|---|
-| Stage | Specification written, implementation not started |
-| Next | Points 1 to 4 below, then step `W0-01.1` of the [build plan](docs/build-plan.md) |
+| Stage | Specification written; wave 0 has begun |
+| Next | Package `W0-01` of the [build plan](docs/build-plan.md) |
+
+## Packages in work
+
+| Packages | Session | Since |
+|---|---|---|
+| `W0-01`, `W0-02`, `W0-03` | Leading session with sub-agents, `claude/cool-cerf-suik3f` | 2026-12-23 |
+
+## Decisions of the maintainer
+
+| Date | Decision | Consequence |
+|---|---|---|
+| 2026-12-23 | The list of libraries is approved, but only safe ones may be used | Safety check of each library before its first use, [ADR W-0013](docs/adr/w-0013-dependencies.md) §7 |
+| 2026-12-23 | Steps are merged into `plux3_cld` after checks and a separate review; the maintainer approves at the merge into `main` | `SCR-104`, [build plan](docs/build-plan.md) §3.4, §3.7 |
+| 2026-12-23 | The wallet sessions make the small entries in platform files themselves | CR-0001; CR-0002 without its part about CI |
+| 2026-12-23 | No CI for the wallet system until the maintainer says so | All checks run through `make`. Rows and parts of `W0-01.4` that need CI stay `WIP` |
+| 2026-12-23 | On USSD a small separate gateway, run by the institution, receives the typed PIN and encrypts it at once | CR-0007 is rewritten |
+| 2026-12-23 | Texts for customers come only from the translations of the platform; no package `wallet_identity` | CR-0009, CR-0010, contracts and modules are being adapted |
 
 ## Waiting for the maintainer
 
@@ -22,22 +39,8 @@ Decisions, closed waves and the state of the specification. This file is changed
 |---|---|---|---|
 | 1 | The repository is public, and the specification can be read there. Decide: make the repository private, or move the wallet system into a private one | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) | Nothing; the longer it stays public, the more is known |
 | 2 | Give each running platform session the text of [START](../coordination/START.md) once | [Coordination](../coordination/README.md) | Every request to the platform |
-| 3 | Open the pull request from `plux3_cld` to `main` when the state is right | [Coordination](../coordination/README.md) | Nothing; steps start from `plux3_cld` |
-| 4 | Approve the list of dependencies for Rust, tests, services and portals | [ADR W-0013](docs/adr/w-0013-dependencies.md) | `W0-01.2` |
-| 5 | Accept CR-0001 and CR-0002, which make the wallet system known to the documents and checks of the platform | [Requests](../coordination/README.md) | `W0-01`, `W0-02` |
-| 6 | How often the maintainer approves changes with High risk, see below | [Security](docs/security.md) `SCR-104` | The first merge, `W0-01.1` |
-| 7 | Decide on the other requests to the platform sessions. CR-0009 changes a signing rule of the platform (`SEC-028`, `SEC-032`), CR-0006 the purpose of its payments phase | [Requests](../coordination/README.md) | `W3-02`; the others only simplify or are needed for `live` |
-| 8 | Name a compliance contact who confirms the legal values of both countries. The values for Ethiopia were not read at their source | [Countries](docs/countries/README.md) | Opening the packs `NG` and `ET` in `live` |
-| 9 | Legal review of the licence text | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) | Delivery to a first institution |
-
-**Point 6.** `SCR-104` demands the approval of the maintainer for every change with a High row. That is 446 of 650 steps.
-
-| Option | Approvals | Consequence |
-|---|---|---|
-| A: as written | 446, one for each step | The strictest rule. With several sessions the approval becomes the slowest part of the work, and many approvals in a row are given without reading |
-| B, recommended: each step in the 28 packages of the core, once for each other package | 197 and 44 | The core gets the whole attention. In the other 44 packages with High rows the maintainer sees one page for the whole package at its last step; a mistake there is noticed later, but these modules cannot let money out without guard and gate |
-
-The separate review session for each step stays in both options. The core: `W0-01`, `W0-02`, `W0-04` to `W0-07`, `W0-10`, `W0-11`, `W1-01`, `W1-03` to `W1-12`, `W2-01`, `W2-03`, `W2-07` to `W2-09`, `W3-10`, `W4-01`, `W4-07`, `W8-05`. Until a decision is entered here, option A holds.
+| 3 | Name a compliance contact who confirms the legal values of both countries. The values for Ethiopia were not read at their source | [Countries](docs/countries/README.md) | Opening the packs `NG` and `ET` in `live` |
+| 4 | Legal review of the licence text | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) | Delivery to a first institution |
 
 ## Closed waves
 

@@ -1,6 +1,6 @@
 # W-0013 Allowed dependencies
 
-**Status:** Proposed. Nothing of §1 to §4 may be used before the maintainer has approved this record. Versions and licences were read on crates.io on 2026-12-22.
+**Status:** Accepted on 2026-12-23, with the condition that each library proves to be safe (§7). Versions and licences were read on crates.io on 2026-12-22.
 
 ## Context
 
@@ -77,6 +77,8 @@ The app adds no third-party package: `wallet_identity` uses the interfaces of An
 
 ### 7. Rules
 
+- **Safety check before the first use.** The approval of a row counts only together with a passed check, recorded in `wallet/supply-chain/`: official source and publisher (`SCR-113`); no open published weakness; how past weaknesses were handled and how fast; who maintains it and when it was last released; amount and reason of `unsafe` code; what it brings along, with all optional functions switched off that are not needed; whether it was audited, fuzzed or proven. A library that fails is replaced or written here, and the maintainer is told.
+- The parts that hold money, keys or PINs use the shorter lists of §5, never more.
 - A new library needs a row here with licence, state of maintenance, unsafe code, and the reason why own code does not suffice.
 - Versions and hashes are pinned. All libraries are kept in the repository's own mirror; a build never fetches from the Internet.
 - A new version is used 14 days after its release at the earliest, except for a security correction, and only after its difference was read and recorded (`cargo vet`).
@@ -84,7 +86,7 @@ The app adds no third-party package: `wallet_identity` uses the interfaces of An
 
 ## Consequences
 
-The first package of the [build plan](../build-plan.md) builds the mirror and the checks. Without the approval of this record no code is written.
+The first package of the [build plan](../build-plan.md) builds the mirror and the checks.
 
 ## Alternatives considered
 

@@ -18,7 +18,7 @@ One short file per decision that is hard to reverse, affects several modules, or
 | [W-0010](w-0010-audit-in-the-wallet.md) | The audit log of the wallet system stays in the wallet system | Accepted; point 3 replaced by W-0017 |
 | [W-0011](w-0011-requirement-format.md) | Format of requirements | Accepted |
 | [W-0012](w-0012-proprietary-licence.md) | Proprietary licence for everything in `wallet/` | Accepted; text needs legal review |
-| [W-0013](w-0013-dependencies.md) | Allowed dependencies | Proposed: needs the maintainer's approval |
+| [W-0013](w-0013-dependencies.md) | Allowed dependencies | Accepted; each library needs a passed safety check |
 | [W-0014](w-0014-backend-in-rust.md) | The whole new backend is written in Rust | Accepted |
 | [W-0015](w-0015-cells-and-parts.md) | Cells and parts: a break-in must be worth nothing | Accepted |
 | [W-0016](w-0016-confirmation-evidence.md) | The person's own signature travels to the exit | Accepted |

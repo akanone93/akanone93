@@ -660,7 +660,7 @@ For a change with High risk the pull request shows on one page: the rows touched
 
 | Gate | Everything below holds |
 |---|---|
-| Merge | `make wallet-check` and `make wallet-e2e` passed on the merged state; `reqcheck` has no finding; the note of the step is complete; the review record exists for High and Medium; the maintainer approved a change with High risk; no open blocking finding; pictures approved |
+| Merge | `make wallet-check` and `make wallet-e2e` passed on the merged state; `reqcheck` has no finding; the note of the step is complete; the review record exists for High and Medium; for the merge into `main` the maintainer has approved the changes with High risk; no open blocking finding; pictures approved |
 | Wave | All steps of the wave are merged; every condition of its gate in the [build plan](build-plan.md) has a result on the merged state in `wallet/notes/gate-w<n>.md`; from wave 4 on the attack programs have run and no finding of class critical or high is open; the maintainer has entered the decision (`DLV-020`) |
 | Release | All suites of §2 passed on the candidate; every requirement is `DONE`; no quarantine; comparison of speed within 5%; mutation test reached; every measurement of the intruders within its row; attack programs done (`SCR-115`); no open critical or high finding (`SCR-152`); two equal digests, signatures and component list; the release was installed over the last one and back in `test` within 5 min |
 | Correction of a critical weakness | `make wallet-check`, `make wallet-e2e`, the intruders of the parts concerned, 20 h of attack programs on the changed parts, two equal digests. The rest of the gate Release follows within 7 d |

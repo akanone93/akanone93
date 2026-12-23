@@ -8,7 +8,7 @@
 | State | open |
 | Needed before | USSD in the wallet system (package W7-04) |
 
-**Being rewritten since 2026-12-23** after two decisions of the maintainer (see the announcements in the [README](../README.md)). Nothing should be built from the present text.
+**Being rewritten since 2026-12-23** after two decisions of the maintainer (see the announcements in the [README](../README.md)). Nothing should be built from the present text. Decided on 2026-12-23: a small separate gateway, run by the institution, receives the PIN that is typed on USSD and encrypts it at once for the service that checks it. The role `ussd` of plux-server never sees it. Sign-in and PIN should not be started before the new text is here.
 
 ## Need
 

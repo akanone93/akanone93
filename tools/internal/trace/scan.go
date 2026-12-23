@@ -55,6 +55,10 @@ var skipDirs = map[string]bool{
 	"vendor": true, "testdata": true, ".idea": true,
 }
 
+// skipRoots are top-level directories never scanned: the wallet system has a
+// specification, requirement IDs and a traceability tool of its own.
+var skipRoots = map[string]bool{"wallet": true}
+
 // Scan walks root and returns all evidence, ordered by path and line.
 func Scan(root string) ([]Evidence, error) {
 	var all []Evidence
@@ -63,7 +67,10 @@ func Scan(root string) ([]Evidence, error) {
 			return err
 		}
 		if d.IsDir() {
-			if skipDirs[d.Name()] && path != root {
+			if path == root {
+				return nil
+			}
+			if skipDirs[d.Name()] || skipRoots[d.Name()] && filepath.Dir(path) == filepath.Clean(root) {
 				return filepath.SkipDir
 			}
 			return nil

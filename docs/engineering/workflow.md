@@ -14,6 +14,7 @@ How a change moves from an idea to `main`, and how releases are cut. The rules a
 ## 2. Planning a change
 
 - One branch implements **one slice of requirements** — small enough to review in one sitting, complete enough to be tested and useful on its own.
+- Read the requests to your area in the letter box of the parallel sessions: `sh coordination/coord.sh inbox platform` ([rules](../../coordination/README.md)).
 - Before writing code, identify the requirement IDs the slice covers and read their spec sections and the documents in the routing table (`AGENTS.md` §4).
 - A decision the spec does not make is recorded as an ADR in the same PR — or escalated when it touches the triggers in `AGENTS.md` §7.
 - Order of work: types and interfaces → tests → implementation → documentation.

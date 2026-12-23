@@ -51,6 +51,8 @@ When two good options conflict, the one higher in this list wins (spec §1.4):
 | Plux Studio | Visual design, governance and administration | P11 |
 | Plux CLI | Developer and CI entry point | P2 onwards |
 
+The folder `wallet/` holds a separate product, the wallet system, which uses Plux through its published contracts ([overview](../../wallet/docs/overview.md)). Plux never depends on it.
+
 ## 5. Delivery
 
 Sixteen phases (P0–P15), grouped into four milestones (spec §5). The core engine comes first and Studio last, because the contracts the engine fixes — the document model, the bundle format, the release and sync model, the security model — are the hardest to change later. Each phase ends with its Definition of Done (spec §5.3).
