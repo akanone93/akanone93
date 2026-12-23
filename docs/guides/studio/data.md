@@ -56,7 +56,8 @@ canvas: **Editors** › **Data sources**.
    | **When it loads or changes** | The action graph to run when the source has loaded, fails, receives a message or sends a queued change |
    | **Empty and error states** | What the canvas shows when you preview these states |
 
-4. **Apply** writes the draft to the plugin.
+4. **Apply** writes the draft to the plugin. Closing the designer, leaving the page or reloading it with a draft that
+   is not applied asks first.
 
 The **Base URL** is an app variable with an address in each environment. **New base URL** adds one,
 **Change the addresses** corrects those it has, wherever they came from (an emptied field takes the address away),

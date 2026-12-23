@@ -4,6 +4,7 @@
 import { AlertDialog, Icon, type IconName, TypeTag } from "@plux/ui";
 import type { Problem } from "@plux/validator";
 import { type ReactElement, useState } from "react";
+import { UnsavedChangesDialog } from "../../components/dialogs/unsaved-changes-dialog.tsx";
 import type { DesignerMessages } from "./designers.messages.ts";
 import type { Check } from "./use-document.ts";
 
@@ -80,8 +81,8 @@ export function ProblemList({ problems, m }: { problems: readonly Problem[]; m: 
 }
 
 /**
- * Closing a designer whose draft was not applied asks first: the draft lives in the overlay only, so closing it
- * silently would lose the work.
+ * Closing a designer whose draft was not applied asks first, and so does leaving or reloading the page: the draft
+ * lives in the overlay only, so either would silently lose the work.
  */
 export function useDiscardGuard(
   unapplied: boolean,
@@ -92,14 +93,17 @@ export function useDiscardGuard(
   return {
     requestClose: () => (unapplied ? setAsking(true) : onClose()),
     confirm: (
-      <AlertDialog
-        open={asking}
-        onOpenChange={setAsking}
-        title={m.discardTitle}
-        description={m.discardBody}
-        labels={{ cancel: m.discardKeep, confirm: m.discardConfirm }}
-        onConfirm={onClose}
-      />
+      <>
+        <AlertDialog
+          open={asking}
+          onOpenChange={setAsking}
+          title={m.discardTitle}
+          description={m.discardBody}
+          labels={{ cancel: m.discardKeep, confirm: m.discardConfirm }}
+          onConfirm={onClose}
+        />
+        <UnsavedChangesDialog dirty={unapplied} />
+      </>
     ),
   };
 }
