@@ -201,7 +201,7 @@ pub use kinds::{Common, Env, Kind};
 pub use permitted::{Asked, Outgoing, Permitted};
 pub use refusal::Refusal;
 pub use staff::{Effect, StaffContent, StaffKind};
-pub use statement::{Checked, Expected, Statement, Unchecked, Unused, Usage};
+pub use statement::{Checked, Expected, Statement, Tolerance, Unchecked, Unused, Usage};
 pub use value::calendar::{Date, Rhythm, Schedule};
 pub use value::codes::{CodePurpose, Country, NameCheck};
 pub use value::money::{Money, Percent, Rate};

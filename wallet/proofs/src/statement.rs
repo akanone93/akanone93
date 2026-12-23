@@ -55,6 +55,26 @@ pub struct Expected<'a> {
     pub env: Env,
     /// The present time.
     pub now: Instant,
+    /// How far in the future a statement may be dated. The end of a statement has no tolerance.
+    pub tolerance: Tolerance,
+}
+
+/// How far the clock of an issuer may be ahead of the receiver's. By default not at all.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+pub struct Tolerance(u64);
+
+impl Tolerance {
+    /// So many milliseconds, at most 5 s: more than any allowed difference between two clocks.
+    ///
+    /// # Errors
+    /// [`Refusal::Time`] above that.
+    pub const fn from_millis(millis: u64) -> Result<Self, Refusal> {
+        if millis > 5000 {
+            Err(Refusal::Time)
+        } else {
+            Ok(Self(millis))
+        }
+    }
 }
 
 /// The answer of the receiver's register of used statements.
@@ -163,7 +183,8 @@ impl Statement<Unchecked> {
         if common.env != expected.env {
             return Err(Refusal::Environment);
         }
-        if common.iat > expected.now || expected.now >= common.exp {
+        let ahead = common.iat.since(expected.now).unwrap_or(0);
+        if ahead > expected.tolerance.0 || expected.now >= common.exp {
             return Err(Refusal::Time);
         }
         Ok(Statement {

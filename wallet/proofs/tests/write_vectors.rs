@@ -7,17 +7,17 @@
 
 mod support;
 
-use proofs::{Instruction, Kind, Object, Permit, Value, Word as _};
-use support::{
-    AUDIENCE, CELL, ED25519, ENDS, ISSUER, MADE, OTHER_CELL, P256, PERMIT_ID, STRANGER, TAP,
-    TestKey, Visitor, audience_of, base64url, common, common_of, every_type, key_row, permit, row,
-    unbase64url, vectors,
+use proofs::{
+    Instruction, Kind, Object, Permit, PinProof, Session, Software, Statement, Unchecked,
+    UssdInput, Word as _,
 };
-
-fn write(name: &str, rows: &[Object]) {
-    let rows: Vec<String> = rows.iter().map(Object::write).collect();
-    std::fs::write(vectors(name), format!("[\n{}\n]\n", rows.join(",\n"))).unwrap();
-}
+use support::files::{key_row, parts, row, write};
+use support::person::{SOFTWARE_ID, pin_proof, session, software};
+use support::{
+    AUDIENCE, CELL, ED25519, ENDS, ISSUER, MADE, OTHER_CELL, OTHER_P256, P256, PERMIT_ID, STRANGER,
+    TAP, TestKey, Visitor, audience_of, base64url, common, common_of, every_type, permit,
+    unbase64url, w,
+};
 
 const CANONICAL: &[(&str, &str, &str)] = &[
     ("no member", "ok", "{}"),
@@ -154,6 +154,7 @@ impl Rows {
             ("name", name),
             ("now", MADE),
             ("register", "first"),
+            ("tolerance_ms", "0"),
             ("typ", typ),
         ]
         .map(|(member, value)| {
@@ -161,11 +162,7 @@ impl Rows {
             (member, other.map_or(value, |(_, other)| *other))
         });
         let mut row = row(&usual);
-        row.put(
-            "parts",
-            Value::List(text.split('.').map(str::to_owned).collect()),
-        )
-        .unwrap();
+        row.put("parts", parts(text)).unwrap();
         self.0.push(row);
     }
 }
@@ -231,6 +228,22 @@ fn wrong_receivers(rows: &mut Rows, text: &str) {
         "before its start",
         "time",
         &[("now", "2026-12-22T09:15:04.119Z")],
+    );
+    let early = ("now", "2026-12-22T09:15:04.020Z");
+    add(
+        "as far before its start as is tolerated",
+        "ok",
+        &[early, ("tolerance_ms", "100")],
+    );
+    add(
+        "further before its start than is tolerated",
+        "time",
+        &[early, ("tolerance_ms", "99")],
+    );
+    add(
+        "at its end with a tolerance",
+        "time",
+        &[("now", ENDS), ("tolerance_ms", "5000")],
     );
     add("last moment", "ok", &[("now", "2026-12-23T09:15:04.119Z")]);
     add("at its end", "time", &[("now", ENDS)]);
@@ -308,6 +321,79 @@ fn wrong_payloads(rows: &mut Rows, text: &str) {
     }
 }
 
+/// Statements about a person that no receiver accepts although the signature fits.
+fn wrong_persons(rows: &mut Rows) {
+    let mut add = |name: &str, typ: &str, right: &Statement<Unchecked>, from: &str, to: &str| {
+        let payload = unbase64url(right.as_str().split('.').nth(1).unwrap());
+        let changed = payload.replacen(from, to, 1);
+        assert_ne!(changed, payload, "{name}");
+        let text = ED25519.sign_raw(&ED25519.header(typ), &changed);
+        let expect = if from == FIVE_MINUTES {
+            "time"
+        } else {
+            "content"
+        };
+        let audience = [(
+            "audience",
+            if typ == Software::TYP { CELL } else { AUDIENCE },
+        )];
+        rows.add(name, typ, expect, &text, &ED25519, &audience);
+    };
+    let made = ED25519.make(&common_of("token-1", &session()), &session());
+    let mut session = |name, from, to| add(name, Session::TYP, &made, from, to);
+    session("a session of six minutes", FIVE_MINUTES, "09:21:04.120Z");
+    session("a session in the app without a sign-in", "device", "none");
+    session("a session of an unknown channel", r#""app""#, r#""web""#);
+    session("a session in the role of staff", "customer", "staff");
+    session(
+        "a session in the app without a key",
+        r#""cnf":""#,
+        r#""cnf":"x"#,
+    );
+    session("a session for a staff person", "pty_", "stf_");
+    let made = ED25519.make(&common_of("pin-1", &pin_proof()), &pin_proof());
+    let mut pin = |name, from, to| add(name, PinProof::TYP, &made, from, to);
+    pin("a PIN proof of six minutes", FIVE_MINUTES, "09:21:04.120Z");
+    pin("a PIN proof for an unknown purpose", "approve", "pay");
+    pin(
+        "a PIN that is set in the future",
+        "2026-10-01",
+        "2026-12-24",
+    );
+    let start = UssdInput::start(w("operator-session-1"), &w("+251911223344"));
+    let made = ED25519.make(&common_of("input-1", &start), &start);
+    add(
+        "an unknown input on USSD",
+        UssdInput::TYP,
+        &made,
+        "start",
+        "end",
+    );
+    let made = ED25519.make(&common_of(SOFTWARE_ID, &software()), &software());
+    let mut software = |name, from, to| add(name, Software::TYP, &made, from, to);
+    let one = format!(r#"["{CELL}"]"#);
+    let two = format!(r#"["{CELL}","{AUDIENCE}"]"#);
+    software("software for a second audience", &one, &two);
+    software(
+        "software with a jti that is no UUID",
+        SOFTWARE_ID,
+        "payment-1",
+    );
+    software(
+        "software with a destination without a form",
+        "bank:CBETETAA:",
+        "",
+    );
+    software(
+        "software with a hyphen in a number",
+        "1000123456789",
+        "1000-123456789",
+    );
+}
+
+/// The end of a statement that lives five minutes.
+const FIVE_MINUTES: &str = "09:20:04.120Z";
+
 fn wrong_forms(rows: &mut Rows, text: &str) {
     let header = P256.header(Permit::TYP);
     let payload = unbase64url(text.split('.').nth(1).unwrap());
@@ -368,7 +454,10 @@ fn wrong_forms(rows: &mut Rows, text: &str) {
 #[test]
 #[ignore = "writes the files that the other tests read"]
 fn write_the_vectors() {
-    write("keys.json", &[&P256, &ED25519, &STRANGER].map(key_row));
+    write(
+        "keys.json",
+        &[&P256, &OTHER_P256, &ED25519, &STRANGER].map(key_row),
+    );
     write("canonical.json", &canonical_rows());
     let mut rows = Rows::default();
     every_type(&mut rows);
@@ -376,5 +465,6 @@ fn write_the_vectors() {
     wrong_receivers(&mut rows, made.as_str());
     wrong_payloads(&mut rows, made.as_str());
     wrong_forms(&mut rows, made.as_str());
+    wrong_persons(&mut rows);
     write("statements.json", &rows.0);
 }

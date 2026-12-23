@@ -14,19 +14,18 @@
 
 pub mod confirm;
 pub mod evidence;
+pub mod files;
 pub mod permitted;
 pub mod person;
-
-use std::path::PathBuf;
 
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, Ed25519KeyPair};
 use proofs::{
     Algorithm, Amount, CardAsk, CardSeen, CellId, Common, Connector, Cover, Covered, Env, Exit,
     Expected, Gate, Hash, HoldSeen, InboundSeen, Instant, Instruction, Key, Keys, Kind, Match,
-    Object, OutcomeSeen, PayeeSeen, Permit, PersonSeen, PersonWay, ProofClass, Refusal, Root,
-    Scope, Seen, SeenResult, ServiceLevel, Statement, Stop, StopAction, Unchecked, Usage, Value,
-    Witness, Word,
+    OutcomeSeen, PayeeSeen, Permit, PersonSeen, PersonWay, ProofClass, Refusal, Root, Scope, Seen,
+    SeenResult, ServiceLevel, Statement, Stop, StopAction, Tolerance, Unchecked, Usage, Witness,
+    Word,
 };
 
 pub const CELL: &str = "cel_01jv0000000000000000000000";
@@ -218,6 +217,7 @@ pub fn expected(cell: &CellId) -> Expected<'_> {
         cell,
         env: Env::Live,
         now: w(MADE),
+        tolerance: Tolerance::default(),
     }
 }
 
@@ -464,32 +464,6 @@ fn every_seen(visitor: &mut impl Visitor) {
     for (name, seen) in kinds {
         visitor.visit(&format!("connector, {name}"), "seen-1", connector(seen));
     }
-}
-
-/// A file of the vectors.
-pub fn vectors(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("vectors")
-        .join(name)
-}
-
-/// A line of a file of the vectors.
-pub fn row(members: &[(&str, &str)]) -> Object {
-    let mut row = Object::new();
-    for (name, value) in members {
-        row.put(name, Value::Text((*value).to_owned())).unwrap();
-    }
-    row
-}
-
-pub fn key_row(key: &TestKey) -> Object {
-    row(&[
-        ("alg", &key.alg.write()),
-        ("kid", key.kid),
-        ("test_only_private_hex", key.private),
-        ("public_hex", key.public),
-        ("use", "tests only: a published key that protects nothing"),
-    ])
 }
 
 /// The text of a right permit.
