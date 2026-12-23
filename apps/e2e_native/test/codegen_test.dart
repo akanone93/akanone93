@@ -3,7 +3,6 @@
 
 import 'package:e2e_native/e2e_native.dart';
 import 'package:e2e_native/plux/plux.g.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_flutter/plux_flutter.dart';
 
