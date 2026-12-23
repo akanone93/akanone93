@@ -676,6 +676,12 @@ func checkVariableKey(key string) error {
 	return nil
 }
 
+// keyTarget names a variable or a secret of an environment in the audit
+// log: the environment and the key, never the value (SEC-140, SEC-092).
+func keyTarget(env dbgen.Environment, key string) string {
+	return storage.ID(env.ID) + "/" + key
+}
+
 // SetVariable sets a non-secret variable of an environment.
 func (s *Service) SetVariable(ctx context.Context, p auth.Principal, envID, key, value string) (Variable, error) {
 	if err := checkVariableKey(key); err != nil {
@@ -695,7 +701,7 @@ func (s *Service) SetVariable(ctx context.Context, p auth.Principal, envID, key,
 			return failure(err, "variable")
 		}
 		out = Variable{Key: row.Key, Value: row.Value}
-		return s.record(ctx, tx, p, audit.VariableSet, "environment", envID)
+		return s.record(ctx, tx, p, audit.VariableSet, "variable", keyTarget(env, row.Key))
 	})
 	return out, err
 }
@@ -760,7 +766,7 @@ func (s *Service) SetSecret(ctx context.Context, p auth.Principal, envID, key, v
 			return failure(err, "secret")
 		}
 		out = Secret{Key: row.Key, Hint: row.Hint, UpdatedAt: storage.Time(row.UpdatedAt), UpdatedBy: storage.ID(row.UpdatedBy)}
-		return s.record(ctx, tx, p, audit.SecretSet, "environment", envID)
+		return s.record(ctx, tx, p, audit.SecretSet, "secret", keyTarget(env, row.Key))
 	})
 	return out, err
 }
@@ -852,7 +858,7 @@ func (s *Service) DeleteSecret(ctx context.Context, p auth.Principal, envID, key
 		if n == 0 {
 			return plxerr.New(plxerr.ResourceNotFound, "no such secret")
 		}
-		return s.record(ctx, tx, p, audit.SecretDeleted, "environment", envID)
+		return s.record(ctx, tx, p, audit.SecretDeleted, "secret", keyTarget(env, key))
 	})
 }
 
