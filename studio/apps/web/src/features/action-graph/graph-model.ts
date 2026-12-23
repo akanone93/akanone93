@@ -234,18 +234,30 @@ export interface Port {
   readonly type: string;
 }
 
+/** The steps that always leave by one of their branches: nothing follows them on `next` or `onSuccess`. */
+const ALWAYS_BRANCH: ReadonlySet<string> = new Set([
+  "biometricAuth",
+  "condition",
+  "requestPermission",
+  "switch",
+  "validateForm",
+]);
+
+/** The steps that run their branches first and then continue (ACT-005): their own port comes last. */
+const RUNS_BRANCHES: ReadonlySet<string> = new Set(["forEach", "parallel"]);
+
 /**
- * The ports of a step (§5): a step with branches has one per branch, a step with an output continues on
- * `onSuccess`, any other on `next`; every step has `onError`. Branches that the step's list input names
+ * The ports of a step (§5): one per branch; `onSuccess` for a step with an output, `next` for any other, unless
+ * the step always takes a branch; and `onError` for every step. Branches that the step's list input names
  * (`branchesFrom`) come from the document.
  */
 export function portsOf(entry: CatalogueEntry | undefined, step: Step): readonly Port[] {
-  const named = branchNames(entry, step);
+  const branches: Port[] = branchNames(entry, step).map((name) => ({ name, kind: "branch", type: "" }));
   const out = entry?.output ?? "";
-  const first: Port[] =
-    named.length > 0
-      ? named.map((name) => ({ name, kind: "branch", type: "" }))
-      : [{ name: out === "" ? "next" : "onSuccess", kind: out === "" ? "next" : "onSuccess", type: out }];
+  const own: Port[] = ALWAYS_BRANCH.has(step.action)
+    ? []
+    : [{ name: out === "" ? "next" : "onSuccess", kind: out === "" ? "next" : "onSuccess", type: out }];
+  const first = RUNS_BRANCHES.has(step.action) ? [...branches, ...own] : [...own, ...branches];
   return [...first, { name: "onError", kind: "onError", type: "" }];
 }
 
