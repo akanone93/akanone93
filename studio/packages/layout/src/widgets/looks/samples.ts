@@ -172,6 +172,12 @@ const chipStates: readonly (Props & { readonly without?: readonly string[]; read
 const extraStates: Readonly<Record<string, readonly Extra[]>> = {
   AppBar: [{ elevation: 4, shadowColor: "#000000FF" }, { toolbarHeight: 10 }, { drawers: true, without: ["leading"] }],
   SafeArea: [{ covered: true }],
+  TextField: [
+    { value: "Typed", text: "Typed" },
+    { value: "Typed", text: "Typed", obscureText: true },
+  ],
+  TextFormField: [{ initialValue: "Typed" }, { initialValue: "Typed", obscureText: true }],
+  CupertinoTextField: [{ text: "Typed" }],
   BottomAppBar: [{ shadowColor: "#000000FF" }],
   Drawer: [{ shadowColor: "#000000FF" }],
   NavigationBar: [{ shadowColor: "#000000FF" }],
