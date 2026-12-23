@@ -7,12 +7,16 @@ use core::fmt;
 use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
 
-use kit_errors::{Failure, GeneralError};
+use kit_errors::{Failure, GeneralError, Unresolved};
+use kit_ids::MovementId;
 use serde_json::Value;
 
-use crate::refusal::{general, is_fault};
-use crate::samples::{Case, RefusalCase, read};
-use crate::{Call, ContractError, Operation, Refusal, Wire, registered};
+use crate::refusal::{general, is_fault, unknown_code};
+use crate::samples::{Case, RefusalCase, UnknownCase, read};
+use crate::wire::member;
+use crate::{
+    Admitted, ContractError, Declared, Effect, Halt, Operation, Refusal, Scope, Wire, registered,
+};
 
 /// Why a script cannot be used: its text, or a request that it does not foresee.
 #[derive(Debug)]
@@ -26,29 +30,54 @@ impl fmt::Display for ScriptFault {
 
 impl core::error::Error for ScriptFault {}
 
-/// Principal, operation and key: the scope in which a first answer is kept.
-type Scope = (&'static str, String, &'static str, String);
+fn unusable(fault: String) -> Failure {
+    Failure::internal(ScriptFault(fault))
+}
+
+/// A place in which a first answer is kept; each part of a file has its own.
+type Place = (Scope, Option<u64>);
 
 #[derive(Default)]
 struct Memory {
     /// Request and first answer of every key.
-    first: BTreeMap<Scope, (Value, Reply)>,
+    first: BTreeMap<Place, (Value, Reply)>,
     /// How often a request was carried out.
     turns: BTreeMap<String, usize>,
     carried_out: Vec<String>,
+    effects: usize,
 }
 
 #[derive(Clone)]
 enum Reply {
     Answer(Value),
     Refusal(RefusalCase),
+    Unknown(UnknownCase),
+}
+
+impl Reply {
+    fn of(case: &Case) -> Option<Self> {
+        let answer = case.answer.clone().map(Self::Answer);
+        let refusal = || case.refusal.clone().map(Self::Refusal);
+        let unknown = || case.unknown.clone().map(Self::Unknown);
+        answer.or_else(refusal).or_else(unknown)
+    }
+
+    /// Whether it ends the intention: an answer, or a refusal by a module.
+    fn lasts(&self) -> bool {
+        match self {
+            Self::Answer(_) => true,
+            Self::Refusal(refusal) => !refusal.code.starts_with("WLT-00"),
+            Self::Unknown(_) => false,
+        }
+    }
 }
 
 /// Answers requests from a list of cases. A request that several cases name gets their answers
 /// one after the other and then always the last. A request that no case names is a fault of the
 /// test and gives `WLT-0001`.
+///
+/// A case that names the caller or the approval of a request is preferred to one that does not.
 pub struct Script {
-    table: &'static [Operation],
     cases: Vec<Case>,
     memory: Mutex<Memory>,
 }
@@ -57,23 +86,33 @@ impl Script {
     /// Reads a script for the operations of a table.
     ///
     /// # Errors
-    /// The case that cannot be read, or that names an unknown operation or code.
+    /// The case that cannot be read, that names an unknown operation or code, or that lets an
+    /// operation end unknown that does not act.
     pub fn read(text: &str, table: &'static [Operation]) -> Result<Self, ScriptFault> {
         let cases = read(text).map_err(ScriptFault)?;
         for case in &cases {
-            if Operation::find(table, &case.operation).is_err() {
-                let fault = format!("{}: no operation {}", case.name, case.operation);
-                return Err(ScriptFault(fault));
-            }
+            let fault = |what: String| Err(ScriptFault(format!("{}: {what}", case.name)));
+            let Ok(operation) = Operation::find(table, &case.operation) else {
+                return fault(format!("no operation {}", case.operation));
+            };
             if let Some(refusal) = &case.refusal
                 && registered(&refusal.code).is_none()
             {
-                let fault = format!("{}: no code {}", case.name, refusal.code);
-                return Err(ScriptFault(fault));
+                return fault(format!("no code {}", refusal.code));
+            }
+            if let Some(unknown) = &case.unknown {
+                if operation.effect != Effect::Acts {
+                    return fault("only an operation that acts can end unknown".to_owned());
+                }
+                if unknown_code(&unknown.code).is_none() {
+                    return fault(format!(
+                        "{} is not the code of an unknown result",
+                        unknown.code
+                    ));
+                }
             }
         }
         Ok(Self {
-            table,
             cases,
             memory: Mutex::default(),
         })
@@ -93,102 +132,144 @@ impl Script {
         memory.carried_out.clone()
     }
 
-    /// Answers one request as the script says. A change is kept by its key: a repeat gets the
-    /// first answer, other content is refused with `WLT-0007`. A general refusal is not kept,
-    /// so that a lost answer can be followed by the result.
+    /// How many changes were carried out: requests of an operation that changes something,
+    /// except repeats and refusals.
+    #[must_use]
+    pub fn effects(&self) -> usize {
+        let memory = self.memory.lock().unwrap_or_else(PoisonError::into_inner);
+        memory.effects
+    }
+
+    /// Answers one request of an operation that reads or writes.
     ///
     /// # Errors
-    /// The refusal of the script, or of the declaration of the operation.
-    pub fn answer<Q: Wire, A: Wire, E: ContractError>(
+    /// The refusal of the script.
+    pub fn answer<O: Declared, E: ContractError>(
         &self,
-        call: &Call,
-        name: &str,
-        request: &Q,
-    ) -> Result<A, Refusal<E>> {
-        let operation = Operation::find(self.table, name)?;
-        operation.admit(call)?;
+        admitted: &Admitted<O>,
+        request: &O::Request,
+    ) -> Result<O::Answer, Refusal<E>> {
+        match self.reply(admitted, request)? {
+            Reply::Answer(answer) => Ok(answered::<O>(answer)?),
+            Reply::Refusal(refusal) => Err(refused(refusal)?),
+            Reply::Unknown(_) => Err(unusable("only an operation that acts".to_owned()).into()),
+        }
+    }
+
+    /// Answers one request of an operation that acts.
+    ///
+    /// # Errors
+    /// The refusal or the unknown result of the script.
+    pub fn act<O: Declared, E: ContractError>(
+        &self,
+        admitted: &Admitted<O>,
+        request: &O::Request,
+    ) -> Result<O::Answer, Halt<E>> {
+        match self.reply(admitted, request)? {
+            Reply::Answer(answer) => Ok(answered::<O>(answer)?),
+            Reply::Refusal(refusal) => Err(refused::<E>(refusal)?.into()),
+            Reply::Unknown(UnknownCase { code, movement_id }) => {
+                let movement = MovementId::parse(&movement_id).ok();
+                let known = unknown_code(&code).zip(movement);
+                let (code, movement) = known.ok_or_else(|| unusable(format!("no {code}")))?;
+                Err(Unresolved::new(code, movement).into())
+            }
+        }
+    }
+
+    /// The reply of the script. A change is kept by its key: a repeat gets the first reply,
+    /// other content is refused with `WLT-0007`. A general refusal and an unknown result are
+    /// not kept, so that a lost answer can be followed by the result.
+    fn reply<O: Declared>(
+        &self,
+        admitted: &Admitted<O>,
+        request: &O::Request,
+    ) -> Result<Reply, Failure> {
+        let operation = O::OPERATION;
         let content = request.write();
         let mut memory = self.memory.lock().unwrap_or_else(PoisonError::into_inner);
-        let scope = call.key().map(|key| {
-            let principal = call.principal();
-            let caller = principal.caller().word();
-            let name = principal.name().to_owned();
-            (caller, name, operation.name, key.to_string())
-        });
-        let kept = scope.as_ref().and_then(|scope| memory.first.get(scope));
-        if let Some((first, reply)) = kept {
+        let position = member(&content, operation.part)
+            .map(|part| part.get("position").and_then(Value::as_u64).unwrap_or(0));
+        let place = admitted.scope().map(|scope| (scope, position));
+        let place = place.filter(|_| operation.changes());
+        if let Some((first, reply)) = place.as_ref().and_then(|p| memory.first.get(p)) {
             if *first != content {
                 return Err(GeneralError::KeyReused.into());
             }
-            return deliver(reply.clone());
+            return Ok(reply.clone());
         }
-        let reply = self.next::<Q>(&mut memory, operation.name, &content);
-        let reply = reply?;
-        if let Some(scope) = scope
-            && operation.changes()
-            && lasts(&reply)
-        {
-            memory.first.insert(scope, (content, reply.clone()));
+        let reply = self.next(&mut memory, admitted, &content)?;
+        memory.carried_out.push(operation.name.to_owned());
+        if operation.changes() && !matches!(reply, Reply::Refusal(_)) {
+            memory.effects = memory.effects.saturating_add(1);
         }
-        drop(memory);
-        deliver(reply)
+        if let Some(place) = place.filter(|_| reply.lasts()) {
+            memory.first.insert(place, (content, reply.clone()));
+        }
+        Ok(reply)
     }
 
-    fn next<Q: Wire>(
+    fn next<O: Declared>(
         &self,
         memory: &mut Memory,
-        name: &str,
+        admitted: &Admitted<O>,
         content: &Value,
     ) -> Result<Reply, Failure> {
+        let name = O::OPERATION.name;
+        let caller = admitted.principal().caller().word();
+        let shown = admitted.evidence().words();
+        let same = |wanted: &Value| {
+            O::Request::read(wanted.clone()).is_ok_and(|request| request.write() == *content)
+        };
         let fits = |case: &&Case| {
-            let same = |wanted: &Value| {
-                Q::read(wanted.clone()).is_ok_and(|request| request.write() == *content)
-            };
-            case.operation == name && case.request.as_ref().is_none_or(same)
+            case.operation == name
+                && case.request.as_ref().is_none_or(same)
+                && case.approval().is_none_or(|words| words == shown)
         };
         let fitting: Vec<&Case> = self.cases.iter().filter(fits).collect();
-        let turn = memory.turns.entry(format!("{name} {content}")).or_default();
-        let case = fitting.get(*turn).or(fitting.last()).ok_or_else(|| {
-            let fault = format!("no case for this request of {name}");
-            Failure::internal(ScriptFault(fault))
-        })?;
+        let own = |case: &Case| case.caller.as_deref().is_none_or(|word| word == caller);
+        let exact = |case: &Case| {
+            usize::from(case.caller.is_some()).saturating_add(usize::from(case.approval.is_some()))
+        };
+        let best = fitting.iter().filter(|c| own(c)).map(|c| exact(c)).max();
+        let chosen: Vec<&Case> = match best {
+            Some(best) => {
+                let is_best = |c: &&Case| own(c) && exact(c) == best;
+                fitting.into_iter().filter(is_best).collect()
+            }
+            None => fitting.into_iter().filter(|c| !c.foreign).collect(),
+        };
+        let turn = memory
+            .turns
+            .entry(format!("{name} {caller} {shown:?} {content}"));
+        let turn = turn.or_default();
+        let case = chosen.get(*turn).or(chosen.last());
         *turn = turn.saturating_add(1);
-        memory.carried_out.push(name.to_owned());
-        match (&case.answer, &case.refusal) {
-            (Some(answer), _) => Ok(Reply::Answer(answer.clone())),
-            (None, Some(refusal)) => Ok(Reply::Refusal(refusal.clone())),
-            (None, None) => Err(Failure::internal(ScriptFault(case.name.clone()))),
-        }
+        let reply = case.and_then(|case| Reply::of(case));
+        reply.ok_or_else(|| unusable(format!("no case for this request of {name} by {caller}")))
     }
 }
 
-/// Whether a reply ends the intention: an answer, or a refusal by a module.
-fn lasts(reply: &Reply) -> bool {
-    match reply {
-        Reply::Answer(_) => true,
-        Reply::Refusal(refusal) => !refusal.code.starts_with("WLT-00"),
-    }
+fn unreadable(misfit: crate::Misfit) -> Failure {
+    unusable(format!("a reply does not fit its type: {misfit:?}"))
 }
 
-fn deliver<A: Wire, E: ContractError>(reply: Reply) -> Result<A, Refusal<E>> {
-    let unusable = |fault: String| Failure::internal(ScriptFault(fault));
-    let unreadable = |misfit| unusable(format!("a reply does not fit its type: {misfit:?}"));
-    match reply {
-        Reply::Answer(answer) => Ok(A::read(answer).map_err(unreadable)?),
-        Reply::Refusal(RefusalCase { code, values }) => {
-            let known = registered(&code).filter(|code| !is_fault(*code));
-            let known = known.ok_or_else(|| unusable(format!("{code} is no refusal")))?;
-            if let Some(error) = general(known) {
-                return Err(error.into());
-            }
-            if let Some(error) = E::build(known, values.clone()).map_err(unreadable)? {
-                return Err(error.into());
-            }
-            let below = E::below(known, values).map_err(unreadable)?;
-            Err(match below {
-                Some(refused) => refused.into(),
-                None => unusable(format!("{code} is of no module below")).into(),
-            })
-        }
+fn answered<O: Declared>(answer: Value) -> Result<O::Answer, Failure> {
+    O::Answer::read(answer).map_err(unreadable)
+}
+
+/// The refusal of a case, or the fault that makes the case unusable.
+fn refused<E: ContractError>(case: RefusalCase) -> Result<Refusal<E>, Failure> {
+    let RefusalCase { code, values } = case;
+    let known = registered(&code).filter(|code| !is_fault(*code));
+    let known = known.ok_or_else(|| unusable(format!("{code} is no refusal")))?;
+    if let Some(error) = general(known) {
+        return Ok(error.into());
     }
+    if let Some(error) = E::build(known, values.clone()).map_err(unreadable)? {
+        return Ok(error.into());
+    }
+    let below = E::below(known, values).map_err(unreadable)?;
+    let below = below.ok_or_else(|| unusable(format!("{code} is of no module below")))?;
+    Ok(below.into())
 }

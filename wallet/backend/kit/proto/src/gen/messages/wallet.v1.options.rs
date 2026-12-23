@@ -513,24 +513,22 @@ impl ::buffa::Enumeration for Effect {
     }
 }
 /// What the request layer checks for one operation. A field that is not set
-/// leaves the declaration incomplete; an empty text says that none is needed.
+/// leaves the declaration incomplete; an empty text says that none is needed. An
+/// empty list says the same, and is compared with the document of the module.
 #[derive(Clone, PartialEq, Default)]
 #[derive(::serde::Serialize, ::serde::Deserialize)]
 #[serde(default)]
 pub struct Declaration {
-    /// Permission that the principal must hold.
+    /// Permissions of staff and rights of persons who act for a company, a shop or
+    /// a partner that open the operation. The caller must hold at least one.
     ///
     /// Field 1: `permission`
     #[serde(
         rename = "permission",
-        skip_serializing_if = "::core::option::Option::is_none"
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
-    pub permission: ::core::option::Option<::buffa::alloc::string::String>,
-    /// Right to act for another party or outlet that must be held.
-    ///
-    /// Field 2: `right`
-    #[serde(rename = "right", skip_serializing_if = "::core::option::Option::is_none")]
-    pub right: ::core::option::Option<::buffa::alloc::string::String>,
+    pub permission: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
     /// Feature that must be switched on.
     ///
     /// Field 3: `feature`
@@ -604,7 +602,6 @@ impl ::core::fmt::Debug for Declaration {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("Declaration")
             .field("permission", &self.permission)
-            .field("right", &self.right)
             .field("feature", &self.feature)
             .field("assurance", &self.assurance)
             .field("approval", &self.approval)
@@ -623,26 +620,6 @@ impl Declaration {
     pub const TYPE_URL: &'static str = "type.googleapis.com/wallet.v1.Declaration";
 }
 impl Declaration {
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::permission`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_permission(
-        mut self,
-        value: impl Into<::buffa::alloc::string::String>,
-    ) -> Self {
-        self.permission = Some(value.into());
-        self
-    }
-    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
-    #[inline]
-    ///Sets [`Self::right`] to `Some(value)`, consuming and returning `self`.
-    pub fn with_right(
-        mut self,
-        value: impl Into<::buffa::alloc::string::String>,
-    ) -> Self {
-        self.right = Some(value.into());
-        self
-    }
     #[must_use = "with_* setters return `self` by value; assign or chain the result"]
     #[inline]
     ///Sets [`Self::feature`] to `Some(value)`, consuming and returning `self`.
@@ -674,10 +651,7 @@ impl ::buffa::Message for Declaration {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.permission {
-            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
-        }
-        if let Some(ref v) = self.right {
+        for v in &self.permission {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let Some(ref v) = self.feature {
@@ -720,11 +694,8 @@ impl ::buffa::Message for Declaration {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.permission {
+        for v in &self.permission {
             ::buffa::types::put_string_field(1u32, v, buf);
-        }
-        if let Some(ref v) = self.right {
-            ::buffa::types::put_string_field(2u32, v, buf);
         }
         if let Some(ref v) = self.feature {
             ::buffa::types::put_string_field(3u32, v, buf);
@@ -774,22 +745,11 @@ impl ::buffa::Message for Declaration {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(
-                    self
-                        .permission
-                        .get_or_insert_with(::buffa::alloc::string::String::new),
-                    buf,
+                let __elem = ::buffa::types::decode_string(buf)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
                 )?;
-            }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                ::buffa::types::merge_string(
-                    self.right.get_or_insert_with(::buffa::alloc::string::String::new),
-                    buf,
-                )?;
+                self.permission.push(__elem);
             }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -865,8 +825,7 @@ impl ::buffa::Message for Declaration {
         ::core::result::Result::Ok(())
     }
     fn clear(&mut self) {
-        self.permission = ::core::option::Option::None;
-        self.right = ::core::option::Option::None;
+        self.permission.clear();
         self.feature = ::core::option::Option::None;
         self.assurance = ::buffa::EnumValue::from(0);
         self.approval = ::buffa::EnumValue::from(0);

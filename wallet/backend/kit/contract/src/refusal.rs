@@ -5,7 +5,6 @@
 
 use core::fmt;
 
-use kit_errors::codes::general::General;
 use kit_errors::{Code, Failure, GeneralError, ModuleError, codes};
 
 use crate::{Misfit, Object, Wire};
@@ -185,5 +184,16 @@ pub(crate) fn general(code: Code) -> Option<GeneralError> {
 /// Whether a code belongs to the fault of a program.
 #[cfg(any(feature = "suite", feature = "fake"))]
 pub(crate) fn is_fault(code: Code) -> bool {
-    code == General::INTERNAL.code()
+    code == codes::general::General::INTERNAL.code()
+}
+
+/// The code of an unknown result; nothing for the code of a refusal.
+#[cfg(any(feature = "suite", feature = "fake"))]
+pub(crate) fn unknown_code(text: &str) -> Option<kit_errors::UnknownCode> {
+    let all = [
+        kit_errors::UnknownCode::DEADLINE_EXCEEDED,
+        codes::connectors::Connectors::OUTCOME_UNKNOWN,
+    ];
+    all.into_iter()
+        .find(|known| known.code().to_string() == text)
 }

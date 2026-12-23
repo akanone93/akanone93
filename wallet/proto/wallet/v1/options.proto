@@ -51,12 +51,14 @@ enum Effect {
 }
 
 // What the request layer checks for one operation. A field that is not set
-// leaves the declaration incomplete; an empty text says that none is needed.
+// leaves the declaration incomplete; an empty text says that none is needed. An
+// empty list says the same, and is compared with the document of the module.
 message Declaration {
-  // Permission that the principal must hold.
-  optional string permission = 1;
-  // Right to act for another party or outlet that must be held.
-  optional string right = 2;
+  // Permissions of staff and rights of persons who act for a company, a shop or
+  // a partner that open the operation. The caller must hold at least one.
+  repeated string permission = 1;
+  reserved 2;
+  reserved "right";
   // Feature that must be switched on.
   optional string feature = 3;
   // Lowest assurance level that is accepted.

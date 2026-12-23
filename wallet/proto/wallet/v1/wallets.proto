@@ -17,8 +17,6 @@ service WalletService {
   // Opens a wallet with its evidence, or returns the one that exists already.
   rpc Open(WalletServiceOpenRequest) returns (WalletServiceOpenResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -30,8 +28,6 @@ service WalletService {
   // Accepts or declines a place as holder of a wallet.
   rpc AnswerInvitation(WalletServiceAnswerInvitationRequest) returns (WalletServiceAnswerInvitationResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -43,8 +39,6 @@ service WalletService {
   // Changes the holders of a wallet, or who approves a debit.
   rpc SetHolders(WalletServiceSetHoldersRequest) returns (WalletServiceSetHoldersResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -56,8 +50,7 @@ service WalletService {
   // One wallet with its holders and restrictions.
   rpc Get(WalletServiceGetRequest) returns (WalletServiceGetResponse) {
     option (declaration) = {
-      permission: "wallet.wallet.view"
-      right: ""
+      permission: ["wallet.wallet.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -67,8 +60,7 @@ service WalletService {
   // Wallets by party, owner, kind, currency and state, in pages.
   rpc List(WalletServiceListRequest) returns (WalletServiceListResponse) {
     option (declaration) = {
-      permission: "wallet.wallet.view"
-      right: ""
+      permission: ["wallet.wallet.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -78,8 +70,7 @@ service WalletService {
   // The balance of a wallet with its active holds.
   rpc GetBalance(WalletServiceGetBalanceRequest) returns (WalletServiceGetBalanceResponse) {
     option (declaration) = {
-      permission: "wallet.wallet.view"
-      right: ""
+      permission: ["wallet.wallet.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -89,8 +80,7 @@ service WalletService {
   // The entries of a wallet, newest first, in pages.
   rpc ListEntries(WalletServiceListEntriesRequest) returns (WalletServiceListEntriesResponse) {
     option (declaration) = {
-      permission: "wallet.wallet.view"
-      right: ""
+      permission: ["wallet.wallet.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
@@ -100,8 +90,7 @@ service WalletService {
   // Blocks a side or an amount of a wallet.
   rpc SetRestriction(WalletServiceSetRestrictionRequest) returns (WalletServiceSetRestrictionResponse) {
     option (declaration) = {
-      permission: "wallet.wallet.restrict"
-      right: ""
+      permission: ["wallet.wallet.restrict"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -112,8 +101,7 @@ service WalletService {
   // Lifts a restriction of the own source.
   rpc LiftRestriction(WalletServiceLiftRestrictionRequest) returns (WalletServiceLiftRestrictionResponse) {
     option (declaration) = {
-      permission: "wallet.wallet.release"
-      right: ""
+      permission: ["wallet.wallet.release"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -124,8 +112,6 @@ service WalletService {
   // Makes a dormant wallet usable again.
   rpc Reactivate(WalletServiceReactivateRequest) returns (WalletServiceReactivateResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -137,8 +123,6 @@ service WalletService {
   // Claims kept money for its owner.
   rpc Claim(WalletServiceClaimRequest) returns (WalletServiceClaimResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -150,8 +134,7 @@ service WalletService {
   // Decides on a claim by somebody other than the owner.
   rpc DecideClaim(WalletServiceDecideClaimRequest) returns (WalletServiceDecideClaimResponse) {
     option (declaration) = {
-      permission: "wallet.wallet.estate"
-      right: ""
+      permission: ["wallet.wallet.estate"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -162,8 +145,7 @@ service WalletService {
   // Releases the shares of an estate for payment.
   rpc ReleaseEstate(WalletServiceReleaseEstateRequest) returns (WalletServiceReleaseEstateResponse) {
     option (declaration) = {
-      permission: "wallet.wallet.estate"
-      right: ""
+      permission: ["wallet.wallet.estate"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -174,8 +156,7 @@ service WalletService {
   // Releases a list of items for payment to the authority.
   rpc ReleaseHandOver(WalletServiceReleaseHandOverRequest) returns (WalletServiceReleaseHandOverResponse) {
     option (declaration) = {
-      permission: "wallet.wallet.estate"
-      right: ""
+      permission: ["wallet.wallet.estate"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -186,8 +167,7 @@ service WalletService {
   // Kept money by party, wallet and state, in pages.
   rpc ListUnclaimed(WalletServiceListUnclaimedRequest) returns (WalletServiceListUnclaimedResponse) {
     option (declaration) = {
-      permission: "wallet.wallet.estate"
-      right: ""
+      permission: ["wallet.wallet.estate"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -197,8 +177,7 @@ service WalletService {
   // One item of kept money.
   rpc GetUnclaimed(WalletServiceGetUnclaimedRequest) returns (WalletServiceGetUnclaimedResponse) {
     option (declaration) = {
-      permission: "wallet.wallet.estate"
-      right: ""
+      permission: ["wallet.wallet.estate"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -208,8 +187,7 @@ service WalletService {
   // One estate with its shares.
   rpc GetEstate(WalletServiceGetEstateRequest) returns (WalletServiceGetEstateResponse) {
     option (declaration) = {
-      permission: "wallet.wallet.estate"
-      right: ""
+      permission: ["wallet.wallet.estate"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -219,8 +197,7 @@ service WalletService {
   // Closes an empty wallet that nothing uses.
   rpc Close(WalletServiceCloseRequest) returns (WalletServiceCloseResponse) {
     option (declaration) = {
-      permission: "wallet.wallet.close"
-      right: ""
+      permission: ["wallet.wallet.close"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
@@ -232,8 +209,6 @@ service WalletService {
   // What keeps the wallets of a party from being closed.
   rpc ListObligations(WalletServiceListObligationsRequest) returns (WalletServiceListObligationsResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -243,8 +218,6 @@ service WalletService {
   // Closes all wallets of a party.
   rpc CloseAll(WalletServiceCloseAllRequest) returns (WalletServiceCloseAllResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -255,8 +228,6 @@ service WalletService {
   // Hands over balance and items of one version of a bank statement.
   rpc PutStatement(WalletServicePutStatementRequest) returns (WalletServicePutStatementResponse) {
     option (declaration) = {
-      permission: ""
-      right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -267,8 +238,7 @@ service WalletService {
   // A proof that the money of customers is covered.
   rpc GetSafeguarding(WalletServiceGetSafeguardingRequest) returns (WalletServiceGetSafeguardingResponse) {
     option (declaration) = {
-      permission: "wallet.wallet.view"
-      right: ""
+      permission: ["wallet.wallet.view"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -278,8 +248,7 @@ service WalletService {
   // Makes a proof with the present balances.
   rpc RunSafeguarding(WalletServiceRunSafeguardingRequest) returns (WalletServiceRunSafeguardingResponse) {
     option (declaration) = {
-      permission: "wallet.wallet.safeguard"
-      right: ""
+      permission: ["wallet.wallet.safeguard"]
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
@@ -599,7 +568,7 @@ message Wallet {
   optional string party_id = 5;
   // Currency for life. Type: currency.
   string currency = 6;
-  // Visible number for receiving money. Type: code.
+  // Visible number for receiving money. Type: token.
   string number = 7;
   // State.
   WalletState state = 8;

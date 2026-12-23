@@ -257,7 +257,7 @@ kit_contract::message! {
         /// Currency for life.
         currency: kit_money::Currency,
         /// Visible number for receiving money.
-        number: kit_contract::Code,
+        number: kit_contract::Token,
         /// State.
         state: super::WalletState,
         /// Sides that any restriction blocks.

@@ -10,29 +10,38 @@ use std::path::Path;
 use kit_contract::{Approval, Caller};
 
 use super::{Document, read};
+use crate::map::Map;
 
 const MAP: &str = "\
 | Module | Prefix | Package | Purpose | May call | Step |
 |---|---|---|---|---|---|
 | [Notes](modules/notes.md) | `NOT` | `note` | Notes | — | 1 |
-| [Movement](modules/movement.md) | `MOV` | `movement` | Money | notes, ledger | 1 |
+| [Movement](modules/movement.md) | `MOV` | `movement` | Money | notes, cards | 1 |
 | [Cards](modules/cards.md) | `CRD` | `card` | Cards | notes (only `Get`) | 2 |
-| [Risk](modules/risk.md) | `RSK` | `risk` | Risk | ledger | 2 |
+| [Risk](modules/risk.md) | `RSK` | `risk` | Risk | cards | 2 |
 ";
 
 const FILE: &str = "\
+## 6. Operations
+
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
 | `note.Write`, `Erase` | `customer`, `system` (`movement`, `cards`), `staff` | Keep a [note](x.md) | `approve+`, `none`, `four-eyes+reason` |
-| `note.Get` | `customer`, `system` (after a request) | Read | `session` |
+| `note.Get` | `customer`, `system` | Read | `session` |
+
+## 7. Events
 
 | Event | When | Content |
 |---|---|---|
 | `note.written`, `note.erased` | Always | Note ID |
 
+## 9. Settings
+
 | Key | Default | Bounds | Set by | Change |
 |---|---|---|---|---|
 | `note.maxPerDay` | 5 | 1 – 9 | bank | tighten |
+
+## 10. Permissions
 
 | Permission | Allows | Operations |
 |---|---|---|
@@ -40,7 +49,7 @@ const FILE: &str = "\
 ";
 
 fn note(text: &str) -> Result<Document, String> {
-    read("notes", "notes.md", text, MAP)
+    read("notes", "notes.md", text, &Map::read(MAP).unwrap())
 }
 
 // Verifies: DLV-004.
@@ -67,19 +76,19 @@ fn operations_carry_callers_and_approvals() {
         (system.caller, system.needs.as_slice()),
         (Caller::System, &[Approval::None][..])
     );
-    assert_eq!(system.only, ["movement", "cards"]);
+    assert_eq!(system.modules, ["cards", "movement"]);
     assert_eq!(staff.needs, [Approval::FourEyes, Approval::Reason]);
-    let get = document.operations.last().unwrap();
-    let system = get.access.last().unwrap();
-    assert_eq!(system.condition.as_deref(), Some("after a request"));
-    assert_eq!(system.only, Vec::<String>::new());
+    let system = document.operations.last().unwrap().access.last().unwrap();
+    assert_eq!(system.modules, ["movement", "cards", "notes"]);
 }
 
 // Verifies: DLV-004.
 #[test]
 fn events_settings_permissions_and_callers_are_read() {
     let document = note(FILE).unwrap();
-    assert_eq!(document.events, ["written", "erased"]);
+    let event = document.events.first().unwrap();
+    assert_eq!(event.names, ["written", "erased"]);
+    assert_eq!(event.content, "Note ID");
     let setting = document.settings.first().unwrap();
     assert_eq!(
         (setting.keys.as_slice(), setting.default.as_str()),
@@ -100,19 +109,19 @@ fn events_settings_permissions_and_callers_are_read() {
 fn what_cannot_be_read_for_certain_is_refused_with_its_line() {
     for (from, to, wanted) in [
         (
-            "| `customer`, `system` (after",
-            "| `robot`, `system` (after",
-            "notes.md:4: unknown caller",
+            "| `customer`, `system` | Read",
+            "| `robot`, `system` | Read",
+            "notes.md:6: unknown caller",
         ),
         (
             "| Read | `session` |",
             "| Read | `maybe` |",
-            "notes.md:4: unknown approval maybe",
+            "notes.md:6: unknown approval maybe",
         ),
         (
             "| Read | `session` |",
             "| Read | `session`, `approve` |",
-            "several approvals",
+            "two approvals without words for the caller customer",
         ),
         (
             "| Read | `session` |",
@@ -122,14 +131,29 @@ fn what_cannot_be_read_for_certain_is_refused_with_its_line() {
         (
             "| Read | `session` |",
             "| Read |",
-            "notes.md:4: a row needs 4 cells",
+            "notes.md:6: a row needs 4 cells",
         ),
-        ("| `note.Get` |", "| Get |", "notes.md:4: no operation"),
+        ("| `note.Get` |", "| Get |", "notes.md:6: no operation"),
         ("| 5 | 1 – 9 |", "| 5 | |", "an incomplete setting"),
         (
             "| Operation | Caller |",
             "| Operation | Who |",
-            "no table of operations",
+            "notes.md:3: the header must be \"Operation | Caller | Purpose | Approval\"",
+        ),
+        (
+            "| Event | When | Content |",
+            "| Event | When | What |",
+            "notes.md:10: the header must be",
+        ),
+        (
+            "| Permission | Allows |",
+            "| Role | Allows |",
+            "or \"Right | Allows | Operations\"",
+        ),
+        (
+            "| Always | Note ID |",
+            "| Always | |",
+            "an incomplete event",
         ),
     ] {
         assert!(FILE.contains(from), "{from}");
@@ -137,9 +161,9 @@ fn what_cannot_be_read_for_certain_is_refused_with_its_line() {
         assert!(fault.contains(wanted), "{to}: {fault}");
     }
     assert!(
-        read("unknown", "x.md", FILE, MAP)
+        read("unknown", "x.md", FILE, &Map::read(MAP).unwrap())
             .unwrap_err()
-            .contains("no package")
+            .contains("no module unknown")
     );
 }
 
@@ -148,12 +172,14 @@ fn what_cannot_be_read_for_certain_is_refused_with_its_line() {
 fn the_files_of_ledger_and_wallets_are_read() {
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs");
     let map = std::fs::read_to_string(docs.join("module-map.md")).unwrap();
+    let map = Map::read(&map).unwrap();
     for (module, operations, events) in [("ledger", 20, 8), ("wallets", 23, 12)] {
         let file = docs.join(format!("modules/{module}.md"));
         let text = std::fs::read_to_string(file).unwrap();
         let document = read(module, module, &text, &map).unwrap();
         assert_eq!(document.operations.len(), operations, "{module}");
-        assert_eq!(document.events.len(), events, "{module}");
+        let named = document.events.iter().flat_map(|event| &event.names);
+        assert_eq!(named.count(), events, "{module}");
         assert!(!document.settings.is_empty() && !document.permissions.is_empty());
     }
 }

@@ -29,8 +29,14 @@ pub(crate) fn names(folder: &Path) -> Vec<String> {
     names
 }
 
+/// The register of all modules together, which is left over when no module is left.
+const SINGLE: &str = "registers/acts.json";
+
 fn stale(root: &Path, files: &Files) -> Vec<String> {
     let mut found = Vec::new();
+    if !files.contains_key(SINGLE) && root.join(SINGLE).exists() {
+        found.push(SINGLE.to_owned());
+    }
     for folder in OWNED {
         let paths = names(&root.join(folder))
             .into_iter()

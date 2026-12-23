@@ -2,17 +2,15 @@
 // source: wallet/v1/options.proto
 
 /// What the request layer checks for one operation. A field that is not set
-/// leaves the declaration incomplete; an empty text says that none is needed.
+/// leaves the declaration incomplete; an empty text says that none is needed. An
+/// empty list says the same, and is compared with the document of the module.
 #[derive(Clone, Debug, Default)]
 pub struct DeclarationView<'a> {
-    /// Permission that the principal must hold.
+    /// Permissions of staff and rights of persons who act for a company, a shop or
+    /// a partner that open the operation. The caller must hold at least one.
     ///
     /// Field 1: `permission`
-    pub permission: ::core::option::Option<&'a str>,
-    /// Right to act for another party or outlet that must be held.
-    ///
-    /// Field 2: `right`
-    pub right: ::core::option::Option<&'a str>,
+    pub permission: ::buffa::RepeatedView<'a, &'a str>,
     /// Feature that must be switched on.
     ///
     /// Field 3: `feature`
@@ -79,20 +77,6 @@ impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
         let view = self;
         let mut cur = cur;
         match tag.field_number() {
-            1u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                view.permission = Some(::buffa::types::borrow_str(&mut cur)?);
-            }
-            2u32 => {
-                ::buffa::encoding::check_wire_type(
-                    tag,
-                    ::buffa::encoding::WireType::LengthDelimited,
-                )?;
-                view.right = Some(::buffa::types::borrow_str(&mut cur)?);
-            }
             3u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -133,6 +117,17 @@ impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
                 view.confirmation = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.permission.push(__elem);
             }
             6u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -178,8 +173,7 @@ impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
         use ::buffa::alloc::string::ToString as _;
         let _ = __buffa_src;
         ::core::result::Result::Ok(super::super::Declaration {
-            permission: self.permission.map(|s| s.to_string()),
-            right: self.right.map(|s| s.to_string()),
+            permission: self.permission.iter().map(|s| s.to_string()).collect(),
             feature: self.feature.map(|s| s.to_string()),
             assurance: self.assurance,
             approval: self.approval,
@@ -198,10 +192,7 @@ impl<'a> ::buffa::ViewEncode<'a> for DeclarationView<'a> {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
         let mut size = 0u64;
-        if let Some(ref v) = self.permission {
-            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
-        }
-        if let Some(ref v) = self.right {
+        for v in &self.permission {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
         if let Some(ref v) = self.feature {
@@ -245,11 +236,8 @@ impl<'a> ::buffa::ViewEncode<'a> for DeclarationView<'a> {
     ) {
         #[allow(unused_imports)]
         use ::buffa::Enumeration as _;
-        if let Some(ref v) = self.permission {
+        for v in &self.permission {
             ::buffa::types::put_string_field(1u32, v, buf);
-        }
-        if let Some(ref v) = self.right {
-            ::buffa::types::put_string_field(2u32, v, buf);
         }
         if let Some(ref v) = self.feature {
             ::buffa::types::put_string_field(3u32, v, buf);
@@ -302,11 +290,8 @@ impl<'__a> ::serde::Serialize for DeclarationView<'__a> {
     ) -> ::core::result::Result<__S::Ok, __S::Error> {
         use ::serde::ser::SerializeMap as _;
         let mut __map = __s.serialize_map(::core::option::Option::None)?;
-        if let ::core::option::Option::Some(__v) = self.permission {
-            __map.serialize_entry("permission", __v)?;
-        }
-        if let ::core::option::Option::Some(__v) = self.right {
-            __map.serialize_entry("right", __v)?;
+        if !self.permission.is_empty() {
+            __map.serialize_entry("permission", &*self.permission)?;
         }
         if let ::core::option::Option::Some(__v) = self.feature {
             __map.serialize_entry("feature", __v)?;
@@ -420,19 +405,13 @@ impl DeclarationOwnedView {
     pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
         self.0.into_bytes()
     }
-    /// Permission that the principal must hold.
+    /// Permissions of staff and rights of persons who act for a company, a shop or
+    /// a partner that open the operation. The caller must hold at least one.
     ///
     /// Field 1: `permission`
     #[must_use]
-    pub fn permission(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().permission
-    }
-    /// Right to act for another party or outlet that must be held.
-    ///
-    /// Field 2: `right`
-    #[must_use]
-    pub fn right(&self) -> ::core::option::Option<&'_ str> {
-        self.0.reborrow().right
+    pub fn permission(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
+        &self.0.reborrow().permission
     }
     /// Feature that must be switched on.
     ///

@@ -12,7 +12,7 @@ WALLET_IMAGE := $(CURDIR)/wallet/backend/target/interfaces.json
 define wallet_contract
 	@mkdir -p $(dir $(WALLET_IMAGE))
 	@"$(BUF)" build wallet/proto -o "$(WALLET_IMAGE)"
-	@cd wallet/backend && cargo run --quiet -p kit-contract --features generator \
+	@cd wallet/backend && cargo run --quiet --locked -p kit-contract \
 		--bin contract-gen -- .. "$(WALLET_IMAGE)" $(1)
 endef
 

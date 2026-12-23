@@ -3,18 +3,26 @@
 
 //! What the interfaces of all modules have in common.
 //!
-//! The generator `contract-gen` writes the types, the trait and the table of operations of a
-//! module from its `.proto` file and its document. Here stand the parts these use:
+//! The generator `contract-gen` writes the types, the trait and the declarations of a module
+//! from its `.proto` file and its document. Here stand the parts these use:
 //!
 //! - [`Wire`]: reading and writing a message in its JSON form, refusing what is not known;
-//! - [`Call`], [`Operation`]: who calls what, and what is refused before a module is asked;
-//! - [`Refusal`]: the errors of a module beside the general ones;
+//! - [`Principal`], [`Call`], [`Operation`]: who calls what, with which [`Evidence`];
+//! - [`Admitted`]: the proof that a call was checked, which every operation takes;
+//! - [`Refusal`] and [`Halt`]: how an operation ends without an answer;
+//! - [`Store`]: the database that an implementation needs from its caller;
 //! - [`Door`]: an interface that is called by name with JSON, for suites and plain HTTP.
 
+mod acts;
+mod admitted;
 mod call;
+mod caller;
 mod door;
 mod event;
+mod evidence;
+mod halt;
 mod macros;
+mod modules;
 mod operation;
 mod refusal;
 #[doc(hidden)]
@@ -23,25 +31,41 @@ pub mod registry;
 mod samples;
 #[cfg(feature = "fake")]
 mod script;
+mod shared_messages;
+mod store;
 #[cfg(feature = "suite")]
 pub mod suite;
+#[cfg(any(feature = "suite", feature = "fake"))]
+pub mod testing;
 mod text;
 mod wire;
 
-pub use call::{Call, Caller, Principal};
-pub use door::{Door, through};
+pub use acts::{ACTS, PAYMENT, PAYMENTS};
+pub use admitted::{Admitted, Declared, Scope};
+pub use call::{Call, Device, Principal};
+pub use caller::{Caller, Channel};
+#[doc(hidden)]
+pub use door::unknown_operation;
+pub use door::{Body, Door, enter, leave};
 pub use event::EventSet;
-pub use operation::{Access, Approval, Assurance, Operation};
+pub use evidence::{ActingFor, Approved, Evidence, Session, Signed, Strength};
+pub use halt::{Halt, Halted, settle};
+pub use modules::Module;
+pub use operation::{Access, Approval, Assurance, Effect, Heavier, Operation};
 #[doc(hidden)]
 pub use refusal::detail;
 pub use refusal::{ContractError, Refusal, Refused, registered};
 #[cfg(feature = "fake")]
 pub use script::{Script, ScriptFault};
 pub use serde_json::Value;
+pub use shared_messages::{Confirmation, ConfirmationMethod, FileHead, FilePart};
+#[cfg(feature = "database")]
+pub use store::DbStore;
+pub use store::{NoStore, Store};
 pub use text::{
-    Base64, Code, Country, Decimal, Duration, EntityRef, Hash, Language, PersonalText, Token,
-    UuidText, WebAddress,
+    Base64, Code, Country, Decimal, Duration, EntityRef, Hash, Language, Malformed, Masked,
+    PartContent, PersonalNote, PersonalText, Token, UuidText, WebAddress,
 };
-pub use wire::{ENTITY_IDS, Fields, MAX_ITEMS, Misfit, Object, Rule, Wire, Writer};
+pub use wire::{ENTITY_IDS, Fields, MAX_ITEMS, Misfit, Object, Reading, Rule, Wire, Writer};
 #[doc(hidden)]
 pub use wire::{chosen, is_field};

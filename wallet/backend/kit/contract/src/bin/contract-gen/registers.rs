@@ -7,6 +7,7 @@ use kit_contract::{Caller, Value};
 use serde_json::json;
 
 use crate::Files;
+use crate::access::Access;
 use crate::document::{Document, Grant, Operation};
 
 fn grants(all: &[Grant]) -> Value {
@@ -35,19 +36,25 @@ fn settings(document: &Document) -> Value {
     document.settings.iter().map(one).collect()
 }
 
-/// An operation that a program may call without a person, with the purpose of the document.
-fn purpose(package: &str, operation: &Operation) -> Option<Value> {
+/// What programs may call without a person, each kind of them with the purpose of the document.
+fn called(package: &str, operation: &Operation) -> Vec<Value> {
     let programs = [Caller::System, Caller::Connector];
-    let access = operation
-        .access
-        .iter()
-        .find(|a| programs.contains(&a.caller))?;
-    Some(json!({
-        "operation": format!("{package}.{}", operation.name),
-        "purpose": operation.purpose,
-        "only": access.only,
-        "condition": access.condition,
-    }))
+    let access = operation.access.iter();
+    let one = |access: &Access| {
+        json!({
+            "operation": format!("{package}.{}", operation.name),
+            "caller": access.caller.word(),
+            "purpose": operation.purpose,
+            "modules": access.modules,
+            "readers": access.readers,
+            "connectors": access.connectors,
+            "condition": access.condition,
+        })
+    };
+    access
+        .filter(|a| programs.contains(&a.caller))
+        .map(one)
+        .collect()
 }
 
 /// Adds the three registers of a module.
@@ -59,7 +66,9 @@ pub(crate) fn render(document: &Document, files: &mut Files) -> Result<(), Strin
         .map(|caller| json!({ "module": caller.module, "only": caller.only }))
         .collect();
     let operations = document.operations.iter();
-    let purposes: Vec<Value> = operations.filter_map(|o| purpose(package, o)).collect();
+    let called: Vec<Value> = operations.flat_map(|o| called(package, o)).collect();
+    let own = document.operations.iter();
+    let purposes: Vec<String> = own.map(|o| format!("{package}.{}", o.name)).collect();
     let registers = [
         (
             "settings",
@@ -75,7 +84,12 @@ pub(crate) fn render(document: &Document, files: &mut Files) -> Result<(), Strin
         ),
         (
             "purposes",
-            json!({ "module": document.module, "callers": callers, "operations": purposes }),
+            json!({
+                "module": document.module,
+                "purposes": purposes,
+                "callers": callers,
+                "operations": called,
+            }),
         ),
     ];
     for (name, register) in registers {

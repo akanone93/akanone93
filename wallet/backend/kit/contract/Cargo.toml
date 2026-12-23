@@ -17,11 +17,12 @@ workspace = true
 suite = ["dep:serde"]
 # The script behind the fakes. For the crates below fakes/ only.
 fake = ["dep:serde"]
-# Builds contract-gen; no program of a cell switches it on.
-generator = []
+# The store of kit-db, for modules that are implemented with it.
+database = ["dep:kit-db"]
 
 [dependencies]
 kit-class = { path = "../class" }
+kit-db = { path = "../db", optional = true }
 kit-errors = { path = "../errors" }
 kit-ids = { path = "../ids" }
 kit-money = { path = "../money" }
@@ -29,11 +30,11 @@ serde = { version = "1.0.230", default-features = false, features = ["derive", "
 serde_json = { version = "1.0.157", default-features = false, features = ["std"] }
 
 [dev-dependencies]
-kit-contract = { path = ".", features = ["fake", "suite"] }
+kit-contract = { path = ".", features = ["database", "fake", "suite"] }
+kit-db = { path = "../db" }
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 tokio = { version = "~1.54", default-features = false, features = ["macros", "rt"] }
 
 [[bin]]
 name = "contract-gen"
 path = "src/bin/contract-gen.rs"
-required-features = ["generator"]

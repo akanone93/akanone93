@@ -72,102 +72,460 @@
   "module": "wallets",
   "operations": [
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "movement",
+        "settlement",
+        "risk",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "migration",
+        "wallets"
+      ],
       "operation": "wallet.Open",
-      "purpose": "Open a wallet with the evidence of §15.1"
+      "purpose": "Open a wallet with the evidence of §15.1",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "movement",
+        "settlement",
+        "risk",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "migration",
+        "wallets"
+      ],
       "operation": "wallet.Get",
-      "purpose": "State, restrictions, balance with holds, entries"
+      "purpose": "State, restrictions, balance with holds, entries",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "movement",
+        "settlement",
+        "risk",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "migration",
+        "wallets"
+      ],
       "operation": "wallet.List",
-      "purpose": "State, restrictions, balance with holds, entries"
+      "purpose": "State, restrictions, balance with holds, entries",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "movement",
+        "settlement",
+        "risk",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "migration",
+        "wallets"
+      ],
       "operation": "wallet.GetBalance",
-      "purpose": "State, restrictions, balance with holds, entries"
+      "purpose": "State, restrictions, balance with holds, entries",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "movement",
+        "settlement",
+        "risk",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "migration",
+        "wallets"
+      ],
       "operation": "wallet.ListEntries",
-      "purpose": "State, restrictions, balance with holds, entries"
+      "purpose": "State, restrictions, balance with holds, entries",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "movement",
+        "settlement",
+        "risk",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "migration",
+        "wallets"
+      ],
       "operation": "wallet.SetRestriction",
-      "purpose": "Block a side or an amount"
+      "purpose": "Block a side or an amount",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "movement",
+        "settlement",
+        "risk",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "migration",
+        "wallets"
+      ],
       "operation": "wallet.LiftRestriction",
-      "purpose": "Lift a restriction of the own source"
+      "purpose": "Lift a restriction of the own source",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "movement",
+        "settlement",
+        "risk",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "migration",
+        "wallets"
+      ],
       "operation": "wallet.ListUnclaimed",
-      "purpose": "Facts for the movements of §15.3"
+      "purpose": "Facts for the movements of §15.3",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "movement",
+        "settlement",
+        "risk",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "migration",
+        "wallets"
+      ],
       "operation": "wallet.GetUnclaimed",
-      "purpose": "Facts for the movements of §15.3"
+      "purpose": "Facts for the movements of §15.3",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "movement",
+        "settlement",
+        "risk",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "migration",
+        "wallets"
+      ],
       "operation": "wallet.GetEstate",
-      "purpose": "Facts for the movements of §15.3"
+      "purpose": "Facts for the movements of §15.3",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "movement",
+        "settlement",
+        "risk",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "migration",
+        "wallets"
+      ],
       "operation": "wallet.Close",
-      "purpose": "Close an empty wallet"
+      "purpose": "Close an empty wallet",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "movement",
+        "settlement",
+        "risk",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "migration",
+        "wallets"
+      ],
       "operation": "wallet.ListObligations",
-      "purpose": "`ClosureParticipant`"
+      "purpose": "`ClosureParticipant`",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "movement",
+        "settlement",
+        "risk",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "migration",
+        "wallets"
+      ],
       "operation": "wallet.CloseAll",
-      "purpose": "`ClosureParticipant`"
+      "purpose": "`ClosureParticipant`",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [
+      "connectors": [],
+      "modules": [
         "settlement"
       ],
       "operation": "wallet.PutStatement",
-      "purpose": "Balance and items of one statement"
+      "purpose": "Balance and items of one statement",
+      "readers": []
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "movement",
+        "settlement",
+        "risk",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "migration",
+        "wallets"
+      ],
       "operation": "wallet.GetSafeguarding",
-      "purpose": "Proofs with own money; proof on demand"
+      "purpose": "Proofs with own money; proof on demand",
+      "readers": [
+        "reporting"
+      ]
     },
     {
+      "caller": "system",
       "condition": null,
-      "only": [],
+      "connectors": [],
+      "modules": [
+        "movement",
+        "settlement",
+        "risk",
+        "onboarding",
+        "accounts",
+        "transfers",
+        "payments",
+        "cards",
+        "lending",
+        "savings",
+        "agents",
+        "merchants",
+        "business",
+        "marketplace",
+        "migration",
+        "wallets"
+      ],
       "operation": "wallet.RunSafeguarding",
-      "purpose": "Proofs with own money; proof on demand"
+      "purpose": "Proofs with own money; proof on demand",
+      "readers": [
+        "reporting"
+      ]
     }
+  ],
+  "purposes": [
+    "wallet.Open",
+    "wallet.AnswerInvitation",
+    "wallet.SetHolders",
+    "wallet.Get",
+    "wallet.List",
+    "wallet.GetBalance",
+    "wallet.ListEntries",
+    "wallet.SetRestriction",
+    "wallet.LiftRestriction",
+    "wallet.Reactivate",
+    "wallet.Claim",
+    "wallet.DecideClaim",
+    "wallet.ReleaseEstate",
+    "wallet.ReleaseHandOver",
+    "wallet.ListUnclaimed",
+    "wallet.GetUnclaimed",
+    "wallet.GetEstate",
+    "wallet.Close",
+    "wallet.ListObligations",
+    "wallet.CloseAll",
+    "wallet.PutStatement",
+    "wallet.GetSafeguarding",
+    "wallet.RunSafeguarding"
   ]
 }
