@@ -4,12 +4,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { cleanup, configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { orgA, renderApp } from "../../test-harness.tsx";
 import type { LibraryFixture } from "../../test-upstream.ts";
 import { decodeMetadata, scanFindings } from "./library-model.ts";
-
-configure({ asyncUtilTimeout: 5000 });
 
 afterEach(cleanup);
 

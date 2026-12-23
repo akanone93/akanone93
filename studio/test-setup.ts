@@ -31,3 +31,8 @@ Bun.plugin({
     }));
   },
 });
+
+// Testing Library waits one second for what a test looks for; a first render on a busy machine takes longer, and the
+// test failed though nothing was wrong. It reads the document when it loads, so it loads after happy-dom.
+const { configure } = await import("@testing-library/react");
+configure({ asyncUtilTimeout: 5000 });
