@@ -265,6 +265,9 @@ func declarationCases() []invalidCase {
 		{name: "route parameter missing", edit: graphDoc(func(t *testing.T, doc map[string]any) {
 			delete(at(t, doc, "steps/2/input/params"), "schedule")
 		}), code: plxerr.RouteParameterMissing, file: calculateGraph, ptr: "/steps/2/input/params"},
+		{name: "route parameters left out", edit: graphDoc(func(t *testing.T, doc map[string]any) {
+			delete(at(t, doc, "steps/2/input"), "params")
+		}), code: plxerr.RouteParameterMissing, file: calculateGraph, ptr: "/steps/2/input/params"},
 		{name: "route parameter type", edit: graphDoc(func(t *testing.T, doc map[string]any) {
 			at(t, doc, "steps/2/input/params")["schedule"] = "soon"
 		}), code: plxerr.RouteParameterTypeInvalid, file: calculateGraph, ptr: "/steps/2/input/params/schedule"},

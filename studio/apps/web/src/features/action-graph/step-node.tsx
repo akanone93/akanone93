@@ -3,7 +3,7 @@
 
 import { Button, Field, Icon, Input, Select } from "@plux/ui";
 import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { ActionGraphMessages } from "./action-graph.messages.ts";
 import { useGraph } from "./graph-context.ts";
 import {
@@ -32,6 +32,9 @@ function InputRow({ step, field }: { step: Step; field: StepField }) {
   const g = useGraph();
   const value = inputAt(step, field.path);
   const expr = exprOf(value);
+  // An expression cannot be empty in the document, so an empty input's editor is only this row's own.
+  const [opened, setOpened] = useState(false);
+  const asExpr = expr !== undefined || opened;
   const label = field.name;
   const group = `graph:${step.id}:${field.path.join(".")}`;
   const set = (v: unknown) => g.apply(setInputRecipe(g.location, step.id, field.path, v), group);
@@ -47,7 +50,7 @@ function InputRow({ step, field }: { step: Step; field: StepField }) {
   return (
     <div className="flex flex-col gap-1">
       <Field label={field.required ? `${label} (${g.m.required})` : label} description={field.type}>
-        {expr === undefined ? (
+        {!asExpr ? (
           <Input
             value={literalText(value)}
             readOnly={!g.canEdit}
@@ -59,7 +62,7 @@ function InputRow({ step, field }: { step: Step; field: StepField }) {
         ) : (
           <Suspense fallback={plain}>
             <PxlEditor
-              value={expr}
+              value={expr ?? ""}
               label={g.m.pxlNamed(label)}
               readOnly={!g.canEdit}
               source={source}
@@ -72,9 +75,16 @@ function InputRow({ step, field }: { step: Step; field: StepField }) {
       <Button
         size="sm"
         variant="ghost"
-        aria-pressed={expr !== undefined}
+        aria-pressed={asExpr}
         disabled={!g.canEdit}
-        onClick={() => set(expr === undefined ? { $expr: literalText(value) } : literalValue(expr, field.type))}
+        onClick={() => {
+          setOpened(!asExpr);
+          if (expr !== undefined) {
+            set(literalValue(expr, field.type));
+          } else if (!asExpr && literalText(value) !== "") {
+            set({ $expr: literalText(value) });
+          }
+        }}
       >
         <Icon name="pencil-simple" />
         {g.m.pxl}
