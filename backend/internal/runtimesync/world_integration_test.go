@@ -437,8 +437,8 @@ type prover struct {
 	change credentials
 }
 
-func (p *prover) set(h http.Header, procedure string) {
-	proof, err := p.d.Proof(context.Background(), procedure)
+func (p *prover) set(ctx context.Context, h http.Header, procedure string) {
+	proof, err := p.d.Proof(ctx, procedure)
 	if err != nil {
 		p.t.Error(err)
 	}
@@ -451,7 +451,7 @@ func (p *prover) set(h http.Header, procedure string) {
 
 func (p *prover) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 	return func(ctx context.Context, r connect.AnyRequest) (connect.AnyResponse, error) {
-		p.set(r.Header(), r.Spec().Procedure)
+		p.set(ctx, r.Header(), r.Spec().Procedure)
 		return next(ctx, r)
 	}
 }
@@ -459,7 +459,7 @@ func (p *prover) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 func (p *prover) WrapStreamingClient(next connect.StreamingClientFunc) connect.StreamingClientFunc {
 	return func(ctx context.Context, s connect.Spec) connect.StreamingClientConn {
 		c := next(ctx, s)
-		p.set(c.RequestHeader(), s.Procedure)
+		p.set(ctx, c.RequestHeader(), s.Procedure)
 		return c
 	}
 }

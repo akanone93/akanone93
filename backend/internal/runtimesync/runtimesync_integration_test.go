@@ -121,11 +121,12 @@ func wantRefused(t *testing.T, what string, err error) {
 	}
 }
 
-// wantConnect checks that a refusal is not about the runtime.
-func wantConnect(t *testing.T, what string, err error, want connect.Code) {
+// wantNotFound checks that something does not exist, which is no refusal of
+// the runtime.
+func wantNotFound(t *testing.T, what string, err error) {
 	t.Helper()
-	if connect.CodeOf(err) != want || strings.Contains(err.Error(), plxerr.ServerRuntimeRefused.String()) {
-		t.Errorf("%s: %v, want %v", what, err, want)
+	if connect.CodeOf(err) != connect.CodeNotFound || strings.Contains(err.Error(), plxerr.ServerRuntimeRefused.String()) {
+		t.Errorf("%s: %v, want not found", what, err)
 	}
 }
 
@@ -261,14 +262,14 @@ func TestScopeOfEveryCall_USSD_033(t *testing.T) {
 		return err
 	}
 	wantRefused(t, "a connection of another app", secrets(adapter, otherConnection))
-	wantConnect(t, "no such connection", secrets(adapter, noConnection), connect.CodeNotFound)
-	wantConnect(t, "a kind that is not served", secrets(runtimepb.ConnectionKind_CONNECTION_KIND_AUTH_DELEGATE, ownConnection), connect.CodeNotFound)
+	wantNotFound(t, "no such connection", secrets(adapter, noConnection))
+	wantNotFound(t, "a kind that is not served", secrets(runtimepb.ConnectionKind_CONNECTION_KIND_AUTH_DELEGATE, ownConnection))
 	_, err = download(c, w.App, production, make([]byte, sha256.Size))
-	wantConnect(t, "no such bundle", err, connect.CodeNotFound)
+	wantNotFound(t, "no such bundle", err)
 	_, err = c.GetManifest(ctx, connect.NewRequest(&runtimepb.GetManifestRequest{AppId: w.App, EnvironmentId: production, Channel: "nowhere"}))
-	wantConnect(t, "no such channel", err, connect.CodeNotFound)
+	wantNotFound(t, "no such channel", err)
 	_, err = c.GetControl(ctx, connect.NewRequest(&runtimepb.GetControlRequest{AppId: w.App, EnvironmentId: w.Envs["development"], Channel: "nowhere"}))
-	wantConnect(t, "no control document", err, connect.CodeNotFound)
+	wantNotFound(t, "no control document", err)
 
 	// One environment of the app now asks for keys in hardware.
 	if _, err := w.configs.Set(ctx, w.Owner, seccfg.Change{AppID: w.App, EnvironmentID: production, Profile: "standard", Overrides: []byte(`{"runtimeKeyBackend":"pkcs11"}`)}); err != nil {
@@ -407,7 +408,7 @@ func TestServesReleases_USSD_034(t *testing.T) {
 	for name, id := range w.Envs {
 		if id != production {
 			_, err := download(c, w.App, id, sumOf(t, signed.AppBundle))
-			wantConnect(t, "a bundle in "+name, err, connect.CodeNotFound)
+			wantNotFound(t, "a bundle in "+name, err)
 		}
 	}
 }

@@ -34,43 +34,65 @@ func (s *Service) Environments(ctx context.Context, rt Runtime) ([]Environment, 
 // environments is Environments, of one organisation when it is named.
 func (s *Service) environments(ctx context.Context, rt Runtime, organizationID string) ([]Environment, error) {
 	var out []Environment
-	seen := map[pgtype.UUID]bool{}
+	seen := map[string]bool{}
 	for _, c := range rt.Scopes {
 		if organizationID != "" && c.OrganizationID != organizationID {
 			continue
 		}
-		app, err := storage.NullUUID(c.AppID)
+		served, err := s.scopeEnvironments(ctx, c, rt.Backend)
 		if err != nil {
-			return nil, fmt.Errorf("runtimes: %w", err)
+			return nil, err
 		}
-		err = s.o.DB.InTx(ctx, storage.Tenant{OrganizationID: c.OrganizationID}, func(ctx context.Context, tx pgx.Tx) error {
-			q := dbgen.New(tx)
-			rows, err := q.ListServedEnvironments(ctx, app)
-			if err != nil {
-				return fmt.Errorf("runtimes: list the environments: %w", err)
-			}
-			refused := map[pgtype.UUID]bool{}
-			for _, e := range rows {
-				setting, err := s.keyBackend(ctx, q, e.ID)
-				if err != nil {
-					return err
-				}
-				refused[e.AppID] = refused[e.AppID] || !allows(setting, rt.Backend)
-			}
-			for _, e := range rows {
-				if refused[e.AppID] || seen[e.ID] {
-					continue
-				}
+		for _, e := range served {
+			if !seen[e.ID] {
 				seen[e.ID] = true
+				out = append(out, e)
+			}
+		}
+	}
+	return out, nil
+}
+
+// scopeEnvironments returns the environments in one scope of a runtime with
+// its keys in a backend.
+func (s *Service) scopeEnvironments(ctx context.Context, c Scope, backend string) ([]Environment, error) {
+	app, err := storage.NullUUID(c.AppID)
+	if err != nil {
+		return nil, fmt.Errorf("runtimes: %w", err)
+	}
+	var out []Environment
+	err = s.o.DB.InTx(ctx, storage.Tenant{OrganizationID: c.OrganizationID}, func(ctx context.Context, tx pgx.Tx) error {
+		q := dbgen.New(tx)
+		rows, err := q.ListServedEnvironments(ctx, app)
+		if err != nil {
+			return fmt.Errorf("runtimes: list the environments: %w", err)
+		}
+		refused, err := s.refusedApps(ctx, q, rows, backend)
+		if err != nil {
+			return err
+		}
+		for _, e := range rows {
+			if !refused[e.AppID] {
 				out = append(out, Environment{
 					OrganizationID: c.OrganizationID, AppID: storage.ID(e.AppID), ID: storage.ID(e.ID), Key: e.Key, Production: e.Production,
 				})
 			}
-			return nil
-		})
-		if err != nil {
-			return nil, err //nolint:wrapcheck // wrapped above
 		}
+		return nil
+	})
+	return out, err //nolint:wrapcheck // wrapped above
+}
+
+// refusedApps returns the apps of which one of the environments does not accept
+// keys in a backend.
+func (s *Service) refusedApps(ctx context.Context, q *dbgen.Queries, rows []dbgen.ListServedEnvironmentsRow, backend string) (map[pgtype.UUID]bool, error) {
+	refused := map[pgtype.UUID]bool{}
+	for _, e := range rows {
+		setting, err := s.keyBackend(ctx, q, e.ID)
+		if err != nil {
+			return nil, err
+		}
+		refused[e.AppID] = refused[e.AppID] || !allows(setting, backend)
 	}
-	return out, nil
+	return refused, nil
 }

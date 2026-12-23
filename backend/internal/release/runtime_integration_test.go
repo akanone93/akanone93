@@ -134,6 +134,20 @@ func TestRuntimeManifestIsTheOneOfADevice_USSD_034(t *testing.T) {
 	}
 }
 
+// next ends a rollout, which leaves the channel with a newer release, and makes
+// a candidate that is newer still.
+func (w *rolloutWorld) next(t *testing.T, r rollout.Rollout) {
+	t.Helper()
+	if _, err := w.svc.Abort(context.Background(), w.owner, r.ID, "next"); err != nil {
+		t.Fatal(err)
+	}
+	w.settle(t)
+	var err error
+	if w.second, _, err = w.rel.CreateRelease(context.Background(), w.owner, w.app, w.envs["development"].ID, map[string]int64{"": 2, "loans": 2}, ""); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // Verifies: USSD-034, REL-050, REL-051.
 // A rollout takes in the same people on a text channel as on devices, by the
 // hash of the person, and the same ones each time. Nobody in particular is
@@ -142,7 +156,6 @@ func TestRuntimeRolloutSplitsPeopleAsDevices_USSD_034(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	w := newRolloutWorld(t)
-	var err error
 	serves := func(userHash, region string) (string, bool) {
 		t.Helper()
 		r := w.asked(runtimeOne, nil, userHash)
@@ -188,19 +201,7 @@ func TestRuntimeRolloutSplitsPeopleAsDevices_USSD_034(t *testing.T) {
 	}
 
 	person := strings.Repeat("ab", sha256.Size)
-	// next ends a rollout, which leaves the channel with a newer release, and
-	// makes one that is newer still.
-	next := func(r rollout.Rollout) {
-		t.Helper()
-		if _, err := w.svc.Abort(ctx, w.owner, r.ID, "next"); err != nil {
-			t.Fatal(err)
-		}
-		w.settle(t)
-		if w.second, _, err = w.rel.CreateRelease(ctx, w.owner, w.app, w.envs["development"].ID, map[string]int64{"": 2, "loans": 2}, ""); err != nil {
-			t.Fatal(err)
-		}
-	}
-	next(r)
+	w.next(t, r)
 	for rule, want := range map[string]bool{
 		`{"attribute":"os","operator":"neq","value":"ios"}`:        false,
 		`{"attribute":"build","operator":"lt","value":100000}`:     false,
@@ -214,7 +215,7 @@ func TestRuntimeRolloutSplitsPeopleAsDevices_USSD_034(t *testing.T) {
 		if got, _ := serves(person, "ET"); (got != outside) != want {
 			t.Errorf("%s: the person is inside %v, want %v", rule, got != outside, want)
 		}
-		next(r)
+		w.next(t, r)
 	}
 }
 
