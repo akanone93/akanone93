@@ -5,6 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { addStepRecipe, buildCatalogue } from "../../action-graph/graph-model.ts";
+import { baseTypes, emptyDefault } from "../../state-designer/state-model.ts";
 import { bindFieldRecipe } from "../forms-model.ts";
 import { styleMessages } from "../style.messages.ts";
 import { emptyValue } from "../value-defaults.ts";
@@ -130,5 +131,14 @@ describe("[STU-062] what an editor offers, the compiler accepts", () => {
         `action ${entry.action} needs input "key"`,
       );
     }
+  });
+
+  test("the default a new or retyped value starts with is one of its type (E-A-f4-01, E-A-w1-08) [SCH-010]", async () => {
+    // An asset and a route are always ones the app holds: they have no empty value.
+    const types = baseTypes.filter((t) => t !== "asset" && t !== "route");
+    const fields = types.map((type) => ({ name: type, type, initial: emptyDefault(type) }));
+    const doc = { ...page([]), forms: [{ id: KEY, name: "all", fields }] };
+    const found = (await validator()).validate(doc).filter((p) => p.path.startsWith("/forms"));
+    expect(found.map((p) => `${p.path} ${p.message}`)).toEqual([]);
   });
 });

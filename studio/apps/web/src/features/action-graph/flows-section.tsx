@@ -62,6 +62,8 @@ export function FlowsSection(props: FlowsSectionProps): ReactElement {
   const session = useEditSession();
   const lock = useLock();
   const canEdit = useCanEdit();
+  // Where a flow is called is only known with every plugin of the app.
+  const known = canEdit && props.appDocuments !== undefined;
   const local = useContents();
   const [open, setOpen] = useState<Open | undefined>(undefined);
   const [refused, setRefused] = useState<string | undefined>(undefined);
@@ -174,7 +176,7 @@ export function FlowsSection(props: FlowsSectionProps): ReactElement {
               size="sm"
               variant="ghost"
               aria-label={m.rename(f.key)}
-              disabled={!canEdit}
+              disabled={!known}
               onClick={() => setOpen({ kind: "rename", flow: f })}
             >
               <Icon name="pencil-simple" />
@@ -183,7 +185,7 @@ export function FlowsSection(props: FlowsSectionProps): ReactElement {
               size="sm"
               variant="ghost"
               aria-label={m.remove(f.key)}
-              disabled={!canEdit}
+              disabled={!known}
               onClick={() => askDelete(f)}
             >
               <Icon name="trash" />

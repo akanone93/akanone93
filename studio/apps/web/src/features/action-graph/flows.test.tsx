@@ -155,6 +155,22 @@ describe("[STU-065] [ACT-061] a plugin's named flows in the Editors pane", () =>
     await waitFor(() => expect(deletedDocuments).toEqual(["actions/spare.graph.json"]));
   }, 60_000);
 
+  test("a flow is neither renamed nor deleted before the app's other plugins are read (E-A-f4-02) [STU-072]", async () => {
+    let answer: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await open([plugin, page([]), flow("f1", "pay")], { listingHeld: held });
+    const group = await logic();
+    const off = () =>
+      ["Rename flow pay", "Delete flow pay"].map((name) =>
+        within(group).getByRole("button", { name }).matches(":disabled, [aria-disabled=true]"),
+      );
+    expect(off()).toEqual([true, true]);
+    answer();
+    await waitFor(() => expect(off()).toEqual([false, false]));
+  }, 60_000);
+
   test("a rename is one change set that every callFlow follows", async () => {
     const changeSets: NonNullable<State["changeSets"]> = [];
     await open(
