@@ -41,6 +41,13 @@ const pageNote: Problem = {
   path: "/root/2",
   message: "Runs only on newer runtimes",
 };
+/**
+ * What the page's own check answers: the findings the load has in that page, as the compiler's does for a fault of the
+ * page itself. A stub that finds nothing there would say the page is clean, and the load's findings in it leave the
+ * list when the check answers (`usePageChecks`).
+ */
+const pageFindings = (list: readonly Problem[]) => (file: string) =>
+  Promise.resolve(list.filter((p) => p.file === file));
 const pluginDocument = {
   kind: "plugin",
   path: "plugins/pl/plugin.json",
@@ -121,7 +128,7 @@ describe("S2.1 the Problems tab and counts (F9)", () => {
         loaded.push(...files.map((f) => f.path));
         return [...problems, pageNote];
       },
-      validatePage: async () => [],
+      validatePage: pageFindings([...problems, pageNote]),
       dispose: () => undefined,
     });
     renderApp(path, { documents, validator });
@@ -144,7 +151,7 @@ describe("S2.1 the Problems tab and counts (F9)", () => {
   test("the bar's Problems chip counts errors and warnings, as the action bar does; a note alone does not raise it", async () => {
     const only = (list: Problem[]) => (): ValidatorClient => ({
       load: async () => list,
-      validatePage: async () => [],
+      validatePage: pageFindings(list),
       dispose: () => undefined,
     });
     const view = renderApp(path, { documents, validator: only(problems) });
@@ -210,6 +217,7 @@ describe("S2.1 the Problems tab and counts (F9)", () => {
     ];
     const selected: (readonly string[])[] = [];
     const views: number[][] = [];
+    const checked: string[] = [];
     const surface: CanvasSurface = {
       layoutScreens: (docs) => Promise.resolve(docs.map((d) => ({ id: d.id, contentHeight: 300 }))),
       setViewport: (x, y, z) => views.push([x, y, z]),
@@ -223,9 +231,19 @@ describe("S2.1 the Problems tab and counts (F9)", () => {
     renderApp(path, {
       documents: [pluginDocument, pageWithWidget],
       surface: () => surface,
-      validator: () => ({ load: async () => found, validatePage: async () => [], dispose: () => undefined }),
+      validator: () => ({
+        load: async () => found,
+        validatePage: async (file) => {
+          checked.push(file);
+          return pageFindings(found)(file);
+        },
+        dispose: () => undefined,
+      }),
     });
     await openConsole();
+    await screen.findByRole("button", { name: /Unknown text/ });
+    // The page's own check answers shortly after the load and takes its place for the page's file: the link stays.
+    await waitFor(() => expect(checked).toEqual(["plugins/pl/pages/home.page.json"]));
     const widget = await screen.findByRole("button", { name: /Unknown text/ });
     fireEvent.click(widget);
     await waitFor(() => expect(selected.at(-1)).toEqual(["home/hello"]));
