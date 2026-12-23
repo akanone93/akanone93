@@ -54,6 +54,14 @@ export function withDefaultText(node: SceneNode, defaults: Defaults): SceneNode 
   return { ...node, props, children: children ?? [] };
 }
 
+/** `IconTheme`: gives the `Icon` descendants that name no size `size` pixels. */
+export function withIconSize(node: SceneNode, size: number): SceneNode {
+  const children = node.children?.map((child) => withIconSize(child, size));
+  const sized =
+    node.type === "Icon" && node.props["size"] === undefined ? { ...node, props: { ...node.props, size } } : node;
+  return children === undefined ? sized : { ...sized, children };
+}
+
 export function scaled(text: SceneText | null, factor: (base: number) => number): SceneText | null {
   return text === null ? null : { ...text, textScaler: TextScaler.linear(factor(text.textScaler.textScaleFactor)) };
 }

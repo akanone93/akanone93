@@ -59,3 +59,16 @@ describe("[STU-005] a CupertinoSlidingSegmentedControl's labels", () => {
     expect(control({ groupValue: "cuts", isMomentary: true })("a")?.textStyle).toMatchObject({ weight: 500 });
   });
 });
+
+test("[STU-005] a CupertinoButton's icon is 1.2 times its label's size", () => {
+  const icon = (sizeStyle: string) =>
+    page({
+      id: "n",
+      type: "CupertinoButton",
+      props: { sizeStyle },
+      slots: { child: { id: "i", type: "Icon", props: { icon: { set: "material", name: "star" } } } },
+    })("i");
+  expect(icon("large")?.w).toBeCloseTo(20.4, 3);
+  expect(icon("large")?.paint?.icon?.size).toBeCloseTo(20.4, 3);
+  expect(icon("small")?.w).toBeCloseTo(18, 3);
+});

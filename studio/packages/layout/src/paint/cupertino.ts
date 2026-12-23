@@ -46,6 +46,8 @@ const SYSTEM_GREEN = (t: PaintTheme) => dynamic(t, 0x34c759ff, 0x30d158ff);
 const SECONDARY_FILL = (t: PaintTheme) => dynamic(t, 0x78788028, 0x78788052);
 const SYSTEM_FILL = (t: PaintTheme) => dynamic(t, 0x78788033, 0x7878805c);
 const TERTIARY_FILL = (t: PaintTheme) => dynamic(t, 0x7676801f, 0x7676803d);
+const QUATERNARY_FILL = (t: PaintTheme) => dynamic(t, 0x74748014, 0x7676802d);
+const TERTIARY_LABEL = (t: PaintTheme) => dynamic(t, 0x3c3c434c, 0xebebf54c);
 const SEPARATOR = (t: PaintTheme) => dynamic(t, 0x0000004d, 0xffffff29);
 const PLACEHOLDER = (t: PaintTheme) => dynamic(t, 0x3c3c434c, 0xebebf54c);
 const INACTIVE_GRAY = 0x999999ff;
@@ -149,19 +151,24 @@ function cupertinoSlider(node: CupertinoNode, r: Rect, theme: PaintTheme): BoxPa
   ];
 }
 
-/** A Cupertino button: its label in primary, or in a filled one (a `color`) on that colour, corners of 8. */
+/** `kCupertinoButtonSizeBorderRadius`: 12 for a large button, 40 (a capsule) for a small and a medium one. */
+const buttonRadius = (node: CupertinoNode): number => {
+  const size = node.props?.["sizeStyle"];
+  return size === "small" || size === "medium" ? 40 : 12;
+};
+
+/** A Cupertino button's shape: its `color`, or `disabledColor` when disabled; nothing without a colour. */
 function cupertinoButton(node: CupertinoNode, r: Rect, theme: PaintTheme): BoxPaint[] {
   const color = resolveColor(node.props?.["color"], theme);
   if (color === undefined) {
     return [];
   }
   const off = enabledOff(node) || !handles(node, ["onPressed", "onLongPress"]);
-  // Flutter's `quaternarySystemFill` is the default `disabledColor`; the canvas's grey stands for it.
-  const disabled = resolveColor(node.props?.["disabledColor"], theme) ?? TERTIARY_FILL(theme);
-  const radii =
-    node.props?.["borderRadius"] === undefined
-      ? round(r, 8).radii
-      : (borderRadius(node.props["borderRadius"]) ?? round(r, 8).radii);
+  const disabled = resolveColor(node.props?.["disabledColor"], theme) ?? QUATERNARY_FILL(theme);
+  const given = node.props?.["borderRadius"];
+  // A radius of 0 is a square button; one only the device knows (an expression) leaves the default.
+  const square = isObj(given) && given["$expr"] === undefined && given["$token"] === undefined;
+  const radii = borderRadius(given) ?? round(r, square ? 0 : buttonRadius(node)).radii;
   return [{ ...r, radii, fill: off ? disabled : color }];
 }
 
@@ -347,8 +354,9 @@ export function cupertinoPainterOf(node: CupertinoNode, theme: PaintTheme): Pain
 }
 
 /**
- * The colours a Cupertino widget gives its labels and icons: a button's in primary, or the contrasting colour when
- * filled; a navigation bar's icons in primary (its title keeps the label colour).
+ * The colours a Cupertino widget gives its labels and icons: a button's in primary, whatever its `color` (only
+ * `CupertinoButton.filled` takes the contrasting colour), its icons 1.2 times its label's size; a navigation bar's
+ * icons in primary (its title keeps the label colour).
  */
 export function cupertinoForeground(node: CupertinoNode, theme: PaintTheme): Foreground | undefined {
   switch (node.type) {
@@ -358,9 +366,9 @@ export function cupertinoForeground(node: CupertinoNode, theme: PaintTheme): For
         own !== undefined
           ? own
           : enabledOff(node) || !handles(node, ["onPressed", "onLongPress"])
-            ? dynamic(theme, INACTIVE_GRAY, 0x757575ff)
-            : roleColor(theme, resolveColor(node.props?.["color"], theme) === undefined ? "primary" : "onPrimary");
-      return { text: color, icon: color, iconSize: 24 };
+            ? TERTIARY_LABEL(theme)
+            : roleColor(theme, "primary");
+      return { text: color, icon: color, iconSize: (node.props?.["sizeStyle"] === "small" ? 15 : 17) * 1.2 };
     }
     case "CupertinoNavigationBar":
       return { icon: roleColor(theme, "primary"), iconSize: 24 };

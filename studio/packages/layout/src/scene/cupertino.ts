@@ -53,6 +53,7 @@ import {
   slotOf,
   str,
   withDefaultText,
+  withIconSize,
 } from "./cupertino-common.ts";
 import { buildCupertinoDatePicker, cupertinoDatePickerTypes } from "./cupertino-date-picker.ts";
 import { buildCupertinoDialog, cupertinoDialogMultiChildTypes, cupertinoDialogTypes } from "./cupertino-dialog.ts";
@@ -223,13 +224,8 @@ function buildGroup1(node: SceneNode, ctx: CupertinoContext): RenderBox | null {
       const least = node.props["minimumSize"] as { width?: unknown; height?: unknown } | undefined;
       const side = (own: unknown, plain: unknown) =>
         typeof own === "number" ? own : typeof plain === "number" ? plain : null;
-      const child = ctx.build(
-        withDefaultText(
-          only(node),
-          size === "small" ? cupertinoTextTheme.actionSmallTextStyle : cupertinoTextTheme.actionTextStyle,
-        ),
-        ctx.text,
-      );
+      const style = size === "small" ? cupertinoTextTheme.actionSmallTextStyle : cupertinoTextTheme.actionTextStyle;
+      const child = ctx.build(withDefaultText(withIconSize(only(node), style.fontSize * 1.2), style), ctx.text);
       box = cupertinoButton({
         size,
         padding: node.props["padding"] === undefined ? null : ctx.padding(node.props["padding"]),
