@@ -47,9 +47,12 @@ CREATE TABLE sms_messages (
     -- The operator's code of a failure, or one of Plux's own words.
     reason          text        NOT NULL DEFAULT '',
     segments        integer     NOT NULL,
-    -- The recipient as a keyed hash, for the daily limit and for repeats.
+    -- The recipient as a keyed hash (USSD-038), for the daily limit and for
+    -- repeats.
     number_hash     bytea       NOT NULL,
     sealed          bytea,
+    -- The text-channel key it is sealed under. It is kept as what was used.
+    key_id          uuid        NOT NULL,
     -- The operator's ID of the message, which a delivery report names.
     provider_id     text        NOT NULL DEFAULT '',
     attempts        integer     NOT NULL DEFAULT 0,
@@ -69,7 +72,7 @@ CREATE TABLE sms_messages (
     CONSTRAINT sms_messages_number CHECK (octet_length(number_hash) = 32)
 );
 CREATE INDEX sms_messages_due ON sms_messages (next_attempt_at, id) WHERE state IN ('queued', 'sending');
-CREATE INDEX sms_messages_expiry ON sms_messages (expires_at) WHERE state = 'queued';
+CREATE INDEX sms_messages_expiry ON sms_messages (expires_at) WHERE state IN ('queued', 'sending');
 CREATE INDEX sms_messages_provider ON sms_messages (adapter_id, provider_id) WHERE provider_id <> '';
 CREATE INDEX sms_messages_list ON sms_messages (app_id, environment_id, id);
 CREATE INDEX sms_messages_number_day ON sms_messages (app_id, number_hash, created_at);

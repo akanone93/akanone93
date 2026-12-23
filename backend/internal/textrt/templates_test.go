@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
 	"time"
 
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -37,7 +36,7 @@ func openTestTemplates(t *testing.T) *Templates {
 		capabilities["messaging"] = []any{"sms"}
 		doc["capabilities"] = capabilities
 	})
-	src := compile(t, fstest.MapFS(m))
+	src := compile(t, m)
 	out, err := OpenTemplates(src.App, src.Plugins[0], "production", Options{Features: everyFeature})
 	if err != nil {
 		t.Fatal(err)

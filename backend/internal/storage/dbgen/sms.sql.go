@@ -20,7 +20,7 @@ UPDATE sms_messages m
      ORDER BY s.next_attempt_at, s.id
      LIMIT $3
      FOR UPDATE SKIP LOCKED)
-RETURNING m.id, m.organization_id, m.app_id, m.environment_id, m.plugin, m.template, m.channel, m.adapter_id, m.state, m.reason, m.segments, m.number_hash, m.sealed, m.provider_id, m.attempts, m.next_attempt_at, m.expires_at, m.idempotency_key, m.created_at, m.updated_at
+RETURNING m.id, m.organization_id, m.app_id, m.environment_id, m.plugin, m.template, m.channel, m.adapter_id, m.state, m.reason, m.segments, m.number_hash, m.sealed, m.key_id, m.provider_id, m.attempts, m.next_attempt_at, m.expires_at, m.idempotency_key, m.created_at, m.updated_at
 `
 
 type ClaimSmsMessagesParams struct {
@@ -54,6 +54,7 @@ func (q *Queries) ClaimSmsMessages(ctx context.Context, arg ClaimSmsMessagesPara
 			&i.Segments,
 			&i.NumberHash,
 			&i.Sealed,
+			&i.KeyID,
 			&i.ProviderID,
 			&i.Attempts,
 			&i.NextAttemptAt,
@@ -91,9 +92,11 @@ func (q *Queries) CountSmsToNumber(ctx context.Context, arg CountSmsToNumberPara
 
 const expireSms = `-- name: ExpireSms :execrows
 UPDATE sms_messages SET state = 'expired', sealed = NULL, updated_at = $1
- WHERE state = 'queued' AND expires_at <= $1
+ WHERE expires_at <= $1 AND (state = 'queued' OR (state = 'sending' AND next_attempt_at <= $1))
 `
 
+// Ends the wait of messages nobody could hand over in time. One that is being
+// sent is left alone while its sender lives.
 func (q *Queries) ExpireSms(ctx context.Context, at pgtype.Timestamptz) (int64, error) {
 	result, err := q.db.Exec(ctx, expireSms, at)
 	if err != nil {
@@ -223,8 +226,8 @@ func (q *Queries) GetSmsSettings(ctx context.Context, arg GetSmsSettingsParams) 
 
 const insertSmsMessage = `-- name: InsertSmsMessage :exec
 INSERT INTO sms_messages (id, organization_id, app_id, environment_id, plugin, template, channel, adapter_id, segments,
-                          number_hash, sealed, next_attempt_at, expires_at, idempotency_key, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $14, $12, $13, $14, $14)
+                          number_hash, sealed, key_id, next_attempt_at, expires_at, idempotency_key, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $15, $13, $14, $15, $15)
 `
 
 type InsertSmsMessageParams struct {
@@ -239,6 +242,7 @@ type InsertSmsMessageParams struct {
 	Segments       int32
 	NumberHash     []byte
 	Sealed         []byte
+	KeyID          pgtype.UUID
 	ExpiresAt      pgtype.Timestamptz
 	IdempotencyKey string
 	At             pgtype.Timestamptz
@@ -257,6 +261,7 @@ func (q *Queries) InsertSmsMessage(ctx context.Context, arg InsertSmsMessagePara
 		arg.Segments,
 		arg.NumberHash,
 		arg.Sealed,
+		arg.KeyID,
 		arg.ExpiresAt,
 		arg.IdempotencyKey,
 		arg.At,
@@ -425,6 +430,36 @@ func (q *Queries) ListSmsMessages(ctx context.Context, arg ListSmsMessagesParams
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSmsSenderApps = `-- name: ListSmsSenderApps :many
+SELECT DISTINCT organization_id, app_id FROM sms_settings WHERE adapter_id IS NOT NULL
+`
+
+type ListSmsSenderAppsRow struct {
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+}
+
+// The apps that may send, for a sender to have their keys made.
+func (q *Queries) ListSmsSenderApps(ctx context.Context) ([]ListSmsSenderAppsRow, error) {
+	rows, err := q.db.Query(ctx, listSmsSenderApps)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSmsSenderAppsRow{}
+	for rows.Next() {
+		var i ListSmsSenderAppsRow
+		if err := rows.Scan(&i.OrganizationID, &i.AppID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

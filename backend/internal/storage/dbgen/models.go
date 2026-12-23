@@ -1943,6 +1943,7 @@ type SmsMessage struct {
 	Segments       int32
 	NumberHash     []byte
 	Sealed         []byte
+	KeyID          pgtype.UUID
 	ProviderID     string
 	Attempts       int32
 	NextAttemptAt  pgtype.Timestamptz

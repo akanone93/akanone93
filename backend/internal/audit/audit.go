@@ -394,6 +394,17 @@ const (
 	USSDAdapterSwitched Action = "ussd.adapter_switched"
 )
 
+// The actions of the messages an app sends (CHN-027, USSD-030). An entry
+// names the message, its template and its channel, never its text or number.
+const (
+	// SMSSettingsSet: the connection, the sender or the switched-off
+	// templates of an app's messages changed in an environment.
+	SMSSettingsSet Action = "sms.settings_set"
+	// SMSQueued: a message was accepted and waits for its hand-over to the
+	// operator.
+	SMSQueued Action = "sms.queued"
+)
+
 // The actions of server runtimes and of the keys they are given (USSD-031 to
 // USSD-033, ADR-0125). The first four are in the installation's own chain, the
 // others in the chain of the organisation whose key it is.
@@ -599,6 +610,7 @@ var actions = sorted(
 	ShortCodeApproved, ShortCodeRefused,
 	ShortCodeRoutesSet, USSDSettingsSet,
 	USSDAdapterCreated, USSDAdapterUpdated, USSDAdapterDeleted, USSDAdapterSwitched,
+	SMSSettingsSet, SMSQueued,
 	RuntimeEnrolled, RuntimeScopesSet, RuntimeRotated, RuntimeRevoked, ChannelKeysDelivered, ChannelKeyRotated,
 	DevSessionCreated, DevSessionPaired, DevSessionEnded, DevSessionCommandSent, DevSessionPatched,
 	DevSessionJoined, DevPhoneSignedIn, DevPhoneRevoked,

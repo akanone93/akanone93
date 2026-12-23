@@ -31,8 +31,8 @@ SELECT count(*) FROM sms_messages WHERE app_id = $1 AND number_hash = $2 AND cre
 
 -- name: InsertSmsMessage :exec
 INSERT INTO sms_messages (id, organization_id, app_id, environment_id, plugin, template, channel, adapter_id, segments,
-                          number_hash, sealed, next_attempt_at, expires_at, idempotency_key, created_at, updated_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, sqlc.arg(at), $12, $13, sqlc.arg(at), sqlc.arg(at));
+                          number_hash, sealed, key_id, next_attempt_at, expires_at, idempotency_key, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, sqlc.arg(at), $13, $14, sqlc.arg(at), sqlc.arg(at));
 
 -- name: ClaimSmsMessages :many
 -- Takes due messages for one sender. The lease ends at next_attempt_at: a
@@ -65,8 +65,10 @@ UPDATE sms_messages
  WHERE id = $1 AND state = 'sending' AND attempts = sqlc.arg(attempt);
 
 -- name: ExpireSms :execrows
+-- Ends the wait of messages nobody could hand over in time. One that is being
+-- sent is left alone while its sender lives.
 UPDATE sms_messages SET state = 'expired', sealed = NULL, updated_at = sqlc.arg(at)
- WHERE state = 'queued' AND expires_at <= sqlc.arg(at);
+ WHERE expires_at <= sqlc.arg(at) AND (state = 'queued' OR (state = 'sending' AND next_attempt_at <= sqlc.arg(at)));
 
 -- name: ListAbandonedSms :many
 -- Messages whose sender died while it sent them.
@@ -104,6 +106,10 @@ DELETE FROM sms_messages WHERE id IN (
      WHERE s.app_id = $1 AND s.state NOT IN ('queued', 'sending') AND s.created_at < sqlc.arg(cutoff)
      ORDER BY s.created_at
      LIMIT sqlc.arg(batch_size));
+
+-- name: ListSmsSenderApps :many
+-- The apps that may send, for a sender to have their keys made.
+SELECT DISTINCT organization_id, app_id FROM sms_settings WHERE adapter_id IS NOT NULL;
 
 -- name: FindSmsVersion :one
 -- The version of a plugin that a device runs, with the app's own of the same
