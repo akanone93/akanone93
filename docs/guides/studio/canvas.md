@@ -438,7 +438,10 @@ container follows its properties, and a page body that does not scroll is as hig
 from Material Symbols and the Cupertino icons in their colour and size; an icon property opens a picker of every icon
 of both sets, searched by name. The canvas draws Material Symbols at their default fill and weight. Images of the
 app's uploaded assets are drawn in their fit and corners, and avatars in their image or colour with their initials;
-drag an image from **Assets** onto a screen to add it, or pick one for an image property. In **Assets** each file shows how many
+drag an image from **Assets** onto a screen to add it, or pick one for an image property. Beside the
+**Url** of a video player, an audio player, a Lottie or a Rive view, **Choose a file of the app for url** lists the
+app's files that widget plays, or uploads one: it writes `asset:<key>` and lists the key in the plugin's
+`dynamicAssets` in one step, so one undo takes both back. In **Assets** each file shows how many
 places use it (or **Unused**): the plugin's widgets, the app icon, `app.json` and other plugins' documents; deleting a
 file that is used says where, and a delete the server refuses says why, and a meter shows what the plugin's used files weigh against the limit
 publish enforces (`plugin.assetBytes`, amber from 80 %); a file above `asset.fileSize` is refused before it is sent.

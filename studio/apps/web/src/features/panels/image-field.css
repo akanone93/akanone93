@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Plux contributors */
 /* SPDX-License-Identifier: AGPL-3.0-only */
 
-/* The image picker of the inspector (AST-002): the app's images as thumbnails. */
+/* The asset pickers of the inspector: the app's images as thumbnails (AST-002), its media files by name (AST-005). */
 
 .image-thumb {
   flex: none;
@@ -44,4 +44,37 @@
 .image-chip:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 1px;
+}
+
+.media-list {
+  display: flex;
+  flex-direction: column;
+  max-block-size: calc(var(--spacing) * 64);
+  overflow-y: auto;
+}
+
+.media-choice {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2);
+  inline-size: 100%;
+  min-block-size: calc(var(--spacing) * 8);
+  padding-inline: calc(var(--spacing) * 2);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  text-align: start;
+}
+
+.media-choice:hover {
+  background-color: var(--muted);
+}
+
+.media-choice[aria-pressed="true"] {
+  color: var(--primary);
+  background-color: color-mix(in oklch, var(--primary) 8%, transparent);
+}
+
+.media-choice:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }

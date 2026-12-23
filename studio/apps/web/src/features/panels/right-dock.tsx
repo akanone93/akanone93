@@ -23,11 +23,13 @@ import {
 } from "react";
 import { actionGraphMessages } from "../action-graph/action-graph.messages.ts";
 import { designerMessages } from "../designers/designers.messages.ts";
-import { useCanEdit, useContents, useEditor } from "../editor/editor-provider.tsx";
+import { findDocument } from "../designers/use-document.ts";
+import { useCanEdit, useContents, useEditor, useEditSession } from "../editor/editor-provider.tsx";
 import type { JsonValue } from "../editor/json-patch.ts";
 import { jsonEditorMessages } from "../json-editor/json-editor.messages.ts";
 import { InstanceOverrides } from "../library/canvas/instance-overrides.tsx";
 import { ExtractKeyDialog, localisationMessages, useL10nSessions } from "../localisation/index.ts";
+import { assetUrl, listAssetRecipe, playedKinds } from "../plugin-canvas/dynamic-assets.ts";
 import { linkMessages } from "../plugin-canvas/links.messages.ts";
 import { routeOptions } from "../plugin-canvas/links.ts";
 import { LIST_TYPES } from "../plugin-canvas/list-preview.ts";
@@ -58,6 +60,7 @@ import { ConstraintsEditor, LayoutPanel, layoutContextShows } from "./layout-pan
 import { addStateRecipe, ListPanel } from "./list-panel.tsx";
 import { LocaleTools } from "./locale-tools.tsx";
 import { MapEditor, mapTypes } from "./map-editor.tsx";
+import { MediaFilePicker } from "./media-field.tsx";
 import { motionMessages } from "./motion-panel.messages.ts";
 import { CurveSelect, MotionPanel } from "./motion-panel.tsx";
 import { pageSettingsMessages } from "./page-settings.messages.ts";
@@ -1031,6 +1034,8 @@ function PropertyField(p: {
   readonly onEnd: () => void;
   /** Opens the experiment wizard on this property; offered only for a plain value of a type an experiment can vary. */
   readonly onExperiment?: (() => void) | undefined;
+  /** The picker of the app's files beside the editor of a media widget's `url`. */
+  readonly files?: ReactNode;
   /** A composite property opens at first: the first of its section (MR-3). */
   readonly openAtFirst?: boolean;
 }) {
@@ -1065,6 +1070,7 @@ function PropertyField(p: {
       extra={
         <>
           {isTranslatable(prop) && <ExtractButton sources={p.sources} value={value} write={p.onApply} />}
+          {p.files}
           {experiment}
         </>
       }
@@ -1492,6 +1498,34 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
       }
     }
   };
+  const session = useEditSession();
+  /** A media widget plays a file its plugin lists (AST-005): the listing and the url are one undo step. */
+  const pickFile = (name: string, key: string) => {
+    const step = uuidv7();
+    const manifest = findDocument(p.documents, "plugin.json")?.path;
+    if (manifest !== undefined && canEdit) {
+      session.edit(manifest, listAssetRecipe(key), { step });
+    }
+    for (const id of ids) {
+      const doc = p.screenOf.get(id);
+      if (doc !== undefined) {
+        p.edit(doc, setPropRecipe(id, bp, name, assetUrl(key)), { step });
+      }
+    }
+  };
+  const filesFor = (name: string, value: unknown): ReactNode => {
+    const kinds = playedKinds(types, name);
+    return kinds.length === 0 ? undefined : (
+      <MediaFilePicker
+        name={name}
+        value={value}
+        kinds={kinds}
+        documents={p.appDocuments ?? []}
+        readOnly={!canEdit}
+        onPick={(key) => pickFile(name, key)}
+      />
+    );
+  };
   const makeCheck = (name: string): Check | undefined =>
     pageCheck(p.validatePage, file, file === undefined ? undefined : contents[file], first, bp, name);
 
@@ -1586,6 +1620,7 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
               ),
             }}
             onApply={(v) => apply(prop.name, v)}
+            files={filesFor(prop.name, sv.mixed ? undefined : sv.value)}
             onEnd={() => {
               burst.current += 1;
             }}
