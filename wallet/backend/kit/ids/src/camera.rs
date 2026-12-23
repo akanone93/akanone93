@@ -6,7 +6,9 @@
 
 use std::fmt;
 
-use crate::{CodeError, IdError, PaymentLinkId, QrCodeId, RandomToken, WalletNumber};
+use kit_class::Secret;
+
+use crate::{CodeError, IdError, Inside, PaymentLinkId, QrCodeId, RandomToken, WalletNumber};
 
 /// The longest text that the reader looks at.
 pub const MAX_CODE_BYTES: usize = 512;
@@ -122,8 +124,9 @@ pub enum CodeForm {
     PaymentLink,
 }
 
-/// The content of a code. Its `Debug` shows no number and no random value.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The content of a code. Its `Debug` shows no number, no amount and no random value. It can hold a
+/// credential and therefore cannot be copied.
+#[derive(Debug, PartialEq, Eq)]
 pub enum CameraCode {
     /// Receive code of a person, with or without a chosen amount.
     Receive {
@@ -183,13 +186,14 @@ impl CameraCode {
         }
     }
 
-    /// The text of the picture. `base` is used by receipts and payment links only.
+    /// The text of the picture, protected because it can hold a number or a credential. `base` is
+    /// used by receipts and payment links only.
     #[must_use]
-    pub fn write(&self, base: &WebBase) -> String {
+    pub fn write(&self, base: &WebBase) -> Secret<String> {
         let own = |mark: &str, institution: &InstitutionCode, rest: &str| {
             format!("{mark}:{}:{rest}", institution.in_picture())
         };
-        match self {
+        Secret::new(match self {
             Self::Receive {
                 institution,
                 number,
@@ -198,17 +202,22 @@ impl CameraCode {
                 let amount = amount.map_or_else(String::new, |chosen| {
                     format!(":{}:{}", chosen.minor_units, chosen.currency())
                 });
-                own("WR", institution, &format!("{}{amount}", number.digits()))
+                let number = number.reveal_for(&Inside);
+                own("WR", institution, &format!("{number}{amount}"))
             }
             Self::Outlet { institution, code } => {
                 own("WO", institution, &code.to_string().to_ascii_uppercase())
             }
-            Self::Payer { institution, token } => own("WP", institution, &token.reveal()),
-            Self::WebSignIn { institution, token } => own("WS", institution, &token.reveal()),
-            Self::InPerson { institution, token } => own("WI", institution, &token.reveal()),
-            Self::Receipt(token) => format!("{}{}", base.0, token.reveal()),
+            Self::Payer { institution, token } => own("WP", institution, token.reveal_for(&Inside)),
+            Self::WebSignIn { institution, token } => {
+                own("WS", institution, token.reveal_for(&Inside))
+            }
+            Self::InPerson { institution, token } => {
+                own("WI", institution, token.reveal_for(&Inside))
+            }
+            Self::Receipt(token) => format!("{}{}", base.0, token.reveal_for(&Inside)),
             Self::PaymentLink(link) => format!("{}{link}", base.0),
-        }
+        })
     }
 
     /// Reads a code and accepts only the forms named in `accepted`.

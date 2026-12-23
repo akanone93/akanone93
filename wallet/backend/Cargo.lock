@@ -616,6 +616,7 @@ name = "kit-ids"
 version = "0.0.0"
 dependencies = [
  "jiff",
+ "kit-class",
  "kit-ids",
  "kit-money",
  "proptest",

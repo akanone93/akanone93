@@ -8,12 +8,22 @@
     clippy::arithmetic_side_effects
 )]
 
+use kit_class::Purpose;
 use kit_ids::{
     Clock, ContainerId, FixedClock, IdError, Instant, MovementId, MovementReference, PartyId,
     PayerCode, Random, RandomToken, SeededRandom, ShortNumber, StaffKeyListId, SystemClock,
     SystemRandom, WalletNumber,
 };
 use proptest::prelude::*;
+use proptest::test_runner::{Config, RngSeed};
+
+struct Reading;
+
+impl Purpose for Reading {
+    fn name(&self) -> &'static str {
+        "test"
+    }
+}
 
 const ALPHABET: &str = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
@@ -101,6 +111,17 @@ fn the_system_sources_give_time_and_differing_bytes() {
 
 // Verifies: ARC-054.
 #[test]
+fn the_check_character_is_the_one_of_the_document() {
+    let example = MovementReference::parse("K7QM-4T2X-9PW").unwrap();
+    assert_eq!(example.to_string(), "K7QM-4T2X-9PW");
+    for other in ALPHABET.chars().filter(|c| *c != 'W') {
+        let text = format!("K7QM-4T2X-9P{other}");
+        assert_eq!(MovementReference::parse(&text), Err(IdError::Mistyped));
+    }
+}
+
+// Verifies: ARC-054.
+#[test]
 fn a_reference_is_shown_in_groups_and_read_in_either_case() {
     let reference = MovementReference::new(&SeededRandom::new(3));
     let shown = reference.to_string();
@@ -126,7 +147,7 @@ fn a_reference_is_shown_in_groups_and_read_in_either_case() {
 #[test]
 fn wallet_numbers_follow_the_documented_example_and_refuse_other_forms() {
     let example = WalletNumber::parse("4719 3058 2684").unwrap();
-    assert_eq!(example.digits(), "471930582684");
+    assert_eq!(example.reveal_for(&Reading), "471930582684");
     assert_eq!(format!("{example:?}"), "WalletNumber(..)");
     for text in [
         "4719 30582684",
@@ -137,6 +158,17 @@ fn wallet_numbers_follow_the_documented_example_and_refuse_other_forms() {
         assert_eq!(WalletNumber::parse(text), Err(IdError::Malformed), "{text}");
     }
     assert_eq!(WalletNumber::parse("471930582685"), Err(IdError::Mistyped));
+}
+
+#[test]
+fn a_short_number_never_begins_with_zero() {
+    // A zero in front never changes the check digit, so it would name another till.
+    for seed in 0..200 {
+        let number = ShortNumber::new(&SeededRandom::new(seed), 6).unwrap();
+        assert!(!number.digits().starts_with('0'));
+        let longer = format!("0{}", number.digits());
+        assert_eq!(ShortNumber::parse(&longer), Err(IdError::Malformed));
+    }
 }
 
 #[test]
@@ -151,13 +183,21 @@ fn lengths_outside_the_forms_are_refused() {
     assert!(PayerCode::parse("12345").is_err() && PayerCode::parse("12345a").is_err());
     let code = PayerCode::new(&random, 6).unwrap();
     assert_eq!(
-        PayerCode::parse(code.reveal()).unwrap().reveal(),
-        code.reveal()
+        PayerCode::parse(code.reveal_for(&Reading))
+            .unwrap()
+            .reveal_for(&Reading),
+        code.reveal_for(&Reading)
     );
     assert_eq!(format!("{code:?}"), "PayerCode(..)");
 }
 
 proptest! {
+    #![proptest_config(Config {
+        rng_seed: RngSeed::Fixed(7),
+        failure_persistence: None,
+        ..Config::default()
+    })]
+
     // Verifies: ARC-053.
     #[test]
     fn ids_round_trip(seed: u64, millis in 0_i64..4_000_000_000_000) {
@@ -239,9 +279,9 @@ proptest! {
         let random = SeededRandom::new(seed);
         let wallet = WalletNumber::new(&random);
         let short = ShortNumber::new(&random, length).unwrap();
-        prop_assert_eq!(WalletNumber::parse(wallet.digits()), Ok(wallet.clone()));
+        prop_assert_eq!(WalletNumber::parse(wallet.reveal_for(&Reading)), Ok(wallet.clone()));
         prop_assert_eq!(ShortNumber::parse(short.digits()), Ok(short.clone()));
-        for (text, is_wallet) in [(wallet.digits(), true), (short.digits(), false)] {
+        for (text, is_wallet) in [(wallet.reveal_for(&Reading), true), (short.digits(), false)] {
             let at = place % text.len();
             let mut wrong = text.as_bytes().to_vec();
             wrong[at] = b'0' + other;
@@ -265,6 +305,18 @@ proptest! {
     #[test]
     fn tokens_round_trip(seed: u64) {
         let token = RandomToken::new(&SeededRandom::new(seed));
-        prop_assert_eq!(RandomToken::parse(&token.reveal()), Ok(token.clone()));
+        prop_assert_eq!(RandomToken::parse(token.reveal_for(&Reading)), Ok(token));
+    }
+
+    #[test]
+    fn tokens_that_differ_in_one_character_are_different(
+        seed: u64, place in 1_usize..26, other in 0_usize..32,
+    ) {
+        let token = RandomToken::new(&SeededRandom::new(seed));
+        let mut text = token.reveal_for(&Reading).to_owned();
+        let character = &ALPHABET[other..=other];
+        let same = &text[place..=place] == character;
+        text.replace_range(place..=place, character);
+        prop_assert_eq!(RandomToken::parse(&text).unwrap() == token, same);
     }
 }

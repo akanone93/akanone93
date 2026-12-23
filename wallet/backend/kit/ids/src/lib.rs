@@ -18,8 +18,18 @@
 //! A payer code is a credential and has no `Display`:
 //!
 //! ```compile_fail
+//! // Verifies: ARC-091, SCR-161.
 //! fn show(code: &kit_ids::PayerCode) -> String {
 //!     code.to_string()
+//! }
+//! ```
+//!
+//! A wallet number, a token and a payer code leave their type only for a purpose of a list:
+//!
+//! ```compile_fail,E0277
+//! // Verifies: ARC-091, SCR-161.
+//! fn show(number: &kit_ids::WalletNumber) -> &str {
+//!     number.reveal_for("receipt")
 //! }
 //! ```
 
@@ -33,6 +43,17 @@ mod ports;
 mod reference;
 mod time;
 mod token;
+
+use kit_class::Purpose;
+
+/// Reading a protected value inside this crate, to check it or to write it into another one.
+struct Inside;
+
+impl Purpose for Inside {
+    fn name(&self) -> &'static str {
+        "kit_ids"
+    }
+}
 
 pub use camera::{CameraCode, CodeForm, InstitutionCode, MAX_CODE_BYTES, RequestedAmount, WebBase};
 pub use entity::*;

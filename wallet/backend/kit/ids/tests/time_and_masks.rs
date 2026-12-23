@@ -9,6 +9,7 @@ use kit_ids::{
     mask_account, mask_card, mask_name, mask_phone,
 };
 use proptest::prelude::*;
+use proptest::test_runner::{Config, RngSeed};
 
 fn date(zone: &str, closing: &str, at: &str) -> String {
     let clock = FixedClock::new(Instant::parse(at).unwrap());
@@ -261,6 +262,12 @@ fn masks_refuse_what_they_do_not_know() {
 }
 
 proptest! {
+    #![proptest_config(Config {
+        rng_seed: RngSeed::Fixed(9),
+        failure_persistence: None,
+        ..Config::default()
+    })]
+
     #[test]
     fn instants_round_trip(millis in 0_i64..4_000_000_000_000) {
         let at = Instant::from_unix_millis(millis).unwrap();
