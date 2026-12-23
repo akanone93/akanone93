@@ -466,6 +466,8 @@
     "wallet.GetUnclaimed",
     "wallet.GetEstate",
     "wallet.Close",
+    "wallet.ListObligations",
+    "wallet.CloseAll",
     "wallet.PutStatement",
     "wallet.GetSafeguarding",
     "wallet.RunSafeguarding"
