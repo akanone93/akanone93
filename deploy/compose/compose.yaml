@@ -152,6 +152,34 @@ services:
     networks: [functions, outbound]
     restart: unless-stopped
 
+  # Serves USSD sessions to the operators' gateways (USSD-001, DEP-061), under
+  # the `ussd` profile: `docker compose --profile ussd up -d`. It has a
+  # listener of its own on https://localhost:8447, apart from the API's, and
+  # connects to PostgreSQL as plux_ussd, which holds only the rights the
+  # migrations grant it (DEP-063). No object-store credential and none of the
+  # keys of the api and worker roles (L-8). Local runs use the simulator
+  # connection (docs/operations/ussd.md).
+  plux-ussd:
+    <<: *hardened
+    profiles: [ussd]
+    build: *server-build
+    image: plux-server:local
+    user: "65532:65532"
+    depends_on:
+      plux-server: { condition: service_started }
+      valkey: { condition: service_healthy }
+    env_file: [.secrets/plux-ussd.env]
+    volumes:
+      - ./plux-ussd.yaml:/etc/plux/plux.yaml:ro
+      # The server runtime's own keys, apart from plux-keys.
+      - plux-ussd-keys:/var/lib/plux/keys
+      - ./.secrets/tls:/etc/plux/tls:ro
+      - ./.secrets/internal/plux-ussd:/etc/plux/internal:ro
+    tmpfs: [/tmp]
+    networks: [default, functions]
+    ports: ["127.0.0.1:8447:8447"]
+    restart: unless-stopped
+
   # Compiles uploaded function sources (FN-016, ADR-0063), under the
   # `functions` profile: `docker compose --profile functions up -d`. The
   # image is large (Rust toolchain, Bun, Binaryen). No credential and no
@@ -319,6 +347,7 @@ services:
 
 volumes:
   plux-keys:
+  plux-ussd-keys:
   postgres:
   seaweedfs:
   prometheus:
