@@ -49,10 +49,16 @@ void main() {
     WidgetTester tester, {
     Object? controls,
     String type = 'vertical',
+    double textScale = 1,
   }) async {
     late _Node node;
     await tester.pumpWidget(
       MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
         home: Scaffold(
           body: Builder(
             builder: (context) {
@@ -107,6 +113,35 @@ void main() {
         expect(find.text('content one'), findsOneWidget, reason: why);
         await tester.tap(find.text('Two'));
         expect(node.fired, [(ids.e('onStepTapped'), 1)], reason: why);
+      }
+    }
+  });
+
+  // Verifies: WGT-020, A11Y-005.
+  testWidgets('a Stepper number fits its circle at 200 % text size; at 100 % '
+      'the circle keeps Flutter\'s 24 pixels [WGT-020, A11Y-005] '
+      '(build log row 516)', (tester) async {
+    for (final type in ['vertical', 'horizontal']) {
+      for (final scale in [1.0, 2.0]) {
+        await build(tester, type: type, textScale: scale);
+        for (final number in ['1', '2']) {
+          final why = '$type, $scale, $number';
+          final circle = tester.getRect(
+            find.ancestor(
+              of: find.text(number),
+              matching: find.byType(AnimatedContainer),
+            ),
+          );
+          final text = tester.getRect(find.text(number));
+          expect(circle.size, Size.square(24 * scale), reason: why);
+          for (final corner in [text.topLeft, text.bottomRight]) {
+            expect(
+              (corner - circle.center).distance,
+              lessThanOrEqualTo(circle.width / 2),
+              reason: why,
+            );
+          }
+        }
       }
     }
   });

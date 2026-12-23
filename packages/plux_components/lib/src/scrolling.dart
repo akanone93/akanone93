@@ -280,6 +280,11 @@ Widget _stepper(NodeContext c) {
   }
   if (steps.isEmpty) return const SizedBox.shrink();
   final connector = c.decode(7, asColor);
+  // A step's number follows the text size and its circle does not, so the
+  // circle grows with it, up to the most Flutter takes (build log row 516).
+  final grow = MediaQuery.textScalerOf(c.context).scale(12) / 12;
+  double? iconSize(double? given) =>
+      grow <= 1 ? given : ((given ?? 24) * grow).clamp(24, 80);
   return Stepper(
     steps: steps,
     physics: c.decode(4, decodeScrollPhysics),
@@ -297,8 +302,8 @@ Widget _stepper(NodeContext c) {
         ? null
         : WidgetStatePropertyAll<Color>(connector),
     connectorThickness: c.decode(8, asDouble),
-    stepIconHeight: c.decode(9, asDouble),
-    stepIconWidth: c.decode(10, asDouble),
+    stepIconHeight: iconSize(c.decode(9, asDouble)),
+    stepIconWidth: iconSize(c.decode(10, asDouble)),
     stepIconMargin: c.decode(11, decodeEdgeInsetsResolved),
     clipBehavior: c.decode(12, decodeClip) ?? Clip.none,
     headerPadding: c.decode(13, decodeEdgeInsets),
