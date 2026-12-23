@@ -244,8 +244,8 @@ fn the_classes_are_those_of_the_document() {
             documented.extend(names.map(|name| (http, name.to_owned())));
         }
     }
-    let classes = Class::ALL.iter().filter(|c| **c != Class::Internal);
-    let built: BTreeSet<(u16, String)> = classes
+    let built: BTreeSet<(u16, String)> = Class::ALL
+        .iter()
         .map(|class| (class.http(), class.connect().to_owned()))
         .collect();
     assert_eq!(built, documented);

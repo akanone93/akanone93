@@ -21,6 +21,7 @@ kit-contract = { path = "../../kit/contract" }
 kit-errors = { path = "../../kit/errors" }
 kit-ids = { path = "../../kit/ids" }
 kit-money = { path = "../../kit/money" }
+ledger = { path = "../ledger" }
 
 [dev-dependencies]
 wallets = { path = ".", features = ["suite"] }

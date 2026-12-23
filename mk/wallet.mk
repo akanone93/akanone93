@@ -47,8 +47,10 @@ wallet-test: ## Test the wallet crates
 	$(call wallet_each,test --locked,--workspace)
 
 # One after the other, also under `make -j`.
-wallet-check: wallet-errors-check ## All wallet gates: format, lint, build, test, register of errors
+wallet-check: wallet-errors-check ## All wallet gates: format, lint, build, test, registers, fakes
 	@"$(MAKE)" wallet-fmt-check
 	@"$(MAKE)" wallet-lint
 	@"$(MAKE)" wallet-build
 	@"$(MAKE)" wallet-test
+	@"$(MAKE)" wallet-registers-check
+	@"$(MAKE)" wallet-fakes-check

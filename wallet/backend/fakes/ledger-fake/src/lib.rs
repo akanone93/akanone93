@@ -9,24 +9,24 @@
 kit_contract::fake! {
     /// Answers for `ledger::LedgerApi` as its script says.
     pub struct LedgerFake for ledger: LedgerApi(LedgerError);
-        "OpenAccount" fn open_account(OpenAccountRequest) -> OpenAccountResponse;
-        "SetAccountStatus" fn set_account_status(SetAccountStatusRequest) -> SetAccountStatusResponse;
-        "CloseAccount" fn close_account(CloseAccountRequest) -> CloseAccountResponse;
-        "Post" fn post(PostRequest) -> PostResponse;
-        "PostAll" fn post_all(PostAllRequest) -> PostAllResponse;
-        "PlaceHold" fn place_hold(PlaceHoldRequest) -> PlaceHoldResponse;
-        "CaptureHold" fn capture_hold(CaptureHoldRequest) -> CaptureHoldResponse;
-        "ReleaseHold" fn release_hold(ReleaseHoldRequest) -> ReleaseHoldResponse;
-        "ExtendHold" fn extend_hold(ExtendHoldRequest) -> ExtendHoldResponse;
-        "GetBalance" fn get_balance(GetBalanceRequest) -> GetBalanceResponse;
-        "GetBalances" fn get_balances(GetBalancesRequest) -> GetBalancesResponse;
-        "GetBalanceAt" fn get_balance_at(GetBalanceAtRequest) -> GetBalanceAtResponse;
-        "ListAccounts" fn list_accounts(ListAccountsRequest) -> ListAccountsResponse;
-        "ListLines" fn list_lines(ListLinesRequest) -> ListLinesResponse;
-        "GetJournal" fn get_journal(GetJournalRequest) -> GetJournalResponse;
-        "RunProof" fn run_proof(RunProofRequest) -> RunProofResponse;
-        "GetProof" fn get_proof(GetProofRequest) -> GetProofResponse;
-        "GetDay" fn get_day(GetDayRequest) -> GetDayResponse;
-        "ListDays" fn list_days(ListDaysRequest) -> ListDaysResponse;
-        "ExportDay" fn export_day(ExportDayRequest) -> ExportDayResponse;
+        writes OpenAccount fn open_account(OpenAccountRequest) -> OpenAccountResponse;
+        writes SetAccountStatus fn set_account_status(SetAccountStatusRequest) -> SetAccountStatusResponse;
+        writes CloseAccount fn close_account(CloseAccountRequest) -> CloseAccountResponse;
+        writes Post fn post(PostRequest) -> PostResponse;
+        writes PostAll fn post_all(PostAllRequest) -> PostAllResponse;
+        writes PlaceHold fn place_hold(PlaceHoldRequest) -> PlaceHoldResponse;
+        writes CaptureHold fn capture_hold(CaptureHoldRequest) -> CaptureHoldResponse;
+        writes ReleaseHold fn release_hold(ReleaseHoldRequest) -> ReleaseHoldResponse;
+        writes ExtendHold fn extend_hold(ExtendHoldRequest) -> ExtendHoldResponse;
+        reads GetBalance fn get_balance(GetBalanceRequest) -> GetBalanceResponse;
+        reads GetBalances fn get_balances(GetBalancesRequest) -> GetBalancesResponse;
+        reads GetBalanceAt fn get_balance_at(GetBalanceAtRequest) -> GetBalanceAtResponse;
+        reads ListAccounts fn list_accounts(ListAccountsRequest) -> ListAccountsResponse;
+        reads ListLines fn list_lines(ListLinesRequest) -> ListLinesResponse;
+        reads GetJournal fn get_journal(GetJournalRequest) -> GetJournalResponse;
+        writes RunProof fn run_proof(RunProofRequest) -> RunProofResponse;
+        reads GetProof fn get_proof(GetProofRequest) -> GetProofResponse;
+        reads GetDay fn get_day(GetDayRequest) -> GetDayResponse;
+        reads ListDays fn list_days(ListDaysRequest) -> ListDaysResponse;
+        reads ExportDay fn export_day(ExportDayRequest) -> ExportDayResponse;
 }

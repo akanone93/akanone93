@@ -31,15 +31,34 @@ enum ApprovalRequirement {
   APPROVAL_REQUIREMENT_NONE = 1;
   // The request carries evidence of an approval.
   APPROVAL_REQUIREMENT_REQUIRED = 2;
+  // One kind of person has a lighter and a heavier approval. The lighter one is
+  // needed before the module sees the call; the module compares the content and
+  // demands the heavier one where the document says so.
+  APPROVAL_REQUIREMENT_BY_CONTENT = 3;
+}
+
+// What an operation does. It fixes what its function takes and can answer.
+enum Effect {
+  // Not declared; the declaration is incomplete.
+  EFFECT_UNSPECIFIED = 0;
+  // Changes nothing. Has no key and no steps.
+  EFFECT_READS = 1;
+  // All changes stand in one transaction of the own database.
+  EFFECT_WRITES = 2;
+  // Has steps outside the own database, or several transactions. Its result can
+  // be unknown.
+  EFFECT_ACTS = 3;
 }
 
 // What the request layer checks for one operation. A field that is not set
-// leaves the declaration incomplete; an empty text says that none is needed.
+// leaves the declaration incomplete; an empty text says that none is needed. An
+// empty list says the same, and is compared with the document of the module.
 message Declaration {
-  // Permission that the principal must hold.
-  optional string permission = 1;
-  // Right to act for another party or outlet that must be held.
-  optional string right = 2;
+  // Permissions of staff and rights of persons who act for a company, a shop or
+  // a partner that open the operation. The caller must hold at least one.
+  repeated string permission = 1;
+  reserved 2;
+  reserved "right";
   // Feature that must be switched on.
   optional string feature = 3;
   // Lowest assurance level that is accepted.
@@ -48,6 +67,18 @@ message Declaration {
   ApprovalRequirement approval = 5;
   // Steps that the operation carries out, in their order (ARC-097).
   repeated string steps = 6;
+  // What the operation does.
+  Effect effect = 7;
+  // What a person confirms (contracts/proofs.md §2.1), each act that is
+  // accepted: `payment` where the act follows from the movement type, another
+  // act of the list, or `change:<subject>:<type>`; empty where no person
+  // approves.
+  repeated string act = 8;
+  // For an operation that only modules call: the field of the request, of the
+  // type Confirmation, that carries the confirmation of a person which the
+  // module hands on. It is checked as if the person had called. Empty
+  // everywhere else.
+  string confirmation = 9;
 }
 
 extend google.protobuf.MethodOptions {

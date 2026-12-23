@@ -47,13 +47,60 @@ pub(crate) fn rows(file: &str, text: &str, header: &[&str]) -> Result<Vec<Row>, 
     Ok(found)
 }
 
+/// The headers of the tables that are read, by the heading of their section
+/// (`docs/conventions.md` §4.1).
+const SECTIONS: [(&str, &[&[&str]]); 5] = [
+    (
+        "Operations",
+        &[&["Operation", "Caller", "Purpose", "Approval"]],
+    ),
+    ("Events", &[&["Event", "When", "Content"]]),
+    ("Errors", &[&["Code", "Reason", "When", "Customer sees"]]),
+    (
+        "Settings",
+        &[&["Key", "Default", "Bounds", "Set by", "Change"]],
+    ),
+    (
+        "Permissions",
+        &[
+            &["Permission", "Allows", "Operations"],
+            &["Right", "Allows", "Operations"],
+        ],
+    ),
+];
+
+/// Refuses a table with another header in a section that is read: its rows would be missed.
+pub(crate) fn headers(file: &str, text: &str) -> Result<(), String> {
+    let mut allowed: &[&[&str]] = &[];
+    let mut inside = false;
+    for (line, content) in (1_usize..).zip(text.lines()) {
+        if let Some(heading) = content.strip_prefix("## ") {
+            let title =
+                heading.trim_start_matches(|c: char| c.is_ascii_digit() || ". ".contains(c));
+            let section = SECTIONS.iter().find(|(name, _)| *name == title.trim());
+            allowed = section.map_or(&[], |(_, headers)| headers);
+        }
+        let header = cells(content).filter(|_| !inside);
+        inside = content.trim_start().starts_with('|');
+        if let Some(header) = header
+            && !allowed.is_empty()
+            && !allowed.iter().any(|known| header.iter().eq(known.iter()))
+        {
+            let known: Vec<String> = allowed.iter().map(|known| known.join(" | ")).collect();
+            let known = known.join("\" or \"");
+            return Err(format!("{file}:{line}: the header must be \"{known}\""));
+        }
+    }
+    Ok(())
+}
+
 /// The texts between backticks, in their order.
 pub(crate) fn terms(cell: &str) -> Vec<String> {
     let odd = cell.split('`').skip(1).step_by(2);
     odd.map(str::to_owned).collect()
 }
 
-/// Splits at commas that do not stand in parentheses.
+/// Splits at commas and semicolons that do not stand in parentheses.
 pub(crate) fn parts(cell: &str) -> Vec<String> {
     let mut parts = vec![String::new()];
     let mut depth = 0_u32;
@@ -63,7 +110,7 @@ pub(crate) fn parts(cell: &str) -> Vec<String> {
             ')' => depth = depth.saturating_sub(1),
             _ => {}
         }
-        if letter == ',' && depth == 0 {
+        if [',', ';'].contains(&letter) && depth == 0 {
             parts.push(String::new());
         } else if let Some(last) = parts.last_mut() {
             last.push(letter);

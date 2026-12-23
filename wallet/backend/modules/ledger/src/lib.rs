@@ -81,31 +81,31 @@ kit_contract::module_errors! {
     /// Why the ledger refuses. Nothing is stored when it does.
     pub enum LedgerError(Codes) {
         /// Debits and credits differ.
-        JournalUnbalanced = JOURNAL_UNBALANCED;
+        JournalUnbalanced = JOURNAL_UNBALANCED, InvalidArgument, No;
         /// There is no such account.
-        AccountNotFound = ACCOUNT_NOT_FOUND;
+        AccountNotFound = ACCOUNT_NOT_FOUND, NotFound, No;
         /// The side of the account is blocked.
-        AccountBlocked { account_id: LedgerAccountId } = ACCOUNT_BLOCKED;
+        AccountBlocked { account_id: LedgerAccountId } = ACCOUNT_BLOCKED, FailedPrecondition, No;
         /// The available balance is too low.
-        InsufficientFunds { account_id: LedgerAccountId, available: Money } = INSUFFICIENT_FUNDS;
+        InsufficientFunds { account_id: LedgerAccountId, available: Money } = INSUFFICIENT_FUNDS, FailedPrecondition, NewIntention;
         /// The account is closed.
-        AccountClosed { account_id: LedgerAccountId } = ACCOUNT_CLOSED;
+        AccountClosed { account_id: LedgerAccountId } = ACCOUNT_CLOSED, FailedPrecondition, No;
         /// The currency of a line is not that of its account.
-        CurrencyMismatch = CURRENCY_MISMATCH;
+        CurrencyMismatch = CURRENCY_MISMATCH, InvalidArgument, No;
         /// The hold is captured, released or expired.
-        HoldNotActive = HOLD_NOT_ACTIVE;
+        HoldNotActive = HOLD_NOT_ACTIVE, FailedPrecondition, No;
         /// More is to be used or given back than the hold still has.
-        HoldExceeded = HOLD_EXCEEDED;
+        HoldExceeded = HOLD_EXCEEDED, FailedPrecondition, No;
         /// The business day of the journal is no longer open.
-        DayClosed = DAY_CLOSED;
+        DayClosed = DAY_CLOSED, FailedPrecondition, NewIntention;
         /// The journal is already reversed.
-        AlreadyReversed = ALREADY_REVERSED;
+        AlreadyReversed = ALREADY_REVERSED, AlreadyExists, No;
         /// The account has a balance or an active hold.
-        AccountNotEmpty = ACCOUNT_NOT_EMPTY;
+        AccountNotEmpty = ACCOUNT_NOT_EMPTY, FailedPrecondition, NewIntention;
         /// The account code is not in the chart.
-        UnknownAccountCode = UNKNOWN_ACCOUNT_CODE;
+        UnknownAccountCode = UNKNOWN_ACCOUNT_CODE, InvalidArgument, No;
         /// The journal has more lines than allowed.
-        TooManyLines = TOO_MANY_LINES;
+        TooManyLines = TOO_MANY_LINES, InvalidArgument, No;
     }
 }
 
