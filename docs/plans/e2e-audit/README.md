@@ -15,7 +15,7 @@ Every widget and action of the catalogue, and every data, navigation, interop an
 | Native interop | 14 | 12 pass, 2 partial |
 | Identity, access and tenancy | 13 | 10 partial, 2 gap, 1 pass |
 | Releases and delivery | 18 | 6 partial, 5 gap, 3 pass, 3 fixed, 1 fail |
-| Device trust, functions and operations | 14 | 9 partial, 3 pass, 1 fail, 1 gap |
+| Device trust, functions and operations | 14 | 10 partial, 3 pass, 1 fail |
 
 
 ## Apps
@@ -410,7 +410,7 @@ A result is the one of the day the row was tested. Most findings it names were f
 | Roles and custom roles | GOV | Studio as Admin, Developer, Auditor; internal/api TestAuthorisationMatrix_QA_008 | partial E-B1-04, E-B1-05 | not run | not measured | - | custom roles need a licence, so not tried in Studio; Designer, Translator, Reviewer, Release Manager and Viewer not walked |
 | API tokens | GOV | internal/auth TestPersonalAccessTokens, TestResolveTokenScopes_GOV_003, TestOwnerFloorAndTokenScopes_GOV_006 | partial | not run | not measured | existing tests pass | creating, using and revoking a token in Studio or the CLI not tried |
 | Isolation between organisations on every RPC | SEC | a throwaway test of the RPCs with identifiers of another organisation and another app, 1183 and 595 calls | partial | not run | not measured | no foreign data read or changed | GetReplay, GetTemplate, Instantiate, DeleteAsset, RevokeAccessToken, streams and other routes not proved |
-| Role checks on every RPC | SEC | internal/api TestAuthorisationMatrix_QA_008 (whole package, after the merge) | pass | not run | not measured | every RPC against the roles of the matrix | - |
+| Role checks on every RPC | SEC | internal/api TestAuthorisationMatrix_QA_008 (whole package, after the merge) | pass (these tests) | not run | not measured | every RPC against the roles of the matrix | - |
 | Audit log completeness and export | SEC | Studio: the audit log page as Admin and Auditor; Studio Administration > Audit log; plux-server audit verify (SEC-140, SEC-141) | gap; partial E-B-x6-01, E-B-x6-02 | not run | not measured | - | completeness per RPC, chain verification and export not tested; internal/auth TestIdentityEventsAreAudited passes; changes shown with actor, action, target; action filter and its export match; verify ok: 2 organisations, 17711 entries, 22 checkpoints; export destinations, tamper detection, completeness per RPC and audit reconstruct not tested |
 | Administration area | STU | Studio: administration pages as Admin, Developer and Auditor; admin.test.tsx | partial E-B1-04 to E-B1-06 | not run | not measured | pages outside a role are refused | not walked as Owner to the end, in German or Arabic, or by keyboard |
 | Installation area | STU | Studio: /installation as Developer, Admin and Auditor; /installation (all 7 pages) as dev (users.installation_admin=true); admin.b1 and auditor.b1 (STU-116) | gap; partial E-B-x6-03, E-B-x6-04 | not run | not measured | refused to people who are not installation administrators; admin and auditor refused on /installation, /jobs, /audit (You do not have access) | the area was not walked as an administrator; health, organisations (acme 54 apps), backups, issuers, chain page open with values; API refusal not called directly |
@@ -456,7 +456,7 @@ A result is the one of the day the row was tested. Most findings it names were f
 | Analytics | ANL | e2e-functions: events sent by a black-box client, then Studio Overview, Usage, Errors, Performance | partial (E-B3-04, E-B3-05 fixed) | not run | - | events of another device, without consent or over the limits refused | 6 screen views and 1 error shown as sent; Performance has no data; funnels, replays, alerts and export not run |
 | Crash reports and symbolication | OBS | e2e-functions, Studio Errors list (1 group, PLX-5001); go internal/analytics/symbolicate (all tests) | partial | not run | - | - | detail page, symbol upload and a real crash with a symbol file not run |
 | Logs, traces and metrics free of tokens and secrets | SEC-092, SCH-012 | docker logs of 13 plux containers (last 2,000 lines each), Prometheus labels, span attributes in the code | pass | - | - | no token, proof, secret, e-mail or card pattern found; only a masked Grafana variable name | trace contents were not seen (the debug exporter prints summaries) |
-| Server performance against its budgets | PERF | - | gap | not run | not run: the machine stayed too loaded to measure | - | bench-fn, bench-dpop, bench-db, bench-devloop, bench-pxl, bench-steps and go-budgets not run |
+| Server performance against its budgets | PERF | make bench-pxl, bench-dpop, bench-fn in wt-e2e-a3 at b4e087d2 | partial | not run | load average about 21 on 4 cores: PXL p95 0.2-8.0 us (NFR-010 2 us; 1 of 6 over); DPoP p95 3.1 ms platform-style sign, 29.4 ms pure-Dart (NFR-012 15 ms, mid-tier device); bench-fn killed at 230 s limit, no result | - | host debug runs on a shared loaded machine: not evidence against the budgets; bench-pxl and bench-dpop measure device code, so no server benchmark produced a number; devloop, control, sync, runtime, db not run |
 | Studio performance against its budgets | STU | make studio-size | partial | - | 519,011 bytes gzip of 1,572,864 (build of a46cd9a7, load about 15; a size, so the load does not matter) | - | canvas, overlay and LCP benchmarks not run (load) |
 
 
