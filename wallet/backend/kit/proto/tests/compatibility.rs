@@ -34,7 +34,6 @@ mod before;
 mod after;
 
 use std::path::Path;
-use std::process::Command;
 
 use buffa::{EnumValue, Message};
 
@@ -94,10 +93,15 @@ fn a_new_client_reads_an_old_message() {
 }
 
 /// Runs the check of `wallet/proto/buf.yaml` on two sample folders.
+#[expect(
+    clippy::disallowed_types,
+    clippy::disallowed_methods,
+    reason = "the test runs the program of the developer's machine that checks the interfaces"
+)]
 fn breaking(changed: &str) -> (bool, String) {
     let testdata = Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata");
     let buf = std::env::var_os("BUF").unwrap_or_else(|| "buf".into());
-    let output = Command::new(buf)
+    let output = std::process::Command::new(buf)
         .current_dir(testdata)
         .args(["breaking", changed, "--against", "compat-before"])
         .output()

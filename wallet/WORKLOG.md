@@ -46,6 +46,7 @@ Small gaps and contradictions of the documents that the leading session has clos
 | 2026-12-23 | Codes for the watch would tell a caller which check has failed (`ARC-064`) | They never leave a program by name |
 | 2026-12-23 | The form `async \|tx\|` cannot be used in a server with several threads | `transaction_boxed` and `read_boxed` ([Rust standards](docs/rust-standards.md) §5) |
 | 2026-12-23 | The generator for ConnectRPC writes about 700 lines of code for each message, together more than a million for all modules | Modules have plain types of their own; code for the transport is generated only for the shared types until `W0-06.2` decides what carries the calls |
+| 2026-12-23 | Statements: escapes, left-out members and the form of a hash were not written down; a signature had two valid forms; keys were not checked at registration; a gate without an answer could not sign; the evidence for lifting an own stop had no place | Closed in [proofs](docs/contracts/proofs.md) §1.1, §8.5 and §10, always with the stricter form |
 | 2026-12-23 | `tokio` 1.55 is younger than 14 days | 1.54 until 2027-01-03 |
 
 ## Waiting for the maintainer

@@ -13,7 +13,7 @@ BUF ?= buf
 WALLET_PROTO       := wallet/proto
 WALLET_PROTO_CRATE := wallet/backend/kit/proto
 WALLET_PROTO_BASE  ?= origin/plux3_cld
-WALLET_PLUGINS     := $(CURDIR)/wallet/backend/target/proto-tools/buffa-$(WALLET_BUFFA_VERSION)-connect-$(WALLET_CONNECT_VERSION)
+WALLET_PLUGINS     := $(or $(XDG_CACHE_HOME),$(HOME)/.cache)/wallet/proto-tools/buffa-$(WALLET_BUFFA_VERSION)-connect-$(WALLET_CONNECT_VERSION)
 WALLET_PROTO_FRESH := $(CURDIR)/wallet/backend/target/proto-check
 
 WALLET_CARGO_INSTALL = CARGO_BUILD_JOBS=2 nice -n 10 cargo install --locked --quiet --root "$(WALLET_PLUGINS)"
