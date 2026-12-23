@@ -181,16 +181,21 @@ function buildListTile(node: SceneNode, ctx: CupertinoContext): RenderBox {
     leading: build(leading, null),
     trailing: build(slotOf(node, "trailing"), null),
     padding: node.props["padding"] === undefined ? null : ctx.padding(node.props["padding"]),
+    leadingSize: optional(node.props["leadingSize"]),
+    leadingToTitle: optional(node.props["leadingToTitle"]),
     textDirection: ctx.textDirection,
   });
 }
+
+const optional = (value: unknown): number | null => (typeof value === "number" ? value : null);
 
 function buildListSection(node: SceneNode, ctx: CupertinoContext): RenderBox {
   const type = str(node, "type", "base") as CupertinoListType;
   const base = type === "base";
   const header = slotOf(node, "header");
   const footer = slotOf(node, "footer");
-  const rows = (node.children ?? []).filter((child) => child.type === "CupertinoListTile");
+  // Every child but the header and footer slots is a row.
+  const rows = (node.children ?? []).filter((child) => child.type !== "CupertinoSlot");
   const build = (slot: SceneNode | undefined, defaults: Defaults | null): RenderBox | null =>
     slot === undefined ? null : ctx.build(defaults === null ? slot : withDefaultText(slot, defaults), ctx.text);
   return cupertinoListSection({
@@ -199,7 +204,11 @@ function buildListSection(node: SceneNode, ctx: CupertinoContext): RenderBox {
     footer: build(footer, base ? { fontSize: 13 } : { fontSize: 17 }),
     rows: rows.map((row) => ctx.build(row, ctx.text)),
     hasLeading: node.props["hasLeading"] !== false,
-    topMargin: typeof node.props["topMargin"] === "number" ? node.props["topMargin"] : null,
+    topMargin: optional(node.props["topMargin"]),
+    margin: node.props["margin"] === undefined ? null : ctx.padding(node.props["margin"]),
+    dividerMargin: optional(node.props["dividerMargin"]),
+    additionalDividerMargin: optional(node.props["additionalDividerMargin"]),
+    parts: ctx.text?.parts === true ? node.id : null,
     devicePixelRatio: ctx.text?.devicePixelRatio ?? 1,
     textDirection: ctx.textDirection,
   });

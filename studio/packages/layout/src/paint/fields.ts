@@ -39,6 +39,8 @@ export interface PaintText {
 
 /** An icon a widget draws itself, in a box of its own. */
 export interface PlacedGlyph extends IconPaint {
+  /** Drawn over the widget's children, as a foreground box is. */
+  readonly foreground?: boolean;
   readonly x: number;
   readonly y: number;
   readonly w: number;

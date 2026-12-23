@@ -118,6 +118,7 @@ import {
   WrapAlignment,
   WrapCrossAlignment,
 } from "../index.ts";
+import type { PaintTheme } from "../paint/paint.ts";
 import { layer2Types, layer2WidgetBuilders } from "../widgets/layer2.ts";
 import { defaultScreenTheme, type WidgetContext, type WidgetNode } from "../widgets/screen.ts";
 import {
@@ -152,6 +153,8 @@ export interface SceneText {
   hosts?: ReadonlyMap<string, RenderBox>;
   /** Whether a composite reports the rects of the texts and icons it makes up itself, as `<id>#<part>`. */
   parts?: boolean;
+  /** The theme a painted screen is drawn with, whose typography a composite's text styles may name. */
+  paint?: PaintTheme;
   /** Told the style each `Text` node is laid out in, its component's merged with its own (the canvas draws it so). */
   onText?: (id: string, style: TextStyle) => void;
 }

@@ -1234,6 +1234,12 @@ msgstr "{phone} wants to join"
 msgid "condition.pick"
 msgstr "{pick, select, auto {From data} then {Then} else {Else} otherwise {Otherwise} shown {Shown} hidden {Hidden} other {Branch}}"
 
+#. A page in a list: its plugin, its title and its route name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.pageOption"
+msgstr "{plugin} › {title} ({route})"
+
 #. Row of the visual diff: plugin, screen and device.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -1341,6 +1347,18 @@ msgstr "{role} in {where}"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.access.grantTeam"
 msgstr "{role} in {where}, through team {team}"
+
+#. A native screen of the host app in a list of pages, by its route name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.nativeOption"
+msgstr "{route} (native screen)"
+
+#. A route name in a list of pages that no page has any more.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.missingOption"
+msgstr "{route} (not found)"
 
 #. Under a screen: more timelines autoplay or follow a scroll than the compiler accepts without a warning.
 #. js-lingui-explicit-id
@@ -1480,6 +1498,12 @@ msgstr "{state}: not set, uses Default"
 msgid "pageSettings.transitionName"
 msgstr "{t, select, platform {Platform default} fade {Fade} slideLeft {Slide from the end} slideRight {Slide from the start} slideUp {Slide up} slideDown {Slide down} scale {Scale} sharedAxis {Shared axis} custom {Custom timeline} other {None}}"
 
+#. A translation key in a list: its text in the app's default language, then the key.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.translationOption"
+msgstr "{text} ({key})"
+
 #. Name of a screen that is a page experiment's variant page in the screen picker: the screen it varies, the variant and the experiment.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -1600,6 +1624,12 @@ msgstr "A document must be a JSON object."
 msgid "designers.source.errorFunction"
 msgstr "A function fails"
 
+#. Shown when a host has a form that is not allowed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.hostForm"
+msgstr "A host is a domain in lower case without https://, such as app.example.com."
+
 #. Help under the Parameters field. Keep the JSON example as it is.
 #. js-lingui-explicit-id
 #: apps/web/src/features/devices/devices.messages.ts
@@ -1672,6 +1702,12 @@ msgstr "A part of the file arrived out of order. Try again to continue from wher
 msgid "assets.failure.chunk-too-large"
 msgstr "A part of the file was larger than the server accepts. Upload the file again."
 
+#. Shown when a path has a form that is not allowed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.pathForm"
+msgstr "A path starts with a slash and has parts of letters, digits, dots, underscores, tildes and hyphens, or a parameter in braces, such as {example}."
+
 #. Explains what the operations do.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -1690,6 +1726,12 @@ msgstr "A report has errors. Open Problems, fix them and freeze again."
 msgid "experiments.segmentRuleComplex"
 msgstr "A rule with groups: edit it in the app's JSON editor."
 
+#. Shown when a link scheme has a form that is not allowed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.schemeForm"
+msgstr "A scheme starts with a lower-case letter and has lower-case letters, digits, +, . and -, such as my-app."
+
 #. Title shown when a page needs a session signed in with a second factor.
 #. js-lingui-explicit-id
 #: apps/web/src/components/refusal.messages.ts
@@ -1707,6 +1749,18 @@ msgstr "A security key or passkey is your second factor: you sign in with it, an
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.badSegmentKey"
 msgstr "A segment key is lower case letters, digits and hyphens, and starts with a letter."
+
+#. Shown when the app has fewer than two pages.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.shellNeeds"
+msgstr "A shell has at least two tabs: make a second page first."
+
+#. Under the Tabbed shells heading. switchTab is the name of an action; do not translate it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.shellsHelp"
+msgstr "A shell shows pages as tabs, each with its own way back. The action switchTab selects one by its key."
 
 #. Help over the events of a data source.
 #. js-lingui-explicit-id
@@ -2350,6 +2404,12 @@ msgstr "Add group"
 msgid "designers.source.headerAdd"
 msgstr "Add header"
 
+#. Button that adds the new host.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.addHost"
+msgstr "Add host"
+
 #. Button that appends an item to a list property.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
@@ -2416,11 +2476,23 @@ msgstr "Add parameter"
 msgid "designers.source.paramAdd"
 msgstr "Add parameter"
 
+#. Button that adds the new path.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.addPath"
+msgstr "Add path"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.addRestriction"
 msgstr "Add restriction"
+
+#. Button that adds the new link scheme.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.addScheme"
+msgstr "Add scheme"
 
 #. Button that registers a key.
 #. js-lingui-explicit-id
@@ -2433,6 +2505,12 @@ msgstr "Add security key"
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.addSegmentValue"
 msgstr "Add segment value"
+
+#. Button that adds a tabbed shell with the app's first two pages as tabs.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.addShell"
+msgstr "Add shell"
 
 #. Button that adds a rollout stage.
 #. js-lingui-explicit-id
@@ -2451,6 +2529,12 @@ msgstr "Add state entry"
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.addStep"
 msgstr "Add step"
+
+#. Button that adds a tab to the shell with that key.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.addTab"
+msgstr "Add tab to {shell}"
 
 #. Button that adds the imported data sources and types to the draft.
 #. js-lingui-explicit-id
@@ -2931,6 +3015,18 @@ msgstr "Another person holds the draft lock, so the state is read-only."
 msgid "l10n.readOnly"
 msgstr "Another person holds the lock for this locale, so the table is read-only."
 
+#. Shown when two shells would have the same key.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.shellTaken"
+msgstr "Another shell has this key."
+
+#. Shown when two tabs of one shell would have the same key.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.tabTaken"
+msgstr "Another tab of this shell has this key."
+
 #. Option.
 #. js-lingui-explicit-id
 #: apps/web/src/features/approvals/approvals.messages.ts
@@ -3092,6 +3188,18 @@ msgstr "App logic…"
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.field.name"
 msgstr "App name"
+
+#. Title of the form with the app's not-found page, deep links and tabbed shells.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.title"
+msgstr "App navigation"
+
+#. Button in the app canvas's Overview: opens the form with the app's not-found page, deep links and tabbed shells (app.json).
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-canvas.messages.ts
+msgid "appCanvas.appNavigation"
+msgstr "App navigation…"
 
 #. Button and heading of the menu, in a canvas, that lists the app's pages (releases, data, settings and more).
 #. js-lingui-explicit-id
@@ -4230,6 +4338,12 @@ msgstr "Cancel"
 msgid "admin.cancel"
 msgstr "Cancel"
 
+#. Button that closes a flow dialog unchanged.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.cancel"
+msgstr "Cancel"
+
 #. Button that dismisses a dialog without acting.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts
@@ -4668,6 +4782,18 @@ msgstr "Choose a .plux file."
 msgid "designers.source.collectionChoose"
 msgstr "Choose a collection"
 
+#. Placeholder of the list of the plugin's named flows in a callFlow step.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.chooseFlow"
+msgstr "Choose a flow"
+
+#. Placeholder of a list of the app's pages.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.choosePage"
+msgstr "Choose a page"
+
 #. Label of the new-password field on the invitation page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -4739,6 +4865,12 @@ msgstr "Choose what reaches your inbox. Approval and security notifications are 
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.accessChoose"
 msgstr "Choose…"
+
+#. Under a tab's icon that a PXL expression chooses.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.iconExpression"
+msgstr "Chosen by {expression}. Picking an icon replaces it."
 
 #. Heading of the list of languages the new app will support.
 #. js-lingui-explicit-id
@@ -4992,11 +5124,23 @@ msgstr "Close"
 msgid "appCanvas.close"
 msgstr "Close"
 
+#. Accessible name of a flow dialog's close button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.close"
+msgstr "Close"
+
 #. Accessible name of a dialog's close button.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts
 msgid "dialog.close"
 msgstr "Close"
+
+#. Accessible name of the form's close button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.close"
+msgstr "Close app navigation"
 
 #. Accessible name of the button that closes the environment variables form.
 #. js-lingui-explicit-id
@@ -5730,6 +5874,12 @@ msgstr "Crate names start with a letter and use letters, digits, - and _."
 msgid "pluginCanvas.create"
 msgstr "Create"
 
+#. Button that makes the new flow.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.create"
+msgstr "Create"
+
 #. Button that opens the brand overlay dialog.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -5988,6 +6138,12 @@ msgstr "Custom metric gates"
 msgid "admin.licence.customRoles"
 msgstr "Custom roles need an enterprise licence that includes them; the predefined roles can be granted as they are."
 
+#. Heading of the list of the app's own link schemes, as in my-app://.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.schemes"
+msgstr "Custom schemes"
+
 #. Command that copies the selected elements to the clipboard and removes them.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/clipboard/clipboard.messages.ts
@@ -6234,6 +6390,12 @@ msgstr "Decrease"
 msgid "safety.rename.deep-link"
 msgstr "Deep link"
 
+#. Heading: the links from outside that open pages of the app.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.links"
+msgstr "Deep links"
+
 #. Label: host names the app opens links for, separated by commas.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -6360,6 +6522,12 @@ msgstr "Delete"
 msgid "admin.delete"
 msgstr "Delete"
 
+#. Button that deletes the flow.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.deleteAction"
+msgstr "Delete"
+
 #. Accessible label of the button that deletes an unused translation key.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/localisation.messages.ts
@@ -6389,6 +6557,18 @@ msgstr "Delete {name}? It moves to the trash for 30 days and can be restored wit
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.confirmDelete"
 msgstr "Delete {title}? Its document is removed from the draft."
+
+#. Accessible name of the button that deletes a flow.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.remove"
+msgstr "Delete flow {name}"
+
+#. Title of the question before a flow is deleted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.deleteTitle"
+msgstr "Delete flow {name}?"
 
 #. Button: delete the selected plugin; a published plugin is deprecated first, an unpublished one goes to the trash.
 #. js-lingui-explicit-id
@@ -7583,6 +7763,12 @@ msgstr "Enter a valid phone number"
 msgid "forms.v.range"
 msgstr "Enter a value from {min} to {max}"
 
+#. Shown when the expression of a tab's label is empty.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.labelNeeded"
+msgstr "Enter an expression."
+
 #. Step kind.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -8015,6 +8201,12 @@ msgstr "Every environment"
 msgid "installation.organisationsCaption"
 msgstr "Every organisation of this installation."
 
+#. Under the Deep links heading. {example} is an address pattern such as https://…/p/route-name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.linksHelp"
+msgstr "Every page already answers {example} on the hosts below. A path gives a page an address of its own; its other parameters come from the query."
+
 #. One of five short stories under the sample screen on the sign-in page. Its sentence.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -8032,6 +8224,12 @@ msgstr "Every release of this environment, newest first, with the rollouts that 
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.problemStep"
 msgstr "Every step needs a valid test ID, and entered text needs text."
+
+#. In the dialog that renames a flow.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.renameHelp"
+msgstr "Every step that runs this flow follows the new name."
 
 #. Description of the warnings dialog.
 #. js-lingui-explicit-id
@@ -8621,10 +8819,22 @@ msgstr "Flags the app declares"
 msgid "experiments.scopeFlow"
 msgstr "Flow"
 
+#. Title of the action graph editor while it edits a named flow instead of a widget's event.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.editorTitle"
+msgstr "Flow {name}"
+
 #. Heading of the group of the plugin's reusable action graphs in the action list.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
 msgid "actionGraph.groupFlow"
+msgstr "Flows"
+
+#. Heading of the list of a plugin's named flows (reusable action graphs) in the Editors pane.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.heading"
 msgstr "Flows"
 
 #. Heading of the offer to download the generated host project.
@@ -9562,6 +9772,12 @@ msgstr "Host fonts"
 msgid "shell.project.title"
 msgstr "Host project"
 
+#. Heading of the list of web hosts whose https links open the app.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.hosts"
+msgstr "Hosts"
+
 #. Accessible name of the button beside a text property that switches it between a literal value, a translation key and a PXL expression; mode is the current one.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
@@ -9598,6 +9814,12 @@ msgstr "How Studio looks and reads. A change applies at once."
 msgid "compare.mode"
 msgstr "How to compare"
 
+#. Shown when a person adds http or https as a custom link scheme.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.schemeReserved"
+msgstr "http and https links are for the hosts."
+
 #. Label of the HTTP status of the error mock.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-loading.messages.ts
@@ -9615,6 +9837,12 @@ msgstr "Hug"
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.device.mine"
 msgstr "I started this sign-in myself, and the code matches my terminal"
+
+#. Label of the field with a tab's icon.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.icon"
+msgstr "Icon"
 
 #. Heading of icon design tokens an earlier Studio saved, which no widget uses.
 #. js-lingui-explicit-id
@@ -10210,6 +10438,12 @@ msgstr "It could not be created. Try again."
 msgid "safety.blocked.entry"
 msgstr "It is an entry point. Choose another entry first."
 
+#. Shown when a path, host or scheme is there already.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.taken"
+msgstr "It is in the list already."
+
 #. Reason a token was skipped.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -10222,6 +10456,18 @@ msgstr "it is nested too deeply"
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.moveReasonEntry"
 msgstr "it is the entry screen; choose another entry first."
+
+#. New flow dialog, for a page guard: what the steps it starts with do.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.guardHelp"
+msgstr "It starts by letting signed-in users in and showing the page's fallback to everyone else. Change its steps in the editor."
+
+#. New flow dialog, for an ordinary flow. callFlow is the name of an action; do not translate it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.stepsHelp"
+msgstr "It starts without steps. Add them in the editor, then run it from any action with callFlow."
 
 #. Reason a screen cannot move: it uses a component that is not exported.
 #. Reason a screen cannot move: it uses a component that is not exported.
@@ -10494,6 +10740,12 @@ msgstr "Key"
 msgid "appCanvas.key"
 msgstr "Key"
 
+#. Label of a tab's key, by which the action switchTab names it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.tabKey"
+msgstr "Key"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -10674,6 +10926,12 @@ msgstr "Kinds of asset"
 msgid "tests.colLabel"
 msgstr "Label"
 
+#. Label of the field with a tab's label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.label"
+msgstr "Label"
+
 #. Label of the release label field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -10685,6 +10943,12 @@ msgstr "Label (optional)"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.bind.label"
 msgstr "Label in the confirmation"
+
+#. Label of the choice of what a tab's label is: text, a translated text, or a PXL expression.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.labelKind"
+msgstr "Label is"
 
 #. Device orientation option.
 #. js-lingui-explicit-id
@@ -11597,6 +11861,12 @@ msgstr "Loop"
 msgid "approvals.riskLow"
 msgstr "Low"
 
+#. Under a flow's name field. The example is a name as typed; do not translate it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.nameHelp"
+msgstr "Lower-case letters, digits and hyphens, such as require-sign-in."
+
 #. Help text under the key field of the create dialogs.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts
@@ -12089,6 +12359,18 @@ msgstr "Move {name} to…"
 msgid "appCanvas.routes.move"
 msgstr "Move {where} to another plugin…"
 
+#. Accessible name of the button that moves a tab one place later.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.moveDown"
+msgstr "Move tab {key} down"
+
+#. Accessible name of the button that moves a tab one place earlier.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.moveUp"
+msgstr "Move tab {key} up"
+
 #. Title of the dialog that creates a translation key from literal text.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/localisation.messages.ts
@@ -12249,6 +12531,12 @@ msgstr "Name"
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.colName"
+msgstr "Name"
+
+#. Label of a flow's name field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.name"
 msgstr "Name"
 
 #. Label of the display-name field in the dialogs that create an organisation or an app.
@@ -12569,6 +12857,24 @@ msgstr "New experiment"
 msgid "admin.destinations.new"
 msgstr "New export destination"
 
+#. Button, and title of its dialog: makes a new named flow in the plugin.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.new"
+msgstr "New flow"
+
+#. Last option of the list of flows a page can use as a guard: opens the dialog that makes one.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.newOption"
+msgstr "New flow…"
+
+#. Label of the field for a new host.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.newHost"
+msgstr "New host"
+
 #. Text in a sample app screen drawn beside the sign-in form. Heading of a shop screen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -12599,6 +12905,12 @@ msgstr "New operation"
 msgid "chrome.org.new"
 msgstr "New organisation"
 
+#. Label of the field for a new path.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.newPath"
+msgstr "New path"
+
 #. Button and dialog title: add a plugin to the app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -12628,6 +12940,12 @@ msgstr "New role"
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.newTitle"
 msgstr "New scenario"
+
+#. Label of the field for a new link scheme.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.newScheme"
+msgstr "New scheme"
 
 #. Button and command that create a blank screen.
 #. js-lingui-explicit-id
@@ -12821,6 +13139,12 @@ msgstr "No connection"
 msgid "design.noCustomIcons"
 msgstr "No custom icons yet."
 
+#. The app has no link schemes of its own.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.noSchemes"
+msgstr "No custom schemes"
+
 #. Shown when the range holds no events.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
@@ -12929,6 +13253,12 @@ msgstr "No findings"
 msgid "experiments.noFlags"
 msgstr "No flags yet."
 
+#. Shown when the plugin has no named flow. callFlow is the name of an action; do not translate it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.none"
+msgstr "No flows yet. A flow is a named graph of steps that callFlow runs, or that guards a page."
+
 #. Shown in the Frames tab of the app canvas while there is no frame.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -12958,6 +13288,12 @@ msgstr "No health check has run yet."
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.hostFontsNone"
 msgstr "No host fonts are listed."
+
+#. The app has no web hosts.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.noHosts"
+msgstr "No hosts"
 
 #. Shown in the icon picker when no icon name contains the search.
 #. js-lingui-explicit-id
@@ -13282,6 +13618,12 @@ msgstr "No store releases"
 #: apps/web/src/features/analytics/analytics.messages.ts
 msgid "analytics.errorNotFound"
 msgstr "No such error group."
+
+#. The app has no tabbed shells.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.noShells"
+msgstr "No tabbed shells"
 
 #. Shown on an app's card when no team owns the app.
 #. js-lingui-explicit-id
@@ -13619,6 +13961,12 @@ msgstr "Not used yet"
 msgid "jsonEditor.syntax"
 msgstr "Not valid JSON: {message}"
 
+#. Heading and field: the page an unknown route opens.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.notFound"
+msgstr "Not-found page"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -13666,6 +14014,12 @@ msgstr "Nothing here yet"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.search.nothing"
 msgstr "Nothing in the app matches."
+
+#. Text of the question before a flow is deleted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.deleteText"
+msgstr "Nothing in the app uses it. Deleting it cannot be undone."
 
 #. Body of the confirmation before deleting an unused translation key.
 #. js-lingui-explicit-id
@@ -14140,6 +14494,12 @@ msgstr "Open component"
 #: apps/web/src/features/panels/page-settings.messages.ts
 msgid "pageSettings.openData"
 msgstr "Open data sources"
+
+#. Accessible name of a flow in the list: opens it in the action graph editor.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.open"
+msgstr "Open flow {name}"
 
 #. Button that opens the finding's file in the JSON editor.
 #. js-lingui-explicit-id
@@ -14651,17 +15011,35 @@ msgstr "Page"
 msgid "approvals.kindPage"
 msgstr "Page"
 
+#. Label of the list of the app's pages.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.page"
+msgstr "Page"
+
 #. Column heading: the page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
 msgid "analytics.pageColumn"
 msgstr "Page"
 
+#. A flow that decides whether a page opens: a mark in the list, and a choice in the new flow dialog.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.guard"
+msgstr "Page guard"
+
 #. Heading of the 404 page, also shown for an organisation the person is not in.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/shell-chrome.messages.ts
 msgid "chrome.notfound.title"
 msgstr "Page not found"
+
+#. Label of the list of pages for a new path.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.newPathPage"
+msgstr "Page of the new path"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -14819,6 +15197,12 @@ msgstr "Parameters"
 msgid "library.canvas.expose"
 msgstr "Parameters to ask when the template is inserted"
 
+#. Under a deep link's page: the page's parameters, which the path can name in braces.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.pathParams"
+msgstr "Parameters: {names}"
+
 #. Column heading: a plugin or the app bundle of a release request.
 #. js-lingui-explicit-id
 #: apps/web/src/features/approvals/approvals.messages.ts
@@ -14891,17 +15275,35 @@ msgstr "Path"
 msgid "data.colPath"
 msgstr "Path"
 
+#. Label of a deep link's path pattern.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.path"
+msgstr "Path"
+
 #. Field: the path every call of the operation starts with.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.op.path"
 msgstr "Path (empty: any path)"
 
+#. Accessible name of a deep link's row in the list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.pathNamed"
+msgstr "Path {path}"
+
 #. Place of a value in the request.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.bind.path"
 msgstr "Path segment"
+
+#. Shown when a path starts with /p/.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.pathReserved"
+msgstr "Paths under /p/ are reserved: every page answers there by its route name."
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -15407,6 +15809,12 @@ msgstr "Plux Studio needs WebGL2 to draw the canvas. Use a current version of Ch
 msgid "tests.listTitle"
 msgstr "Plux Test"
 
+#. Choice of the not-found page: no page of the app; the host app's page or Plux's is shown.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.notFoundNone"
+msgstr "Plux's own, or the host app's"
+
 #. Button that points an alias at a version.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
@@ -15848,6 +16256,12 @@ msgstr "Push notifications"
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.pxl"
+msgstr "PXL expression"
+
+#. A tab's label is the value of an expression in PXL, Plux's expression language.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.kindExpression"
 msgstr "PXL expression"
 
 #. Label of the switch that writes a step input as a PXL expression.
@@ -16528,6 +16942,12 @@ msgstr "Remove group"
 msgid "pageSettings.removeGuard"
 msgstr "Remove guard {name}"
 
+#. Accessible name of the button that removes a host.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.removeHost"
+msgstr "Remove host {host}"
+
 #. Accessible name of the button that removes a list item.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
@@ -16594,17 +17014,35 @@ msgstr "Remove outgoing links"
 msgid "design.brandRemoveConfirm"
 msgstr "Remove overlay"
 
+#. Accessible name of the button that removes a deep link's path.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.removePath"
+msgstr "Remove path {path}"
+
 #. Button that removes the identity provider.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.identity.remove"
 msgstr "Remove provider"
 
+#. Accessible name of the button that removes a link scheme.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.removeScheme"
+msgstr "Remove scheme {scheme}"
+
 #. Accessible name of the remove button of one per-segment flag value.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.removeSegmentNamed"
 msgstr "Remove segment value {position}"
+
+#. Accessible name of the button that removes a shell.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.removeShell"
+msgstr "Remove shell {key}"
 
 #. Button that removes one rollout stage.
 #. js-lingui-explicit-id
@@ -16623,6 +17061,12 @@ msgstr "Remove step"
 #: apps/web/src/features/action-graph/action-graph.messages.ts
 msgid "actionGraph.removeNamed"
 msgstr "Remove step {id}"
+
+#. Accessible name of the button that removes a tab.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.removeTab"
+msgstr "Remove tab {key}"
 
 #. Accessible name of the button that removes a brand overlay.
 #. js-lingui-explicit-id
@@ -16744,6 +17188,12 @@ msgstr "Rename"
 msgid "screenHeader.rename"
 msgstr "Rename"
 
+#. Button that renames the flow.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.renameAction"
+msgstr "Rename"
+
 #. Label of the field that lists the renames of a plan.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
@@ -16755,6 +17205,12 @@ msgstr "Rename (new=old, comma-separated)"
 #: apps/web/src/features/localisation/localisation.messages.ts
 msgid "l10n.renameKey"
 msgstr "Rename {key}"
+
+#. Accessible name of the button that renames a flow, and title of its dialog.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.rename"
+msgstr "Rename flow {name}"
 
 #. Button: opens the dialog that renames or resizes a frame; label is the frame's name.
 #. js-lingui-explicit-id
@@ -18843,11 +19299,23 @@ msgstr "Share of devices (%)"
 msgid "experiments.kindProportion"
 msgstr "Share of subjects"
 
+#. Accessible name of a shell's part of the form, by its key.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.shellNamed"
+msgstr "Shell {key}"
+
 #. Status word: the project matches the settings.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.status.current"
 msgstr "Shell is up to date"
+
+#. Label of a shell's key, by which the host app names it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.shellKey"
+msgstr "Shell key"
 
 #. Status word: the settings differ from those the project was generated from.
 #. js-lingui-explicit-id
@@ -19028,6 +19496,12 @@ msgstr "Shown below"
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.field.entry-route.hint"
 msgstr "Shown until the app's first release arrives. After that the app opens at the entry route of its release, which the app canvas sets."
+
+#. Under the Not-found page heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.notFoundHelp"
+msgstr "Shown when a link, a notification or an action names a route the app does not have."
 
 #. Comparison mode.
 #. js-lingui-explicit-id
@@ -19779,6 +20253,12 @@ msgstr "Steps"
 msgid "analytics.stepsColumn"
 msgstr "Steps"
 
+#. Choice in the new flow dialog: an ordinary flow, which the callFlow action runs.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.steps"
+msgstr "Steps other actions run"
+
 #. Label of the funnel steps field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
@@ -20049,6 +20529,18 @@ msgstr "Sync"
 msgid "devices.themeSystem"
 msgstr "System"
 
+#. Accessible name of a tab's row, by its key.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.tabNamed"
+msgstr "Tab {key}"
+
+#. Heading: groups of pages under a tab bar.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.shells"
+msgstr "Tabbed shells"
+
 #. Label of the tag filter.
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/library.messages.ts
@@ -20299,6 +20791,12 @@ msgstr "Text"
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source.messages.ts
 msgid "designers.source.modeText"
+msgstr "Text"
+
+#. A tab's label is this text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.kindText"
 msgstr "Text"
 
 #. Expectation kind.
@@ -22480,6 +22978,12 @@ msgstr "This plugin"
 msgid "jsonEditor.pluginGroup"
 msgstr "This plugin"
 
+#. Shown when another action graph of the plugin has the name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.nameTaken"
+msgstr "This plugin already has an action graph named {name}."
+
 #. D35 title: someone or something saved this plugin while you were editing it.
 #. js-lingui-explicit-id
 #: apps/web/src/features/editor/editor.messages.ts
@@ -22515,6 +23019,12 @@ msgstr "This plugin has no data sources yet."
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.noSources"
 msgstr "This plugin has no data sources."
+
+#. Shown in a callFlow step's list of flows when there is none. They are made in the Editors pane.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.noFlows"
+msgstr "This plugin has no flows"
 
 #. Shown on the plugin canvas when the plugin has no screens.
 #. js-lingui-explicit-id
@@ -22869,6 +23379,12 @@ msgstr "Transition"
 #: apps/web/src/features/panels/locale-tools.messages.ts
 msgid "localeTools.translated"
 msgstr "Translated in this locale"
+
+#. A tab's label is the text of a translation key, in the user's language.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.kindTranslation"
+msgstr "Translated text"
 
 #. Shown in place of the title field when the title is a translation key; edit it in Localisation.
 #. js-lingui-explicit-id
@@ -23314,6 +23830,12 @@ msgstr "Usage"
 msgid "analytics.usageTitle"
 msgstr "Usage"
 
+#. Label of the choice of what a new flow is for: steps other actions run, or a page guard.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.use"
+msgstr "Use"
+
 #. Validator message: the text's length is out of range.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/forms.messages.ts
@@ -23373,6 +23895,18 @@ msgstr "Use at least 12 characters."
 #: apps/web/src/features/preview/preview.messages.ts
 msgid "preview.customFrameAdd"
 msgstr "Use frame"
+
+#. Shown when a shell's or a tab's key has a form that is not allowed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.keyForm"
+msgstr "Use lower-case letters, digits and single hyphens, starting with a letter, 64 characters at most."
+
+#. Shown when a flow's name has a form that is not allowed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.nameForm"
+msgstr "Use lower-case letters, digits and single hyphens, starting with a letter, 64 characters at most."
 
 #. Error under the route name field when its form is wrong.
 #. js-lingui-explicit-id
@@ -24033,6 +24567,12 @@ msgstr "weighted by devices"
 #: apps/web/src/features/home/home.messages.ts
 msgid "home.title"
 msgstr "Welcome to {name}"
+
+#. First line of the App navigation form.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-navigation.messages.ts
+msgid "appNavigation.intro"
+msgstr "What an unknown route shows, which links open the app, and its tabs. Every change is saved at once."
 
 #. Heading of the table of settings that differ from the generated project.
 #. js-lingui-explicit-id

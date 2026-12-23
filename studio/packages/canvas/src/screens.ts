@@ -463,7 +463,7 @@ function partItems(
             color: g.color,
             families: glyph.families,
             ...fade,
-            z,
+            z: g.foreground === true ? FOREGROUND_Z + paint.order + 0.5 : z,
             ...frame,
           },
         ];

@@ -97,11 +97,11 @@ function useStaged(open: boolean, value: Json | undefined) {
 function graphsIn(documents: readonly DesignerDocument[] | undefined): ReturnType<typeof graphsOf> {
   const texts = (documents ?? []).filter((doc) => doc.path.endsWith(".graph.json"));
   return graphsOf(
-    texts.map((doc): unknown => {
+    texts.map((doc): { readonly path: string; readonly json: unknown } => {
       try {
-        return JSON.parse(new TextDecoder().decode(doc.content));
+        return { path: doc.path, json: JSON.parse(new TextDecoder().decode(doc.content)) };
       } catch {
-        return undefined; // the validator reports the document
+        return { path: doc.path, json: undefined }; // the validator reports the document
       }
     }),
   );

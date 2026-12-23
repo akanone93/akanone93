@@ -64,7 +64,12 @@ export function useDocumentValue(
 export type Check =
   | { readonly state: "checking" }
   | { readonly state: "unavailable" }
-  | { readonly state: "done"; readonly problems: readonly Problem[] };
+  | {
+      readonly state: "done";
+      readonly problems: readonly Problem[];
+      /** The document that was checked. */
+      readonly of: Json;
+    };
 
 /**
  * Checks the document with `next` merged in through the validator worker, `DESIGNER_DEBOUNCE_MS` after the last change.
@@ -100,7 +105,8 @@ export function useCheck(
       validatePage(path, data)
         .then(
           (found) =>
-            live && setCheck({ state: "done", problems: found.filter((p) => p.file === path || p.file === "") }),
+            live &&
+            setCheck({ state: "done", problems: found.filter((p) => p.file === path || p.file === ""), of: next }),
         )
         .catch(() => live && setCheck({ state: "unavailable" }));
     }, DESIGNER_DEBOUNCE_MS);

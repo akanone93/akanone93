@@ -10,6 +10,7 @@
  */
 
 import type { ColorRole } from "../material-color/scheme.ts";
+import { chipBoxes } from "./chips.ts";
 import { fab, fabForeground, iconButton, iconButtonForeground } from "./icon-buttons.ts";
 import {
   type BoxPaint,
@@ -78,7 +79,9 @@ export const ENABLED_BUTTONS: ReadonlySet<string> = new Set([
  * A condition the canvas cannot work out leaves the button enabled, as its default is.
  */
 export function enabledOff(node: ControlNode): boolean {
-  return ENABLED_BUTTONS.has(node.type ?? "") && isObj(node.props) && node.props["enabled"] === false;
+  const name = node.type === "InputChip" ? "isEnabled" : "enabled";
+  const gated = node.type === "InputChip" || ENABLED_BUTTONS.has(node.type ?? "");
+  return gated && isObj(node.props) && node.props[name] === false;
 }
 
 /** Whether `node` is a control with no action, or a button whose `enabled` is false: Flutter draws it disabled. */
@@ -110,7 +113,6 @@ const pill = (b: Rect): Radii => {
   const radius = b.h / 2;
   return [radius, radius, radius, radius];
 };
-const corners = (radius: number): Radii => [radius, radius, radius, radius];
 
 /** The colour of the content (label and icon) of a control, by its state. */
 export interface Foreground {
@@ -143,6 +145,10 @@ export function controlForeground(node: ControlNode, theme: PaintTheme): Foregro
   if (button !== undefined) {
     return styledForeground(node, theme, { text: role(button), icon: role(button), iconSize: 18 });
   }
+  // A chip's `labelStyle.color` colours its label, whatever its state.
+  const style = node.props?.["labelStyle"];
+  const labelColor = isObj(style) ? resolveColor(style["color"], theme) : undefined;
+  const labelled = (f: Foreground): Foreground => (labelColor === undefined ? f : { ...f, text: labelColor });
   switch (type) {
     case "IconButton":
     case "BackButton":
@@ -151,13 +157,13 @@ export function controlForeground(node: ControlNode, theme: PaintTheme): Foregro
     case "FloatingActionButton":
       return fabForeground(node, theme);
     case "ActionChip":
-      return { text: role("onSurface"), icon: role("primary"), iconSize: 18 };
+      return labelled({ text: role("onSurface"), icon: role("primary"), iconSize: 18 });
     case "Chip":
     case "FilterChip":
     case "ChoiceChip":
     case "InputChip": {
       const on = selectedChip(node) ? role("onSecondaryContainer") : role("onSurfaceVariant");
-      return { text: on, icon: on, iconSize: 18 };
+      return labelled({ text: on, icon: on, iconSize: 18 });
     }
     default:
       return undefined;
@@ -274,19 +280,6 @@ function defaultButton(kind: string, node: ControlNode, b: Rect, theme: PaintThe
   }
 }
 
-/** A chip: 32 high, corners of 8; outlined, or filled in `secondaryContainer` when selected. */
-function chip(node: ControlNode, r: Rect, theme: PaintTheme): BoxPaint[] {
-  const b = centred(r, r.w, 32);
-  const shape = { ...b, radii: corners(8) };
-  if (selectedChip(node)) {
-    return [{ ...shape, fill: roleColor(theme, "secondaryContainer") }];
-  }
-  const side = disabledControl(node)
-    ? withAlpha(roleColor(theme, "onSurface"), DISABLED_CONTAINER)
-    : roleColor(theme, "outlineVariant");
-  return [{ ...shape, border: { kind: "all", side: { color: side, width: 1 } } }];
-}
-
 /**
  * A badge in `error` (or its `backgroundColor`) at the top end of what it badges, where Flutter's `_Badge` puts it: a
  * 6 pixel dot, or with a label a pill 16 high offset by (4, 4) and lifted by half its height. The label's text is not
@@ -302,13 +295,31 @@ function badge(node: ControlNode, r: Rect, theme: PaintTheme): BoxPaint[] {
     // A badge whose slots hold no child is the badge alone: its whole box is the pill (or the dot).
     return [{ ...r, ...(label ? { radii: pill(r) } : { oval: true }), fill }];
   }
-  if (!label) {
-    const size = num(node.props?.["smallSize"]) ?? 6;
-    return [{ x: r.x + r.w - size, y: r.y, w: size, h: size, oval: true, fill, foreground: true }];
+  return [badgeOnChild(node.props ?? {}, r, theme, label, fill)];
+}
+
+/** `Badge.alignment` as physical fractions; `AlignmentDirectional.topEnd` by default. */
+function badgeAlignment(value: unknown, rtl: boolean): { readonly x: number; readonly y: number } {
+  if (!isObj(value)) {
+    return { x: rtl ? -1 : 1, y: -1 };
   }
-  const size = num(node.props?.["largeSize"]) ?? 16;
-  const b = { x: r.x + r.w - 12, y: r.y + 4 - size / 2, w: size, h: size };
-  return [{ ...b, radii: pill(b), fill, foreground: true }];
+  const start = num(value["start"]) ?? 0;
+  return { x: num(value["x"]) ?? (rtl ? -start : start), y: num(value["y"]) ?? 0 };
+}
+
+/**
+ * `_RenderBadge`: the dot or pill at `alignment` of what it badges (`topEnd` by default), a pill moved by `offset`
+ * (4 towards the end and 4 up by default) plus Flutter's 8 down, and lifted by half its height.
+ */
+function badgeOnChild(props: Obj, r: Rect, theme: PaintTheme, label: boolean, fill: Rgba): BoxPaint {
+  const rtl = theme.rtl === true;
+  const size = label ? (num(props["largeSize"]) ?? 16) : (num(props["smallSize"]) ?? 6);
+  const { x: ax, y: ay } = badgeAlignment(props["alignment"], rtl);
+  const offset = isObj(props["offset"]) ? props["offset"] : { dx: rtl ? -4 : 4, dy: -4 };
+  const x = r.x + ((ax + 1) / 2) * (r.w - size) + (label ? (num(offset["dx"]) ?? 0) : 0);
+  const moved = label ? (num(offset["dy"]) ?? 0) + 8 - size / 2 : 0;
+  const box = { x, y: r.y + ((ay + 1) / 2) * r.h + moved, w: size, h: size };
+  return { ...box, ...(label ? { radii: pill(box) } : { oval: true }), fill, foreground: true };
 }
 
 type ControlPainter = (node: ControlNode, r: Rect, theme: PaintTheme) => BoxPaint[];
@@ -321,11 +332,11 @@ export const controlPainters: ReadonlyMap<string, ControlPainter> = new Map<stri
   ["CloseButton", iconButton],
   ["BackButton", iconButton],
   ["FloatingActionButton", fab],
-  ["Chip", chip],
-  ["ActionChip", chip],
-  ["FilterChip", chip],
-  ["ChoiceChip", chip],
-  ["InputChip", chip],
+  ["Chip", (n, r, t) => chipBoxes(n, r, t, 32)],
+  ["ActionChip", (n, r, t) => chipBoxes(n, r, t, 32)],
+  ["FilterChip", (n, r, t) => chipBoxes(n, r, t, 32)],
+  ["ChoiceChip", (n, r, t) => chipBoxes(n, r, t, 32)],
+  ["InputChip", (n, r, t) => chipBoxes(n, r, t, 32)],
   ["Checkbox", checkbox],
   ["Radio", radio],
   ["Switch", switchPaint],

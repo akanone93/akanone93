@@ -11,7 +11,7 @@
 
 import { createClient, type Transport } from "@connectrpc/connect";
 import { DocumentService } from "@plux/api";
-import type { JsonPatchOp, JsonValue } from "../editor/json-patch.ts";
+import { applyPatch, type JsonPatchOp, type JsonValue } from "../editor/json-patch.ts";
 import type { SessionEntry } from "../editor/undo-stack.ts";
 import type { LoadedDoc, PageInfo, Use, WhereUsedIndex } from "./where-used.ts";
 
@@ -110,7 +110,7 @@ export function removeOutgoing(docs: readonly LoadedDoc[], outgoing: readonly Us
   const steps = outgoing.filter((u): u is Use & { readonly step: string } => u.step !== undefined);
   const tests = steps.map((u) => ({
     path: u.path,
-    op: { op: "test", path: u.pointer, value: routeAt(docs, u) } as const,
+    op: { op: "test", path: u.pointer, value: valueAt(docs, u) } as const,
   }));
   const removals = [...steps]
     .sort((a, b) => laterFirst(a.step, b.step))
@@ -118,7 +118,7 @@ export function removeOutgoing(docs: readonly LoadedDoc[], outgoing: readonly Us
   return group(docs, [...tests, ...removals]);
 }
 
-function routeAt(docs: readonly LoadedDoc[], use: Use): string {
+function valueAt(docs: readonly LoadedDoc[], use: Use): string {
   let v: unknown = docs.find((d) => d.path === use.path)?.json;
   for (const token of use.pointer.split("/").slice(1)) {
     const key = token.replaceAll("~1", "/").replaceAll("~0", "~");
@@ -213,6 +213,44 @@ export function moveScreen(
       },
     ],
   };
+}
+
+/**
+ * Renames a flow (ACT-061): its document moves to the file of the new name, keeping its ID, and every `callFlow` that
+ * names it follows, in this plugin and in the others. Guards and events name it by its ID and stay as they are.
+ */
+export function renameFlow(docs: readonly LoadedDoc[], index: WhereUsedIndex, id: string, key: string): ChangeSet {
+  const flow = docs.find((d) => d.kind === "actionGraph" && idOf(d.json) === id);
+  if (flow === undefined) {
+    return [];
+  }
+  const calls = index.usesOf("flow", id).filter((u) => u.pointer.endsWith("/input/flow"));
+  const edits = calls.flatMap((u) => {
+    const before = valueAt(docs, u);
+    const at = before.indexOf("/");
+    const after = at < 0 ? key : `${before.slice(0, at)}/${key}`;
+    return [
+      { path: u.path, op: { op: "test", path: u.pointer, value: before } as const },
+      { path: u.path, op: { op: "replace", path: u.pointer, value: after } as const },
+    ];
+  });
+  const own = edits.filter((e) => e.path === flow.path).map((e) => e.op);
+  const content = applyPatch({ ...(flow.json as Record<string, JsonValue>), key }, own);
+  const moved: readonly ChangeSetEdit[] = [
+    { path: flow.path, ifRevision: flow.revision, delete: true },
+    { path: `${flow.path.slice(0, flow.path.lastIndexOf("/") + 1)}${key}.graph.json`, ifRevision: 0, content },
+  ];
+  const others = group(
+    docs,
+    edits.filter((e) => e.path !== flow.path),
+  );
+  return [
+    {
+      pluginId: flow.pluginId,
+      edits: [...moved, ...others.filter((d) => d.pluginId === flow.pluginId).flatMap((d) => d.edits)],
+    },
+    ...others.filter((d) => d.pluginId !== flow.pluginId),
+  ];
 }
 
 function idOf(json: unknown): string | undefined {

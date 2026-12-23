@@ -8,6 +8,7 @@
  */
 
 import type { ColorRole } from "../material-color/scheme.ts";
+import { bottomNavigationPaint } from "./bottom-nav.ts";
 import type { PaintText, PartsPaint, PlacedGlyph } from "./fields.ts";
 import { type BoxPaint, type PaintTheme, type Rect, type Rgba, resolveColor, roleColor } from "./paint.ts";
 import { M3_TYPE_SCALE, type ResolvedText, type TypeRole, typeScaleOf } from "./text-style.ts";
@@ -156,6 +157,7 @@ export const barPainters: ReadonlyMap<
   ["NavigationBar", (n, r, t, rectOf) => destinationsPaint(n, r, t, rectOf, false)],
   ["NavigationRail", (n, r, t, rectOf) => destinationsPaint(n, r, t, rectOf, true)],
   ["TabBar", tabBarPaint],
+  ["BottomNavigationBar", (n, r, t) => bottomNavigationPaint(n.props ?? {}, r, t)],
 ]);
 
 /** The surfaces of the bars and drawers that place no parts of their own, by widget type. */

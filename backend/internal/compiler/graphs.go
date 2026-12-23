@@ -617,19 +617,12 @@ func (u *unit) routeParams(g *graph, raw json.RawMessage, _ *texpr, c vctx) *val
 	if r == nil {
 		return nil // the route input reports it
 	}
-	var params []schema.Param
-	switch {
-	case r.page != nil:
-		params = r.page.doc.Params
-	default:
-		params = r.native.Params
-	}
 	pc := c
 	pc.code = plxerr.RouteParameterTypeInvalid
 	if r.page != nil {
 		pc.pl = r.page.plugin
 	}
-	return u.namedParams(raw, params, "route "+strconv.Quote(r.name), pc)
+	return u.namedParams(raw, r.params(), "route "+strconv.Quote(r.name), pc)
 }
 
 // paramCodes are the codes a check of named values reports: for the form

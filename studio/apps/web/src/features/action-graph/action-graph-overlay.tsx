@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { I18n } from "@lingui/core";
 import { useLingui } from "@lingui/react";
 import { Button, Dialog, Field, Icon, type IconName, Select, Tooltip, TypeTag } from "@plux/ui";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@plux/ui/components/input-group";
@@ -16,6 +17,7 @@ import { eventsOf } from "../plugin-canvas/links.ts";
 import { documentJson } from "../plugin-canvas/plugin-model.ts";
 import type { PxlLanguage } from "../problems/use-validation.ts";
 import { type ActionGraphMessages, actionGraphMessages } from "./action-graph.messages.ts";
+import { flowsMessages } from "./flows.messages.ts";
 import { GraphContext, type GraphContextValue } from "./graph-context.ts";
 import {
   addStepRecipe,
@@ -66,6 +68,8 @@ export interface ActionGraphOverlayProps {
     readonly path: string;
     readonly events: readonly { readonly key: string; readonly pointer: readonly string[] }[];
   };
+  /** The document of a named flow (ACT-061), edited instead of an event: its steps are the graph. */
+  readonly flowPath?: string | undefined;
 }
 
 const GROUPS: readonly CatalogueGroup[] = ["builtin", "custom", "function", "flow"];
@@ -259,6 +263,12 @@ function handlerTarget(
   return { node: undefined, events, event, location };
 }
 
+/** A named flow: its document's own steps, with no event to choose. */
+function flowTarget(path: string, docs: Readonly<Record<string, unknown>>): ReturnType<typeof handlerTarget> {
+  const location: GraphLocation | undefined = isObj(docs[path]) ? { kind: "graph", path } : undefined;
+  return { node: undefined, events: [], event: undefined, location };
+}
+
 /** The widget, event and graph the editor shows: from the selection, the event chosen and the documents. */
 function useTarget(props: ActionGraphOverlayProps, docs: Readonly<Record<string, unknown>>) {
   const [chosen, setEvent] = useState<string | undefined>(undefined);
@@ -269,7 +279,9 @@ function useTarget(props: ActionGraphOverlayProps, docs: Readonly<Record<string,
   }, [props.open]);
   const { node, events, event, location } = props.handlers
     ? handlerTarget(props.handlers, chosen)
-    : nodeTarget(props, docs, chosen);
+    : props.flowPath !== undefined
+      ? flowTarget(props.flowPath, docs)
+      : nodeTarget(props, docs, chosen);
   const doc = location === undefined ? undefined : docs[location.path];
   const steps: readonly Step[] = useMemo(() => (location === undefined ? [] : stepsAt(doc, location)), [doc, location]);
   const prefix = location === undefined ? null : stepsPointer(doc, location, pointerOf);
@@ -324,6 +336,9 @@ function noticeOf(t: ReturnType<typeof useTarget>, props: ActionGraphOverlayProp
   if (props.handlers !== undefined) {
     return t.events.length === 0 ? m.noEvents : undefined;
   }
+  if (props.flowPath !== undefined) {
+    return t.location === undefined ? m.unresolved : undefined;
+  }
   if (props.nodeId === undefined || t.node === undefined) {
     return m.noSelection;
   }
@@ -331,6 +346,12 @@ function noticeOf(t: ReturnType<typeof useTarget>, props: ActionGraphOverlayProp
     return m.noEvents;
   }
   return t.location === undefined ? m.unresolved : undefined;
+}
+
+/** The editor's title: the named flow it edits, else the editor. */
+function titleOf(flowPath: string | undefined, doc: unknown, i18n: I18n): string {
+  const key = flowPath !== undefined && isObj(doc) ? doc["key"] : undefined;
+  return typeof key === "string" ? flowsMessages(i18n).editorTitle(key) : actionGraphMessages(i18n).title;
 }
 
 function ProblemsSection({ problems, m }: { problems: readonly Problem[]; m: ActionGraphMessages }) {
@@ -402,7 +423,7 @@ export function ActionGraphOverlay(props: ActionGraphOverlayProps) {
         }
       }}
       size="full"
-      title={m.title}
+      title={titleOf(props.flowPath, target.doc, i18n)}
       labels={{ close: m.close }}
       icon="flow-arrow"
       flush

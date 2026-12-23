@@ -9,6 +9,7 @@
  */
 
 import { enabledOff, type Foreground } from "./controls.ts";
+import { listSection, listTile } from "./cupertino-list.ts";
 import type { PaintText, PartsPaint, PlacedGlyph } from "./fields.ts";
 import {
   type BoxPaint,
@@ -298,6 +299,8 @@ export const cupertinoPainters: ReadonlyMap<string, Painter> = new Map<string, P
   ],
   ["CupertinoNavigationBar", boxesOnly((n, r, t) => bar(n, r, t, "bottom"))],
   ["CupertinoTabBar", tabBar],
+  ["CupertinoListSection", listSection],
+  ["CupertinoListTile", listTile],
 ]);
 
 /** The Cupertino counterparts of adaptive Material controls (`Switch.adaptive` and the rest) on iOS. */

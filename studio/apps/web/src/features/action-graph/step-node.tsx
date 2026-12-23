@@ -11,6 +11,7 @@ import {
   connectRecipe,
   entryOf,
   exprOf,
+  flowChoice,
   inputAt,
   literalText,
   literalValue,
@@ -94,6 +95,27 @@ function InputRow({ step, field }: { step: Step; field: StepField }) {
   );
 }
 
+/** The flow a `callFlow` step runs, from the plugin's named flows (ACT-061). */
+function FlowRow({ step }: { step: Step }) {
+  const g = useGraph();
+  const choice = flowChoice(step, g.catalogue);
+  if (choice === undefined || exprOf(step.input?.[choice.field]) !== undefined) {
+    return null;
+  }
+  return (
+    <Field label={`${choice.field} (${g.m.required})`}>
+      <Select
+        label={choice.field}
+        value={choice.flow}
+        placeholder={choice.flows.length === 0 ? g.m.noFlows : g.m.chooseFlow}
+        options={choice.flows.map((f) => ({ value: f, label: f }))}
+        disabled={!g.canEdit || choice.flows.length === 0}
+        onValueChange={(v) => g.apply(setInputRecipe(g.location, step.id, [choice.field], v))}
+      />
+    </Field>
+  );
+}
+
 function PortRow({ step, port, m }: { step: Step; port: Port; m: ActionGraphMessages }) {
   const g = useGraph();
   const target = targetOf(step, port);
@@ -156,6 +178,7 @@ export function StepNode({ id }: NodeProps) {
         {entry?.label ?? step.action} · {entry?.category ?? ""}
       </p>
       <div className="nodrag nopan flex flex-col gap-2">
+        <FlowRow step={step} />
         {(entry?.fields ?? []).map((f) => (
           <InputRow key={f.path.join(".")} step={step} field={f} />
         ))}

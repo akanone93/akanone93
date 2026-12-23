@@ -38,15 +38,15 @@ describe("the check of a designer's draft [STU-063]", () => {
     expect(result.current.state).toBe("checking");
     await waitFor(() => expect(before.asked).toHaveLength(1));
     before.answer([]);
-    await waitFor(() => expect(result.current).toEqual({ state: "done", problems: [] }));
+    await waitFor(() => expect(result.current).toEqual({ state: "done", problems: [], of: draft }));
 
     // The same draft against the project as it is now: Apply stays usable until the new answer is there.
     rerender({ next: { ...draft }, validatePage: after.validatePage });
-    expect(result.current).toEqual({ state: "done", problems: [] });
+    expect(result.current).toEqual({ state: "done", problems: [], of: draft });
     await waitFor(() => expect(after.asked).toEqual(['{"key":"a"}']));
-    expect(result.current).toEqual({ state: "done", problems: [] });
+    expect(result.current).toEqual({ state: "done", problems: [], of: draft });
     after.answer([problem]);
-    await waitFor(() => expect(result.current).toEqual({ state: "done", problems: [problem] }));
+    await waitFor(() => expect(result.current).toEqual({ state: "done", problems: [problem], of: draft }));
 
     // Another draft has no answer yet.
     rerender({ next: { key: "b" }, validatePage: after.validatePage });

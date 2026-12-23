@@ -182,6 +182,14 @@ export function EditorProvider(props: EditorProviderProps): ReactElement {
     return new EditSession({
       transport: {
         ...base,
+        // A deleted document leaves the cached list as a confirmed one joins it: the next save of any other document
+        // opened it again from there, so undoing the step that made a document did not take it away.
+        async remove(path, ifRevision) {
+          await base.remove(path, ifRevision);
+          session.queryClient.setQueryData<Document[]>(documentsKey(appId, pluginId), (old) =>
+            old?.filter((d) => d.path !== path),
+          );
+        },
         // F1.1: a save the lock refuses undoes its edit; a save refused because the lock moved keeps
         // its edits in memory while the lock is checked (F1.4).
         classify(error) {
