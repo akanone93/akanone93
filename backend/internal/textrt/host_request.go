@@ -89,7 +89,7 @@ func (r *request) fillPath() (string, pxl.Map, error) {
 	var failed error
 	path := placeholder.ReplaceAllStringFunc(r.path, func(m string) string {
 		name := m[1 : len(m)-1]
-		text, err := textOf(rest[name])
+		text, err := jsonText(rest[name])
 		// A dot segment would change which resource the path names.
 		if err != nil || rest[name] == nil || text == "." || text == ".." {
 			failed = invalidInput("path parameter %s of %s has no value", name, r.name())
@@ -114,7 +114,7 @@ func queryOf(values pxl.Map) (url.Values, error) {
 			list = pxl.List{v}
 		}
 		for _, x := range list {
-			text, err := textOf(x)
+			text, err := jsonText(x)
 			if err != nil {
 				return nil, err
 			}
@@ -124,8 +124,8 @@ func queryOf(values pxl.Map) (url.Values, error) {
 	return out, nil
 }
 
-// textOf writes a value for a URL: a text as it is, anything else as JSON.
-func textOf(v pxl.Value) (string, error) {
+// jsonText writes a value for a URL: a text as it is, anything else as JSON.
+func jsonText(v pxl.Value) (string, error) {
 	switch x := jsonOf(v).(type) {
 	case string:
 		return x, nil

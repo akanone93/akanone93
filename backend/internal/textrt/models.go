@@ -57,6 +57,8 @@ type appModel struct {
 	// user are the attributes of the user context.
 	user    []*paramModel
 	channel *appChannelModel
+	// tabs are the initial routes of the tabs of the app's shells.
+	tabs map[string]string
 }
 
 // appChannelModel is how the app is shown on the channel (CHN-007).

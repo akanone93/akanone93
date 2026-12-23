@@ -25,6 +25,62 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// ConnectionKind says what a connection leads to.
+type ConnectionKind int32
+
+const (
+	ConnectionKind_CONNECTION_KIND_UNSPECIFIED ConnectionKind = 0
+	// An operator's gateway or an aggregator (USSD-002).
+	ConnectionKind_CONNECTION_KIND_ADAPTER ConnectionKind = 1
+	// The service of an institution that verifies PINs (USSD-020).
+	ConnectionKind_CONNECTION_KIND_AUTH_DELEGATE ConnectionKind = 2
+	// The customer's store of user data (CHN-017).
+	ConnectionKind_CONNECTION_KIND_STORAGE_DELEGATE ConnectionKind = 3
+)
+
+// Enum value maps for ConnectionKind.
+var (
+	ConnectionKind_name = map[int32]string{
+		0: "CONNECTION_KIND_UNSPECIFIED",
+		1: "CONNECTION_KIND_ADAPTER",
+		2: "CONNECTION_KIND_AUTH_DELEGATE",
+		3: "CONNECTION_KIND_STORAGE_DELEGATE",
+	}
+	ConnectionKind_value = map[string]int32{
+		"CONNECTION_KIND_UNSPECIFIED":      0,
+		"CONNECTION_KIND_ADAPTER":          1,
+		"CONNECTION_KIND_AUTH_DELEGATE":    2,
+		"CONNECTION_KIND_STORAGE_DELEGATE": 3,
+	}
+)
+
+func (x ConnectionKind) Enum() *ConnectionKind {
+	p := new(ConnectionKind)
+	*p = x
+	return p
+}
+
+func (x ConnectionKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ConnectionKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_plux_internal_runtime_v1_runtime_proto_enumTypes[0].Descriptor()
+}
+
+func (ConnectionKind) Type() protoreflect.EnumType {
+	return &file_plux_internal_runtime_v1_runtime_proto_enumTypes[0]
+}
+
+func (x ConnectionKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ConnectionKind.Descriptor instead.
+func (ConnectionKind) EnumDescriptor() ([]byte, []int) {
+	return file_plux_internal_runtime_v1_runtime_proto_rawDescGZIP(), []int{0}
+}
+
 type ListEnvironmentsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -1080,6 +1136,132 @@ func (x *ChannelKey) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+type GetConnectionSecretsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kind          ConnectionKind         `protobuf:"varint,1,opt,name=kind,proto3,enum=plux.internal.runtime.v1.ConnectionKind" json:"kind,omitempty"`
+	ConnectionId  string                 `protobuf:"bytes,2,opt,name=connection_id,json=connectionId,proto3" json:"connection_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetConnectionSecretsRequest) Reset() {
+	*x = GetConnectionSecretsRequest{}
+	mi := &file_plux_internal_runtime_v1_runtime_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetConnectionSecretsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetConnectionSecretsRequest) ProtoMessage() {}
+
+func (x *GetConnectionSecretsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_internal_runtime_v1_runtime_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetConnectionSecretsRequest.ProtoReflect.Descriptor instead.
+func (*GetConnectionSecretsRequest) Descriptor() ([]byte, []int) {
+	return file_plux_internal_runtime_v1_runtime_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *GetConnectionSecretsRequest) GetKind() ConnectionKind {
+	if x != nil {
+		return x.Kind
+	}
+	return ConnectionKind_CONNECTION_KIND_UNSPECIFIED
+}
+
+func (x *GetConnectionSecretsRequest) GetConnectionId() string {
+	if x != nil {
+		return x.ConnectionId
+	}
+	return ""
+}
+
+type GetConnectionSecretsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// version is that of the configuration the secrets belong to.
+	Version int64 `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	// key is a one-time key wrapped for the runtime's agreement key, bound to
+	// the runtime and the connection.
+	Key *WrappedKey `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
+	// nonce and ciphertext are the secrets under that key: AES-256-GCM over a
+	// JSON object from each secret's name to its value. The connection's
+	// identifier and the version are authenticated with them.
+	Nonce         []byte `protobuf:"bytes,3,opt,name=nonce,proto3" json:"nonce,omitempty"`
+	Ciphertext    []byte `protobuf:"bytes,4,opt,name=ciphertext,proto3" json:"ciphertext,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetConnectionSecretsResponse) Reset() {
+	*x = GetConnectionSecretsResponse{}
+	mi := &file_plux_internal_runtime_v1_runtime_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetConnectionSecretsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetConnectionSecretsResponse) ProtoMessage() {}
+
+func (x *GetConnectionSecretsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_internal_runtime_v1_runtime_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetConnectionSecretsResponse.ProtoReflect.Descriptor instead.
+func (*GetConnectionSecretsResponse) Descriptor() ([]byte, []int) {
+	return file_plux_internal_runtime_v1_runtime_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *GetConnectionSecretsResponse) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *GetConnectionSecretsResponse) GetKey() *WrappedKey {
+	if x != nil {
+		return x.Key
+	}
+	return nil
+}
+
+func (x *GetConnectionSecretsResponse) GetNonce() []byte {
+	if x != nil {
+		return x.Nonce
+	}
+	return nil
+}
+
+func (x *GetConnectionSecretsResponse) GetCiphertext() []byte {
+	if x != nil {
+		return x.Ciphertext
+	}
+	return nil
+}
+
 var File_plux_internal_runtime_v1_runtime_proto protoreflect.FileDescriptor
 
 const file_plux_internal_runtime_v1_runtime_proto_rawDesc = "" +
@@ -1156,7 +1338,22 @@ const file_plux_internal_runtime_v1_runtime_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
 	"\x03key\x18\x02 \x01(\v2$.plux.internal.runtime.v1.WrappedKeyR\x03key\x129\n" +
 	"\n" +
-	"created_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt2\xb9\x05\n" +
+	"created_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\x80\x01\n" +
+	"\x1bGetConnectionSecretsRequest\x12<\n" +
+	"\x04kind\x18\x01 \x01(\x0e2(.plux.internal.runtime.v1.ConnectionKindR\x04kind\x12#\n" +
+	"\rconnection_id\x18\x02 \x01(\tR\fconnectionId\"\xa6\x01\n" +
+	"\x1cGetConnectionSecretsResponse\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\x03R\aversion\x126\n" +
+	"\x03key\x18\x02 \x01(\v2$.plux.internal.runtime.v1.WrappedKeyR\x03key\x12\x14\n" +
+	"\x05nonce\x18\x03 \x01(\fR\x05nonce\x12\x1e\n" +
+	"\n" +
+	"ciphertext\x18\x04 \x01(\fR\n" +
+	"ciphertext*\x97\x01\n" +
+	"\x0eConnectionKind\x12\x1f\n" +
+	"\x1bCONNECTION_KIND_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17CONNECTION_KIND_ADAPTER\x10\x01\x12!\n" +
+	"\x1dCONNECTION_KIND_AUTH_DELEGATE\x10\x02\x12$\n" +
+	" CONNECTION_KIND_STORAGE_DELEGATE\x10\x032\xc3\x06\n" +
 	"\x12RuntimeSyncService\x12{\n" +
 	"\x10ListEnvironments\x121.plux.internal.runtime.v1.ListEnvironmentsRequest\x1a2.plux.internal.runtime.v1.ListEnvironmentsResponse\"\x00\x12l\n" +
 	"\vGetManifest\x12,.plux.internal.runtime.v1.GetManifestRequest\x1a-.plux.internal.runtime.v1.GetManifestResponse\"\x00\x12i\n" +
@@ -1164,7 +1361,8 @@ const file_plux_internal_runtime_v1_runtime_proto_rawDesc = "" +
 	"GetControl\x12+.plux.internal.runtime.v1.GetControlRequest\x1a,.plux.internal.runtime.v1.GetControlResponse\"\x00\x12l\n" +
 	"\vGetMetadata\x12,.plux.internal.runtime.v1.GetMetadataRequest\x1a-.plux.internal.runtime.v1.GetMetadataResponse\"\x00\x12h\n" +
 	"\tGetBundle\x12*.plux.internal.runtime.v1.GetBundleRequest\x1a+.plux.internal.runtime.v1.GetBundleResponse\"\x000\x01\x12u\n" +
-	"\x0eGetChannelKeys\x12/.plux.internal.runtime.v1.GetChannelKeysRequest\x1a0.plux.internal.runtime.v1.GetChannelKeysResponse\"\x00BCZAgithub.com/nightCode42/plux3/backend/internal/runtimepb;runtimepbb\x06proto3"
+	"\x0eGetChannelKeys\x12/.plux.internal.runtime.v1.GetChannelKeysRequest\x1a0.plux.internal.runtime.v1.GetChannelKeysResponse\"\x00\x12\x87\x01\n" +
+	"\x14GetConnectionSecrets\x125.plux.internal.runtime.v1.GetConnectionSecretsRequest\x1a6.plux.internal.runtime.v1.GetConnectionSecretsResponse\"\x00BCZAgithub.com/nightCode42/plux3/backend/internal/runtimepb;runtimepbb\x06proto3"
 
 var (
 	file_plux_internal_runtime_v1_runtime_proto_rawDescOnce sync.Once
@@ -1178,54 +1376,62 @@ func file_plux_internal_runtime_v1_runtime_proto_rawDescGZIP() []byte {
 	return file_plux_internal_runtime_v1_runtime_proto_rawDescData
 }
 
-var file_plux_internal_runtime_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_plux_internal_runtime_v1_runtime_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_plux_internal_runtime_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_plux_internal_runtime_v1_runtime_proto_goTypes = []any{
-	(*ListEnvironmentsRequest)(nil),  // 0: plux.internal.runtime.v1.ListEnvironmentsRequest
-	(*ListEnvironmentsResponse)(nil), // 1: plux.internal.runtime.v1.ListEnvironmentsResponse
-	(*Environment)(nil),              // 2: plux.internal.runtime.v1.Environment
-	(*GetManifestRequest)(nil),       // 3: plux.internal.runtime.v1.GetManifestRequest
-	(*Caller)(nil),                   // 4: plux.internal.runtime.v1.Caller
-	(*GetManifestResponse)(nil),      // 5: plux.internal.runtime.v1.GetManifestResponse
-	(*Manifest)(nil),                 // 6: plux.internal.runtime.v1.Manifest
-	(*Signature)(nil),                // 7: plux.internal.runtime.v1.Signature
-	(*WrappedKey)(nil),               // 8: plux.internal.runtime.v1.WrappedKey
-	(*GetControlRequest)(nil),        // 9: plux.internal.runtime.v1.GetControlRequest
-	(*GetControlResponse)(nil),       // 10: plux.internal.runtime.v1.GetControlResponse
-	(*GetMetadataRequest)(nil),       // 11: plux.internal.runtime.v1.GetMetadataRequest
-	(*GetMetadataResponse)(nil),      // 12: plux.internal.runtime.v1.GetMetadataResponse
-	(*GetBundleRequest)(nil),         // 13: plux.internal.runtime.v1.GetBundleRequest
-	(*GetBundleResponse)(nil),        // 14: plux.internal.runtime.v1.GetBundleResponse
-	(*GetChannelKeysRequest)(nil),    // 15: plux.internal.runtime.v1.GetChannelKeysRequest
-	(*GetChannelKeysResponse)(nil),   // 16: plux.internal.runtime.v1.GetChannelKeysResponse
-	(*ChannelKey)(nil),               // 17: plux.internal.runtime.v1.ChannelKey
-	(*timestamppb.Timestamp)(nil),    // 18: google.protobuf.Timestamp
+	(ConnectionKind)(0),                  // 0: plux.internal.runtime.v1.ConnectionKind
+	(*ListEnvironmentsRequest)(nil),      // 1: plux.internal.runtime.v1.ListEnvironmentsRequest
+	(*ListEnvironmentsResponse)(nil),     // 2: plux.internal.runtime.v1.ListEnvironmentsResponse
+	(*Environment)(nil),                  // 3: plux.internal.runtime.v1.Environment
+	(*GetManifestRequest)(nil),           // 4: plux.internal.runtime.v1.GetManifestRequest
+	(*Caller)(nil),                       // 5: plux.internal.runtime.v1.Caller
+	(*GetManifestResponse)(nil),          // 6: plux.internal.runtime.v1.GetManifestResponse
+	(*Manifest)(nil),                     // 7: plux.internal.runtime.v1.Manifest
+	(*Signature)(nil),                    // 8: plux.internal.runtime.v1.Signature
+	(*WrappedKey)(nil),                   // 9: plux.internal.runtime.v1.WrappedKey
+	(*GetControlRequest)(nil),            // 10: plux.internal.runtime.v1.GetControlRequest
+	(*GetControlResponse)(nil),           // 11: plux.internal.runtime.v1.GetControlResponse
+	(*GetMetadataRequest)(nil),           // 12: plux.internal.runtime.v1.GetMetadataRequest
+	(*GetMetadataResponse)(nil),          // 13: plux.internal.runtime.v1.GetMetadataResponse
+	(*GetBundleRequest)(nil),             // 14: plux.internal.runtime.v1.GetBundleRequest
+	(*GetBundleResponse)(nil),            // 15: plux.internal.runtime.v1.GetBundleResponse
+	(*GetChannelKeysRequest)(nil),        // 16: plux.internal.runtime.v1.GetChannelKeysRequest
+	(*GetChannelKeysResponse)(nil),       // 17: plux.internal.runtime.v1.GetChannelKeysResponse
+	(*ChannelKey)(nil),                   // 18: plux.internal.runtime.v1.ChannelKey
+	(*GetConnectionSecretsRequest)(nil),  // 19: plux.internal.runtime.v1.GetConnectionSecretsRequest
+	(*GetConnectionSecretsResponse)(nil), // 20: plux.internal.runtime.v1.GetConnectionSecretsResponse
+	(*timestamppb.Timestamp)(nil),        // 21: google.protobuf.Timestamp
 }
 var file_plux_internal_runtime_v1_runtime_proto_depIdxs = []int32{
-	2,  // 0: plux.internal.runtime.v1.ListEnvironmentsResponse.environments:type_name -> plux.internal.runtime.v1.Environment
-	4,  // 1: plux.internal.runtime.v1.GetManifestRequest.caller:type_name -> plux.internal.runtime.v1.Caller
-	6,  // 2: plux.internal.runtime.v1.GetManifestResponse.manifest:type_name -> plux.internal.runtime.v1.Manifest
-	8,  // 3: plux.internal.runtime.v1.GetManifestResponse.content_key:type_name -> plux.internal.runtime.v1.WrappedKey
-	7,  // 4: plux.internal.runtime.v1.Manifest.signatures:type_name -> plux.internal.runtime.v1.Signature
-	17, // 5: plux.internal.runtime.v1.GetChannelKeysResponse.keys:type_name -> plux.internal.runtime.v1.ChannelKey
-	8,  // 6: plux.internal.runtime.v1.ChannelKey.key:type_name -> plux.internal.runtime.v1.WrappedKey
-	18, // 7: plux.internal.runtime.v1.ChannelKey.created_at:type_name -> google.protobuf.Timestamp
-	0,  // 8: plux.internal.runtime.v1.RuntimeSyncService.ListEnvironments:input_type -> plux.internal.runtime.v1.ListEnvironmentsRequest
-	3,  // 9: plux.internal.runtime.v1.RuntimeSyncService.GetManifest:input_type -> plux.internal.runtime.v1.GetManifestRequest
-	9,  // 10: plux.internal.runtime.v1.RuntimeSyncService.GetControl:input_type -> plux.internal.runtime.v1.GetControlRequest
-	11, // 11: plux.internal.runtime.v1.RuntimeSyncService.GetMetadata:input_type -> plux.internal.runtime.v1.GetMetadataRequest
-	13, // 12: plux.internal.runtime.v1.RuntimeSyncService.GetBundle:input_type -> plux.internal.runtime.v1.GetBundleRequest
-	15, // 13: plux.internal.runtime.v1.RuntimeSyncService.GetChannelKeys:input_type -> plux.internal.runtime.v1.GetChannelKeysRequest
-	1,  // 14: plux.internal.runtime.v1.RuntimeSyncService.ListEnvironments:output_type -> plux.internal.runtime.v1.ListEnvironmentsResponse
-	5,  // 15: plux.internal.runtime.v1.RuntimeSyncService.GetManifest:output_type -> plux.internal.runtime.v1.GetManifestResponse
-	10, // 16: plux.internal.runtime.v1.RuntimeSyncService.GetControl:output_type -> plux.internal.runtime.v1.GetControlResponse
-	12, // 17: plux.internal.runtime.v1.RuntimeSyncService.GetMetadata:output_type -> plux.internal.runtime.v1.GetMetadataResponse
-	14, // 18: plux.internal.runtime.v1.RuntimeSyncService.GetBundle:output_type -> plux.internal.runtime.v1.GetBundleResponse
-	16, // 19: plux.internal.runtime.v1.RuntimeSyncService.GetChannelKeys:output_type -> plux.internal.runtime.v1.GetChannelKeysResponse
-	14, // [14:20] is the sub-list for method output_type
-	8,  // [8:14] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	3,  // 0: plux.internal.runtime.v1.ListEnvironmentsResponse.environments:type_name -> plux.internal.runtime.v1.Environment
+	5,  // 1: plux.internal.runtime.v1.GetManifestRequest.caller:type_name -> plux.internal.runtime.v1.Caller
+	7,  // 2: plux.internal.runtime.v1.GetManifestResponse.manifest:type_name -> plux.internal.runtime.v1.Manifest
+	9,  // 3: plux.internal.runtime.v1.GetManifestResponse.content_key:type_name -> plux.internal.runtime.v1.WrappedKey
+	8,  // 4: plux.internal.runtime.v1.Manifest.signatures:type_name -> plux.internal.runtime.v1.Signature
+	18, // 5: plux.internal.runtime.v1.GetChannelKeysResponse.keys:type_name -> plux.internal.runtime.v1.ChannelKey
+	9,  // 6: plux.internal.runtime.v1.ChannelKey.key:type_name -> plux.internal.runtime.v1.WrappedKey
+	21, // 7: plux.internal.runtime.v1.ChannelKey.created_at:type_name -> google.protobuf.Timestamp
+	0,  // 8: plux.internal.runtime.v1.GetConnectionSecretsRequest.kind:type_name -> plux.internal.runtime.v1.ConnectionKind
+	9,  // 9: plux.internal.runtime.v1.GetConnectionSecretsResponse.key:type_name -> plux.internal.runtime.v1.WrappedKey
+	1,  // 10: plux.internal.runtime.v1.RuntimeSyncService.ListEnvironments:input_type -> plux.internal.runtime.v1.ListEnvironmentsRequest
+	4,  // 11: plux.internal.runtime.v1.RuntimeSyncService.GetManifest:input_type -> plux.internal.runtime.v1.GetManifestRequest
+	10, // 12: plux.internal.runtime.v1.RuntimeSyncService.GetControl:input_type -> plux.internal.runtime.v1.GetControlRequest
+	12, // 13: plux.internal.runtime.v1.RuntimeSyncService.GetMetadata:input_type -> plux.internal.runtime.v1.GetMetadataRequest
+	14, // 14: plux.internal.runtime.v1.RuntimeSyncService.GetBundle:input_type -> plux.internal.runtime.v1.GetBundleRequest
+	16, // 15: plux.internal.runtime.v1.RuntimeSyncService.GetChannelKeys:input_type -> plux.internal.runtime.v1.GetChannelKeysRequest
+	19, // 16: plux.internal.runtime.v1.RuntimeSyncService.GetConnectionSecrets:input_type -> plux.internal.runtime.v1.GetConnectionSecretsRequest
+	2,  // 17: plux.internal.runtime.v1.RuntimeSyncService.ListEnvironments:output_type -> plux.internal.runtime.v1.ListEnvironmentsResponse
+	6,  // 18: plux.internal.runtime.v1.RuntimeSyncService.GetManifest:output_type -> plux.internal.runtime.v1.GetManifestResponse
+	11, // 19: plux.internal.runtime.v1.RuntimeSyncService.GetControl:output_type -> plux.internal.runtime.v1.GetControlResponse
+	13, // 20: plux.internal.runtime.v1.RuntimeSyncService.GetMetadata:output_type -> plux.internal.runtime.v1.GetMetadataResponse
+	15, // 21: plux.internal.runtime.v1.RuntimeSyncService.GetBundle:output_type -> plux.internal.runtime.v1.GetBundleResponse
+	17, // 22: plux.internal.runtime.v1.RuntimeSyncService.GetChannelKeys:output_type -> plux.internal.runtime.v1.GetChannelKeysResponse
+	20, // 23: plux.internal.runtime.v1.RuntimeSyncService.GetConnectionSecrets:output_type -> plux.internal.runtime.v1.GetConnectionSecretsResponse
+	17, // [17:24] is the sub-list for method output_type
+	10, // [10:17] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_plux_internal_runtime_v1_runtime_proto_init() }
@@ -1238,13 +1444,14 @@ func file_plux_internal_runtime_v1_runtime_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plux_internal_runtime_v1_runtime_proto_rawDesc), len(file_plux_internal_runtime_v1_runtime_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   18,
+			NumEnums:      1,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_plux_internal_runtime_v1_runtime_proto_goTypes,
 		DependencyIndexes: file_plux_internal_runtime_v1_runtime_proto_depIdxs,
+		EnumInfos:         file_plux_internal_runtime_v1_runtime_proto_enumTypes,
 		MessageInfos:      file_plux_internal_runtime_v1_runtime_proto_msgTypes,
 	}.Build()
 	File_plux_internal_runtime_v1_runtime_proto = out.File

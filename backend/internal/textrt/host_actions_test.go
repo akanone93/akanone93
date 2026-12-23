@@ -445,6 +445,9 @@ func TestContentBySMS_CHN_027(t *testing.T) {
 		if len(h.sms) != 1 || h.sms[0].Text != want || h.sms[0].Template != "" || h.sms[0].To != "" || h.sms[0].Plugin != "shop" {
 			t.Errorf("%s sent %+v", x.name, h.sms)
 		}
+		if x.name == "sendAppLink" { // Its page says so itself.
+			continue
+		}
 		if len(s.notices) != 1 || s.notices[0].Text != "ኤስኤምኤስ ተልኮልዎታል።" {
 			t.Errorf("%s says %v", x.name, s.notices)
 		}

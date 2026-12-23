@@ -50,6 +50,12 @@ type Session struct {
 	handlers map[string]actionHandler
 	// notices are the lines the next screen begins with.
 	notices []notice
+	// handedOff is set while the runtime's own page, which says that the
+	// content is available in the app, stands on top of the stack.
+	handedOff *handoffState
+	// view is the person's place on the pages (view.go); nil until it is
+	// needed.
+	view *viewState
 	// parts are further pieces of the snapshot, by name: each belongs to the
 	// code that puts it there, which keeps secrets out of it.
 	parts map[string]json.RawMessage
@@ -99,12 +105,14 @@ func newSession(rel *Release, h Host, o sessionOptions) (*Session, error) {
 }
 
 func blankSession(rel *Release, h Host, locale, subject string) *Session {
-	return &Session{
+	s := &Session{
 		rel: rel, host: h, subject: subject,
 		flags: rel.app.flags, experiments: rel.app.experiments,
 		locale: rel.negotiate(locale), contexts: map[*ownerModel]*pxl.LocaleContext{}, missing: map[string]bool{},
 		plugins: map[string]*scopeState{}, parts: map[string]json.RawMessage{},
 	}
+	s.validate = s.judge
+	return s
 }
 
 func (s *Session) openApp(saved *savedScope) error {

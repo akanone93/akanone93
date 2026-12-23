@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file plux/v1/ussd.proto.
  */
 export const file_plux_v1_ussd: GenFile = /*@__PURE__*/
-  fileDesc("ChJwbHV4L3YxL3Vzc2QucHJvdG8SB3BsdXgudjEi5QIKCVNob3J0Q29kZRIKCgJpZBgBIAEoCRIOCgZvcmdfaWQYAiABKAkSDAoEY29kZRgDIAEoCRIPCgdjb3VudHJ5GAQgASgJEhIKCmFkYXB0ZXJfaWQYBSABKAkSJgoFc3RhdGUYBiABKA4yFy5wbHV4LnYxLlNob3J0Q29kZVN0YXRlEiYKBXByb29mGAcgASgOMhcucGx1eC52MS5TaG9ydENvZGVQcm9vZhITCgtkZXNjcmlwdGlvbhgIIAEoCRIVCg1kZWNpc2lvbl9ub3RlGAkgASgJEi4KCmNyZWF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCXByb3Zlbl9hdBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKZGVjaWRlZF9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiXgoYUmVnaXN0ZXJTaG9ydENvZGVSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIMCgRjb2RlGAIgASgJEg8KB2NvdW50cnkYAyABKAkSEwoLZGVzY3JpcHRpb24YBCABKAkiQwoZUmVnaXN0ZXJTaG9ydENvZGVSZXNwb25zZRImCgpzaG9ydF9jb2RlGAEgASgLMhIucGx1eC52MS5TaG9ydENvZGUiRAoVTGlzdFNob3J0Q29kZXNSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIbCgRwYWdlGAIgASgLMg0ucGx1eC52MS5QYWdlImQKFkxpc3RTaG9ydENvZGVzUmVzcG9uc2USJwoLc2hvcnRfY29kZXMYASADKAsyEi5wbHV4LnYxLlNob3J0Q29kZRIhCgRwYWdlGAIgASgLMhMucGx1eC52MS5QYWdlUmVzdWx0IjMKGlN0YXJ0U2hvcnRDb2RlUHJvb2ZSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkiWwobU3RhcnRTaG9ydENvZGVQcm9vZlJlc3BvbnNlEgwKBGRpYWwYASABKAkSLgoKZXhwaXJlc19hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQwoXQ29uZmlybVNob3J0Q29kZVJlcXVlc3QSFQoNc2hvcnRfY29kZV9pZBgBIAEoCRIRCglyZWZlcmVuY2UYAiABKAkiQgoYQ29uZmlybVNob3J0Q29kZVJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZSJOChZEZWNpZGVTaG9ydENvZGVSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkSDwoHYXBwcm92ZRgCIAEoCBIMCgRub3RlGAMgASgJIkEKF0RlY2lkZVNob3J0Q29kZVJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZSIwChdSZWxlYXNlU2hvcnRDb2RlUmVxdWVzdBIVCg1zaG9ydF9jb2RlX2lkGAEgASgJIhoKGFJlbGVhc2VTaG9ydENvZGVSZXNwb25zZSKcAgoPU2hvcnRDb2RlUm91dGVzEhUKDXNob3J0X2NvZGVfaWQYASABKAkSDwoHdmVyc2lvbhgCIAEoAxIjCgNhcHAYAyABKAsyFi5wbHV4LnYxLlVzc2RBcHBUYXJnZXQSJAoEbWVudRgEIAMoCzIWLnBsdXgudjEuVXNzZE1lbnVFbnRyeRI7CgptZW51X3RpdGxlGAUgAygLMicucGx1eC52MS5TaG9ydENvZGVSb3V0ZXMuTWVudVRpdGxlRW50cnkSJwoJc3ViX2NvZGVzGAYgAygLMhQucGx1eC52MS5Vc3NkU3ViQ29kZRowCg5NZW51VGl0bGVFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIjQKDVVzc2RBcHBUYXJnZXQSDgoGYXBwX2lkGAEgASgJEhMKC2Vudmlyb25tZW50GAIgASgJIqQBCg1Vc3NkTWVudUVudHJ5EiMKA2FwcBgBIAEoCzIWLnBsdXgudjEuVXNzZEFwcFRhcmdldBIwCgVsYWJlbBgCIAMoCzIhLnBsdXgudjEuVXNzZE1lbnVFbnRyeS5MYWJlbEVudHJ5Eg4KBmhpZGRlbhgDIAEoCBosCgpMYWJlbEVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiXwoLVXNzZFN1YkNvZGUSDAoEY29kZRgBIAEoCRIjCgNhcHAYAiABKAsyFi5wbHV4LnYxLlVzc2RBcHBUYXJnZXQSDgoGcGx1Z2luGAMgASgJEg0KBXJvdXRlGAQgASgJIjIKGUdldFNob3J0Q29kZVJvdXRlc1JlcXVlc3QSFQoNc2hvcnRfY29kZV9pZBgBIAEoCSJGChpHZXRTaG9ydENvZGVSb3V0ZXNSZXNwb25zZRIoCgZyb3V0ZXMYASABKAsyGC5wbHV4LnYxLlNob3J0Q29kZVJvdXRlcyJfChlTZXRTaG9ydENvZGVSb3V0ZXNSZXF1ZXN0EigKBnJvdXRlcxgBIAEoCzIYLnBsdXgudjEuU2hvcnRDb2RlUm91dGVzEhgKEGV4cGVjdGVkX3ZlcnNpb24YAiABKAMiRgoaU2V0U2hvcnRDb2RlUm91dGVzUmVzcG9uc2USKAoGcm91dGVzGAEgASgLMhgucGx1eC52MS5TaG9ydENvZGVSb3V0ZXMi/AEKDFVzc2RTZXR0aW5ncxIOCgZhcHBfaWQYASABKAkSEwoLZW52aXJvbm1lbnQYAiABKAkSDwoHdmVyc2lvbhgDIAEoAxIOCgZwYXVzZWQYBCABKAgSQAoOcGF1c2VkX21lc3NhZ2UYBSADKAsyKC5wbHV4LnYxLlVzc2RTZXR0aW5ncy5QYXVzZWRNZXNzYWdlRW50cnkSLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaNAoSUGF1c2VkTWVzc2FnZUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiPQoWR2V0VXNzZFNldHRpbmdzUmVxdWVzdBIOCgZhcHBfaWQYASABKAkSEwoLZW52aXJvbm1lbnQYAiABKAkiQgoXR2V0VXNzZFNldHRpbmdzUmVzcG9uc2USJwoIc2V0dGluZ3MYASABKAsyFS5wbHV4LnYxLlVzc2RTZXR0aW5ncyJbChZTZXRVc3NkU2V0dGluZ3NSZXF1ZXN0EicKCHNldHRpbmdzGAEgASgLMhUucGx1eC52MS5Vc3NkU2V0dGluZ3MSGAoQZXhwZWN0ZWRfdmVyc2lvbhgCIAEoAyJCChdTZXRVc3NkU2V0dGluZ3NSZXNwb25zZRInCghzZXR0aW5ncxgBIAEoCzIVLnBsdXgudjEuVXNzZFNldHRpbmdzKqkBCg5TaG9ydENvZGVTdGF0ZRIgChxTSE9SVF9DT0RFX1NUQVRFX1VOU1BFQ0lGSUVEEAASHQoZU0hPUlRfQ09ERV9TVEFURV9VTlBST1ZFThABEhsKF1NIT1JUX0NPREVfU1RBVEVfUFJPVkVOEAISGwoXU0hPUlRfQ09ERV9TVEFURV9BQ1RJVkUQAxIcChhTSE9SVF9DT0RFX1NUQVRFX1JFRlVTRUQQBCpsCg5TaG9ydENvZGVQcm9vZhIgChxTSE9SVF9DT0RFX1BST09GX1VOU1BFQ0lGSUVEEAASGQoVU0hPUlRfQ09ERV9QUk9PRl9ESUFMEAESHQoZU0hPUlRfQ09ERV9QUk9PRl9PUEVSQVRPUhACMpAHCgtVc3NkU2VydmljZRJaChFSZWdpc3RlclNob3J0Q29kZRIhLnBsdXgudjEuUmVnaXN0ZXJTaG9ydENvZGVSZXF1ZXN0GiIucGx1eC52MS5SZWdpc3RlclNob3J0Q29kZVJlc3BvbnNlElEKDkxpc3RTaG9ydENvZGVzEh4ucGx1eC52MS5MaXN0U2hvcnRDb2Rlc1JlcXVlc3QaHy5wbHV4LnYxLkxpc3RTaG9ydENvZGVzUmVzcG9uc2USYAoTU3RhcnRTaG9ydENvZGVQcm9vZhIjLnBsdXgudjEuU3RhcnRTaG9ydENvZGVQcm9vZlJlcXVlc3QaJC5wbHV4LnYxLlN0YXJ0U2hvcnRDb2RlUHJvb2ZSZXNwb25zZRJXChBDb25maXJtU2hvcnRDb2RlEiAucGx1eC52MS5Db25maXJtU2hvcnRDb2RlUmVxdWVzdBohLnBsdXgudjEuQ29uZmlybVNob3J0Q29kZVJlc3BvbnNlElQKD0RlY2lkZVNob3J0Q29kZRIfLnBsdXgudjEuRGVjaWRlU2hvcnRDb2RlUmVxdWVzdBogLnBsdXgudjEuRGVjaWRlU2hvcnRDb2RlUmVzcG9uc2USVwoQUmVsZWFzZVNob3J0Q29kZRIgLnBsdXgudjEuUmVsZWFzZVNob3J0Q29kZVJlcXVlc3QaIS5wbHV4LnYxLlJlbGVhc2VTaG9ydENvZGVSZXNwb25zZRJdChJHZXRTaG9ydENvZGVSb3V0ZXMSIi5wbHV4LnYxLkdldFNob3J0Q29kZVJvdXRlc1JlcXVlc3QaIy5wbHV4LnYxLkdldFNob3J0Q29kZVJvdXRlc1Jlc3BvbnNlEl0KElNldFNob3J0Q29kZVJvdXRlcxIiLnBsdXgudjEuU2V0U2hvcnRDb2RlUm91dGVzUmVxdWVzdBojLnBsdXgudjEuU2V0U2hvcnRDb2RlUm91dGVzUmVzcG9uc2USVAoPR2V0VXNzZFNldHRpbmdzEh8ucGx1eC52MS5HZXRVc3NkU2V0dGluZ3NSZXF1ZXN0GiAucGx1eC52MS5HZXRVc3NkU2V0dGluZ3NSZXNwb25zZRJUCg9TZXRVc3NkU2V0dGluZ3MSHy5wbHV4LnYxLlNldFVzc2RTZXR0aW5nc1JlcXVlc3QaIC5wbHV4LnYxLlNldFVzc2RTZXR0aW5nc1Jlc3BvbnNlQj1aO2dpdGh1Yi5jb20vbmlnaHRDb2RlNDIvcGx1eDMvYmFja2VuZC9pbnRlcm5hbC9wbHV4djE7cGx1eHYxYgZwcm90bzM", [file_google_protobuf_timestamp, file_plux_v1_common]);
+  fileDesc("ChJwbHV4L3YxL3Vzc2QucHJvdG8SB3BsdXgudjEi5QIKCVNob3J0Q29kZRIKCgJpZBgBIAEoCRIOCgZvcmdfaWQYAiABKAkSDAoEY29kZRgDIAEoCRIPCgdjb3VudHJ5GAQgASgJEhIKCmFkYXB0ZXJfaWQYBSABKAkSJgoFc3RhdGUYBiABKA4yFy5wbHV4LnYxLlNob3J0Q29kZVN0YXRlEiYKBXByb29mGAcgASgOMhcucGx1eC52MS5TaG9ydENvZGVQcm9vZhITCgtkZXNjcmlwdGlvbhgIIAEoCRIVCg1kZWNpc2lvbl9ub3RlGAkgASgJEi4KCmNyZWF0ZWRfYXQYCiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCXByb3Zlbl9hdBgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKZGVjaWRlZF9hdBgMIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiXgoYUmVnaXN0ZXJTaG9ydENvZGVSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIMCgRjb2RlGAIgASgJEg8KB2NvdW50cnkYAyABKAkSEwoLZGVzY3JpcHRpb24YBCABKAkiQwoZUmVnaXN0ZXJTaG9ydENvZGVSZXNwb25zZRImCgpzaG9ydF9jb2RlGAEgASgLMhIucGx1eC52MS5TaG9ydENvZGUiRAoVTGlzdFNob3J0Q29kZXNSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIbCgRwYWdlGAIgASgLMg0ucGx1eC52MS5QYWdlImQKFkxpc3RTaG9ydENvZGVzUmVzcG9uc2USJwoLc2hvcnRfY29kZXMYASADKAsyEi5wbHV4LnYxLlNob3J0Q29kZRIhCgRwYWdlGAIgASgLMhMucGx1eC52MS5QYWdlUmVzdWx0IjMKGlN0YXJ0U2hvcnRDb2RlUHJvb2ZSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkiWwobU3RhcnRTaG9ydENvZGVQcm9vZlJlc3BvbnNlEgwKBGRpYWwYASABKAkSLgoKZXhwaXJlc19hdBgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiQwoXQ29uZmlybVNob3J0Q29kZVJlcXVlc3QSFQoNc2hvcnRfY29kZV9pZBgBIAEoCRIRCglyZWZlcmVuY2UYAiABKAkiQgoYQ29uZmlybVNob3J0Q29kZVJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZSJOChZEZWNpZGVTaG9ydENvZGVSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkSDwoHYXBwcm92ZRgCIAEoCBIMCgRub3RlGAMgASgJIkEKF0RlY2lkZVNob3J0Q29kZVJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZSIwChdSZWxlYXNlU2hvcnRDb2RlUmVxdWVzdBIVCg1zaG9ydF9jb2RlX2lkGAEgASgJIhoKGFJlbGVhc2VTaG9ydENvZGVSZXNwb25zZSKcAgoPU2hvcnRDb2RlUm91dGVzEhUKDXNob3J0X2NvZGVfaWQYASABKAkSDwoHdmVyc2lvbhgCIAEoAxIjCgNhcHAYAyABKAsyFi5wbHV4LnYxLlVzc2RBcHBUYXJnZXQSJAoEbWVudRgEIAMoCzIWLnBsdXgudjEuVXNzZE1lbnVFbnRyeRI7CgptZW51X3RpdGxlGAUgAygLMicucGx1eC52MS5TaG9ydENvZGVSb3V0ZXMuTWVudVRpdGxlRW50cnkSJwoJc3ViX2NvZGVzGAYgAygLMhQucGx1eC52MS5Vc3NkU3ViQ29kZRowCg5NZW51VGl0bGVFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIjQKDVVzc2RBcHBUYXJnZXQSDgoGYXBwX2lkGAEgASgJEhMKC2Vudmlyb25tZW50GAIgASgJIqQBCg1Vc3NkTWVudUVudHJ5EiMKA2FwcBgBIAEoCzIWLnBsdXgudjEuVXNzZEFwcFRhcmdldBIwCgVsYWJlbBgCIAMoCzIhLnBsdXgudjEuVXNzZE1lbnVFbnRyeS5MYWJlbEVudHJ5Eg4KBmhpZGRlbhgDIAEoCBosCgpMYWJlbEVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiXwoLVXNzZFN1YkNvZGUSDAoEY29kZRgBIAEoCRIjCgNhcHAYAiABKAsyFi5wbHV4LnYxLlVzc2RBcHBUYXJnZXQSDgoGcGx1Z2luGAMgASgJEg0KBXJvdXRlGAQgASgJIjIKGUdldFNob3J0Q29kZVJvdXRlc1JlcXVlc3QSFQoNc2hvcnRfY29kZV9pZBgBIAEoCSJGChpHZXRTaG9ydENvZGVSb3V0ZXNSZXNwb25zZRIoCgZyb3V0ZXMYASABKAsyGC5wbHV4LnYxLlNob3J0Q29kZVJvdXRlcyJfChlTZXRTaG9ydENvZGVSb3V0ZXNSZXF1ZXN0EigKBnJvdXRlcxgBIAEoCzIYLnBsdXgudjEuU2hvcnRDb2RlUm91dGVzEhgKEGV4cGVjdGVkX3ZlcnNpb24YAiABKAMiRgoaU2V0U2hvcnRDb2RlUm91dGVzUmVzcG9uc2USKAoGcm91dGVzGAEgASgLMhgucGx1eC52MS5TaG9ydENvZGVSb3V0ZXMi/AEKDFVzc2RTZXR0aW5ncxIOCgZhcHBfaWQYASABKAkSEwoLZW52aXJvbm1lbnQYAiABKAkSDwoHdmVyc2lvbhgDIAEoAxIOCgZwYXVzZWQYBCABKAgSQAoOcGF1c2VkX21lc3NhZ2UYBSADKAsyKC5wbHV4LnYxLlVzc2RTZXR0aW5ncy5QYXVzZWRNZXNzYWdlRW50cnkSLgoKdXBkYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaNAoSUGF1c2VkTWVzc2FnZUVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiPQoWR2V0VXNzZFNldHRpbmdzUmVxdWVzdBIOCgZhcHBfaWQYASABKAkSEwoLZW52aXJvbm1lbnQYAiABKAkiQgoXR2V0VXNzZFNldHRpbmdzUmVzcG9uc2USJwoIc2V0dGluZ3MYASABKAsyFS5wbHV4LnYxLlVzc2RTZXR0aW5ncyJbChZTZXRVc3NkU2V0dGluZ3NSZXF1ZXN0EicKCHNldHRpbmdzGAEgASgLMhUucGx1eC52MS5Vc3NkU2V0dGluZ3MSGAoQZXhwZWN0ZWRfdmVyc2lvbhgCIAEoAyJCChdTZXRVc3NkU2V0dGluZ3NSZXNwb25zZRInCghzZXR0aW5ncxgBIAEoCzIVLnBsdXgudjEuVXNzZFNldHRpbmdzIqMBCg5HYXRld2F5UHJvZmlsZRIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIMCgRraW5kGAQgASgJEg8KB2NvdW50cnkYBSABKAkSFAoMY2FwYWJpbGl0aWVzGAYgAygJEiwKBmZpZWxkcxgHIAMoCzIcLnBsdXgudjEuR2F0ZXdheVByb2ZpbGVGaWVsZCJ4ChNHYXRld2F5UHJvZmlsZUZpZWxkEgwKBG5hbWUYASABKAkSDQoFbGFiZWwYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSDAoEdHlwZRgEIAEoCRIQCghyZXF1aXJlZBgFIAEoCBIPCgdkZWZhdWx0GAYgASgJIhwKGkxpc3RHYXRld2F5UHJvZmlsZXNSZXF1ZXN0IkgKG0xpc3RHYXRld2F5UHJvZmlsZXNSZXNwb25zZRIpCghwcm9maWxlcxgBIAMoCzIXLnBsdXgudjEuR2F0ZXdheVByb2ZpbGUixAMKC1Vzc2RBZGFwdGVyEgoKAmlkGAEgASgJEg4KBm9yZ19pZBgCIAEoCRIMCgRuYW1lGAMgASgJEg8KB3Byb2ZpbGUYBCABKAkSMAoGdmFsdWVzGAUgAygLMiAucGx1eC52MS5Vc3NkQWRhcHRlci5WYWx1ZXNFbnRyeRITCgtzZWNyZXRzX3NldBgGIAMoCRIYChBhbGxvd2VkX25ldHdvcmtzGAcgAygJEg4KBnJlZ2lvbhgIIAEoCRIPCgdlbmFibGVkGAkgASgIEhYKDnNob3J0X2NvZGVfaWRzGAogAygJEg0KBXJlYWR5GAsgASgIEg8KB3Byb2JsZW0YDCABKAkSIAoYb3V0c2lkZV9yZXNpZGVuY3lfcmVnaW9uGA0gASgIEg8KB3ZlcnNpb24YDiABKAMSLgoKY3JlYXRlZF9hdBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgQIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAaLQoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASLSAgoYQ3JlYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0Eg4KBm9yZ19pZBgBIAEoCRIMCgRuYW1lGAIgASgJEg8KB3Byb2ZpbGUYAyABKAkSPQoGdmFsdWVzGAQgAygLMi0ucGx1eC52MS5DcmVhdGVVc3NkQWRhcHRlclJlcXVlc3QuVmFsdWVzRW50cnkSPwoHc2VjcmV0cxgFIAMoCzIuLnBsdXgudjEuQ3JlYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0LlNlY3JldHNFbnRyeRIYChBhbGxvd2VkX25ldHdvcmtzGAYgAygJEg4KBnJlZ2lvbhgHIAEoCRotCgtWYWx1ZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGi4KDFNlY3JldHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlkKGUNyZWF0ZVVzc2RBZGFwdGVyUmVzcG9uc2USJQoHYWRhcHRlchgBIAEoCzIULnBsdXgudjEuVXNzZEFkYXB0ZXISFQoNY2FsbGJhY2tfcGF0aBgCIAEoCSLoAgoYVXBkYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0EgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSPQoGdmFsdWVzGAMgAygLMi0ucGx1eC52MS5VcGRhdGVVc3NkQWRhcHRlclJlcXVlc3QuVmFsdWVzRW50cnkSPwoHc2VjcmV0cxgEIAMoCzIuLnBsdXgudjEuVXBkYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0LlNlY3JldHNFbnRyeRIYChBhbGxvd2VkX25ldHdvcmtzGAUgAygJEg4KBnJlZ2lvbhgGIAEoCRIPCgdlbmFibGVkGAcgASgIEhgKEGV4cGVjdGVkX3ZlcnNpb24YCCABKAMaLQoLVmFsdWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARouCgxTZWNyZXRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJcChlVcGRhdGVVc3NkQWRhcHRlclJlc3BvbnNlEiUKB2FkYXB0ZXIYASABKAsyFC5wbHV4LnYxLlVzc2RBZGFwdGVyEhgKEHBlbmRpbmdfYXBwcm92YWwYAiABKAkiRgoXTGlzdFVzc2RBZGFwdGVyc1JlcXVlc3QSDgoGb3JnX2lkGAEgASgJEhsKBHBhZ2UYAiABKAsyDS5wbHV4LnYxLlBhZ2UiZQoYTGlzdFVzc2RBZGFwdGVyc1Jlc3BvbnNlEiYKCGFkYXB0ZXJzGAEgAygLMhQucGx1eC52MS5Vc3NkQWRhcHRlchIhCgRwYWdlGAIgASgLMhMucGx1eC52MS5QYWdlUmVzdWx0IiYKGERlbGV0ZVVzc2RBZGFwdGVyUmVxdWVzdBIKCgJpZBgBIAEoCSIbChlEZWxldGVVc3NkQWRhcHRlclJlc3BvbnNlIloKHVN3aXRjaFNob3J0Q29kZUFkYXB0ZXJSZXF1ZXN0EhUKDXNob3J0X2NvZGVfaWQYASABKAkSEgoKYWRhcHRlcl9pZBgCIAEoCRIOCgZyZWFzb24YAyABKAkiZQoeU3dpdGNoU2hvcnRDb2RlQWRhcHRlclJlc3BvbnNlEiYKCnNob3J0X2NvZGUYASABKAsyEi5wbHV4LnYxLlNob3J0Q29kZRIbChNwZW5kaW5nX2FwcHJvdmFsX2lkGAIgASgJKqkBCg5TaG9ydENvZGVTdGF0ZRIgChxTSE9SVF9DT0RFX1NUQVRFX1VOU1BFQ0lGSUVEEAASHQoZU0hPUlRfQ09ERV9TVEFURV9VTlBST1ZFThABEhsKF1NIT1JUX0NPREVfU1RBVEVfUFJPVkVOEAISGwoXU0hPUlRfQ09ERV9TVEFURV9BQ1RJVkUQAxIcChhTSE9SVF9DT0RFX1NUQVRFX1JFRlVTRUQQBCpsCg5TaG9ydENvZGVQcm9vZhIgChxTSE9SVF9DT0RFX1BST09GX1VOU1BFQ0lGSUVEEAASGQoVU0hPUlRfQ09ERV9QUk9PRl9ESUFMEAESHQoZU0hPUlRfQ09ERV9QUk9PRl9PUEVSQVRPUhACMpAHCgtVc3NkU2VydmljZRJaChFSZWdpc3RlclNob3J0Q29kZRIhLnBsdXgudjEuUmVnaXN0ZXJTaG9ydENvZGVSZXF1ZXN0GiIucGx1eC52MS5SZWdpc3RlclNob3J0Q29kZVJlc3BvbnNlElEKDkxpc3RTaG9ydENvZGVzEh4ucGx1eC52MS5MaXN0U2hvcnRDb2Rlc1JlcXVlc3QaHy5wbHV4LnYxLkxpc3RTaG9ydENvZGVzUmVzcG9uc2USYAoTU3RhcnRTaG9ydENvZGVQcm9vZhIjLnBsdXgudjEuU3RhcnRTaG9ydENvZGVQcm9vZlJlcXVlc3QaJC5wbHV4LnYxLlN0YXJ0U2hvcnRDb2RlUHJvb2ZSZXNwb25zZRJXChBDb25maXJtU2hvcnRDb2RlEiAucGx1eC52MS5Db25maXJtU2hvcnRDb2RlUmVxdWVzdBohLnBsdXgudjEuQ29uZmlybVNob3J0Q29kZVJlc3BvbnNlElQKD0RlY2lkZVNob3J0Q29kZRIfLnBsdXgudjEuRGVjaWRlU2hvcnRDb2RlUmVxdWVzdBogLnBsdXgudjEuRGVjaWRlU2hvcnRDb2RlUmVzcG9uc2USVwoQUmVsZWFzZVNob3J0Q29kZRIgLnBsdXgudjEuUmVsZWFzZVNob3J0Q29kZVJlcXVlc3QaIS5wbHV4LnYxLlJlbGVhc2VTaG9ydENvZGVSZXNwb25zZRJdChJHZXRTaG9ydENvZGVSb3V0ZXMSIi5wbHV4LnYxLkdldFNob3J0Q29kZVJvdXRlc1JlcXVlc3QaIy5wbHV4LnYxLkdldFNob3J0Q29kZVJvdXRlc1Jlc3BvbnNlEl0KElNldFNob3J0Q29kZVJvdXRlcxIiLnBsdXgudjEuU2V0U2hvcnRDb2RlUm91dGVzUmVxdWVzdBojLnBsdXgudjEuU2V0U2hvcnRDb2RlUm91dGVzUmVzcG9uc2USVAoPR2V0VXNzZFNldHRpbmdzEh8ucGx1eC52MS5HZXRVc3NkU2V0dGluZ3NSZXF1ZXN0GiAucGx1eC52MS5HZXRVc3NkU2V0dGluZ3NSZXNwb25zZRJUCg9TZXRVc3NkU2V0dGluZ3MSHy5wbHV4LnYxLlNldFVzc2RTZXR0aW5nc1JlcXVlc3QaIC5wbHV4LnYxLlNldFVzc2RTZXR0aW5nc1Jlc3BvbnNlMs4EChJVc3NkQWRhcHRlclNlcnZpY2USYAoTTGlzdEdhdGV3YXlQcm9maWxlcxIjLnBsdXgudjEuTGlzdEdhdGV3YXlQcm9maWxlc1JlcXVlc3QaJC5wbHV4LnYxLkxpc3RHYXRld2F5UHJvZmlsZXNSZXNwb25zZRJaChFDcmVhdGVVc3NkQWRhcHRlchIhLnBsdXgudjEuQ3JlYXRlVXNzZEFkYXB0ZXJSZXF1ZXN0GiIucGx1eC52MS5DcmVhdGVVc3NkQWRhcHRlclJlc3BvbnNlEloKEVVwZGF0ZVVzc2RBZGFwdGVyEiEucGx1eC52MS5VcGRhdGVVc3NkQWRhcHRlclJlcXVlc3QaIi5wbHV4LnYxLlVwZGF0ZVVzc2RBZGFwdGVyUmVzcG9uc2USVwoQTGlzdFVzc2RBZGFwdGVycxIgLnBsdXgudjEuTGlzdFVzc2RBZGFwdGVyc1JlcXVlc3QaIS5wbHV4LnYxLkxpc3RVc3NkQWRhcHRlcnNSZXNwb25zZRJaChFEZWxldGVVc3NkQWRhcHRlchIhLnBsdXgudjEuRGVsZXRlVXNzZEFkYXB0ZXJSZXF1ZXN0GiIucGx1eC52MS5EZWxldGVVc3NkQWRhcHRlclJlc3BvbnNlEmkKFlN3aXRjaFNob3J0Q29kZUFkYXB0ZXISJi5wbHV4LnYxLlN3aXRjaFNob3J0Q29kZUFkYXB0ZXJSZXF1ZXN0GicucGx1eC52MS5Td2l0Y2hTaG9ydENvZGVBZGFwdGVyUmVzcG9uc2VCPVo7Z2l0aHViLmNvbS9uaWdodENvZGU0Mi9wbHV4My9iYWNrZW5kL2ludGVybmFsL3BsdXh2MTtwbHV4djFiBnByb3RvMw", [file_google_protobuf_timestamp, file_plux_v1_common]);
 
 /**
  * @generated from message plux.v1.ShortCode
@@ -710,6 +710,531 @@ export const SetUssdSettingsResponseSchema: GenMessage<SetUssdSettingsResponse> 
   messageDesc(file_plux_v1_ussd, 25);
 
 /**
+ * GatewayProfile is what is known about an operator's gateway.
+ *
+ * @generated from message plux.v1.GatewayProfile
+ */
+export type GatewayProfile = Message<"plux.v1.GatewayProfile"> & {
+  /**
+   * id is the profile's name, such as "ethio-telecom-smpp".
+   *
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string description = 3;
+   */
+  description: string;
+
+  /**
+   * kind is the protocol: "http", "smpp", "africastalking" or "simulator".
+   *
+   * @generated from field: string kind = 4;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string country = 5;
+   */
+  country: string;
+
+  /**
+   * @generated from field: repeated string capabilities = 6;
+   */
+  capabilities: string[];
+
+  /**
+   * fields are the values to fill in for a connection.
+   *
+   * @generated from field: repeated plux.v1.GatewayProfileField fields = 7;
+   */
+  fields: GatewayProfileField[];
+};
+
+/**
+ * Describes the message plux.v1.GatewayProfile.
+ * Use `create(GatewayProfileSchema)` to create a new message.
+ */
+export const GatewayProfileSchema: GenMessage<GatewayProfile> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 26);
+
+/**
+ * GatewayProfileField is a value of a connection.
+ *
+ * @generated from message plux.v1.GatewayProfileField
+ */
+export type GatewayProfileField = Message<"plux.v1.GatewayProfileField"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * @generated from field: string description = 3;
+   */
+  description: string;
+
+  /**
+   * type is "string", "integer", "boolean", "duration" or "secret".
+   *
+   * @generated from field: string type = 4;
+   */
+  type: string;
+
+  /**
+   * @generated from field: bool required = 5;
+   */
+  required: boolean;
+
+  /**
+   * default is the profile's own value, empty when there is none.
+   *
+   * @generated from field: string default = 6;
+   */
+  default: string;
+};
+
+/**
+ * Describes the message plux.v1.GatewayProfileField.
+ * Use `create(GatewayProfileFieldSchema)` to create a new message.
+ */
+export const GatewayProfileFieldSchema: GenMessage<GatewayProfileField> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 27);
+
+/**
+ * @generated from message plux.v1.ListGatewayProfilesRequest
+ */
+export type ListGatewayProfilesRequest = Message<"plux.v1.ListGatewayProfilesRequest"> & {
+};
+
+/**
+ * Describes the message plux.v1.ListGatewayProfilesRequest.
+ * Use `create(ListGatewayProfilesRequestSchema)` to create a new message.
+ */
+export const ListGatewayProfilesRequestSchema: GenMessage<ListGatewayProfilesRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 28);
+
+/**
+ * @generated from message plux.v1.ListGatewayProfilesResponse
+ */
+export type ListGatewayProfilesResponse = Message<"plux.v1.ListGatewayProfilesResponse"> & {
+  /**
+   * @generated from field: repeated plux.v1.GatewayProfile profiles = 1;
+   */
+  profiles: GatewayProfile[];
+};
+
+/**
+ * Describes the message plux.v1.ListGatewayProfilesResponse.
+ * Use `create(ListGatewayProfilesResponseSchema)` to create a new message.
+ */
+export const ListGatewayProfilesResponseSchema: GenMessage<ListGatewayProfilesResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 29);
+
+/**
+ * @generated from message plux.v1.UssdAdapter
+ */
+export type UssdAdapter = Message<"plux.v1.UssdAdapter"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string org_id = 2;
+   */
+  orgId: string;
+
+  /**
+   * @generated from field: string name = 3;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string profile = 4;
+   */
+  profile: string;
+
+  /**
+   * values are the fields that are not secret, by name.
+   *
+   * @generated from field: map<string, string> values = 5;
+   */
+  values: { [key: string]: string };
+
+  /**
+   * secrets_set names the secret fields that have a value.
+   *
+   * @generated from field: repeated string secrets_set = 6;
+   */
+  secretsSet: string[];
+
+  /**
+   * allowed_networks are the CIDR ranges the gateway calls from (USSD-011).
+   *
+   * @generated from field: repeated string allowed_networks = 7;
+   */
+  allowedNetworks: string[];
+
+  /**
+   * region is the ISO 3166-1 code of the country the endpoint is declared to
+   * stand in (USSD-037).
+   *
+   * @generated from field: string region = 8;
+   */
+  region: string;
+
+  /**
+   * @generated from field: bool enabled = 9;
+   */
+  enabled: boolean;
+
+  /**
+   * short_code_ids are the codes the connection serves now.
+   *
+   * @generated from field: repeated string short_code_ids = 10;
+   */
+  shortCodeIds: string[];
+
+  /**
+   * ready says whether an instance has a working connection, and problem
+   * why not.
+   *
+   * @generated from field: bool ready = 11;
+   */
+  ready: boolean;
+
+  /**
+   * @generated from field: string problem = 12;
+   */
+  problem: string;
+
+  /**
+   * outside_residency_region warns that region is not the installation's
+   * data-residency region (USSD-037).
+   *
+   * @generated from field: bool outside_residency_region = 13;
+   */
+  outsideResidencyRegion: boolean;
+
+  /**
+   * @generated from field: int64 version = 14;
+   */
+  version: bigint;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp created_at = 15;
+   */
+  createdAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp updated_at = 16;
+   */
+  updatedAt?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message plux.v1.UssdAdapter.
+ * Use `create(UssdAdapterSchema)` to create a new message.
+ */
+export const UssdAdapterSchema: GenMessage<UssdAdapter> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 30);
+
+/**
+ * @generated from message plux.v1.CreateUssdAdapterRequest
+ */
+export type CreateUssdAdapterRequest = Message<"plux.v1.CreateUssdAdapterRequest"> & {
+  /**
+   * @generated from field: string org_id = 1;
+   */
+  orgId: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string profile = 3;
+   */
+  profile: string;
+
+  /**
+   * @generated from field: map<string, string> values = 4;
+   */
+  values: { [key: string]: string };
+
+  /**
+   * secrets are the values of the secret fields. They appear in no response,
+   * log or audit entry (SEC-092).
+   *
+   * @generated from field: map<string, string> secrets = 5;
+   */
+  secrets: { [key: string]: string };
+
+  /**
+   * @generated from field: repeated string allowed_networks = 6;
+   */
+  allowedNetworks: string[];
+
+  /**
+   * @generated from field: string region = 7;
+   */
+  region: string;
+};
+
+/**
+ * Describes the message plux.v1.CreateUssdAdapterRequest.
+ * Use `create(CreateUssdAdapterRequestSchema)` to create a new message.
+ */
+export const CreateUssdAdapterRequestSchema: GenMessage<CreateUssdAdapterRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 31);
+
+/**
+ * @generated from message plux.v1.CreateUssdAdapterResponse
+ */
+export type CreateUssdAdapterResponse = Message<"plux.v1.CreateUssdAdapterResponse"> & {
+  /**
+   * @generated from field: plux.v1.UssdAdapter adapter = 1;
+   */
+  adapter?: UssdAdapter | undefined;
+
+  /**
+   * callback_path is the path the operator calls, for a kind it calls over
+   * HTTP. Its last part is a secret of 256 bits that is shown this once and
+   * kept as a hash (USSD-011).
+   *
+   * @generated from field: string callback_path = 2;
+   */
+  callbackPath: string;
+};
+
+/**
+ * Describes the message plux.v1.CreateUssdAdapterResponse.
+ * Use `create(CreateUssdAdapterResponseSchema)` to create a new message.
+ */
+export const CreateUssdAdapterResponseSchema: GenMessage<CreateUssdAdapterResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 32);
+
+/**
+ * @generated from message plux.v1.UpdateUssdAdapterRequest
+ */
+export type UpdateUssdAdapterRequest = Message<"plux.v1.UpdateUssdAdapterRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: map<string, string> values = 3;
+   */
+  values: { [key: string]: string };
+
+  /**
+   * @generated from field: map<string, string> secrets = 4;
+   */
+  secrets: { [key: string]: string };
+
+  /**
+   * @generated from field: repeated string allowed_networks = 5;
+   */
+  allowedNetworks: string[];
+
+  /**
+   * @generated from field: string region = 6;
+   */
+  region: string;
+
+  /**
+   * @generated from field: bool enabled = 7;
+   */
+  enabled: boolean;
+
+  /**
+   * @generated from field: int64 expected_version = 8;
+   */
+  expectedVersion: bigint;
+};
+
+/**
+ * Describes the message plux.v1.UpdateUssdAdapterRequest.
+ * Use `create(UpdateUssdAdapterRequestSchema)` to create a new message.
+ */
+export const UpdateUssdAdapterRequestSchema: GenMessage<UpdateUssdAdapterRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 33);
+
+/**
+ * @generated from message plux.v1.UpdateUssdAdapterResponse
+ */
+export type UpdateUssdAdapterResponse = Message<"plux.v1.UpdateUssdAdapterResponse"> & {
+  /**
+   * adapter is the connection as it is now: unchanged while the update waits.
+   *
+   * @generated from field: plux.v1.UssdAdapter adapter = 1;
+   */
+  adapter?: UssdAdapter | undefined;
+
+  /**
+   * pending_approval names the approval the update waits for; empty when it
+   * took effect. The same request takes effect once the approval is given.
+   *
+   * @generated from field: string pending_approval = 2;
+   */
+  pendingApproval: string;
+};
+
+/**
+ * Describes the message plux.v1.UpdateUssdAdapterResponse.
+ * Use `create(UpdateUssdAdapterResponseSchema)` to create a new message.
+ */
+export const UpdateUssdAdapterResponseSchema: GenMessage<UpdateUssdAdapterResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 34);
+
+/**
+ * @generated from message plux.v1.ListUssdAdaptersRequest
+ */
+export type ListUssdAdaptersRequest = Message<"plux.v1.ListUssdAdaptersRequest"> & {
+  /**
+   * @generated from field: string org_id = 1;
+   */
+  orgId: string;
+
+  /**
+   * @generated from field: plux.v1.Page page = 2;
+   */
+  page?: Page | undefined;
+};
+
+/**
+ * Describes the message plux.v1.ListUssdAdaptersRequest.
+ * Use `create(ListUssdAdaptersRequestSchema)` to create a new message.
+ */
+export const ListUssdAdaptersRequestSchema: GenMessage<ListUssdAdaptersRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 35);
+
+/**
+ * @generated from message plux.v1.ListUssdAdaptersResponse
+ */
+export type ListUssdAdaptersResponse = Message<"plux.v1.ListUssdAdaptersResponse"> & {
+  /**
+   * @generated from field: repeated plux.v1.UssdAdapter adapters = 1;
+   */
+  adapters: UssdAdapter[];
+
+  /**
+   * @generated from field: plux.v1.PageResult page = 2;
+   */
+  page?: PageResult | undefined;
+};
+
+/**
+ * Describes the message plux.v1.ListUssdAdaptersResponse.
+ * Use `create(ListUssdAdaptersResponseSchema)` to create a new message.
+ */
+export const ListUssdAdaptersResponseSchema: GenMessage<ListUssdAdaptersResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 36);
+
+/**
+ * @generated from message plux.v1.DeleteUssdAdapterRequest
+ */
+export type DeleteUssdAdapterRequest = Message<"plux.v1.DeleteUssdAdapterRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message plux.v1.DeleteUssdAdapterRequest.
+ * Use `create(DeleteUssdAdapterRequestSchema)` to create a new message.
+ */
+export const DeleteUssdAdapterRequestSchema: GenMessage<DeleteUssdAdapterRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 37);
+
+/**
+ * @generated from message plux.v1.DeleteUssdAdapterResponse
+ */
+export type DeleteUssdAdapterResponse = Message<"plux.v1.DeleteUssdAdapterResponse"> & {
+};
+
+/**
+ * Describes the message plux.v1.DeleteUssdAdapterResponse.
+ * Use `create(DeleteUssdAdapterResponseSchema)` to create a new message.
+ */
+export const DeleteUssdAdapterResponseSchema: GenMessage<DeleteUssdAdapterResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 38);
+
+/**
+ * @generated from message plux.v1.SwitchShortCodeAdapterRequest
+ */
+export type SwitchShortCodeAdapterRequest = Message<"plux.v1.SwitchShortCodeAdapterRequest"> & {
+  /**
+   * @generated from field: string short_code_id = 1;
+   */
+  shortCodeId: string;
+
+  /**
+   * @generated from field: string adapter_id = 2;
+   */
+  adapterId: string;
+
+  /**
+   * reason is kept in the audit log.
+   *
+   * @generated from field: string reason = 3;
+   */
+  reason: string;
+};
+
+/**
+ * Describes the message plux.v1.SwitchShortCodeAdapterRequest.
+ * Use `create(SwitchShortCodeAdapterRequestSchema)` to create a new message.
+ */
+export const SwitchShortCodeAdapterRequestSchema: GenMessage<SwitchShortCodeAdapterRequest> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 39);
+
+/**
+ * @generated from message plux.v1.SwitchShortCodeAdapterResponse
+ */
+export type SwitchShortCodeAdapterResponse = Message<"plux.v1.SwitchShortCodeAdapterResponse"> & {
+  /**
+   * @generated from field: plux.v1.ShortCode short_code = 1;
+   */
+  shortCode?: ShortCode | undefined;
+
+  /**
+   * pending_approval_id names the approval the change waits for; empty when
+   * it took effect.
+   *
+   * @generated from field: string pending_approval_id = 2;
+   */
+  pendingApprovalId: string;
+};
+
+/**
+ * Describes the message plux.v1.SwitchShortCodeAdapterResponse.
+ * Use `create(SwitchShortCodeAdapterResponseSchema)` to create a new message.
+ */
+export const SwitchShortCodeAdapterResponseSchema: GenMessage<SwitchShortCodeAdapterResponse> = /*@__PURE__*/
+  messageDesc(file_plux_v1_ussd, 40);
+
+/**
  * ShortCodeState is how far a short code has come (USSD-012).
  *
  * @generated from enum plux.v1.ShortCodeState
@@ -909,4 +1434,80 @@ export const UssdService: GenService<{
   },
 }> = /*@__PURE__*/
   serviceDesc(file_plux_v1_ussd, 0);
+
+/**
+ * UssdAdapterService serves the connections to operators and providers
+ * (USSD-002, USSD-010, ADR-0129).
+ *
+ * @generated from service plux.v1.UssdAdapterService
+ */
+export const UssdAdapterService: GenService<{
+  /**
+   * ListGatewayProfiles lists the operator profiles of this installation.
+   *
+   * @generated from rpc plux.v1.UssdAdapterService.ListGatewayProfiles
+   */
+  listGatewayProfiles: {
+    methodKind: "unary";
+    input: typeof ListGatewayProfilesRequestSchema;
+    output: typeof ListGatewayProfilesResponseSchema;
+  },
+  /**
+   * CreateUssdAdapter configures a connection from a profile. Secrets are
+   * stored sealed and never returned (SEC-106).
+   *
+   * @generated from rpc plux.v1.UssdAdapterService.CreateUssdAdapter
+   */
+  createUssdAdapter: {
+    methodKind: "unary";
+    input: typeof CreateUssdAdapterRequestSchema;
+    output: typeof CreateUssdAdapterResponseSchema;
+  },
+  /**
+   * UpdateUssdAdapter changes a connection. An absent secret stays as it is
+   * and an empty one is removed. While the connection serves an active short
+   * code, a change of more than its name and region is approved as a switch
+   * is (USSD-010).
+   *
+   * @generated from rpc plux.v1.UssdAdapterService.UpdateUssdAdapter
+   */
+  updateUssdAdapter: {
+    methodKind: "unary";
+    input: typeof UpdateUssdAdapterRequestSchema;
+    output: typeof UpdateUssdAdapterResponseSchema;
+  },
+  /**
+   * ListUssdAdapters lists an organisation's connections with their state.
+   *
+   * @generated from rpc plux.v1.UssdAdapterService.ListUssdAdapters
+   */
+  listUssdAdapters: {
+    methodKind: "unary";
+    input: typeof ListUssdAdaptersRequestSchema;
+    output: typeof ListUssdAdaptersResponseSchema;
+  },
+  /**
+   * DeleteUssdAdapter removes a connection that serves no short code.
+   *
+   * @generated from rpc plux.v1.UssdAdapterService.DeleteUssdAdapter
+   */
+  deleteUssdAdapter: {
+    methodKind: "unary";
+    input: typeof DeleteUssdAdapterRequestSchema;
+    output: typeof DeleteUssdAdapterResponseSchema;
+  },
+  /**
+   * SwitchShortCodeAdapter makes another connection the active one of a
+   * short code. It is never automatic; the change is approved where the
+   * environment's controls ask for it, and audited (USSD-010).
+   *
+   * @generated from rpc plux.v1.UssdAdapterService.SwitchShortCodeAdapter
+   */
+  switchShortCodeAdapter: {
+    methodKind: "unary";
+    input: typeof SwitchShortCodeAdapterRequestSchema;
+    output: typeof SwitchShortCodeAdapterResponseSchema;
+  },
+}> = /*@__PURE__*/
+  serviceDesc(file_plux_v1_ussd, 1);
 

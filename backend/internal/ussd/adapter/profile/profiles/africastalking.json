@@ -2,7 +2,6 @@
   "id": "africastalking",
   "title": "Africa's Talking",
   "kind": "africastalking",
-  "country": "KE",
   "description": "Africa's Talking USSD callbacks and SMS, written from the public documentation and not verified against the provider. The provider does not sign its callbacks: they are authenticated by the IP allowlist and a secret last path segment of at least 128 bits. A code dialled with extra segments arrives as text and is read as a reply.",
   "capabilities": [
     "sms",

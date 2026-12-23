@@ -23,9 +23,9 @@ const detailAttempts = "attemptsLeft"
 // pinQuestion is a question whose answer is the PIN, with the warning that
 // it can be seen while it is typed (USSD-039).
 func (s *Session) pinQuestion(kind questionKind, lines []string, data any) (actionResult, error) {
-	q := &question{Kind: kind, Lines: lines, Notice: s.hostText(textSeen)}
+	q := &question{Kind: kind, Lines: lines, Notice: s.text(textPINVisible)}
 	if kind == questionApproval {
-		q.Title = s.hostText(textConfirm)
+		q.Title = s.say(textConfirm())
 	}
 	if data != nil {
 		raw, err := json.Marshal(data)
@@ -39,12 +39,12 @@ func (s *Session) pinQuestion(kind questionKind, lines []string, data any) (acti
 
 // askAgain repeats a question after a PIN the institution did not accept.
 func (s *Session) askAgain(q question, err error) (actionResult, error) {
-	text := s.hostText(textRefused)
+	text := s.text(textPINRefused)
 	var e *plxerr.Error
 	if errors.As(err, &e) {
 		// Only a number is taken from what the host said.
 		if n, err := strconv.ParseUint(e.Details[detailAttempts], 10, 16); err == nil {
-			text += " " + s.hostText(textAttempts) + " " + strconv.FormatUint(n, 10)
+			text += " " + s.say(textAttempts()) + " " + strconv.FormatUint(n, 10)
 		}
 	}
 	q.Error = text
@@ -137,7 +137,7 @@ func (o *operationCall) askApproval(t transactionSummary) (actionResult, error) 
 	if err != nil {
 		return actionResult{}, err
 	}
-	lines := []string{s.hostText(textAmount) + " " + t.Amount + " " + t.Currency, s.hostText(textPayee) + " " + t.Payee}
+	lines := []string{s.say(textSum()) + " " + t.Amount + " " + t.Currency, s.say(textPayee()) + " " + t.Payee}
 	if t.Summary != "" {
 		lines = append(lines, t.Summary)
 	}

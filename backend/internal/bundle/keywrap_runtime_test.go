@@ -162,4 +162,8 @@ func TestChannelKeyInfo_USSD_033(t *testing.T) {
 	if bytes.Equal(ChannelKeyInfo("a", "bc", "k"), ChannelKeyInfo("ab", "c", "k")) {
 		t.Error("two different bindings give one info")
 	}
+	want = "plux/runtime-connection-key/v1\x00\x00\x00\x04rt-1\x00\x00\x00\x02c1"
+	if got := ConnectionKeyInfo("rt-1", "c1"); string(got) != want {
+		t.Errorf("the info of a connection = %q, want %q", got, want)
+	}
 }

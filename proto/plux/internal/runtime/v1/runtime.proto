@@ -43,6 +43,10 @@ service RuntimeSyncService {
   // hosted user data are sealed under keys derived from them. Every call is
   // audited.
   rpc GetChannelKeys(GetChannelKeysRequest) returns (GetChannelKeysResponse) {}
+  // GetConnectionSecrets returns the secrets of a connection to an operator or
+  // to an institution. The rest of its configuration the runtime reads from
+  // the database, where its user cannot read them. Every call is audited.
+  rpc GetConnectionSecrets(GetConnectionSecretsRequest) returns (GetConnectionSecretsResponse) {}
 }
 
 message ListEnvironmentsRequest {}
@@ -174,4 +178,33 @@ message ChannelKey {
   string id = 1;
   WrappedKey key = 2;
   google.protobuf.Timestamp created_at = 3;
+}
+
+// ConnectionKind says what a connection leads to.
+enum ConnectionKind {
+  CONNECTION_KIND_UNSPECIFIED = 0;
+  // An operator's gateway or an aggregator (USSD-002).
+  CONNECTION_KIND_ADAPTER = 1;
+  // The service of an institution that verifies PINs (USSD-020).
+  CONNECTION_KIND_AUTH_DELEGATE = 2;
+  // The customer's store of user data (CHN-017).
+  CONNECTION_KIND_STORAGE_DELEGATE = 3;
+}
+
+message GetConnectionSecretsRequest {
+  ConnectionKind kind = 1;
+  string connection_id = 2;
+}
+
+message GetConnectionSecretsResponse {
+  // version is that of the configuration the secrets belong to.
+  int64 version = 1;
+  // key is a one-time key wrapped for the runtime's agreement key, bound to
+  // the runtime and the connection.
+  WrappedKey key = 2;
+  // nonce and ciphertext are the secrets under that key: AES-256-GCM over a
+  // JSON object from each secret's name to its value. The connection's
+  // identifier and the version are authenticated with them.
+  bytes nonce = 3;
+  bytes ciphertext = 4;
 }

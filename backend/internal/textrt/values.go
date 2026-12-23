@@ -115,7 +115,16 @@ type rootValue struct {
 	// sensitive names the fields of the value that are sensitive; the name
 	// "" says that all of it is.
 	sensitive map[string]bool
-	outer     *rootValue
+	// alias is set for the root of a FormScope: the state of a form, read
+	// when an expression runs, so that a run sees what it wrote itself.
+	alias *formAlias
+	outer *rootValue
+}
+
+// formAlias is the form that the root `form` stands for (STA-020).
+type formAlias struct {
+	scope *scopeState
+	form  string
 }
 
 // evalEnv is what an expression sees at one place: the roots of
@@ -144,6 +153,18 @@ func (e evalEnv) with(name string, v pxl.Value) evalEnv {
 // withSensitive adds a root with sensitive fields.
 func (e evalEnv) withSensitive(name string, v pxl.Value, fields map[string]bool) evalEnv {
 	e.extra = &rootValue{name: name, value: v, sensitive: fields, outer: e.extra}
+	return e
+}
+
+// withForm adds the root `form` of a FormScope: the form of the component,
+// else of the page, with that name.
+func (e evalEnv) withForm(name string) evalEnv {
+	for _, s := range []*scopeState{e.component, e.page} {
+		if s != nil && s.form(name) != nil {
+			e.extra = &rootValue{name: "form", alias: &formAlias{scope: s, form: name}, outer: e.extra}
+			return e
+		}
+	}
 	return e
 }
 
@@ -177,6 +198,9 @@ func (e evalEnv) scope(root string) *scopeState {
 // root returns the value of a root, or false when it is not in sight.
 func (e evalEnv) root(name string) (pxl.Value, bool) {
 	if r := e.added(name); r != nil {
+		if r.alias != nil {
+			return r.alias.scope.values[r.alias.form], true
+		}
 		return r.value, true
 	}
 	if s := e.scope(name); s != nil {
@@ -347,6 +371,9 @@ func (e evalEnv) programReadsSensitive(p *program) bool {
 // that holds one.
 func (e evalEnv) sensitivePath(path []string) bool {
 	if r := e.added(path[0]); r != nil {
+		if r.alias != nil {
+			return r.alias.scope.sensitivePath(append([]string{r.alias.form}, path[1:]...))
+		}
 		return sensitiveField(r.sensitive, path[1:])
 	}
 	if s := e.scope(path[0]); s != nil {

@@ -17,32 +17,27 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 )
 
-// hostTextKey names a text the actions of this package show themselves.
-type hostTextKey uint8
+// hostText is a text the actions of this file and of host_identity.go show
+// themselves, in the languages of viewTexts.
+type hostText struct{ en, am string }
 
-const (
-	textSeen hostTextKey = iota
-	textConfirm
-	textRefused
-	textAttempts
-	textAmount
-	textPayee
-	textSent
-)
+func textConfirm() hostText {
+	return hostText{"Confirm the payment", "ክፍያውን ያረጋግጡ"}
+}
+func textAttempts() hostText { return hostText{"Attempts left:", "የቀሩ ሙከራዎች፦"} }
+func textSum() hostText      { return hostText{"Amount:", "መጠን፦"} }
+func textPayee() hostText    { return hostText{"To:", "ተቀባይ፦"} }
+func textSent() hostText {
+	return hostText{"We have sent you an SMS.", "ኤስኤምኤስ ተልኮልዎታል።"}
+}
 
-// hostText gives a text of the runtime in the session's language, English
-// for a language the runtime does not have.
-func (s *Session) hostText(k hostTextKey) string {
+// say gives the text in the session's language, English for one the runtime
+// does not have.
+func (s *Session) say(t hostText) string {
 	if lang, _, _ := strings.Cut(s.locale.tag, "-"); lang == "am" {
-		return map[hostTextKey]string{
-			textSeen: "የሚጽፉት በስክሪኑ ላይ ይታያል።", textConfirm: "ክፍያውን ያረጋግጡ", textRefused: "የሚስጥር ቁጥሩ ተቀባይነት አላገኘም።",
-			textAttempts: "የቀሩ ሙከራዎች፦", textAmount: "መጠን፦", textPayee: "ተቀባይ፦", textSent: "ኤስኤምኤስ ተልኮልዎታል።",
-		}[k]
+		return t.am
 	}
-	return map[hostTextKey]string{
-		textSeen: "What you type can be seen on the screen.", textConfirm: "Confirm the payment", textRefused: "The PIN was not accepted.",
-		textAttempts: "Attempts left:", textAmount: "Amount:", textPayee: "To:", textSent: "We have sent you an SMS.",
-	}[k]
+	return t.en
 }
 
 // The messaging capabilities (CHN-027).
@@ -138,8 +133,17 @@ func (c *actionCall) sendContent(ctx context.Context, what, text string) (action
 	if err := c.session.host.SendSMS(ctx, TemplateSMS{Plugin: c.pluginKey(), Text: text, IdempotencyKey: c.key}); err != nil {
 		return actionResult{}, hostError(what, err, plxerr.SMSNotAllowed, kindCustom)
 	}
-	c.session.notices = append(c.session.notices, notice{Text: c.session.hostText(textSent)})
 	return actionResult{}, nil
+}
+
+// handOver sends what a device would have shown, and says so in the next
+// screen.
+func (c *actionCall) handOver(ctx context.Context, what, text string) (actionResult, error) {
+	res, err := c.sendContent(ctx, what, text)
+	if err == nil {
+		c.session.addNotice(c.session.say(textSent()), false)
+	}
+	return res, err
 }
 
 // runOpenURL sends an address the plugin may open (SEC-080).
@@ -152,7 +156,7 @@ func runOpenURL(ctx context.Context, c *actionCall) (actionResult, error) {
 	if err != nil || u.Scheme != "https" || u.User != nil || !c.mayOpen(u) {
 		return actionResult{}, stepError(kindPermission, plxerr.OpenURLBlocked, "openUrl: the address is not on an https domain the plugin declares")
 	}
-	return c.sendContent(ctx, "openUrl", u.String())
+	return c.handOver(ctx, "openUrl", u.String())
 }
 
 func (c *actionCall) mayOpen(u *url.URL) bool {
@@ -190,7 +194,7 @@ func runShare(ctx context.Context, c *actionCall) (actionResult, error) {
 	if len(parts) == 0 {
 		return actionResult{}, invalidInput("share: nothing to share")
 	}
-	return c.sendContent(ctx, "share", strings.Join(parts, "\n"))
+	return c.handOver(ctx, "share", strings.Join(parts, "\n"))
 }
 
 func runCopyToClipboard(ctx context.Context, c *actionCall) (actionResult, error) {
@@ -209,10 +213,11 @@ func runCopyToClipboard(ctx context.Context, c *actionCall) (actionResult, error
 	if text == "" {
 		return actionResult{}, invalidInput("copyToClipboard: there is no text to send")
 	}
-	return c.sendContent(ctx, "copyToClipboard", text)
+	return c.handOver(ctx, "copyToClipboard", text)
 }
 
-// runSendAppLink sends the link that opens the app (CHN-008).
+// runSendAppLink sends the link that opens the app (CHN-008). The page that
+// offers it says that it was sent.
 func runSendAppLink(ctx context.Context, c *actionCall) (actionResult, error) {
 	ch := c.session.rel.app.channel
 	if ch == nil || ch.appLink == "" {

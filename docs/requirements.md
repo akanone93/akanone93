@@ -3149,6 +3149,7 @@ ussd:
   runtimeID: ""                      # the enrolled server runtime this deployment is (USSD-031)
   databaseURL: "postgres://plux_ussd@db:5432/plux?sslmode=verify-full"  # its own restricted role (DEP-063)
   dataResidencyRegion: ""            # ISO 3166-1 code, e.g. "ET"; empty: no region declared (USSD-037)
+  allowSimulator: false              # permits connections to the simulator; whoever reaches it can pose as any caller: tests only, refused in production, warns
   drainTimeout: "30s"
 # The dev-session relay of the api role (§20, ADR-0087). The lifetime of a pairing token, devices
 # per session, session lifetime and idle time, commands per minute, patch size and the relay's

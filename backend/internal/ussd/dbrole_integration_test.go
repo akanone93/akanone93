@@ -37,8 +37,14 @@ var rights = []string{
 	"short_code_proofs UPDATE attempts",
 	"short_code_route_sets SELECT",
 	"short_code_routes SELECT",
+	"short_code_standby SELECT",
 	"short_codes SELECT",
 	"short_codes UPDATE proof,proof_reference,proven_at,state",
+	"ussd_adapter_status DELETE",
+	"ussd_adapter_status INSERT",
+	"ussd_adapter_status SELECT",
+	"ussd_adapter_status UPDATE",
+	"ussd_adapters SELECT",
 	"ussd_settings SELECT",
 }
 
@@ -191,6 +197,13 @@ func TestDatabaseRole_ServesDials_DEP_063(t *testing.T) {
 		t.Fatal(err)
 	}
 	connection := w.NewID(t)
+	if err := w.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `INSERT INTO ussd_adapters (id, organization_id, name, profile, kind, created_by, updated_by)
+			VALUES ($1, $2, 'gateway', 'simulator', 'simulator', 'test', 'test')`, connection, w.Org)
+		return err //nolint:wrapcheck // a test
+	}); err != nil {
+		t.Fatal(err)
+	}
 	register := func(code string) routing.ShortCode {
 		c, err := svc.Register(ctx, w.Owner, code, "KE", "")
 		if err != nil {

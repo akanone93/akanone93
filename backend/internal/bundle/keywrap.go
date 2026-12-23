@@ -81,6 +81,17 @@ func ChannelKeyInfo(runtimeID, appID, keyID string) []byte {
 	return lengthPrefixed(channelKeyContext, runtimeID, appID, keyID)
 }
 
+// connectionKeyContext is the label of the derivation for the secrets of a
+// connection.
+const connectionKeyContext = "plux/runtime-connection-key/v1"
+
+// ConnectionKeyInfo is the HKDF info of the one-time key that seals the
+// secrets of a connection for a server runtime (ADR-0125): the label, then
+// the runtime and the connection, each after its length.
+func ConnectionKeyInfo(runtimeID, connectionID string) []byte {
+	return lengthPrefixed(connectionKeyContext, runtimeID, connectionID)
+}
+
 // lengthPrefixed appends each part to a label after its length as four
 // big-endian bytes.
 func lengthPrefixed(label string, parts ...string) []byte {
