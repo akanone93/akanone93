@@ -586,6 +586,58 @@ void main() {
   );
 
   testWidgets(
+    'a switch of the manifest acts on the running app at the sync that brings it, off and on again [RT-022] [REL-030]',
+    (tester) async {
+      Future<void> sync(int sequence, List<String> off) async {
+        await tester.runAsync(() async {
+          server.release = FakeRelease(sequence, demo, {
+            'loans': loans,
+          }, killSwitches: off);
+          await Plux.sync();
+        });
+        await tester.pump();
+      }
+
+      await tester.runAsync(() async {
+        server.release = FakeRelease(10, demo, {'loans': loans});
+        await start(config());
+      });
+      await tester.pumpWidget(const PluxScope(child: PluxView('result')));
+      expect(find.text('fallback PLX-4020'), findsNothing);
+      await sync(10, ['loans']);
+      expect(find.text('fallback PLX-4020'), findsOneWidget);
+      // A newer release waits for its safe point; until then the switches
+      // of the release on screen stay as they are.
+      await sync(11, []);
+      expect(Plux.diagnostics.release.value!.sequence, 10);
+      expect(find.text('fallback PLX-4020'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'a plugin the manifest switches on again shows its pages at once [RT-022] [REL-030]',
+    (tester) async {
+      await tester.runAsync(() async {
+        server.release = FakeRelease(
+          10,
+          demo,
+          {'loans': loans},
+          killSwitches: ['loans'],
+        );
+        await start(config());
+      });
+      await tester.pumpWidget(const PluxScope(child: PluxView('result')));
+      expect(find.text('fallback PLX-4020'), findsOneWidget);
+      await tester.runAsync(() async {
+        server.release = FakeRelease(10, demo, {'loans': loans});
+        await Plux.sync();
+      });
+      await tester.pump();
+      expect(find.text('fallback PLX-4020'), findsNothing);
+    },
+  );
+
+  testWidgets(
     'a switched-off plugin with a declared fallback page renders it [RT-022]',
     (tester) async {
       await tester.runAsync(() async {

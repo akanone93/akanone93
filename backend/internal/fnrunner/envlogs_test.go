@@ -4,8 +4,13 @@
 package fnrunner
 
 import (
+	"errors"
 	"strings"
 	"testing"
+
+	"connectrpc.com/connect"
+
+	"github.com/nightCode42/plux3/backend/internal/fnpb"
 )
 
 // TestEnvironmentAndLogsCrossTheRunner checks that the declared environment
@@ -33,5 +38,31 @@ func TestEnvironmentAndLogsCrossTheRunner_FN_032(t *testing.T) {
 	}
 	if l := resp.GetLogs()[0]; l.GetLevel() != 1 || l.GetMessage() != strings.Repeat("x", 64) || l.GetTimeUnixNano() == 0 {
 		t.Errorf("unexpected log line %+v", l)
+	}
+}
+
+// TestLogsOfASystemErrorCrossTheRunner checks that a function that ends in
+// a system error still reports what it logged: that is where its author
+// looks for the cause.
+// Verifies: FN-022, FN-032.
+func TestLogsOfASystemErrorCrossTheRunner_FN_032(t *testing.T) {
+	h := newHarness(t, harnessOptions{})
+	msg := h.request("3")
+	msg.Limits.OutputBytes = 1 // the probe logs three lines, then its answer is too large
+	_, err := h.call(7, msg)
+	var ce *connect.Error
+	if !errors.As(err, &ce) {
+		t.Fatalf("the call did not fail: %v", err)
+	}
+	var report *fnpb.FunctionRunnerServiceInvokeResponse
+	for _, d := range ce.Details() {
+		if v, derr := d.Value(); derr == nil {
+			if r, ok := v.(*fnpb.FunctionRunnerServiceInvokeResponse); ok {
+				report = r
+			}
+		}
+	}
+	if len(report.GetLogs()) != 3 || report.GetResult() != nil {
+		t.Errorf("the failure %v reports %+v, want three log lines and no result", err, report)
 	}
 }
