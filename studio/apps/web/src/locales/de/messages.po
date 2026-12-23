@@ -12545,6 +12545,12 @@ msgstr "Name"
 msgid "dialog.create.name"
 msgstr "Name"
 
+#. Accessible name of the name field of one entry of a property that maps names to values.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/panels.messages.ts
+msgid "panels.mapKey"
+msgstr "Name {n}"
+
 #. Error when a custom gate has no valid event name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts

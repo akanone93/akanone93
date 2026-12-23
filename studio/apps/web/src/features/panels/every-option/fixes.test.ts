@@ -1,0 +1,89 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+/** What the sweep found, each in one quick case. */
+
+import { describe, expect, test } from "bun:test";
+import { styleMessages } from "../style.messages.ts";
+import { emptyValue } from "../value-defaults.ts";
+import { all, click, i18n, labelled, mount, settle, type } from "./harness.tsx";
+
+const style = styleMessages(i18n);
+const offersToken = () => all(`[aria-label="${style.bindToken("v")}"]`).length > 0;
+
+describe("[STU-062] what an editor offers, the compiler accepts", () => {
+  test("a dimension token is offered for a length only, within the descriptor's bounds (E-A-p2-01, 02)", async () => {
+    for (const [type, limits, offered] of [
+      ["double", undefined, true],
+      ["double", { min: 0 }, true],
+      ["int", undefined, false],
+      ["duration", undefined, false],
+      ["double", { min: 0, max: 1 }, false],
+      ["double", { min: 80 }, false],
+    ] as const) {
+      await mount(type, "v", undefined, false, limits);
+      expect([type, limits, offersToken()]).toEqual([type, limits, offered]);
+    }
+  });
+
+  test("a negative duration is written as none (E-A-p2-03)", async () => {
+    const ed = await mount("duration", "v");
+    type(labelled("v", "input"), "-3");
+    expect(ed.value()).toBe(0);
+  });
+
+  test("a new list entry starts as a value of its type (E-A-p2-06)", async () => {
+    for (const [type, entry] of [
+      ["list<BarcodeFormat>", emptyValue("BarcodeFormat")],
+      ["list<list<string>>", []],
+    ] as const) {
+      const ed = await mount(type, "v");
+      click(all("button.prop-add")[0] as HTMLElement);
+      expect([type, ed.value()]).toEqual([type, [entry]]);
+      expect(entry).not.toBe("");
+    }
+  });
+
+  test("a value type is written with every field it needs (E-A-p2-04)", async () => {
+    for (const [type_, field, text, written] of [
+      ["money", "v.amount", "12.50", { amount: "12.50", currency: "EUR" }],
+      ["LatLng", "v.lat", "1.5", { lat: 1.5, lng: 0 }],
+    ] as const) {
+      const ed = await mount(type_, "v");
+      type(labelled(field, "input"), text);
+      expect([type_, ed.value()]).toEqual([type_, written]);
+    }
+    const list = await mount("list<MapPolyline>", "v");
+    click(all("button.prop-add")[0] as HTMLElement);
+    expect(list.value()).toEqual([{ points: [] }]);
+  });
+
+  test("clearing a gradient's colour leaves no hole in it (E-A-p2-05)", async () => {
+    const ed = await mount("BoxDecoration", "v", { gradient: { kind: "radial", colors: ["#000000", "#FFFFFF"] } });
+    click(
+      all("button.color-field").find((b) =>
+        b.getAttribute("aria-label")?.startsWith(style.pick(style.from)),
+      ) as HTMLElement,
+    );
+    await settle();
+    click(all("button.color-clear")[0] as HTMLElement);
+    expect(ed.value()).toEqual({ gradient: { kind: "radial", colors: [{ $token: "color.primary" }, "#FFFFFF"] } });
+  });
+
+  test("a text whose pattern lists its words is chosen, not typed (E-A-p2-08)", async () => {
+    const ed = await mount("string", "v", undefined, false, { pattern: "^(svg|png)$" });
+    click(labelled("v").querySelector('[aria-label="png"]') as HTMLElement);
+    await settle();
+    expect(ed.value()).toBe("png");
+  });
+
+  test("a map is edited as names and values, not typed as text (E-A-p2-07)", async () => {
+    const ed = await mount("map<string,bool>?", "v");
+    click(all("button.prop-add")[0] as HTMLElement);
+    await settle();
+    expect(ed.value()).toEqual({ key1: false });
+    click(labelled("v.key1", "[role=switch]"));
+    await settle();
+    expect(ed.value()).toEqual({ key1: true });
+  });
+});

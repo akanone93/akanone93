@@ -391,13 +391,19 @@ function TokenPicker(
  * A number with the theme's dimension tokens first (PC-21, THM-001): a bound token shows as a chip with its pixels and
  * unbinds to them; an unbound number offers the tokens of its family. Outside a canvas it is the plain field.
  */
-export function TokenNumber(p: NumberProps & { readonly children: ReactElement }): ReactElement {
+export function TokenNumber(
+  p: NumberProps & {
+    readonly children: ReactElement;
+    /** Whether a token of `px` logical pixels may be bound here; every token may by default. */
+    readonly allows?: (px: number) => boolean;
+  },
+): ReactElement {
   const theme = useContext(PaintThemeContext);
   const dims = theme?.dimensions ?? {};
   const token = isObj(p.value) && typeof p.value["$token"] === "string" ? p.value["$token"] : undefined;
   if (token !== undefined) {
     return <BoundToken {...p} token={token} px={dims[token]} />;
   }
-  const choices = dimensionChoices(p.name, dims);
+  const choices = dimensionChoices(p.name, dims).filter((c) => p.allows?.(c.px) !== false);
   return choices.length === 0 || p.readOnly ? p.children : <TokenPicker {...p} choices={choices} />;
 }

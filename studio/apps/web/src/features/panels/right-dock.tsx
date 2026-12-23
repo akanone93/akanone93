@@ -57,6 +57,7 @@ import { clearOverridesRecipe, flipRecipe, pinRecipe, setPropsRecipe, sizingReci
 import { ConstraintsEditor, LayoutPanel, layoutContextShows } from "./layout-panel.tsx";
 import { addStateRecipe, ListPanel } from "./list-panel.tsx";
 import { LocaleTools } from "./locale-tools.tsx";
+import { MapEditor, mapTypes } from "./map-editor.tsx";
 import { motionMessages } from "./motion-panel.messages.ts";
 import { CurveSelect, MotionPanel } from "./motion-panel.tsx";
 import { pageSettingsMessages } from "./page-settings.messages.ts";
@@ -95,6 +96,7 @@ import { ColorField, DecorationEditor, TextStyleEditor } from "./style-editors.t
 import { CodeTab, JsonTab, LocalisationTab, PerformanceTab } from "./tab-panels.tsx";
 import { tabMessages } from "./tabs.messages.ts";
 import { ThemeCard } from "./theme-card.tsx";
+import { complete, emptyValue, fieldsOf, newEntry } from "./value-defaults.ts";
 import "./inspector.css";
 
 /** Milliseconds a PXL field waits after the last keystroke before the validator worker checks it (F9). */
@@ -127,6 +129,8 @@ export interface EditorProps {
   readonly value: unknown;
   readonly mixed: boolean;
   readonly unit: string;
+  /** The descriptor's constraints on the value, where it has some. */
+  readonly limits?: PropDescriptor["constraints"];
   readonly readOnly: boolean;
   readonly sources: Sources;
   readonly m: Messages;
@@ -252,6 +256,11 @@ function ModeMenu(p: {
   );
 }
 
+/** The words a text may be, where its pattern lists them (`^(svg|png)$`). */
+function wordsOf(limits: PropDescriptor["constraints"]): readonly string[] | undefined {
+  return /^\^\(([\w|]+)\)\$$/.exec(limits?.pattern ?? "")?.[1]?.split("|");
+}
+
 /**
  * A binding-aware text editor in one row: the literal (or the translation key) with a button at its end that switches
  * between a literal, a translation key and a PXL expression; an expression opens its editor under the row.
@@ -261,6 +270,7 @@ function TextEditor(p: EditorProps) {
   const mode: TextMode = b?.kind === "t" ? "t" : b?.kind === "expr" ? "expr" : "literal";
   const [forced, setForced] = useState<TextMode | null>(null);
   const shown = forced ?? mode;
+  const words = wordsOf(p.limits);
   const modes: { value: TextMode; label: string }[] = [
     { value: "literal", label: p.m.literal },
     ...(p.sources.keys.length > 0 ? [{ value: "t" as const, label: p.m.useKey }] : []),
@@ -269,7 +279,8 @@ function TextEditor(p: EditorProps) {
   return (
     <div className="prop-text" data-mode={shown}>
       <div className="prop-inline">
-        {shown === "literal" && (
+        {shown === "literal" && words !== undefined && <ChoiceEditor {...p} label={p.name} names={words} />}
+        {shown === "literal" && words === undefined && (
           <Input
             value={typeof p.value === "string" ? p.value : ""}
             placeholder={p.mixed ? p.m.mixed : undefined}
@@ -328,10 +339,24 @@ function ColorEditor(p: EditorProps) {
   );
 }
 
+/**
+ * Whether a dimension token may be bound to a number: a length, so never a count or a duration, nor a number with a
+ * largest value (a ratio, an opacity); a smallest value only where the token reaches it (the compiler refuses these).
+ */
+const dimensionFits = (px: number, integer: boolean, limits: PropDescriptor["constraints"]): boolean =>
+  !integer && limits?.max === undefined && px >= (limits?.min ?? px);
+
 /** A number, bound to the theme's dimension tokens first (PC-21): a bound token shows as a chip. */
 function NumberEditor(p: EditorProps & { integer: boolean }) {
   return (
-    <TokenNumber name={p.name} value={p.value} readOnly={p.readOnly} onChange={p.onChange} onEnd={p.onEnd}>
+    <TokenNumber
+      name={p.name}
+      value={p.value}
+      readOnly={p.readOnly}
+      onChange={p.onChange}
+      onEnd={p.onEnd}
+      allows={(px) => dimensionFits(px, p.integer, p.limits)}
+    >
       <div className="prop-number">
         <Input
           type="number"
@@ -340,7 +365,11 @@ function NumberEditor(p: EditorProps & { integer: boolean }) {
           value={typeof p.value === "number" ? p.value : ""}
           placeholder={p.mixed ? p.m.mixed : undefined}
           readOnly={p.readOnly}
-          onChange={(e) => p.onChange(numberOrUndefined(e.target.value))}
+          onChange={(e) => {
+            const n = numberOrUndefined(e.target.value);
+            // A duration has no negative value (the compiler refuses one).
+            p.onChange(n !== undefined && p.type.startsWith("duration") ? Math.max(0, n) : n);
+          }}
           onBlur={p.onEnd}
         />
         {p.unit !== "" && <span className="prop-unit">{p.unit}</span>}
@@ -427,6 +456,33 @@ function ChoiceEditor(p: EditorProps & { names: readonly string[]; label: string
   );
 }
 
+/** A `map<…>` value: a name and a value per entry, each value edited as its type. */
+function NamedValues(p: EditorProps) {
+  const inner = mapTypes(p.type).value;
+  return (
+    <MapEditor
+      value={p.value}
+      empty={emptyValue(inner)}
+      readOnly={p.readOnly}
+      m={p.m}
+      onChange={p.onChange}
+      onEnd={p.onEnd}
+    >
+      {(key, value, set) => (
+        <ValueEditor
+          {...p}
+          type={inner}
+          limits={undefined}
+          name={`${p.name}.${key}`}
+          value={value}
+          mixed={false}
+          onChange={set}
+        />
+      )}
+    </MapEditor>
+  );
+}
+
 function ListEditor(p: EditorProps) {
   const item = p.type.replace(/\?$/, "").slice("list<".length, -1);
   const items = Array.isArray(p.value) ? p.value : [];
@@ -439,6 +495,7 @@ function ListEditor(p: EditorProps) {
           <ValueEditor
             {...p}
             type={item}
+            limits={undefined}
             name={`${p.name} ${i + 1}`}
             value={v}
             mixed={false}
@@ -464,7 +521,7 @@ function ListEditor(p: EditorProps) {
         className="prop-add"
         disabled={p.readOnly}
         onClick={() => {
-          set([...items, emptyItem(item)]);
+          set([...items, newEntry(item)]);
           p.onEnd();
         }}
       >
@@ -473,12 +530,6 @@ function ListEditor(p: EditorProps) {
       </Button>
     </div>
   );
-}
-
-/** A new list item of `type`: an empty object for a value type, zero for a number, else an empty string. */
-function emptyItem(type: string): unknown {
-  const kind = editorKind(type, enumNames);
-  return kind === "object" ? {} : kind === "number" || kind === "int" ? 0 : kind === "bool" ? false : "";
 }
 
 /** A `WidgetState…` value: one state at a time, each edited as the type it holds (PC-21). */
@@ -541,15 +592,9 @@ function StyleColor(p: EditorProps) {
   );
 }
 
-/** A `money` value is a primitive written as an object (SCH-010): a decimal amount and an ISO 4217 currency. */
-const moneyFields = [
-  { name: "amount", type: "string" },
-  { name: "currency", type: "string" },
-] as const;
-
 function ObjectEditor(p: EditorProps) {
   const bare = p.type.replace(/\?$/, "");
-  const fields = bare === "money" ? moneyFields : (valueTypes.find((v) => v.name === bare)?.fields ?? []);
+  const fields = fieldsOf(bare);
   const o = isObj(p.value) ? p.value : {};
   const change = (field: string, nv: unknown) => {
     const next = { ...o };
@@ -558,7 +603,7 @@ function ObjectEditor(p: EditorProps) {
     } else {
       next[field] = nv;
     }
-    p.onChange(Object.keys(next).length === 0 ? undefined : next);
+    p.onChange(Object.keys(next).length === 0 ? undefined : complete(bare, next));
   };
   // Plain fields first, on the grid; then each composite field folded with a summary, the first open (MR-3).
   const ordered = [...fields.filter((f) => !wideType(f.type)), ...fields.filter((f) => wideType(f.type))];
@@ -579,6 +624,7 @@ function ObjectEditor(p: EditorProps) {
           <ValueEditor
             {...p}
             type={f.type}
+            limits={"constraints" in f ? (f.constraints as PropDescriptor["constraints"]) : undefined}
             name={`${p.name}.${f.name}`}
             value={o[f.name]}
             mixed={false}
@@ -740,6 +786,8 @@ export function ValueEditor(p: EditorProps) {
       );
     case "list":
       return <ListEditor {...p} />;
+    case "map":
+      return <NamedValues {...p} />;
     case "object":
       return <StyleObjectEditor {...p} bare={bare} />;
     default:
@@ -947,6 +995,7 @@ function PropertyField(p: {
       }
     >
       <BoundValueEditor
+        limits={prop.constraints}
         type={prop.type}
         name={prop.name}
         value={value}
@@ -979,7 +1028,7 @@ const overrideMark: Record<Breakpoint, string | undefined> = { compact: undefine
 function wideType(type: string): boolean {
   const kind = editorKind(type, enumNames);
   const bare = type.replace(/\?$/, "");
-  return kind === "list" || (kind === "object" && bare !== "IconData" && bare !== "ImageSource");
+  return kind === "list" || kind === "map" || (kind === "object" && bare !== "IconData" && bare !== "ImageSource");
 }
 
 /** The size class an edit applies to, as a segmented control (WCAG radio group; arrows move, in reading order). */
