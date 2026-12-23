@@ -9,11 +9,11 @@
 //! * `destinations.json`: `to` is a destination in its machine form, `label` the word of the
 //!   register beside it, `type` and `value` the row `to_account`.
 //! * `evidence.json`: evidence for the content `payment with charges`. `signature_hex` is made over
-//!   `signed_bytes_hex`, `sh` is their hash, and
-//!   `thumbprint` names the public key (RFC 7638). The receiver is the cell of `statements.json`, knows
-//!   `test-only-p256` as phone key and `test-only-other-p256` as approval key of the person, has
-//!   approved the release `sha256:release-7` in `en` and `am`, and knows the key
-//!   `test-only-ed25519` of the PIN service. Without `signature_hex` the evidence is from USSD.
+//!   `signed_bytes_hex`, `sh` is their hash, and `thumbprint` names the public key (RFC 7638). The
+//!   receiver is the cell of `statements.json`, knows `test-only-p256` as phone key and
+//!   `test-only-other-p256` as approval key of the person, has approved the release
+//!   `sha256:release-7` in `en` and `am`, and knows the key `test-only-ed25519` of the PIN
+//!   service. Without `signature_hex` the evidence is from USSD.
 //! * `permits.json`: a request with its instruction and permit, both made with
 //!   `test-only-ed25519`.
 //! * `staff.json`: `text` is a content that staff sign; `challenge` belongs to it and the nonce.
