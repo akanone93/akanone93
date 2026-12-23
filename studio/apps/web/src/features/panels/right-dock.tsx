@@ -48,6 +48,7 @@ import type { TestsClient } from "../rust-editor/test-runner.ts";
 import { stateMessages } from "../state-designer/index.ts";
 import { ActionsTab } from "./actions-tab.tsx";
 import { typeIcon } from "./catalogue.ts";
+import { conditionMessages } from "./condition-panel.messages.ts";
 import { ConditionPanel } from "./condition-panel.tsx";
 import { DockTabs, type Pane, useStoredFlag } from "./dock-tabs.tsx";
 import { FoldCard, FoldInline, FoldList } from "./fold.tsx";
@@ -1400,6 +1401,33 @@ function fieldMatches(type: string, q: string, seen: ReadonlySet<string> = new S
   return fieldsOf(item).some((f) => names(f.name, q) || fieldMatches(f.type, q, within));
 }
 
+/**
+ * The conditions and motion panels the filter leaves of a widget's own (STU-062): the ones with a field it names, as
+ * shown or as the document writes it; with "set only", when the widget has a condition or an animation at all.
+ */
+function foundPanels(
+  i18n: I18n,
+  panels: Partial<Record<PanelId, ReactNode>>,
+  node: Obj | undefined,
+  q: string,
+  setOnly: boolean,
+): Partial<Record<PanelId, ReactNode>> {
+  const m = motionMessages(i18n);
+  const c = conditionMessages(i18n);
+  const words = {
+    conditions: ["visible", c.visibleWhen, c.title],
+    motion: ["reduceMotion", m.title, m.enter, m.exit, m.animate, m.duration, m.delay, m.curveLabel, m.hero, m.reduce],
+  };
+  const set = { conditions: node?.["visible"] !== undefined, motion: node?.["animation"] !== undefined };
+  return Object.fromEntries(
+    (["conditions", "motion"] as const).flatMap((id) =>
+      panels[id] !== undefined && (!setOnly || set[id]) && words[id].some((w) => names(w, q))
+        ? [[id, panels[id]] as const]
+        : [],
+    ),
+  );
+}
+
 /** The inspector's sections for a selection: each property in one, narrowed by the filter and "set only". */
 export function inspectorSections(
   props: readonly PropDescriptor[],
@@ -1477,6 +1505,7 @@ function layoutEditors(
 
 function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
   const { m, ids } = p;
+  const { i18n } = useLingui();
   const { canEdit, lockedNote } = useSelectionEditable(p, ids);
   const [bp, setBp] = useState<Breakpoint>(p.sizeClass ?? "compact");
   // A frame of another size class shows that class's layer: the inspector follows it, and can still pick another.
@@ -1553,11 +1582,14 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
   };
   const q = filter.trim().toLowerCase();
   const sections = inspectorSections(props, selected, bp, q, setOnly);
-  // One widget, unfiltered: its own panels and layout editors join the sections (MR-3).
-  const single =
-    ids.length === 1 && q === "" && !setOnly
+  const one =
+    ids.length === 1
       ? singleOf(first, selected[0], types[0], canEdit, file === undefined ? undefined : contents[file])
       : undefined;
+  // One widget, unfiltered: its own panels and layout editors join the sections (MR-3).
+  const single = q === "" && !setOnly ? one : undefined;
+  const panels =
+    q === "" ? selectionPanels(p, single) : foundPanels(i18n, selectionPanels(p, one), one?.node, q, setOnly);
   return (
     <div className="prop-pane">
       <div className="prop-toolbar">
@@ -1589,10 +1621,10 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
           <InstanceOverrides node={single.node} doc={screen} edit={p.edit} canEdit={canEdit} />
         </>
       )}
-      {sections.length === 0 && <p className="prop-note">{m.noPropMatch}</p>}
+      {sections.length === 0 && Object.keys(panels).length === 0 && <p className="prop-note">{m.noPropMatch}</p>}
       <PropertySections
         sections={sections}
-        panels={selectionPanels(p, single)}
+        panels={panels}
         layout={layoutEditors(
           p,
           single,

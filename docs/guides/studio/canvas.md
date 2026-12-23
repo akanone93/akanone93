@@ -191,7 +191,8 @@ How routes, links and shells behave on the device is in the [routing guide](../r
    how the widget sits in its row, column or stack and how it lays out its children), **Appearance**, **Theme**,
    **Keyboard & input** (for text fields), **Behaviour**, **Form field**, **Conditions**, **Motion** and **Other**.
    Each section's head shows how many of its properties are set; the first section opens and the others stay closed
-   until you open them, and Studio remembers which you opened. Filter the properties by name or show **Set only**
+   until you open them, and Studio remembers which you opened. Filter the properties by name, those of
+   **Conditions** and **Motion** included, or show **Set only**
    (every section opens to show what matches), pick the **Size class** an edit applies to (**M** or **E** marks an
    override), and point at a name to reset it. A text switches between a literal, a translation key and a PXL
    expression from the button at its end; short choices are segmented, an alignment is a 3×3 grid of points, a padding
