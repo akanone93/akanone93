@@ -26,6 +26,8 @@ const _ = connect.IsAtLeastVersion1_13_0
 const (
 	// UssdServiceName is the fully-qualified name of the UssdService service.
 	UssdServiceName = "plux.v1.UssdService"
+	// UssdAdapterServiceName is the fully-qualified name of the UssdAdapterService service.
+	UssdAdapterServiceName = "plux.v1.UssdAdapterService"
 )
 
 // These constants are the fully-qualified names of the RPCs defined in this package. They're
@@ -66,6 +68,24 @@ const (
 	// UssdServiceSetUssdSettingsProcedure is the fully-qualified name of the UssdService's
 	// SetUssdSettings RPC.
 	UssdServiceSetUssdSettingsProcedure = "/plux.v1.UssdService/SetUssdSettings"
+	// UssdAdapterServiceListGatewayProfilesProcedure is the fully-qualified name of the
+	// UssdAdapterService's ListGatewayProfiles RPC.
+	UssdAdapterServiceListGatewayProfilesProcedure = "/plux.v1.UssdAdapterService/ListGatewayProfiles"
+	// UssdAdapterServiceCreateUssdAdapterProcedure is the fully-qualified name of the
+	// UssdAdapterService's CreateUssdAdapter RPC.
+	UssdAdapterServiceCreateUssdAdapterProcedure = "/plux.v1.UssdAdapterService/CreateUssdAdapter"
+	// UssdAdapterServiceUpdateUssdAdapterProcedure is the fully-qualified name of the
+	// UssdAdapterService's UpdateUssdAdapter RPC.
+	UssdAdapterServiceUpdateUssdAdapterProcedure = "/plux.v1.UssdAdapterService/UpdateUssdAdapter"
+	// UssdAdapterServiceListUssdAdaptersProcedure is the fully-qualified name of the
+	// UssdAdapterService's ListUssdAdapters RPC.
+	UssdAdapterServiceListUssdAdaptersProcedure = "/plux.v1.UssdAdapterService/ListUssdAdapters"
+	// UssdAdapterServiceDeleteUssdAdapterProcedure is the fully-qualified name of the
+	// UssdAdapterService's DeleteUssdAdapter RPC.
+	UssdAdapterServiceDeleteUssdAdapterProcedure = "/plux.v1.UssdAdapterService/DeleteUssdAdapter"
+	// UssdAdapterServiceSwitchShortCodeAdapterProcedure is the fully-qualified name of the
+	// UssdAdapterService's SwitchShortCodeAdapter RPC.
+	UssdAdapterServiceSwitchShortCodeAdapterProcedure = "/plux.v1.UssdAdapterService/SwitchShortCodeAdapter"
 )
 
 // UssdServiceClient is a client for the plux.v1.UssdService service.
@@ -412,4 +432,228 @@ func (UnimplementedUssdServiceHandler) GetUssdSettings(context.Context, *connect
 
 func (UnimplementedUssdServiceHandler) SetUssdSettings(context.Context, *connect.Request[pluxv1.SetUssdSettingsRequest]) (*connect.Response[pluxv1.SetUssdSettingsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdService.SetUssdSettings is not implemented"))
+}
+
+// UssdAdapterServiceClient is a client for the plux.v1.UssdAdapterService service.
+type UssdAdapterServiceClient interface {
+	// ListGatewayProfiles lists the operator profiles of this installation.
+	ListGatewayProfiles(context.Context, *connect.Request[pluxv1.ListGatewayProfilesRequest]) (*connect.Response[pluxv1.ListGatewayProfilesResponse], error)
+	// CreateUssdAdapter configures a connection from a profile. Secrets are
+	// stored sealed and never returned (SEC-106).
+	CreateUssdAdapter(context.Context, *connect.Request[pluxv1.CreateUssdAdapterRequest]) (*connect.Response[pluxv1.CreateUssdAdapterResponse], error)
+	// UpdateUssdAdapter changes a connection. An absent secret stays as it is
+	// and an empty one is removed. While the connection serves an active short
+	// code, a change of more than its name and region is approved as a switch
+	// is (USSD-010).
+	UpdateUssdAdapter(context.Context, *connect.Request[pluxv1.UpdateUssdAdapterRequest]) (*connect.Response[pluxv1.UpdateUssdAdapterResponse], error)
+	// ListUssdAdapters lists an organisation's connections with their state.
+	ListUssdAdapters(context.Context, *connect.Request[pluxv1.ListUssdAdaptersRequest]) (*connect.Response[pluxv1.ListUssdAdaptersResponse], error)
+	// DeleteUssdAdapter removes a connection that serves no short code.
+	DeleteUssdAdapter(context.Context, *connect.Request[pluxv1.DeleteUssdAdapterRequest]) (*connect.Response[pluxv1.DeleteUssdAdapterResponse], error)
+	// SwitchShortCodeAdapter makes another connection the active one of a
+	// short code. It is never automatic; the change is approved where the
+	// environment's controls ask for it, and audited (USSD-010).
+	SwitchShortCodeAdapter(context.Context, *connect.Request[pluxv1.SwitchShortCodeAdapterRequest]) (*connect.Response[pluxv1.SwitchShortCodeAdapterResponse], error)
+}
+
+// NewUssdAdapterServiceClient constructs a client for the plux.v1.UssdAdapterService service. By
+// default, it uses the Connect protocol with the binary Protobuf Codec, asks for gzipped responses,
+// and sends uncompressed requests. To use the gRPC or gRPC-Web protocols, supply the
+// connect.WithGRPC() or connect.WithGRPCWeb() options.
+//
+// The URL supplied here should be the base URL for the Connect or gRPC server (for example,
+// http://api.acme.com or https://acme.com/grpc).
+func NewUssdAdapterServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...connect.ClientOption) UssdAdapterServiceClient {
+	baseURL = strings.TrimRight(baseURL, "/")
+	ussdAdapterServiceMethods := pluxv1.File_plux_v1_ussd_proto.Services().ByName("UssdAdapterService").Methods()
+	return &ussdAdapterServiceClient{
+		listGatewayProfiles: connect.NewClient[pluxv1.ListGatewayProfilesRequest, pluxv1.ListGatewayProfilesResponse](
+			httpClient,
+			baseURL+UssdAdapterServiceListGatewayProfilesProcedure,
+			connect.WithSchema(ussdAdapterServiceMethods.ByName("ListGatewayProfiles")),
+			connect.WithClientOptions(opts...),
+		),
+		createUssdAdapter: connect.NewClient[pluxv1.CreateUssdAdapterRequest, pluxv1.CreateUssdAdapterResponse](
+			httpClient,
+			baseURL+UssdAdapterServiceCreateUssdAdapterProcedure,
+			connect.WithSchema(ussdAdapterServiceMethods.ByName("CreateUssdAdapter")),
+			connect.WithClientOptions(opts...),
+		),
+		updateUssdAdapter: connect.NewClient[pluxv1.UpdateUssdAdapterRequest, pluxv1.UpdateUssdAdapterResponse](
+			httpClient,
+			baseURL+UssdAdapterServiceUpdateUssdAdapterProcedure,
+			connect.WithSchema(ussdAdapterServiceMethods.ByName("UpdateUssdAdapter")),
+			connect.WithClientOptions(opts...),
+		),
+		listUssdAdapters: connect.NewClient[pluxv1.ListUssdAdaptersRequest, pluxv1.ListUssdAdaptersResponse](
+			httpClient,
+			baseURL+UssdAdapterServiceListUssdAdaptersProcedure,
+			connect.WithSchema(ussdAdapterServiceMethods.ByName("ListUssdAdapters")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteUssdAdapter: connect.NewClient[pluxv1.DeleteUssdAdapterRequest, pluxv1.DeleteUssdAdapterResponse](
+			httpClient,
+			baseURL+UssdAdapterServiceDeleteUssdAdapterProcedure,
+			connect.WithSchema(ussdAdapterServiceMethods.ByName("DeleteUssdAdapter")),
+			connect.WithClientOptions(opts...),
+		),
+		switchShortCodeAdapter: connect.NewClient[pluxv1.SwitchShortCodeAdapterRequest, pluxv1.SwitchShortCodeAdapterResponse](
+			httpClient,
+			baseURL+UssdAdapterServiceSwitchShortCodeAdapterProcedure,
+			connect.WithSchema(ussdAdapterServiceMethods.ByName("SwitchShortCodeAdapter")),
+			connect.WithClientOptions(opts...),
+		),
+	}
+}
+
+// ussdAdapterServiceClient implements UssdAdapterServiceClient.
+type ussdAdapterServiceClient struct {
+	listGatewayProfiles    *connect.Client[pluxv1.ListGatewayProfilesRequest, pluxv1.ListGatewayProfilesResponse]
+	createUssdAdapter      *connect.Client[pluxv1.CreateUssdAdapterRequest, pluxv1.CreateUssdAdapterResponse]
+	updateUssdAdapter      *connect.Client[pluxv1.UpdateUssdAdapterRequest, pluxv1.UpdateUssdAdapterResponse]
+	listUssdAdapters       *connect.Client[pluxv1.ListUssdAdaptersRequest, pluxv1.ListUssdAdaptersResponse]
+	deleteUssdAdapter      *connect.Client[pluxv1.DeleteUssdAdapterRequest, pluxv1.DeleteUssdAdapterResponse]
+	switchShortCodeAdapter *connect.Client[pluxv1.SwitchShortCodeAdapterRequest, pluxv1.SwitchShortCodeAdapterResponse]
+}
+
+// ListGatewayProfiles calls plux.v1.UssdAdapterService.ListGatewayProfiles.
+func (c *ussdAdapterServiceClient) ListGatewayProfiles(ctx context.Context, req *connect.Request[pluxv1.ListGatewayProfilesRequest]) (*connect.Response[pluxv1.ListGatewayProfilesResponse], error) {
+	return c.listGatewayProfiles.CallUnary(ctx, req)
+}
+
+// CreateUssdAdapter calls plux.v1.UssdAdapterService.CreateUssdAdapter.
+func (c *ussdAdapterServiceClient) CreateUssdAdapter(ctx context.Context, req *connect.Request[pluxv1.CreateUssdAdapterRequest]) (*connect.Response[pluxv1.CreateUssdAdapterResponse], error) {
+	return c.createUssdAdapter.CallUnary(ctx, req)
+}
+
+// UpdateUssdAdapter calls plux.v1.UssdAdapterService.UpdateUssdAdapter.
+func (c *ussdAdapterServiceClient) UpdateUssdAdapter(ctx context.Context, req *connect.Request[pluxv1.UpdateUssdAdapterRequest]) (*connect.Response[pluxv1.UpdateUssdAdapterResponse], error) {
+	return c.updateUssdAdapter.CallUnary(ctx, req)
+}
+
+// ListUssdAdapters calls plux.v1.UssdAdapterService.ListUssdAdapters.
+func (c *ussdAdapterServiceClient) ListUssdAdapters(ctx context.Context, req *connect.Request[pluxv1.ListUssdAdaptersRequest]) (*connect.Response[pluxv1.ListUssdAdaptersResponse], error) {
+	return c.listUssdAdapters.CallUnary(ctx, req)
+}
+
+// DeleteUssdAdapter calls plux.v1.UssdAdapterService.DeleteUssdAdapter.
+func (c *ussdAdapterServiceClient) DeleteUssdAdapter(ctx context.Context, req *connect.Request[pluxv1.DeleteUssdAdapterRequest]) (*connect.Response[pluxv1.DeleteUssdAdapterResponse], error) {
+	return c.deleteUssdAdapter.CallUnary(ctx, req)
+}
+
+// SwitchShortCodeAdapter calls plux.v1.UssdAdapterService.SwitchShortCodeAdapter.
+func (c *ussdAdapterServiceClient) SwitchShortCodeAdapter(ctx context.Context, req *connect.Request[pluxv1.SwitchShortCodeAdapterRequest]) (*connect.Response[pluxv1.SwitchShortCodeAdapterResponse], error) {
+	return c.switchShortCodeAdapter.CallUnary(ctx, req)
+}
+
+// UssdAdapterServiceHandler is an implementation of the plux.v1.UssdAdapterService service.
+type UssdAdapterServiceHandler interface {
+	// ListGatewayProfiles lists the operator profiles of this installation.
+	ListGatewayProfiles(context.Context, *connect.Request[pluxv1.ListGatewayProfilesRequest]) (*connect.Response[pluxv1.ListGatewayProfilesResponse], error)
+	// CreateUssdAdapter configures a connection from a profile. Secrets are
+	// stored sealed and never returned (SEC-106).
+	CreateUssdAdapter(context.Context, *connect.Request[pluxv1.CreateUssdAdapterRequest]) (*connect.Response[pluxv1.CreateUssdAdapterResponse], error)
+	// UpdateUssdAdapter changes a connection. An absent secret stays as it is
+	// and an empty one is removed. While the connection serves an active short
+	// code, a change of more than its name and region is approved as a switch
+	// is (USSD-010).
+	UpdateUssdAdapter(context.Context, *connect.Request[pluxv1.UpdateUssdAdapterRequest]) (*connect.Response[pluxv1.UpdateUssdAdapterResponse], error)
+	// ListUssdAdapters lists an organisation's connections with their state.
+	ListUssdAdapters(context.Context, *connect.Request[pluxv1.ListUssdAdaptersRequest]) (*connect.Response[pluxv1.ListUssdAdaptersResponse], error)
+	// DeleteUssdAdapter removes a connection that serves no short code.
+	DeleteUssdAdapter(context.Context, *connect.Request[pluxv1.DeleteUssdAdapterRequest]) (*connect.Response[pluxv1.DeleteUssdAdapterResponse], error)
+	// SwitchShortCodeAdapter makes another connection the active one of a
+	// short code. It is never automatic; the change is approved where the
+	// environment's controls ask for it, and audited (USSD-010).
+	SwitchShortCodeAdapter(context.Context, *connect.Request[pluxv1.SwitchShortCodeAdapterRequest]) (*connect.Response[pluxv1.SwitchShortCodeAdapterResponse], error)
+}
+
+// NewUssdAdapterServiceHandler builds an HTTP handler from the service implementation. It returns
+// the path on which to mount the handler and the handler itself.
+//
+// By default, handlers support the Connect, gRPC, and gRPC-Web protocols with the binary Protobuf
+// and JSON codecs. They also support gzip compression.
+func NewUssdAdapterServiceHandler(svc UssdAdapterServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
+	ussdAdapterServiceMethods := pluxv1.File_plux_v1_ussd_proto.Services().ByName("UssdAdapterService").Methods()
+	ussdAdapterServiceListGatewayProfilesHandler := connect.NewUnaryHandler(
+		UssdAdapterServiceListGatewayProfilesProcedure,
+		svc.ListGatewayProfiles,
+		connect.WithSchema(ussdAdapterServiceMethods.ByName("ListGatewayProfiles")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdAdapterServiceCreateUssdAdapterHandler := connect.NewUnaryHandler(
+		UssdAdapterServiceCreateUssdAdapterProcedure,
+		svc.CreateUssdAdapter,
+		connect.WithSchema(ussdAdapterServiceMethods.ByName("CreateUssdAdapter")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdAdapterServiceUpdateUssdAdapterHandler := connect.NewUnaryHandler(
+		UssdAdapterServiceUpdateUssdAdapterProcedure,
+		svc.UpdateUssdAdapter,
+		connect.WithSchema(ussdAdapterServiceMethods.ByName("UpdateUssdAdapter")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdAdapterServiceListUssdAdaptersHandler := connect.NewUnaryHandler(
+		UssdAdapterServiceListUssdAdaptersProcedure,
+		svc.ListUssdAdapters,
+		connect.WithSchema(ussdAdapterServiceMethods.ByName("ListUssdAdapters")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdAdapterServiceDeleteUssdAdapterHandler := connect.NewUnaryHandler(
+		UssdAdapterServiceDeleteUssdAdapterProcedure,
+		svc.DeleteUssdAdapter,
+		connect.WithSchema(ussdAdapterServiceMethods.ByName("DeleteUssdAdapter")),
+		connect.WithHandlerOptions(opts...),
+	)
+	ussdAdapterServiceSwitchShortCodeAdapterHandler := connect.NewUnaryHandler(
+		UssdAdapterServiceSwitchShortCodeAdapterProcedure,
+		svc.SwitchShortCodeAdapter,
+		connect.WithSchema(ussdAdapterServiceMethods.ByName("SwitchShortCodeAdapter")),
+		connect.WithHandlerOptions(opts...),
+	)
+	return "/plux.v1.UssdAdapterService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case UssdAdapterServiceListGatewayProfilesProcedure:
+			ussdAdapterServiceListGatewayProfilesHandler.ServeHTTP(w, r)
+		case UssdAdapterServiceCreateUssdAdapterProcedure:
+			ussdAdapterServiceCreateUssdAdapterHandler.ServeHTTP(w, r)
+		case UssdAdapterServiceUpdateUssdAdapterProcedure:
+			ussdAdapterServiceUpdateUssdAdapterHandler.ServeHTTP(w, r)
+		case UssdAdapterServiceListUssdAdaptersProcedure:
+			ussdAdapterServiceListUssdAdaptersHandler.ServeHTTP(w, r)
+		case UssdAdapterServiceDeleteUssdAdapterProcedure:
+			ussdAdapterServiceDeleteUssdAdapterHandler.ServeHTTP(w, r)
+		case UssdAdapterServiceSwitchShortCodeAdapterProcedure:
+			ussdAdapterServiceSwitchShortCodeAdapterHandler.ServeHTTP(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
+// UnimplementedUssdAdapterServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedUssdAdapterServiceHandler struct{}
+
+func (UnimplementedUssdAdapterServiceHandler) ListGatewayProfiles(context.Context, *connect.Request[pluxv1.ListGatewayProfilesRequest]) (*connect.Response[pluxv1.ListGatewayProfilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdAdapterService.ListGatewayProfiles is not implemented"))
+}
+
+func (UnimplementedUssdAdapterServiceHandler) CreateUssdAdapter(context.Context, *connect.Request[pluxv1.CreateUssdAdapterRequest]) (*connect.Response[pluxv1.CreateUssdAdapterResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdAdapterService.CreateUssdAdapter is not implemented"))
+}
+
+func (UnimplementedUssdAdapterServiceHandler) UpdateUssdAdapter(context.Context, *connect.Request[pluxv1.UpdateUssdAdapterRequest]) (*connect.Response[pluxv1.UpdateUssdAdapterResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdAdapterService.UpdateUssdAdapter is not implemented"))
+}
+
+func (UnimplementedUssdAdapterServiceHandler) ListUssdAdapters(context.Context, *connect.Request[pluxv1.ListUssdAdaptersRequest]) (*connect.Response[pluxv1.ListUssdAdaptersResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdAdapterService.ListUssdAdapters is not implemented"))
+}
+
+func (UnimplementedUssdAdapterServiceHandler) DeleteUssdAdapter(context.Context, *connect.Request[pluxv1.DeleteUssdAdapterRequest]) (*connect.Response[pluxv1.DeleteUssdAdapterResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdAdapterService.DeleteUssdAdapter is not implemented"))
+}
+
+func (UnimplementedUssdAdapterServiceHandler) SwitchShortCodeAdapter(context.Context, *connect.Request[pluxv1.SwitchShortCodeAdapterRequest]) (*connect.Response[pluxv1.SwitchShortCodeAdapterResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.v1.UssdAdapterService.SwitchShortCodeAdapter is not implemented"))
 }

@@ -5,6 +5,8 @@
 package dbgen
 
 import (
+	"net/netip"
+
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -1889,6 +1891,12 @@ type ShortCodeRouteSet struct {
 	UpdatedBy      string
 }
 
+type ShortCodeStandby struct {
+	ShortCodeID    pgtype.UUID
+	OrganizationID pgtype.UUID
+	AdapterID      pgtype.UUID
+}
+
 type Snapshot struct {
 	ID              pgtype.UUID
 	OrganizationID  pgtype.UUID
@@ -2069,6 +2077,42 @@ type UserPreference struct {
 	UserID         pgtype.UUID
 	Preferences    []byte
 	UpdatedAt      pgtype.Timestamptz
+}
+
+type UssdAdapter struct {
+	ID              pgtype.UUID
+	OrganizationID  pgtype.UUID
+	Name            string
+	Profile         string
+	Kind            string
+	Values          []byte
+	AllowedNetworks []netip.Prefix
+	Region          string
+	Enabled         bool
+	PathSecretHash  []byte
+	Version         int64
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+	CreatedBy       string
+	UpdatedBy       string
+}
+
+type UssdAdapterSecret struct {
+	AdapterID      pgtype.UUID
+	OrganizationID pgtype.UUID
+	Name           string
+	Ciphertext     []byte
+	WrappedKey     []byte
+	KeyID          string
+}
+
+type UssdAdapterStatus struct {
+	AdapterID      pgtype.UUID
+	OrganizationID pgtype.UUID
+	Instance       string
+	Ready          bool
+	Problem        string
+	At             pgtype.Timestamptz
 }
 
 type UssdSetting struct {

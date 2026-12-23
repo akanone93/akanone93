@@ -3,10 +3,15 @@
   "title": "Generic HTTP gateway",
   "description": "A JSON gateway whose field names, markers and authentication are all configurable.",
   "kind": "http",
-  "country": "ET",
   "capabilities": [],
   "limits": {},
   "fields": [
+    {
+      "name": "country",
+      "label": "Country",
+      "description": "ISO 3166-1 code of the operator's country, such as ET, for numbers written without a calling code.",
+      "type": "string"
+    },
     {
       "name": "requestFormat",
       "label": "Request format",

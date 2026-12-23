@@ -76,7 +76,7 @@ func New(cfg adapter.Config, opts Options) (*Gateway, error) {
 		set = limits.Defaults()
 	}
 	g := &Gateway{
-		id: cfg.ID, country: p.Country, mapping: mapping,
+		id: cfg.ID, country: p.CountryOf(cfg.Values), mapping: mapping,
 		maxBytes: set.Get(limits.UssdGatewayRequestBytes),
 		// The upstream's share comes on top of Plux's own (USSD-019).
 		budget: time.Duration(set.Get(limits.UssdResponseBudget)+set.Get(limits.UssdAPIBudget)) * time.Millisecond,

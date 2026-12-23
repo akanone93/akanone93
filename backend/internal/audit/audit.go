@@ -380,6 +380,20 @@ const (
 	USSDSettingsSet Action = "ussd.settings_set"
 )
 
+// The actions of the connections to operators (USSD-002, USSD-010,
+// ADR-0129).
+const (
+	// USSDAdapterCreated, USSDAdapterUpdated and USSDAdapterDeleted: a
+	// connection was configured, changed or removed. The entry names the
+	// fields that changed and never holds a value (SEC-092).
+	USSDAdapterCreated Action = "ussd.adapter_created"
+	USSDAdapterUpdated Action = "ussd.adapter_updated"
+	USSDAdapterDeleted Action = "ussd.adapter_deleted"
+	// USSDAdapterSwitched: another connection became the active one of a
+	// short code (USSD-010).
+	USSDAdapterSwitched Action = "ussd.adapter_switched"
+)
+
 // The actions of dev sessions (DEV-002, DEV-003, ADR-0087).
 const (
 	// DevSessionCreated: a dev session was opened for a non-production
@@ -566,6 +580,7 @@ var actions = sorted(
 	ShortCodeRegistered, ShortCodeReleased, ShortCodeProofStarted, ShortCodeConfirmed, ShortCodeProven,
 	ShortCodeApproved, ShortCodeRefused,
 	ShortCodeRoutesSet, USSDSettingsSet,
+	USSDAdapterCreated, USSDAdapterUpdated, USSDAdapterDeleted, USSDAdapterSwitched,
 	DevSessionCreated, DevSessionPaired, DevSessionEnded, DevSessionCommandSent, DevSessionPatched,
 	DevSessionJoined, DevPhoneSignedIn, DevPhoneRevoked,
 	LibraryItemCreated, LibraryVersionAdded, LibraryVisibilitySet, LibraryVersionAdopted,

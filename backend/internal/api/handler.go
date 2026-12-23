@@ -52,6 +52,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/telemetry"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 	"github.com/nightCode42/plux3/backend/internal/testrun"
+	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -83,6 +84,9 @@ type Handlers struct {
 	// ShortCodes serves UssdService (USSD-012 to USSD-014, CHN-024); nil
 	// leaves it unmounted.
 	ShortCodes *routing.Service
+	// Connections serves UssdAdapterService (USSD-002, USSD-010); nil leaves
+	// it unmounted.
+	Connections *connections.Service
 	// Reports serves ComplianceService (GOV-026); nil leaves it
 	// unmounted.
 	Reports *compliance.Service
