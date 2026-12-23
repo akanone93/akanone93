@@ -11,7 +11,6 @@ import { expect, test } from "bun:test";
 import { distinct, refusals, summary } from "./check.ts";
 import { type Editor, editors } from "./editors.ts";
 import { mount } from "./harness.tsx";
-import { KNOWN } from "./known.ts";
 import { operate } from "./operate.ts";
 
 export const SHARDS = 4;
@@ -56,6 +55,6 @@ export function sweep(at: number): void {
       written.push([e, values]);
     }
     const found = await refusals(written);
-    expect(summary(found.filter((r) => !KNOWN.some((k) => k.matches(r))))).toEqual([]);
+    expect(summary(found)).toEqual([]);
   }, 600_000);
 }

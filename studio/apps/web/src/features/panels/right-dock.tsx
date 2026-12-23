@@ -57,6 +57,7 @@ import { clearOverridesRecipe, flipRecipe, pinRecipe, setPropsRecipe, sizingReci
 import { ConstraintsEditor, LayoutPanel, layoutContextShows } from "./layout-panel.tsx";
 import { addStateRecipe, ListPanel } from "./list-panel.tsx";
 import { LocaleTools } from "./locale-tools.tsx";
+import { MapEditor, mapTypes } from "./map-editor.tsx";
 import { motionMessages } from "./motion-panel.messages.ts";
 import { CurveSelect, MotionPanel } from "./motion-panel.tsx";
 import { pageSettingsMessages } from "./page-settings.messages.ts";
@@ -95,7 +96,7 @@ import { ColorField, DecorationEditor, TextStyleEditor } from "./style-editors.t
 import { CodeTab, JsonTab, LocalisationTab, PerformanceTab } from "./tab-panels.tsx";
 import { tabMessages } from "./tabs.messages.ts";
 import { ThemeCard } from "./theme-card.tsx";
-import { complete, fieldsOf, newEntry } from "./value-defaults.ts";
+import { complete, emptyValue, fieldsOf, newEntry } from "./value-defaults.ts";
 import "./inspector.css";
 
 /** Milliseconds a PXL field waits after the last keystroke before the validator worker checks it (F9). */
@@ -455,6 +456,33 @@ function ChoiceEditor(p: EditorProps & { names: readonly string[]; label: string
   );
 }
 
+/** A `map<…>` value: a name and a value per entry, each value edited as its type. */
+function NamedValues(p: EditorProps) {
+  const inner = mapTypes(p.type).value;
+  return (
+    <MapEditor
+      value={p.value}
+      empty={emptyValue(inner)}
+      readOnly={p.readOnly}
+      m={p.m}
+      onChange={p.onChange}
+      onEnd={p.onEnd}
+    >
+      {(key, value, set) => (
+        <ValueEditor
+          {...p}
+          type={inner}
+          limits={undefined}
+          name={`${p.name}.${key}`}
+          value={value}
+          mixed={false}
+          onChange={set}
+        />
+      )}
+    </MapEditor>
+  );
+}
+
 function ListEditor(p: EditorProps) {
   const item = p.type.replace(/\?$/, "").slice("list<".length, -1);
   const items = Array.isArray(p.value) ? p.value : [];
@@ -758,6 +786,8 @@ export function ValueEditor(p: EditorProps) {
       );
     case "list":
       return <ListEditor {...p} />;
+    case "map":
+      return <NamedValues {...p} />;
     case "object":
       return <StyleObjectEditor {...p} bare={bare} />;
     default:
@@ -995,7 +1025,7 @@ const overrideMark: Record<Breakpoint, string | undefined> = { compact: undefine
 function wideType(type: string): boolean {
   const kind = editorKind(type, enumNames);
   const bare = type.replace(/\?$/, "");
-  return kind === "list" || (kind === "object" && bare !== "IconData" && bare !== "ImageSource");
+  return kind === "list" || kind === "map" || (kind === "object" && bare !== "IconData" && bare !== "ImageSource");
 }
 
 /** The size class an edit applies to, as a segmented control (WCAG radio group; arrows move, in reading order). */

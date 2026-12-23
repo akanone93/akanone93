@@ -614,6 +614,13 @@ export function panelMessages(i18n: I18n) {
         comment: "Accessible name of the button that removes a list item.",
         values: { n },
       }),
+    mapKey: (n: number) =>
+      i18n._({
+        id: "panels.mapKey",
+        message: "Name {n}",
+        comment: "Accessible name of the name field of one entry of a property that maps names to values.",
+        values: { n },
+      }),
     field: (name: string) =>
       i18n._({
         id: "panels.field",

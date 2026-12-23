@@ -76,4 +76,14 @@ describe("[STU-062] what an editor offers, the compiler accepts", () => {
     await settle();
     expect(ed.value()).toBe("png");
   });
+
+  test("a map is edited as names and values, not typed as text (E-A-p2-07)", async () => {
+    const ed = await mount("map<string,bool>?", "v");
+    click(all("button.prop-add")[0] as HTMLElement);
+    await settle();
+    expect(ed.value()).toEqual({ key1: false });
+    click(labelled("v.key1", "[role=switch]"));
+    await settle();
+    expect(ed.value()).toEqual({ key1: true });
+  });
 });

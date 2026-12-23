@@ -9,6 +9,7 @@
 import { expect } from "bun:test";
 import { enums, type PropDescriptor, valueTypes } from "@plux/schema";
 import { layoutMessages } from "../layout-panel.messages.ts";
+import { mapTypes } from "../map-editor.tsx";
 import { motionMessages } from "../motion-panel.messages.ts";
 import { propLabel, segmentable } from "../prop-row.tsx";
 import { editorKind } from "../properties-model.ts";
@@ -19,6 +20,7 @@ import {
   all,
   blur,
   click,
+  enter,
   i18n,
   labelled,
   type Mounted,
@@ -247,6 +249,29 @@ async function unfold(field: string, scope: Element): Promise<Element> {
 
 /** Words a field of a value type takes, by its name. */
 const fieldWords: Readonly<Record<string, string>> = { amount: "12.50", currency: "EUR", url: "https://example.com/a" };
+
+/** A map's entries: added, renamed, their value set, removed. */
+async function map(ed: Mounted, t: string, name: string) {
+  const { value: inner } = mapTypes(t);
+  const add = () => all("button.prop-add")[0] as HTMLElement;
+  const entries = () => Object.entries(obj(ed.value()));
+  click(add());
+  click(add());
+  await settle();
+  expect(entries().length).toBe(2);
+  const field = () => labelled(m.mapKey(1), "input");
+  type(field(), "speed");
+  enter(field());
+  await settle();
+  expect(entries().map(([k]) => k)).toEqual(["speed", "key2"]);
+  await operate(ed, inner, `${name}.speed`, undefined, (v) => obj(v)["speed"], 1);
+  click(labelled(m.removeItem(2)));
+  click(labelled(m.removeItem(1)));
+  await settle();
+  expect(ed.value()).toBeUndefined();
+  click(add());
+  await settle();
+}
 
 /** The value types each mounted editor has walked, by the log it writes to. */
 const walked = new WeakMap<unknown[], Set<string>>();
@@ -483,6 +508,8 @@ export async function operate(
       return alignment(part, name);
     case "enum":
       return enumeration(part, name, bare);
+    case "map":
+      return map(part, t, name);
     case "list":
       return list(ed, t, name, read, scope);
     case "object": {

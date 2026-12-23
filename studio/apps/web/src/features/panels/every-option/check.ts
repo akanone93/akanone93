@@ -85,15 +85,6 @@ export async function refusals(editors: readonly (readonly [Editor, readonly unk
   });
 }
 
-/**
- * Refusals that are known and not yet fixed, each with the finding that records it. The test fails on any other, and
- * on an entry that no longer refuses anything.
- */
-export interface Known {
-  readonly finding: string;
-  readonly matches: (r: Refusal) => boolean;
-}
-
 /** One line per kind of refusal: the property type's error, how often, and one example. */
 export function summary(found: readonly Refusal[]): string[] {
   const by = new Map<string, { n: number; example: string }>();
