@@ -69,4 +69,11 @@ describe("[STU-062] what an editor offers, the compiler accepts", () => {
     click(all("button.color-clear")[0] as HTMLElement);
     expect(ed.value()).toEqual({ gradient: { kind: "radial", colors: [{ $token: "color.primary" }, "#FFFFFF"] } });
   });
+
+  test("a text whose pattern lists its words is chosen, not typed (E-A-p2-08)", async () => {
+    const ed = await mount("string", "v", undefined, false, { pattern: "^(svg|png)$" });
+    click(labelled("v").querySelector('[aria-label="png"]') as HTMLElement);
+    await settle();
+    expect(ed.value()).toBe("png");
+  });
 });

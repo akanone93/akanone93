@@ -189,11 +189,8 @@ async function enumeration(ed: Mounted, name: string, bare: string) {
   const names = enums.find((e) => e.name === bare)?.values.map((v) => v.name) ?? [];
   if (bare === "Curve") {
     await curve(ed, name, names);
-  } else if (segmentable(names)) {
-    await segments(ed, name, names);
-    click(labelled(name).querySelector(`[aria-label="${names[0]}"]`) as HTMLElement);
   } else {
-    await choices(ed, name, names);
+    await enumerationOf(ed, name, names);
   }
 }
 
@@ -314,6 +311,19 @@ async function states(
     await settle();
     expect(tab(state).getAttribute("aria-selected")).toBe("true");
     await operate(ed, inner, `${name}.${state}`, undefined, (v) => obj(read(v))[state], depth + 1, scope);
+  }
+}
+
+/** The words of a pattern that lists them, which the editor must offer as choices. */
+const closed = (limits: Constraints) =>
+  /^\^\(([\w|]+)\)\$$/.exec((obj(limits) as { pattern?: string }).pattern ?? "")?.[1]?.split("|");
+
+async function enumerationOf(ed: Mounted, name: string, names: readonly string[]) {
+  if (segmentable(names)) {
+    await segments(ed, name, names);
+    click(labelled(name).querySelector(`[aria-label="${names[0]}"]`) as HTMLElement);
+  } else {
+    await choices(ed, name, names);
   }
 }
 
@@ -484,6 +494,8 @@ export async function operate(
       return own === undefined ? fields(ed, t, name, read, depth, scope) : own(ed, name, read);
     }
     default:
-      return string(part, name, words(limits, t));
+      return closed(limits) === undefined
+        ? string(part, name, words(limits, t))
+        : enumerationOf(part, name, closed(limits) as readonly string[]);
   }
 }

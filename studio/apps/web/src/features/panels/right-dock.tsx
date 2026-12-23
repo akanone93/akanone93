@@ -255,6 +255,11 @@ function ModeMenu(p: {
   );
 }
 
+/** The words a text may be, where its pattern lists them (`^(svg|png)$`). */
+function wordsOf(limits: PropDescriptor["constraints"]): readonly string[] | undefined {
+  return /^\^\(([\w|]+)\)\$$/.exec(limits?.pattern ?? "")?.[1]?.split("|");
+}
+
 /**
  * A binding-aware text editor in one row: the literal (or the translation key) with a button at its end that switches
  * between a literal, a translation key and a PXL expression; an expression opens its editor under the row.
@@ -264,6 +269,7 @@ function TextEditor(p: EditorProps) {
   const mode: TextMode = b?.kind === "t" ? "t" : b?.kind === "expr" ? "expr" : "literal";
   const [forced, setForced] = useState<TextMode | null>(null);
   const shown = forced ?? mode;
+  const words = wordsOf(p.limits);
   const modes: { value: TextMode; label: string }[] = [
     { value: "literal", label: p.m.literal },
     ...(p.sources.keys.length > 0 ? [{ value: "t" as const, label: p.m.useKey }] : []),
@@ -272,7 +278,8 @@ function TextEditor(p: EditorProps) {
   return (
     <div className="prop-text" data-mode={shown}>
       <div className="prop-inline">
-        {shown === "literal" && (
+        {shown === "literal" && words !== undefined && <ChoiceEditor {...p} label={p.name} names={words} />}
+        {shown === "literal" && words === undefined && (
           <Input
             value={typeof p.value === "string" ? p.value : ""}
             placeholder={p.mixed ? p.m.mixed : undefined}

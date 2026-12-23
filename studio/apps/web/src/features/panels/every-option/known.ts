@@ -8,5 +8,4 @@ const says = (part: string) => (r: Refusal) => r.errors.every((e) => e.includes(
 /** What the sweep has found and is not yet fixed; each fix takes its entry out. */
 export const KNOWN: readonly Known[] = [
   { finding: "E-A-p2-07 a map edited as text", matches: says("expected an object (map<") },
-  { finding: "E-A-p2-08 a fixed set of words edited as text", matches: says("does not match ^(") },
 ];
