@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"slices"
 	"strings"
 	"testing"
@@ -18,6 +19,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/bundle/fbs"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/pxl"
+	"github.com/nightCode42/plux3/backend/internal/schema/registry"
 )
 
 // runHost has a clock the tests move and keeps what is emitted.
@@ -106,10 +108,16 @@ func (g graphs) project(t testing.TB) fstest.MapFS {
 		}`)
 		put(t, doc, g.app)
 	})
+	editDoc(t, m, "plugins/notes/actions/bump.graph.json", func(doc map[string]any) {
+		doc["steps"].([]any)[3].(map[string]any)["channels"] = parse[map[string]any](t, `{"ussd": {"hide": true}}`)
+	})
 	editDoc(t, m, homeFile, func(doc map[string]any) {
 		put(t, doc, homeExtras)
 		put(t, doc, g.home)
 		column := doc["root"].(map[string]any)["slots"].(map[string]any)["body"].(map[string]any)
+		// What kvGet gives has the type of what is set.
+		column["children"] = append(column["children"].([]any), button("types",
+			steps(step("a", "kvSet", `{"key": "x", "value": "text"}`, `"next": "b"`), step("b", "kvSet", `{"key": "n", "value": 1}`))))
 		for _, name := range sortedKeys(g.buttons) {
 			column["children"] = append(column["children"].([]any), button(name, g.buttons[name]))
 		}
@@ -179,13 +187,41 @@ func say(id, expr string, more ...string) string {
 	return step(id, "setState", `{"path": "app.log", "value": {"$expr": `+string(value)+`}}`, more...)
 }
 
+// kind is the kind of an error as a string, which the language has no
+// conversion for.
+func kind(expr string) string {
+	out := `"?"`
+	for _, name := range sortedKeys(errorKinds) {
+		out = fmt.Sprintf("%s == %q ? %q : %s", expr, name, name, out)
+	}
+	return "(" + out + ")"
+}
+
+func file(text string) *fstest.MapFile { return &fstest.MapFile{Data: []byte(text)} }
+
+func actionNamed(t testing.TB, name string) *registry.Action {
+	t.Helper()
+	for _, a := range actionsByID() {
+		if a.Name == name {
+			return a
+		}
+	}
+	t.Fatalf("no action %s", name)
+	return nil
+}
+
 func newStage(t testing.TB, g graphs, edits ...func(*Options, *runnerOptions)) *stage {
+	t.Helper()
+	return newStageOf(t, g.project(t), edits...)
+}
+
+func newStageOf(t testing.TB, project fs.FS, edits ...func(*Options, *runnerOptions)) *stage {
 	t.Helper()
 	o, ro := Options{Features: everyFeature}, runnerOptions{id: "test", values: true}
 	for _, edit := range edits {
 		edit(&o, &ro)
 	}
-	rel, err := openForTest(compile(t, g.project(t)), o)
+	rel, err := openForTest(compile(t, project), o)
 	if err != nil {
 		t.Fatal(err)
 	}
