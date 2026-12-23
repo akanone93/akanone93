@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { Code, ConnectError, type Transport } from "@connectrpc/connect";
-import { needsStepUp, sharedBroker, withStepUp } from "./step-up-transport.ts";
+import { mayLackKey, needsStepUp, sharedBroker, withStepUp } from "./step-up-transport.ts";
 
 /** A transport whose unary calls answer from a list of outcomes, in order. */
 function scripted(outcomes: readonly (Error | "ok")[]): { transport: Transport; calls: () => number } {
@@ -33,6 +33,29 @@ describe("a call that needs a step-up asks once and is sent again [SEC-103]", ()
     expect(needsStepUp(tooOld)).toBe(true);
     expect(needsStepUp(denied)).toBe(false);
     expect(needsStepUp(new Error("PLX-6200"))).toBe(false);
+  });
+
+  test("a refusal that a person without a key cannot get past is told once, and still returned", async () => {
+    const noKey = new ConnectError(
+      "PLX-8033: a step-up needs a security key; register one first",
+      Code.FailedPrecondition,
+    );
+    const secondFactor = new ConnectError("PLX-8011: this action needs a second factor", Code.PermissionDenied);
+    expect(mayLackKey(noKey, "BeginStepUp")).toBe(true);
+    expect(mayLackKey(noKey, "CreateTeam")).toBe(false);
+    expect(mayLackKey(secondFactor, "CreateTeam")).toBe(true);
+    expect(mayLackKey(secondFactor, "ListRestrictions")).toBe(false);
+    expect(mayLackKey(denied, "CreateTeam")).toBe(false);
+    let wanted = 0;
+    const t = withStepUp(
+      scripted([secondFactor]).transport,
+      () => undefined,
+      () => () => {
+        wanted += 1;
+      },
+    );
+    await expect(call(t)).rejects.toBe(secondFactor);
+    expect(wanted).toBe(1);
   });
 
   test("confirmed: the refused call is sent again and its answer returned", async () => {

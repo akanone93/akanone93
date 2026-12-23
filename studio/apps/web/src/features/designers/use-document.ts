@@ -40,14 +40,15 @@ export function useDocumentValue(
   from?: DesignerSession | null,
 ) {
   const own = useEditSession();
-  const local = useStore((from?.session ?? own).store, (st) => st.docs);
   const doc = findDocument(documents, name);
   const path = doc?.path;
+  const edited = useStore((from?.session ?? own).store, (st) =>
+    path === undefined ? undefined : st.docs[path]?.content,
+  );
   return useMemo(() => {
     if (path === undefined) {
       return { path, value: undefined as Json | undefined };
     }
-    const edited = local[path]?.content;
     if (isObject(edited)) {
       return { path, value: edited };
     }
@@ -57,15 +58,24 @@ export function useDocumentValue(
     } catch {
       return { path, value: undefined };
     }
-  }, [local, path, doc]);
+  }, [edited, path, doc]);
 }
 
 export type Check =
   | { readonly state: "checking" }
   | { readonly state: "unavailable" }
-  | { readonly state: "done"; readonly problems: readonly Problem[] };
+  | {
+      readonly state: "done";
+      readonly problems: readonly Problem[];
+      /** The document that was checked. */
+      readonly of: Json;
+    };
 
-/** Checks the document with `next` merged in through the validator worker, `DESIGNER_DEBOUNCE_MS` after the last change. */
+/**
+ * Checks the document with `next` merged in through the validator worker, `DESIGNER_DEBOUNCE_MS` after the last change.
+ * The project is loaded again after every save, which brings a new `validatePage`: the draft is then checked again, and
+ * its last answer stays until the new one, so Apply is not disabled under the pointer while the draft is the same.
+ */
 export function useCheck(
   open: boolean,
   path: string | undefined,
@@ -73,21 +83,30 @@ export function useCheck(
   validatePage: ((file: string, data: string) => Promise<readonly Problem[]>) | undefined,
 ): Check {
   const [check, setCheck] = useState<Check>({ state: "checking" });
+  // The draft that `check` is about; none while the designer is closed or has no validator.
+  const about = useRef<{ readonly path: string; readonly data: string } | undefined>(undefined);
   useEffect(() => {
     if (!open || path === undefined || next === undefined) {
+      about.current = undefined;
       return undefined;
     }
     if (validatePage === undefined) {
+      about.current = undefined;
       setCheck({ state: "unavailable" });
       return undefined;
     }
     let live = true;
-    setCheck({ state: "checking" });
+    const data = JSON.stringify(next);
+    if (about.current?.path !== path || about.current.data !== data) {
+      about.current = { path, data };
+      setCheck({ state: "checking" });
+    }
     const timer = setTimeout(() => {
-      validatePage(path, JSON.stringify(next))
+      validatePage(path, data)
         .then(
           (found) =>
-            live && setCheck({ state: "done", problems: found.filter((p) => p.file === path || p.file === "") }),
+            live &&
+            setCheck({ state: "done", problems: found.filter((p) => p.file === path || p.file === ""), of: next }),
         )
         .catch(() => live && setCheck({ state: "unavailable" }));
     }, DESIGNER_DEBOUNCE_MS);

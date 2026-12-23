@@ -174,8 +174,8 @@ func TestTestCommandFindsScenariosThroughPluxYAML(t *testing.T) {
 // Verifies: TST-002.
 func TestTestCommandUsageAndMissingPieces(t *testing.T) {
 	t.Parallel()
-	if code, _, stderr := runTest(t, "-h"); code != exitOK || !strings.Contains(stderr, "Usage: plux test") {
-		t.Errorf("-h: %d %s", code, stderr)
+	if code, stdout, stderr := runTest(t, "-h"); code != exitOK || !strings.Contains(stdout, "Usage: plux test") || stderr != "" {
+		t.Errorf("-h: %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	if code, _, _ := runTest(t, "extra"); code != exitUsage {
 		t.Errorf("a positional argument: %d", code)

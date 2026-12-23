@@ -783,7 +783,6 @@ func (k *serviceKit) buildPublishing(svc *Services) error {
 	if err != nil {
 		return err
 	}
-	svc.ReleaseRequests = k.buildReleaseRequests(svc)
 	// After the releases, which sign what a change of a code changes.
 	svc.ShortCodes, err = buildShortCodes(k.db, k.log, k.gen, svc.Tenancy, svc.Documents, svc.Releases)
 	return err
@@ -815,6 +814,8 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 	if err != nil {
 		return err
 	}
+	// After the rollouts, which carry out a request's rollout plan.
+	svc.ReleaseRequests = k.buildReleaseRequests(svc)
 	svc.Experiments, err = buildExperiments(k.db, k.log, k.gen, svc.Tenancy, svc.Documents, svc.Releases, k.approvals)
 	if err != nil {
 		return err
@@ -1540,10 +1541,15 @@ type Maintenance struct{}
 // Kind names the job.
 func (Maintenance) Kind() string { return "maintenance.sweep" }
 
+// sweepAttempts is how often one failed sweep is tried. The next hour's
+// sweep does the same work, so more attempts only pile up behind a cause
+// that lasts.
+const sweepAttempts = 3
+
 // InsertOpts puts the sweep on the maintenance queue, at most one
 // waiting at a time.
 func (Maintenance) InsertOpts() river.InsertOpts {
-	return river.InsertOpts{Queue: jobs.QueueMaintenance, UniqueOpts: river.UniqueOpts{ByPeriod: 10 * time.Minute}}
+	return river.InsertOpts{Queue: jobs.QueueMaintenance, MaxAttempts: sweepAttempts, UniqueOpts: river.UniqueOpts{ByPeriod: 10 * time.Minute}}
 }
 
 // maintenanceWorker runs the sweep.

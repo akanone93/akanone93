@@ -523,7 +523,7 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		Goldens:  golden.New(golden.Options{DB: db, Audit: log, Objects: files, IDs: gen, Limits: set}),
 		TestRuns: testrun.New(testrun.Options{DB: db, IDs: gen, Limits: set}),
 		ReleaseRequests: releasereq.New(releasereq.Options{
-			DB: db, IDs: gen, Builds: releasereq.ReleaseBuilds{Releases: releases}, Releaser: releasereq.ReleaseMaker{Releases: releases}, Approvals: approvals,
+			DB: db, IDs: gen, Builds: releasereq.ReleaseBuilds{Releases: releases}, Releaser: releasereq.ReleaseMaker{Releases: releases, Rollouts: rollouts}, Approvals: approvals,
 		}),
 	}
 	// The world's one signed-in person calls every RPC of the authorisation

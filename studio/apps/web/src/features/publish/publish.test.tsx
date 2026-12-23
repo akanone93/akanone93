@@ -107,13 +107,19 @@ describe("[STU-100] publish flow", () => {
     fireEvent.click(production);
     press("Continue");
     await step("Approval");
+    await screen.findByText(/If none applies, the request goes on at once\./);
     press("Request approval");
     await step("Rollout plan");
     press("Continue");
     await step("Release");
+    await screen.findByText("Releases to production, channel production.");
     press("Release");
     fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
-    await screen.findByText("Released as release 7.");
+    await screen.findByText("Released to production, channel production, as release 7.");
+    // The finished request leads on to the timeline it changed (F11).
+    expect(screen.getByRole("link", { name: "Open Releases" }).getAttribute("href")).toContain(
+      "/releases?env=production",
+    );
     expect(release.target).toEqual({ environmentId: "env-prod", channel: "production" });
     expect(credential.get).toHaveBeenCalledTimes(1);
     expect(stepUps).toEqual(["begin", "complete:su-1"]);
@@ -322,6 +328,7 @@ describe("[STU-100] publish flow", () => {
   test("A1 says so when nothing changed and nothing is open", async () => {
     open("/publish", fixture("released"));
     await screen.findByText("No plugin has unpublished changes.");
+    expect(screen.getByRole("link", { name: "Open Releases" }).getAttribute("href")).toContain("/apps/app1/releases");
   });
 });
 
@@ -376,6 +383,31 @@ describe("[STU-100] rollout plan form ([REL-050] to [REL-053])", () => {
     });
   });
 
+  test("a staged release says that it rolls out, before and after, and never that it is released to all", async () => {
+    const rolloutPlan = {
+      stages: [
+        { basisPoints: 1000, durationSeconds: 36_000 },
+        { basisPoints: 10_000, durationSeconds: 0 },
+      ],
+    };
+    open("/publish/r1", fixture("release", { rolloutPlan }));
+    await screen.findByText(/^Rolls out to development, channel production, starting with 10% of its devices\.$/);
+    cleanup();
+    open("/publish/r1", fixture("released", { rolloutPlan }));
+    await screen.findByText(
+      /^Release \d+ rolls out to development, channel production, starting with 10% of its devices\./,
+    );
+    expect(screen.queryByText(/^Released to development/)).toBeNull();
+  });
+
+  test("an end that has passed blocks Continue, also without a start", async () => {
+    open("/publish/r1", fixture("rollout"));
+    await step("Rollout plan");
+    typeInto("End (empty: when complete)", 0, "2020-03-02T10:00");
+    await screen.findByText("The end must come after the start and must not have passed.");
+    expect(isDisabled(continueButton())).toBe(true);
+  });
+
   test("a stage outside the bounds of the rollout service blocks Continue and says why", async () => {
     const release = fixture("rollout");
     open("/publish/r1", release);
@@ -407,7 +439,7 @@ describe("[STU-100] rollout plan form ([REL-050] to [REL-053])", () => {
     await step("Rollout plan");
     typeInto("Start (empty: at once)", 0, "2031-03-02T10:00");
     typeInto("End (empty: when complete)", 0, "2031-03-01T10:00");
-    await screen.findByText("The end must come after the start.");
+    await screen.findByText("The end must come after the start and must not have passed.");
     press("Add custom gate");
     await screen.findByText("Name an event of up to 64 bytes.");
     expect(screen.getByText("Enter a threshold above zero.")).toBeTruthy();
@@ -469,12 +501,12 @@ describe("[STU-100] build evidence and diffs", () => {
     expect(screen.getByText("+2.0 KiB against the version before")).toBeTruthy();
     expect(screen.getByText("0.5 KiB")).toBeTruthy();
     expect(screen.getByText("First version")).toBeTruthy();
-    expect(screen.getByText("1 accessibility findings")).toBeTruthy();
+    expect(screen.getByText("1 accessibility finding")).toBeTruthy();
     expect(screen.getByText("PLX-1403")).toBeTruthy();
     // Another warning is not an accessibility finding: it is listed apart, with the server's words (SRV-051).
     const warnings = screen.getByRole("list", { name: "Warnings" });
     expect(within(warnings).getByText(/Unrelated finding/)).toBeTruthy();
-    expect(screen.getByText("1 accessibility findings")).toBeTruthy();
+    expect(screen.getByText("1 accessibility finding")).toBeTruthy();
     expect(screen.getByText("No accessibility findings")).toBeTruthy();
   });
 

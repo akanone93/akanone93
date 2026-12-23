@@ -21,7 +21,7 @@ import {
   tokenPaths,
   valueAt,
 } from "./properties-model.ts";
-import { type EditorProps, ValueEditor } from "./right-dock.tsx";
+import { BoundValueEditor, type EditorProps, ValueEditor } from "./right-dock.tsx";
 
 afterEach(cleanup);
 
@@ -178,6 +178,20 @@ describe("[STU-121] panels: editors", () => {
     fireEvent.click(screen.getByText("Add item"));
     expect(changes).toEqual([["a", ""]]);
   });
+  test("a list entry's fields stand under their names, which leave them no room beside (E-A-n1-03)", () => {
+    const rows = () => [...document.querySelectorAll(".prop-row")].map((r) => (r as HTMLElement).dataset["long"]);
+    editor({ type: "list<IndexFlag>", name: "flags", value: [{ index: 1 }] });
+    expect(rows()).toEqual(["true", "true"]);
+    cleanup();
+    // Outside a list a short name keeps its editor beside it.
+    editor({ type: "IndexFlag", name: "flag", value: { index: 1 } });
+    expect(rows()).toEqual([undefined, undefined]);
+  });
+  test("a table's rows add a row, not a text", () => {
+    const changes = editor({ type: "list<list<string>>", name: "rows", value: [["a"]] });
+    fireEvent.click(screen.getAllByText("Add item").at(-1) as HTMLElement);
+    expect(changes).toEqual([[["a"], []]]);
+  });
   test("read-only fields change nothing", () => {
     editor({ value: 4, readOnly: true });
     expect((screen.getByLabelText("width") as HTMLInputElement).readOnly).toBe(true);
@@ -190,6 +204,80 @@ describe("[STU-121] panels: editors", () => {
       sources: { tokens: [], keys: [{ id: "k1", key: "home.title" }], check: undefined },
     });
     expect((screen.getByLabelText("data") as HTMLInputElement).value).toBe("Hi");
+  });
+
+  test("a number, a switch, a choice and a list can be given by a PXL expression as a text can ([STU-062])", () => {
+    for (const type of ["bool", "int", "double", "list<string>"]) {
+      render(
+        <BoundValueEditor
+          type={type}
+          name="condition"
+          value={{ $expr: "state.ready" }}
+          mixed={false}
+          unit=""
+          readOnly={false}
+          sources={{ tokens: [], keys: [], check: undefined }}
+          m={m}
+          onChange={() => undefined}
+          onEnd={() => undefined}
+        />,
+      );
+      expect(document.querySelector('button.prop-mode[data-mode="expr"]')).not.toBeNull();
+      expect((screen.getByLabelText("condition: PXL expression") as HTMLInputElement).value).toBe("state.ready");
+      cleanup();
+    }
+  });
+
+  test("a range and an amount can be bound as a whole, a layout value such as a size cannot ([STU-062])", () => {
+    const shown = (type: string, value: unknown) =>
+      render(
+        <BoundValueEditor
+          type={type}
+          name="values"
+          value={value}
+          mixed={false}
+          unit=""
+          readOnly={false}
+          sources={{ tokens: [], keys: [], check: undefined }}
+          m={m}
+          onChange={() => undefined}
+          onEnd={() => undefined}
+        />,
+      );
+    for (const type of ["RangeValues", "money?"]) {
+      shown(type, { $expr: "plugin.chosen" });
+      expect((screen.getByLabelText("values: PXL expression") as HTMLInputElement).value).toBe("plugin.chosen");
+      cleanup();
+      shown(type, undefined);
+      expect(document.querySelector('button.prop-mode[data-mode="literal"]')).not.toBeNull();
+      cleanup();
+    }
+    expect(shown("Size", undefined).container.firstElementChild?.className).not.toContain("prop-text");
+  });
+
+  test("an amount is bound whole: its fields take written values only, and one inside a cart line is bound too ([STU-062])", () => {
+    // The compiler reads money as one value (SCH-010): an expression in `amount` or `currency` is refused (E-A-w2-13).
+    const shown = (type: string, value: unknown) =>
+      render(
+        <BoundValueEditor
+          type={type}
+          name="v"
+          value={value}
+          mixed={false}
+          unit=""
+          readOnly={false}
+          sources={{ tokens: [], keys: [{ id: "k1", key: "home.title" }], check: undefined }}
+          m={m}
+          onChange={() => undefined}
+          onEnd={() => undefined}
+        />,
+      );
+    shown("money", { amount: "12.50", currency: "EUR" });
+    expect((screen.getByLabelText("v.amount") as HTMLInputElement).value).toBe("12.50");
+    expect(document.querySelectorAll("button.prop-mode")).toHaveLength(1);
+    cleanup();
+    shown("CartLine", { label: "Tea", amount: { $expr: "plugin.price" } });
+    expect((screen.getByLabelText("v.amount: PXL expression") as HTMLInputElement).value).toBe("plugin.price");
   });
 
   test("a PXL expression opens the inline editor with the language service and reports its edits", async () => {

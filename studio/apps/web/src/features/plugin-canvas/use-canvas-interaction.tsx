@@ -5,6 +5,7 @@ import { overflowId, type ScreenStyle } from "@plux/canvas";
 import { widget } from "@plux/schema";
 import { type ReactNode, type RefObject, useCallback, useMemo, useRef, useState } from "react";
 import { type Command, useScopedCommands } from "../../lib/commands/index.ts";
+import { useKeptList } from "../../lib/steady.ts";
 import { useCanvasKeys } from "../app-canvas/use-canvas-keys.ts";
 import { metaOf } from "../panels/studio-meta.ts";
 import type { NodeProblem } from "../problems/problem-nodes.ts";
@@ -231,7 +232,7 @@ function useScreenHeaders(
   boxOf: (id: string) => Box | undefined,
 ): ReactNode {
   const { screens, store, selection, requestScreen, onScreenView, entry } = input;
-  const headers = useMemo<readonly HeaderScreen[]>(
+  const listed = useMemo<readonly HeaderScreen[]>(
     () =>
       screens.flatMap((s) =>
         s.root === undefined
@@ -249,6 +250,8 @@ function useScreenHeaders(
       ),
     [screens, entry],
   );
+  // A header shows none of what an edit inside its screen changes.
+  const headers = useKeptList(listed);
   const select = useCallback(
     (h: HeaderScreen) => {
       const now = store.get();

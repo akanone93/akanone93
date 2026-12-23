@@ -21,7 +21,7 @@ export function InboxPage(): ReactElement {
   const me = useMe();
   const navigate = useNavigate();
   const requests = useApprovals(app, search.status === undefined ? "open" : status);
-  const shown = (requests.data?.approvals ?? []).filter((r) => search.mine !== true || r.requestedBy === me.id);
+  const shown = (requests.data?.approvals ?? []).filter((r) => search.mine !== true || r.requestedBy === me.name);
   const names: Record<string, string> = {
     open: m.statusOpen,
     approved: m.statusApproved,

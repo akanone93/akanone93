@@ -161,6 +161,29 @@ describe("[FN-033] Rust editor V3", () => {
     await waitFor(() => expect(area.value).not.toBe(before));
   });
 
+  test("closing with an edited source or manifest asks first; an untouched template closes at once (E-A-f4-04)", async () => {
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface, rust: { reply: () => [] } });
+    const source = async () => (await screen.findByLabelText("Rust source of the function")) as HTMLTextAreaElement;
+    const close = () => fireEvent.click(screen.getByRole("button", { name: "Close the Rust editor" }));
+    const gone = () =>
+      waitFor(() => expect(screen.queryByLabelText("Rust source of the function") === null).toBe(true));
+    await openOverlay();
+    await source();
+    close();
+    await gone();
+
+    await openOverlay();
+    fireEvent.change(await source(), { target: { value: "fn main() {}\n" } });
+    close();
+    await screen.findByText("Discard your changes to the source?", undefined, { timeout: 5000 });
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByText("Discard your changes to the source?") === null).toBe(true));
+    expect((await source()).value).toBe("fn main() {}\n");
+    close();
+    fireEvent.click(await screen.findByRole("button", { name: "Discard changes" }));
+    await gone();
+  });
+
   test("the test runner reports each case and the build output", async () => {
     renderApp(path, {
       permissions: ["plugin.edit"],

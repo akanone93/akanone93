@@ -30,12 +30,74 @@ const MEDIA_WIDGETS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ["RiveView", new Set(["application/riv"])],
 ]);
 
+/**
+ * The media types a picker offers for `prop` of the widgets of `types`: those every one of them plays, in the order the
+ * first lists them; none for another property, or where a widget is no media widget.
+ */
+export function playedKinds(types: readonly string[], prop: string): readonly string[] {
+  const [first, ...rest] = types;
+  const kinds = prop === "url" && first !== undefined ? MEDIA_WIDGETS.get(first) : undefined;
+  return [...(kinds ?? [])].filter((k) => rest.every((t) => MEDIA_WIDGETS.get(t)?.has(k) === true));
+}
+
 /** Every media type a media widget plays. */
 const MEDIA = new Set([...MEDIA_WIDGETS.values()].flatMap((kinds) => [...kinds]));
 
 interface DocLike {
   readonly kind: string;
   readonly content: Uint8Array;
+}
+
+/** A file of the app's asset index: the key the server gave it, its path and its media type. */
+export interface AssetFile {
+  readonly id: string;
+  readonly key: string;
+  readonly file: string;
+  readonly mediaType: string;
+}
+
+/** The files of the app's asset index (among `appDocs`) of the media types `kinds`, in the index's order. */
+export function playableAssets(appDocs: readonly DocLike[], kinds: readonly string[]): readonly AssetFile[] {
+  return [...assetsByKey(appDocs)].flatMap(([key, a]) => {
+    const { id, file, mediaType } = a;
+    return typeof id === "string" && typeof file === "string" && kinds.includes(String(mediaType))
+      ? [{ id, key, file, mediaType: String(mediaType) }]
+      : [];
+  });
+}
+
+/** The `url` that names the listed asset of `key`. */
+export const assetUrl = (key: string): string => `${ASSET_SCHEME}${key}`;
+
+/** Each `asset:<key>` in a text: a whole url, or a literal inside an expression. */
+const NAMED = /(?<![\w:-])asset:([a-z][a-z0-9]*(?:-[a-z0-9]+)*)/g;
+
+/** The keys a text names as `asset:<key>`. */
+export const keysNamedIn = (text: string): readonly string[] => [...text.matchAll(NAMED)].map((m) => m[1] ?? "");
+
+/** The keys a plugin document lists in `dynamicAssets`; none for any other document. */
+export function listedKeys(plugin: unknown): readonly string[] {
+  const listed = isObj(plugin) ? plugin["dynamicAssets"] : undefined;
+  return Array.isArray(listed)
+    ? listed.flatMap((d) => (isObj(d) && typeof d["key"] === "string" ? [d["key"]] : []))
+    : [];
+}
+
+/** The ID of each of the app's assets by its key, from the asset index among `appDocs`. */
+export function assetIdsByKey(appDocs: readonly DocLike[]): ReadonlyMap<string, string> {
+  return new Map(
+    [...assetsByKey(appDocs)].flatMap(([key, a]) => (typeof a["id"] === "string" ? [[key, a["id"]] as const] : [])),
+  );
+}
+
+/** The recipe that lists the asset of `key` in the plugin's `dynamicAssets`, once. */
+export function listAssetRecipe(key: string): (plugin: Obj) => void {
+  return (plugin) => {
+    const listed: unknown[] = Array.isArray(plugin["dynamicAssets"]) ? plugin["dynamicAssets"] : [];
+    if (!listed.some((d) => isObj(d) && d["key"] === key)) {
+      plugin["dynamicAssets"] = [...listed, { key }];
+    }
+  };
 }
 
 /** The app's assets by key, from its asset index among `appDocs`. */

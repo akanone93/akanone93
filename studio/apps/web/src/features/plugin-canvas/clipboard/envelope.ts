@@ -97,7 +97,14 @@ export function buildEnvelope(source: ClipboardSource, nodes: readonly unknown[]
  * Why a paste was refused; `no-widgets`: the clipboard holds text that is neither an envelope nor widget JSON;
  * `no-place`: the screen has no list a widget can join (#75).
  */
-export type RefusalReason = "too-large" | "unknown-version" | "malformed" | "invalid" | "no-widgets" | "no-place";
+export type RefusalReason =
+  | "too-large"
+  | "unknown-version"
+  | "malformed"
+  | "invalid"
+  | "no-widgets"
+  | "no-place"
+  | "unreadable";
 
 export type ParseResult =
   | { readonly kind: "envelope"; readonly envelope: Envelope }

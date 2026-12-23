@@ -189,6 +189,14 @@ type route struct {
 	ptr    string
 }
 
+// params are the parameters the route declares.
+func (r *route) params() []schema.Param {
+	if r.page != nil {
+		return r.page.doc.Params
+	}
+	return r.native.Params
+}
+
 // owner is what a node tree belongs to: a page or a component.
 type owner struct {
 	page      *page

@@ -91,6 +91,20 @@ describe("[STU-050] screens through the pipeline", () => {
     t.session.dispose();
   });
 
+  test("a new dialog or sheet names only text styles the theme has [THM-001]", async () => {
+    const theme = (tokens: unknown) => doc("theme.json", "theme", { kind: "theme", id: "t", tokens });
+    const written = async (tokens: unknown, kind: "dialog" | "bottomSheet") => {
+      const t = setup();
+      await createScreen(t.session, { ...ctx, app: [...ctx.app, theme(tokens)] }, "Ask", undefined, kind);
+      const page = JSON.stringify(t.puts[0]?.content);
+      t.session.dispose();
+      return page;
+    };
+    expect(await written({ color: {} }, "dialog")).not.toContain("$token");
+    expect(await written({ color: {} }, "bottomSheet")).not.toContain("$token");
+    expect(await written({ typography: { headlineSmall: {} } }, "dialog")).toContain("typography.headlineSmall");
+  });
+
   test("duplicate writes a copy with fresh ids", async () => {
     const t = setup();
     await duplicateScreen(t.session, ctx, home.id, "(copy)");

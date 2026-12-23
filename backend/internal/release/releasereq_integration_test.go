@@ -134,7 +134,11 @@ func (r *fakeReleaser) Create(context.Context, auth.Principal, string, string, m
 	return 7, nil
 }
 
-func (r *fakeReleaser) Promote(context.Context, auth.Principal, string, int64, string, string, string) error {
+func (*fakeReleaser) CheckPlan(context.Context, auth.Principal, string, string, string, []byte) error {
+	return nil
+}
+
+func (r *fakeReleaser) Promote(context.Context, auth.Principal, releasereq.Promotion) error {
 	r.promoted++
 	return nil
 }

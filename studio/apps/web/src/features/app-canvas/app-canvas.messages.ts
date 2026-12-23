@@ -791,6 +791,24 @@ export function appCanvasMessages(i18n: I18n) {
       comment:
         "Button in the app canvas's Overview: opens the form that lists and edits the value each environment gives the app's variables (app.json).",
     }),
+    appNavigation: i18n._({
+      id: "appCanvas.appNavigation",
+      message: "App navigation…",
+      comment:
+        "Button in the app canvas's Overview: opens the form with the app's not-found page, deep links and tabbed shells (app.json).",
+    }),
+    appTypes: i18n._({
+      id: "appCanvas.appTypes",
+      message: "App types…",
+      comment:
+        "Button in the app canvas's Overview: opens the object types and enums the app declares for all its plugins (app.json).",
+    }),
+    appHostEvents: i18n._({
+      id: "appCanvas.appHostEvents",
+      message: "Host events…",
+      comment:
+        "Button in the app canvas's Overview: opens the events the app and the host app around it send each other (app.json).",
+    }),
     variablesTitle: i18n._({
       id: "appCanvas.variables.title",
       message: "Environment variables",

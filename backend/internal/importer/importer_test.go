@@ -207,6 +207,15 @@ func TestImportWithoutAReadOperationWritesNoSource_DAT_002(t *testing.T) {
 	}
 }
 
+// TestImportGraphQLAsksForOperations_DAT_002 imports a schema alone: nothing is
+// wrong with it, so the diagnostic names what is missing instead of the query's variables.
+func TestImportGraphQLAsksForOperations_DAT_002(t *testing.T) {
+	r := ImportGraphQL(Source{"schema.graphql", read(t, "schema.graphql")}, nil)
+	if len(r.Diagnostics) != 1 || !strings.Contains(r.Diagnostics[0].Message, "no operations are given") {
+		t.Fatalf("diagnostics = %+v", r.Diagnostics)
+	}
+}
+
 func TestImportGraphQLRejectsABrokenSchema_DAT_002(t *testing.T) {
 	r := ImportGraphQL(Source{"s.graphql", []byte("type Query {")}, nil)
 	if r.Fragment != nil || len(r.Diagnostics) != 1 || r.Diagnostics[0].Code != plxerr.ImportDocumentInvalid {

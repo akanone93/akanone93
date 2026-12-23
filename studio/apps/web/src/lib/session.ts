@@ -13,7 +13,7 @@ import {
   withStudioHeaders,
 } from "@plux/api";
 import { QueryClient } from "@tanstack/react-query";
-import { type StepUpBroker, withStepUp } from "./step-up-transport.ts";
+import { type KeyWanted, type StepUpBroker, withStepUp } from "./step-up-transport.ts";
 import { createStoredObjects, type StoredObjects, type StoredObjectsOptions } from "./stored-objects.ts";
 
 /**
@@ -42,9 +42,10 @@ export interface Session {
   readonly setHome: (id: string | undefined) => void;
   /**
    * Registers who asks the person for a step-up when a call is refused for want of one (SEC-103): the app root's
-   * dialog. Every call then confirms and is sent again instead of failing; undefined unregisters.
+   * dialog. Every call then confirms and is sent again instead of failing; undefined unregisters. `keyWanted` is told of
+   * a refusal that an account without a security key cannot get past.
    */
-  readonly setStepUp: (broker: StepUpBroker | undefined) => void;
+  readonly setStepUp: (broker: StepUpBroker | undefined, keyWanted?: KeyWanted) => void;
 }
 
 /**
@@ -70,6 +71,7 @@ export function createSession(
   let organization: string | undefined;
   let home: string | undefined;
   let stepUp: StepUpBroker | undefined;
+  let keyWanted: KeyWanted | undefined;
   const headers = {
     csrfToken: () => csrf,
     organization: (service: string) => organization ?? (personal.has(service) ? home : undefined),
@@ -90,7 +92,11 @@ export function createSession(
     ...(fetchObject !== undefined && { fetch: fetchObject }),
   });
   return {
-    transport: withStepUp(base, () => stepUp),
+    transport: withStepUp(
+      base,
+      () => stepUp,
+      () => keyWanted,
+    ),
     objects,
     queryClient: new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } }),
     setCsrfToken: (token) => {
@@ -114,8 +120,9 @@ export function createSession(
     setHome: (id) => {
       home = id;
     },
-    setStepUp: (broker) => {
+    setStepUp: (broker, wanted) => {
       stepUp = broker;
+      keyWanted = wanted;
     },
   };
 }

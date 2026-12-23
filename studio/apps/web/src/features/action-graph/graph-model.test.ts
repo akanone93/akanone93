@@ -19,6 +19,7 @@ import {
   literalText,
   literalValue,
   makeEntryRecipe,
+  offeredEntries,
   portsOf,
   removeStepRecipe,
   resolveLocation,
@@ -74,11 +75,35 @@ describe("[STU-065] action graph model", () => {
     expect(entry("condition").branches).toEqual(["then", "else"]);
   });
 
+  test("a wrapper whose target no field sets is not offered; a flow step chooses its flow on the step [ACT-060]", () => {
+    const offered = (all: typeof catalogue) => offeredEntries(all).map((e) => e.key);
+    for (const all of [catalogue, buildCatalogue()]) {
+      expect(offered(all)).not.toContain("invokeFunction");
+      expect(offered(all)).not.toContain("callNative");
+      expect(offered(all)).toContain("callFlow");
+      expect(offered(all)).toContain("navigate");
+    }
+    expect(offered(catalogue)).toEqual(expect.arrayContaining(["custom:scanReceipt", "function:score"]));
+  });
+
   test("a step is the entry of its catalogue line: custom, function and flow steps keep their own names", () => {
     const step: Step = { id: "a", action: "callNative", input: { action: "scanReceipt" } };
     expect(entryOf(step, catalogue)?.key).toBe("custom:scanReceipt");
     expect(entryOf({ id: "b", action: "callNative", input: { action: "unknown" } }, catalogue)?.key).toBe("callNative");
     expect(entryOf({ id: "c", action: "navigate" }, catalogue)?.key).toBe("navigate");
+  });
+
+  test("a step whose branches are optional also continues after them (ACT-005)", () => {
+    const names = (action: string, input?: Record<string, unknown>) => {
+      const step = { id: "s", action, ...(input ? { input } : {}) };
+      return portsOf(entryOf(step, catalogue), step).map((p) => p.name);
+    };
+    expect(names("forEach")).toEqual(["body", "next", "onError"]);
+    expect(names("parallel", { lanes: ["lights", "heat"] })).toEqual(["lights", "heat", "next", "onError"]);
+    expect(names("showSnackbar")).toEqual(["next", "action", "onError"]);
+    expect(names("capturePhoto")).toEqual(["onSuccess", "cancelled", "onError"]);
+    expect(names("condition")).not.toContain("next");
+    expect(names("switch")).not.toContain("next");
   });
 
   test("ports follow §5: named branches, or onSuccess when the action returns a value, or next; onError always", () => {
@@ -98,13 +123,34 @@ describe("[STU-065] action graph model", () => {
     }
   });
 
+  test("a step with a branch for one outcome still has the port of its success, which new steps follow", () => {
+    const names = (action: string, input?: Record<string, unknown>) =>
+      portsOf(entryOf({ id: "s", action }, catalogue), { id: "s", action, ...(input ? { input } : {}) }).map(
+        (p) => p.name,
+      );
+    expect(names("submitForm")).toEqual(["onSuccess", "invalid", "onError"]);
+    expect(names("pickImage")).toEqual(["onSuccess", "cancelled", "onError"]);
+    expect(names("showSnackbar")).toEqual(["next", "action", "onError"]);
+    expect(names("forEach")).toEqual(["body", "next", "onError"]);
+    expect(names("parallel", { lanes: ["a", "b"] })).toEqual(["a", "b", "next", "onError"]);
+    for (const a of ["biometricAuth", "condition", "requestPermission", "switch", "validateForm"]) {
+      expect(names(a)).not.toContain("next");
+      expect(names(a)).not.toContain("onSuccess");
+    }
+    const doc = page();
+    addStepRecipe(inline, entry("submitForm"), "submitForm1", catalogue)(doc);
+    addStepRecipe(inline, entry("navigate"), "navigate1", catalogue, "submitForm1")(doc);
+    expect(stepsAt(doc, inline)[0]).toMatchObject({ onSuccess: "navigate1" });
+  });
+
   test("addStepRecipe creates the handler, fixes the preset and required inputs, and continues from the last step", () => {
     const doc = page();
     addStepRecipe(inline, entry("kvGet"), "kvGet1", catalogue)(doc);
     addStepRecipe(inline, entry("function:score"), "invokeFunction1", catalogue, "kvGet1")(doc);
     const steps = stepsAt(doc, inline);
     expect(steps.map((s) => s.id)).toEqual(["kvGet1", "invokeFunction1"]);
-    expect(steps[0]).toMatchObject({ input: { key: "" }, onSuccess: "invokeFunction1" });
+    // A text nobody has typed is left out, so that the check of required inputs reports it (E-A-L12).
+    expect(steps[0]).toEqual({ id: "kvGet1", action: "kvGet", onSuccess: "invokeFunction1" });
     expect(steps[1]?.input).toEqual({ function: "score" });
     expect(freshId(steps, "kvGet")).toBe("kvGet2");
     expect(freshId([], "kvGet")).toBe("kvGet1");
@@ -141,6 +187,15 @@ describe("[STU-065] action graph model", () => {
     expect(cond().onError).toBe("pop1");
     makeEntryRecipe(inline, "pop1")(doc);
     expect(stepsAt(doc, inline).map((s) => s.id)).toEqual(["pop1", "condition1"]);
+  });
+
+  test("removing the last step removes the event's handler: a handler with no steps is refused (ACT-001)", () => {
+    const doc = page();
+    addStepRecipe(inline, entry("pop"), "pop1", catalogue)(doc);
+    removeStepRecipe(inline, "pop1")(doc);
+    expect(JSON.stringify(doc)).not.toContain('"steps"');
+    addStepRecipe(inline, entry("pop"), "pop1", catalogue)(doc);
+    expect(stepsAt(doc, inline).map((x) => x.id)).toEqual(["pop1"]);
   });
 
   test("inputs are set at a path, cleared with undefined, and PXL values are recognised", () => {

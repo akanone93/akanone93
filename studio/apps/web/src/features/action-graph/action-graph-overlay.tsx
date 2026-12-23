@@ -1,20 +1,26 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import type { I18n } from "@lingui/core";
 import { useLingui } from "@lingui/react";
 import { Button, Dialog, Field, Icon, type IconName, Select, Tooltip, TypeTag } from "@plux/ui";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@plux/ui/components/input-group";
 import { type Problem, scopeAt } from "@plux/validator";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { SheetEmpty, SheetLayout, SheetNavHead } from "../../components/editor-sheet.tsx";
-import { useCanEdit, useEditor, useEditSession } from "../editor/editor-provider.tsx";
+import { useCanEdit, useContents, useEditSession } from "../editor/editor-provider.tsx";
 import { JSON_DEBOUNCE_MS } from "../json-editor/json-editor-overlay.tsx";
+import { lifecycleEvents } from "../panels/page-settings-model.ts";
 import { pointerOf } from "../panels/properties-model.ts";
 import { PXL_SCOPE_TTL_MS } from "../panels/pxl-source.ts";
+import { kidsOf } from "../plugin-canvas/component-instances.ts";
 import { eventsOf } from "../plugin-canvas/links.ts";
 import { documentJson } from "../plugin-canvas/plugin-model.ts";
 import type { PxlLanguage } from "../problems/use-validation.ts";
 import { type ActionGraphMessages, actionGraphMessages } from "./action-graph.messages.ts";
+import { componentEventsMessages } from "./component-events.messages.ts";
+import { componentsIn, declaredEvents } from "./declared-events.ts";
+import { flowsMessages } from "./flows.messages.ts";
 import { GraphContext, type GraphContextValue } from "./graph-context.ts";
 import {
   addStepRecipe,
@@ -29,8 +35,10 @@ import {
   groupProblems,
   isObj,
   type Obj,
+  offeredEntries,
   type Point,
   type Recipe,
+  resolveLifecycle,
   resolveLocation,
   type Step,
   type StepField,
@@ -64,6 +72,12 @@ export interface ActionGraphOverlayProps {
     readonly path: string;
     readonly events: readonly { readonly key: string; readonly pointer: readonly string[] }[];
   };
+  /** The document of a named flow (ACT-061), edited instead of an event: its steps are the graph. */
+  readonly flowPath?: string | undefined;
+  /** A component's document (SCH-030): the events of its widgets are edited, the widget chosen here. */
+  readonly componentPath?: string | undefined;
+  /** The events the component of an instance declares, which the instance handles; none for any other node. */
+  readonly instanceEvents?: ((node: unknown) => readonly string[]) | undefined;
 }
 
 const GROUPS: readonly CatalogueGroup[] = ["builtin", "custom", "function", "flow"];
@@ -161,11 +175,11 @@ const groupIcon: Readonly<Record<string, IconName>> = {
 
 /** The documents as the editor shows them: the session's unsaved content over the server's. */
 function useDocs(documents: readonly GraphDocument[]): Readonly<Record<string, unknown>> {
-  const local = useEditor((st) => st.docs);
+  const local = useContents();
   return useMemo(() => {
     const out: Record<string, unknown> = {};
     for (const d of documents) {
-      out[d.path] = local[d.path]?.content ?? documentJson(d);
+      out[d.path] = local[d.path] ?? documentJson(d);
     }
     return out;
   }, [documents, local]);
@@ -207,9 +221,13 @@ function useVerdict(
   return verdict;
 }
 
-/** A page node's events: the selected widget's, the chosen one or its first, and where its steps live. */
+/**
+ * A page node's events: the selected widget's, the chosen one or its first, and where its steps live. The page's
+ * root node is the screen itself, so it also offers the page's lifecycle events (ACT-002); on a scaffold, whose own
+ * events are only its drawers, the lifecycle leads.
+ */
 function nodeTarget(
-  props: Pick<ActionGraphOverlayProps, "pagePath" | "nodeId">,
+  props: Pick<ActionGraphOverlayProps, "pagePath" | "nodeId" | "instanceEvents">,
   docs: Readonly<Record<string, unknown>>,
   chosen: string | undefined,
 ): {
@@ -220,12 +238,18 @@ function nodeTarget(
 } {
   const page = props.pagePath === undefined ? undefined : docs[props.pagePath];
   const node = props.nodeId === undefined || !isObj(page) ? undefined : findNodeIn(page["root"], props.nodeId);
-  const events = eventsOf(typeof node?.["type"] === "string" ? node["type"] : undefined);
+  const screen = node !== undefined && isObj(page) && page["kind"] === "page" && page["root"] === node;
+  const lifecycle: readonly string[] = screen ? lifecycleEvents : [];
+  const type = typeof node?.["type"] === "string" ? node["type"] : undefined;
+  const own = type === undefined ? (props.instanceEvents?.(node) ?? []) : eventsOf(type);
+  const events = type?.endsWith("Scaffold") ? [...lifecycle, ...own] : [...own, ...lifecycle];
   const event = chosen !== undefined && events.includes(chosen) ? chosen : events[0];
-  const location =
-    props.pagePath === undefined || props.nodeId === undefined || event === undefined
-      ? undefined
+  let location: GraphLocation | undefined;
+  if (props.pagePath !== undefined && props.nodeId !== undefined && event !== undefined) {
+    location = lifecycle.includes(event)
+      ? resolveLifecycle(docs, props.pagePath, event)
       : resolveLocation(docs, props.pagePath, props.nodeId, event);
+  }
   return { node, events, event, location };
 }
 
@@ -247,9 +271,47 @@ function handlerTarget(
   return { node: undefined, events, event, location };
 }
 
+/** A named flow: its document's own steps, with no event to choose. */
+function flowTarget(path: string, docs: Readonly<Record<string, unknown>>): ReturnType<typeof handlerTarget> {
+  const location: GraphLocation | undefined = isObj(docs[path]) ? { kind: "graph", path } : undefined;
+  return { node: undefined, events: [], event: undefined, location };
+}
+
+/** The widgets of a component that have events, in the order of the document; those of one type are numbered. */
+function widgetsWithEvents(
+  root: unknown,
+  instanceEvents: (node: unknown) => readonly string[],
+): readonly { readonly value: string; readonly label: string }[] {
+  const seen = new Map<string, number>();
+  const visit = (node: unknown): { value: string; label: string }[] => {
+    if (!isObj(node)) {
+      return [];
+    }
+    const type = typeof node["type"] === "string" ? node["type"] : undefined;
+    const below = () => kidsOf(node).flatMap(visit);
+    if (typeof node["id"] !== "string" || (type === undefined ? instanceEvents(node) : eventsOf(type)).length === 0) {
+      return below();
+    }
+    const label = type ?? "component";
+    const nth = (seen.get(label) ?? 0) + 1;
+    seen.set(label, nth);
+    return [{ value: node["id"], label: nth === 1 ? label : `${label} ${nth}` }, ...below()];
+  };
+  // The editor finds a widget as it finds one of a page, which leaves out a Variant's arms.
+  return visit(root).filter((w) => findNodeIn(root, w.value) !== undefined);
+}
+
 /** The widget, event and graph the editor shows: from the selection, the event chosen and the documents. */
 function useTarget(props: ActionGraphOverlayProps, docs: Readonly<Record<string, unknown>>) {
   const [chosen, setEvent] = useState<string | undefined>(undefined);
+  const [chosenWidget, setWidget] = useState<string | undefined>(undefined);
+  const { componentPath, instanceEvents } = props;
+  const component = componentPath === undefined ? undefined : docs[componentPath];
+  const widgets = useMemo(
+    () => (isObj(component) ? widgetsWithEvents(component["root"], instanceEvents ?? (() => [])) : []),
+    [component, instanceEvents],
+  );
+  const widget = widgets.find((w) => w.value === chosenWidget)?.value ?? widgets[0]?.value;
   useEffect(() => {
     if (!props.open) {
       setEvent(undefined);
@@ -257,11 +319,17 @@ function useTarget(props: ActionGraphOverlayProps, docs: Readonly<Record<string,
   }, [props.open]);
   const { node, events, event, location } = props.handlers
     ? handlerTarget(props.handlers, chosen)
-    : nodeTarget(props, docs, chosen);
+    : props.flowPath !== undefined
+      ? flowTarget(props.flowPath, docs)
+      : nodeTarget(
+          componentPath === undefined ? props : { pagePath: componentPath, nodeId: widget, instanceEvents },
+          docs,
+          chosen,
+        );
   const doc = location === undefined ? undefined : docs[location.path];
   const steps: readonly Step[] = useMemo(() => (location === undefined ? [] : stepsAt(doc, location)), [doc, location]);
   const prefix = location === undefined ? null : stepsPointer(doc, location, pointerOf);
-  return { node, events, event, setEvent, location, doc, steps, prefix };
+  return { node, events, event, setEvent, widgets, widget, setWidget, location, doc, steps, prefix };
 }
 
 /** The scope the PXL language service needs for one input of a step: asked of the validator and kept for a moment. */
@@ -312,13 +380,29 @@ function noticeOf(t: ReturnType<typeof useTarget>, props: ActionGraphOverlayProp
   if (props.handlers !== undefined) {
     return t.events.length === 0 ? m.noEvents : undefined;
   }
-  if (props.nodeId === undefined || t.node === undefined) {
-    return m.noSelection;
+  if (props.flowPath !== undefined) {
+    return t.location === undefined ? m.unresolved : undefined;
+  }
+  if (t.node === undefined) {
+    return props.componentPath === undefined ? m.noSelection : m.noWidgets;
   }
   if (t.events.length === 0) {
     return m.noEvents;
   }
   return t.location === undefined ? m.unresolved : undefined;
+}
+
+/** The editor's title: the named flow or the component it edits, else the editor. */
+function titleOf(props: ActionGraphOverlayProps, docs: Readonly<Record<string, unknown>>, i18n: I18n): string {
+  const component = componentsIn(
+    props.componentPath === undefined ? [] : [{ path: props.componentPath, json: docs[props.componentPath] }],
+  )[0];
+  if (component !== undefined) {
+    return componentEventsMessages(i18n).actionsTitle(component.name);
+  }
+  const doc = props.flowPath === undefined ? undefined : docs[props.flowPath];
+  const key = isObj(doc) ? doc["key"] : undefined;
+  return typeof key === "string" ? flowsMessages(i18n).editorTitle(key) : actionGraphMessages(i18n).title;
 }
 
 function ProblemsSection({ problems, m }: { problems: readonly Problem[]; m: ActionGraphMessages }) {
@@ -347,6 +431,7 @@ export function ActionGraphOverlay(props: ActionGraphOverlayProps) {
   const session = useEditSession();
   const docs = useDocs(props.documents);
   const catalogue = useMemo(() => buildCatalogue(props.extras), [props.extras]);
+  const offered = useMemo(() => offeredEntries(catalogue), [catalogue]);
   const [layoutToken, setLayoutToken] = useState(0);
   const target = useTarget(props, docs);
   const { location, steps, prefix } = target;
@@ -354,6 +439,15 @@ export function ActionGraphOverlay(props: ActionGraphOverlayProps) {
   const problems = verdict.state === "done" ? verdict.problems : [];
   const byStep = useMemo(() => groupProblems(problems, prefix, steps), [problems, prefix, steps]);
   const pxlSource = usePxlSource(props.language, target);
+  // emitEvent names an event of the component whose widget is edited; nothing else has one to name (SCH-030). The app
+  // declares the ones emitHostEvent sends (HST-013).
+  const names = useMemo(
+    () => ({
+      componentEvent: isObj(target.doc) && target.doc["kind"] === "component" ? declaredEvents(target.doc) : [],
+      hostEvent: props.extras.hostEvents,
+    }),
+    [target.doc, props.extras.hostEvents],
+  );
   const applied = useRef(0);
 
   const apply = (recipe: Recipe, group?: string) => {
@@ -378,7 +472,7 @@ export function ActionGraphOverlay(props: ActionGraphOverlayProps) {
   const context: GraphContextValue | undefined =
     location === undefined
       ? undefined
-      : { steps, catalogue, canEdit, m, apply, problems: byStep, pxlSource, dropEntry, location };
+      : { steps, catalogue, names, canEdit, m, apply, problems: byStep, pxlSource, dropEntry, location };
   const notice = noticeOf(target, props, m);
 
   return (
@@ -390,7 +484,7 @@ export function ActionGraphOverlay(props: ActionGraphOverlayProps) {
         }
       }}
       size="full"
-      title={m.title}
+      title={titleOf(props, docs, i18n)}
       labels={{ close: m.close }}
       icon="flow-arrow"
       flush
@@ -417,11 +511,23 @@ export function ActionGraphOverlay(props: ActionGraphOverlayProps) {
       <SheetLayout
         {...(context === undefined
           ? {}
-          : { nav: <CataloguePanel catalogue={catalogue} canEdit={canEdit} m={m} onAdd={add} /> })}
+          : { nav: <CataloguePanel catalogue={offered} canEdit={canEdit} m={m} onAdd={add} /> })}
         {...(problems.length === 0 ? {} : { foot: <ProblemsSection problems={[...byStep.values()].flat()} m={m} /> })}
       >
         {target.events.length > 0 && (
           <div className="flex flex-wrap items-end gap-3">
+            {target.widgets.length > 0 && (
+              <div className="w-72">
+                <Field label={m.widget}>
+                  <Select
+                    label={m.widget}
+                    options={target.widgets}
+                    value={target.widget ?? ""}
+                    onValueChange={target.setWidget}
+                  />
+                </Field>
+              </div>
+            )}
             <div className="w-72">
               <Field label={m.event}>
                 <Select

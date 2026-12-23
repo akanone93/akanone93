@@ -7,7 +7,12 @@ import type { Problem } from "@plux/validator";
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "zustand";
 import { FieldGrid, SheetEmpty, SheetLayout, SheetNavHead, SheetSection } from "../../components/editor-sheet.tsx";
-import type { EditSession } from "../editor/index.ts";
+import { whileOpen } from "../../lib/steady.ts";
+import { sourceMessages } from "../designers/source.messages.ts";
+import { emptyOf, type TypeDecl, typeDecls } from "../designers/source-types.ts";
+import { LiteralField } from "../designers/source-value.tsx";
+import { isObject } from "../designers/use-document.ts";
+import { type EditSession, useSessionContents } from "../editor/index.ts";
 import {
   BlockedDeletePanel,
   buildWhereUsed,
@@ -22,7 +27,7 @@ import {
   baseTypes,
   type Container,
   composeType,
-  declaredTypes,
+  emptyDefault,
   freshName,
   nameProblem,
   type Persistence,
@@ -57,6 +62,10 @@ type Verdict =
   | { readonly state: "checking" }
   | { readonly state: "unavailable" }
   | { readonly state: "done"; readonly problems: readonly Problem[] };
+
+/** The declared type an expression is of, alone or in a list or a map. */
+const declaredIn = (type: string, types: readonly TypeDecl[]): TypeDecl | undefined =>
+  types.find((t) => t.name === parseType(type)?.base);
 
 const persistenceLabel = (m: StateMessages, p: Persistence): string => m[p];
 
@@ -97,14 +106,14 @@ function useVerdict(
 }
 
 /** The state designer V5 (STU-063): the plugin's state entries, edited through the plugin's edit pipeline. */
-export function StateDesignerOverlay(props: StateDesignerOverlayProps) {
+export const StateDesignerOverlay = whileOpen(function StateDesignerOverlay(props: StateDesignerOverlayProps) {
   const { i18n } = useLingui();
   const m = useMemo(() => stateMessages(i18n), [i18n]);
   const { session } = props;
   const canEdit = props.editable && props.pluginPath !== undefined;
   const path = props.pluginPath;
   const doc = useStore(session.store, (st) => (path === undefined ? undefined : st.docs[path]?.content));
-  const local = useStore(session.store, (st) => st.docs);
+  const local = useSessionContents(session);
   const entries = useMemo(() => readState(doc), [doc]);
   const [chosen, setChosen] = useState<string | undefined>(undefined);
   const [blocked, setBlocked] = useState<readonly Use[] | null>(null);
@@ -115,7 +124,7 @@ export function StateDesignerOverlay(props: StateDesignerOverlayProps) {
     () =>
       buildWhereUsed(
         props.documents.map((d) => {
-          const edited = local[d.path]?.content;
+          const edited = local[d.path];
           return edited === undefined ? d : { ...d, json: edited };
         }),
       ),
@@ -123,14 +132,17 @@ export function StateDesignerOverlay(props: StateDesignerOverlayProps) {
   );
   const uses = (name: string): readonly Use[] => checkStateDelete(index_, props.pluginId, name).incoming;
   const types = useMemo(
-    () => declaredTypes(doc, props.documents.find((d) => d.kind === "app")?.json),
+    () => typeDecls(...[doc, props.documents.find((d) => d.kind === "app")?.json].filter(isObject)),
     [doc, props.documents],
   );
   const verdict = useVerdict(props.open, path, doc, index, props.validatePage);
 
   const edit = (id: string, field: string, value: unknown) => {
     if (canEdit && path !== undefined) {
-      session.edit(path, setFieldRecipe(id, field, value), { group: `state:${id}:${field}` });
+      // A declared type has an empty value of its own, which the plain defaults do not know.
+      const empty = (type: string) =>
+        declaredIn(type, types) === undefined ? emptyDefault(type) : emptyOf(type, types);
+      session.edit(path, setFieldRecipe(id, field, value, empty), { group: `state:${id}:${field}` });
     }
   };
   const add = () => {
@@ -245,12 +257,12 @@ export function StateDesignerOverlay(props: StateDesignerOverlayProps) {
       />
     </Dialog>
   );
-}
+});
 
 interface FormProps {
   readonly entry: StateEntry;
   readonly others: readonly string[];
-  readonly types: readonly string[];
+  readonly types: readonly TypeDecl[];
   readonly canEdit: boolean;
   readonly m: StateMessages;
   readonly verdict: Verdict;
@@ -259,12 +271,16 @@ interface FormProps {
 }
 
 function EntryForm({ entry, others, types, canEdit, m, verdict, onEdit, onRemove }: FormProps) {
+  const { i18n } = useLingui();
   const [name, setName] = useState(entry.name);
   const [text, setText] = useState(entry.defaultText);
+  // A change of type can replace the default in the document; typing leaves the text as typed.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-seeded only when the type changes
+  useEffect(() => setText(entry.defaultText), [entry.type]);
   const nameIssue = nameProblem(name, others);
   const parsedDefault = parseDefault(text);
   const parts = parseType(entry.type);
-  const baseOptions = [...baseTypes, ...types].map((t) => ({ value: t, label: t }));
+  const baseOptions = [...baseTypes, ...types.map((t) => t.name)].map((t) => ({ value: t, label: t }));
   const setType = (next: Partial<NonNullable<typeof parts>>) => {
     if (parts !== undefined) {
       onEdit("type", composeType({ ...parts, ...next }));
@@ -355,6 +371,16 @@ function EntryForm({ entry, others, types, canEdit, m, verdict, onEdit, onRemove
       <SheetSection title={m.sectionValue} icon="sliders">
         {entry.computed ? (
           <p className="text-caption text-muted-foreground">{m.computedNote}</p>
+        ) : declaredIn(entry.type, types) !== undefined ? (
+          <LiteralField
+            form={{ canEdit, types, m: sourceMessages(i18n) }}
+            type={entry.type}
+            label={m.defaultForm}
+            jsonLabel={m.defaultValue}
+            invalid={m.notJson}
+            value={parseDefault(entry.defaultText)?.value}
+            onChange={(value) => onEdit("default", value)}
+          />
         ) : (
           <Field label={m.defaultValue} error={parsedDefault === undefined ? m.notJson : undefined}>
             <Input

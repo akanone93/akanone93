@@ -7,6 +7,7 @@ import { Field, Input, StatusPill } from "@plux/ui";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { PageEmpty } from "../../components/page.tsx";
+import { EnvironmentPicker } from "../releases/environment-picker.tsx";
 import { Frame, fmt, Table } from "./parts.tsx";
 import { securityMessages } from "./security.messages.ts";
 import { useDevices, useEnvironment, useScope } from "./use-security.ts";
@@ -29,6 +30,7 @@ export function DevicesPage(): ReactElement {
       id="devices-title"
       title={m.devicesTitle}
       caption={m.devicesCaption}
+      actions={<EnvironmentPicker />}
       loading={environment.loading || devices.isPending}
       failed={environment.failed || devices.isError}
       error={devices.error}

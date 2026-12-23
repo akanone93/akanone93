@@ -12,6 +12,7 @@ import {
   moveScreen,
   redirectIncoming,
   removeOutgoing,
+  renameType,
   undoStep,
 } from "./change-set.ts";
 import {
@@ -20,6 +21,7 @@ import {
   checkPluginDelete,
   checkScreenDelete,
   checkStateDelete,
+  checkTypeDelete,
   componentKeyEffects,
   isBlocked,
   type LoadedDoc,
@@ -344,6 +346,101 @@ describe("[STU-063] state entries in the where-used index", () => {
   test("a computed expression of another entry counts as a use", () => {
     const check = checkStateDelete(buildWhereUsed(docs), "p1", "base");
     expect(check.incoming.map((u) => u.pointer)).toEqual(["/state/0/computed"]);
+  });
+});
+
+describe("[STU-072] [SCH-010] declared types in the where-used index", () => {
+  const plugin = (id: string, json: object): LoadedDoc => ({
+    pluginId: id,
+    path: `plugins/${id}/plugin.json`,
+    kind: "plugin",
+    revision: 1,
+    json: { kind: "plugin", id, name: id, ...json },
+  });
+  const all: LoadedDoc[] = [
+    {
+      pluginId: "",
+      path: "app.json",
+      kind: "app",
+      revision: 1,
+      json: {
+        kind: "app",
+        name: "Bank",
+        types: [{ name: "Account", fields: [{ name: "id", type: "string" }] }],
+        hostEvents: [{ name: "opened", fields: [{ name: "account", type: "Account?" }] }],
+      },
+    },
+    plugin("L", {
+      types: [
+        { name: "Loan", fields: [{ name: "next", type: "Loan?" }] },
+        { name: "Offer", fields: [{ name: "loans", type: "map<string,Loan>" }] },
+      ],
+      state: [{ name: "loan", type: "Loan?", default: { type: "Loan" }, migration: { from: "Loan", value: {} } }],
+      dataSources: [
+        {
+          name: "loans",
+          type: "list<Loan>",
+          mock: [{ type: "Loan" }],
+          config: { responseType: "Offer", operations: { create: { input: "Loan", output: "Account" } } },
+        },
+      ],
+      collections: [{ key: "saved", fields: [{ name: "loan", type: "Loan" }] }],
+    }),
+    {
+      pluginId: "L",
+      path: "plugins/L/pages/loan.page.json",
+      kind: "page",
+      revision: 1,
+      json: {
+        kind: "page",
+        id: "p1",
+        title: "Loan",
+        params: [{ name: "loan", type: "Loan" }],
+        result: "Loan?",
+        root: { id: "n", type: "Loan", props: { type: "Loan" } },
+      },
+    },
+    plugin("C", { state: [{ name: "mine", type: "list<Account>" }], params: [{ name: "x", type: "Loan" }] }),
+  ];
+
+  test("every type expression that names a type is a use of it, a value or a widget's type is none", () => {
+    const uses = buildWhereUsed(all).usesOf("type", "Loan");
+    expect(uses.map((u) => `${u.path.split("/").at(-1)}#${u.pointer} ${u.fromTitle}`)).toEqual([
+      "plugin.json#/types/0/fields/0/type L › Loan",
+      "plugin.json#/types/1/fields/0/type L › Offer",
+      "plugin.json#/state/0/type L › loan",
+      "plugin.json#/state/0/migration/from L › loan",
+      "plugin.json#/collections/0/fields/0/type L › saved",
+      "plugin.json#/dataSources/0/type L › loans",
+      "plugin.json#/dataSources/0/config/operations/create/input L › loans",
+      "loan.page.json#/result Loan",
+      "loan.page.json#/params/0/type Loan › loan",
+    ]);
+  });
+
+  test("a type is deleted only when nothing but itself names it", () => {
+    const index = buildWhereUsed(all);
+    expect(checkTypeDelete(index, "L", "Loan").incoming.length).toBe(8);
+    expect(checkTypeDelete(index, "", "Account").incoming.map((u) => u.path)).toEqual([
+      "app.json",
+      "plugins/L/plugin.json",
+      "plugins/C/plugin.json",
+    ]);
+    const alone = [plugin("L", { types: [{ name: "Loan", fields: [{ name: "next", type: "Loan?" }] }] })];
+    expect(isBlocked(checkTypeDelete(buildWhereUsed(alone), "L", "Loan"))).toBe(false);
+  });
+
+  test("a rename takes every use along: in its plugin, or in the whole app for one of the app's", () => {
+    const own = applyAll(all, renameType(all, buildWhereUsed(all), "L", "Loan", "Credit"));
+    const index = buildWhereUsed(own);
+    expect(index.usesOf("type", "Loan")).toEqual([]);
+    expect(index.usesOf("type", "Credit").length).toBe(9);
+    expect(JSON.stringify(own)).toContain('"type":"map<string,Credit>"');
+    expect(JSON.stringify(own)).toContain('"mock":[{"type":"Loan"}]');
+    const wide = renameType(all, buildWhereUsed(all), "", "Account", "BankAccount");
+    expect(wide.map((d) => d.pluginId)).toEqual(["", "L", "C"]);
+    expect(JSON.stringify(applyAll(all, wide))).toContain('"type":"list<BankAccount>"');
+    expect(renameType(all, buildWhereUsed(all), "C", "Loan", "Credit")).toEqual([]);
   });
 });
 

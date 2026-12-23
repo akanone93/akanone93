@@ -152,12 +152,15 @@ export function IconField({
   name,
   value,
   readOnly = false,
+  required = false,
   onChange,
   onEnd,
 }: {
   readonly name: string;
   readonly value: unknown;
   readonly readOnly?: boolean;
+  /** An icon that must be there cannot be cleared, only replaced. */
+  readonly required?: boolean;
   readonly onChange: (value: unknown) => void;
   readonly onEnd: () => void;
 }): ReactElement {
@@ -217,9 +220,11 @@ export function IconField({
             onPick={(n) => pick({ name: n, set })}
           />
         )}
-        <button type="button" className="color-clear" onClick={() => pick(undefined)}>
-          {m.clear}
-        </button>
+        {!required && (
+          <button type="button" className="color-clear" onClick={() => pick(undefined)}>
+            {m.clear}
+          </button>
+        )}
       </PopoverContent>
     </Popover>
   );

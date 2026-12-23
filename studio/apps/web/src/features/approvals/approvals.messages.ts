@@ -217,6 +217,11 @@ export function approvalsMessages(i18n: I18n) {
       message: "You need the permission to decide approvals.",
       comment: "Shown beside disabled decision buttons.",
     }),
+    decideOwnRequest: i18n._({
+      id: "approvals.decideOwnRequest",
+      message: "You asked for this change, so another person has to decide it.",
+      comment: "Shown beside the decision buttons of a request the reader made (four-eyes rule).",
+    }),
     decideFailed: i18n._({
       id: "approvals.decideFailed",
       message: "The decision was not recorded.",
@@ -269,10 +274,10 @@ export function approvalsMessages(i18n: I18n) {
     colName: i18n._({ id: "approvals.colName", message: "Name", comment: "Column heading." }),
     colVersion: i18n._({ id: "approvals.colVersion", message: "Version", comment: "Column heading." }),
     colRequires: i18n._({ id: "approvals.colRequires", message: "Requires", comment: "Column heading." }),
-    requires: ({ n }: { n: string }) =>
+    requires: ({ n }: { n: number }) =>
       i18n._({
         id: "approvals.requires",
-        message: "{n} approvals",
+        message: "{n, plural, one {# approval} other {# approvals}}",
         values: { n },
         comment: "The number of approvals a policy requires.",
       }),
@@ -358,10 +363,10 @@ export function approvalsMessages(i18n: I18n) {
       message: "The draft does not apply to this change.",
       comment: "Result.",
     }),
-    simRequired: ({ n }: { n: string }) =>
+    simRequired: ({ n }: { n: number }) =>
       i18n._({
         id: "approvals.simRequired",
-        message: "{n} approvals needed in all.",
+        message: "{n, plural, one {# approval needed in all.} other {# approvals needed in all.}}",
         values: { n },
         comment: "Result.",
       }),
@@ -380,10 +385,10 @@ export function approvalsMessages(i18n: I18n) {
       message: "This draft uses stages or distinct teams, which need the enterprise edition to save.",
       comment: "Warning.",
     }),
-    simDescribe: ({ approvers }: { approvers: string }) =>
+    simDescribe: ({ approvers }: { approvers: number }) =>
       i18n._({
         id: "approvals.simDescribe",
-        message: "{approvers} approval(s)",
+        message: "{approvers, plural, one {# approval} other {# approvals}}",
         values: { approvers },
         comment: "Short description of a requirement.",
       }),
@@ -464,6 +469,16 @@ export function approvalsMessages(i18n: I18n) {
     changeChanged: i18n._({ id: "approvals.changeChanged", message: "Changed", comment: "A change in a release." }),
     kindPage: i18n._({ id: "approvals.kindPage", message: "Page", comment: "The kind of a changed document." }),
     kindAction: i18n._({ id: "approvals.kindAction", message: "Action", comment: "The kind of a changed document." }),
+    kindDataSource: i18n._({
+      id: "approvals.kindDataSource",
+      message: "Data source",
+      comment: "The kind of a changed document.",
+    }),
+    kindFunction: i18n._({
+      id: "approvals.kindFunction",
+      message: "Function",
+      comment: "The kind of a changed document.",
+    }),
     kindTranslation: i18n._({
       id: "approvals.kindTranslation",
       message: "Translation",

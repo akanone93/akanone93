@@ -143,20 +143,60 @@ const entryAt = (d: DocumentDraft, id: string): Obj | undefined => {
   return list.find((e): e is Obj => isObj(e) && e["id"] === id);
 };
 
-/** The recipe that appends an entry to a plugin's `state`. */
+/** The plainest value of each type that has one. An asset and a route have none: each is one the app holds. */
+const EMPTY: Readonly<Record<string, () => unknown>> = {
+  string: () => "",
+  bool: () => false,
+  int: () => 0,
+  double: () => 0,
+  decimal: () => "0",
+  duration: () => 0,
+  money: () => ({ amount: "0", currency: "EUR" }),
+  date: () => "2000-01-01",
+  dateTime: () => "2000-01-01T00:00:00Z",
+  color: () => "#000000",
+};
+
+/** The default a new or retyped entry holds; `undefined` when the type has no obvious empty value. */
+export function emptyDefault(type: string): unknown {
+  if (type.endsWith("?")) {
+    return null;
+  }
+  if (type.startsWith("list<")) {
+    return [];
+  }
+  if (type.startsWith("map<")) {
+    return {};
+  }
+  return EMPTY[type]?.();
+}
+
+/** The recipe that appends an entry to a plugin's `state`; the schema wants a default (STA-002). */
 export function addEntryRecipe(entry: { id: string; name: string; type: string }): (d: DocumentDraft) => void {
   return (d) => {
     const list = Array.isArray(d["state"]) ? (d["state"] as unknown[]) : [];
-    d["state"] = [...list, { ...entry, persistence: "memory" }];
+    d["state"] = [...list, { ...entry, default: emptyDefault(entry.type), persistence: "memory" }];
   };
 }
 
-/** The recipe that sets one field of an entry, or removes it for `undefined`. */
-export function setFieldRecipe(id: string, field: string, value: unknown): (d: DocumentDraft) => void {
+/** The recipe that sets one field of an entry, or removes it for `undefined`; `empty` knows the default of a type. */
+export function setFieldRecipe(
+  id: string,
+  field: string,
+  value: unknown,
+  empty: (type: string) => unknown = emptyDefault,
+): (d: DocumentDraft) => void {
   return (d) => {
     const e = entryAt(d, id);
     if (e === undefined) {
       return;
+    }
+    // A default nobody has changed follows the type.
+    if (field === "type" && JSON.stringify(e["default"]) === JSON.stringify(empty(String(e["type"])))) {
+      const next = empty(String(value));
+      if (next !== undefined) {
+        e["default"] = next;
+      }
     }
     if (value === undefined) {
       delete e[field];

@@ -3,12 +3,12 @@
 
 import { useLingui } from "@lingui/react";
 import { AlertDialog } from "@plux/ui";
-import type { ReactElement } from "react";
+import { memo, type ReactElement } from "react";
 import type { GhostTarget } from "./ghosts.ts";
 import { pluginCanvasMessages } from "./plugin-canvas.messages.ts";
 
 /** D21: the confirmation before a ghost screen opens on its own plugin's canvas (STU-053). */
-export function GhostLeaveDialog(props: {
+export const GhostLeaveDialog = memo(function GhostLeaveDialog(props: {
   readonly ghost: GhostTarget | null;
   readonly onCancel: () => void;
   readonly onOpen: (ghost: GhostTarget) => void;
@@ -29,4 +29,4 @@ export function GhostLeaveDialog(props: {
       }}
     />
   );
-}
+});

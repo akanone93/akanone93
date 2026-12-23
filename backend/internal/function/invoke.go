@@ -43,7 +43,8 @@ type Environment interface {
 }
 
 // Runner runs one invocation on the function runner role (ADR-0064). An
-// error is a *plxerr.Error carrying the runner's code.
+// error is a *plxerr.Error carrying the runner's code; the response beside
+// it is nil or holds only what the function logged before it failed.
 type Runner interface {
 	Run(ctx context.Context, req *fnpb.FunctionRunnerServiceInvokeRequest) (*fnpb.FunctionRunnerServiceInvokeResponse, error)
 }
@@ -565,10 +566,10 @@ func (i *Invoker) run(ctx context.Context, lim limits.Set, s runSpec) (*fnpb.Fun
 		Limits: lm.proto(), Capabilities: capabilitiesOf(decl.Capabilities), Claims: s.claims, Grant: string(grant), Depth: s.depth,
 		Traceparent: s.traceparent, App: s.app, Environment: s.env, AssuranceLevel: s.assurance, Env: env,
 	})
+	i.record(ctx, s, resp)
 	if err != nil {
 		return nil, err //nolint:wrapcheck // a domain error
 	}
-	i.record(ctx, s, resp)
 	return resp, nil
 }
 

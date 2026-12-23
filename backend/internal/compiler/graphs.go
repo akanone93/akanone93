@@ -222,7 +222,20 @@ func (u *unit) checkInputs(g *graph, a *registry.Action, input map[string]json.R
 			out = append(out, &prop{name: in.Name, id: in.ID, ptr: ic.ptr, value: v})
 		}
 	}
+	u.paramsLeftOut(g, a.Name, input, c, ptr)
 	return out
+}
+
+// paramsLeftOut checks a step that opens a route without params, which
+// must miss none of the route's required parameters (NAV-001, SCH-025).
+func (u *unit) paramsLeftOut(g *graph, action string, input map[string]json.RawMessage, c vctx, ptr string) {
+	switch action {
+	case "navigate", "openDialog", "openBottomSheet":
+		if _, set := input["params"]; !set {
+			c.ptr = ptr + plxerr.Pointer("input", "params")
+			u.routeParams(g, json.RawMessage("{}"), nil, c)
+		}
+	}
 }
 
 // checkInput checks one input.
@@ -622,19 +635,12 @@ func (u *unit) routeParams(g *graph, raw json.RawMessage, _ *texpr, c vctx) *val
 	if r == nil {
 		return nil // the route input reports it
 	}
-	var params []schema.Param
-	switch {
-	case r.page != nil:
-		params = r.page.doc.Params
-	default:
-		params = r.native.Params
-	}
 	pc := c
 	pc.code = plxerr.RouteParameterTypeInvalid
 	if r.page != nil {
 		pc.pl = r.page.plugin
 	}
-	return u.namedParams(raw, params, "route "+strconv.Quote(r.name), pc)
+	return u.namedParams(raw, r.params(), "route "+strconv.Quote(r.name), pc)
 }
 
 // paramCodes are the codes a check of named values reports: for the form

@@ -224,10 +224,15 @@ var textNames = map[string]bool{
 	"labelText": true, "hintText": true, "helperText": true, "title": true, "retryLabel": true,
 }
 
+// selfNamed are the widgets Flutter names itself, in the app's language:
+// their button carries the tooltip "Back" or "Close" of
+// MaterialLocalizations.
+var selfNamed = map[string]bool{"BackButton": true, "CloseButton": true}
+
 // accessibleName warns when an interactive node has no semantics label
 // and no text in its subtree (A11Y-002).
 func (u *unit) accessibleName(n *node) {
-	if n.widget == nil || !n.widget.Interactive {
+	if n.widget == nil || !n.widget.Interactive || selfNamed[n.widget.Type] {
 		return
 	}
 	u.a11y.examined(checkAccessibleName)

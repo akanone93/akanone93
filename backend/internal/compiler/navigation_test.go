@@ -32,6 +32,18 @@ func tab(key, route string) string {
 	return `{"key": "` + key + `", "label": "` + key + `", "icon": {"name": "home"}, "initialRoute": "` + route + `"}`
 }
 
+// opensAlone gives the parameters of the calculator page and of the native
+// route a default, as a route that a tab or the not-found page opens needs.
+func opensAlone(t *testing.T, m fstest.MapFS) {
+	onPage(func(t *testing.T, doc map[string]any) {
+		doc["params"].([]any)[0].(map[string]any)["default"] = "personal-loan"
+	})(t, m)
+	edit(t, m, "native-catalogue.json", func(doc map[string]any) {
+		route := doc["routes"].([]any)[0].(map[string]any)
+		route["params"].([]any)[0].(map[string]any)["default"] = "main"
+	})
+}
+
 // withStep adds a step to the calculate graph after its last one.
 func withStep(step string) func(*testing.T, fstest.MapFS) {
 	return graphDoc(func(t *testing.T, doc map[string]any) {
@@ -99,6 +111,14 @@ func navigationCases() []invalidCase {
 		{
 			name: "tab opening an unknown route", edit: withNavigation(`{"shells": [{"key": "main", "tabs": [` + tab("a", "loan-calculator") + `, ` + tab("b", "nowhere") + `]}]}`),
 			code: plxerr.UnknownRoute, file: "app.json", ptr: "/navigation/shells/0/tabs/1/initialRoute",
+		},
+		{
+			name: "tab opening a page that needs a parameter", edit: withNavigation(`{"shells": [{"key": "main", "tabs": [` + tab("a", "account-overview") + `, ` + tab("b", "loan-calculator") + `]}]}`),
+			code: plxerr.RouteParameterMissing, file: "app.json", ptr: "/navigation/shells/0/tabs/1/initialRoute",
+		},
+		{
+			name: "not-found page that needs a parameter", edit: withNavigation(`{"notFound": "loan-calculator"}`),
+			code: plxerr.RouteParameterMissing, file: "app.json", ptr: "/navigation/notFound",
 		},
 		{
 			name: "tab label of the wrong type", edit: withNavigation(`{"shells": [{"key": "main", "tabs": [
@@ -281,6 +301,7 @@ func TestNavigationCompiles(t *testing.T) {
 		doc["push"] = raw(t, `{"enabled": true, "payloadKey": "data.plux"}`)
 		doc["hostEvents"] = raw(t, submitted)
 	})(t, m)
+	opensAlone(t, m)
 	onPage(func(t *testing.T, doc map[string]any) { doc["result"] = "decimal" })(t, m)
 	graphDoc(func(t *testing.T, doc map[string]any) {
 		steps := doc["steps"].([]any)
@@ -341,6 +362,7 @@ func TestNavigationIsEncoded(t *testing.T) {
 		doc["navigation"] = raw(t, `{"notFound": "loan-calculator", "shells": [{"key": "main", "tabs": [`+
 			tab("loans", "loan-calculator")+`, `+tab("account", "account-overview")+`]}]}`)
 	})(t, m)
+	opensAlone(t, m)
 	onPage(func(t *testing.T, doc map[string]any) { doc["result"] = "decimal" })(t, m)
 	res := compileFS(m)
 	if len(res.Diagnostics) > 0 {

@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
+import { type CSSProperties, memo, type ReactNode, useEffect, useRef } from "react";
+import { useFollowView } from "../app-canvas/use-follow-view.ts";
 import type { NodeProblem } from "../problems/problem-nodes.ts";
 import { A11Y_TEXT_ZOOM, badgeAt, keepApart, type Label, tagAbove, tagBelow } from "./a11y-labels.ts";
 import { type LowContrast, smallTarget } from "./a11y-marks.ts";
@@ -748,34 +749,6 @@ function InsertionMark({ indicator: i, view }: { indicator: Box; view: View }): 
   );
 }
 
-/**
- * Redraws the overlay whenever the view moves, whatever moved it — the pointer, the wheel, the zoom buttons, a panel
- * revealing a node, the URL — by comparing the view once a frame. Without it a pan made outside the canvas left the
- * marks where the view had been.
- */
-function useFollowView(store: OverlayStore, surface: () => CanvasSurface | null): void {
-  const latest = useRef(surface);
-  latest.current = surface;
-  useEffect(() => {
-    if (typeof requestAnimationFrame === "undefined") {
-      return undefined;
-    }
-    let last = "";
-    let frame = 0;
-    const tick = () => {
-      const v = latest.current()?.viewport;
-      const now = v === undefined ? "" : `${v.x}:${v.y}:${v.zoom}`;
-      if (now !== last) {
-        last = now;
-        store.viewChanged();
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [store]);
-}
-
 /** Where the single selected widget's name tag is, and the widgets the pointer and the selection are on. */
 function selectionMarks(
   selected: readonly { readonly id: string; readonly box: Box }[],
@@ -861,14 +834,23 @@ function DropNotice({ store, view, nodes }: { store: OverlayStore; view: View; n
  * drop lands in. It follows the view on every pan and zoom; the worker draws nothing of
  * it, so the screens never re-render for the pointer.
  */
-export function InteractionOverlay(props: {
+export const InteractionOverlay = memo(function InteractionOverlay(props: {
   readonly store: OverlayStore;
   readonly surface: () => CanvasSurface | null;
   readonly selection: Selection;
   readonly nodes: OverlayNodes;
 }): ReactNode {
   const state = useOverlayState(props.store);
-  useFollowView(props.store, props.surface);
+  // The marks follow the view whatever moved it: without this a pan made outside the canvas (the zoom buttons, a panel
+  // revealing a node, the URL) left them where the view had been.
+  const drawn = useRef("");
+  useFollowView(props.surface, (v) => {
+    const now = `${v.x}:${v.y}:${v.zoom}`;
+    if (now !== drawn.current) {
+      drawn.current = now;
+      props.store.viewChanged();
+    }
+  });
   const surface = props.surface();
   if (surface === null) {
     return null;
@@ -938,4 +920,4 @@ export function InteractionOverlay(props: {
       <DropNotice store={props.store} view={view} nodes={nodes} />
     </>
   );
-}
+});

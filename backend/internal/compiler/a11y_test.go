@@ -372,6 +372,20 @@ func TestListItemsGiveAccessibleNames_A11Y_002(t *testing.T) {
 	}
 }
 
+// A back and a close button carry Flutter's own localised name.
+//
+// Verifies: A11Y-002.
+func TestBackAndCloseButtonsNameThemselves_A11Y_002(t *testing.T) {
+	t.Parallel()
+	for typ, want := range map[string]int{"BackButton": 0, "CloseButton": 0, "IconButton": 1} {
+		node := `{"id": "%ID%", "type": "` + typ + `", "props": {"color": "#000000"}}`
+		res := compileFS(a11yProject(t, "standard", "#000000", "#FFFFFF", "["+node+"]"))
+		if got := findings(res, plxerr.AccessibleNameMissing); len(got) != want {
+			t.Errorf("%s: %d PLX-1401, want %d:\n%s", typ, len(got), want, list(res.Diagnostics))
+		}
+	}
+}
+
 // Verifies: A11Y-002, A11Y-003, A11Y-004.
 func TestSeverityFollowsTheProfile_A11Y_002(t *testing.T) {
 	t.Parallel()

@@ -8,18 +8,20 @@ import { frameId, overflowId, type ScreenHeight } from "@plux/canvas";
 import { limitDefault } from "@plux/schema";
 import { Icon } from "@plux/ui";
 import { useNavigate, useParams, useRouteContext, useSearch } from "@tanstack/react-router";
-import { type ReactElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { memo, type ReactElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { shallow } from "zustand/shallow";
 import { CanvasLoading, useFirstLoad } from "../../components/canvas-loading.tsx";
 import { canvasViewKey, rememberedView, rememberView } from "../../lib/canvas-view-memory.ts";
 import { useScopedCommands } from "../../lib/commands/index.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import type { RouterContext } from "../../router.tsx";
-import { ActionGraphHost } from "../action-graph/index.ts";
+import { ActionGraphHost, ComponentsSection, declaredEvents, FlowsSection } from "../action-graph/index.ts";
 import { useSceneTheme } from "../app-canvas/scene-theme.ts";
 import { useScreenImages } from "./screen-images.ts";
 import "./plugin-editor.css";
 import { sizeClassOf } from "@plux/layout";
 import type { Problem } from "@plux/validator";
+import { useHandler, useKept, useKeptList, useMessages } from "../../lib/steady.ts";
 import { useCurrentUser } from "../../lib/use-current-user.ts";
 import { appCanvasMessages } from "../app-canvas/app-canvas.messages.ts";
 import { CanvasStatus } from "../app-canvas/canvas-chrome.tsx";
@@ -30,7 +32,7 @@ import type { DrawerTab } from "../devices/drawer-model.ts";
 import { screenMocks } from "../devices/screen-params.ts";
 import { tabEditorSession } from "../editor/document-transport.ts";
 import type { EditSession } from "../editor/edit-session.ts";
-import { EditorProvider, useCanEdit, useEditor, useEditSession } from "../editor/editor-provider.tsx";
+import { EditorProvider, useCanEdit, useContents, useEditor, useEditSession } from "../editor/editor-provider.tsx";
 import { SaveStateChip } from "../editor/save-state.tsx";
 import { UndoCommands } from "../editor/undo-commands.tsx";
 import { UndoManager } from "../editor/undo-stack.ts";
@@ -76,6 +78,7 @@ import { useFunctionList, useValidation, type Validation } from "../problems/use
 import { browserValidator } from "../problems/validator-client.ts";
 import { RustEditorHost } from "../rust-editor/index.ts";
 import { useStateTarget } from "../state-designer/index.ts";
+import { TypesSection } from "../types/index.ts";
 import { a11yMarksOf } from "./a11y-marks.ts";
 import { assetUses, replaceAssetRecipe } from "./asset-uses.ts";
 import { bindingMarks } from "./binding-marks.ts";
@@ -89,13 +92,14 @@ import {
 } from "./canvas-problems.ts";
 import { targetHas, useClipboard } from "./clipboard/use-clipboard.tsx";
 import { useCopyOver } from "./clipboard/use-copy-over.ts";
-import { componentsOf, instanceMarks } from "./component-instances.ts";
+import { componentsOf, type InstanceMark, instanceMarks, instanceRef } from "./component-instances.ts";
 import { evaluateCondition } from "./conditions.ts";
 import { ContextToolbar } from "./context-toolbar.tsx";
 import { designScopes, formKey } from "./design-scope.ts";
 import { DeviceBayHost } from "./device-bay-host.tsx";
 import { useDeviceFonts } from "./device-fonts.ts";
-import { dynamicAssetsOf } from "./dynamic-assets.ts";
+import { DropThrough } from "./drop-through.tsx";
+import { assetIdsByKey, dynamicAssetsOf } from "./dynamic-assets.ts";
 import { ExtraOverlays } from "./extra-overlays.tsx";
 import { GhostLeaveDialog } from "./ghost-dialog.tsx";
 import {
@@ -151,7 +155,7 @@ import type { ScreenRequest } from "./screens-controller.tsx";
 import { ScreensController } from "./screens-controller.tsx";
 import { useScriptFonts } from "./script-fonts.ts";
 import { canvasCommands, type StructureKind } from "./select/canvas-commands.ts";
-import { type EditFn, findNode } from "./select/edits.ts";
+import { type EditFn, type EditPageFn, findNode } from "./select/edits.ts";
 import type { Box } from "./select/geometry.ts";
 import { structureEdit } from "./select/gesture.ts";
 import { handleKey } from "./select/keys.ts";
@@ -159,7 +163,7 @@ import { announce } from "./select/live-region.ts";
 import { createOverlayStore } from "./select/overlay-store.ts";
 import * as sel from "./select/selection.ts";
 import { useSelectionStore } from "./select/store.ts";
-import { indexNodes, itemIdOf, type NodeIndex, screenOfItem } from "./select/tree.ts";
+import { indexNodes, itemIdOf, type NodeIndex, sameIndex, screenOfItem } from "./select/tree.ts";
 import type { PointerTool, TargetPlaces } from "./select/use-canvas-pointer.ts";
 import { useWithSessionDocs } from "./session-docs.ts";
 import { snapSize } from "./spacing-handles.ts";
@@ -550,11 +554,31 @@ const COMPARE_SETTLE_MS = 400;
 /** How long the view must rest before its place is written to the URL and remembered (#214). */
 const VIEW_SETTLE_MS = 200;
 
+/** No findings, as one list: a new one per render would render what shows them. */
+const NO_PROBLEMS: readonly Problem[] = [];
+
+/** The same document of the plugin saying the same, whatever its saved copy is. */
+const sameDocument = (
+  a: { readonly path: string; readonly kind: string; readonly parsed: unknown },
+  b: { readonly path: string; readonly kind: string; readonly parsed: unknown },
+): boolean => a.path === b.path && a.kind === b.kind && a.parsed === b.parsed;
+
+/** The same screen at the same place with the same content. */
+const sameScreen = (a: PlacedScreen, b: PlacedScreen): boolean =>
+  a.at.x === b.at.x && a.at.y === b.at.y && shallow({ ...a, at: null }, { ...b, at: null });
+
+/** The same instances marked the same. */
+const sameMarks = (a: ReadonlyMap<string, InstanceMark>, b: ReadonlyMap<string, InstanceMark>): boolean =>
+  a.size === b.size && [...a].every(([id, mark]) => shallow(mark, b.get(id)));
+
+const sameEvents = (a: ReadonlyMap<string, readonly string[]>, b: ReadonlyMap<string, readonly string[]>): boolean =>
+  a.size === b.size && [...a].every(([id, events]) => shallow(events, b.get(id)));
+
 /** The next request to open the console on Problems: a new number, so the same tab opens again. */
 const problemsRequest = (r: { readonly n: number } | undefined) => ({ tab: "problems" as const, n: (r?.n ?? 0) + 1 });
 
 /** The end of the plugin canvas's top bar: the selection, the save state, the problem counts and the theme switch. */
-function PluginStatus(props: {
+const PluginStatus = memo(function PluginStatus(props: {
   readonly ids: readonly string[];
   readonly index: NodeIndex;
   readonly validation: Validation;
@@ -573,7 +597,7 @@ function PluginStatus(props: {
       <ProblemCounts validation={props.validation} onOpen={props.onProblems} />
     </CanvasStatus>
   );
-}
+});
 
 /** The top bar's line about the selection: nothing, one widget by its type, or how many. */
 function selectionText(
@@ -838,7 +862,7 @@ function PluginCanvasView({
   editorSessionId: string;
 }) {
   const { i18n } = useLingui();
-  const m = pluginCanvasMessages(i18n);
+  const m = useMessages(pluginCanvasMessages);
   const params = useParams({ strict: false }) as { org?: string; app?: string; plugin?: string };
   const assets = useAssetsTab(editorSessionId);
   const search = useSearch({ strict: false }) as { x?: number; y?: number; z?: number; focus?: string; node?: string };
@@ -857,13 +881,17 @@ function PluginCanvasView({
   const functionList = useFunctionList();
   const loaded = useValidation(createValidator, appDocs.data, docs.data, assetNames, functionList);
   const stateTarget = useStateTarget(docs.data, appDocs.data);
-  const local = useEditor((st) => st.docs);
+  const contents = useContents();
   const parsed = useMemo(() => (docs.data ?? []).map((d) => ({ ...d, parsed: documentJson(d) })), [docs.data]);
   // The editor's documents, unsaved edits included, over the server's (STU-121); untouched documents keep
-  // their parsed objects, so the canvas lays out again only the screens whose root changed.
-  const live = useMemo(
-    () => parsed.map((d) => (local[d.path] === undefined ? d : { ...d, parsed: local[d.path]?.content })),
-    [parsed, local],
+  // their parsed objects, so the canvas lays out again only the screens whose root changed. A save that lands changes
+  // the server's copies and not what is drawn: the list stays the same, and nothing is worked out again for it.
+  const live = useKeptList(
+    useMemo(
+      () => parsed.map((d) => (contents[d.path] === undefined ? d : { ...d, parsed: contents[d.path] })),
+      [parsed, contents],
+    ),
+    sameDocument,
   );
   // Each page checked in full — semantic and policy checks, budgets, expensive animations — and again after an edit:
   // the counts, the Problems panel and the problems pinned to widgets show them (PC-34, SCH-040).
@@ -888,7 +916,10 @@ function PluginCanvasView({
     const cutWords = (widget: string, side: string, pixels: number) =>
       m.flexOverflow(widget, side, pixels, cut.width, cut.height);
     return withProblems(pageChecks, [
-      ...unbuiltProblems(unbuiltKey, live, m.unbuiltWidget, m.unboundedFlex),
+      ...unbuiltProblems(unbuiltKey, live, m.unbuiltWidget, {
+        failsInDebug: m.unboundedFlex,
+        unsized: m.unsizedWidget,
+      }),
       ...(range === null ? flexOverflowProblems(cut.key, live, cutWords) : deviceRangeProblems(range, live, i18n)),
       ...deviceProblems(
         devices.reports,
@@ -903,6 +934,7 @@ function PluginCanvasView({
   }, [pageChecks, unbuiltKey, cut, range, devices.reports, devices.names, live, i18n]);
   const cuts = useMemo(() => cutEdgesOf(cut.key), [cut.key]);
   const checked = useLastCheck(validation, params.plugin);
+  const problems = useKeptList(checked?.problems ?? NO_PROBLEMS);
   // The PXL engine evaluates the screens' expressions with design-time values (ADR-0112), on the documents as drawn.
   const evaluate = loaded.state === "done" ? loaded.evaluate : undefined;
   const evaluation = useMemo(
@@ -960,7 +992,11 @@ function PluginCanvasView({
     () => messagesFor([...(drawnAppDocs ?? []), ...(docs.data ?? [])], look),
     [drawnAppDocs, docs.data, look],
   );
-  const screens = useMemo(() => titledScreens(placed, titleMessages), [placed, titleMessages]);
+  // A screen an edit did not touch stays the same object, so its header and what lists it are not rendered again.
+  const screens = useKeptList(
+    useMemo(() => titledScreens(placed, titleMessages), [placed, titleMessages]),
+    sameScreen,
+  );
   // A page experiment's variant pages keep their page's title; the picker names them by their experiment (row 329).
   const pageVariants = useMemo(() => pageVariantsOf(appDocs.data), [appDocs.data]);
   // Each screen's header bar marks the plugin's entry (PC-11, MR-2).
@@ -973,7 +1009,9 @@ function PluginCanvasView({
   // A drawer is drawn open when the user shows it or the selection is inside it (PC-12).
   const picked = useEditor((st) => st.selection);
   const shownRoots = useMemo(() => screens.map((s) => s.root), [screens]);
-  const { drawers, toggle: toggleDrawer } = useShownDrawers(shownRoots, picked.ids);
+  const { drawers: openDrawers, toggle } = useShownDrawers(shownRoots, picked.ids);
+  const drawers = useKept(openDrawers);
+  const toggleDrawer = useHandler(toggle);
   // The state the inspector edits is drawn on the selection (PC-21).
   const statePreview = useStatePreview(picked.ids);
   const drawnLive = useMemo(
@@ -1123,7 +1161,10 @@ function PluginCanvasView({
   const [overlay] = useState(createOverlayStore);
   const fittedRef = useRef<CanvasSurface | null>(null);
   const fittedDevice = useRef("");
-  const [heights, setHeights] = useState<Heights>(new Map());
+  // Each layout's heights, a new map per layout for what is drawn again after one; `heights` stays the same while the
+  // screens' heights do, as after most edits of a property.
+  const [laidOut, setLaidOut] = useState<Heights>(new Map());
+  const heights = useKept(laidOut);
   // The screens with content below their frame, which the screen list names for assistive technology.
   const [pastKey, setPastKey] = useState("");
   const pastFrame = useMemo(() => new Set(pastKey === "" ? [] : pastKey.split("\n")), [pastKey]);
@@ -1136,7 +1177,10 @@ function PluginCanvasView({
   });
   const declared = useMemo(() => declaredNativeRoutes(appDocs.data ?? []), [appDocs.data]);
   const nativeRoutes = useNativeRoutes(params.app ?? "", declared);
-  const appScreens = useMemo(() => readAppScreens(appDocs.data ?? []), [appDocs.data]);
+  const appScreens = useMemo(
+    () => titledScreens(readAppScreens(appDocs.data ?? []), titleMessages),
+    [appDocs.data, titleMessages],
+  );
   // Lane titles name the screens as they show (a translated title in the previewed locale).
   const own = useMemo(
     () => (docs.data === undefined ? [] : titledScreens(readPlugin(live).screens, titleMessages)),
@@ -1150,7 +1194,7 @@ function PluginCanvasView({
   const canPublish = useCan("release.publish");
   const store = useSelectionStore();
   const selection = useEditor((st) => st.selection);
-  const pathOf = useMemo(() => {
+  const pagePaths = useMemo(() => {
     const out = new Map<string, string>();
     for (const d of docs.data ?? []) {
       try {
@@ -1164,14 +1208,19 @@ function PluginCanvasView({
     }
     return out;
   }, [docs.data]);
-  const edit = useCallback<EditFn>(
+  const pathOf = useKept(pagePaths);
+  const editPage = useCallback<EditPageFn>(
     (docId, recipe, options) => {
       const path = pathOf.get(docId);
       if (canEdit && path !== undefined) {
-        session.edit(path, (draft) => recipe((draft as { root?: unknown }).root), options);
+        session.edit(path, (draft) => recipe(draft as Record<string, unknown>), options);
       }
     },
     [canEdit, pathOf, session],
+  );
+  const edit = useCallback<EditFn>(
+    (docId, recipe, options) => editPage(docId, (page) => recipe(page["root"]), options),
+    [editPage],
   );
   const editTimeline = useCallback(
     (path: string, recipe: (page: Record<string, unknown>) => void) => {
@@ -1184,15 +1233,21 @@ function PluginCanvasView({
   // The theme's colours, for the surface below and for the arrows and target boxes (#224).
   const theme = useSceneTheme();
   const ghostTheme = useMemo(() => ghostStyleOf(theme.style), [theme.style]);
+  // A new surface gives a new getter, so a part that reads the surface while it renders draws again on the new one.
+  const drawnOn = surfaceRef.current;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new surface renews the getter
+  const surface = useCallback(() => surfaceRef.current, [drawnOn]);
+  const canvas = useCallback(() => canvasRef.current, []);
   const ghostLayer = useGhostLayer({
     appId: params.app ?? "",
     pluginId: params.plugin ?? "",
     appLock: appSession?.lock,
     canEdit,
-    surface: () => surfaceRef.current,
+    surface,
     screens,
     own,
     heights,
+    laidOut,
     appScreens,
     nativeRoutes,
     device,
@@ -1224,17 +1279,21 @@ function PluginCanvasView({
     ],
     [screens, device, heights, ghostLayer.placed],
   );
-  const zoomText = appCanvasMessages(useLingui().i18n);
+  const zoomText = useMessages(appCanvasMessages);
   const roots = useMemo(() => screens.map((s) => s.root), [screens]);
   // The images the plugin's expressions may name as `asset:<key>`, which the preview draws (AST-004).
   const listedImages = useMemo(
     () => [...dynamicAssetsOf(docs.data ?? [], appDocs.data ?? []).values()],
     [docs.data, appDocs.data],
   );
-  useScreenImages(params.app, () => surfaceRef.current, roots, heights.size, listedImages);
-  const index = useMemo(() => indexNodes(roots), [roots]);
-  const locked = useMemo(() => lockedIds(screens.map((s) => s.root)), [screens]);
-  const screenOf = useMemo(() => {
+  useScreenImages(params.app, surface, roots, heights.size, listedImages);
+  // What an edit of a property leaves as it is: which nodes there are, where each stands, and which are locked.
+  const index = useKept(
+    useMemo(() => indexNodes(roots), [roots]),
+    sameIndex,
+  );
+  const locked = useKept(useMemo(() => lockedIds(screens.map((s) => s.root)), [screens]));
+  const nodeScreens = useMemo(() => {
     const out = new Map<string, string>();
     for (const sc of screens) {
       for (const id of indexNodes([sc.root]).parent.keys()) {
@@ -1243,6 +1302,7 @@ function PluginCanvasView({
     }
     return out;
   }, [screens]);
+  const screenOf = useKept(nodeScreens);
   const announcement = announce(
     { none: () => m.selectionNone, one: m.selectionOne, many: m.selectionMany },
     selection,
@@ -1419,9 +1479,62 @@ function PluginCanvasView({
     [index, screens, edit, screenOf, canEdit, selectDropped, starter, overlay],
   );
   const [rustSource, setRustSource] = useState<string | undefined>(undefined);
-  const overlays = useOverlayHost({ surface: () => surfaceRef.current, canvas: () => canvasRef.current });
+  const overlays = useOverlayHost({ surface, canvas });
   // The Problems tab opens the JSON editor on a finding's file (P1); otherwise it opens on the selection's.
-  const showJson = useCallback(() => overlays.show("json"), [overlays]);
+  const showOverlay = overlays.show;
+  const showJson = useCallback(() => showOverlay("json"), [showOverlay]);
+  const showState = useCallback(() => showOverlay("state"), [showOverlay]);
+  const showData = useCallback(() => showOverlay("data"), [showOverlay]);
+  const showHistory = useCallback(() => showOverlay("history"), [showOverlay]);
+  const showLocalisation = useCallback(() => showOverlay("l10n"), [showOverlay]);
+  // The graph editor edits the selection's events, or the named flow or the component it was opened on.
+  const [graphOf, setGraphOf] = useState<{ readonly flowPath?: string; readonly componentPath?: string }>({});
+  const showGraph = useCallback(() => {
+    setGraphOf({});
+    showOverlay("graph");
+  }, [showOverlay]);
+  const showFlow = useCallback(
+    (path: string) => {
+      setGraphOf({ flowPath: path });
+      showOverlay("graph");
+    },
+    [showOverlay],
+  );
+  const showComponent = useCallback(
+    (path: string) => {
+      setGraphOf({ componentPath: path });
+      showOverlay("graph");
+    },
+    [showOverlay],
+  );
+  const flows = useMemo(
+    () => (
+      <>
+        <FlowsSection
+          documents={docs.data}
+          appDocuments={appDocs.data}
+          editorSessionId={editorSessionId}
+          onOpenFlow={showFlow}
+        />
+        <ComponentsSection documents={docs.data} appDocuments={appDocs.data} onOpenActions={showComponent} />
+      </>
+    ),
+    [docs.data, appDocs.data, editorSessionId, showFlow, showComponent],
+  );
+  const types = useMemo(
+    () => (
+      <TypesSection
+        appId={params.app ?? ""}
+        pluginId={params.plugin ?? ""}
+        documents={docs.data}
+        project={appDocs.data}
+        editorSessionId={editorSessionId}
+        onOpenEditor={showOverlay}
+        onOpenFlow={showFlow}
+      />
+    ),
+    [params.app, params.plugin, docs.data, appDocs.data, editorSessionId, showOverlay, showFlow],
+  );
   const { fixes: problemFixes, jsonPath, clearJsonPath } = useProblemFixes(docs.data, showJson);
   const searchRef = useRef(search);
   searchRef.current = search;
@@ -1535,7 +1648,9 @@ function PluginCanvasView({
         return;
       }
       const byId = heightsById(laidOut);
-      setHeights(byId);
+      setLaidOut(byId);
+      // What is drawn over the screens stands on their boxes, which may have moved while no height changed.
+      overlay.viewChanged();
       setPastKey(pastFrameKey(laidOut, device.height));
       setOverflowKey(overflowKeyOf(laidOut));
       setUnbuiltKey(unbuiltKeyOf(laidOut));
@@ -1583,7 +1698,7 @@ function PluginCanvasView({
     return () => {
       current = false;
     };
-  }, [screens, drawnShown, styled, device, setArranged, scheduleRange]);
+  }, [screens, drawnShown, styled, device, setArranged, scheduleRange, overlay]);
 
   // The ghosts' level of detail follows the view at most once a frame. The view's place in the URL is written once the
   // view settles: a router update re-renders the whole editor, and once a frame through a pan or a zoom it took most
@@ -1657,7 +1772,8 @@ function PluginCanvasView({
     };
   }, [theme.key]);
 
-  const zoomBy = (factor: number) => {
+  const viewMoved = useHandler(sync);
+  const zoomBy = useHandler((factor: number) => {
     const canvas = canvasRef.current;
     if (canvas === null) {
       return;
@@ -1666,8 +1782,8 @@ function PluginCanvasView({
     const r = canvas.getBoundingClientRect();
     surfaceRef.current?.zoomAbout(factor, r.width / 2, r.height / 2);
     sync();
-  };
-  const fit = () => {
+  });
+  const fit = useHandler(() => {
     const surface = surfaceRef.current;
     const canvas = canvasRef.current;
     if (surface !== null && canvas !== null) {
@@ -1677,7 +1793,7 @@ function PluginCanvasView({
       });
       sync();
     }
-  };
+  });
   const linkScreens = useMemo(
     () =>
       docs.data === undefined
@@ -1730,8 +1846,8 @@ function PluginCanvasView({
     };
   }, [lane, live, screens, laneSite, edit, canEdit, session]);
 
-  const resetZoom = () => zoomBy(1 / (surfaceRef.current?.viewport.zoom ?? 1));
-  const showScreen = (id: string) => {
+  const resetZoom = useCallback(() => zoomBy(1 / (surfaceRef.current?.viewport.zoom ?? 1)), [zoomBy]);
+  const showScreen = useHandler((id: string) => {
     // Picking a screen in the bar selects it, so the bar, the screen actions and the selection agree.
     const root = screens.find((x) => x.id === id)?.root?.id;
     if (root !== undefined) {
@@ -1745,7 +1861,7 @@ function PluginCanvasView({
       device,
     );
     sync();
-  };
+  });
   /** A link followed on the live surface: its screen comes into view, pulsing, and is announced (PC-15). */
   const followTo = (id: string) => {
     const target = screens.find((x) => x.id === id);
@@ -1807,8 +1923,8 @@ function PluginCanvasView({
   };
   // Problems pinned to their widgets on the canvas (PC-16).
   const nodeProblems = useMemo(
-    () => problemsByNode(checked?.problems ?? [], new Map(live.map((d) => [d.path, d.parsed]))),
-    [checked?.problems, live],
+    () => problemsByNode(problems, new Map(live.map((d) => [d.path, d.parsed]))),
+    [problems, live],
   );
   // Bound widgets carry a badge and the selection lists its bindings with the values drawn (PC-23).
   const allDocs = useMemo(() => [...(drawnAppDocs ?? []), ...(docs.data ?? [])], [drawnAppDocs, docs.data]);
@@ -1841,9 +1957,9 @@ function PluginCanvasView({
       screens,
       (id) => parsed.get(pathOf.get(id) ?? ""),
       (id) => pathOf.get(id),
-      checked?.problems ?? [],
+      problems,
     );
-  }, [screens, live, pathOf, checked?.problems]);
+  }, [screens, live, pathOf, problems]);
   const costs = useMemo<CostsOverlay>(() => {
     const words = pluginCanvasMessages(i18n);
     const byRoot = new Map(
@@ -1879,25 +1995,41 @@ function PluginCanvasView({
   }, [appSession, screenRoots, store, look.theme]);
   // The Assets tab knows where each asset is used, selects its uses and moves them to a replacement (PC-36).
   const elsewhere = useAssetElsewhere(params.app, params.plugin, appDocs.data);
-  const assetsTab = useMemo(
-    () => ({
+  const assetIds = useMemo(() => assetIdsByKey(appDocs.data ?? []), [appDocs.data]);
+  const manifest = useMemo(() => jsonOf(live, "plugin")[0], [live]);
+  const assetsTab = useMemo(() => {
+    const uses = assetUses(screens, assetIds, manifest);
+    return {
       ...assets,
-      uses: assetUses(screens),
+      uses,
       elsewhere,
       onSelectUses: (ids: readonly string[]) => store.set({ ids, anchor: ids[0] ?? null, scope: null }),
-      onReplaceUses: (from: string, to: string) => {
+      // An asset named by its key moves with the key: data and expressions Studio cannot rewrite may name it too.
+      onReplaceUses: async (from: string, to: string) => {
+        if (uses.get(from)?.some((u) => u.byKey) === true) {
+          await assets.delivery.moveKey(from, to);
+        }
         for (const s of screens) {
           if (assetUses([s]).has(from)) {
             edit(s.id, replaceAssetRecipe(from, to), { group: `replace-asset:${from}:${to}` });
           }
         }
       },
-    }),
-    [assets, screens, store, edit, elsewhere],
-  );
+    };
+  }, [assets, screens, assetIds, manifest, store, edit, elsewhere]);
   // Component instances (PC-37): drawn as their components, marked, isolated and opened from the inspector.
   const components = useMemo(() => componentsOf(allDocs), [allDocs]);
-  const instanceMarksById = useMemo(() => instanceMarks(screenRoots, components), [screenRoots, components]);
+  const instanceMarksById = useKept(
+    useMemo(() => instanceMarks(screenRoots, components), [screenRoots, components]),
+    sameMarks,
+  );
+  const componentEvents = useKept(
+    useMemo(
+      () => new Map([...components].map(([id, doc]) => [id, declaredEvents(doc).map((e) => e.name)] as const)),
+      [components],
+    ),
+    sameEvents,
+  );
   const [isolated, setIsolated] = useState<string | undefined>();
   useEffect(() => {
     if (isolated === undefined) {
@@ -1922,8 +2054,9 @@ function PluginCanvasView({
       isolate: setIsolated,
       open: (component) =>
         void navigate({ to: "/o/$org/library/components/$id", params: { org: params.org ?? "", id: component } }),
+      eventsOf: (node) => componentEvents.get(instanceRef(node)?.id ?? "") ?? [],
     }),
-    [instanceMarksById, isolated, navigate, params.org],
+    [instanceMarksById, componentEvents, isolated, navigate, params.org],
   );
   // The canvas's drawing of a screen at a phone's width, to compare with a device screenshot (PC-38). A new look
   // gives a new drawing: the worker lays the screens out again first, so the image waits a moment for it.
@@ -1960,7 +2093,7 @@ function PluginCanvasView({
     types: index.type,
     screenOf,
     boxOf: boxOfNow,
-    laidOut: heights,
+    laidOut,
     i18n,
   });
   const heroesOf = useCallback((id: string) => heroMatches(screenRoots, id), [screenRoots]);
@@ -1982,8 +2115,8 @@ function PluginCanvasView({
   );
   const liveSurface = useLiveSurface({
     on: tool === "interact",
-    surface: () => surfaceRef.current,
-    canvas: () => canvasRef.current,
+    surface,
+    canvas,
     screens,
     index,
     screenOf,
@@ -2020,7 +2153,7 @@ function PluginCanvasView({
     tool,
     setTool,
     onInteract: liveSurface.interact,
-    surface: () => surfaceRef.current,
+    surface,
     canvas: canvasRef,
     store,
     selection,
@@ -2039,7 +2172,7 @@ function PluginCanvasView({
     onPick: pickGhost,
     onHover: hoverArrow,
     onScreensMoved: ghostLayer.follow,
-    onView: sync,
+    onView: viewMoved,
     fit,
     zoomBy,
     resetZoom,
@@ -2053,6 +2186,112 @@ function PluginCanvasView({
   const workedScreen = interaction.selectedScreen;
   useEffect(() => highlight(workedScreen === undefined ? [] : [workedScreen]), [highlight, workedScreen]);
   const percent = Math.round(Math.min(MAX_ZOOM_PERCENT, Math.max(MIN_ZOOM_PERCENT, search.z ?? 100)));
+
+  // What the memoised parts of the page call back: one identity each, so a render of the page renders none of them on
+  // that account (STU-121). What a part reads while it renders changes with its answer instead.
+  const boxOfNode = useCallback((id: string) => boxRef.current?.(id), []);
+  const nodeOf = useCallback((id: string) => nodeIn(screens, screenOf, id), [screens, screenOf]);
+  const docOf = useCallback((id: string) => screenOf.get(id), [screenOf]);
+  const openActions = useCallback(() => setDockTab((r) => tabRequest("actions", r)), []);
+  const removeSelected = useHandler(interaction.remove);
+  const onArrange = useHandler(arrangeFlow);
+  const stayHere = useCallback(() => setLeaving(null), []);
+  const leaveTo = useHandler((ghost: GhostTarget) => {
+    setLeaving(null);
+    if (ghost.pluginId !== undefined && ghost.screenId !== undefined) {
+      void navigate({
+        to: "/o/$org/apps/$app/plugins/$plugin",
+        params: { org: params.org ?? "", app: params.app ?? "", plugin: ghost.pluginId },
+        search: { focus: ghost.screenId },
+      });
+    }
+  });
+  const onDragType = useHandler((t: string | null) => {
+    widgetDrag.current = t;
+    if (t === null) {
+      dropHandlers.onDragEnd();
+    }
+  });
+  const drawnValue = useCallback(
+    (id: string, expr: string) => boundMarks.get(id)?.find((b) => b.expr === expr)?.shown,
+    [boundMarks],
+  );
+  const heroCount = useCallback((id: string) => heroesOf(id).length, [heroesOf]);
+  const newExperiment = useHandler(
+    (search: { readonly target: string; readonly propType?: string }) =>
+      void navigate({
+        to: "/o/$org/apps/$app/experiments/new",
+        params: { org: params.org ?? "", app: params.app ?? "" },
+        search: { target: search.target, plugin: params.plugin, propType: search.propType },
+      } as never),
+  );
+  const onPropExperiment = useCallback(
+    (nodeId: string, prop: string, type: string) => newExperiment({ target: `prop:${nodeId}/${prop}`, propType: type }),
+    [newExperiment],
+  );
+  const onPageExperiment = useCallback(
+    (pageId: string) => newExperiment({ target: `page:${pageId}` }),
+    [newExperiment],
+  );
+  const openRust = useCallback(() => {
+    setRustSource(undefined);
+    showOverlay("rust");
+  }, [showOverlay]);
+  const openFunction = useCallback(
+    (name: string) => {
+      setRustSource(name);
+      showOverlay("rust");
+    },
+    [showOverlay],
+  );
+  const closeJson = useHandler(() => {
+    clearJsonPath();
+    overlays.hide();
+  });
+  const publish = useHandler(
+    () =>
+      void navigate({
+        to: "/o/$org/apps/$app/publish",
+        params: { org: params.org ?? "", app: params.app ?? "" },
+      }),
+  );
+  const openProblems = useCallback(() => setConsoleRequest(problemsRequest), []);
+  const barScreens = useKeptList(
+    screens.map((x) => {
+      const v = pageVariants.get(x.id);
+      return { id: x.id, title: v === undefined ? x.title : m.variantScreen(x.title, v.variant, v.experiment) };
+    }),
+  );
+  const viewMap = useMemo(
+    () => (
+      <ViewMap
+        surface={surface}
+        canvas={canvas}
+        items={mapItems}
+        labels={{ label: zoomText.viewMap, hide: zoomText.viewMapHide, show: zoomText.viewMapShow }}
+        onView={viewMoved}
+      />
+    ),
+    [surface, canvas, mapItems, zoomText, viewMoved],
+  );
+  const pluginName = pluginInfo?.name;
+  const identity = useMemo(
+    () => <PluginIdentity org={params.org} appId={params.app} plugin={pluginName} />,
+    [params.org, params.app, pluginName],
+  );
+  const status = useMemo(
+    () => <PluginStatus ids={selection.ids} index={index} validation={validation} onProblems={openProblems} />,
+    [selection.ids, index, validation, openProblems],
+  );
+  const preview = useMemo(
+    () => (
+      <>
+        {switcher}
+        {bar}
+      </>
+    ),
+    [switcher, bar],
+  );
 
   return (
     <PaintThemeContext.Provider value={paint}>
@@ -2113,7 +2352,7 @@ function PluginCanvasView({
                             }}
                             {...interaction.handlers}
                           />
-                          {interaction.element}
+                          <DropThrough handlers={dropHandlers}>{interaction.element}</DropThrough>
                           <CanvasTimeline
                             timeline={timeline}
                             page={timelinePage}
@@ -2127,68 +2366,70 @@ function PluginCanvasView({
                             onClose={() => setOpenTimeline(undefined)}
                           />
                           <LiveHint on={tool === "interact"} text={m.liveHint} />
-                          <SpacingHandles
-                            store={overlay}
-                            surface={() => surfaceRef.current}
-                            selection={selection}
-                            index={index}
-                            boxOf={(id) => boxRef.current?.(id)}
-                            nodeOf={(id) => nodeIn(screens, screenOf, id)}
-                            docOf={(id) => screenOf.get(id)}
-                            edit={edit}
-                            canEdit={canEdit}
-                            locked={locked}
-                            dims={dimensionsOf(paint)}
-                            rtl={look.direction === "rtl"}
-                          />
-                          <ContextToolbar
-                            active={tool === "select"}
-                            store={overlay}
-                            surface={() => surfaceRef.current}
-                            selectionStore={store}
-                            ids={selection.ids}
-                            index={index}
-                            boxOf={(id) => boxRef.current?.(id)}
-                            nodeOf={(id) => nodeIn(screens, screenOf, id)}
-                            docOf={(id) => screenOf.get(id)}
-                            edit={edit}
-                            canEdit={canEdit}
-                            locked={locked}
-                            onAction={() => setDockTab((r) => tabRequest("actions", r))}
-                            onDelete={interaction.remove}
-                          />
-                          <TargetLabels
-                            store={overlay}
-                            surface={() => surfaceRef.current}
-                            targets={ghostLayer.placed}
-                            shownAt={ghostLayer.shownTarget}
-                            onMoved={ghostLayer.onTargetMoved}
-                          />
-                          <InlineTextHost
-                            editing={inlineEdit}
-                            onDone={() => setInlineEdit(null)}
-                            store={overlay}
-                            surface={() => surfaceRef.current}
-                            boxOf={(id) => boxRef.current?.(id)}
-                            screens={screens}
-                            edit={edit}
-                            schemaVersion={stateTarget.schemaVersion}
-                            announce={setFocusNote}
-                          />
-                          <PagePartsHost
-                            store={overlay}
-                            surface={() => surfaceRef.current}
-                            roots={roots}
-                            screens={screens}
-                            selection={selection}
-                            selectionStore={store}
-                            screenOf={screenOf}
-                            edit={edit}
-                            canEdit={canEdit}
-                            look={look}
-                            drawers={drawers}
-                            onToggleDrawer={toggleDrawer}
-                          />
+                          <DropThrough handlers={dropHandlers}>
+                            <SpacingHandles
+                              store={overlay}
+                              surface={surface}
+                              selection={selection}
+                              index={index}
+                              boxOf={boxOfNode}
+                              nodeOf={nodeOf}
+                              docOf={docOf}
+                              edit={edit}
+                              canEdit={canEdit}
+                              locked={locked}
+                              dims={dimensionsOf(paint)}
+                              rtl={look.direction === "rtl"}
+                            />
+                            <ContextToolbar
+                              active={tool === "select"}
+                              store={overlay}
+                              surface={surface}
+                              selectionStore={store}
+                              ids={selection.ids}
+                              index={index}
+                              boxOf={boxOfNode}
+                              nodeOf={nodeOf}
+                              docOf={docOf}
+                              edit={edit}
+                              canEdit={canEdit}
+                              locked={locked}
+                              onAction={openActions}
+                              onDelete={removeSelected}
+                            />
+                            <TargetLabels
+                              store={overlay}
+                              surface={surface}
+                              targets={ghostLayer.placed}
+                              shownAt={ghostLayer.shownTarget}
+                              onMoved={ghostLayer.onTargetMoved}
+                            />
+                            <InlineTextHost
+                              editing={inlineEdit}
+                              onDone={() => setInlineEdit(null)}
+                              store={overlay}
+                              surface={surface}
+                              boxOf={boxOfNode}
+                              screens={screens}
+                              edit={edit}
+                              schemaVersion={stateTarget.schemaVersion}
+                              announce={setFocusNote}
+                            />
+                            <PagePartsHost
+                              store={overlay}
+                              surface={surface}
+                              roots={roots}
+                              screens={screens}
+                              selection={selection}
+                              selectionStore={store}
+                              screenOf={screenOf}
+                              edit={edit}
+                              canEdit={canEdit}
+                              look={look}
+                              drawers={drawers}
+                              onToggleDrawer={toggleDrawer}
+                            />
+                          </DropThrough>
                           <CanvasLoading label={m.loading} shown={firstLoad} />
                           {docs.isError && (
                             <p role="alert" className="absolute start-4 top-4 text-body">
@@ -2205,20 +2446,7 @@ function PluginCanvasView({
                             {focusNote}
                           </p>
 
-                          <GhostLeaveDialog
-                            ghost={leaving}
-                            onCancel={() => setLeaving(null)}
-                            onOpen={(ghost) => {
-                              setLeaving(null);
-                              if (ghost.pluginId !== undefined && ghost.screenId !== undefined) {
-                                void navigate({
-                                  to: "/o/$org/apps/$app/plugins/$plugin",
-                                  params: { org: params.org ?? "", app: params.app ?? "", plugin: ghost.pluginId },
-                                  search: { focus: ghost.screenId },
-                                });
-                              }
-                            }}
-                          />
+                          <GhostLeaveDialog ghost={leaving} onCancel={stayHere} onOpen={leaveTo} />
                           {/* The previewed locale's direction and text scale are the screens' (the canvas draws them so); Studio's own
             panels keep Studio's. The screen list read to assistive technology is in the previewed locale. */}
                           <ol aria-label={m.screens} className="sr-only" dir={look.direction} lang={look.locale}>
@@ -2230,12 +2458,7 @@ function PluginCanvasView({
                             ))}
                           </ol>
                           <LeftDock
-                            onDragType={(t) => {
-                              widgetDrag.current = t;
-                              if (t === null) {
-                                dropHandlers.onDragEnd();
-                              }
-                            }}
+                            onDragType={onDragType}
                             title={pluginInfo?.name}
                             nativeWidgets={nativeWidgets}
                             screens={screens}
@@ -2246,21 +2469,23 @@ function PluginCanvasView({
                             store={store}
                             edit={edit}
                             canEdit={canEdit}
-                            surface={() => surfaceRef.current}
-                            canvas={() => canvasRef.current}
+                            surface={surface}
+                            canvas={canvas}
                             documents={docs.data}
-                            onOpenState={() => overlays.show("state")}
-                            onOpenData={() => overlays.show("data")}
+                            onOpenState={showState}
+                            onOpenData={showData}
                             assets={assetsTab}
                           />
-                          <LinkLayer
-                            surface={() => surfaceRef.current}
-                            canvas={() => canvasRef.current}
-                            widget={linkWidget}
-                            screens={linkScreens}
-                            canEdit={canEdit}
-                            edit={edit}
-                          />
+                          <DropThrough handlers={dropHandlers}>
+                            <LinkLayer
+                              surface={surface}
+                              canvas={canvas}
+                              widget={linkWidget}
+                              screens={linkScreens}
+                              canEdit={canEdit}
+                              edit={edit}
+                            />
+                          </DropThrough>
                           {lane !== null && (
                             <LaneDialog
                               title={lane.title}
@@ -2297,7 +2522,6 @@ function PluginCanvasView({
                             store={store}
                             index={index}
                             selection={selection}
-                            local={local}
                             assets={assets}
                             screenOf={screenOf}
                             entryPage={entryPage}
@@ -2317,37 +2541,29 @@ function PluginCanvasView({
                               index={index}
                               screenOf={screenOf}
                               edit={edit}
+                              editPage={editPage}
                               pathOf={pathOf}
-                              problems={checked?.problems ?? []}
+                              problems={problems}
                               documents={docs.data}
                               appDocuments={appDocs.data}
                               sourceDocuments={pickerDocs}
                               validatePage={checked?.validatePage}
                               language={checked?.language}
-                              drawnValue={(id, expr) => boundMarks.get(id)?.find((b) => b.expr === expr)?.shown}
-                              onPropExperiment={(nodeId, prop, type) =>
-                                void navigate({
-                                  to: "/o/$org/apps/$app/experiments/new",
-                                  params: { org: params.org ?? "", app: params.app ?? "" },
-                                  search: { target: `prop:${nodeId}/${prop}`, plugin: params.plugin, propType: type },
-                                } as never)
-                              }
+                              drawnValue={drawnValue}
+                              onPropExperiment={onPropExperiment}
                               decide={decide}
-                              heroCount={(id) => heroesOf(id).length}
-                              onOpenJson={() => overlays.show("json")}
-                              onOpenLocalisation={() => overlays.show("l10n")}
-                              onOpenState={() => overlays.show("state")}
+                              heroCount={heroCount}
+                              onOpenJson={showJson}
+                              onOpenLocalisation={showLocalisation}
+                              onOpenState={showState}
                               schemaVersion={stateTarget.schemaVersion}
-                              onOpenOverlay={overlays.show}
-                              onOpenGraph={() => overlays.show("graph")}
-                              onOpenRust={() => {
-                                setRustSource(undefined);
-                                overlays.show("rust");
-                              }}
-                              onOpenFunction={(name) => {
-                                setRustSource(name);
-                                overlays.show("rust");
-                              }}
+                              onOpenOverlay={showOverlay}
+                              onOpenGraph={showGraph}
+                              flows={flows}
+                              types={types}
+                              onOpenFlow={showFlow}
+                              onOpenRust={openRust}
+                              onOpenFunction={openFunction}
                             />
                           </RuntimePinContext.Provider>
                           <DesignersHost
@@ -2359,10 +2575,7 @@ function PluginCanvasView({
                           />
                           <JsonEditorHost
                             open={overlays.open === "json"}
-                            onClose={() => {
-                              clearJsonPath();
-                              overlays.hide();
-                            }}
+                            onClose={closeJson}
                             path={jsonPath}
                             documents={docs.data}
                             appDocuments={appDocs.data}
@@ -2386,7 +2599,9 @@ function PluginCanvasView({
                           <ActionGraphHost
                             open={overlays.open === "graph"}
                             onClose={overlays.hide}
+                            {...graphOf}
                             documents={docs.data}
+                            appDocuments={appDocs.data}
                             screenOf={screenOf}
                             pathOf={pathOf}
                             validation={validation}
@@ -2397,7 +2612,7 @@ function PluginCanvasView({
                               onA11y={setA11yView}
                               badges={allBadges}
                               onBadges={setAllBadges}
-                              {...(canEdit ? { onArrange: arrangeFlow } : {})}
+                              {...(canEdit ? { onArrange } : {})}
                               l10n={l10nView}
                               onL10n={setL10nView}
                               sizes={sizesView}
@@ -2407,71 +2622,27 @@ function PluginCanvasView({
                               editorSessionId={editorSessionId}
                               documents={docs.data}
                               appDocuments={appDocs.data}
-                              screens={screens.map((x) => {
-                                const v = pageVariants.get(x.id);
-                                return {
-                                  id: x.id,
-                                  title: v === undefined ? x.title : m.variantScreen(x.title, v.variant, v.experiment),
-                                };
-                              })}
-                              onPageExperiment={(pageId) =>
-                                void navigate({
-                                  to: "/o/$org/apps/$app/experiments/new",
-                                  params: { org: params.org ?? "", app: params.app ?? "" },
-                                  search: { target: `page:${pageId}`, plugin: params.plugin },
-                                } as never)
-                              }
+                              screens={barScreens}
+                              onPageExperiment={onPageExperiment}
                               selectedScreen={interaction.selectedScreen}
                               tool={interaction.tool}
                               onTool={interaction.setTool}
                               request={screenRequest}
                               entryPage={entryPage}
-                              validation={validation}
                               percent={percent}
-                              surface={() => surfaceRef.current}
+                              surface={surface}
                               onZoom={zoomBy}
                               onZoomReset={resetZoom}
                               onFit={fit}
-                              viewMap={
-                                <ViewMap
-                                  surface={() => surfaceRef.current}
-                                  canvas={() => canvasRef.current}
-                                  items={mapItems}
-                                  labels={{
-                                    label: zoomText.viewMap,
-                                    hide: zoomText.viewMapHide,
-                                    show: zoomText.viewMapShow,
-                                  }}
-                                  onView={sync}
-                                />
-                              }
+                              viewMap={viewMap}
                               onShowScreen={showScreen}
-                              identity={
-                                <PluginIdentity org={params.org} appId={params.app} plugin={pluginInfo?.name} />
-                              }
-                              status={
-                                <PluginStatus
-                                  ids={selection.ids}
-                                  index={index}
-                                  validation={validation}
-                                  onProblems={() => setConsoleRequest(problemsRequest)}
-                                />
-                              }
-                              onHistory={() => overlays.show("history")}
-                              preview={
-                                <>
-                                  {switcher}
-                                  {bar}
-                                </>
-                              }
+                              identity={identity}
+                              status={status}
+                              onHistory={showHistory}
+                              preview={preview}
                               canSend={canSend}
                               canPublish={canPublish}
-                              onPublish={() =>
-                                void navigate({
-                                  to: "/o/$org/apps/$app/publish",
-                                  params: { org: params.org ?? "", app: params.app ?? "" },
-                                })
-                              }
+                              onPublish={publish}
                             />
                           )}
                         </section>

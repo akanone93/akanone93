@@ -222,7 +222,7 @@ describe("PC-36 an asset's uses, details, replacement and limits [AST-001] [AST-
         session="tab-1"
         uses={uses}
         onSelectUses={(ids) => selected.push(ids)}
-        onReplaceUses={(from, to) => replaced.push([from, to])}
+        onReplaceUses={(from, to) => void replaced.push([from, to])}
       />,
     );
     return { selected, replaced };
@@ -258,10 +258,29 @@ describe("PC-36 an asset's uses, details, replacement and limits [AST-001] [AST-
     expect(server.calls).toContain("finish");
   });
 
+  test("a replacement whose uses could not be moved says so with the reason (E-A-f7-01)", async () => {
+    renderIn(
+      <AssetsTab
+        client={stub(fresh())}
+        appId="app1"
+        session="tab-1"
+        uses={new Map([["a1", [{ byKey: true as const }]]])}
+        onReplaceUses={() => Promise.reject(new ConnectError("PLX-8040 the app is locked", Code.FailedPrecondition))}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Show the details of images/old.png" }));
+    expect(screen.getByText(/gives that file its key/)).toBeTruthy();
+    const file = new File([new Uint8Array([1, 2, 3, 4, 5, 6])], "logo.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Replace…", { selector: "input" }), { target: { files: [file] } });
+    expect((await screen.findByText(/did not take the key of the old file/)).textContent).toContain("PLX-8040");
+  });
+
   test("deleting a used asset says its widgets lose their image", async () => {
     renderWithUses(fresh());
     fireEvent.click(await screen.findByRole("button", { name: "Delete images/old.png" }));
-    expect((await screen.findByRole("alertdialog")).textContent).toContain("Deleting it leaves them without an image");
+    expect((await screen.findByRole("alertdialog")).textContent).toContain(
+      "Deleting it leaves them without their file",
+    );
   });
 });
 

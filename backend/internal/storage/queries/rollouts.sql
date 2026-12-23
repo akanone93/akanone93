@@ -38,13 +38,26 @@ SELECT * FROM rollouts
  ORDER BY id;
 
 -- name: ListServingRollouts :many
--- The rollouts of a channel that serve their candidate to some devices.
+-- The rollouts of a channel that serve their candidate to some devices. One
+-- whose channel moved on to the candidate or beyond, by a rollback or another
+-- promotion, serves nothing: every device then gets the channel's release.
 SELECT r.* FROM rollouts r JOIN channels c ON c.id = r.channel_id
  WHERE c.environment_id = $1 AND c.key = $2 AND r.state IN ('active', 'paused')
+   AND r.candidate_sequence > c.release_sequence
  ORDER BY r.id;
 
 -- name: ListChannelServingRollouts :many
-SELECT * FROM rollouts WHERE channel_id = $1 AND state IN ('active', 'paused') ORDER BY id;
+-- As ListServingRollouts, by the channel's ID.
+SELECT r.* FROM rollouts r JOIN channels c ON c.id = r.channel_id
+ WHERE r.channel_id = $1 AND r.state IN ('active', 'paused') AND r.candidate_sequence > c.release_sequence
+ ORDER BY r.id;
+
+-- name: ListOvertakenRollouts :many
+-- The rollouts in progress whose channel moved on to their candidate or
+-- beyond, with the release it serves.
+SELECT r.id, c.release_sequence FROM rollouts r JOIN channels c ON c.id = r.channel_id
+ WHERE r.state IN ('active', 'paused') AND r.candidate_sequence <= c.release_sequence
+ ORDER BY r.id;
 
 -- name: StartRollout :one
 -- Moves a scheduled rollout to its first stage; only one caller wins.

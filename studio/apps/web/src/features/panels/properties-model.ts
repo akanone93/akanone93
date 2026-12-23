@@ -21,7 +21,8 @@ export type EditorKind =
   | "alignment"
   | "enum"
   | "object"
-  | "list";
+  | "list"
+  | "map";
 
 export interface Obj {
   id?: unknown;
@@ -70,8 +71,14 @@ export function editorKind(type: string, enumNames: ReadonlySet<string>): Editor
   if (t === "Alignment") {
     return "alignment";
   }
+  if (t === "money") {
+    return "object";
+  }
   if (t.startsWith("list<")) {
     return "list";
+  }
+  if (t.startsWith("map<")) {
+    return "map";
   }
   if (enumNames.has(t)) {
     return "enum";

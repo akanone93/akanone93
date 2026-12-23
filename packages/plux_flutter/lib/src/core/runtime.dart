@@ -1995,6 +1995,7 @@ final class PluxRuntime with WidgetsBindingObserver {
           assurance.value = math.min(r.assurance!, _assuranceCeiling);
         }
         if (r.configError != null) _report(r.configError!);
+        _refreshSwitches();
         final activation = r.outcome == SyncOutcome.staged ? _onStaged() : null;
         // The radio is awake: record the result and send what is buffered
         // (SYN-015, ADR-0034), after an immediate activation, so the
@@ -2010,6 +2011,18 @@ final class PluxRuntime with WidgetsBindingObserver {
     }
 
     return SyncRun(run(), progress.stream);
+  }
+
+  /// Applies the switches a manifest check brought to the active release
+  /// (RT-022, REL-030). The control state is set anew so that the views on
+  /// screen ask again.
+  void _refreshSwitches() {
+    if (_disposed || !(active.value?.refreshControl() ?? false)) return;
+    final now = control.value;
+    control.value = LiveControl(
+      snapshot: now.snapshot,
+      pendingUpdate: now.pendingUpdate,
+    );
   }
 
   late final ForegroundSyncLock _syncLock = ForegroundSyncLock(

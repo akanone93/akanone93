@@ -238,6 +238,26 @@ var codes = map[plxerr.Code]connect.Code{
 	plxerr.OwnershipProofFailed:    connect.CodeFailedPrecondition,
 	plxerr.GatewayNotAuthenticated: connect.CodeFailedPrecondition,
 
+	// The caller named something twice, or something that is not there.
+	plxerr.DuplicateKey:        connect.CodeAlreadyExists,
+	plxerr.DuplicateID:         connect.CodeInvalidArgument,
+	plxerr.UnresolvedReference: connect.CodeInvalidArgument,
+	plxerr.PXLSyntaxError:      connect.CodeInvalidArgument,
+
+	// Publishing: the gates of the release and of its request.
+	plxerr.PluginNotPublished:             connect.CodeFailedPrecondition,
+	plxerr.WarningsNotAcknowledged:        connect.CodeFailedPrecondition,
+	plxerr.PseudoLocalesInProduction:      connect.CodeFailedPrecondition,
+	plxerr.ReleaseProfileBelowEnvironment: connect.CodeFailedPrecondition,
+	plxerr.FunctionDependencyNotVendored:  connect.CodeInvalidArgument,
+
+	// Dev sessions and phones: what the person holding the phone does next.
+	plxerr.DevCommandNotAllowed: connect.CodePermissionDenied,
+	plxerr.DeviceNotPaired:      connect.CodeFailedPrecondition,
+	plxerr.NumberMismatch:       connect.CodeFailedPrecondition,
+	plxerr.NoLiveStudioSession:  connect.CodeFailedPrecondition,
+	plxerr.PhoneRequestClosed:   connect.CodeFailedPrecondition,
+
 	// The server failed.
 	plxerr.InternalServerError: connect.CodeInternal,
 	plxerr.UpstreamUnavailable: connect.CodeUnavailable,

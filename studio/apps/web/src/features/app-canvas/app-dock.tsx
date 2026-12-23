@@ -121,6 +121,9 @@ export function AppDock({
   onState,
   onLogic,
   onVariables,
+  onNavigation,
+  onTypes,
+  onHostEvents,
   appLockHolder,
   reveal,
 }: {
@@ -158,6 +161,12 @@ export function AppDock({
   readonly onState?: (() => void) | undefined;
   /** Opens the form with the value each environment gives the app's variables (STU-117). */
   readonly onVariables?: (() => void) | undefined;
+  /** Opens the form with the app's not-found page, deep links and tabbed shells (NAV-005). */
+  readonly onNavigation?: (() => void) | undefined;
+  /** Opens the types the app declares for all its plugins (SCH-010). */
+  readonly onTypes?: (() => void) | undefined;
+  /** Opens the events the app and its host send each other (HST-013). */
+  readonly onHostEvents?: (() => void) | undefined;
   /** Who holds the app's own lock (app.json, the theme, the keys); empty when nobody does (#267). */
   readonly appLockHolder?: string | undefined;
   /** A request to show a tab, unfolding the dock (#259); each new `nonce` is a new request. */
@@ -329,10 +338,28 @@ export function AppDock({
               {m.appState}
             </Button>
           )}
+          {onTypes !== undefined && (
+            <Button size="sm" variant="outline" className="self-start" onClick={onTypes}>
+              <Icon name="braces" data-icon="inline-start" />
+              {m.appTypes}
+            </Button>
+          )}
+          {onHostEvents !== undefined && (
+            <Button size="sm" variant="outline" className="self-start" onClick={onHostEvents}>
+              <Icon name="lightning" data-icon="inline-start" />
+              {m.appHostEvents}
+            </Button>
+          )}
           {onVariables !== undefined && (
             <Button size="sm" variant="outline" className="self-start" onClick={onVariables}>
               <Icon name="variable" data-icon="inline-start" />
               {m.appVariables}
+            </Button>
+          )}
+          {onNavigation !== undefined && (
+            <Button size="sm" variant="outline" className="self-start" onClick={onNavigation}>
+              <Icon name="navigation-arrow" data-icon="inline-start" />
+              {m.appNavigation}
             </Button>
           )}
           {onLogic !== undefined && (

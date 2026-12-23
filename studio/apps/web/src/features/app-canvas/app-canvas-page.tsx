@@ -842,7 +842,8 @@ function AppCanvasView({ appId, documents }: ViewProps): ReactNode {
       setDialogue(null);
       await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ["app", appId] })]);
     },
-    onError: () => setMessage(m.failed),
+    // An open dialog says why itself: it covers the page's message.
+    onError: (error) => setMessage(dialogue === null ? withReason(m.failed, error) : null),
   });
   const appEdit = useEditSession();
   // "Make entry plugin" opens the app there on devices too: `entryRoute` names the plugin's entry screen, and the app
@@ -1003,6 +1004,9 @@ function AppCanvasView({ appId, documents }: ViewProps): ReactNode {
             onState={() => setOverlay("state")}
             onLogic={() => setOverlay("logic")}
             onVariables={() => setOverlay("variables")}
+            onNavigation={() => setOverlay("navigation")}
+            onTypes={() => setOverlay("types")}
+            onHostEvents={() => setOverlay("hostEvents")}
             appLockHolder={appLockHolder}
             reveal={problemReveal.reveal}
           />
@@ -1053,6 +1057,8 @@ function AppCanvasView({ appId, documents }: ViewProps): ReactNode {
             appId={appId}
             documents={documents}
             project={project.data}
+            editorSessionId={editorSession}
+            onOpen={setOverlay}
             onClose={() => setOverlay(undefined)}
           />
           <MoveScreenDialog
@@ -1139,7 +1145,12 @@ function AppCanvasView({ appId, documents }: ViewProps): ReactNode {
         taken={new Set(list.map((s) => s.plugin?.key ?? ""))}
         selectedBoxes={boxes.filter((b) => selected.has(b.id))}
         teams={teams}
-        close={() => setDialogue(null)}
+        close={() => {
+          mutation.reset();
+          setDialogue(null);
+        }}
+        saving={mutation.isPending}
+        refusal={mutation.isError ? withReason(m.failed, mutation.error) : undefined}
         onCreate={(name, key) => mutation.mutate(() => plugins.createPlugin({ appId, key, name, starter: true }))}
         onSettings={(id, name, description, tags, owningTeamId) =>
           mutation.mutate(() =>

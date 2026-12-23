@@ -2,10 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
-import { type CommandResultEvent, DevCommandStatus, type DevEvent } from "@plux/api";
+import { DevCommandStatus, type DevEvent } from "@plux/api";
 import { Button, Icon, Tooltip } from "@plux/ui";
 import { Tabs as ShadcnTabs, TabsContent, TabsList, TabsTrigger } from "@plux/ui/components/tabs";
 import {
+  memo,
   type ReactNode,
   type PointerEvent as ReactPointerEvent,
   type RefObject,
@@ -16,6 +17,7 @@ import {
   useState,
 } from "react";
 import { type Command, useScopedCommands } from "../../lib/commands/index.ts";
+import { useHandler } from "../../lib/steady.ts";
 import type { DeviceLook } from "../preview/preview-bar.tsx";
 import { type DeviceOverflow, type DeviceScreen, deviceOverflowOf } from "../problems/device-problems.ts";
 import type { DrawnLook } from "./compare-view.tsx";
@@ -154,7 +156,7 @@ function ConsoleGrip({ height, onHeight }: { readonly height: number; readonly o
 }
 
 /** The console's bar: its toggle, whether it streams, the problems, the autosave time and, live, the device tools. */
-function ConsoleBar(props: {
+const ConsoleBar = memo(function ConsoleBar(props: {
   readonly shown: boolean;
   readonly status: ConsoleStatus;
   readonly live: boolean;
@@ -219,7 +221,7 @@ function ConsoleBar(props: {
       )}
     </div>
   );
-}
+});
 
 /** The open console without a dev session: the Problems tab alone, and why the device tabs are missing. */
 function ProblemsOnly({ problems }: { readonly problems: ReactNode }) {
@@ -295,14 +297,6 @@ function useHighlightNote(refused: string) {
   return { note, track, onResult };
 }
 
-/** Why the device refused a command, in the most readable form it gave; undefined when it ran. */
-function refusalOf(result: CommandResultEvent): string | undefined {
-  if (result.status === DevCommandStatus.OK) {
-    return undefined;
-  }
-  return result.error?.message || result.error?.reason || result.error?.code || "?";
-}
-
 /**
  * What the device stream tells the bay: a tap to inspect, a screenshot, when an autosave was applied, and a layout
  * overflow at a node of the session `session` (build log row 423).
@@ -342,13 +336,18 @@ function useBayEvents(
       } else if (body.case === "hotApply") {
         setLatency(meter.applied());
       } else if (body.case === "commandResult") {
-        onResult(body.value.commandId, refusalOf(body.value));
+        onResult(body.value.commandId, failureOf(body.value));
       }
     },
     [onInspect, meter, onCapture, session, onOverflow, onResult],
   );
   useDevLinkEvents(onEvent);
   return { capture, latency };
+}
+
+/** Why a device's command failed, as the console shows it; undefined when it succeeded. */
+function failureOf(r: Extract<DevEvent["payload"], { case: "commandResult" }>["value"]): string | undefined {
+  return r.status === DevCommandStatus.OK ? undefined : r.error?.message || r.error?.reason || r.error?.code || "?";
 }
 
 /**
@@ -383,6 +382,9 @@ export function DeviceBay(props: DeviceBayProps): ReactNode {
   );
 }
 
+/** Without a session there is nothing to report. */
+const IDLE: ConsoleStatus = { kind: "idle" };
+
 function Bay(props: DeviceBayProps & { readonly onAsk: () => void }): ReactNode {
   const link = useDevLink();
   const [shown, setShown] = useState(false);
@@ -415,7 +417,7 @@ function Bay(props: DeviceBayProps & { readonly onAsk: () => void }): ReactNode 
   const { note, track, onResult } = useHighlightNote(m.failed);
   const { capture, latency } = useBayEvents(onInspect, meter, showShot, sessionId, props.onDeviceOverflow, onResult);
   useDeviceLink(link, props.onDeviceLink);
-  const status = link?.status ?? { kind: "idle" };
+  const status = link?.status ?? IDLE;
   const first = useRef(accepted);
   useEffect(() => {
     if (accepted !== first.current) {
@@ -444,6 +446,13 @@ function Bay(props: DeviceBayProps & { readonly onAsk: () => void }): ReactNode 
       void client.sendCommand({ sessionId, deviceId: "", command: { case: "captureScreenshot", value: {} } });
     }
   };
+  const toggle = useCallback(() => setShown((on) => !on), []);
+  const showProblems = useCallback(() => {
+    setShown(true);
+    setTab("problems");
+  }, []);
+  const toggleHighlight = useCallback(() => setHighlight((on) => !on), []);
+  const onShot = useHandler(takeShot);
   const box = useRef<HTMLElement>(null);
   useConsoleStage(box, shown, height);
   return (
@@ -469,13 +478,10 @@ function Bay(props: DeviceBayProps & { readonly onAsk: () => void }): ReactNode 
           problemCount={props.problemCount}
           latency={latency}
           highlight={highlight}
-          onToggle={() => setShown(!shown)}
-          onProblems={() => {
-            setShown(true);
-            setTab("problems");
-          }}
-          onHighlight={() => setHighlight(!highlight)}
-          onShot={takeShot}
+          onToggle={toggle}
+          onProblems={showProblems}
+          onHighlight={toggleHighlight}
+          onShot={onShot}
         />
         {shown && (
           <div className="dev-console-body">

@@ -8,6 +8,7 @@
  * it can be scrubbed and played on the canvas. A timeline driven by a scroll view follows that view's scroll offset.
  */
 
+import { type PropDescriptor, widget } from "@plux/schema";
 import { type CurveValue, curveAt, curveValueOf } from "./motion.ts";
 import { findNode } from "./select/edits.ts";
 import { variantArms } from "./variants.ts";
@@ -213,10 +214,103 @@ function animations(page: Obj): Obj[] {
 
 const timelineAt = (page: Obj, id: string): Obj | undefined => animations(page).find((t) => t["id"] === id);
 
+/** The props of a widget a track can animate: numbers, colours and offsets (the compiler's `animatable`). */
+const ANIMATABLE: ReadonlySet<string> = new Set(["double", "int", "color", "Offset"]);
+const typeOf = (p: PropDescriptor) => p.type.replace(/\?$/, "");
+const animatableOf = (type: string | undefined): PropDescriptor[] =>
+  (widget(type ?? "")?.props ?? []).filter((p) => ANIMATABLE.has(typeOf(p)));
+export const animatableProps = (type: string | undefined): string[] => animatableOf(type).map((p) => p.name);
+
+/** A widget that takes its place from its parent cannot be animated: the compiler refuses a track on it. */
+const PARENT_DATA: ReadonlySet<string> = new Set([
+  "Expanded",
+  "Flexible",
+  "Spacer",
+  "Positioned",
+  "PositionedDirectional",
+  "AnimatedPositioned",
+]);
+
+const literal = (v: unknown) => v !== undefined && !(isObj(v) && ("$expr" in v || "$token" in v));
+
+/** The two values a new track of `p` starts with: a fade in for opacity, else the value the widget has now, held. */
+function startValues(p: PropDescriptor, now: unknown): [unknown, unknown] {
+  if (p.name === "opacity") {
+    return [0, 1];
+  }
+  const held = literal(now) ? now : p.default;
+  if (held !== undefined) {
+    return [held, held];
+  }
+  if (typeOf(p) === "color") {
+    return ["#FFFFFF00", "#FFFFFFFF"];
+  }
+  const zero = typeOf(p) === "Offset" ? { dx: 0, dy: 0 } : (p.constraints?.min ?? 0);
+  return [zero, zero];
+}
+
+/** The prop of node `n` a new track animates: opacity, else one set on it, else a colour, else one with a default. */
+function startProp(n: Obj): PropDescriptor | undefined {
+  const type = String(n["type"]);
+  if (typeof n["id"] !== "string" || PARENT_DATA.has(type) || type.startsWith("Sliver")) {
+    return undefined;
+  }
+  const all = animatableOf(type);
+  const props = isObj(n["props"]) ? n["props"] : {};
+  return (
+    all.find((p) => p.name === "opacity") ??
+    all.find((p) => props[p.name] !== undefined && literal(props[p.name])) ??
+    all.find((p) => typeOf(p) === "color") ??
+    all.find((p) => p.default !== undefined) ??
+    all[0]
+  );
+}
+
+function firstAnimatable(n: unknown): Obj | undefined {
+  if (!isObj(n)) {
+    return undefined;
+  }
+  if (startProp(n) !== undefined) {
+    return n;
+  }
+  for (const kid of kidsOf(n)) {
+    const found = firstAnimatable(kid);
+    if (found !== undefined) {
+      return found;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The track a new timeline starts with, since a timeline without one is not a valid document (ANI-002): on the
+ * selected widget, else the root, else the first widget that has something to animate. Undefined when none has.
+ */
+export function firstTrack(root: unknown, selected?: string, durationMs = 1000): Track | undefined {
+  const chosen = selected === undefined ? undefined : (findNode(root, selected)?.node as Obj | undefined);
+  const node = chosen !== undefined && startProp(chosen) !== undefined ? chosen : firstAnimatable(root);
+  const prop = node === undefined ? undefined : startProp(node);
+  if (node === undefined || prop === undefined) {
+    return undefined;
+  }
+  const [from, to] = startValues(prop, isObj(node["props"]) ? node["props"][prop.name] : undefined);
+  return {
+    node: String(node["id"]),
+    prop: prop.name,
+    keyframes: [
+      { atMs: 0, value: from },
+      { atMs: durationMs, value: to },
+    ],
+  };
+}
+
 export const addTimelineRecipe =
-  (id: string, name: string) =>
+  (id: string, name: string, selected?: string) =>
   (page: Obj): void => {
-    animations(page).push({ id, name, durationMs: 1000, tracks: [] });
+    const track = firstTrack(page["root"], selected);
+    if (track !== undefined) {
+      animations(page).push({ id, name, durationMs: 1000, tracks: [track] });
+    }
   };
 
 export const removeTimelineRecipe =
@@ -278,7 +372,14 @@ export const putKeyframeRecipe =
     }
   };
 
-/** Removes the keyframe at `atMs` of a track; a track left with fewer than two keyframes goes. */
+/** Whether removing a keyframe of `track` would leave the timeline with no track, which is not a valid document. */
+export const isLastKeyframePair = (timeline: Timeline, track: Track): boolean =>
+  timeline.tracks.length === 1 && track.keyframes.length <= 2;
+
+/**
+ * Removes the keyframe at `atMs` of a track; a track left with fewer than two keyframes goes. The timeline's last
+ * track keeps its two: the timeline itself is removed in the page's settings.
+ */
 export const removeKeyframeRecipe =
   (id: string, node: string | undefined, prop: string, atMs: number) =>
   (page: Obj): void => {
@@ -291,7 +392,9 @@ export const removeKeyframeRecipe =
     }
     const keyframes = (track["keyframes"] as Obj[]).filter((k) => k["atMs"] !== atMs);
     if (keyframes.length < 2) {
-      tracks.splice(i, 1);
+      if (tracks.length > 1) {
+        tracks.splice(i, 1);
+      }
     } else {
       track["keyframes"] = keyframes;
     }

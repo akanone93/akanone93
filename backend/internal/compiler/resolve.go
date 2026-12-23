@@ -841,11 +841,7 @@ func (u *unit) scanValue(from, file, ptr string, v any) {
 			return
 		}
 		if path, ok := x["$token"].(string); ok {
-			if _, found := u.tokens[path]; !found {
-				u.report(plxerr.UnresolvedReference, file, ptr+"/$token", "the theme has no token %q", path)
-				return
-			}
-			u.graph.add(Edge{From: from, Kind: EdgeUsesToken, To: path, File: file, Path: ptr + "/$token"})
+			u.tokenRef(from, file, ptr+"/$token", path)
 			return
 		}
 		if id, ok := x["$asset"].(string); ok {
@@ -858,6 +854,18 @@ func (u *unit) scanValue(from, file, ptr string, v any) {
 		for _, k := range sortedKeys(x) {
 			u.scanValue(from, file, ptr+plxerr.Pointer(k), x[k])
 		}
+	}
+}
+
+// tokenRef resolves a design token. A theme role the theme does not set is
+// no reference to it: the device's theme has it (docs/reference/theming.md §2).
+func (u *unit) tokenRef(from, file, ptr, path string) {
+	if _, ok := u.tokens[path]; ok {
+		u.graph.add(Edge{From: from, Kind: EdgeUsesToken, To: path, File: file, Path: ptr})
+		return
+	}
+	if roleType(path) == "" {
+		u.report(plxerr.UnresolvedReference, file, ptr, "the theme has no token %q", path)
 	}
 }
 

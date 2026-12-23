@@ -35,6 +35,26 @@ const (
 	UnitCodepoints
 )
 
+// String is the unit's name in schema/limits.json, such as "milliseconds".
+func (u Unit) String() string {
+	switch u {
+	case UnitBytes:
+		return "bytes"
+	case UnitMicroseconds:
+		return "microseconds"
+	case UnitMilliseconds:
+		return "milliseconds"
+	case UnitOperations:
+		return "operations"
+	case UnitCodepoints:
+		return "codepoints"
+	case UnitCount:
+		return "count"
+	default:
+		return "unknown"
+	}
+}
+
 // Scope is a bit set of the levels at which a limit can be set.
 type Scope uint8
 

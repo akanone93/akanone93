@@ -96,6 +96,9 @@ not count against `plugin.assetBytes`, and one that would take the device's stor
 "props": {"url": "asset:intro", "semanticLabel": "Welcome video"}
 ```
 
+In Studio, the file button beside the widget's **Url** writes both. A key stays listed when you
+choose another file, since an expression may still name it.
+
 A literal `asset:` url whose key the plugin does not list, or whose asset the widget does
 not play (a video in an `AudioPlayer`), is `PLX-1131`. Not yet fetched and offline, the
 player shows its error state and the runtime reports it; a file that does not match its

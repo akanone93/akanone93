@@ -60,10 +60,11 @@ const weightNames = [
  * The weight axis of a text style, as Flutter's engine sets it on every one (`paragraph_builder_skia.cc`): a variable
  * font is one file for all weights, and by its weight alone Skia takes that file as it is, the regular one. A bold
  * title measured so was narrower than it is drawn, and broke in two (build log row 521). A static font has no axis and
- * ignores it.
+ * ignores it. A weight that is no number is the normal one: CanvasKit's paragraph cache never finds a style with
+ * not-a-number again, and looks for it without end once it is full.
  */
 export function weightAxis(weight: number | undefined): NonNullable<TextStyle["fontVariations"]> {
-  return [{ axis: "wght", value: weight ?? 400 }];
+  return [{ axis: "wght", value: Number.isFinite(weight) ? (weight as number) : 400 }];
 }
 
 /** A paragraph engine on one CanvasKit instance and the fonts registered with it. */

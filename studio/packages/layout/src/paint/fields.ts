@@ -55,6 +55,8 @@ export function asMeasured(style: ResolvedText, at: Rect): Pick<PaintText, "styl
 
 /** An icon a widget draws itself, in a box of its own. */
 export interface PlacedGlyph extends IconPaint {
+  /** Drawn over the widget's children, as a foreground box is. */
+  readonly foreground?: boolean;
   readonly x: number;
   readonly y: number;
   readonly w: number;
@@ -110,7 +112,8 @@ export function fieldModel(props: Obj): FieldModel {
     const v = str(d[name]);
     return v === undefined ? {} : { [name]: v };
   };
-  const value = str(props["value"]) ?? str(props["text"]);
+  const typed = str(props["value"]) ?? str(props["text"]) ?? str(props["initialValue"]);
+  const value = typed === undefined ? undefined : obscured(props, typed);
   return {
     ...rename(pick("labelText"), "label"),
     ...rename(pick("hintText"), "hint"),
@@ -118,12 +121,29 @@ export function fieldModel(props: Obj): FieldModel {
     ...rename(pick("errorText"), "error"),
     ...rename(pick("prefixText"), "prefix"),
     ...rename(pick("suffixText"), "suffix"),
+    ...counterOf(props, typed ?? ""),
     ...rename(pick("counterText"), "counter"),
+    // `TextFormField.forceErrorText` is the error the field shows, over its decoration's.
+    ...(str(props["forceErrorText"]) === undefined ? {} : { error: str(props["forceErrorText"]) as string }),
     ...(value === undefined ? {} : { value }),
     filled: d["filled"] === true,
     border: border === "outline" ? "outline" : border === "none" ? "none" : "underline",
     icons: { prefixIcon: d["prefixIcon"], suffixIcon: d["suffixIcon"], icon: d["icon"] },
   };
+}
+
+/** What an obscured field shows: its `obscuringCharacter` (a bullet) for each character typed. */
+function obscured(props: Obj, typed: string): string {
+  if (props["obscureText"] !== true) {
+    return typed;
+  }
+  return (str(props["obscuringCharacter"]) ?? "\u2022").repeat([...typed].length);
+}
+
+/** The counter `maxLength` adds under a field: how many characters it holds of how many it takes. */
+function counterOf(props: Obj, typed: string): { counter?: string } {
+  const max = props["maxLength"];
+  return typeof max === "number" && max > 0 ? { counter: `${[...typed].length}/${max}` } : {};
 }
 
 function rename(o: Obj, to: string): Obj {

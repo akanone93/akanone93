@@ -30,6 +30,7 @@ func (f *fixture) front() *httptest.Server {
 		req := Request{Upstream: "bank", Method: r.Method, Target: strings.TrimPrefix(r.URL.RequestURI(), "/gw"), Header: r.Header}
 		fail := func(w http.ResponseWriter, err error) {
 			w.WriteHeader(map[plxerr.Code]int{plxerr.GatewayUpstreamFailed: 502, plxerr.GatewayDestinationRefused: 403}[code(err)])
+			_, _ = io.WriteString(w, err.Error())
 		}
 		p, err := f.gw.Begin(r.Context(), f.dev, req)
 		if err != nil {
@@ -199,4 +200,28 @@ func TestProxyRefusesBeforeConnecting(t *testing.T) {
 		t.Errorf("status = %d", resp.StatusCode)
 	}
 	f.none()
+}
+
+// Verifies: SEC-030, SEC-031.
+// An upstream that lets the time run out is reported as too slow, as
+// Service.Call reports it, and not as a call somebody cancelled.
+func TestProxyNamesAnUpstreamTimeout(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+	f.handler = func(http.ResponseWriter, *http.Request) { <-release }
+	u := f.ups["bank"]
+	u.Timeout = 50 * time.Millisecond
+	f.ups["bank"] = u
+	front := f.front()
+	resp, err := send(t, http.MethodGet, front.URL+"/gw/slow", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil || !strings.Contains(string(body), "did not answer in time") {
+		t.Errorf("the refusal = %q, %v", body, err)
+	}
 }

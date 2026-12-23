@@ -21,11 +21,10 @@ import {
   kMiddleSpacing,
 } from "../flutter/material/app-bar.ts";
 import { buildModalBottomSheet } from "../flutter/material/bottom-sheet.ts";
-import { type ButtonKind, buildButton, buildFab, type FabKind } from "../flutter/material/buttons.ts";
+import { type ButtonKind, buildButton } from "../flutter/material/buttons.ts";
 import { buildChip } from "../flutter/material/chip.ts";
 import { buildAlertDialog } from "../flutter/material/dialog.ts";
 import { buildInputDecorator, decoratorIcon, RenderEditableLine } from "../flutter/material/input-decorator.ts";
-import { buildListTile } from "../flutter/material/list-tile.ts";
 import {
   buildDestination,
   buildNavigationBar,
@@ -62,9 +61,11 @@ import { RenderPadding } from "../flutter/shifted-box.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
 import { TextScaledBox } from "../measured-text.ts";
 import { dropdownFieldProps } from "../paint/fields.ts";
-import { leafBuilders } from "./material-leaves.ts";
+import { buildFabNode, buildIconButtonNode } from "./material-buttons.ts";
+import { boxConstraints, leafBuilders } from "./material-leaves.ts";
 import { moreBuilders, safeBottom } from "./material-more.ts";
-import type { SceneNode, SceneText, TextDefaults, ViewPadding } from "./scene.ts";
+import { padding, type SceneNode, type SceneText, type TextDefaults, type ViewPadding } from "./scene.ts";
+import { ownFields, tileBuilders, tileText } from "./tiles.ts";
 
 /** The theme's font family, as `ThemeData(fontFamily:)` in the golden writer. */
 export const materialFontFamily = "NotoSans";
@@ -92,7 +93,7 @@ export function slot(node: SceneNode, name: string): SceneNode[] {
   return (node.children ?? []).filter((c) => (c.slot ?? "child") === name);
 }
 
-function only(node: SceneNode, name: string): SceneNode | null {
+export function only(node: SceneNode, name: string): SceneNode | null {
   const found = slot(node, name);
   if (found.length > 1) {
     throw new Error(`node "${node.id}": slot ${name} takes one child`);
@@ -100,7 +101,7 @@ function only(node: SceneNode, name: string): SceneNode | null {
   return found[0] ?? null;
 }
 
-function required(node: SceneNode, name: string): SceneNode {
+export function required(node: SceneNode, name: string): SceneNode {
   const found = only(node, name);
   if (found === null) {
     throw new Error(`node "${node.id}" of type ${node.type} needs a ${name} child`);
@@ -118,13 +119,13 @@ function num(props: Record<string, unknown>, name: string, fallback: number): nu
 }
 
 export function tapTarget(props: Record<string, unknown>): MaterialTapTargetSize {
-  return prop(props, "tapTargetSize") === "shrinkWrap"
+  return (prop(props, "materialTapTargetSize") ?? prop(props, "tapTargetSize")) === "shrinkWrap"
     ? MaterialTapTargetSize.shrinkWrap
     : MaterialTapTargetSize.padded;
 }
 
 export function density(props: Record<string, unknown>): VisualDensity {
-  return VisualDensity.named(prop(props, "density"));
+  return VisualDensity.named(prop(props, "visualDensity") ?? prop(props, "density"));
 }
 
 const buttonKinds: Readonly<Record<string, ButtonKind>> = {
@@ -156,17 +157,47 @@ function preferredHeight(node: SceneNode | null): number {
   return num(node.props, "height", 0);
 }
 
+/** The label's style: `labelLarge` with the chip's `labelStyle` over it. */
+function labelStyleOf(p: Record<string, unknown>, ctx: MaterialContext): TextStyle {
+  const given = p["labelStyle"];
+  const base = style("labelLarge");
+  return typeof given === "object" && given !== null ? { ...base, ...ownFields(given, ctx) } : base;
+}
+
+/** The room of a chip's own delete icon (`Icons.cancel`), which the canvas draws into. */
+function defaultDelete(node: SceneNode, ctx: MaterialContext): RenderBox {
+  const box = new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width: 18, height: 18 }) });
+  box.debugId = ctx.text?.parts === true ? `${node.id}#delete` : null;
+  return box;
+}
+
+/** A chip's own `padding`, `labelPadding` and slot constraints. */
+function chipInsets(p: Record<string, unknown>) {
+  const insets = (value: unknown) => (typeof value === "object" && value !== null ? padding(value) : null);
+  const boxed = (value: unknown) => (typeof value === "object" && value !== null ? boxConstraints(value) : null);
+  return {
+    padding: insets(p["padding"]),
+    labelPadding: insets(p["labelPadding"]),
+    avatarBoxConstraints: boxed(p["avatarBoxConstraints"]),
+    deleteIconBoxConstraints: boxed(p["deleteIconBoxConstraints"]),
+  };
+}
+
 /** `Chip`, `FilterChip` and `InputChip`: all build `RawChip`, with the label, an avatar and an optional delete icon. */
 function buildChipNode(node: SceneNode, ctx: MaterialContext): RenderBox {
   const p = node.props;
   const avatar = only(node, "avatar");
-  const deleteIcon = prop(p, "deletable") === true ? required(node, "deleteIcon") : null;
+  const deletable = prop(p, "deletable") === true;
+  const deleteIcon = deletable ? only(node, "deleteIcon") : null;
   return buildChip({
-    label: ctx.build(required(node, "label"), style("labelLarge"), {
+    ...chipInsets(p),
+    showCheckmark: p["showCheckmark"] !== false,
+    parts: ctx.text?.parts === true ? node.id : null,
+    label: ctx.build(required(node, "label"), labelStyleOf(p, ctx), {
       defaults: { softWrap: false, overflow: "fade", maxLines: 1 },
     }),
     avatar: avatar === null ? null : ctx.build(avatar),
-    deleteIcon: deleteIcon === null ? null : ctx.build(deleteIcon),
+    deleteIcon: deleteIcon === null ? (deletable ? defaultDelete(node, ctx) : null) : ctx.build(deleteIcon),
     selected: prop(p, "selected") === true,
     tapTargetSize: tapTarget(p),
     density: density(p),
@@ -479,48 +510,6 @@ function buildPopupMenuNode(node: SceneNode, ctx: MaterialContext): RenderBox {
   return buildPopupMenu(items, ctx.direction);
 }
 
-/** A control of a list tile, a box of the size the Flutter control takes inside the tile. */
-function control(width: number, height: number): RenderBox {
-  return new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width, height }) });
-}
-
-/** The box a list tile keeps for its checkbox, switch or radio, reported as `<id>#control` to a canvas that draws it. */
-function tileControl(node: SceneNode, ctx: MaterialContext, width: number, height: number): RenderBox {
-  const box = control(width, height);
-  box.debugId = ctx.text?.parts === true ? `${node.id}#control` : null;
-  return box;
-}
-
-/** The `secondary` widget of a `CheckboxListTile`, `SwitchListTile` or `RadioListTile`, or null. */
-function secondary(node: SceneNode, ctx: MaterialContext): RenderBox | null {
-  const part = only(node, "secondary");
-  return part === null ? null : ctx.build(part, style("labelSmall"));
-}
-
-/** A `ListTile`'s layout: `leading` and `trailing` already built, the title and subtitle from their slots. */
-function buildTile(
-  node: SceneNode,
-  ctx: MaterialContext,
-  leading: RenderBox | null,
-  trailing: RenderBox | null,
-): RenderBox {
-  const p = node.props;
-  const dense = prop(p, "dense") === true;
-  const withSize = (role: TextRole, size: number | null): TextStyle =>
-    size === null ? style(role) : { ...style(role), fontSize: size };
-  const sub = only(node, "subtitle");
-  return buildListTile({
-    leading,
-    title: ctx.build(required(node, "title"), withSize("bodyLarge", dense ? 13 : null)),
-    subtitle: sub === null ? null : ctx.build(sub, withSize("bodyMedium", dense ? 12 : null)),
-    trailing,
-    isDense: dense,
-    isThreeLine: prop(p, "isThreeLine") === true,
-    visualDensity: density(p),
-    textDirection: ctx.direction,
-  });
-}
-
 const builders: Record<string, Builder> = {
   Icon: (node, ctx) => {
     const given = prop(node.props, "size");
@@ -530,33 +519,6 @@ const builders: Record<string, Builder> = {
     const size = (typeof given === "number" ? given : 24) * scale;
     return new TextScaledBox(BoxConstraints.tightFor({ width: size, height: size }), scale);
   },
-  ListTile: (node, ctx) => {
-    const lead = only(node, "leading");
-    const trail = only(node, "trailing");
-    return buildTile(
-      node,
-      ctx,
-      lead === null ? null : ctx.build(lead, style("labelSmall")),
-      trail === null ? null : ctx.build(trail, style("labelSmall")),
-    );
-  },
-  // The tile and its 1-px border above and below; the trailing arrow is a 24-px icon.
-  ExpansionTile: (node, ctx) => {
-    const lead = only(node, "leading");
-    return new RenderPadding({
-      padding: EdgeInsets.symmetric({ vertical: 1 }),
-      child: buildTile(
-        node,
-        ctx,
-        lead === null ? null : ctx.build(lead, style("labelSmall")),
-        prop(node.props, "showTrailingIcon") === false ? null : control(24, 24),
-      ),
-    });
-  },
-  CheckboxListTile: (node, ctx) => buildTile(node, ctx, secondary(node, ctx), tileControl(node, ctx, 40, 48)),
-  SwitchListTile: (node, ctx) => buildTile(node, ctx, secondary(node, ctx), tileControl(node, ctx, 60, 48)),
-  // The radio is the leading part, 40 wide; the secondary widget trails.
-  RadioListTile: (node, ctx) => buildTile(node, ctx, tileControl(node, ctx, 40, 40), secondary(node, ctx)),
   PreferredSize: (node, ctx) => ctx.build(required(node, "child")),
   AppBar: (node, ctx) => {
     const p = node.props;
@@ -564,17 +526,19 @@ const builders: Record<string, Builder> = {
     const lead = only(node, "leading");
     const title = only(node, "title");
     const bottom = only(node, "bottom");
+    const toolbar = tileText(node, ctx, "bodyMedium", "toolbarTextStyle");
     return buildAppBar({
-      leading: lead === null ? null : ctx.build(lead),
+      leading: lead === null ? null : ctx.build(lead, toolbar),
       leadingIsIconButton: lead?.type === "IconButton",
       title:
         title === null
           ? null
-          : ctx.build(title, style("titleLarge"), {
+          : ctx.build(title, tileText(node, ctx, "titleLarge", "titleTextStyle"), {
               defaults: { softWrap: false, overflow: "ellipsis" },
               maxScale: kMaxTitleTextScaleFactor,
             }),
-      actions: slot(node, "actions").map((a) => ctx.build(a)),
+      actions: slot(node, "actions").map((a) => ctx.build(a, toolbar)),
+      actionsPadding: typeof p["actionsPadding"] === "object" ? padding(p["actionsPadding"]) : EdgeInsets.zero,
       bottom: bottom === null ? null : ctx.build(bottom),
       toolbarHeight,
       centerTitle: prop(p, "centerTitle") === true,
@@ -640,29 +604,12 @@ const builders: Record<string, Builder> = {
   ActionChip: buildChipNode,
   ChoiceChip: buildChipNode,
   ...leafBuilders,
+  ...tileBuilders,
   ...moreBuilders,
   FilterChip: buildChipNode,
   InputChip: buildChipNode,
-  IconButton: (node, ctx) =>
-    buildButton({
-      kind: "icon",
-      label: ctx.build(required(node, "child")),
-      tapTargetSize: tapTarget(node.props),
-      density: density(node.props),
-      textDirection: ctx.direction,
-      textScale: ctx.text?.textScaler.textScaleFactor ?? 1,
-    }),
-  FloatingActionButton: (node, ctx) => {
-    const label = only(node, "label");
-    const child = only(node, "child");
-    return buildFab({
-      kind: (prop(node.props, "kind") ?? "regular") as FabKind,
-      child: child === null ? null : ctx.build(child),
-      label: label === null ? null : ctx.build(label, style("labelLarge")),
-      tapTargetSize: tapTarget(node.props),
-      textDirection: ctx.direction,
-    });
-  },
+  IconButton: buildIconButtonNode,
+  FloatingActionButton: buildFabNode,
 };
 
 for (const type of Object.keys(buttonKinds)) {
