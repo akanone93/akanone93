@@ -526,6 +526,7 @@ const builders: Record<string, Builder> = {
     const lead = only(node, "leading");
     const title = only(node, "title");
     const bottom = only(node, "bottom");
+    const space = only(node, "flexibleSpace");
     const toolbar = tileText(node, ctx, "bodyMedium", "toolbarTextStyle");
     return buildAppBar({
       leading: lead === null ? null : ctx.build(lead, toolbar),
@@ -540,6 +541,7 @@ const builders: Record<string, Builder> = {
       actions: slot(node, "actions").map((a) => ctx.build(a, toolbar)),
       actionsPadding: typeof p["actionsPadding"] === "object" ? padding(p["actionsPadding"]) : EdgeInsets.zero,
       bottom: bottom === null ? null : ctx.build(bottom),
+      flexibleSpace: space === null ? null : ctx.build(space),
       toolbarHeight,
       centerTitle: prop(p, "centerTitle") === true,
       titleSpacing: num(p, "titleSpacing", kMiddleSpacing),

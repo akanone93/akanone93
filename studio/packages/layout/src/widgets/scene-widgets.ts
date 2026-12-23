@@ -138,7 +138,7 @@ const listSlots: Readonly<Record<string, string>> = { AppBar: "actions", Materia
 const templateSlots: ReadonlySet<string> = new Set(["item"]);
 
 /** Document slots a scene has no part for. */
-const unusedSlots: ReadonlySet<string> = new Set(["empty", "loading", "error", "header", "footer", "flexibleSpace"]);
+const unusedSlots: ReadonlySet<string> = new Set(["empty", "loading", "error", "header", "footer"]);
 
 /** What a node being converted needs: the screen's context and the render objects it built for the scene. */
 interface Bridge {

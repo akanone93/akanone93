@@ -569,8 +569,10 @@ function iconOf(props: Obj, theme: PaintTheme, context: IconContext): IconPaint 
   };
 }
 
+/** A widget's children with their slots, in the order they are painted: an app bar's flexible space is under the rest. */
 function slotEntries(node: PaintNode): [string | undefined, PaintNode][] {
-  const slots = Object.entries(node.slots ?? {}).flatMap(([name, s]) =>
+  const { flexibleSpace, ...rest } = node.slots ?? {};
+  const slots = Object.entries(flexibleSpace === undefined ? rest : { flexibleSpace, ...rest }).flatMap(([name, s]) =>
     (Array.isArray(s) ? s : [s as PaintNode]).map((c): [string | undefined, PaintNode] => [name, c]),
   );
   return [...(node.children ?? []).map((c): [string | undefined, PaintNode] => [undefined, c]), ...slots].filter(

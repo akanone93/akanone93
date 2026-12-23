@@ -74,3 +74,34 @@ describe("[STU-005] a Scaffold's persistent footer", () => {
     expect(footer({ persistentFooterAlignment: { start: 0, y: 0 } })("a")?.x).toBe(121);
   });
 });
+
+describe("[STU-005] an AppBar's flexibleSpace", () => {
+  const bar = (space: WidgetNode) =>
+    page({
+      id: "s",
+      type: "Scaffold",
+      slots: {
+        appBar: {
+          id: "bar",
+          type: "AppBar",
+          slots: { title: { id: "t", type: "Text", props: { data: "Title" } }, flexibleSpace: space },
+        },
+      },
+    });
+
+  test("fills the bar under the status bar, over its surface and behind its title", () => {
+    const at = bar({ id: "f", type: "Container", props: { color: "#336699FF" } });
+    // The toolbar's 56 and the status bar's 40.
+    expect(at("f")).toMatchObject({ x: 0, y: 0, w: 360, h: 96 });
+    expect(at("bar")).toMatchObject({ y: 0, h: 96 });
+    const order = (id: string) => at(id)?.paint?.order ?? Number.NaN;
+    expect(order("bar")).toBeLessThan(order("f"));
+    expect(order("f")).toBeLessThan(order("t"));
+  });
+
+  test("of its own height stands at the bar's top, as wide as the bar", () => {
+    const at = bar({ id: "f", type: "SizedBox", props: { width: 80, height: 30 } });
+    expect(at("f")).toMatchObject({ x: 0, y: 0, w: 360, h: 30 });
+    expect(at("t")?.y).toBeGreaterThan(40);
+  });
+});
