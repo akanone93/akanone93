@@ -374,6 +374,7 @@ stateDiagram-v2
 | `SAV-037` | At maturity the module **MUST** carry out the choice once: pay principal and net interest with `deposit_close`, or renew at the rate of that day, paying interest out for `renew_principal`; if the source wallet cannot receive, the deposit **MUST** stay `matured` and staff **MUST** be informed. | I, F, P | High | SPEC |
 | `SAV-038` | Before early closing is approved, the module **MUST** show the interest earned, the interest lost and the amount received. A partial closing **MUST** be refused with `WLT-2004` unless the terms allow it, and the rest **MUST NOT** fall below the minimum. | U, E | High | SPEC |
 | `SAV-039` | Every deposit, goal and group **MUST** show the protection text and limit of the country pack for that product, including the statement that there is no protection. | E | High | SPEC |
+| `SAV-070` | Within `products.coolingOffDays` after opening, a customer **MUST** be able to end a deposit or savings contract without giving a reason and **MUST** get back the whole amount paid in, without loss and without a charge. | U, E | High | SPEC |
 
 ### 5.4 Savings groups
 

@@ -470,6 +470,7 @@ Operations, callbacks, time-outs, features and special values of each type stand
 | [24](connector-types.md#24-file_scan) | `file_scan` | Scanner for malware | `support`, `onboarding`, `business` |
 | [25](connector-types.md#25-assistant) | `assistant` | Language model | `support` |
 | [26](connector-types.md#26-file_delivery) | `file_delivery` | Servers of companies and authorities | `business`, `reporting` |
+| [27](connector-types.md#27-tax_documents) | `tax_documents` | Tax authority that registers invoices and receipts | `business`, `merchants` |
 
 ## 11. Which types an institution needs
 

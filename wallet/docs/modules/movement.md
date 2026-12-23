@@ -497,6 +497,7 @@ Amount names: A amount, F fee, T tax on the fee, C commission, W tax kept back f
 | `fx_conversion` | internal | own wallet → own wallet in another currency | Dr 2000 A · Cr 1400 (A − M) · Cr 4100 M; Dr 1400 received · Cr 2000 received | transfers |
 | `fee` ‡ | internal | wallet → institution | Dr 2000 total · Cr 4000 F · Cr 2500 T | pricing-limits |
 | `debt_recovery` | internal | wallet, float or unsettled money → institution | Dr 2000, 2100, 2200 or 2210 A · Cr 1320 A | cards |
+| `currency_replacement` | internal | wallet in the old → wallet in the new currency, at the rate of the law | Dr 2000 old · Cr 1400 old; Dr 1400 new · Cr 2000 new; what remains of the rounding goes from 1400 to 5400 | wallets |
 | `dormancy_transfer` | internal | wallet ↔ unclaimed money | Dr 2000 A · Cr 2600 A, and back | wallets |
 
 ### 15.2 To and from other institutions
@@ -510,6 +511,8 @@ Amount names: A amount, F fee, T tax on the fee, C commission, W tax kept back f
 | `account_transfer` | outbound | bank account → any bank account, executed by the core | None in the ledger except F and T | transfers |
 | `remit_out` | outbound | wallet → person abroad | Dr 2000 total · Cr 1400 (A − M) · Cr 4100 M · Cr 4000 F · Cr 2500 T; Dr 1400 received · Cr 2420 received | transfers |
 | `remit_in` | inbound | partner abroad → wallet | Dr 1120 A · Cr 2000 A | transfers |
+| `network_debit` | outbound | wallet or bank account → payee who charges it through a network | as `bank_transfer_out`, network account | payments |
+| `debit_collect` | inbound | account at another institution → company, shop or lender of the institution | Dr 1100 A · Cr 2210 A until the money is final for the network; then as `merchant_payment_in` or to the wallet of the company | business, merchants, lending |
 | `return` | inbound | network → original source | Dr 2400 or 1100 A · Cr 2000 A | movement |
 
 ### 15.3 Cash and agents

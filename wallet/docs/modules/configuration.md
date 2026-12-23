@@ -269,6 +269,10 @@ sequenceDiagram
 | `CFG-060` | A country pack **MUST** be a signed file of the release and **MUST** carry for each legal value the fields of §2.5. A pack with a missing field other than the verification, or with an invalid signature, **MUST** be refused at start. | U, S | High | SPEC |
 | `CFG-061` | A pack **MUST** be able to carry every kind of value of §16, and no code **MUST** depend on a particular country code. | U, R | High | SPEC |
 | `CFG-062` | When a software release brings a newer pack, the module **MUST** show each institution the differences, its values no longer allowed and the date of each. Moving to the pack **MUST NOT** remove a bound without a release approved by two people. | U, I, E | High | SPEC |
+| `CFG-063` | A key marked `customer`, `outlet` or `seller` **MUST** be resolved with the pack of that place, and with the values of the region where the pack has them; every other key with the pack of the home country. Where both have a value, the stricter one **MUST** hold, for a `fixed` key that of the place ([country packs](../countries/README.md) §2.1). | U, P, E | High | SPEC |
+| `CFG-064` | A place that the institution does not list **MUST** be refused with `WLT-1570` wherever a person, outlet or company is registered or moves to it. A listed place without a confirmed pack **MUST NOT** become active. | U, E | High | SPEC |
+| `CFG-065` | A service that a pack forbids, a channel that it does not allow and a level that it does not use **MUST NOT** be switched on (`WLT-1562`), and no page, message or list of the app and the portals **MUST** mention them. | U, E | High | SPEC |
+| `CFG-066` | A pack that names a base **MUST** take each value that it does not hold from the base, and `config.GetEffective` **MUST** name the one that decided. A chain of more than one base, or a base without its signature, **MUST** be refused at start. | U, S | High | SPEC |
 
 ### 5.8 Features and capabilities
 
@@ -369,6 +373,7 @@ sequenceDiagram
 | `WLT-1567` | `INSTITUTION_EXISTS` | Code already used | — (staff) |
 | `WLT-1568` | `UNKNOWN_KEY` | Key not in any schema | — (fault) |
 | `WLT-1569` | `RELEASE_NOT_SIGNED` | A part received a release without the signatures of its class, with another digest or number | — (fault, signal to the watch) |
+| `WLT-1570` | `PLACE_NOT_SERVED` | A person, outlet or company from a place that the institution does not list | This service is not offered at your place yet |
 
 Missing signatures are answered with the errors of [staff](staff.md) §8, a missing trial or silent run with `WLT-1702` of [risk](risk.md) §8. The numbers 1554 and 1564 are not used.
 
@@ -439,6 +444,8 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | `CFG-094/a` | An institution is `suspended` with the delivered setting | A customer tries a cash-in and then a cash-out | The cash-in gives `WLT-1561`; the cash-out is processed |
 | `CFG-101/a` | 2 November and no calendar for next year, warning 60 d | The daily check runs | `config.calendarMissing` is published and staff are alerted, again each day |
 | `CFG-111/a` | Snapshot 42 has a document that an instance cannot parse | The change event arrives | The instance keeps 41, alerts and reports not ready for changes after 10 s |
+| `CFG-063/a` | Home country with a complaint period of 10 days; the region of a customer has 7 | The customer complains | The date of the answer is 7 days ahead; a customer of another region gets 10 |
+| `CFG-065/a` | The pack forbids `cash_out` | A member of staff switches it on | `WLT-1562`; no page and no menu shows it |
 
 ## 14. Decisions taken here
 
