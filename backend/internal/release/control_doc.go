@@ -88,6 +88,8 @@ type (
 		ReleaseID       string `json:"releaseId"`
 		ReleaseSequence uint64 `json:"releaseSequence"`
 		MessageKey      string `json:"messageKey,omitempty"`
+		// WithdrawnThrough is a forced rollback's alone.
+		WithdrawnThrough uint64 `json:"withdrawnThrough,omitempty"`
 	}
 )
 
@@ -113,7 +115,7 @@ func contentOf(row dbgen.ControlDocument) (controlContent, error) {
 		if err := json.Unmarshal(row.ForcedRollback, &r); err != nil {
 			return controlContent{}, fmt.Errorf("release: the stored forced rollback: %w", err)
 		}
-		c.Rollback = &controldoc.ForcedRollback{ReleaseID: r.ReleaseID, ReleaseSequence: r.ReleaseSequence}
+		c.Rollback = &controldoc.ForcedRollback{ReleaseID: r.ReleaseID, ReleaseSequence: r.ReleaseSequence, WithdrawnThrough: r.WithdrawnThrough}
 	}
 	var err error
 	if c.Experimentation, err = experimentationOf(row.Flags, row.Experiments, row.Holdout); err != nil {
@@ -199,7 +201,7 @@ func (c controlContent) parts() (switches, mandatory, rollback []byte, err error
 		}
 	}
 	if c.Rollback != nil {
-		r := releaseJSON{ReleaseID: c.Rollback.ReleaseID, ReleaseSequence: c.Rollback.ReleaseSequence}
+		r := releaseJSON{ReleaseID: c.Rollback.ReleaseID, ReleaseSequence: c.Rollback.ReleaseSequence, WithdrawnThrough: c.Rollback.WithdrawnThrough}
 		if rollback, err = json.Marshal(r); err != nil {
 			return nil, nil, nil, fmt.Errorf("release: %w", err)
 		}

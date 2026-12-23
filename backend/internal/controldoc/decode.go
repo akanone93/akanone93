@@ -48,7 +48,7 @@ func Decode(buf []byte) (d Document, err error) {
 		d.MandatoryUpdate = &MandatoryUpdate{ReleaseID: string(m.ReleaseId()), ReleaseSequence: m.ReleaseSequence(), MessageKey: string(m.MessageKey())}
 	}
 	if r := root.ForcedRollback(nil); r != nil {
-		d.ForcedRollback = &ForcedRollback{ReleaseID: string(r.ReleaseId()), ReleaseSequence: r.ReleaseSequence()}
+		d.ForcedRollback = &ForcedRollback{ReleaseID: string(r.ReleaseId()), ReleaseSequence: r.ReleaseSequence(), WithdrawnThrough: r.WithdrawnThrough()}
 	}
 	if err := readExperimentation(root, &d); err != nil {
 		return Document{}, err

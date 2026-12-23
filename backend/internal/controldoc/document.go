@@ -64,6 +64,11 @@ type MandatoryUpdate struct {
 type ForcedRollback struct {
 	ReleaseID       string
 	ReleaseSequence uint64
+	// WithdrawnThrough is the newest release the order withdraws: the
+	// highest sequence a device of the channel could have been offered when
+	// the order was given. Zero means not stated; otherwise it is greater
+	// than ReleaseSequence. It stays the same when a document is renewed.
+	WithdrawnThrough uint64
 }
 
 // Document is the control document of one app, environment and channel.
@@ -139,7 +144,13 @@ func (d Document) validateReleases() error {
 		}
 	}
 	if r := d.ForcedRollback; r != nil {
-		return validRelease("forced rollback", r.ReleaseID, r.ReleaseSequence)
+		if err := validRelease("forced rollback", r.ReleaseID, r.ReleaseSequence); err != nil {
+			return err
+		}
+		if r.WithdrawnThrough != 0 && r.WithdrawnThrough <= r.ReleaseSequence {
+			return fmt.Errorf("%w: the forced rollback to release %d cannot withdraw releases only through %d", ErrInvalid,
+				r.ReleaseSequence, r.WithdrawnThrough)
+		}
 	}
 	return nil
 }

@@ -796,6 +796,25 @@ func (q *Queries) ListServingRollouts(ctx context.Context, arg ListServingRollou
 	return items, nil
 }
 
+const maxChannelOfferedSequence = `-- name: MaxChannelOfferedSequence :one
+SELECT GREATEST(
+    COALESCE((SELECT max(r.sequence) FROM channel_promotions p JOIN releases r ON r.id = p.release_id
+               WHERE p.channel_id = $1), 0),
+    COALESCE((SELECT max(candidate_sequence) FROM rollouts
+               WHERE channel_id = $1 AND stage_started_at IS NOT NULL), 0)
+)::bigint AS sequence
+`
+
+// The highest release a channel was ever pointed at or a started rollout of it
+// offered, zero when neither happened. A rollout with no stage start never
+// started, so no device was offered its candidate.
+func (q *Queries) MaxChannelOfferedSequence(ctx context.Context, channelID pgtype.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, maxChannelOfferedSequence, channelID)
+	var sequence int64
+	err := row.Scan(&sequence)
+	return sequence, err
+}
+
 const recordRolloutCheck = `-- name: RecordRolloutCheck :exec
 UPDATE rollouts SET last_check = $2, last_check_at = $3 WHERE id = $1
 `

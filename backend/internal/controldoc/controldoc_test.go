@@ -28,7 +28,7 @@ func sample() controldoc.Document {
 			{Scope: controldoc.ScopePlugin, Target: "browse"},
 		},
 		MandatoryUpdate: &controldoc.MandatoryUpdate{ReleaseID: "0190a000-0000-7000-8000-0000000000bb", ReleaseSequence: 12, MessageKey: "update.security"},
-		ForcedRollback:  &controldoc.ForcedRollback{ReleaseID: "0190a000-0000-7000-8000-0000000000cc", ReleaseSequence: 9},
+		ForcedRollback:  &controldoc.ForcedRollback{ReleaseID: "0190a000-0000-7000-8000-0000000000cc", ReleaseSequence: 9, WithdrawnThrough: 12},
 	}
 }
 
@@ -108,6 +108,8 @@ func TestValidate_SYN_060(t *testing.T) {
 		"mandatory bad key":  func(d *controldoc.Document) { d.MandatoryUpdate.MessageKey = "has space" },
 		"rollback no id":     func(d *controldoc.Document) { d.ForcedRollback.ReleaseID = "" },
 		"rollback no number": func(d *controldoc.Document) { d.ForcedRollback.ReleaseSequence = 0 },
+		"rollback withdraws its own target": func(d *controldoc.Document) { d.ForcedRollback.WithdrawnThrough = d.ForcedRollback.ReleaseSequence },
+		"rollback withdraws only older":     func(d *controldoc.Document) { d.ForcedRollback.WithdrawnThrough = d.ForcedRollback.ReleaseSequence - 1 },
 	}
 	for name, mutate := range cases {
 		t.Run(name, func(t *testing.T) {

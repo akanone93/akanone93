@@ -19,6 +19,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/controldoc"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/release"
+	"github.com/nightCode42/plux3/backend/internal/rollout"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/updatemeta"
@@ -450,6 +451,10 @@ func TestControlForcedRollbackValidation_REL_060(t *testing.T) {
 	if doc.ForcedRollback == nil || doc.ForcedRollback.ReleaseSequence != uint64(first) || doc.ForcedRollback.ReleaseID != state.ForcedRollback.ReleaseID { //nolint:gosec // positive
 		t.Fatalf("document = %+v", doc.ForcedRollback)
 	}
+	// With no rollout, the order withdraws through the channel's release.
+	if got := doc.ForcedRollback.WithdrawnThrough; got != uint64(back.Sequence) || state.ForcedRollback.WithdrawnThrough != got { //nolint:gosec // positive
+		t.Fatalf("withdrawnThrough = %d (state %d), want %d", got, state.ForcedRollback.WithdrawnThrough, back.Sequence)
+	}
 	if _, err := f.rel.ClearForcedRollback(ctx, f.owner, f.ref); err != nil {
 		t.Fatal(err)
 	}
@@ -457,6 +462,110 @@ func TestControlForcedRollbackValidation_REL_060(t *testing.T) {
 	if doc = f.verified(t); doc.ForcedRollback != nil {
 		t.Errorf("the withdrawn rollback is still there")
 	}
+}
+
+// Verifies: REL-006, REL-060.
+// A release the channel has moved off was still offered, so a later order
+// withdraws it too.
+func TestControlForcedRollbackWithdrawsAbandonedReleases_REL_060(t *testing.T) {
+	t.Parallel()
+	f := newControlFixture(t, true)
+	ctx := context.Background()
+	first := f.currentSequence(t)
+	newer, err := f.rel.RollbackRelease(ctx, f.owner, f.app, f.prod, "", first, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.rel.RollbackRelease(ctx, f.owner, f.app, f.prod, "", first, ""); err != nil {
+		t.Fatal(err)
+	}
+	highest := f.currentSequence(t)
+	// Point the channel back at the middle release, below the highest.
+	err = f.db.InTx(ctx, storage.Tenant{OrganizationID: f.org}, func(ctx context.Context, tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE channels SET release_sequence = $2 WHERE environment_id = $1 AND key = 'production'`,
+			storage.MustUUID(f.prod), newer.Sequence)
+		return err //nolint:wrapcheck // a test
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, err := f.rel.SetForcedRollback(ctx, f.owner, f.ref, first)
+	if err != nil || state.ForcedRollback.WithdrawnThrough != uint64(highest) { //nolint:gosec // positive
+		t.Fatalf("state = %+v %v, want withdrawnThrough %d", state.ForcedRollback, err, highest)
+	}
+}
+
+// Verifies: REL-060, SYN-060.
+// A renewed document carries the same order: withdrawnThrough does not move.
+func TestControlForcedRollbackSurvivesRenewal_REL_060(t *testing.T) {
+	t.Parallel()
+	f := newControlFixture(t, true)
+	ctx := context.Background()
+	first := f.currentSequence(t)
+	back, err := f.rel.RollbackRelease(ctx, f.owner, f.app, f.prod, "", first, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.rel.SetForcedRollback(ctx, f.owner, f.ref, first); err != nil {
+		t.Fatal(err)
+	}
+	f.run(t)
+	before := f.verified(t)
+	f.now = f.now.Add(13 * time.Hour)
+	if n, err := f.rel.RefreshControl(ctx, f.org); err != nil || n != 1 {
+		t.Fatalf("RefreshControl: %d %v", n, err)
+	}
+	after := f.verified(t)
+	if after.Version <= before.Version || after.ForcedRollback == nil || *after.ForcedRollback != *before.ForcedRollback ||
+		after.ForcedRollback.WithdrawnThrough != uint64(back.Sequence) { //nolint:gosec // positive
+		t.Fatalf("renewal: %+v then %+v", before.ForcedRollback, after.ForcedRollback)
+	}
+}
+
+// Verifies: REL-006, REL-060.
+// The order withdraws the candidate of a rollout that has started, not of
+// one that is only scheduled. Giving it again writes a version only when a
+// newer release has reached the channel.
+func TestControlForcedRollbackWithdrawsRolloutCandidates_REL_060(t *testing.T) {
+	t.Parallel()
+	w := newRolloutWorld(t)
+	ctx := context.Background()
+	if _, err := w.rel.PromoteRelease(ctx, w.owner, w.app, w.second.Sequence, w.prod.ID, ""); err != nil {
+		t.Fatal(err)
+	}
+	w.settle(t)
+	third, _, err := w.rel.CreateRelease(ctx, w.owner, w.app, w.envs["development"].ID, map[string]int64{"": 1, "loans": 1}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ref := release.ChannelRef{AppID: w.app, EnvironmentID: w.prod.ID, ChannelKey: "production"}
+	order := func(version, through int64) {
+		t.Helper()
+		state, err := w.rel.SetForcedRollback(ctx, w.owner, ref, w.first.Sequence)
+		if err != nil {
+			t.Fatalf("SetForcedRollback: %v", err)
+		}
+		if state.Version != version || state.ForcedRollback.WithdrawnThrough != uint64(through) { //nolint:gosec // positive
+			t.Fatalf("version %d withdrawnThrough %d, want %d and %d", state.Version, state.ForcedRollback.WithdrawnThrough, version, through)
+		}
+	}
+	in := w.input(rollout.Stage{BasisPoints: 10000, DurationSeconds: 60})
+	in.Candidate, in.StartAt = third.Sequence, w.now.Add(time.Hour)
+	r := w.create(t, in)
+	before, err := w.rel.ControlDocument(ctx, w.owner, ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := before.Version + 1
+	order(next, w.second.Sequence)
+	order(next, w.second.Sequence)
+	w.advance(time.Hour)
+	w.tick(t, w.svc)
+	if got := w.get(t, r.ID); got.State != rollout.StateActive {
+		t.Fatalf("rollout = %+v", got)
+	}
+	order(next+1, third.Sequence)
+	order(next+1, third.Sequence)
 }
 
 // Verifies: REL-060, GOV-003.

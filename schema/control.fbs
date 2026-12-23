@@ -150,6 +150,14 @@ table ForcedRollback {
   release_id: string (required);
   // The release's sequence number within the app, as for MandatoryUpdate.
   release_sequence: ulong;
+  // The newest release the order withdraws: the highest sequence a device
+  // of the channel could have been offered when the order was given. While
+  // the newest document a device verified carries the order, the device does
+  // not install a release above `release_sequence` up to this one, and a
+  // device running one goes back; a newer release is installed as usual and
+  // is not left again when the document is renewed. Zero (not stated)
+  // withdraws every later release until the order is withdrawn.
+  withdrawn_through: ulong;
 }
 
 // The type of a feature flag (ABT-006). Members are appended, never

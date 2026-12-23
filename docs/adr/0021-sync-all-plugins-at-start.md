@@ -1,7 +1,7 @@
 # 0021. Sync all plugins at app start instead of lazy loading
 
 - **Status:** Accepted
-- **Date:** 2026-09-28
+- **Date:** 2026-09-28; revised 2026-10-07 and 2026-12-23 (see the revisions at the end)
 - **Requirements:** `SYN-001`–`SYN-015`, `REL-002`, `RT-004`, `RT-022`, `SEC-055`, `LIM-004`, `NFR-006`, `NFR-007`, `QA-009`, `QA-002`
 
 ## Context and problem
@@ -110,7 +110,8 @@ plux/<app>/<environment>/<channel>/
 The pointer file is small JSON with a SHA-256 of its own content: `active`, `staged`,
 `lastKnownGood`, `pinned`, the highest accepted sequence (`SEC-055`), the manifest ETag,
 and the trial counters below. It is only ever replaced by writing `state.tmp`, `fsync`,
-`rename` to `state`, `fsync` of the directory.
+`rename` to `state`, `fsync` of the directory. Each change is made under the lock of the
+[2026-12-23 revision](#revision-2026-12-23-pointer-changes-across-isolates).
 
 **Staging** writes, in this order, each step durable before the next begins:
 
@@ -215,3 +216,16 @@ mechanism.
 ## Revision (2026-10-07, P6 plan)
 
 From P6 every sync request carries an RFC 9068 access token bound by DPoP to the device's hardware key, and the manifest request carries the device's security-configuration version (ADR-0012, ADR-0053).
+
+## Revision (2026-12-23, pointer changes across isolates)
+
+Background sync (`SYN-014`) runs in a second engine of the same process with its own copy of the
+pointer. A control check does not wait for the sync lock (`NFR-024`), so a background run could
+write its copy over a rollback. Every change of the pointer now takes a short in-process lock (an
+atomic word in `plux_native`, shared by all engines because the library is loaded once), reads the
+pointer file again, changes it and writes it. A lock whose isolate was killed is taken over after
+10 seconds. The files and the pointer protocol are unchanged. The forced-rollback order (ADR-0077)
+is looked up in the stored control document inside the same lock, right before a release is staged.
+
+**Alternative considered:** a lock file. Rejected: it survives a killed process, and `dart:io` file
+locks are per process.

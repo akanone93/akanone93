@@ -95,6 +95,10 @@ func (s *Service) ClearMandatoryUpdate(ctx context.Context, p auth.Principal, re
 // environment, have been promoted to one, which keeps it for ever (REL-007);
 // a release that has been purged is gone and refused. With WithBreakGlass it
 // is an emergency action (GOV-024).
+//
+// The order also states the newest release it withdraws: the highest one a
+// device of the channel can have been offered. Giving it again writes a new
+// version only when a newer release has reached the channel since.
 func (s *Service) SetForcedRollback(ctx context.Context, p auth.Principal, ref ChannelRef, sequence int64, opts ...ChangeOption) (ControlState, error) {
 	return s.change(ctx, p, ref, controlChange{
 		emergency: emergencyOf(opts, breakglass.ActionForcedRollback, fmt.Sprintf("forced rollback to release %d on %s", sequence, channelName(ref)), emergencyHash("forcedRollback", fmt.Sprint(sequence))),
@@ -104,7 +108,14 @@ func (s *Service) SetForcedRollback(ctx context.Context, p auth.Principal, ref C
 			if err != nil {
 				return err
 			}
-			c.Rollback = &controldoc.ForcedRollback{ReleaseID: storage.ID(rel.ID), ReleaseSequence: uint64(rel.Sequence)} //nolint:gosec // a sequence is positive
+			offered, err := q.MaxChannelOfferedSequence(ctx, t.ch.ID)
+			if err != nil {
+				return failure(err, "channel")
+			}
+			c.Rollback = &controldoc.ForcedRollback{
+				ReleaseID: storage.ID(rel.ID), ReleaseSequence: uint64(rel.Sequence), //nolint:gosec // a sequence is positive
+				WithdrawnThrough: uint64(max(offered, t.ch.ReleaseSequence)), //nolint:gosec // a sequence is positive
+			}
 			return nil
 		},
 	})

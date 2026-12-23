@@ -237,7 +237,7 @@ one, expect a refusal that names the feature, and note it. Access control itself
 
 - **Needs:** R-DEVICE-SHOP
 - **Do:** `plux control mandatory --env development --release <n> --message update.required`; open the app; then `--clear`. Try `plux control rollback --env development --release <older>`.
-- **Expect:** devices activate the release before showing another page; rollback forces devices to an older retained release; clearing ends it.
+- **Expect:** devices activate the release before showing another page; rollback forces devices to an older retained release and, until cleared, keeps the releases it withdraws off them, while a newer release still arrives (giving the rollback again then withdraws that one too); clearing ends it.
 - **Why:** emergency control of what devices run (REL-031, REL-032).
 - **Look at:** the control document version rises.
 - **Result:** ☐ pass ☐ fail — notes:

@@ -61,14 +61,29 @@ func (rcv *ForcedRollback) MutateReleaseSequence(n uint64) bool {
 	return rcv._tab.MutateUint64Slot(6, n)
 }
 
+func (rcv *ForcedRollback) WithdrawnThrough() uint64 {
+	o := flatbuffers.UOffsetT(rcv._tab.Offset(8))
+	if o != 0 {
+		return rcv._tab.GetUint64(o + rcv._tab.Pos)
+	}
+	return 0
+}
+
+func (rcv *ForcedRollback) MutateWithdrawnThrough(n uint64) bool {
+	return rcv._tab.MutateUint64Slot(8, n)
+}
+
 func ForcedRollbackStart(builder *flatbuffers.Builder) {
-	builder.StartObject(2)
+	builder.StartObject(3)
 }
 func ForcedRollbackAddReleaseId(builder *flatbuffers.Builder, releaseId flatbuffers.UOffsetT) {
 	builder.PrependUOffsetTSlot(0, flatbuffers.UOffsetT(releaseId), 0)
 }
 func ForcedRollbackAddReleaseSequence(builder *flatbuffers.Builder, releaseSequence uint64) {
 	builder.PrependUint64Slot(1, releaseSequence, 0)
+}
+func ForcedRollbackAddWithdrawnThrough(builder *flatbuffers.Builder, withdrawnThrough uint64) {
+	builder.PrependUint64Slot(2, withdrawnThrough, 0)
 }
 func ForcedRollbackEnd(builder *flatbuffers.Builder) flatbuffers.UOffsetT {
 	return builder.EndObject()

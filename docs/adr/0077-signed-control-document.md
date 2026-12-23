@@ -1,7 +1,7 @@
 # 0077. The signed control document, kill switches, mandatory updates and silent push
 
 - **Status:** Accepted
-- **Date:** 2026-10-18
+- **Date:** 2026-10-18; revised 2026-12-23 (see [Revision](#revision-2026-12-23-forced-rollback))
 - **Requirements:** `SYN-060`, `REL-060`, `REL-070`, `NFR-024`, `SEC-052`, `GOV-024`
 
 ## Context and problem
@@ -44,12 +44,14 @@ Chosen option: **1** (maintainer decision Q9).
   pages and plugins show their fallback (`RT-022`), action graphs, data sources and functions
   fail with their documented error.
 - **Fail closed for switches only.** When the document cannot be refreshed within its expiry,
-  every kill switch it last carried stays in force. The app keeps working otherwise.
+  every kill switch it last carried stays in force, and so does the holding back of withdrawn
+  releases ([Revision](#revision-2026-12-23-forced-rollback)). The app keeps working otherwise.
 - **Mandatory update (`REL-070`).** The device activates the release before showing any Plux page
   again, behind a host-customisable `PluxConfig.updateScreen` (`PLX-3103`).
 - **Forced rollback.** The device activates the named earlier release from its retained bundles;
   the anti-rollback rule allows a signed control-document rollback (`PLX-3104`) and the device
-  reports `control_applied`.
+  reports `control_applied`. What the order withdraws, and how a device holds it back, is in the
+  [Revision](#revision-2026-12-23-forced-rollback).
 - **Silent push (Q22).** `Plux.handleSilentPush(Map payload)` triggers an immediate check; the host
   passes the payload. The server sends data-only messages with no content through the operator's
   FCM HTTP v1 and APNs credentials, held in the secret store. Off by default and listed in the
@@ -83,3 +85,49 @@ radius. Rejected.
 
 Cheapest, and it is today's behaviour; it fails `SEC-052`'s intent for anything that changes app
 behaviour and cannot give an auditor evidence. Rejected.
+
+## Revision (2026-12-23, forced rollback)
+
+The forced rollback order now also says `withdrawn_through`: the newest release it withdraws, which
+is the highest sequence a device of the channel could have been offered when the order was given
+(the channel's release, or a started rollout's candidate if that is higher). A release that repeats
+the named one (`REL-006`) is not counted: it is the content the order asks for. The field is
+additive (`BND-000`).
+
+**Why.** With only the release to go back to, a device that had not yet fetched the bad release
+installed it after the order, and so did a device already on the named release. The server also
+renews the document under a new version with the same content, and a device acted on it once per
+version, so it left a newer fix again: it could not tell a renewal from a new order.
+
+**Rule on the device**, which keeps no record of its own. While the newest verified document carries
+the order, a release above the named one and up to `withdrawn_through` is withdrawn:
+
+- a device running a withdrawn release goes back to the named one if it retains it (`PLX-3104`),
+  otherwise it reports `PLX-3003` and stays;
+- a withdrawn release that is staged is dropped;
+- a sync does not install a withdrawn release, and neither is one imported that a newer host app
+  embeds (`SYN-007`), as long as the device has a release to stay on. A new installation with none,
+  and a device that runs a withdrawn release and cannot go back, still take what the channel offers;
+- a release above `withdrawn_through` is installed as usual, and a renewal does not take it away;
+- a mandatory update that names a withdrawn release does not hold the app back while the order
+  stands.
+
+Holding back continues past the document's expiry, like the kill switches (fail closed). Going back
+is ordered only by a fresh document, as before.
+A stored document that cannot be read may have carried an order, so later releases are held back
+until a check has replaced it.
+
+Giving the same order again after a newer release reached the channel changes `withdrawn_through`,
+so it is a new version and devices follow it. Giving it again with nothing newer changes nothing,
+and nothing is needed. Zero (not stated) withdraws every later release until the order is withdrawn.
+
+**While an order stands, the server does not issue a withdrawn release under a new number.** A
+rollout that ends without completing repeats the named release when the one it would return to is
+withdrawn, and a manual rollback to a withdrawn release is refused. The candidate of a rollout that
+was running when the order was given is withdrawn too: a fix in it is published again as a new
+release. The number is never taken from what devices report, since a forged report could then hold
+back every update.
+
+**Alternative considered:** leave the document as it is and let the device remember the order it
+followed. Rejected: it does not know releases it was never offered, and could not follow the same
+order given again within one polling interval.

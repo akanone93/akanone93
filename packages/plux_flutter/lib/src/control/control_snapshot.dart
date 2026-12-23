@@ -108,20 +108,27 @@ final class MandatoryUpdate {
   };
 }
 
-/// A forced rollback (REL-060): the retained earlier release to run.
+/// A forced rollback (REL-060): the retained earlier release to run, and the
+/// later releases it withdraws.
 final class ForcedRollback {
   /// Creates the requirement.
   const ForcedRollback({
     required this.releaseId,
     required this.releaseSequence,
+    this.withdrawnThrough = 0,
   });
 
   /// Reads the stored form; null when it is not one.
   static ForcedRollback? fromJson(Object? json) {
     if (json is! Map<String, Object?>) return null;
     final id = json['releaseId'], sequence = json['releaseSequence'];
+    final through = json['withdrawnThrough'];
     if (id is! String || sequence is! int) return null;
-    return ForcedRollback(releaseId: id, releaseSequence: sequence);
+    return ForcedRollback(
+      releaseId: id,
+      releaseSequence: sequence,
+      withdrawnThrough: through is int ? through : 0,
+    );
   }
 
   /// The release's ID.
@@ -130,10 +137,23 @@ final class ForcedRollback {
   /// The release's sequence.
   final int releaseSequence;
 
+  /// The newest release the order withdraws. A value that is not above
+  /// [releaseSequence] names none, and the order then withdraws every later
+  /// release: what it means to keep off the device is not known.
+  final int withdrawnThrough;
+
+  /// Whether the order withdraws the release [sequence]: a later one than
+  /// the release it names, up to [withdrawnThrough]. A release published
+  /// after the order is not withdrawn, so a fix reaches the device.
+  bool withdraws(int sequence) =>
+      sequence > releaseSequence &&
+      (withdrawnThrough <= releaseSequence || sequence <= withdrawnThrough);
+
   /// The stored form.
   Map<String, Object?> toJson() => {
     'releaseId': releaseId,
     'releaseSequence': releaseSequence,
+    'withdrawnThrough': withdrawnThrough,
   };
 }
 

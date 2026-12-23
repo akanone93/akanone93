@@ -528,6 +528,7 @@ class ForcedRollback {
 
   String? get releaseId => const fb.StringReader().vTableGetNullable(_bc, _bcOffset, 4);
   int get releaseSequence => const fb.Uint64Reader().vTableGet(_bc, _bcOffset, 6, 0);
+  int get withdrawnThrough => const fb.Uint64Reader().vTableGet(_bc, _bcOffset, 8, 0);
 
 }
 
@@ -545,7 +546,7 @@ class ForcedRollbackBuilder {
   final fb.Builder fbBuilder;
 
   void begin() {
-    fbBuilder.startTable(2);
+    fbBuilder.startTable(3);
   }
 
   int addReleaseIdOffset(int? offset) {
@@ -554,6 +555,10 @@ class ForcedRollbackBuilder {
   }
   int addReleaseSequence(int? releaseSequence) {
     fbBuilder.addUint64(1, releaseSequence);
+    return fbBuilder.offset;
+  }
+  int addWithdrawnThrough(int? withdrawnThrough) {
+    fbBuilder.addUint64(2, withdrawnThrough);
     return fbBuilder.offset;
   }
 
@@ -565,22 +570,26 @@ class ForcedRollbackBuilder {
 class ForcedRollbackObjectBuilder extends fb.ObjectBuilder {
   final String? _releaseId;
   final int? _releaseSequence;
+  final int? _withdrawnThrough;
 
   ForcedRollbackObjectBuilder({
     String? releaseId,
     int? releaseSequence,
+    int? withdrawnThrough,
   })
       : _releaseId = releaseId,
-        _releaseSequence = releaseSequence;
+        _releaseSequence = releaseSequence,
+        _withdrawnThrough = withdrawnThrough;
 
   /// Finish building, and store into the [fbBuilder].
   @override
   int finish(fb.Builder fbBuilder) {
     final int? releaseIdOffset = _releaseId == null ? null
         : fbBuilder.writeString(_releaseId!);
-    fbBuilder.startTable(2);
+    fbBuilder.startTable(3);
     fbBuilder.addOffset(0, releaseIdOffset);
     fbBuilder.addUint64(1, _releaseSequence);
+    fbBuilder.addUint64(2, _withdrawnThrough);
     return fbBuilder.endTable();
   }
 

@@ -108,5 +108,6 @@ func writeRollback(b *flatbuffers.Builder, r ForcedRollback) flatbuffers.UOffset
 	controlfbs.ForcedRollbackStart(b)
 	controlfbs.ForcedRollbackAddReleaseId(b, id)
 	controlfbs.ForcedRollbackAddReleaseSequence(b, r.ReleaseSequence)
+	controlfbs.ForcedRollbackAddWithdrawnThrough(b, r.WithdrawnThrough)
 	return controlfbs.ForcedRollbackEnd(b)
 }

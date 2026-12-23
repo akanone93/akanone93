@@ -27,7 +27,7 @@ Phase tags mark when a rule becomes binding.
 - At start the runtime syncs **all** plugins; nothing is fetched lazily (`SYN-001`).
 - Activation is atomic and crash-safe; a device runs either the old or the new release, never a mixture (`SYN-005`).
 - The last known good release is kept and restored automatically after repeated failures (`SYN-006`).
-- A rollback is a new, higher release sequence; devices refuse lower sequences (`REL-006`, `SEC-055`).
+- A rollback is a new, higher release sequence; devices refuse lower sequences (`REL-006`, `SEC-055`). The one exception is a signed forced-rollback order, which also holds the releases it withdraws off devices until it is withdrawn (ADR-0077).
 - A release is never swapped under a visible page (`SYN-004`).
 
 ## 4. Security

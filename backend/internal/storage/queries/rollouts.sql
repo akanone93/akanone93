@@ -110,3 +110,14 @@ UPDATE rollouts
    SET start_at = sqlc.arg(start_at), end_at = sqlc.narg(end_at), updated_at = sqlc.arg(at)
  WHERE id = sqlc.arg(id) AND state = ANY(sqlc.arg(from_states)::text[])
 RETURNING *;
+
+-- name: MaxChannelOfferedSequence :one
+-- The highest release a channel was ever pointed at or a started rollout of it
+-- offered, zero when neither happened. A rollout with no stage start never
+-- started, so no device was offered its candidate.
+SELECT GREATEST(
+    COALESCE((SELECT max(r.sequence) FROM channel_promotions p JOIN releases r ON r.id = p.release_id
+               WHERE p.channel_id = sqlc.arg(channel_id)), 0),
+    COALESCE((SELECT max(candidate_sequence) FROM rollouts
+               WHERE channel_id = sqlc.arg(channel_id) AND stage_started_at IS NOT NULL), 0)
+)::bigint AS sequence;

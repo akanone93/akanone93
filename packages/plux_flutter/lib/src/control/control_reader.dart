@@ -87,6 +87,7 @@ ControlSnapshot readControlDocument(
         : ForcedRollback(
             releaseId: rollback.releaseId ?? '',
             releaseSequence: rollback.releaseSequence,
+            withdrawnThrough: rollback.withdrawnThrough,
           ),
     flags: [
       for (final f in flags)
