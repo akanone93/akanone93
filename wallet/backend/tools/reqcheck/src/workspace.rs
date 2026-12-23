@@ -7,6 +7,7 @@
 
 pub mod borders;
 pub mod exceptions;
+pub mod features;
 pub mod floats;
 pub mod libraries;
 pub mod listing;
