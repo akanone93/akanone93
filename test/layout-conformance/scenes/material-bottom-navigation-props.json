@@ -1,0 +1,50 @@
+{
+  "name": "material-bottom-navigation-props",
+  "root": {
+    "id": "frame",
+    "type": "Align",
+    "props": {
+      "alignment": {
+        "start": -1,
+        "y": -1
+      }
+    },
+    "children": [
+      {
+        "id": "col",
+        "type": "Column",
+        "props": {
+          "crossAxisAlignment": "stretch",
+          "mainAxisSize": "min"
+        },
+        "children": [
+          {
+            "id": "icons",
+            "type": "BottomNavigationBar",
+            "props": {
+              "items": 2,
+              "iconSize": 32
+            }
+          },
+          {
+            "id": "font",
+            "type": "BottomNavigationBar",
+            "props": {
+              "items": 3,
+              "selectedFontSize": 20
+            }
+          },
+          {
+            "id": "small",
+            "type": "BottomNavigationBar",
+            "props": {
+              "items": 2,
+              "iconSize": 16,
+              "selectedFontSize": 10
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

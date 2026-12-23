@@ -416,6 +416,8 @@ Widget buildCupertino(
               additionalInfo: slot('additionalInfo'),
               leading: slot('leading'),
               trailing: slot('trailing'),
+              leadingSize: _num(props['leadingSize']) ?? 30,
+              leadingToTitle: _num(props['leadingToTitle']) ?? 12,
               padding: tilePadding,
             )
           : CupertinoListTile(
@@ -425,6 +427,8 @@ Widget buildCupertino(
               additionalInfo: slot('additionalInfo'),
               leading: slot('leading'),
               trailing: slot('trailing'),
+              leadingSize: _num(props['leadingSize']) ?? 28,
+              leadingToTitle: _num(props['leadingToTitle']) ?? 16,
               padding: tilePadding,
             );
     case 'CupertinoListSection':
@@ -446,6 +450,12 @@ Widget buildCupertino(
               key: key,
               header: part('header'),
               footer: part('footer'),
+              margin: props.containsKey('margin')
+                  ? padding(props['margin'])
+                  : const EdgeInsets.only(bottom: 8),
+              dividerMargin: _num(props['dividerMargin']) ?? 20,
+              additionalDividerMargin: _num(props['additionalDividerMargin']),
+              hasLeading: props['hasLeading'] != false,
               topMargin: _num(props['topMargin']) ?? 22,
               children: rows,
             );

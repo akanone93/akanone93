@@ -142,8 +142,18 @@ export interface Base {
   readonly platform?: "cupertino";
 }
 
+/** A chip's further states: raised with a shadow to tint and cast, and selected without an avatar. */
+const chipStates: readonly (Props & { readonly without?: readonly string[]; readonly idle?: boolean })[] = [
+  { selected: false, elevation: 4, shadowColor: "#000000FF" },
+  { selected: false, idle: true },
+  { selected: true, elevation: 4, shadowColor: "#000000FF", selectedShadowColor: "#000000FF" },
+  { selected: true, without: ["avatar"] },
+];
+
 /** Further states a widget needs to show some of its properties: a value inside its range, a selected radio. */
-const extraStates: Readonly<Record<string, readonly (Props & { readonly without?: readonly string[] })[]>> = {
+const extraStates: Readonly<
+  Record<string, readonly (Props & { readonly without?: readonly string[]; readonly idle?: boolean })[]>
+> = {
   CupertinoSlider: [{ value: 5 }],
   CupertinoButton: [
     { color: "#FF007AFF", enabled: false },
@@ -169,6 +179,14 @@ const extraStates: Readonly<Record<string, readonly (Props & { readonly without?
   RangeSlider: [{ values: { start: 2, end: 5 } }],
   Slider: [{ value: 5 }, { value: 0.2 }],
   Switch: [{ value: false }],
+  ActionChip: chipStates,
+  Chip: chipStates,
+  Badge: [{ without: ["label"] }, { without: ["child"] }],
+  Card: [{ shape: { side: { color: "#000000FF", width: 2 } } }],
+  ChoiceChip: chipStates,
+  FilterChip: chipStates,
+  InputChip: chipStates,
+  SwitchListTile: [{ value: false }],
 };
 
 /** The state an adaptive control is tried in on iOS, where a selected radio has to be asked for. */
@@ -176,6 +194,20 @@ const iosStates: Readonly<Record<string, Props>> = { Radio: { value: "a", groupV
 
 const content = /label|title|text|value|data|name|icon|status|message/i;
 const on = /^(value|selected|checked|filled|initiallyExpanded|expanded)$/;
+
+/**
+ * Further states one widget is seen in, with every action: a tile that is not selected (its icons take its own colour),
+ * a radio tile whose narrow `secondary` leads, and an expansion tile without its own `leading` and `trailing` (so its
+ * arrow shows), one of them open in a shape that clips.
+ */
+const extraBases: Readonly<Record<string, readonly { props: Props; without?: readonly string[] }[]>> = {
+  ListTile: [{ props: {} }],
+  RadioListTile: [{ props: { controlAffinity: "trailing" } }],
+  ExpansionTile: [
+    { props: {} },
+    { props: { initiallyExpanded: true, shape: { kind: "stadium" } }, without: ["leading", "trailing"] },
+  ],
+};
 
 /** The states a property is tried in: bare, filled and switched on, and filled without any action. */
 export function basesOf(d: Descriptor): readonly Base[] {
@@ -186,12 +218,13 @@ export function basesOf(d: Descriptor): readonly Base[] {
     (p) => /^list</.test(p.type) || (/^(string|money|IconData|double)\??$/.test(p.type) && content.test(p.name)),
   );
   const switched = pick((p) => p.type === "bool" && on.test(p.name));
-  const extra = (extraStates[d.name] ?? []).map(({ without, ...props }) => ({
+  const more = extraBases[d.name]?.map((b) => ({ ...b, props: { ...required, ...b.props }, acts: true, icons: true }));
+  const extra = (extraStates[d.name] ?? []).map(({ without, idle, ...props }) => ({
     // `without` also drops a prop, for a state where the sample values could not be told apart.
     props: Object.fromEntries(
       Object.entries({ ...required, ...filled, ...switched, ...props }).filter(([name]) => !without?.includes(name)),
     ),
-    acts: true,
+    acts: idle !== true,
     icons: true,
     ...(without === undefined ? {} : { without }),
   }));
@@ -207,6 +240,7 @@ export function basesOf(d: Descriptor): readonly Base[] {
       ]
     : [];
   return [
+    ...(more ?? []),
     { props: required, acts: true, icons: false },
     { props: { ...required, ...filled, ...switched }, acts: true, icons: true },
     { props: { ...required, ...filled }, acts: false, icons: false },
@@ -245,7 +279,10 @@ export function screenOf(d: Descriptor, base: Base, props: Props): WidgetNode {
   const slots = Object.fromEntries(
     d.slots
       .filter((s) => s.list !== true && base.without?.includes(s.name) !== true)
-      .map((s) => [s.name, base.icons && s.name !== "title" ? icon(`s-${s.name}`) : text(`s-${s.name}`)]),
+      .map((s) => [
+        s.name,
+        base.icons && s.name !== "title" && s.name !== "label" ? icon(`s-${s.name}`) : text(`s-${s.name}`),
+      ]),
   );
   // The sliding control reads its list slot, `segments`.
   const listSlot = d.name === "CupertinoSlidingSegmentedControl" ? "segments" : undefined;

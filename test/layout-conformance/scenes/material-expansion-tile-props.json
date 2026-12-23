@@ -1,0 +1,183 @@
+{
+  "name": "material-expansion-tile-props",
+  "root": {
+    "id": "frame",
+    "type": "Align",
+    "props": {
+      "alignment": {
+        "start": -1,
+        "y": -1
+      }
+    },
+    "children": [
+      {
+        "id": "col",
+        "type": "Column",
+        "props": {
+          "crossAxisAlignment": "start",
+          "mainAxisSize": "min"
+        },
+        "children": [
+          {
+            "id": "closed",
+            "type": "ExpansionTile",
+            "props": {
+              "tilePadding": {
+                "start": 32,
+                "end": 8
+              }
+            },
+            "children": [
+              {
+                "id": "closed-t",
+                "type": "Text",
+                "props": {
+                  "text": "Delivery"
+                },
+                "slot": "title"
+              },
+              {
+                "id": "closed-s",
+                "type": "Text",
+                "props": {
+                  "text": "Two options"
+                },
+                "slot": "subtitle"
+              }
+            ]
+          },
+          {
+            "id": "open",
+            "type": "ExpansionTile",
+            "props": {
+              "initiallyExpanded": true
+            },
+            "children": [
+              {
+                "id": "open-t",
+                "type": "Text",
+                "props": {
+                  "text": "Delivery"
+                },
+                "slot": "title"
+              },
+              {
+                "id": "open-s",
+                "type": "Text",
+                "props": {
+                  "text": "Two options"
+                },
+                "slot": "subtitle"
+              },
+              {
+                "id": "open-a",
+                "type": "Text",
+                "props": {
+                  "text": "Standard"
+                }
+              },
+              {
+                "id": "open-b",
+                "type": "Text",
+                "props": {
+                  "text": "Express, next day"
+                }
+              }
+            ]
+          },
+          {
+            "id": "placed",
+            "type": "ExpansionTile",
+            "props": {
+              "initiallyExpanded": true,
+              "childrenPadding": {
+                "start": 20,
+                "top": 4,
+                "bottom": 8
+              },
+              "expandedCrossAxisAlignment": "start",
+              "expandedAlignment": {
+                "x": -1,
+                "y": 0
+              },
+              "controlAffinity": "leading",
+              "minTileHeight": 90
+            },
+            "children": [
+              {
+                "id": "placed-t",
+                "type": "Text",
+                "props": {
+                  "text": "Delivery"
+                },
+                "slot": "title"
+              },
+              {
+                "id": "placed-s",
+                "type": "Text",
+                "props": {
+                  "text": "Two options"
+                },
+                "slot": "subtitle"
+              },
+              {
+                "id": "placed-a",
+                "type": "Text",
+                "props": {
+                  "text": "Standard"
+                }
+              },
+              {
+                "id": "placed-b",
+                "type": "Text",
+                "props": {
+                  "text": "Express, next day"
+                }
+              }
+            ]
+          },
+          {
+            "id": "shaped",
+            "type": "ExpansionTile",
+            "props": {
+              "initiallyExpanded": true,
+              "shape": {
+                "kind": "roundedRectangle",
+                "side": {
+                  "width": 3
+                }
+              },
+              "expandedCrossAxisAlignment": "stretch",
+              "visualDensity": "compact"
+            },
+            "children": [
+              {
+                "id": "shaped-t",
+                "type": "Text",
+                "props": {
+                  "text": "Delivery"
+                },
+                "slot": "title"
+              },
+              {
+                "id": "shaped-s",
+                "type": "Text",
+                "props": {
+                  "text": "Two options"
+                },
+                "slot": "subtitle"
+              },
+              {
+                "id": "shaped-a",
+                "type": "Text",
+                "props": {
+                  "text": "Standard"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

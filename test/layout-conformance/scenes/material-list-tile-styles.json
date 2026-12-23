@@ -1,0 +1,134 @@
+{
+  "name": "material-list-tile-styles",
+  "root": {
+    "id": "frame",
+    "type": "Align",
+    "props": {
+      "alignment": {
+        "start": -1,
+        "y": -1
+      }
+    },
+    "children": [
+      {
+        "id": "col",
+        "type": "Column",
+        "props": {
+          "crossAxisAlignment": "start",
+          "mainAxisSize": "min"
+        },
+        "children": [
+          {
+            "id": "compact",
+            "type": "ListTile",
+            "props": {
+              "visualDensity": "compact"
+            },
+            "children": [
+              {
+                "id": "compact-leading",
+                "type": "Text",
+                "props": {
+                  "text": "L"
+                },
+                "slot": "leading"
+              },
+              {
+                "id": "compact-title",
+                "type": "Text",
+                "props": {
+                  "text": "Alerts"
+                },
+                "slot": "title"
+              },
+              {
+                "id": "compact-subtitle",
+                "type": "Text",
+                "props": {
+                  "text": "Weekly digest"
+                },
+                "slot": "subtitle"
+              },
+              {
+                "id": "compact-trailing",
+                "type": "Text",
+                "props": {
+                  "text": "T"
+                },
+                "slot": "trailing"
+              }
+            ]
+          },
+          {
+            "id": "low",
+            "type": "ListTile",
+            "props": {
+              "minTileHeight": 20,
+              "minVerticalPadding": 0
+            },
+            "children": [
+              {
+                "id": "low-title",
+                "type": "Text",
+                "props": {
+                  "text": "Alerts"
+                },
+                "slot": "title"
+              }
+            ]
+          },
+          {
+            "id": "styled",
+            "type": "ListTile",
+            "props": {
+              "titleTextStyle": {
+                "fontSize": 24,
+                "fontWeight": "w700"
+              },
+              "subtitleTextStyle": {
+                "fontSize": 10
+              },
+              "leadingAndTrailingTextStyle": {
+                "fontSize": 20
+              }
+            },
+            "children": [
+              {
+                "id": "styled-leading",
+                "type": "Text",
+                "props": {
+                  "text": "L"
+                },
+                "slot": "leading"
+              },
+              {
+                "id": "styled-title",
+                "type": "Text",
+                "props": {
+                  "text": "Alerts"
+                },
+                "slot": "title"
+              },
+              {
+                "id": "styled-subtitle",
+                "type": "Text",
+                "props": {
+                  "text": "Weekly digest"
+                },
+                "slot": "subtitle"
+              },
+              {
+                "id": "styled-trailing",
+                "type": "Text",
+                "props": {
+                  "text": "T"
+                },
+                "slot": "trailing"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

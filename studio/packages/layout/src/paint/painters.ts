@@ -11,7 +11,9 @@
 
 import type { ColorRole } from "../material-color/scheme.ts";
 import { barPainters, barSurface } from "./bars.ts";
-import { buttonGlyph, controlForeground, controlPainters } from "./controls.ts";
+import { CHIP_TYPES, chipBoxes, chipDelete, chipMarks, tinted } from "./chips.ts";
+import { COMMERCE_TYPES, commercePaint } from "./commerce.ts";
+import { buttonGlyph, controlForeground, controlPainters, disabledControl } from "./controls.ts";
 import { cupertinoForeground, cupertinoPainterOf, cupertinoPainters } from "./cupertino.ts";
 import {
   dropdownFieldProps,
@@ -51,6 +53,7 @@ import { pickerPaint, securePinPadPaint } from "./secure-pickers.ts";
 import { segmentedPaint } from "./segmented.ts";
 import { checkboxMark } from "./selection.ts";
 import { stepperPaint } from "./stepper.ts";
+import { TILE_TYPES, tileForeground, tilePaint } from "./tiles.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -125,6 +128,15 @@ function coloredBox(props: Obj, r: Rect, theme: PaintTheme): Painted {
   return { boxes: fill === undefined ? [] : [{ ...r, fill }] };
 }
 
+/** A card's shape under its child, and the side `borderOnForeground` (true by default) draws over it. */
+function cardOutline(props: Obj, r: Rect, shape: ReturnType<typeof shapePaint>) {
+  const { border, ...outline } = shape;
+  if (border === undefined || props["borderOnForeground"] === false) {
+    return { under: shape, over: [] };
+  }
+  return { under: outline, over: [{ ...r, ...outline, border, foreground: true }] };
+}
+
 /** Material 3's card: `surfaceContainerLow`, 12-pixel corners, elevation 1 in the scheme's shadow, a 4-pixel margin. */
 function card(props: Obj, r: Rect, theme: PaintTheme): Painted {
   const inner = deflate(
@@ -134,16 +146,18 @@ function card(props: Obj, r: Rect, theme: PaintTheme): Painted {
   const fill = resolveColor(props["color"], theme) ?? roleColor(theme, "surfaceContainerLow");
   const shadow = resolveColor(props["shadowColor"], theme) ?? roleColor(theme, "shadow");
   const elevation = num(props["elevation"]) ?? 1.0;
+  const tint = resolveColor(props["surfaceTintColor"], theme);
   const shape = shapePaint(props["shape"], inner, theme, CARD_RADII);
   const clipped = props["clipBehavior"] !== undefined && props["clipBehavior"] !== "none";
+  const { under, over } = cardOutline(props, inner, shape);
   const box: BoxPaint = {
     ...inner,
-    fill,
-    ...shape,
+    fill: tint === undefined || elevation <= 0 ? fill : tinted(fill, tint, elevation),
+    ...under,
     ...(elevation > 0 ? { shadows: elevationShadows(elevation, shadow) } : {}),
   };
   return {
-    boxes: [box],
+    boxes: [box, ...over],
     ...(clipped
       ? {
           clip: {
@@ -323,7 +337,7 @@ const painters: ReadonlyMap<string, Painter> = new Map<string, Painter>([
 
 /** Widgets that place, scroll, animate or listen, and draw nothing of their own. */
 const LAYOUT_ONLY: ReadonlySet<string> = new Set([
-  // List tiles have no surface of their own in Material 3.
+  // A list tile without a surface of its own draws nothing.
   "ListTile",
   "ExpansionTile",
   "CheckboxListTile",
@@ -437,6 +451,8 @@ interface IconContext {
   readonly color: Rgba;
   readonly size: number;
   readonly text?: Rgba;
+  /** The colour a list tile gives the icon buttons in it (its `IconButtonTheme`). */
+  readonly button?: Rgba;
 }
 
 /** The text colour of the components that set one for the texts below them. */
@@ -450,7 +466,6 @@ const ICON_THEMES: Readonly<Record<string, readonly [ColorRole, number]>> = {
   NavigationBar: ["onSurfaceVariant", 24],
   NavigationRail: ["onSurfaceVariant", 24],
   NavigationDrawer: ["onSurfaceVariant", 24],
-  ListTile: ["onSurfaceVariant", 24],
   SearchBar: ["onSurfaceVariant", 24],
   TextField: ["onSurfaceVariant", 24],
 };
@@ -460,10 +475,19 @@ const ICON_THEMES: Readonly<Record<string, readonly [ColorRole, number]>> = {
  * bar's foregroundColor, which Flutter's AppBar gives its title and its icons (build log #85).
  */
 function ownForeground(node: PaintNode, theme: PaintTheme, above: IconContext): IconContext | undefined {
+  // `CircleAvatar.foregroundColor` colours its texts and icons; a badge's `textColor` its label.
+  const named = { CircleAvatar: "foregroundColor", Badge: "textColor" }[node.type ?? ""];
+  const given = named === undefined ? undefined : resolveColor(node.props?.[named], theme);
+  if (given !== undefined) {
+    return { ...above, color: given, text: given };
+  }
   const control = controlForeground(node, theme) ?? cupertinoForeground(node, theme);
   if (control !== undefined) {
     return {
-      color: control.icon ?? above.color,
+      color:
+        (node.type === "IconButton" && !disabledControl(node) ? above.button : undefined) ??
+        control.icon ??
+        above.color,
       size: control.iconSize ?? above.size,
       ...(control.text === undefined ? {} : { text: control.text }),
     };
@@ -473,14 +497,31 @@ function ownForeground(node: PaintNode, theme: PaintTheme, above: IconContext): 
   return bar === undefined ? undefined : { ...above, color: bar, size: 24, text: bar };
 }
 
+/** What a widget sets for its child in `slot`: its own foreground, a chip's `deleteIconColor` for its delete icon. */
+function slotForeground(
+  node: PaintNode,
+  slot: string | undefined,
+  theme: PaintTheme,
+  above: IconContext,
+): IconContext | undefined {
+  const own = ownForeground(node, theme, above);
+  const deleted = slot === "deleteIcon" && CHIP_TYPES.has(node.type ?? "");
+  const color = deleted ? resolveColor(node.props?.["deleteIconColor"], theme) : undefined;
+  return own !== undefined && color !== undefined ? { ...own, color } : own;
+}
+
 /** The icon theme `node`'s child in `slot` sees: its component's, an app bar's leading icon in `onSurface`. */
 function iconContextOf(node: PaintNode, slot: string | undefined, theme: PaintTheme, above: IconContext): IconContext {
-  const own = ownForeground(node, theme, above);
+  // An expansion tile's children are no part of its header: they keep the colours of where the tile sits.
+  const own = slotForeground(node, slot, theme, above);
+  if (TILE_TYPES.has(node.type ?? "") && (slot !== undefined || node.type !== "ExpansionTile")) {
+    return tileForeground(node, slot, theme);
+  }
   if (own !== undefined) {
     return own;
   }
   const entry = ICON_THEMES[node.type ?? ""];
-  const text = node.type === "ListTile" && slot === "subtitle" ? "onSurfaceVariant" : TEXT_THEMES[node.type ?? ""];
+  const text = TEXT_THEMES[node.type ?? ""];
   const withText = text === undefined ? above : { ...above, text: roleColor(theme, text) };
   if (entry === undefined) {
     return withText;
@@ -721,44 +762,6 @@ function routeSurface(id: string, theme: PaintTheme, rects: ReadonlyMap<string, 
     : [{ ...sheet, fill: roleColor(theme, "surfaceContainerLow"), radii: [28, 28, 0, 0] }];
 }
 
-/** The control a list tile draws in the box its layout keeps for it (`<id>#control`), by tile type. */
-const TILE_CONTROLS: ReadonlyMap<string, string> = new Map([
-  ["CheckboxListTile", "Checkbox"],
-  ["SwitchListTile", "Switch"],
-  ["RadioListTile", "Radio"],
-]);
-
-/** The props of a tile's control: the tile's own, with its `shape` left to the tile and the control's named apart. */
-function tileControlProps(type: string, props: Obj): Obj {
-  const { shape: _shape, side, checkboxShape, radioSide, radioBackgroundColor, radioInnerRadius, ...rest } = props;
-  if (type === "Radio") {
-    return { ...rest, side: radioSide, backgroundColor: radioBackgroundColor, innerRadius: radioInnerRadius };
-  }
-  return { ...rest, side, shape: checkboxShape };
-}
-
-/**
- * A list tile's checkbox, switch or radio, drawn as the control itself with the tile's props in the box the layout kept
- * for it (#70); undefined for any other widget, or where the scene reported no such box.
- */
-function tileControlPaint(node: PaintNode, theme: PaintTheme, rects: ReadonlyMap<string, Rect>): Painted | undefined {
-  const type = TILE_CONTROLS.get(node.type ?? "");
-  const r = type === undefined ? undefined : rects.get(`${node.id}#control`);
-  const paint = type === undefined ? undefined : controlPainters.get(type);
-  if (type === undefined || r === undefined || paint === undefined) {
-    return undefined;
-  }
-  const control = { ...node, type, props: tileControlProps(type, node.props ?? {}) };
-  const mark = checkboxMark(control, theme);
-  const tick = { x: r.x + (r.w - 18) / 2, y: r.y + (r.h - 18) / 2, w: 18, h: 18 };
-  return {
-    boxes: paint(control, r, theme),
-    ...(mark === undefined
-      ? {}
-      : { glyphs: [{ ...tick, name: mark.name, set: "material" as const, size: 18, color: mark.color }] }),
-  };
-}
-
 /** The widgets a `clipBehavior` clips to their container. */
 const CLIPPING: ReadonlySet<string> = new Set([
   "FilledButton",
@@ -791,6 +794,26 @@ function productPicture(node: PaintNode, card: BoxPaint | undefined): readonly B
   return [{ x: card.x, y: card.y, w: card.w, h, radii: [12, 12, 0, 0], image }];
 }
 
+/** A chip's container, its checkmark and the scrim over its avatar; undefined for any other widget. */
+function chipPaint(node: PaintNode, r: Rect, theme: PaintTheme, rects: ReadonlyMap<string, Rect>): Painted | undefined {
+  if (!CHIP_TYPES.has(node.type ?? "")) {
+    return undefined;
+  }
+  const avatar = node.slots?.["avatar"];
+  const avatarId = isObj(avatar) && typeof avatar["id"] === "string" ? avatar["id"] : undefined;
+  const marks = chipMarks(
+    node,
+    theme,
+    rects.get(`${node.id}#checkmark`),
+    avatarId === undefined ? undefined : rects.get(avatarId),
+  );
+  // The container is the chip's own height inside its tap target.
+  const height = rects.get(`${node.id}#container`)?.h ?? 32;
+  const remove = chipDelete(node, theme, rects.get(`${node.id}#delete`));
+  const glyphs = remove === undefined ? marks.glyphs : [...marks.glyphs, remove];
+  return { boxes: [...chipBoxes(node, r, theme, height), ...marks.boxes], glyphs };
+}
+
 /** What a widget paints in its box `r`: its parts, a surface, a Layer 2 component's, a control's, or its painter's. */
 function ownPaintOf(node: PaintNode, r: Rect, theme: PaintTheme, rects: ReadonlyMap<string, Rect>): Painted {
   const type = node.type ?? "";
@@ -799,7 +822,9 @@ function ownPaintOf(node: PaintNode, r: Rect, theme: PaintTheme, rects: Readonly
   const control = controlPainters.get(type);
   return (
     partsPaintOf(node, r, theme, rects) ??
-    tileControlPaint(node, theme, rects) ??
+    commercePaint(node, r, theme) ??
+    tilePaint(node, r, theme, rects.get(`${node.id}#control`)) ??
+    chipPaint(node, r, theme, rects) ??
     (surface === undefined ? undefined : { boxes: surface }) ??
     (layer2 === undefined
       ? undefined
@@ -821,6 +846,7 @@ function paintsItself(type: string): boolean {
     barPainters.has(type) ||
     BAR_SURFACES.has(type) ||
     cupertinoPainters.has(type) ||
+    COMMERCE_TYPES.has(type) ||
     MEDIA_TYPES.has(type)
   );
 }
@@ -877,8 +903,8 @@ class TreePainter {
       // A drawer or a page on a route paints its scrim and surface, whatever it is.
       return "paint";
     }
-    if (TILE_CONTROLS.has(type) && this.rects.has(`${node.id}#control`)) {
-      // A tile draws its control (#70); without the box it is layout only.
+    if (TILE_TYPES.has(type) && (painted.boxes?.length ?? 0) + (painted.glyphs?.length ?? 0) > 0) {
+      // A tile draws its control (#70) and its surface; without either it is layout only.
       return "paint";
     }
     const sourceless = type === "Image" && (painted.boxes?.length ?? 0) === 0;

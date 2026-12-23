@@ -1,0 +1,87 @@
+{
+  "flutterRevision": "6a19cca56475dbfba1478ee68d7bd0c2ef891da1",
+  "scene": "material-list-tile-controls",
+  "frame": {
+    "width": 360.0,
+    "height": 800.0,
+    "devicePixelRatio": 3.0
+  },
+  "locale": "en",
+  "textScale": 2.0,
+  "rects": {
+    "check": [
+      0.0,
+      0.0,
+      360.0,
+      64.0
+    ],
+    "check-secondary": [
+      323.4219665527344,
+      16.0,
+      12.578033447265625,
+      32.0
+    ],
+    "check-title": [
+      68.0,
+      8.0,
+      236.0,
+      48.0
+    ],
+    "col": [
+      0.0,
+      0.0,
+      360.0,
+      192.0
+    ],
+    "frame": [
+      0.0,
+      0.0,
+      360.0,
+      800.0
+    ],
+    "radio": [
+      0.0,
+      128.0,
+      360.0,
+      64.0
+    ],
+    "radio-secondary": [
+      16.0,
+      144.0,
+      12.578033447265625,
+      32.0
+    ],
+    "radio-title": [
+      54.0,
+      136.0,
+      228.0,
+      48.0
+    ],
+    "switch": [
+      0.0,
+      64.0,
+      360.0,
+      64.0
+    ],
+    "switch-secondary": [
+      347.4219665527344,
+      80.0,
+      12.578033447265625,
+      32.0
+    ],
+    "switch-title": [
+      76.0,
+      72.0,
+      252.0,
+      48.0
+    ]
+  },
+  "baselines": {
+    "check-secondary": 24.486000061035156,
+    "check-title": 36.41600036621094,
+    "radio-secondary": 24.486000061035156,
+    "radio-title": 36.41600036621094,
+    "switch-secondary": 24.486000061035156,
+    "switch-title": 36.41600036621094
+  }
+}
