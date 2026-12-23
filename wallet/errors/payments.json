@@ -224,6 +224,16 @@
       "described": true,
       "values": [],
       "alarm": false
+    },
+    {
+      "code": "WLT-1872",
+      "reason": "DEBIT_NOT_RECLAIMABLE",
+      "when": "The period to take a debit back has passed, or it was given back already",
+      "customer": "The last day on which it was possible, and the way to a dispute",
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

@@ -392,6 +392,11 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 | `WAL-082` | As a `ClosureParticipant` the module **MUST** list balances, holds, orders, joint wallets and unclaimed money, and **MUST** close all wallets of the party, also when the call is repeated after a crash. | I, F | High | SPEC |
 | `WAL-083` | A closed wallet **MUST** stay readable for its owner and for staff until its retention ends. Money returned to it (`MOV-045`) **MUST** become an item of §2.7. | I | High | SPEC |
 | `WAL-090` | In the levels `tightened` and `safe` of the cell, balances and entries **MUST** stay readable. In `safe` the module **MUST** refuse to open, lift, reactivate and close with `WLT-0017`, and **MUST** still accept a restriction. | F, S | High | SPEC |
+
+### 5.8 Replacement of a currency
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
 | `WAL-091` | When a law replaces a currency (`money.replacement`), the module **MUST** carry over every wallet on the named day with one `currency_replacement` movement at the rate of the pack, rounded for each wallet as the pack says, and **MUST** prove that the sum of old and new differs only by the rounding. An interrupted run **MUST** continue without carrying over a wallet twice. | P, F, E | High | SPEC |
 | `WAL-092` | During the period that the pack names, every balance, quote and receipt **MUST** carry the amount in both currencies, and only the one in force **MUST** be payable. | U, C, E | Medium | SPEC |
 

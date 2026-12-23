@@ -53,6 +53,8 @@ impl Configuration {
     pub const UNKNOWN_KEY: Self = Self(Registered::plain(Code::registered(1568, "UNKNOWN_KEY")));
     /// `WLT-1569` `RELEASE_NOT_SIGNED`.
     pub const RELEASE_NOT_SIGNED: Self = Self(Registered::plain(Code::registered(1569, "RELEASE_NOT_SIGNED")));
+    /// `WLT-1570` `PLACE_NOT_SERVED`.
+    pub const PLACE_NOT_SERVED: Self = Self(Registered::plain(Code::registered(1570, "PLACE_NOT_SERVED")));
 
     /// Every code of the module, by number.
     pub const ALL: &[Code] = &[
@@ -73,6 +75,7 @@ impl Configuration {
         Code::registered(1567, "INSTITUTION_EXISTS"),
         Code::registered(1568, "UNKNOWN_KEY"),
         Code::registered(1569, "RELEASE_NOT_SIGNED"),
+        Code::registered(1570, "PLACE_NOT_SERVED"),
     ];
 
     /// The code without its values.

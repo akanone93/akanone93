@@ -284,6 +284,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | `GRD-025` | A refusal because of a person's cap **MUST** give the engine the time from which it is possible again, so that the app can show it. The refused instruction stays refused (`GRD-004`); a later try is a new one. | E | Medium | SPEC |
 | `GRD-026` | In connected mode the guard **MUST** give a permit for a posting only with the rules of §4.9, and **MUST** use the confirmation and the caps of the person once for all instructions of one movement. In native mode it **MUST** refuse every instruction for the exit `wallet`. | P, S, C | High | SPEC |
 | `GRD-027` | The approval of an online card payment **MUST** get a permit only if card, amount, currency and shop of the confirmed content equal the signed statement of the request, and at most once. | S, P | High | SPEC |
+| `GRD-078` | The class `debit` **MUST** be refused unless the policy of the guard switches it on. It **MUST** need the signed statement `debit` of the network, reach only the settlement account of this network, stay within the caps `debit_single` and `debit_day` of the payer, and be refused for a payer who has blocked the payee or switched debits off. | P, S | High | SPEC |
 
 ### 5.4 Policy
 
@@ -306,7 +307,6 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | `GRD-075` | The gate **MUST** act on stop orders itself, also when the connector program does not. | S, F | High | SPEC |
 | `GRD-076` | The gate **MUST NOT** contain code for a single external system. What differs between systems **MUST** be registration. | R, U | Medium | SPEC |
 | `GRD-077` | The gate of a message provider **MUST** send a text under the sender name registered for cash only with the permit for this cash, after it has found amount and reference in the finished text and compared them. A text under another name needs no permit. | S, C | High | SPEC |
-| `GRD-078` | The class `debit` **MUST** be refused unless the policy of the guard switches it on. It **MUST** need the signed statement `debit` of the network, reach only the settlement account of this network, stay within the caps `debit_single` and `debit_day` of the payer, and be refused for a payer who has blocked the payee or switched debits off. | P, S | High | SPEC |
 
 ### 5.6 Independence
 

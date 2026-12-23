@@ -575,14 +575,16 @@ The screening of a payment has its own time limit, because the answer comes from
 | `risk.Decide` | `system` | Decide an act, or preview it for a quote | `none` |
 | `risk.SetProtection` | `system` (`trust`) | Stop, trusted person, choice for first payments; looser only with evidence (`RSK-009`) | `none` |
 | `risk.RecordWarningAnswer` | `system` (`trust`) | Answer to a warning with the pass of the person | `none` |
-| `risk.KeepAmount`, `ReleaseAmount` | `system` (`trust`), `staff` | Keep an amount at a receiver for an open report; free or prolong it | `none`, `four-eyes+reason` |
+| `risk.KeepAmount` | `system` (`trust`) | Keep an amount at a receiver for an open report | `none` |
+| `risk.ReleaseAmount` | `system` (`trust`), `staff` | Free a kept amount, `system` when the report ends; staff also prolong it | `none`; `four-eyes+reason` |
 | `risk.Screen` | `system`, `staff` | Screen a party or both sides of a payment; answers `clear` or `unclear` | `none`, `permission+reason` |
 | `risk.GetPartyRating` | `system`, `staff` | Rating, its state and review date | `none`, `permission` |
 | `risk.SetRating` | `staff` | Raise a rating alone; accept or lower it with a second person | `permission+reason`, `four-eyes+reason` to accept or lower |
 | `risk.GetDecision` | `staff` | Facts, matches and reasons of a decision | `permission` |
 | `risk.OpenCase` | `system`, `staff` | Open a case for another module or by hand, with a text and files | `none`, `permission+reason` |
 | `risk.ListCases`, `GetCase` | `staff` | Cases that the person may see | `permission` |
-| `risk.AssignCase`, `ReturnCase`, `LinkCases`, `AddEvidence` | `staff` | Work on a case | `permission` |
+| `risk.AssignCase` | `staff` | Claim a case with the right that decides its kind; give it to somebody else as team leader | `permission` |
+| `risk.ReturnCase`, `LinkCases`, `AddEvidence` | `staff` | Work on a case | `permission` |
 | `risk.DecideCase` | `staff` | Propose, approve or decide, as §4.6 says | `permission+reason`, `four-eyes+reason` where §4.6 asks for a second person |
 | `risk.RequestInformation`, `CloseInformationRequest` | `staff` | Ask the customer, or end the request | `permission+reason` |
 | `risk.GetInformationRequest`, `AnswerInformationRequest` | `customer`, `agent`, `merchant`, `business` | Read and answer a request | `session` |
@@ -606,7 +608,7 @@ Operations for customers need the assurance level `AL1`.
 |---|---|---|
 | `risk.decisionTaken` | A decision was stored | Decision ID, kind, subject ID, decision, neutral class |
 | `risk.caseOpened` | A case was opened | Case ID, kind, queue, subject ID, deadline |
-| `risk.caseClosed` | A case was decided | Case ID, kind, subject ID, result |
+| `risk.caseClosed` | A case was decided | Case ID, kind, subject ID, result, queue |
 | `risk.partyRatingChanged` | A rating or its state changed | Party ID, rating, state, review date |
 | `risk.alertRaised` | An hourly or daily rule matched | Alert ID, pack, outlet or shop ID if there is one |
 | `risk.movementReleased`, `risk.movementRejected` | A held movement was decided | Movement ID, case ID, cause: `staff`, `late_screening`, `deadline` |
@@ -679,15 +681,15 @@ A threshold belongs to the rule set. Changing it makes a new version that goes t
 | Permission | Allows | Operations |
 |---|---|---|
 | `wallet.risk.view` | Read decisions with their reasons, cases that are not restricted, ratings, lists and rule quality | `risk.GetDecision`, `ListCases`, `GetCase`, `GetPartyRating`, `FindListEntries`, `GetRuleQuality` |
-| `wallet.risk.decide` | Work on and decide the kinds `held_movement`, `fraud` and `customer_report` | `risk.OpenCase`, `LinkCases`, `AddEvidence`, `DecideCase`, `RequestInformation`, `CloseInformationRequest`, `KeepAmount`, `ReleaseAmount` |
-| `wallet.risk.screening` | Work on screening hits; prepare or approve a match or a remembered false match | `risk.Screen`, `DecideCase` |
-| `wallet.risk.aml` | See and decide the kind `aml`; prepare and approve reports of suspicion | `risk.DecideCase`, `ListSuspicionReports`, `GetSuspicionReport`, `ApproveSuspicionReport`; signs `risk.DecideCase`, `KeepAmount`, `ReleaseAmount` |
-| `wallet.risk.insider` | See and decide the kind `insider`; keep the links of staff | `risk.DecideCase`, `PutStaffLink`, `ListStaffLinks` |
+| `wallet.risk.decide` | Work on and decide the kinds `held_movement`, `fraud` and `customer_report` | `risk.AssignCase`, `OpenCase`, `LinkCases`, `AddEvidence`, `DecideCase`, `RequestInformation`, `CloseInformationRequest`, `KeepAmount`, `ReleaseAmount` |
+| `wallet.risk.screening` | Work on screening hits; prepare or approve a match or a remembered false match | `risk.AssignCase`, `Screen`, `DecideCase` |
+| `wallet.risk.aml` | See and decide the kind `aml`; prepare and approve reports of suspicion | `risk.AssignCase`, `DecideCase`, `ListSuspicionReports`, `GetSuspicionReport`, `ApproveSuspicionReport`; signs `risk.DecideCase`, `KeepAmount`, `ReleaseAmount` |
+| `wallet.risk.insider` | See and decide the kind `insider`; keep the links of staff | `risk.AssignCase`, `DecideCase`, `PutStaffLink`, `ListStaffLinks` |
 | `wallet.risk.rating` | Accept, raise or lower a rating | `risk.SetRating` |
 | `wallet.risk.lists` | Prepare or confirm list entries | `risk.PutListEntry`, `ConfirmListEntry`, `EndListEntry` |
 | `wallet.risk.rules` | Prepare drafts of the kind `risk_rules`, trials and silent runs | `risk.TrialRules`, `StartSilentRun`, `StopSilentRun`; drafts of `risk_rules` |
 | `wallet.risk.approve_rules` | Sign a release of this kind, an urgent rule or a return | Signs `config.Submit` and `config.Activate` for the kind `risk_rules` |
-| `wallet.risk.lead` | Team leader: assign cases, receive cases whose deadline has passed | `risk.AssignCase`, `ReturnCase` |
+| `wallet.risk.lead` | Team leader: assign cases to others, receive cases whose deadline has passed | `risk.AssignCase`, `ReturnCase` |
 
 ## 11. App pages
 

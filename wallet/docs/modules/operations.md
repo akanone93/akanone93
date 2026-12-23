@@ -310,7 +310,6 @@ stateDiagram-v2
 |---|---|---|---|---|
 | `OPS-110` | Every queue and search action **MUST** be usable by keyboard alone, with a command palette and saved filters. | E, A | Low | SPEC |
 | `OPS-111` | The address of a portal page **MUST NOT** contain personal values; it contains only IDs and filter codes. | S | High | SPEC |
-| `OPS-112` | For each incident, the module **MUST** open every step of `incidents.steps` for its class with receiver, deadline and form, remind before each deadline, and keep what was sent with the receipt. A step with `without_delay` **MUST** be shown as due at once. | F, E | High | SPEC |
 
 ## 6. Operations
 

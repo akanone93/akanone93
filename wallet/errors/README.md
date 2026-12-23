@@ -7,7 +7,7 @@ SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 # Register of errors
 
-581 errors of 34 modules. A dash means that the customer sees no text; words in italics describe the text and are not shown. A code marked `(alarm)` never leaves a program by name: the caller gets `WLT-0012`.
+584 errors of 34 modules. A dash means that the customer sees no text; words in italics describe the text and are not shown. A code marked `(alarm)` never leaves a program by name: the caller gets `WLT-0012`.
 
 The tables state no class, advice or next step. Each module states all three for each of its errors, and there is no default. As JSON, `retry_after` is a number of whole seconds, a count a number, an amount an object with `currency_code` and `minor_units` as text, an instant text in UTC with milliseconds.
 
@@ -267,6 +267,7 @@ The tables state no class, advice or next step. Each module states all three for
 | `WLT-1567` | `INSTITUTION_EXISTS` | Code already used | — |  | (staff) |
 | `WLT-1568` | `UNKNOWN_KEY` | Key not in any schema | — |  | (fault) |
 | `WLT-1569` | `RELEASE_NOT_SIGNED` | A part received a release without the signatures of its class, with another digest or number | — |  | (fault, signal to the watch) |
+| `WLT-1570` | `PLACE_NOT_SERVED` | A person, outlet or company from a place that the institution does not list | This service is not offered at your place yet |  |  |
 
 ## connectors (`WLT-1600` to `WLT-1699`)
 
@@ -384,6 +385,7 @@ The tables state no class, advice or next step. Each module states all three for
 | `WLT-1869` | `CODE_NOT_PAYABLE` | Expired, paid, unknown or inactive | This code cannot be paid |  |  |
 | `WLT-1870` | `CODE_NOT_SUPPORTED` | Other scheme or web address | This code cannot be used here |  |  |
 | `WLT-1871` | `TIP_NOT_ALLOWED` | Not accepted or too high | *The largest tip, or that tips are not accepted* |  |  |
+| `WLT-1872` | `DEBIT_NOT_RECLAIMABLE` | The period to take a debit back has passed, or it was given back already | The last day on which it was possible, and the way to a dispute |  |  |
 
 ## cards (`WLT-1900` to `WLT-1949`)
 
@@ -485,6 +487,7 @@ The tables state no class, advice or next step. Each module states all three for
 | `WLT-2066` | `OUTLET_NOT_AVAILABLE` | Suspended, paused, closed | This outlet cannot serve now |  |  |
 | `WLT-2067` | `SERVICE_NOT_IN_CLASS` | Service not allowed for the class or outlet | This outlet does not offer this service |  |  |
 | `WLT-2068` | `REBALANCE_LIMIT` | Too many open requests | Finish or cancel the open request first |  |  |
+| `WLT-2069` | `NOT_PAYABLE_IN_CASH` | The amount is no multiple of the smallest amount in cash | This amount cannot be paid in cash. The next possible amounts are shown |  |  |
 
 ## merchants (`WLT-2100` to `WLT-2149`)
 

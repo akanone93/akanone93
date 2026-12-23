@@ -182,7 +182,7 @@ A pack **MUST** contain every key of section 6. A missing key is a fault of the 
 | `loans.coolingOffDays`, `.reviewDays`, `.keyFactsRequired`, `.rateChangeNoticeDays`, `.licence`, `.contactHours` | businessDay, day, bool, businessDay, text, list | `min`, `min`, `fixed`, `min`, `fixed`, `max` | lending |
 | `data.location`, `data.transferRule`, `data.law`, `data.authority` | code, text, text, text | `fixed` | consent, ops, configuration (bounds of the residency table) |
 | `incidents.dataBreachHours`, `incidents.supervisorHours`, `incidents.fraudReportHours` | hour | `max` | consent, risk, ops, watch |
-| `incidents.steps` (class of incident, receiver, start of the clock, deadline in hours, business days or `without_delay`, form) | list | `set` (may add) | consent, ops, watch |
+| `incidents.steps` (class of incident, receiver, start of the clock, deadline in hours, business days or `without_delay`, form) | list | `set` (may add) | consent, watch |
 | `retention.transactions`, `.identity`, `.logs`, `.complaints` | year | `min` | consent, ledger |
 | `aml.strHours`, `aml.cashReportThresholdPerson`, `aml.cashReportThresholdBusiness`, `aml.cashReportDays` | hour, minor, minor, day | `max` | risk, report |
 | `dormancy.inactiveMonths`, `.dormantMonths`, `.unclaimedYears`, `.transferTo`, `.noticeRule` | month, month, year, text, text | `max` (periods of the law are `fixed`) | wallet, account |

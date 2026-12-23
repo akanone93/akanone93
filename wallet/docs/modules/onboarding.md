@@ -190,7 +190,7 @@ The steps `pin` and `biometrics` are pages of the plugin `access` with the secre
 
 A journey is an ordered list of steps per country, kind and target level. The country pack states which steps are mandatory, which may be left out under a simplified check, and which must precede others. The institution edits order and optional steps inside these rules.
 
-The services that hold obligations of a customer (`wallets`, `movement`, `transfers`, `payments`, `cards`, `lending`, `savings`, `agents`, `merchants`, `business`, `marketplace`, `support`, `reach`) implement the interface `ClosureParticipant` declared by this module: `ListObligations(party)` and `Close(party, closure)`. This keeps the direction of dependency: the module calls only its own interface.
+The services that hold obligations of a customer (`wallets`, `movement`, `transfers`, `payments`, `cards`, `lending`, `savings`, `agents`, `merchants`, `business`, `marketplace`, `support`, `reach`) implement the interface `ClosureParticipant`, which a shared crate declares like `StaffQueue`: `ListObligations(party)` and `Close(party, closure)`. This keeps the direction of dependency: the module calls only its own interface.
 
 ## 5. Requirements
 
@@ -298,7 +298,7 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `onboarding.GetRequirements` | `public` | Steps, documents and reason for a level or kind | `none` |
+| `onboarding.GetRequirements` | `public`, `customer` | Steps, documents and reason for a level or kind; for a customer only what is still missing | `none`, `session` |
 | `onboarding.Start` | `customer` | Start or resume a new application | `none` |
 | `onboarding.SubmitStep` | `customer`, `agent`, `staff` | Data of one step | `none` for `customer`, `session` for `agent`, `permission` |
 | `onboarding.GetApplication`, `Resume` | `customer`, `agent`, `staff` | State and next step | `session`, `permission` |
@@ -440,7 +440,7 @@ Review queue `identity_review`, application detail with images, assisted registr
 |---|---|---|
 | A duplicate ends as `refused` only after the identity proof | Earlier disclosure would let anyone test who is a customer (`ARC-062`) | — |
 | USSD shows a masked name only after identity number and date of birth both match | A number alone would reveal names to a guesser | Country pack may require a further datum |
-| Obligations are reported through `ClosureParticipant`, declared here | The module may not call services that depend on it | Change the module map |
+| Obligations are reported through `ClosureParticipant`, declared in a shared crate | The module may not call services that depend on it | Change the module map |
 | Waiting wallets are restricted in both directions | No new money or obligation appears during the period; late returns go to unclaimed money | `onboarding.closureWait` of 0 closes at once |
 | A missed data review lowers the level instead of blocking | The customer keeps access to the money | `onboarding.reviewFallbackLevel` |
 | Applications do not expire during checks and review | The delay is the institution's | — |

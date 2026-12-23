@@ -57,6 +57,8 @@ impl Agents {
     pub const SERVICE_NOT_IN_CLASS: Self = Self(Registered::plain(Code::registered(2067, "SERVICE_NOT_IN_CLASS")));
     /// `WLT-2068` `REBALANCE_LIMIT`.
     pub const REBALANCE_LIMIT: Self = Self(Registered::plain(Code::registered(2068, "REBALANCE_LIMIT")));
+    /// `WLT-2069` `NOT_PAYABLE_IN_CASH`.
+    pub const NOT_PAYABLE_IN_CASH: Self = Self(Registered::plain(Code::registered(2069, "NOT_PAYABLE_IN_CASH")));
 
     /// Every code of the module, by number.
     pub const ALL: &[Code] = &[
@@ -79,6 +81,7 @@ impl Agents {
         Code::registered(2066, "OUTLET_NOT_AVAILABLE"),
         Code::registered(2067, "SERVICE_NOT_IN_CLASS"),
         Code::registered(2068, "REBALANCE_LIMIT"),
+        Code::registered(2069, "NOT_PAYABLE_IN_CASH"),
     ];
 
     /// The code without its values.
