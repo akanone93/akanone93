@@ -144,6 +144,30 @@ export function placeIn(model: PanelModel, id: string, type?: string, depth = 0)
   return inner === undefined || depth >= 4 ? null : placeIn(model, inner, type, depth + 1);
 }
 
+/**
+ * Where a new widget of `type` goes in the slot whose row a person chose in Layers: last in a list slot, or in a single
+ * slot while it is empty. Null when the slot is taken or Flutter would not build the widget there.
+ */
+export function slotPlace(
+  model: PanelModel,
+  into: { readonly parent: string; readonly slot: string },
+  type: string,
+): Place | null {
+  const node = model.nodes.get(into.parent);
+  const declared = widget(node?.type ?? "")?.slots.find((d) => d.name === into.slot);
+  const held = (node?.slots as Readonly<Record<string, unknown>> | undefined)?.[into.slot];
+  if (node?.type === undefined || declared === undefined || (!declared.list && held !== undefined)) {
+    return null;
+  }
+  const p = placement(node.type, into.slot, type);
+  if (typeof p === "string") {
+    return null;
+  }
+  const index = Array.isArray(held) ? held.length : 0;
+  const wrap = p.wrap === undefined ? {} : { wrap: p.wrap };
+  return { parent: into.parent, index, slot: into.slot, ...(declared.list ? { list: true } : {}), ...wrap };
+}
+
 /** Keyboard insert: into the anchor, else the nearest ancestor that can take it, else the first screen root. */
 export function insertionPoint(
   model: PanelModel,
