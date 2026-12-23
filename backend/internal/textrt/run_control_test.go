@@ -29,8 +29,8 @@ func (st *stage) wantEach(want map[string]string) {
 	}
 }
 
-// Verifies: ACT-010, ACT-005.
-func TestLoopsAndLanes_ACT_010(t *testing.T) {
+// Verifies: ACT-005, CHN-009.
+func TestLoopsAndLanes_ACT_005(t *testing.T) {
 	t.Parallel()
 	st := newStage(t, graphs{buttons: map[string]string{
 		"items": steps(step("a", "forEach", `{"items": ["x", "y"]}`, `"branches": {"body": "b"}`, `"next": "d"`),
@@ -98,8 +98,8 @@ func TestFlowsReturnTheirResult_ACT_061(t *testing.T) {
 // Every structural action in every other one, with a step before and after:
 // each has to go on where it was.
 //
-// Verifies: ACT-010, ACT-061, CHN-009.
-func TestStructuralActionsNest_ACT_010(t *testing.T) {
+// Verifies: CHN-009, ACT-061.
+func TestStructuralActionsNest_CHN_009(t *testing.T) {
 	t.Parallel()
 	kinds := []string{actionForEach, actionParallel, actionCallFlow}
 	// wrap gives the steps that run the step `<id>x` inside a structural one,

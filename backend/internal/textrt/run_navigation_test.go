@@ -105,8 +105,8 @@ func TestNavigationTellsItsPages_NAV_005(t *testing.T) {
 // The data of the app and a plugin is asked for once, that of a page with
 // every page.
 //
-// Verifies: DAT-001, CHN-008.
-func TestOpeningAPageLoadsItsData_DAT_001(t *testing.T) {
+// Verifies: CHN-009.
+func TestOpeningAPageLoadsItsData_CHN_009(t *testing.T) {
 	t.Parallel()
 	page := `{"dataSources": [{"id": "01f0c450-6c00-7000-8000-000000000930", "name": "rows", "type": "int", "kind": "static", "config": {"value": 1}, "mock": 1}],
 		"triggers": {"dataSources": {"rows": {"onLoaded": ` + steps(say("a", `"rows " + string(event)`)) + `}}},
@@ -296,7 +296,7 @@ func TestTheRuntimesOwnPageTakesItsPlace_CHN_008(t *testing.T) {
 	st.wantRoutes("home one one")
 }
 
-// Verifies: CHN-008, CHN-027.
+// Verifies: CHN-008.
 func TestTheAppsLinkIsSent_CHN_008(t *testing.T) {
 	t.Parallel()
 	st := newStage(t, graphs{})
@@ -330,8 +330,8 @@ func TestTheAppsLinkIsSent_CHN_008(t *testing.T) {
 	}
 }
 
-// Verifies: NAV-003, NAV-007, CHN-009.
-func TestADialogReturnsItsResult_NAV_003(t *testing.T) {
+// Verifies: NAV-005, CHN-009.
+func TestADialogReturnsItsResult_NAV_005(t *testing.T) {
 	t.Parallel()
 	st := newStage(t, graphs{
 		buttons: map[string]string{
@@ -364,8 +364,8 @@ func TestADialogReturnsItsResult_NAV_003(t *testing.T) {
 	st.wantProblems()
 }
 
-// Verifies: NAV-003.
-func TestAResultHasTheTypeOfThePage_NAV_003(t *testing.T) {
+// Verifies: NAV-005.
+func TestAResultHasTheTypeOfThePage_NAV_005(t *testing.T) {
 	t.Parallel()
 	st := newStage(t, graphs{})
 	p := *st.page("detail")
@@ -385,7 +385,7 @@ func TestAResultHasTheTypeOfThePage_NAV_003(t *testing.T) {
 	}
 }
 
-// Verifies: NAV-006, CHN-021, I18N-002.
+// Verifies: NAV-005, CHN-021.
 func TestTabsLocaleAndLogout_CHN_021(t *testing.T) {
 	t.Parallel()
 	st := newStage(t, graphs{
@@ -474,8 +474,8 @@ func TestAStepGoesOnWhereverItLed_NAV_005(t *testing.T) {
 	st.wantRoutes("home")
 }
 
-// Verifies: CHN-004.
-func TestHomeLeavesEverything_CHN_004(t *testing.T) {
+// Verifies: CHN-009.
+func TestHomeLeavesEverything_CHN_009(t *testing.T) {
 	t.Parallel()
 	st := newStage(t, graphs{pages: map[string]string{"sheet": `{"buttons": {"ask": ` + steps(step("a", "biometricAuth", `{"reason": "?"}`)) + `}}`}, buttons: map[string]string{
 		"go": steps(step("a", "openDialog", `{"route": "sheet"}`, `"next": "b"`), say("b", `"never"`)),

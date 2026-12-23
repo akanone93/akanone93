@@ -180,8 +180,8 @@ func executed(traces []RunTrace) []string {
 // What is sensitive is not stored, and is null for the steps after the
 // answer.
 //
-// Verifies: CHN-013, CHN-009.
-func TestASnapshotHoldsNothingSensitive_CHN_013(t *testing.T) {
+// Verifies: SCH-012, CHN-012.
+func TestASnapshotHoldsNothingSensitive_SCH_012(t *testing.T) {
 	t.Parallel()
 	const secret = "s3cret-value"
 	st := newStage(t, graphs{
@@ -306,7 +306,7 @@ func (st *stage) fresh(data []byte) *graphRunner {
 // A snapshot that does not fit the release starts the session again; it
 // never half works.
 //
-// Verifies: CHN-012, USSD-031.
+// Verifies: CHN-012.
 func TestAForeignSnapshotIsRefused_CHN_012(t *testing.T) {
 	t.Parallel()
 	st := parkedRuns(t)

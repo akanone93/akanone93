@@ -12,7 +12,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/pxl"
 )
 
-// Verifies: STA-020, STA-021, ACT-010.
+// Verifies: STA-020, CHN-009.
 func TestFormsAreSubmitted_STA_020(t *testing.T) {
 	t.Parallel()
 	st := newStage(t, graphs{
@@ -79,8 +79,8 @@ func TestFormsAreSubmitted_STA_020(t *testing.T) {
 	}
 }
 
-// Verifies: CHN-004, A11Y-004.
-func TestMessagesAreLinesOfTheScreen_CHN_004(t *testing.T) {
+// Verifies: CHN-009.
+func TestMessagesAreLinesOfTheScreen_CHN_009(t *testing.T) {
 	t.Parallel()
 	st := newStage(t, graphs{buttons: map[string]string{
 		"go": steps(step("a", "showSnackbar", `{"message": "Saved", "actionLabel": "Undo"}`, `"branches": {"action": "x"}`, `"next": "b"`),
@@ -132,7 +132,7 @@ func TestEventsLeaveOutSensitiveValues_ANL_003(t *testing.T) {
 
 // The runtime's own lines are the device's.
 //
-// Verifies: I18N-004, ACT-020.
+// Verifies: ACT-020.
 func TestTheRuntimesLinesAreTheDevices_ACT_020(t *testing.T) {
 	t.Parallel()
 	s := newStage(t, graphs{}).s

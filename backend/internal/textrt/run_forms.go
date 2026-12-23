@@ -100,7 +100,7 @@ func runResetForm(_ context.Context, c *actionCall) (actionResult, error) {
 
 // validate judges the form with every field touched, so that its errors
 // show, then asks the validators that are graphs about the fields that passed
-// (STA-021). It names the invalid fields.
+// (STA-020). It names the invalid fields.
 func (ref formRef) validate(ctx context.Context, s *Session) ([]string, error) {
 	at, err := stepOf(ctx)
 	if err != nil {

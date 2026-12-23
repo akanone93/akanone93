@@ -515,7 +515,7 @@ func (r *graphRunner) popUntil(by *run, route string) {
 
 // runPop closes the page on top with a result, and ends the graph. A result
 // that does not have the page's type is reported and left out, so that the
-// opener never gets another one (NAV-003).
+// opener never gets another one (NAV-005).
 func runPop(ctx context.Context, c *actionCall) (actionResult, error) {
 	at, err := stepOf(ctx)
 	if err != nil {
