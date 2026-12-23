@@ -1,0 +1,154 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of staff access. The envelope is the same for every
+// event and stands in contracts/events.md. No event holds personal data.
+package wallet.v1;
+
+import "wallet/v1/staff.proto";
+
+// staff.signedIn: a sign-in succeeded.
+message StaffSignedIn {
+  // The person. Type: stf_.
+  string person_id = 1;
+  // The key. Type: cre_.
+  string key_id = 2;
+  // Network. Type: code.
+  string network = 3;
+}
+
+// staff.signInRefused: a sign-in failed.
+message StaffSignInRefused {
+  // The person, if known. Type: stf_.
+  optional string person_id = 1;
+  // The key, if known. Type: cre_.
+  optional string key_id = 2;
+  // Network. Type: code.
+  string network = 3;
+  // Reason. Type: code.
+  string reason_code = 4;
+}
+
+// staff.sessionEnded: a session ended.
+message StaffSessionEnded {
+  // The person. Type: stf_.
+  string person_id = 1;
+  // Cause. Type: code.
+  string cause_code = 2;
+}
+
+// staff.personChanged: the state of a person changed.
+message StaffPersonChanged {
+  // The person. Type: stf_.
+  string person_id = 1;
+  // State before; absent at the invitation.
+  optional StaffPersonState old_state = 2;
+  // State now.
+  StaffPersonState new_state = 3;
+  // Person or source of the change. Type: code.
+  string changed_by = 4;
+}
+
+// staff.keyChanged: a key was added or ended.
+message StaffKeyChanged {
+  // The person. Type: stf_.
+  string person_id = 1;
+  // The key. Type: cre_.
+  string key_id = 2;
+}
+
+// staff.rightsChanged: a role or assignment changed.
+message StaffRightsChanged {
+  // The person of an assignment. Type: stf_.
+  optional string person_id = 1;
+  // The role. Type: code.
+  optional string role_code = 2;
+  // Digest of the signed content. Type: hash.
+  string digest = 3;
+}
+
+// staff.changePrepared: a change was prepared.
+message StaffChangePrepared {
+  // The change. Type: chg_.
+  string change_id = 1;
+  // Kind.
+  StaffChangeKind kind = 2;
+  // Class.
+  StaffChangeClass change_class = 3;
+  // Digest of the content. Type: hash.
+  string digest = 4;
+  // Persons of the change. Type: stf_.
+  repeated string person_ids = 5;
+}
+
+// staff.changeApproved: a change has all signatures.
+message StaffChangeApproved {
+  // The change. Type: chg_.
+  string change_id = 1;
+  // Kind.
+  StaffChangeKind kind = 2;
+  // Class.
+  StaffChangeClass change_class = 3;
+  // Digest of the content. Type: hash.
+  string digest = 4;
+  // Persons of the change. Type: stf_.
+  repeated string person_ids = 5;
+}
+
+// staff.changeObjected: a change was stopped by objection.
+message StaffChangeObjected {
+  // The change. Type: chg_.
+  string change_id = 1;
+  // Kind.
+  StaffChangeKind kind = 2;
+  // Class.
+  StaffChangeClass change_class = 3;
+  // Digest of the content. Type: hash.
+  string digest = 4;
+  // Persons of the change. Type: stf_.
+  repeated string person_ids = 5;
+}
+
+// staff.changeExpired: a change expired.
+message StaffChangeExpired {
+  // The change. Type: chg_.
+  string change_id = 1;
+  // Kind.
+  StaffChangeKind kind = 2;
+  // Class.
+  StaffChangeClass change_class = 3;
+  // Digest of the content. Type: hash.
+  string digest = 4;
+  // Persons of the change. Type: stf_.
+  repeated string person_ids = 5;
+}
+
+// staff.emergencyStarted: an emergency access began.
+message StaffEmergencyStarted {
+  // The access. Type: uuid.
+  string emergency_id = 1;
+  // The person. Type: stf_.
+  string person_id = 2;
+  // Procedure. Type: code.
+  string procedure = 3;
+}
+
+// staff.emergencyEnded: an emergency access ended.
+message StaffEmergencyEnded {
+  // The access. Type: uuid.
+  string emergency_id = 1;
+  // The person. Type: stf_.
+  string person_id = 2;
+  // Procedure. Type: code.
+  string procedure = 3;
+}
+
+// staff.reviewDue: rights of a unit must be confirmed.
+message StaffReviewDue {
+  // Unit. Type: code.
+  string unit = 1;
+  // Number of rights.
+  uint32 count = 2;
+}
