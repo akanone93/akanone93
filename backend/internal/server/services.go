@@ -71,6 +71,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/releasereq"
 	"github.com/nightCode42/plux3/backend/internal/replay"
 	"github.com/nightCode42/plux3/backend/internal/rollout"
+	"github.com/nightCode42/plux3/backend/internal/runtimes"
 	"github.com/nightCode42/plux3/backend/internal/scheduler"
 	"github.com/nightCode42/plux3/backend/internal/schema"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
@@ -150,6 +151,9 @@ type Services struct {
 	// ShortCodes keeps the short codes of organisations, their routes and
 	// the settings of the USSD channel (USSD-012 to USSD-014, CHN-024).
 	ShortCodes *routing.Service
+	// Runtimes keeps the enrolled server runtimes, authenticates their calls
+	// and hands them the text-channel keys (USSD-031 to USSD-033).
+	Runtimes *runtimes.Service
 	// Notify delivers notifications and outbound webhooks (SRV-062,
 	// SRV-063); other services publish to it.
 	Notify *notify.Service
@@ -660,6 +664,9 @@ func (k *serviceKit) buildSupport(ctx context.Context, svc *Services) error {
 	}
 	svc.BreakGlass, svc.Freezes, svc.Reports = governed.breakGlass, governed.freezes, governed.reports
 	if svc.ShortCodes, err = buildShortCodes(k.db, k.log, k.gen, svc.Tenancy, svc.Documents); err != nil {
+		return err
+	}
+	if svc.Runtimes, err = k.buildRuntimes(svc); err != nil {
 		return err
 	}
 	svc.Events, svc.Analytics, svc.EventConsumer, err = buildAnalytics(k.cfg, k.db, k.shared, k.set, k.gen, k.log, svc.Tenancy, svc.Notify, k.backend, k.work)
@@ -1257,7 +1264,7 @@ func (s *Server) handlersFor(svc *Services, limiter api.RateLimiter) *api.Handle
 		Limiter: limiter, Limits: s.limits, Edition: s.edition,
 		InstallationState: installationReader{health: s.health, db: s.db, jobs: s.jobs, issuers: s.cfg.Auth.CI.Issuers}, Push: svc.Push, Approvals: svc.Approvals,
 		Emergencies: svc.BreakGlass, Freezes: svc.Freezes, Reports: svc.Reports, Library: svc.Library,
-		ShortCodes: svc.ShortCodes,
+		ShortCodes: svc.ShortCodes, Runtimes: svc.Runtimes,
 	}
 	if svc.AuditCheckpoints != nil {
 		h.AuditCheckpoints = svc.AuditCheckpoints
@@ -1297,6 +1304,9 @@ func coreRegistrations(h *api.Handlers, opts connect.HandlerOption) []func() (st
 		func() (string, http.Handler) { return pluxv1connect.NewFreezeServiceHandler(h.Freeze(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewComplianceServiceHandler(h.Compliance(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewUssdServiceHandler(h.Ussd(), opts) },
+		func() (string, http.Handler) {
+			return pluxv1connect.NewServerRuntimeServiceHandler(h.ServerRuntime(), opts)
+		},
 		func() (string, http.Handler) { return pluxv1connect.NewFederationServiceHandler(h.Federation(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewAppServiceHandler(h.App(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewPluginServiceHandler(h.Plugin(), opts) },
