@@ -133,7 +133,9 @@ export function validatePlan(plan: PlanForm): PlanIssue[] {
       issues.push({ kind: "dateInvalid", field });
     }
   }
-  if (plan.startAt !== "" && plan.endAt !== "" && time(plan.endAt) <= time(plan.startAt)) {
+  // Without a start time the rollout starts when it is released, which is not before now.
+  const start = plan.startAt === "" ? Date.now() : time(plan.startAt);
+  if (plan.endAt !== "" && time(plan.endAt) <= start) {
     issues.push({ kind: "endBeforeStart" });
   }
   for (const field of numericFields) {
@@ -226,6 +228,20 @@ export function planFromJson(bytes: Uint8Array): PlanForm {
     functionErrorRateIncrease: text(health.maxFunctionErrorRateIncreaseBasisPoints, "0"),
     custom,
   };
+}
+
+/**
+ * The share of devices, in percent, a staged or scheduled plan starts with; `undefined` for one that gives the release
+ * to every device at once and for good, which the server promotes without a rollout.
+ */
+export function firstShare(plan: PlanForm): number | undefined {
+  const [first] = plan.stages;
+  const atOnce =
+    plan.startAt === "" &&
+    plan.endAt === "" &&
+    plan.stages.length <= 1 &&
+    (first === undefined || (basisPoints(first.percent) === buckets && seconds(first.minutes) === 0));
+  return atOnce ? undefined : basisPoints(first?.percent ?? "100") / 100;
 }
 
 /** The plan as the JSON object the server stores; send it only for a form without issues. Zero thresholds are left out. */

@@ -2835,6 +2835,12 @@ msgstr "Amount"
 msgid "design.unreadIconTokensNote"
 msgstr "An earlier version of this page saved icons as design tokens. No widget reads them; remove them."
 
+#. Shown when the experiment key is not a valid name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/experiments/experiments.messages.ts
+msgid "experiments.invalidKey"
+msgstr "An experiment key starts with a lower-case letter and has only letters and digits."
+
 #. Placeholder of a link parameter's value field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/navigation.messages.ts
@@ -16270,6 +16276,12 @@ msgstr "Release {sequence} · {date}"
 msgid "releases.promoted"
 msgstr "Release {sequence} is now on {environment}."
 
+#. Result of the release when the rollout plan has stages. {channel} is a key, {share} a number.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.rollingOutAs"
+msgstr "Release {sequence} rolls out to {environment}, channel {channel}, starting with {share}% of its devices. The others keep the release they have."
+
 #. Label of the label field of a shipped variant.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -17414,6 +17426,12 @@ msgstr "Rollout paused"
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.stepRollout"
 msgstr "Rollout plan"
+
+#. Shown above the Release button when the rollout plan has stages. {channel} is a key, {share} a number.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.rollsOutTo"
+msgstr "Rolls out to {environment}, channel {channel}, starting with {share}% of its devices."
 
 #. Label of the rotation state.
 #. js-lingui-explicit-id
@@ -20931,11 +20949,11 @@ msgstr "The draft is valid."
 msgid "auth.error.rejected"
 msgstr "The email or password is not correct."
 
-#. Error when the rollout ends before it starts.
+#. Error when the rollout ends before it starts, or ends in the past.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.endBeforeStart"
-msgstr "The end must come after the start."
+msgstr "The end must come after the start and must not have passed."
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id

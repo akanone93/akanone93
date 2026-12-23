@@ -372,6 +372,22 @@ export function publishMessages(i18n: I18n) {
         values: release,
         comment: "Result of the release. {channel} is a key.",
       }),
+    rollsOutTo: (target: { environment: string; channel: string; share: string }) =>
+      i18n._({
+        id: "publish.rollsOutTo",
+        message: "Rolls out to {environment}, channel {channel}, starting with {share}% of its devices.",
+        values: target,
+        comment:
+          "Shown above the Release button when the rollout plan has stages. {channel} is a key, {share} a number.",
+      }),
+    rollingOutAs: (release: { sequence: string; environment: string; channel: string; share: string }) =>
+      i18n._({
+        id: "publish.rollingOutAs",
+        message:
+          "Release {sequence} rolls out to {environment}, channel {channel}, starting with {share}% of its devices. The others keep the release they have.",
+        values: release,
+        comment: "Result of the release when the rollout plan has stages. {channel} is a key, {share} a number.",
+      }),
     openReleases: i18n._({
       id: "publish.openReleases",
       message: "Open Releases",

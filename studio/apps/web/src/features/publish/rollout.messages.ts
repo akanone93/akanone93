@@ -164,8 +164,8 @@ export function rolloutMessages(i18n: I18n) {
     }),
     endBeforeStart: i18n._({
       id: "publish.rollout.endBeforeStart",
-      message: "The end must come after the start.",
-      comment: "Error when the rollout ends before it starts.",
+      message: "The end must come after the start and must not have passed.",
+      comment: "Error when the rollout ends before it starts, or ends in the past.",
     }),
     negative: i18n._({
       id: "publish.rollout.negative",

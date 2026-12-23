@@ -105,6 +105,38 @@ describe("[ABT-001] new experiment wizard (A7)", () => {
     expect(calls[0]).toContain('"weight":50');
   });
 
+  test("names the key's rule, creates once on a double click, and says why the server refused", async () => {
+    const calls: string[] = [];
+    open("/new?target=n1", { experiments: { experiments: [], calls } });
+    const goTo = async (button: string, ...steps: string[]) => {
+      for (const step of steps) {
+        click(button);
+        await screen.findByRole("heading", { name: step });
+      }
+    };
+    const back = ["Metrics", "Targeting", "Allocation", "Variants", "Target"];
+    const forth = ["Variants", "Allocation", "Targeting", "Metrics", "Schedule"];
+    await screen.findByLabelText("Experiment key");
+    type("Experiment key", "cta_label");
+    await goTo("Next", "Variants", "Allocation", "Targeting", "Metrics");
+    type("Primary metric event", "purchase");
+    await goTo("Next", "Schedule");
+    await screen.findByText("An experiment key starts with a lower-case letter and has only letters and digits.");
+    await goTo("Back", ...back);
+    type("Experiment key", "taken");
+    await goTo("Next", ...forth);
+    click("Create experiment");
+    await screen.findByText(/PLX-1101: the environment already has an experiment "taken"/);
+    await goTo("Back", ...back);
+    type("Experiment key", "ctaLabel");
+    await goTo("Next", ...forth);
+    const create = screen.getByRole("button", { name: "Create experiment" });
+    fireEvent.click(create);
+    fireEvent.click(create);
+    await screen.findByRole("heading", { name: "Decision" });
+    expect(calls).toHaveLength(1);
+  });
+
   test("writes the experiment and wraps the selected widget in a Variant of its page (STU-103, build log row 304)", async () => {
     const calls: string[] = [];
     const TEXT = "01a2a77e-9422-7878-b6a8-bb99d7548201";
@@ -491,6 +523,16 @@ describe("[ABT-003] experiment results and decision (A8, D48)", () => {
     await screen.findByText(/The start needs approval\. A request was opened in Approvals/);
     expect(screen.getByText(/needs approval \(policy money-experiments\); request r1 was opened/)).toBeTruthy();
     expect(calls).toEqual([]);
+  });
+
+  test("a double click starts a draft once", async () => {
+    const calls: string[] = [];
+    open("/e7", { experiments: { experiments: [{ id: "e7", key: "plain", state: DRAFT, definition }], calls } });
+    const start = await screen.findByRole("button", { name: "Start experiment" });
+    fireEvent.click(start);
+    fireEvent.click(start);
+    await waitFor(() => expect(start.getAttribute("aria-disabled")).not.toBe("true"));
+    expect(calls).toEqual(["start:e7"]);
   });
 
   test("stopping needs the step-up and sends nothing before it verifies", async () => {

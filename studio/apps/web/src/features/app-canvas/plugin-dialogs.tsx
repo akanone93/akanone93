@@ -20,6 +20,10 @@ export interface DialogsProps {
   readonly selectedBoxes: readonly PlacedBox[];
   readonly teams: readonly TeamOption[];
   readonly close: () => void;
+  /** Whether the dialog's change is on its way: Save then waits, so a double click makes one change. */
+  readonly saving: boolean;
+  /** Why the server refused the dialog's change, such as a limit the app has reached. */
+  readonly refusal: string | undefined;
   readonly onCreate: (name: string, key: string) => void;
   readonly onSettings: (id: string, name: string, description: string, tags: string[], owningTeamId: string) => void;
   readonly onDuplicate: (id: string, name: string, key: string) => void;
@@ -146,11 +150,18 @@ export function PluginDialogs(props: DialogsProps): ReactNode {
           </Field>
         </>
       ) : null}
+      {props.refusal !== undefined && (
+        <p role="alert" className="text-body text-danger">
+          {props.refusal}
+        </p>
+      )}
       <div className="flex justify-end gap-2">
         <Button variant="secondary" onClick={props.close}>
           {m.cancel}
         </Button>
-        <Button onClick={submit}>{m.save}</Button>
+        <Button disabled={props.saving} onClick={submit}>
+          {m.save}
+        </Button>
       </div>
     </Dialog>
   );
