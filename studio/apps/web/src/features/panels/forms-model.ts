@@ -54,6 +54,8 @@ export interface FormField {
   readonly name: string;
   readonly type: string;
   readonly initial?: unknown;
+  /** Kept out of logs, traces and analytics (SCH-012, SEC-092). */
+  readonly sensitive?: boolean;
   readonly validators: readonly Obj[];
 }
 
@@ -72,6 +74,7 @@ function fieldOf(x: unknown): FormField[] {
       name: x["name"],
       type: String(x["type"] ?? "string"),
       ...(x["initial"] === undefined ? {} : { initial: x["initial"] }),
+      ...(x["sensitive"] === true ? { sensitive: true } : {}),
       validators: Array.isArray(x["validators"]) ? x["validators"].filter(isObj) : [],
     },
   ];

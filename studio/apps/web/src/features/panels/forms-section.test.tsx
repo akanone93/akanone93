@@ -46,6 +46,27 @@ describe("PC-26 form editors [STA-020]", () => {
     expect(formsOf(draft).map((f) => f.name)).toEqual(["signup", "form"]);
   });
 
+  test("a field is marked sensitive, and is not again [SCH-012]", async () => {
+    const change = mock((_r: (d: Record<string, unknown>) => void, _f: string) => undefined);
+    const shown = (p: Record<string, unknown>) => (
+      <FormsSection pageId="p" page={p} canEdit change={change} newId={() => "id"} />
+    );
+    const draft: Record<string, unknown> = structuredClone(page);
+    wrap(shown(draft));
+    const box = (await screen.findByRole("checkbox", { name: "Sensitive" })) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    change.mock.calls.at(-1)?.[0](draft);
+    expect(formsOf(draft)[0]?.fields[0]?.sensitive).toBe(true);
+    cleanup();
+    wrap(shown(draft));
+    const on = (await screen.findByRole("checkbox", { name: "Sensitive" })) as HTMLInputElement;
+    expect(on.checked).toBe(true);
+    fireEvent.click(on);
+    change.mock.calls.at(-1)?.[0](draft);
+    expect(draft).toEqual(page);
+  });
+
   test("an input binds to a form field from the field panel", async () => {
     const bind = mock((_f: string, _x: string) => undefined);
     wrap(

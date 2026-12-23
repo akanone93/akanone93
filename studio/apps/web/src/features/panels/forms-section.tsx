@@ -217,6 +217,17 @@ function FieldRow(p: {
         readOnly={ro}
         onCommit={(t) => p.change(setFieldKeyRecipe(form, field, "initial", valueOfText(p.f.type, t)), key("initial"))}
       />
+      <label className="form-sensitive">
+        <input
+          type="checkbox"
+          checked={p.f.sensitive === true}
+          disabled={ro}
+          onChange={(e) =>
+            p.change(setFieldKeyRecipe(form, field, "sensitive", e.target.checked ? true : undefined), key("sensitive"))
+          }
+        />
+        {p.m.sensitive}
+      </label>
       <div className="form-checks">
         {p.f.validators.map((v, i) => (
           <ValidatorChip
