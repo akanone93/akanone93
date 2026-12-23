@@ -4518,6 +4518,12 @@ msgstr "تغيير النهاية"
 msgid "security.changeProfile"
 msgstr "تغيير الملف"
 
+#. Button that opens the addresses an API has in each environment, to change or remove them.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlChange"
+msgstr "تغيير العناوين"
+
 #. Lane menu action: open the widget whose event starts the link, to change the event.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts

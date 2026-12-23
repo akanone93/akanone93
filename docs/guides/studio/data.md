@@ -59,6 +59,7 @@ canvas: **Editors** › **Data sources**.
 4. **Apply** writes the draft to the plugin.
 
 The **Base URL** is an app variable with an address in each environment. **New base URL** adds one,
+**Change the addresses** corrects those it has, wherever they came from (an emptied field takes the address away),
 and **Let this plugin reach …** adds its domain to the ones the plugin may connect to. A host that cannot be a domain,
 such as `localhost`, is not offered, and the form says why.
 

@@ -13,18 +13,28 @@ import { isObject, type Json } from "./use-document.ts";
 
 const objects = (v: unknown): readonly Json[] => (Array.isArray(v) ? v.filter(isObject) : []);
 
+/** The addresses of a variable by environment key; undefined takes the one the environment has away. */
+export type Urls = Readonly<Record<string, string | undefined>>;
+
 /** The addresses a draft gives app variables, by environment key and then by variable. */
-export type Addresses = Readonly<Record<string, Readonly<Record<string, string>>>>;
+export type Addresses = Readonly<Record<string, Urls>>;
 
 /** The draft's addresses with those of one variable; an environment whose address is left empty gets none. */
-export function addAddresses(all: Addresses, name: string, urls: Readonly<Record<string, string>>): Addresses {
-  const next: Record<string, Readonly<Record<string, string>>> = { ...all };
+export function addAddresses(all: Addresses, name: string, urls: Urls): Addresses {
+  const next: Record<string, Urls> = { ...all };
   for (const [key, url] of Object.entries(urls)) {
-    if (url.trim() !== "") {
-      next[key] = { ...next[key], [name]: url.trim() };
+    if (url?.trim() !== "") {
+      next[key] = { ...next[key], [name]: url?.trim() };
     }
   }
   return next;
+}
+
+/** An environment with the draft's addresses, and without the ones it takes away. */
+function withValues(env: Json, own: Urls): Json {
+  const values = { ...(isObject(env["values"]) ? env["values"] : {}), ...own };
+  const kept = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined));
+  return Object.keys(kept).length === 0 && env["values"] === undefined ? env : { ...env, values: kept };
 }
 
 /** The app document with the draft's addresses in its environments (DAT-003). */
@@ -34,9 +44,7 @@ export function withAddresses(app: Json, addresses: Addresses): Json {
   }
   const environments = (app["environments"] as readonly unknown[]).map((env) => {
     const own = isObject(env) ? addresses[String(env["key"])] : undefined;
-    return isObject(env) && own !== undefined
-      ? { ...env, values: { ...(isObject(env["values"]) ? env["values"] : {}), ...own } }
-      : env;
+    return isObject(env) && own !== undefined ? withValues(env, own) : env;
   });
   return { ...app, environments };
 }

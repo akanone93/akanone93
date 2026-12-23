@@ -147,7 +147,10 @@ export function useSourceDraft(props: DataSourceOverlayProps, m: DesignerMessage
   const changed = next !== undefined && !jsonEqual(next, value);
   const found = useSourceCheck(props.open, path, next, nextApp, props.checkPlugin).filter(aboutSources);
   const secret = found.some((p) => p.code === SECRET_HEADER);
-  const staged = d.variables.length > 0 || Object.keys(d.addresses).length > 0;
+  const staged =
+    nextApp === undefined
+      ? d.variables.length > 0 || Object.keys(d.addresses).length > 0
+      : !jsonEqual(nextApp, appValue);
   const variablesBlocked = staged && (!applyApp.canEdit || appValue === undefined);
   const canApply = canEdit && (changed || staged) && !variablesBlocked && !hasErrors(check) && !secret;
   const [note, setNote] = useState("");

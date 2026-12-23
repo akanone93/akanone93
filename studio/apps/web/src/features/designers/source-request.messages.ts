@@ -75,6 +75,11 @@ export function requestMessages(i18n: I18n) {
       message: "Add the missing addresses",
       comment: "Button that opens fields for the environments in which an API has no address yet.",
     }),
+    baseUrlChange: i18n._({
+      id: "designers.source.baseUrlChange",
+      message: "Change the addresses",
+      comment: "Button that opens the addresses an API has in each environment, to change or remove them.",
+    }),
     baseUrlSet: i18n._({
       id: "designers.source.baseUrlSet",
       message: "Set the addresses",
