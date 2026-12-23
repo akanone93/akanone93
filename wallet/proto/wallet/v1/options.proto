@@ -31,6 +31,23 @@ enum ApprovalRequirement {
   APPROVAL_REQUIREMENT_NONE = 1;
   // The request carries evidence of an approval.
   APPROVAL_REQUIREMENT_REQUIRED = 2;
+  // One kind of person has a lighter and a heavier approval. The lighter one is
+  // needed before the module sees the call; the module compares the content and
+  // demands the heavier one where the document says so.
+  APPROVAL_REQUIREMENT_BY_CONTENT = 3;
+}
+
+// What an operation does. It fixes what its function takes and can answer.
+enum Effect {
+  // Not declared; the declaration is incomplete.
+  EFFECT_UNSPECIFIED = 0;
+  // Changes nothing. Has no key and no steps.
+  EFFECT_READS = 1;
+  // All changes stand in one transaction of the own database.
+  EFFECT_WRITES = 2;
+  // Has steps outside the own database, or several transactions. Its result can
+  // be unknown.
+  EFFECT_ACTS = 3;
 }
 
 // What the request layer checks for one operation. A field that is not set
@@ -48,6 +65,8 @@ message Declaration {
   ApprovalRequirement approval = 5;
   // Steps that the operation carries out, in their order (ARC-097).
   repeated string steps = 6;
+  // What the operation does.
+  Effect effect = 7;
 }
 
 extend google.protobuf.MethodOptions {

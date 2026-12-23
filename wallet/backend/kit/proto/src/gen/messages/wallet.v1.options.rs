@@ -191,6 +191,10 @@ pub enum ApprovalRequirement {
     APPROVAL_REQUIREMENT_NONE = 1i32,
     /// The request carries evidence of an approval.
     APPROVAL_REQUIREMENT_REQUIRED = 2i32,
+    /// One kind of person has a lighter and a heavier approval. The lighter one is
+    /// needed before the module sees the call; the module compares the content and
+    /// demands the heavier one where the document says so.
+    APPROVAL_REQUIREMENT_BY_CONTENT = 3i32,
 }
 impl ApprovalRequirement {
     ///Idiomatic alias for [`Self::APPROVAL_REQUIREMENT_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -202,6 +206,9 @@ impl ApprovalRequirement {
     ///Idiomatic alias for [`Self::APPROVAL_REQUIREMENT_REQUIRED`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const Required: Self = Self::APPROVAL_REQUIREMENT_REQUIRED;
+    ///Idiomatic alias for [`Self::APPROVAL_REQUIREMENT_BY_CONTENT`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const ByContent: Self = Self::APPROVAL_REQUIREMENT_BY_CONTENT;
 }
 impl ::core::default::Default for ApprovalRequirement {
     fn default() -> Self {
@@ -303,6 +310,7 @@ impl ::buffa::Enumeration for ApprovalRequirement {
             0i32 => ::core::option::Option::Some(Self::APPROVAL_REQUIREMENT_UNSPECIFIED),
             1i32 => ::core::option::Option::Some(Self::APPROVAL_REQUIREMENT_NONE),
             2i32 => ::core::option::Option::Some(Self::APPROVAL_REQUIREMENT_REQUIRED),
+            3i32 => ::core::option::Option::Some(Self::APPROVAL_REQUIREMENT_BY_CONTENT),
             _ => ::core::option::Option::None,
         }
     }
@@ -314,6 +322,7 @@ impl ::buffa::Enumeration for ApprovalRequirement {
             Self::APPROVAL_REQUIREMENT_UNSPECIFIED => "APPROVAL_REQUIREMENT_UNSPECIFIED",
             Self::APPROVAL_REQUIREMENT_NONE => "APPROVAL_REQUIREMENT_NONE",
             Self::APPROVAL_REQUIREMENT_REQUIRED => "APPROVAL_REQUIREMENT_REQUIRED",
+            Self::APPROVAL_REQUIREMENT_BY_CONTENT => "APPROVAL_REQUIREMENT_BY_CONTENT",
         }
     }
     fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -327,6 +336,9 @@ impl ::buffa::Enumeration for ApprovalRequirement {
             "APPROVAL_REQUIREMENT_REQUIRED" => {
                 ::core::option::Option::Some(Self::APPROVAL_REQUIREMENT_REQUIRED)
             }
+            "APPROVAL_REQUIREMENT_BY_CONTENT" => {
+                ::core::option::Option::Some(Self::APPROVAL_REQUIREMENT_BY_CONTENT)
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -335,6 +347,168 @@ impl ::buffa::Enumeration for ApprovalRequirement {
             Self::APPROVAL_REQUIREMENT_UNSPECIFIED,
             Self::APPROVAL_REQUIREMENT_NONE,
             Self::APPROVAL_REQUIREMENT_REQUIRED,
+            Self::APPROVAL_REQUIREMENT_BY_CONTENT,
+        ]
+    }
+}
+/// What an operation does. It fixes what its function takes and can answer.
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[repr(i32)]
+pub enum Effect {
+    /// Not declared; the declaration is incomplete.
+    EFFECT_UNSPECIFIED = 0i32,
+    /// Changes nothing. Has no key and no steps.
+    EFFECT_READS = 1i32,
+    /// All changes stand in one transaction of the own database.
+    EFFECT_WRITES = 2i32,
+    /// Has steps outside the own database, or several transactions. Its result can
+    /// be unknown.
+    EFFECT_ACTS = 3i32,
+}
+impl Effect {
+    ///Idiomatic alias for [`Self::EFFECT_UNSPECIFIED`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Unspecified: Self = Self::EFFECT_UNSPECIFIED;
+    ///Idiomatic alias for [`Self::EFFECT_READS`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Reads: Self = Self::EFFECT_READS;
+    ///Idiomatic alias for [`Self::EFFECT_WRITES`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Writes: Self = Self::EFFECT_WRITES;
+    ///Idiomatic alias for [`Self::EFFECT_ACTS`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Acts: Self = Self::EFFECT_ACTS;
+}
+impl ::core::default::Default for Effect {
+    fn default() -> Self {
+        Self::EFFECT_UNSPECIFIED
+    }
+}
+impl ::serde::Serialize for Effect {
+    fn serialize<S: ::serde::Serializer>(
+        &self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        s.serialize_str(::buffa::Enumeration::proto_name(self))
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for Effect {
+    fn deserialize<D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        struct _V;
+        impl ::serde::de::Visitor<'_> for _V {
+            type Value = Effect;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str(
+                    concat!("a string, integer, or null for ", stringify!(Effect)),
+                )
+            }
+            fn visit_str<E: ::serde::de::Error>(
+                self,
+                v: &str,
+            ) -> ::core::result::Result<Effect, E> {
+                <Effect as ::buffa::Enumeration>::from_proto_name(v)
+                    .ok_or_else(|| { ::serde::de::Error::unknown_variant(v, &[]) })
+            }
+            fn visit_i64<E: ::serde::de::Error>(
+                self,
+                v: i64,
+            ) -> ::core::result::Result<Effect, E> {
+                let v32 = i32::try_from(v)
+                    .map_err(|_| {
+                        ::serde::de::Error::custom(
+                            ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                        )
+                    })?;
+                <Effect as ::buffa::Enumeration>::from_i32(v32)
+                    .ok_or_else(|| {
+                        ::serde::de::Error::custom(
+                            ::buffa::alloc::format!("unknown enum value {v32}"),
+                        )
+                    })
+            }
+            fn visit_u64<E: ::serde::de::Error>(
+                self,
+                v: u64,
+            ) -> ::core::result::Result<Effect, E> {
+                let v32 = i32::try_from(v)
+                    .map_err(|_| {
+                        ::serde::de::Error::custom(
+                            ::buffa::alloc::format!("enum value {v} out of i32 range"),
+                        )
+                    })?;
+                <Effect as ::buffa::Enumeration>::from_i32(v32)
+                    .ok_or_else(|| {
+                        ::serde::de::Error::custom(
+                            ::buffa::alloc::format!("unknown enum value {v32}"),
+                        )
+                    })
+            }
+            fn visit_unit<E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<Effect, E> {
+                ::core::result::Result::Ok(::core::default::Default::default())
+            }
+        }
+        d.deserialize_any(_V)
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for Effect {
+    fn serialize_proto_json<S: ::serde::Serializer>(
+        v: &Self,
+        s: S,
+    ) -> ::core::result::Result<S::Ok, S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, D: ::serde::Deserializer<'de>>(
+        d: D,
+    ) -> ::core::result::Result<Self, D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+impl ::buffa::Enumeration for Effect {
+    fn from_i32(value: i32) -> ::core::option::Option<Self> {
+        match value {
+            0i32 => ::core::option::Option::Some(Self::EFFECT_UNSPECIFIED),
+            1i32 => ::core::option::Option::Some(Self::EFFECT_READS),
+            2i32 => ::core::option::Option::Some(Self::EFFECT_WRITES),
+            3i32 => ::core::option::Option::Some(Self::EFFECT_ACTS),
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn to_i32(&self) -> i32 {
+        *self as i32
+    }
+    fn proto_name(&self) -> &'static str {
+        match self {
+            Self::EFFECT_UNSPECIFIED => "EFFECT_UNSPECIFIED",
+            Self::EFFECT_READS => "EFFECT_READS",
+            Self::EFFECT_WRITES => "EFFECT_WRITES",
+            Self::EFFECT_ACTS => "EFFECT_ACTS",
+        }
+    }
+    fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
+        match name {
+            "EFFECT_UNSPECIFIED" => {
+                ::core::option::Option::Some(Self::EFFECT_UNSPECIFIED)
+            }
+            "EFFECT_READS" => ::core::option::Option::Some(Self::EFFECT_READS),
+            "EFFECT_WRITES" => ::core::option::Option::Some(Self::EFFECT_WRITES),
+            "EFFECT_ACTS" => ::core::option::Option::Some(Self::EFFECT_ACTS),
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn values() -> &'static [Self] {
+        &[
+            Self::EFFECT_UNSPECIFIED,
+            Self::EFFECT_READS,
+            Self::EFFECT_WRITES,
+            Self::EFFECT_ACTS,
         ]
     }
 }
@@ -389,6 +563,15 @@ pub struct Declaration {
         deserialize_with = "::buffa::json_helpers::null_as_default"
     )]
     pub steps: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
+    /// What the operation does.
+    ///
+    /// Field 7: `effect`
+    #[serde(
+        rename = "effect",
+        with = "::buffa::json_helpers::proto_enum",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
+    )]
+    pub effect: ::buffa::EnumValue<Effect>,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -402,6 +585,7 @@ impl ::core::fmt::Debug for Declaration {
             .field("assurance", &self.assurance)
             .field("approval", &self.approval)
             .field("steps", &self.steps)
+            .field("effect", &self.effect)
             .finish()
     }
 }
@@ -488,6 +672,12 @@ impl ::buffa::Message for Declaration {
         for v in &self.steps {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        {
+            let val = self.effect.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -521,6 +711,12 @@ impl ::buffa::Message for Declaration {
         }
         for v in &self.steps {
             ::buffa::types::put_string_field(6u32, v, buf);
+        }
+        {
+            let val = self.effect.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(7u32, val, buf);
+            }
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -596,6 +792,15 @@ impl ::buffa::Message for Declaration {
                 )?;
                 self.steps.push(__elem);
             }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.effect = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
             _ => {
                 self.__buffa_unknown_fields
                     .push(::buffa::encoding::decode_unknown_field(tag, buf, ctx)?);
@@ -610,6 +815,7 @@ impl ::buffa::Message for Declaration {
         self.assurance = ::buffa::EnumValue::from(0);
         self.approval = ::buffa::EnumValue::from(0);
         self.steps.clear();
+        self.effect = ::buffa::EnumValue::from(0);
         self.__buffa_unknown_fields.clear();
     }
 }

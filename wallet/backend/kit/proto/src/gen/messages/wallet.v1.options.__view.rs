@@ -29,6 +29,10 @@ pub struct DeclarationView<'a> {
     ///
     /// Field 6: `steps`
     pub steps: ::buffa::RepeatedView<'a, &'a str>,
+    /// What the operation does.
+    ///
+    /// Field 7: `effect`
+    pub effect: ::buffa::EnumValue<super::super::Effect>,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
@@ -100,6 +104,15 @@ impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
                     ::buffa::types::decode_int32(&mut cur)?,
                 );
             }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.effect = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
+            }
             6u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
@@ -139,6 +152,7 @@ impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
             assurance: self.assurance,
             approval: self.approval,
             steps: self.steps.iter().map(|s| s.to_string()).collect(),
+            effect: self.effect,
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -174,6 +188,12 @@ impl<'a> ::buffa::ViewEncode<'a> for DeclarationView<'a> {
         for v in &self.steps {
             size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
         }
+        {
+            let val = self.effect.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
     }
@@ -208,6 +228,12 @@ impl<'a> ::buffa::ViewEncode<'a> for DeclarationView<'a> {
         }
         for v in &self.steps {
             ::buffa::types::put_string_field(6u32, v, buf);
+        }
+        {
+            let val = self.effect.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(7u32, val, buf);
+            }
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -247,6 +273,9 @@ impl<'__a> ::serde::Serialize for DeclarationView<'__a> {
         }
         if !self.steps.is_empty() {
             __map.serialize_entry("steps", &*self.steps)?;
+        }
+        if !::buffa::json_helpers::skip_if::is_default_enum_value(&self.effect) {
+            __map.serialize_entry("effect", &self.effect)?;
         }
         __map.end()
     }
@@ -380,6 +409,13 @@ impl DeclarationOwnedView {
     #[must_use]
     pub fn steps(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
         &self.0.reborrow().steps
+    }
+    /// What the operation does.
+    ///
+    /// Field 7: `effect`
+    #[must_use]
+    pub fn effect(&self) -> ::buffa::EnumValue<super::super::Effect> {
+        self.0.reborrow().effect
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<DeclarationView<'static>>>

@@ -22,6 +22,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
       steps: ["open_wallet"]
     };
   }
@@ -33,6 +34,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
       steps: ["answer_invitation"]
     };
   }
@@ -44,6 +46,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
       steps: ["set_holders"]
     };
   }
@@ -55,6 +58,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Wallets by party, owner, kind, currency and state, in pages.
@@ -65,6 +69,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // The balance of a wallet with its active holds.
@@ -75,6 +80,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // The entries of a wallet, newest first, in pages.
@@ -85,6 +91,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Blocks a side or an amount of a wallet.
@@ -95,6 +102,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
       steps: ["set_restriction"]
     };
   }
@@ -106,6 +114,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
       steps: ["lift_restriction"]
     };
   }
@@ -117,6 +126,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
       steps: ["reactivate"]
     };
   }
@@ -128,6 +138,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
       steps: ["claim"]
     };
   }
@@ -139,6 +150,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
       steps: ["decide_claim"]
     };
   }
@@ -150,6 +162,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
       steps: ["release_estate"]
     };
   }
@@ -161,6 +174,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
       steps: ["release_hand_over"]
     };
   }
@@ -172,6 +186,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // One item of kept money.
@@ -182,6 +197,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // One estate with its shares.
@@ -192,6 +208,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Closes an empty wallet that nothing uses.
@@ -202,6 +219,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
       steps: ["close_wallet"]
     };
   }
@@ -213,6 +231,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Closes all wallets of a party.
@@ -223,6 +242,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
       steps: ["close_wallets"]
     };
   }
@@ -234,6 +254,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["put_statement"]
     };
   }
@@ -245,6 +266,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Makes a proof with the present balances.
@@ -255,6 +277,7 @@ service WalletService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
       steps: ["run_safeguarding"]
     };
   }
