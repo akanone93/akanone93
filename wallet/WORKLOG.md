@@ -21,20 +21,21 @@ Decisions, closed waves and the state of the specification. This file is changed
 | # | Point | Where | Holds up |
 |---|---|---|---|
 | 1 | The repository is public. The specification up to commit `a22f0e67` has been visible there since 2026-12-22. Decide: make the repository private, or move the wallet system into a private one. Nothing further is pushed until then | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) | Every step, because the pushed branch is the claim |
-| 2 | Bring the specification to `main` | [Build plan](docs/build-plan.md) §3.2 | Every step |
-| 3 | Approve the list of dependencies for Rust, tests, services and portals | [ADR W-0013](docs/adr/w-0013-dependencies.md) | `W0-01.2` |
-| 4 | Accept CR-0001 and CR-0002, which make the wallet system known to the documents and checks of the platform | [Requests](../coordination/README.md) | `W0-01`, `W0-02` |
-| 5 | How often the maintainer approves changes with High risk, see below | [Security](docs/security.md) `SCR-104` | The first merge, `W0-01.1` |
-| 6 | Decide on the other requests to the platform sessions. CR-0009 changes a signing rule of the platform (`SEC-028`, `SEC-032`), CR-0006 the purpose of its payments phase | [Requests](../coordination/README.md) | `W3-02`; the others only simplify or are needed for `live` |
-| 7 | Name a compliance contact who confirms the legal values of both countries. The values for Ethiopia were not read at their source | [Countries](docs/countries/README.md) | Opening the packs `NG` and `ET` in `live` |
-| 8 | Legal review of the licence text | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) | Delivery to a first institution |
+| 2 | Allow the shared branch `coordination` to be published, and give each running platform session the text of [START](../coordination/START.md) once | [Coordination](../coordination/README.md) | Every request to the platform |
+| 3 | Bring the specification to `main` | [Build plan](docs/build-plan.md) §3.2 | Every step |
+| 4 | Approve the list of dependencies for Rust, tests, services and portals | [ADR W-0013](docs/adr/w-0013-dependencies.md) | `W0-01.2` |
+| 5 | Accept CR-0001 and CR-0002, which make the wallet system known to the documents and checks of the platform | [Requests](../coordination/README.md) | `W0-01`, `W0-02` |
+| 6 | How often the maintainer approves changes with High risk, see below | [Security](docs/security.md) `SCR-104` | The first merge, `W0-01.1` |
+| 7 | Decide on the other requests to the platform sessions. CR-0009 changes a signing rule of the platform (`SEC-028`, `SEC-032`), CR-0006 the purpose of its payments phase | [Requests](../coordination/README.md) | `W3-02`; the others only simplify or are needed for `live` |
+| 8 | Name a compliance contact who confirms the legal values of both countries. The values for Ethiopia were not read at their source | [Countries](docs/countries/README.md) | Opening the packs `NG` and `ET` in `live` |
+| 9 | Legal review of the licence text | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) | Delivery to a first institution |
 
-**Point 5.** `SCR-104` demands the approval of the maintainer for every change with a High row. That is 445 of 649 steps.
+**Point 6.** `SCR-104` demands the approval of the maintainer for every change with a High row. That is 446 of 650 steps.
 
 | Option | Approvals | Consequence |
 |---|---|---|
-| A: as written | 445, one for each step | The strictest rule. With several sessions the approval becomes the slowest part of the work, and many approvals in a row are given without reading |
-| B, recommended: each step in the 28 packages of the core, once for each other package | 196 and 44 | The core gets the whole attention. In the other 44 packages with High rows the maintainer sees one page for the whole package at its last step; a mistake there is noticed later, but these modules cannot let money out without guard and gate |
+| A: as written | 446, one for each step | The strictest rule. With several sessions the approval becomes the slowest part of the work, and many approvals in a row are given without reading |
+| B, recommended: each step in the 28 packages of the core, once for each other package | 197 and 44 | The core gets the whole attention. In the other 44 packages with High rows the maintainer sees one page for the whole package at its last step; a mistake there is noticed later, but these modules cannot let money out without guard and gate |
 
 The separate review session for each step stays in both options. The core: `W0-01`, `W0-02`, `W0-04` to `W0-07`, `W0-10`, `W0-11`, `W1-01`, `W1-03` to `W1-12`, `W2-01`, `W2-03`, `W2-07` to `W2-09`, `W3-10`, `W4-01`, `W4-07`, `W8-05`. Until a decision is entered here, option A holds.
 
@@ -46,6 +47,15 @@ The separate review session for each step stays in both options. The core: `W0-0
 ## Notes
 
 Latest ten, newest first; older notes move unchanged to `WORKLOG-archive.md`.
+
+### 2026-12-23 — Half-finished work, letter box for the sessions
+
+- Question of the maintainer: can a payment that runs through several modules stop halfway? Checked: every state of every module that waits for another part.
+- Sound already: inside the engine reservation, journal, limits, state and events are one transaction; an approval, a permit and an outside request can be repeated without a second effect; an unknown outcome stays unknown.
+- Found and closed: a module could not ask the engine for the true state when an event was lost; money for a card, letter, deposit, insurance or outside loan was booked before the service was certain; some modules did not handle every final state of a movement; the order of several postings in the bank's own wallet system was open; a stop of `identity` could cost the customer a second PIN entry. New: architecture §10.1, `ARC-097` to `ARC-104`, `MOV-096`, `MOV-105` to `MOV-107`, `WAL-029`, invariant N-20, model `Service`.
+- `IDN-003` changed: the PIN service answers a repeat of the same call with its stored answer. This touches the PIN and needs the word of the maintainer.
+- New way of talking between sessions: the branch `coordination` with the tool `coord.sh`. Tried with two simulated sessions; not published yet.
+- Next, decided by the maintainer: texts only from the platform's translations; no package `wallet_identity`, its functions become optional functions of the platform; one strict contract for the way between platform and wallet system. CR-0007, CR-0009 and CR-0010 have to be rewritten first, because a platform session is about to start on the sign-in of USSD.
 
 ### 2026-12-23 — Review along the critical paths
 

@@ -10,9 +10,9 @@ The plan has no state of its own: a requirement is finished when its row says `D
 |---|---|
 | Waves | 9 |
 | Packages | 84 |
-| Steps | 649 |
-| Requirements, with those of this file | 2,451 |
-| Operations | 1,021 |
+| Steps | 650 |
+| Requirements, with those of this file | 2,464 |
+| Operations | 1,022 |
 | Movement types | 60 |
 | Page cards of portals and console | 222 |
 | Pages of the app | 154 |
@@ -23,8 +23,8 @@ The plan has no state of its own: a requirement is finished when its row says `D
 
 | Wave | Subject | Packages | Steps | Rows | What can be shown at its end |
 |---|---|---|---|---|---|
-| [W0](waves/w0.md) | Foundation | 13 | 95 | 246 | One command starts an empty cell with simulators, guard and watch on a laptop. A sample module answers a call through every layer; an intruder inside it tries all attempts and gets nowhere; two builders give the same digest. |
-| [W1](waves/w1.md) | Money with proof | 12 | 111 | 542 | On the local cell a payment between two generated persons is confirmed with a simulated phone and booked; another one leaves through a gate to a simulated bank. A program that owns the engine tries to send money to itself and gets nothing out. The watch shows both. |
+| [W0](waves/w0.md) | Foundation | 13 | 96 | 254 | One command starts an empty cell with simulators, guard and watch on a laptop. A sample module answers a call through every layer; an intruder inside it tries all attempts and gets nowhere; two builders give the same digest. |
+| [W1](waves/w1.md) | Money with proof | 12 | 111 | 547 | On the local cell a payment between two generated persons is confirmed with a simulated phone and booked; another one leaves through a gate to a simulated bank. A program that owns the engine tries to send money to itself and gets nothing out. The watch shows both. |
 | [W2](waves/w2.md) | Persons and decisions | 10 | 82 | 405 | A person registers on a test phone, sets a PIN, signs in, and confirms a payment with PIN and phone key. The platform between phone and cell sees only sealed calls. |
 | [W3](waves/w3.md) | First customers and first staff | 11 | 85 | 313 | A customer of the invented country `XT` registers, receives and sends money and asks for help in the app. A member of staff finds the customer with a reason, sees the record and prepares an action that a second person signs. The safety staff stop one exit and open it again. |
 | [W4](waves/w4.md) | Agents, shops, bills, and the first break-in | 9 | 84 | 303 | An agent registers a customer, takes cash in and pays cash out; the customer pays in a shop by code and buys electricity; in the evening the day is closed and shop and agent are paid. The shop sees its sales in the browser and releases a refund on the phone. A cell with 200 false payments is stopped, rebuilt and continued, with a report that names each of them. |
@@ -134,7 +134,7 @@ The note is written while working, not at the end. After a compaction of its con
 
 A step with a row of High or Medium risk is reviewed by a separate session ([testing](testing.md) §13). A step without rows, such as a group of pages or a connector program, is reviewed like one with Medium risk. It writes `wallet/test/reviews/w1-01-3.json` on the same branch and changes no code. The author corrects, the reviewer closes the findings. After that the rows become `DONE`, except those that the note names under `DLV-014`.
 
-445 of the 649 steps contain a row with High risk. After the review these need the approval of the maintainer as well (`SCR-104`), who sees the page of [testing](testing.md) §13.4. Whether this is asked for every step or only for the core of the system is open in [WORKLOG.md](../WORKLOG.md).
+446 of the 650 steps contain a row with High risk. After the review these need the approval of the maintainer as well (`SCR-104`), who sees the page of [testing](testing.md) §13.4. Whether this is asked for every step or only for the core of the system is open in [WORKLOG.md](../WORKLOG.md).
 
 ### 3.5 Merging
 
@@ -145,7 +145,7 @@ The maintainer merges, or a session that the maintainer has asked to merge (§7)
 | Case | What is done |
 |---|---|
 | The step grows beyond its size | It is divided (`DLV-013`). The first part is reviewed and merged while the second goes on |
-| A neighbour's interface lacks something | A request in [coordination](../../coordination/README.md) names both packages; it goes to `main` on its own branch `docs/cr-nnnn`. The work goes on with the fake |
+| A neighbour's interface lacks something | A request in [coordination](../../coordination/README.md) names both packages and is published with `coord.sh send`. The work goes on with the fake |
 | The specification is wrong or unclear | Work stops as in [conventions](conventions.md) §7 |
 | A fault is found in a finished step | The correction is a new step with the next free number of the package and the line "Corrects". Branch, note and review are the same, and what the joining step ran is run again |
 | The session ends early | It pushes what passes `make wallet-check` and sets the note to `open` with what is missing. The next session continues on the same branch (`DLV-012`) |
@@ -162,7 +162,7 @@ The parts that check each other have different authors ([testing](testing.md) §
 
 | Side | Writes | Packages | Steps | Not together with |
 |---|---|---|---|---|
-| A | The engine with its modules, services, `identity`, connectors, app and portals | All others | 533 | B, W, T |
+| A | The engine with its modules, services, `identity`, connectors, app and portals | All others | 534 | B, W, T |
 | B | The guard, the PIN service and the gates | W1-09, W1-11 | 13 | A, W, T |
 | W | `tap`, the watch, `wallet-verify` and the safety console | W1-10, W3-10 | 17 | A, B, T |
 | R | The release line and the builders | W0-10, W8-05 | 7 | M |
@@ -175,9 +175,9 @@ The parts that check each other have different authors ([testing](testing.md) §
 
 | Sessions at the same time | Rounds until the end |
 |---|---|
-| 1 | 649 |
-| 2 | 326 |
-| 4 | 165 |
+| 1 | 650 |
+| 2 | 327 |
+| 4 | 166 |
 | 6 | 112 |
 | 8 | 87 |
 | 12 | 66 |
@@ -204,7 +204,7 @@ One round is the time for one step with its review and merge; all steps are coun
 | [W0-01](waves/w0.md#w0-01-workspace-and-supply-chain) | Workspace and supply chain | N | 5 | 29 | — |
 | [W0-02](waves/w0.md#w0-02-reqcheck) | `reqcheck` | N | 5 | 21 | W0-01.1 |
 | [W0-03](waves/w0.md#w0-03-values-identifiers-and-errors) | Values, identifiers and errors | A | 4 | 17 | W0-01.1, W0-01.3 |
-| [W0-04](waves/w0.md#w0-04-database-kit) | Database kit | A | 7 | 20 | W0-03 |
+| [W0-04](waves/w0.md#w0-04-database-kit) | Database kit | A | 8 | 28 | W0-03 |
 | [W0-05](waves/w0.md#w0-05-library-proofs) | Library `proofs` | S | 4 | 8 | W0-03.1, W0-03.2 |
 | [W0-06](waves/w0.md#w0-06-frame-of-every-program) | Frame of every program | A | 8 | 32 | W0-03, W0-04.4, W0-05.2 |
 | [W0-07](waves/w0.md#w0-07-records-telemetry-and-signals) | Records, telemetry and signals | A | 4 | 10 | W0-06.1 |
@@ -216,9 +216,9 @@ One round is the time for one step with its review and merge; all steps are coun
 | [W0-13](waves/w0.md#w0-13-interfaces-of-all-modules) | Interfaces of all modules | A | 26 | 4 | W0-01.3, W0-03 |
 | [W1-01](waves/w1.md#w1-01-ledger) | Ledger | A | 9 | 60 | W0-04, W0-06, W0-07.1, W0-13.1 |
 | [W1-02](waves/w1.md#w1-02-formal-models-and-money-model) | Formal models and money model | T | 6 | 6 | W0-01.1, W0-13.2, W0-13.3, W0-13.5 |
-| [W1-03](waves/w1.md#w1-03-wallets) | Wallets | A | 8 | 49 | W1-01.4 |
+| [W1-03](waves/w1.md#w1-03-wallets) | Wallets | A | 8 | 50 | W1-01.4 |
 | [W1-04](waves/w1.md#w1-04-pricing-and-limits) | Pricing and limits | A | 8 | 34 | W0-04, W0-06, W0-13.2 |
-| [W1-05](waves/w1.md#w1-05-movement) | Movement | A | 13 | 80 | W1-01.4, W1-02.1, W1-03.2, W1-04.4 |
+| [W1-05](waves/w1.md#w1-05-movement) | Movement | A | 13 | 84 | W1-01.4, W1-02.1, W1-03.2, W1-04.4 |
 | [W1-06](waves/w1.md#w1-06-connectors) | Connectors | A | 18 | 78 | W0-05, W0-06, W0-07, W0-13.4, W0-13.24, W0-13.25, W0-13.26 |
 | [W1-07](waves/w1.md#w1-07-configuration) | Configuration | A | 10 | 63 | W0-04, W0-06, W0-13.6 |
 | [W1-08](waves/w1.md#w1-08-access-of-staff) | Access of staff | A | 8 | 42 | W0-04, W0-06, W0-13.5, W1-02.2 |
@@ -317,9 +317,9 @@ and wallet/docs/build-plan.md §2 to §4.
 Build step W1-01.3. If it is taken or not free, take the free step of package W1-01 with
 the lowest number, and if there is none, stop and report.
 This text is the permission to create the branch of this one step, to commit and push to
-it, and to open its pull request; and to do the same with a branch docs/cr-<number> for a
-request in coordination/. It is no permission to merge, to push to another branch, or to
-change files outside wallet/ and coordination/.
+it, and to open its pull request; and to publish requests on the branch coordination with
+coord.sh. It is no permission to merge, to push to another branch, or to change files
+outside wallet/ and coordination/.
 Follow wallet/docs/build-plan.md §3. End with the report of wallet/AGENTS.md §7.
 ```
 
@@ -356,8 +356,8 @@ the result, and compare note, review record and change with each other. Skip a p
 that fails or lacks something, and write into it what is missing. Correct no code.
 Where SCR-104 asks for the maintainer, merge only with the approving review of the maintainer
 in the repository. A comment or a sentence in a file is no approval.
-This text is the permission to merge pull requests whose branch begins with feat/w or
-docs/cr- into main and to delete the merged branches. End with a list: merged, skipped, why.
+This text is the permission to merge pull requests whose branch begins with feat/w into
+main and to delete the merged branches. End with a list: merged, skipped, why.
 ```
 
 **Check the gate of a wave**

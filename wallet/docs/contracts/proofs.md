@@ -423,7 +423,7 @@ A class says whose word is needed before a movement counts as genuine. "Exit" ma
 | `instant_out` | `person`, `company`, `mandate` | `network` |
 | `remit_out` | `person`, `company` | `abroad` |
 | `bill_payment`, `airtime_purchase`, `prepaid_purchase` | `person`, `company`, `mandate` | `biller` |
-| `partner_payment` | `person`, `mandate` | `partner` |
+| `partner_payment` | `person`, `mandate` | — |
 | `bulk_payment` | `company` over the container; each item with its path | as the item |
 | `settlement_payout` | `rule` to the registered payout account; above `guard.staffStep` in addition `staff` over the batch or a list that contains it | `settlement` |
 | `refund` | `person` or `company` of the merchant; outside in addition `origin` | `network` or `card` where outbound |

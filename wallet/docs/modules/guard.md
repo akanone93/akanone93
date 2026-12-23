@@ -230,7 +230,7 @@ In connected mode the wallets of the customers lie in the bank's own system ([AD
 | Subject | Rule |
 |---|---|
 | Form | One paying and one receiving wallet, named in the instruction as `from` and `to`. All other lines, such as fees, go to a collecting wallet of the institution, registered as the only one permitted at its place |
-| Money that goes on to another system | Two instructions of one movement: the posting to the collecting wallet, and the payment outside. The confirmation is used once, and the amount counts once in the caps of the person |
+| Money that goes on to another system | Two instructions of one movement: first the payment outside, covered by the hold of the payer, then the posting to the collecting wallet that uses the hold ([wallets](wallets.md) §4.2). The confirmation is used once, and the amount counts once in the caps of the person |
 | Money that has come in | Class `inbound`: from the collecting wallet to the wallet that the signed statement names |
 | Cover | The signed statement `hold` for this account, movement and amount. A posting without a hold is permitted only from a collecting wallet |
 | Taking back | A reversal is a posting of its own, of the class `staff`, or `origin` where the payment outside has proven not to be executed |

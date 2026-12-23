@@ -203,6 +203,7 @@ A run has at least 10,000 steps, 1 to 32 actors at the same time, 50 wallets, on
 | N-17 | The balances of the watch equal those of the ledger, and no movement is `unproven` after `watch.proofWait` |
 | N-18 | Every changed row has a cause of the same transaction, and every record of a call has its counterpart |
 | N-19 | Playing the recorded inputs again gives the same journals, states and events (`ARC-092`) |
+| N-20 | Every record of a module agrees with the state of the movement it names, and every reservation for a service has an open record of its owner |
 
 ### 5.4 Steps that overlap
 
@@ -215,6 +216,7 @@ Random tests find what happens often. A model checker goes through every order o
 | Model | Subject | Must show |
 |---|---|---|
 | `Movement` | States of a movement with two instances, repeats, crashes, unknown outcome, late and contradicting answers | One effect; an unknown outcome never becomes a release of money without proof (`MOV-020` to `MOV-030`) |
+| `Service` | A module, the engine and an outside provider; lost answers and events, stops at every step, cancellation; the postings of connected mode | At the end either service and booking both exist or neither; money is never booked without the service (`ARC-097` to `ARC-103`, `WAL-029`) |
 | `Hold` | Reservation, capture in parts, release, end of life, shortfall | No amount captured twice; held total right |
 | `Guard` | Steps 5 to 9 of the guard with two instances and an engine that lies | `GRD-054` |
 | `Stop` | Stop orders, gaps, lost messages, parts that start again | No part works after an order it could have received (`PRF-010`) |
@@ -239,12 +241,13 @@ Every flow registers its step boundaries through one function of `kit`. The regi
 | Before sending | After the request to an external system is recorded, before it leaves |
 | After sending | After it left the gate, before an answer arrives |
 | Before storing | After the answer arrived, before it is stored |
+| Before the report | After a service was given or bought, before the module has reported it to the engine |
 | Before the event | After the final state, before the event is delivered |
 | After the event | After the event is delivered, before this is recorded |
 
 For each boundary the test runs the flow up to it, ends the process with the signal KILL, starts it again and waits at most 30 s (`MOV-061`). Then it compares: state, journals, holds, counters, proofs, permits, events, audit entries, and the number of effects in the simulators. It repeats this with a second stop during the recovery, and with the loss of the database, the guard, the connector and the key service instead of the stop.
 
-Flows in the registry: every flow of movement types and containers, permit and sending in guard and gate, day closing, settlement, reconciliation, registration, closing and erasure of a person, change of a key, activation of a release of rules, change by staff, replay, migration run.
+Flows in the registry: every flow of movement types and containers, in native and connected mode; every state of a module that waits for a movement or for an outside service (`ARC-100`), such as card, letter, loan, deposit, policy, payout of a group and cash at an agent; permit and sending in guard and gate, day closing, settlement, reconciliation, registration, closing and erasure of a person, change of a key, activation of a release of rules, change by staff, replay, migration run.
 
 ### 6.2 Simulated cell
 

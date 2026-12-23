@@ -574,7 +574,7 @@ The loan system of the bank, or a partner lender, in connected mode. Used by `le
 - An operation or `kind` whose feature is `no` is not offered to customers.
 - `total_cost_per_year` contains every fee, so that offers can be compared.
 - No operation names an account for the payout. With `pays_out: provider` the lender pays to the collecting account registered with it for the institution, with `loan_ref` as reference; the money arrives as a payment, and `lending` credits the customer. With `wallet_system` the module `lending` starts the disbursement after `done`.
-- `Repay` reports a repayment. The money itself goes with the settlement to the registered account of the lender.
+- `Repay` reports a repayment whose amount is reserved. It is booked when the answer is `done`, and goes with the settlement to the registered account of the lender.
 - `applied` adds up to the amount paid.
 
 **Special values:** `9921` no offer · `9922` offer has expired · `9923` loan 45 days late · `9924` repayment above the rest is refused · `9925` hardship needs a decision, `accepted` for 10 s.
@@ -599,6 +599,7 @@ The deposit system of the bank in connected mode. Used by `savings`.
 | `CloseDeposit` | `deposit_ref` text(64); `early` boolean; `part` Money? | `paid_amount`, `interest`, `tax`, `penalty`, `remaining` Money | `first answer` | `GetDeposit` |
 | `ListDeposits` | `customer_ref` text(64); `page` PageRequest | `deposits` list with the fields of `GetDeposit`; `page` PageAnswer | `free` | — |
 
+- The amount is reserved when `OpenDeposit` is called, and booked when the answer is `done`.
 - If the rate has changed since it was shown, `OpenDeposit` is `refused`. A deposit is never opened at another rate.
 - No operation names an account for the payout: the bank pays to the account from which the deposit was funded (`funded_by`), with `deposit_ref` as reference.
 - `paid_amount` equals the closed capital plus interest less tax and penalty.
@@ -629,7 +630,7 @@ An insurer or insurance broker. Used by `savings`.
 | `GetClaim` | `claim_ref` text(64), or `enquiry` Enquiry | `claim_ref`; `state`: `received`/`information_needed`/`accepted`/`declined`/`paid`/`closed`; `amount` Money?; `needed` code[]; `reason` code?; `decided_on` date? | `free` | — |
 | `CancelPolicy` | `policy_ref` text(64); `on` date; `reason` code | `refund` Money; `ends_on` date | `first answer` | `GetPolicy` |
 
-- The premium is paid first, by a movement. `BuyPolicy` and `ReportPremium` name that movement by its request key, and the insurer finds the money in the settlement.
+- The premium is reserved first, by a movement, and booked when the answer is `done`. `BuyPolicy` and `ReportPremium` name that movement by its request key, and the insurer finds the money in the settlement.
 - The shares of the beneficiaries add up to 1,000,000 parts per million.
 - No operation names an account for a payout. The insurer pays claims and refunds to the collecting account registered with it for the institution, with `claim_ref` or `policy_ref` as reference; `savings` credits the holder with a `partner_payout`.
 - The insurer decides on claims. The wallet system shows its state and reason and never judges a claim.

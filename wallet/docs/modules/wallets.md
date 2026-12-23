@@ -244,6 +244,18 @@ A transfer of ETB 100.00 with a fee of ETB 1.00 and a tax of ETB 0.15 in connect
 | Bank's system | Dr sender 101.15 · Cr receiver 100.00 · Cr collecting wallet 1.15 |
 | Own ledger | Dr mirror `2000` 101.15 · Cr mirror `2000` 100.00 · Cr `4000` 1.00 · Cr `2500` 0.15 |
 
+**Order of the steps in connected mode.** The bank's system books each posting completely or not at all, but a movement can need more than one. The order is chosen so that nothing has to be taken back:
+
+| No. | Step | If it is refused |
+|---|---|---|
+| 1 | Check every receiver and place the hold for the whole amount at the payer | The movement is `refused`; nothing has happened |
+| 2 | Only where money goes on to another system: the payment outside, covered by the hold | The hold is released; the movement is `failed` |
+| 3 | One posting that uses the hold: from the payer to the single receiver, or to the collecting wallet where there are several receivers or the money has gone outside | Cannot fail for lack of money. If the bank's system refuses nevertheless, the hold stays and staff are alerted |
+| 4 | Only with several receivers: one posting each from the collecting wallet | The other receivers get their money. The part of this one stays in the collecting wallet, is booked to `2900`, and staff decide |
+| 5 | Own journal, state and events in one transaction; the movement is `completed` | — |
+
+From step 3 on the movement only goes forward. Until step 5 the customer sees "in progress".
+
 ### 4.3 The safeguarding proof
 
 The money of all customers lies on bank accounts that are separate from the institution's own money. The proof compares both sides for each currency at the end of each business day.
@@ -319,6 +331,7 @@ The telephone number of the owner can serve as an alias: `transfers` finds the p
 | `WAL-024` | In connected mode each change, also an opening, **MUST** be recorded with its key before the call. If the answer is lost, then the module **MUST** return `unknown`, keep the amount reserved and ask with `GetPosting`; it **MUST NOT** repeat the change with a new key. | F, C | High | SPEC |
 | `WAL-025` | In connected mode a hold **MUST** count only with the signed statement `hold` of the connector for this account, movement, amount, currency and end. If it is missing or differs, then the module **MUST** release the hold, refuse with `WLT-1060` and raise an alert. | S, C | High | SPEC |
 | `WAL-026` | A hold **MUST** be prolonged before it ends at the provider. If this fails, then the module **MUST** tell the module that placed it before the end, so that no money leaves without a hold. | F, C | High | SPEC |
+| `WAL-029` | In connected mode the steps of a movement **MUST** run in the order of §4.2. After the first posting that uses the hold, the movement **MUST NOT** end as `failed`, `cancelled` or `expired`, and it **MUST** become `completed` only when every posting is `done` or its part stands on `2900` with an exception. | P, F, C | High | SPEC |
 | `WAL-028` | In connected mode the module **MUST** hand a posting, a use of a hold and a reversal to the connector only with instruction and permit of the exit `wallet`. If the guard refuses, then nothing **MUST** be posted, neither at the provider nor in the own ledger. | I, S | High | SPEC |
 | `WAL-027` | In connected mode the module **MUST** find changes made through other channels of the bank within `wallet.providerSync` for wallets in use, and publish `wallet.balanceChanged`. | C, I | Medium | SPEC |
 
@@ -482,6 +495,7 @@ Wallet with holds, restrictions and evidence of its opening; safeguarding proof 
 | `WAL-022/a` | Connected mode; no answer of the provider since 09:00; last balance ETB 500 | The customer opens the app and pays ETB 200 | ETB 500 with the time 09:00, marked as old; the payment is refused with `WLT-0010` |
 | `WAL-023/a` | Available ETB 300 | Two debits of ETB 200 arrive together | One is booked, the other gets `WLT-1003`; ETB 100 are left |
 | `WAL-024/a` | Connected mode; the provider has booked ETB 100, its answer is lost | The module asks with `GetPosting` after 5 s | `done` with the reference of the provider; one journal, one booking at the provider |
+| `WAL-029/a` | Connected mode; a payment of ETB 1,000 to three receivers. The second wallet is blocked after step 1 | The process is stopped after the first posting and starts again | The payer has paid once. The first and third receiver have their money, the part of the second stands on `2900`, and one exception is open |
 | `WAL-025/a` | A hold of ETB 1,000 is asked for | The signed statement names ETB 100 | The hold is released; `WLT-1060`; no instruction is signed |
 | `WAL-031/a` | A card hold of ETB 80 is open; an analyst blocks outgoing money | The shop captures ETB 80; the owner tries to send ETB 10 | The capture is booked; the transfer gets `WLT-1051` |
 | `WAL-033/a` | Order over ETB 5,000, protected amount ETB 500, available ETB 3,000 | The order starts; later a salary of ETB 4,000 arrives | ETB 2,500 are held, then ETB 2,500 more; ETB 2,000 are usable |

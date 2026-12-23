@@ -412,7 +412,7 @@ The sealed content is deterministic CBOR (RFC 8949 §4.2) after its length in 2 
 | `pin.ExpectPerson`, `pin.ApplyEntries` | Entry in `expected`; entries of its copies, each with its signatures |
 | `pin.GetState`, `pin.EndPin`, `pin.EndPhone` | State without a secret; end of a PIN or a known phone |
 
-Order for an envelope: cell and key known; key agreement in the key service; purpose, person, phone and `sh` compared with the call; one-time number marked as used; waiting time and lock; attempt stored; PIN compared in constant time; memory cleared; proof signed. A taken-over `identity` can use an envelope neither twice nor for something else.
+Order for an envelope: cell and key known; key agreement in the key service; purpose, person, phone and `sh` compared with the call; one-time number marked as used; waiting time and lock; attempt stored; PIN compared in constant time; memory cleared; proof signed. A repeat of the same call gets the stored answer. A taken-over `identity` can use an envelope neither for a second request nor for something else.
 
 ### 4.4 The keys of a phone
 
@@ -585,7 +585,7 @@ Each question carries level and age of the phone, channel, city and country, met
 |---|---|---|---|---|
 | `IDN-001` | `wallet_identity` **MUST** seal a typed PIN in its own page into the envelope of §4.3. Without a public key that the cell root key in the app has signed, it **MUST NOT** show a PIN page. | S, E | High | SPEC |
 | `IDN-002` | A readable PIN **MUST** exist only in the PIN page, in the PIN service while it compares, and for USSD in the part `ussd` while it seals. `identity`, other parts, the platform, logs, traces and error reports **MUST NOT** hold one. | S, R | High | SPEC |
-| `IDN-003` | If the one-time number is unknown, used or older than `identity.challengeLifetime`, or if purpose, person, phone or `sh` differs from the call, then the PIN service **MUST** refuse with `WLT-1356`, compare no PIN and count no attempt. | S, P | High | SPEC |
+| `IDN-003` | If the one-time number is unknown, used or older than `identity.challengeLifetime`, or if purpose, person, phone or `sh` differs from the call, then the PIN service **MUST** refuse with `WLT-1356`, compare no PIN and count no attempt. The same call with the same idempotency key **MUST** get the stored answer, so that a stop of `identity` costs the person no second entry. | S, P | High | SPEC |
 | `IDN-004` | A PIN **MUST** be stored only as Argon2id with an own salt (at least 19 MiB of memory, 2 passes, 16 bytes of salt), followed by HMAC-SHA-256 with a key inside the key service, so that a copy of the database allows no guessing. | U, S | High | SPEC |
 | `IDN-005` | A new PIN **MUST** be refused with `WLT-1354` if it is one repeated digit, a rising or falling sequence, the date of birth in any common order and calendar of the institution, 4 or more digits in a row of the own phone number, or in `identity.pinWeakList`; with `WLT-1355` if it is one of the last `identity.pinHistory`. | U, P, S | High | SPEC |
 | `IDN-006` | Wrong PINs **MUST** be counted once per person over all channels, phones and purposes, and each attempt **MUST** be stored before the comparison, so that neither requests at the same moment nor a crash give a further attempt. | P, F, S | High | SPEC |
@@ -923,7 +923,7 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | ID | Given | When | Then |
 |---|---|---|---|
 | `IDN-002/a` | The PIN `738291` confirms a payment of ETB 500.00 | Memory, traffic, logs and tables of `identity`, `api` and the platform are searched | `738291` is found nowhere |
-| `IDN-003/a` | An envelope was used at 10:00:00 | A taken-over `identity` sends it again, and another one made for ETB 100.00 with the hash of ETB 9,000.00 | Twice `WLT-1356`; no PIN is compared, the counter is unchanged |
+| `IDN-003/a` | An envelope was used at 10:00:00 | A taken-over `identity` sends it again for another request, and another one made for ETB 100.00 with the hash of ETB 9,000.00 | Twice `WLT-1356`; no PIN is compared, the counter is unchanged |
 | `IDN-006/a` | Counter 0, delivered settings | 20 wrong PINs arrive at the same moment on two instances | 3 are compared, the counter is 3, 17 receive `WLT-1352` |
 | `IDN-058/a` | **An attacker owns `identity`** | He makes 200 sessions of customers and signs tokens for them | No pass has the signature of a phone, so every part refuses. The watch finds sessions without evidence and stops the instance within 5 s |
 | `IDN-079/a` | **An attacker owns the part `business`** and changes the page of a company user | The page shows ETB 12,000 to a supplier; the attacker asks for ETB 900,000 to an account of his own | The phone shows ETB 900,000 and the true receiver. Without the confirmation of the person nothing is signed |

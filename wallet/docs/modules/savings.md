@@ -180,8 +180,8 @@ stateDiagram-v2
 | From | To | When |
 |---|---|---|
 | — | `opening` | Opening approved and movement submitted |
-| `opening` | `open` | Money moved and, if connected, confirmed |
-| `opening` | `failed` | Movement or provider refuses |
+| `opening` | `open` | Money booked; if connected, after the provider has confirmed |
+| `opening` | `failed` | The provider refuses and the reservation has ended, or the movement is `failed`, `refused`, `cancelled` or `expired` |
 | `open` | `closing` | Early closing approved |
 | `closing` | `closed` | Money is back |
 | `closing` | `open` | Partial closing booked, or closing failed |
@@ -266,7 +266,7 @@ stateDiagram-v2
 | `approving` | `executing` | All required approvals given |
 | `approving` | `refused` | A required approver declines or a vote fails |
 | `approving` | `expired` | `savings.payoutApprovalLifetime` passes |
-| `executing` | `paid`, `failed` | `movement.completed`, or `movement.refused` or `movement.failed` |
+| `executing` | `paid`, `failed` | `movement.completed`; or `movement.failed`, `refused`, `cancelled` or `expired` |
 
 ### 3.7 Policy
 
@@ -286,9 +286,9 @@ stateDiagram-v2
 
 | From | To | When |
 |---|---|---|
-| — | `buying` | Sale approved and premium submitted |
-| `buying` | `active` | Premium paid and insurer issues |
-| `buying` | `rejected` | Premium or issue fails; premium returned |
+| — | `buying` | Sale approved and premium reserved |
+| `buying` | `active` | The insurer confirms the cover, and the premium is booked |
+| `buying` | `rejected` | The insurer refuses and the reservation has ended, or the premium cannot be reserved |
 | `active` | `lapsed` | Premium unpaid after the grace time of the insurer |
 | `active` | `cancelled` | Holder or insurer cancels |
 | `active` | `ended` | Cover end without renewal |
@@ -365,8 +365,8 @@ stateDiagram-v2
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `SAV-030` | Before approval the module **MUST** show amount, term, rate, expected interest, tax, end date, protection text and the loss on early closing; the rate **MUST** be fixed at opening. | E | High | SPEC |
-| `SAV-031` | Where `savings.mode` is `native`, opening **MUST** move the money to account `2030` with `deposit_open`; where `connected`, the module **MUST** additionally call `savings_provider.OpenDeposit` with the deposit ID as unique key. | I, C | High | SPEC |
-| `SAV-032` | If the provider gives no clear answer, then the deposit **MUST** stay `opening` or `closing`, be enquired with `savings_provider.GetDeposit`, and **MUST NOT** be opened or paid a second time; if the provider refuses, the money **MUST** return to the source. | F, C | High | SPEC |
+| `SAV-031` | Where `savings.mode` is `native`, opening **MUST** move the money to account `2030` with `deposit_open`. Where it is `connected`, the module **MUST** have the amount reserved with `service_step`, call `savings_provider.OpenDeposit` with the deposit ID as unique key, and have the money booked when the provider has confirmed. | I, C | High | SPEC |
+| `SAV-032` | If the provider gives no clear answer, then the deposit **MUST** stay `opening` or `closing`, be enquired with `savings_provider.GetDeposit`, and **MUST NOT** be opened or paid a second time. If the provider refuses the opening, then the reservation **MUST** end. At a closing the provider **MUST** have closed before `deposit_close` is booked. | F, C | High | SPEC |
 | `SAV-033` | When a deposit is `open`, the module **MUST** obtain a PDF certificate with a verification code, made in the part `worker`; a check of the code **MUST** reveal only status, amount and dates. | S, E | Medium | SPEC |
 | `SAV-034` | The maturity choice **MUST** be changeable with an approval until the end of the business day before the end date; later changes **MUST** be refused with `WLT-2003`. Without a choice the default of the terms applies, which **MUST** be `pay_out` unless the customer chose renewal at opening. | U, S | High | SPEC |
 | `SAV-035` | The module **MUST** publish `savings.depositMaturing` 14, 3 and 0 days before the end date, once each. | F, U | Medium | SPEC |
@@ -404,7 +404,7 @@ stateDiagram-v2
 |---|---|---|---|---|
 | `SAV-060` | Before a sale the module **MUST** show insurer, the statement that the institution only arranges, cover, exclusions, premium, renewal, cancellation period and the complaint way, and **MUST** require an approval that binds that document version and quote. | E, S | High | SPEC |
 | `SAV-061` | If a quote of `insurance.GetQuote` has expired, then the sale **MUST** be refused with `WLT-2020` and no premium taken. | U, C | Medium | SPEC |
-| `SAV-062` | The premium **MUST** be paid with `partner_payment` to the insurer before `insurance.BuyPolicy` is called with the policy ID as unique key; if the insurer refuses, the premium **MUST** be returned, and if unclear, enquired and never paid twice. | F, C | High | SPEC |
+| `SAV-062` | The premium **MUST** be reserved with `partner_payment` and `service_step` before `insurance.BuyPolicy` is called with the policy ID as unique key, and booked when the insurer confirms the cover. If the insurer refuses, then the reservation **MUST** end; if the answer is unclear, then the module **MUST** enquire and **MUST NOT** pay or buy twice. | F, C | High | SPEC |
 | `SAV-063` | A premium **MUST** renew automatically only with a mandate (`movement.PutMandate`) approved separately at sale or later, which can be ended at any time with a session; a failed premium **MUST** be announced before the policy lapses. | S, E | High | SPEC |
 | `SAV-064` | A holder **MUST** be able to cancel within the cancellation period with full return of premium as the insurer's terms state, and later as the terms allow (`WLT-2021` otherwise). | U, E | High | SPEC |
 | `SAV-065` | A claim **MUST** take answers and photographs, be sent once with `insurance.FileClaim`, show its states, be enquired every `savings.claimEnquiryInterval`, and publish `savings.claimChanged` on change. Money for a claim or a returned premium **MUST** arrive as one `partner_payout` per payment reference of the insurer. | C, E, F | Medium | SPEC |
@@ -550,7 +550,7 @@ Terms, goals and interest lines, deposits, groups with freeze and estate release
 | `SAV-011/a` | A goal locked until July | The exit is asked at 10:00 | Withdrawal is refused with `WLT-2001` until 10:00 next day, then allowed without penalty |
 | `SAV-021/a` | Balance 10,000.00, rate 7.3%, `actual_365` | 30 days are accrued | Accrued 60.000000000000; recalculation gives the same |
 | `SAV-022/a` | Accrued 60.00, tax 5% | The posting job runs twice | One `interest` movement: gross 60.00, tax 3.00, net 57.00 |
-| `SAV-032/a` | A connected deposit opening with no answer | The enquiry finds it open | State `open`; money moved once |
+| `SAV-032/a` | A connected deposit opening with no answer; the money is reserved | The enquiry finds it open | State `open`; money booked once |
 | `SAV-034/a` | A deposit ending on 10 May | The choice is changed on 10 May | `WLT-2003` |
 | `SAV-036/a` | An end date on a holiday | The day passes | Paid on the next business day with one more day of interest |
 | `SAV-038/a` | Terms forbid partial closing | Half is asked for | `WLT-2004`; deposit `open` |
@@ -561,7 +561,7 @@ Terms, goals and interest lines, deposits, groups with freeze and estate release
 | `SAV-049/a` | A due of 100 unpaid, grace 3 d, late fee 5 | 4 days pass | Due `late`, fee 5 charged, solidarity rule applied |
 | `SAV-052/a` | A member dies with a share of 300 | Another member asks to receive it | Refused; kept until staff release it |
 | `SAV-061/a` | An insurance quote past its end | The sale is approved | `WLT-2020`; nothing charged |
-| `SAV-062/a` | The premium is paid and `BuyPolicy` times out | Enquiry shows the policy | State `active`; one premium |
+| `SAV-062/a` | The premium is reserved and `BuyPolicy` times out | The enquiry shows the policy | State `active`; the premium is booked once |
 | `SAV-067/a` | A child's goal with a guardian rule | The child reaches majority | Control moves to the holder; the rule is `ended` |
 | `SAV-069/a` | A member with a basic phone | The member votes by USSD with PIN | The vote counts |
 

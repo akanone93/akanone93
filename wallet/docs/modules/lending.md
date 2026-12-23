@@ -201,7 +201,7 @@ stateDiagram-v2
 | — | `accepted` | The offer is accepted |
 | `accepted` | `disbursing` | The payout movement is submitted |
 | `disbursing` | `active` | `movement.completed` of the payout |
-| `disbursing` | `cancelled` | Payout `failed`, `refused` or `cancelled` |
+| `disbursing` | `cancelled` | Payout `failed`, `refused`, `cancelled` or `expired` |
 | `active`, `restructured` | `overdue` | A scheduled amount is unpaid after its pay date |
 | `overdue` | `active` | All overdue amounts are paid; a restructured loan returns to `restructured` |
 | `active`, `overdue` | `restructured` | A new schedule is agreed |
@@ -319,7 +319,7 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `LND-040` | The payout **MUST** go only to a wallet or linked account of the borrower, or for `purchase` to the shop named in the contract, as a movement of type `loan_disbursement` of the principal less fees taken at payout. | S, I | High | SPEC |
-| `LND-041` | If the payout movement ends as `failed`, `refused` or `cancelled`, then the loan **MUST** become `cancelled`, no interest, fee or bureau record **MUST** exist, and the customer **MUST** be told. | I, F | High | SPEC |
+| `LND-041` | If the payout movement ends as `failed`, `refused`, `cancelled` or `expired`, then the loan **MUST** become `cancelled`, no interest, fee or bureau record **MUST** exist, and the customer **MUST** be told. | I, F | High | SPEC |
 | `LND-042` | While the outcome of the payout is unknown, the loan **MUST** stay `disbursing`, no second payout **MUST** be made, and interest **MUST** start only on the business date of completion. | F | High | SPEC |
 | `LND-043` | Where the payout completes on a later business date than the offer assumed, the module **MUST** move every due date by the same days, recompute interest, and **MUST NOT** exceed the total cost shown in the offer. | U, P | High | SPEC |
 
@@ -343,7 +343,7 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | `LND-065` | A repayment **MUST** be allocated in the order of `lending.allocationOrder`, by default costs, penalty, interest, principal, oldest instalment first, within the order the country pack requires. | U, P | High | SPEC |
 | `LND-066` | A repayment **MUST** count on the business date on which the movement was authorised, not the booking date; where the day-end had already marked it late, the module **MUST** remove the late state, penalty and bureau mark of that day. | F, I | High | SPEC |
 | `LND-067` | Another person or an agent **MUST** be able to repay with the loan reference; the payer **MUST** see only a masked borrower name and the amount due. | S, E | High | SPEC |
-| `LND-069` | In `connected` mode the module **MUST** send `loan_provider` `Repay` once per completed movement with the movement ID as its key and repeat until a clear answer; if the provider refuses, it **MUST** return the money and alert staff. | C, F | High | SPEC |
+| `LND-069` | In `connected` mode the module **MUST** have a repayment reserved with `service_step`, send `loan_provider` `Repay` once with the movement ID as its key, enquire until the answer is clear, and have the money booked when the provider has accepted it. If the provider refuses, then the reservation **MUST** end and staff **MUST** be alerted. | C, F | High | SPEC |
 
 ### 5.8 Early repayment and cancellation
 

@@ -125,9 +125,9 @@ stateDiagram-v2
 |---|---|---|
 | — | `awaiting_payment` | A letter with a fee was prepared |
 | — | `producing` | A free document was requested |
-| `awaiting_payment` | `producing` | `movement.completed` for the fee |
+| `awaiting_payment` | `producing` | The fee is reserved |
 | `awaiting_payment` | `cancelled` | The quote expired or the fee was refused |
-| `producing` | `ready`, `failed` | Produced, or three attempts failed |
+| `producing` | `ready`, `failed` | Produced, and a fee is booked; or three attempts failed, and the reservation of the fee ends |
 | `ready` | `expired` | `account.documentKeep` passed; the file is deleted, the verification record stays |
 
 Final: `cancelled`, `failed`, `expired`.
@@ -219,7 +219,7 @@ The module calls only the modules it depends on. A page that shows amounts of ot
 | `ACC-053` | A CSV **MUST** neutralise cells that a spreadsheet would read as a formula. | S, P | Medium | SPEC |
 | `ACC-054` | A statement of up to 10,000 entries **MUST** be ready within 60 s; a larger or slower one is announced in the inbox when `account.statementReady` is published. | L, E | Medium | SPEC |
 | `ACC-055` | When `account.monthlyDay` of a month is reached, the module **MUST** produce the monthly statement once per account and period, also after a restart. | F, I | Medium | SPEC |
-| `ACC-056` | A letter with a fee **MUST** be prepared with `account.PrepareDocument`, priced by `movement.Quote` of type `fee`, and produced only after the fee completed; if production then fails, the module **MUST** raise it to staff for return of the fee. | I, F | High | SPEC |
+| `ACC-056` | A letter with a fee **MUST** be prepared with `account.PrepareDocument`, priced by `movement.Quote` of type `fee` with `service_step`, and produced when the fee is reserved. The fee **MUST** be booked only when the letter is `ready`; if production fails, then the reservation **MUST** end. | I, F | High | SPEC |
 | `ACC-057` | If the same request is repeated while a document is `producing`, then the module **MUST** return that document and charge nothing again. | P, I | Medium | SPEC |
 
 ### 5.7 Sharing, top-up and pages

@@ -29,6 +29,7 @@ flowchart LR
 
 - Each part delivers the events of its own modules. The receiver checks the certificate of the sender and that this sender may publish this type.
 - An event is news, never an order: a receiver that would move money or give a right because of an event reads the fact from its owner first.
+- An event is the fast way to learn a result, not the only one. A module that waits for a result asks for it if no event arrives (`ARC-099`).
 - Delivery is at least once. Order is kept for each `subject`; there is no order between subjects.
 - A subscriber that fails is retried with growing delays. After `events.maxAttempts` the event moves to the list of failed deliveries, an alert is raised, and later events of the same subject wait.
 - Outside receivers get webhooks signed according to the Standard Webhooks convention, only for the types they have been granted. They leave through a connector of the type `file_delivery` and its gate, which holds the signing keys and checks the address of the receiver at every call (`SCR-042`).

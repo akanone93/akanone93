@@ -4,7 +4,7 @@ Binding for every session that works in `wallet/`. The root [AGENTS.md](../AGENT
 
 ## 1. Start of a session
 
-1. Read this file, [WORKLOG.md](WORKLOG.md) and the open requests in [../coordination/requests/](../coordination/README.md).
+1. Read this file and [WORKLOG.md](WORKLOG.md), and run `sh coordination/coord.sh inbox wallet` in the root of the repository ([rules](../coordination/README.md)).
 2. Take one free step of the [build plan](docs/build-plan.md) §3.1, on the side of the checks on which this session stands (§4.1 there). The pushed branch with the note of the step is the claim; it comes before any code (§3.2 there).
 3. Read the entry of the step in `docs/waves/` and the files that its package names: the module file, [docs/principles.md](docs/principles.md), [docs/conventions.md](docs/conventions.md), [docs/rust-standards.md](docs/rust-standards.md) for Rust, the shared contracts, and the row of the part in the [breach analysis](docs/breach-analysis.md). Read more only when a file refers to it.
 4. Set the rows of the step to `WIP` in the first commit.
@@ -18,7 +18,7 @@ After a context compaction, start again at point 1 and continue from the note of
 - Tests come first for every refusal, time-out and repeat. Each test names the requirement it proves.
 - Names of operations, events, errors, settings and permissions are taken from the module files exactly.
 - Another module is used only through its interface. If something is missing there, a request in [../coordination/](../coordination/README.md) names both packages, and the work goes on with the fake.
-- Work needed in the plugin platform is requested in `coordination/requests/`. Files outside `wallet/` and `coordination/` are not edited, except the entries named in a request that the maintainer has approved.
+- Work needed in the plugin platform is requested through the letter box in [../coordination/](../coordination/README.md). Files outside `wallet/` and `coordination/` are not edited, except the entries named in a request that the maintainer has approved.
 - Small changes: one step per pull request, at most about 800 changed lines without generated code and test data. A step that grows is divided (`DLV-013`).
 - The note of the step is written while working, not at the end.
 

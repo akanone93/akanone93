@@ -147,7 +147,7 @@ stateDiagram-v2
 | From | To | When |
 |---|---|---|
 | — | `requested` | `card.Request` is accepted |
-| `requested` | `approved` | No fee is due, or the fee movement is `completed` |
+| `requested` | `approved` | No fee is due, or the fee is reserved |
 | `requested` | `cancelled` | Customer cancels, or `card.requestLifetime` passes without the fee |
 | `approved` | `producing` | Physical card accepted by the processor |
 | `approved` | `active` | Virtual or single-use card issued |
@@ -291,7 +291,7 @@ sequenceDiagram
 | `CRD-010` | When a customer requests a card, the module **MUST** check the product, the level of the party, the funding source and the number of live cards against `card.maxPerPerson`, and **MUST** refuse with `WLT-1901` or `WLT-1902` as fits. | U, I | Medium | SPEC |
 | `CRD-011` | The name on a card **MUST** be formed from the verified name read with `party.Get`, in Latin letters, at most 21 characters. If the full name is longer or not Latin, then the module **MUST** offer the permitted shortened or transliterated forms; a free name **MUST** be refused with `WLT-1903`. | U, E | High | SPEC |
 | `CRD-012` | A physical card **MUST** be delivered to a verified address or a branch of the institution; another place **MUST** be refused with `WLT-1904`. | U, S | High | SPEC |
-| `CRD-013` | Where a fee applies, the module **MUST** quote it with `movement.Quote` as type `fee` and show it before approval, and **MUST** move the card to `approved` only on `movement.completed`. | I, E | High | SPEC |
+| `CRD-013` | Where a fee applies, the module **MUST** quote it with `movement.Quote` as type `fee` with `service_step` and show it before approval. It **MUST** move the card to `approved` when the fee is reserved, have it booked when the processor has accepted the card, and end the reservation when the card is `cancelled` before that. | I, E | High | SPEC |
 | `CRD-014` | When a card request is repeated with the same key, the module **MUST** return the first card and **MUST NOT** issue a second one; the call to `card_processor.IssueCard` **MUST** carry the card ID as its unique key. | I, F | High | SPEC |
 | `CRD-015` | When a virtual card is `approved`, the module **MUST** make it `active` at once and publish `card.issued` and `card.activated`. | E | Medium | SPEC |
 | `CRD-016` | When the processor reports production or dispatch, the module **MUST** update the state and tracking, and a repeated or older report **MUST** change nothing. | C, P | Medium | SPEC |

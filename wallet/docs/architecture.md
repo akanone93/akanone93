@@ -256,6 +256,27 @@ A module may call modules in its own layer or below, as the [module map](module-
 - The engine is deterministic: the same recorded inputs give the same journals. Time, IDs and random values are inputs that are recorded, so that movements can be played again during a recovery.
 - Reports and history may be up to 5 s behind. A customer always sees the effect of their own last action.
 
+### 10.1 Work that needs several parts
+
+Inside the engine nothing can be half done: reservation, journal, limits, state and events of a movement are one transaction. A gap can open only between the engine and a part that keeps a record of its own or gives a service of its own, such as a card, a loan, a deposit or an insurance policy. Six rules close it (`ARC-097` to `ARC-103`):
+
+1. **One act, one movement.** What a person confirms once is one movement, or one container whose items stand on their own.
+2. **Write down, then ask.** A step is stored with its key before the other part is asked. A repeat has the same key and therefore no second effect.
+3. **Ask until there is an answer.** An event is only the fast way. Without it, the module asks for the result itself. Silence is never a failure.
+4. **Reserve, give, book.** Money for a service is reserved first, then the service is given, then the money is booked. If the service cannot be given, the reservation ends and nothing has to be paid back.
+5. **After the booking only forward.** The record of the module follows the ledger, never the reverse.
+6. **Compare every day.** Each module compares its records with the movements, in both directions.
+
+A card with a fee as an example:
+
+| The process stops | What stands | What happens next |
+|---|---|---|
+| Before the movement is stored | Nothing | The app repeats with the same key |
+| After the reservation, before the processor is asked | Fee reserved, card `requested` | `cards` goes on from its stored step |
+| After the processor was asked, without an answer | Fee reserved, "in progress" | `cards` enquires until the answer is clear |
+| After the processor has accepted, before the booking | Fee reserved, card accepted | `cards` reports again with the same key, and the engine books once |
+| After the booking, before `cards` has noted it | Fee booked | `cards` asks the engine and completes its record |
+
 ## 11. Requirements
 
 ### 11.1 Structure
@@ -344,6 +365,19 @@ A module may call modules in its own layer or below, as the [module map](module-
 | `ARC-096` | Rust code that is used on the phone as WebAssembly and in the backend **MUST** come from the same source crate and pass the same tests in both forms. A result computed on the phone **MUST NOT** be used for a decision about money. | U, C, S | Medium | SPEC |
 | `ARC-094` | A stop of the platform, the watch, the release line or the key service of another zone **MUST NOT** stop the parts of a cell that do not need them at that moment. What still works in each case is written in [recovery](recovery.md) §5 and tested. | F | High | SPEC |
 
+### 11.7 Work that needs several parts
+
+| ID | Requirement | Verify | Risk | Status |
+|---|---|---|---|---|
+| `ARC-097` | What a person confirms once **MUST** be carried out as one movement, or as one container whose items stand on their own. The declaration of an operation (`ARC-036`) **MUST** name its steps, and the build **MUST** fail when it names two movements that only make sense together. | U, R | High | SPEC |
+| `ARC-098` | Before a module asks another part for something with an effect, it **MUST** store the step in the transaction of its own change: part, operation, key, hash of the content and time of the next question. A repeat **MUST** carry the same key and the same content. | I, F | High | SPEC |
+| `ARC-099` | If no answer arrives, then the step **MUST** stay open. The module **MUST** ask for the result after `flow.checkAfter` and then at growing intervals up to `flow.checkMax`, whether or not an event arrives, and **MUST NOT** treat silence as a failure. | F, P | High | SPEC |
+| `ARC-100` | Every state that waits for another part **MUST** name what ends it, for a movement each of its five final states, and the time after which staff see it. The build **MUST** fail on a waiting state without them. | U | High | SPEC |
+| `ARC-101` | Where a service is given for money, the module **MUST** have the money reserved first, give or buy the service second, and have the money booked last ([movement](modules/movement.md) §3.1). If the service is refused, then the reservation **MUST** end and nothing **MUST** be booked. | I, F, E | High | SPEC |
+| `ARC-102` | When money has been booked, the module that owns the service **MUST** complete its record. A reason against it that appears later **MUST** lead to a case for staff or to a movement back, never to a record that contradicts the ledger. | F, P | High | SPEC |
+| `ARC-103` | Each business day, every module **MUST** compare its records with the movements they name, in both directions, and report each difference. A record that is still open `flow.staffAfter` after its movement became final **MUST** stand in the list of failed jobs. | I, F | High | SPEC |
+| `ARC-104` | While a step is open, the app, the portals and USSD **MUST** show that it is in progress and which amount is reserved, never a success or a failure. Another tap **MUST** lead to the same step. | E, F | High | SPEC |
+
 ## 12. Technology
 
 | Part | Choice | Reason |
@@ -399,6 +433,9 @@ wallet/
 |---|---|---|---|---|
 | `api.defaultDeadline` | 10 s | 1–60 s | Installation | Restart |
 | `server.shutdownGrace` | 30 s | 5–300 s | Installation | Restart |
+| `flow.checkAfter` | 30 s | 5 s–5 min | Installation | Live |
+| `flow.checkMax` | 15 min | 1 min–1 h | Installation | Live |
+| `flow.staffAfter` | 1 h | 10 min–24 h | Installation | Live |
 | `cell.level` | `own` | `shared`, `own`, `dedicated` | Installation | Four-eyes |
 | `cell.programLife` | 24 h | 1–72 h | Installation | Four-eyes |
 | `cell.machineLife` | 7 d | 1–30 d | Installation | Four-eyes |
@@ -414,6 +451,9 @@ wallet/
 | `ARC-020/a` | A movement is about to complete | The process is killed between the state change and the event | After restart either both exist or neither, and the ledger is unchanged in the second case |
 | `ARC-027/a` | All copies in memory are switched off | The end-to-end suite runs | Every test passes |
 | `ARC-029/a` | The database role of `engine` | It runs `UPDATE` on a balance | The database refuses, and an alarm names role, instance and statement kind |
+| `ARC-099/a` | The payout of a loan is completed, and its event is lost | 30 s pass | `lending` has asked the engine with its key; the loan is `active`, and no second payout exists |
+| `ARC-101/a` | A card with a fee of ETB 100.00; the processor refuses it | The answer arrives | The reservation has ended, no fee is booked, and the card is `cancelled` |
+| `ARC-103/a` | A record of `savings` says `opening`, and its movement has been `completed` for 2 h | The daily comparison runs | The difference is reported with both IDs, and the record stands in the list of failed jobs |
 | `ARC-080/a` | The program `api` with a planted fault that lets the attacker run code | The attacker reads memory, files and environment and tries all addresses | Found are the day's key for sealed calls and the calls of customers who are active at that moment. No stored data, no signing key, no way to a payment |
 | `ARC-081/a` | A planted fault in `service` for `messages` | It tries to start a shell | The program ends, a clean one takes its place within 5 s, and the watch shows the attempt with part, instance and build |
 | `ARC-087/a` | A taken-over `service` for `cards` | It asks `people` for the name of a customer who is not signed in | The request has no pass of this person and no registered purpose and is refused and recorded |
