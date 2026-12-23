@@ -4224,6 +4224,12 @@ msgstr "إلغاء"
 msgid "admin.cancel"
 msgstr "إلغاء"
 
+#. Button that closes a flow dialog unchanged.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.cancel"
+msgstr "إلغاء"
+
 #. Button that dismisses a dialog without acting.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts
@@ -4662,6 +4668,12 @@ msgstr "اختر ملف .plux."
 msgid "designers.source.collectionChoose"
 msgstr "اختر مجموعة"
 
+#. Placeholder of the list of the plugin's named flows in a callFlow step.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.chooseFlow"
+msgstr "اختر تدفقًا"
+
 #. Label of the new-password field on the invitation page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -4984,6 +4996,12 @@ msgstr "إغلاق"
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.close"
+msgstr "إغلاق"
+
+#. Accessible name of a flow dialog's close button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.close"
 msgstr "إغلاق"
 
 #. Accessible name of a dialog's close button.
@@ -5724,6 +5742,12 @@ msgstr "تبدأ أسماء الحزم بحرف وتتكوّن من حروف و�
 msgid "pluginCanvas.create"
 msgstr "إنشاء"
 
+#. Button that makes the new flow.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.create"
+msgstr "إنشاء"
+
 #. Button that opens the brand overlay dialog.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -6354,6 +6378,12 @@ msgstr "حذف"
 msgid "admin.delete"
 msgstr "حذف"
 
+#. Button that deletes the flow.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.deleteAction"
+msgstr "حذف"
+
 #. Accessible label of the button that deletes an unused translation key.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/localisation.messages.ts
@@ -6383,6 +6413,18 @@ msgstr "هل تريد حذف {name}؟ سينتقل إلى سلة المحذوف�
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.confirmDelete"
 msgstr "حذف {title}؟ تتم إزالة مستندها من المسودة."
+
+#. Accessible name of the button that deletes a flow.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.remove"
+msgstr "حذف التدفق {name}"
+
+#. Title of the question before a flow is deleted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.deleteTitle"
+msgstr "هل تريد حذف التدفق {name}؟"
 
 #. Button: delete the selected plugin; a published plugin is deprecated first, an unpublished one goes to the trash.
 #. js-lingui-explicit-id
@@ -8027,6 +8069,12 @@ msgstr "كل إصدارات هذه البيئة، الأحدث أولاً، مع
 msgid "tests.problemStep"
 msgstr "تحتاج كل خطوة إلى معرّف اختبار صالح، ويحتاج النص المُدخل إلى نص."
 
+#. In the dialog that renames a flow.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.renameHelp"
+msgstr "كل خطوة تنفّذ هذا التدفق تتبع الاسم الجديد."
+
 #. Description of the warnings dialog.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -8615,10 +8663,22 @@ msgstr "العلامات التي يعلنها التطبيق"
 msgid "experiments.scopeFlow"
 msgstr "تدفق"
 
+#. Title of the action graph editor while it edits a named flow instead of a widget's event.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.editorTitle"
+msgstr "التدفق {name}"
+
 #. Heading of the group of the plugin's reusable action graphs in the action list.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
 msgid "actionGraph.groupFlow"
+msgstr "التدفقات"
+
+#. Heading of the list of a plugin's named flows (reusable action graphs) in the Editors pane.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.heading"
 msgstr "التدفقات"
 
 #. Heading of the offer to download the generated host project.
@@ -10217,6 +10277,18 @@ msgstr "متداخل بعمق شديد"
 msgid "pluginCanvas.moveReasonEntry"
 msgstr "إنها شاشة الدخول؛ اختر نقطة دخول أخرى أولًا."
 
+#. New flow dialog, for a page guard: what the steps it starts with do.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.guardHelp"
+msgstr "يبدأ بالسماح للمستخدمين المسجّلين بالدخول وعرض البديل الاحتياطي للصفحة لغيرهم. غيّر خطواته في المحرر."
+
+#. New flow dialog, for an ordinary flow. callFlow is the name of an action; do not translate it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.stepsHelp"
+msgstr "يبدأ بلا خطوات. أضفها في المحرر، ثم نفّذه من أي إجراء باستخدام callFlow."
+
 #. Reason a screen cannot move: it uses a component that is not exported.
 #. Reason a screen cannot move: it uses a component that is not exported.
 #. js-lingui-explicit-id
@@ -11591,6 +11663,12 @@ msgstr "تكرار مستمر"
 msgid "approvals.riskLow"
 msgstr "منخفضة"
 
+#. Under a flow's name field. The example is a name as typed; do not translate it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.nameHelp"
+msgstr "أحرف لاتينية صغيرة وأرقام وواصلات، مثل require-sign-in."
+
 #. Help text under the key field of the create dialogs.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts
@@ -12245,6 +12323,12 @@ msgstr "الاسم"
 msgid "admin.colName"
 msgstr "الاسم"
 
+#. Label of a flow's name field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.name"
+msgstr "الاسم"
+
 #. Label of the display-name field in the dialogs that create an organisation or an app.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts
@@ -12562,6 +12646,18 @@ msgstr "تجربة جديدة"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.destinations.new"
 msgstr "وجهة تصدير جديدة"
+
+#. Button, and title of its dialog: makes a new named flow in the plugin.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.new"
+msgstr "تدفق جديد"
+
+#. Last option of the list of flows a page can use as a guard: opens the dialog that makes one.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.newOption"
+msgstr "تدفق جديد…"
 
 #. Text in a sample app screen drawn beside the sign-in form. Heading of a shop screen.
 #. js-lingui-explicit-id
@@ -12922,6 +13018,12 @@ msgstr "لا نتائج"
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.noFlags"
 msgstr "لا توجد أعلام بعد."
+
+#. Shown when the plugin has no named flow. callFlow is the name of an action; do not translate it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.none"
+msgstr "لا توجد تدفقات بعد. التدفق مخطط خطوات له اسم، ينفّذه callFlow أو يحرس صفحة."
 
 #. Shown in the Frames tab of the app canvas while there is no frame.
 #. js-lingui-explicit-id
@@ -13661,6 +13763,12 @@ msgstr "لا شيء هنا بعد"
 msgid "appCanvas.search.nothing"
 msgstr "لا شيء في التطبيق يطابق."
 
+#. Text of the question before a flow is deleted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.deleteText"
+msgstr "لا يستخدمه أي شيء في التطبيق. لا يمكن التراجع عن الحذف."
+
 #. Body of the confirmation before deleting an unused translation key.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/localisation.messages.ts
@@ -14134,6 +14242,12 @@ msgstr "افتح المكوّن"
 #: apps/web/src/features/panels/page-settings.messages.ts
 msgid "pageSettings.openData"
 msgstr "فتح مصادر البيانات"
+
+#. Accessible name of a flow in the list: opens it in the action graph editor.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.open"
+msgstr "فتح التدفق {name}"
 
 #. Button that opens the finding's file in the JSON editor.
 #. js-lingui-explicit-id
@@ -14650,6 +14764,12 @@ msgstr "صفحة"
 #: apps/web/src/features/analytics/analytics.messages.ts
 msgid "analytics.pageColumn"
 msgstr "الصفحة"
+
+#. A flow that decides whether a page opens: a mark in the list, and a choice in the new flow dialog.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.guard"
+msgstr "حارس صفحة"
 
 #. Heading of the 404 page, also shown for an organisation the person is not in.
 #. js-lingui-explicit-id
@@ -16732,6 +16852,12 @@ msgstr "إعادة تسمية"
 msgid "screenHeader.rename"
 msgstr "إعادة التسمية"
 
+#. Button that renames the flow.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.renameAction"
+msgstr "إعادة تسمية"
+
 #. Label of the field that lists the renames of a plan.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
@@ -16743,6 +16869,12 @@ msgstr "إعادة التسمية (جديد=قديم، مفصولة بفواصل
 #: apps/web/src/features/localisation/localisation.messages.ts
 msgid "l10n.renameKey"
 msgstr "إعادة تسمية {key}"
+
+#. Accessible name of the button that renames a flow, and title of its dialog.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.rename"
+msgstr "إعادة تسمية التدفق {name}"
 
 #. Button: opens the dialog that renames or resizes a frame; label is the frame's name.
 #. js-lingui-explicit-id
@@ -19761,6 +19893,12 @@ msgstr "الخطوات"
 msgid "analytics.stepsColumn"
 msgstr "الخطوات"
 
+#. Choice in the new flow dialog: an ordinary flow, which the callFlow action runs.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.steps"
+msgstr "خطوات تنفّذها إجراءات أخرى"
+
 #. Label of the funnel steps field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/analytics/analytics.messages.ts
@@ -22462,6 +22600,12 @@ msgstr "هذه الإضافة"
 msgid "jsonEditor.pluginGroup"
 msgstr "هذه الإضافة"
 
+#. Shown when another action graph of the plugin has the name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.nameTaken"
+msgstr "تحتوي هذه الإضافة بالفعل على مخطط إجراءات باسم {name}."
+
 #. D35 title: someone or something saved this plugin while you were editing it.
 #. js-lingui-explicit-id
 #: apps/web/src/features/editor/editor.messages.ts
@@ -22497,6 +22641,12 @@ msgstr "لا تحتوي هذه الإضافة على مصادر بيانات ب�
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.noSources"
 msgstr "لا تحتوي هذه الإضافة على مصادر بيانات."
+
+#. Shown in a callFlow step's list of flows when there is none. They are made in the Editors pane.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.noFlows"
+msgstr "لا توجد تدفقات في هذه الإضافة"
 
 #. Shown on the plugin canvas when the plugin has no screens.
 #. js-lingui-explicit-id
@@ -23296,6 +23446,12 @@ msgstr "الاستخدام"
 msgid "analytics.usageTitle"
 msgstr "الاستخدام"
 
+#. Label of the choice of what a new flow is for: steps other actions run, or a page guard.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.use"
+msgstr "الاستخدام"
+
 #. Validator message: the text's length is out of range.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/forms.messages.ts
@@ -23355,6 +23511,12 @@ msgstr "استخدم 12 حرفًا على الأقل."
 #: apps/web/src/features/preview/preview.messages.ts
 msgid "preview.customFrameAdd"
 msgstr "استخدم الإطار"
+
+#. Shown when a flow's name has a form that is not allowed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/flows.messages.ts
+msgid "flows.nameForm"
+msgstr "استخدم أحرفًا لاتينية صغيرة وأرقامًا وواصلات مفردة، بدءًا بحرف، وبحد أقصى 64 محرفًا."
 
 #. Error under the route name field when its form is wrong.
 #. js-lingui-explicit-id

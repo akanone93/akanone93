@@ -200,6 +200,22 @@ export function buildCatalogue(extras: Extras = noExtras): readonly CatalogueEnt
   ];
 }
 
+/** The flows a `callFlow` step can run, and the input that names the one it runs; undefined for any other step. */
+export function flowChoice(
+  step: Step,
+  catalogue: readonly CatalogueEntry[],
+): { readonly field: string; readonly flow: string; readonly flows: readonly string[] } | undefined {
+  if (step.action !== "callFlow") {
+    return undefined;
+  }
+  const field = wrapper.callFlow;
+  const now = step.input?.[field];
+  const flow = typeof now === "string" ? now : "";
+  const own = catalogue.filter((e) => e.group === "flow").map((e) => e.label);
+  // A flow of another plugin, or one that is gone, stays shown as it is.
+  return { field, flow, flows: flow === "" || own.includes(flow) ? own : [...own, flow] };
+}
+
 /** The catalogue entry a step is, so a custom, function or flow step shows its own name and inputs. */
 export function entryOf(step: Step, catalogue: readonly CatalogueEntry[]): CatalogueEntry | undefined {
   const via = step.action in wrapper ? wrapper[step.action as keyof typeof wrapper] : undefined;
@@ -409,6 +425,9 @@ export function addStepRecipe(
   at?: Point,
 ): Recipe {
   return withSteps(loc, (steps) => {
+    if (loc.kind === "graph" && steps.length === 1 && isPlaceholder(steps[0])) {
+      steps.pop();
+    }
     const step = newStep(entry, id, at);
     const prev = after === undefined ? undefined : steps.find((s) => s["id"] === after);
     steps.push(step);
@@ -532,7 +551,13 @@ export function removeStepRecipe(loc: GraphLocation, id: string): Recipe {
   };
 }
 
-/** Deletes an event's handler; a graph of its own keeps its empty list, as it has no event to leave. */
+/** The step an action graph document without any other has, since it needs one (SCH-023): it ends the run. */
+export const placeholderStep = (): Obj => ({ id: "end", action: "stop" });
+
+const isPlaceholder = (step: Obj | undefined): boolean =>
+  step?.["id"] === "end" && step["action"] === "stop" && step["input"] === undefined;
+
+/** Deletes an event's handler; a graph of its own has no event to leave, so it keeps the step that ends it. */
 function dropHandler(doc: Parameters<Recipe>[0], loc: GraphLocation): void {
   if (loc.kind === "inline") {
     const node = findNodeIn((doc as Obj)["root"], loc.nodeId);
@@ -540,6 +565,8 @@ function dropHandler(doc: Parameters<Recipe>[0], loc: GraphLocation): void {
   } else if (loc.kind === "handler") {
     const [event] = loc.pointer.slice(-1);
     delete objectAt(doc as Obj, loc.pointer.slice(0, -1), false)?.[event ?? ""];
+  } else {
+    ensureSteps(doc, loc)?.push(placeholderStep());
   }
 }
 

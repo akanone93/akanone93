@@ -386,13 +386,28 @@ export class EditSession {
       t.inFlight = null;
       return { ok: false, reason: this.options.transport.classify(error) };
     }
+    this.drop(path, t);
+    return { ok: true };
+  }
+
+  /**
+   * Forgets a document a change set deleted on the user's behalf (a renamed flow's old file), as `adopt` opens one the
+   * server created: its path is free again for a document of that name. One with edits of its own stays.
+   */
+  forget(path: string): void {
+    const t = this.tracks.get(path);
+    if (t !== undefined && t.queue.length === 0 && t.inFlight === null && !t.paused) {
+      this.drop(path, t);
+    }
+  }
+
+  private drop(path: string, t: Track): void {
     this.clearTimer(t);
     this.tracks.delete(path);
     this.store.setState((s) => {
       const { [path]: _gone, ...docs } = s.docs;
       return { docs };
     });
-    return { ok: true };
   }
 
   /**

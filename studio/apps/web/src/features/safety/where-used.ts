@@ -18,8 +18,15 @@ export interface LoadedDoc {
   readonly json: unknown;
 }
 
-export type UseKind = "navigates" | "usesComponent" | "usesAsset" | "usesState" | "entryPage" | "entryRoute";
-export type TargetKind = "page" | "component" | "asset" | "state";
+export type UseKind =
+  | "navigates"
+  | "usesComponent"
+  | "usesAsset"
+  | "usesState"
+  | "usesFlow"
+  | "entryPage"
+  | "entryRoute";
+export type TargetKind = "page" | "component" | "asset" | "state" | "flow";
 
 /** One reference: the document and JSON pointer that holds it, and what it points at. */
 export interface Use {
@@ -161,14 +168,53 @@ function stateUses(value: Json, pointer: string, base: UseBase): Use[] {
   return out;
 }
 
-/** The references one object of a document holds: a route action, a component use, an asset. */
+/** The ID of the flow a `callFlow` in the plugin `from` names: its own `<flow>`, or `<plugin>/<flow>` (ACT-061). */
+type FlowByName = (from: string, name: string) => string | undefined;
+
+function flowNames(docs: readonly LoadedDoc[]): FlowByName {
+  const plugins = new Map<string, string>();
+  const flows = new Map<string, string>();
+  for (const d of docs) {
+    const key = isObject(d.json) ? str(d.json["key"]) : undefined;
+    const id = isObject(d.json) ? str(d.json["id"]) : undefined;
+    if (d.kind === "plugin" && key !== undefined) {
+      plugins.set(key, d.pluginId);
+    } else if (d.kind === "actionGraph" && key !== undefined && id !== undefined) {
+      flows.set(`${d.pluginId}/${key}`, id);
+    }
+  }
+  return (from, name) => {
+    const at = name.indexOf("/");
+    return flows.get(at < 0 ? `${from}/${name}` : `${plugins.get(name.slice(0, at)) ?? ""}/${name.slice(at + 1)}`);
+  };
+}
+
+/** The action graph an object names: a handler's or a guard's `$graph`, by ID, or a `callFlow`'s flow, by name. */
+function graphUses(value: Json, pointer: string, base: UseBase, flowByName: FlowByName): Use[] {
+  const use = (at: string, id: string): Use => ({
+    ...base,
+    kind: "usesFlow",
+    pointer: `${pointer}/${at}`,
+    target: { kind: "flow", id },
+  });
+  const graph = str(value["$graph"]);
+  if (graph !== undefined) {
+    return [use("$graph", graph)];
+  }
+  const name = value["action"] === "callFlow" && isObject(value["input"]) ? str(value["input"]["flow"]) : undefined;
+  const id = name === undefined ? undefined : flowByName(base.pluginId, name);
+  return id === undefined ? [] : [use("input/flow", id)];
+}
+
+/** The references one object of a document holds: a route action, a component use, an asset, an action graph. */
 function objectUses(
   value: Json,
   pointer: string,
   base: UseBase,
   byRoute: ReadonlyMap<string, readonly PageInfo[]>,
+  flowByName: FlowByName,
 ): Use[] {
-  const out: Use[] = [];
+  const out: Use[] = [...graphUses(value, pointer, base, flowByName)];
   const action = str(value["action"]);
   const input = value["input"];
   const candidates = isObject(input) ? (byRoute.get(str(input["route"]) ?? "") ?? []) : [];
@@ -212,6 +258,7 @@ export function buildWhereUsed(docs: readonly LoadedDoc[]): WhereUsedIndex {
     }
   }
   const byRoute = routesOf(pages.values());
+  const flowByName = flowNames(docs);
   const uses: Use[] = [];
   for (const d of docs) {
     const json = d.json;
@@ -226,7 +273,7 @@ export function buildWhereUsed(docs: readonly LoadedDoc[]): WhereUsedIndex {
     };
     uses.push(...entryUses(d, json, base, byRoute));
     walk(json, "", (value, pointer) => {
-      uses.push(...objectUses(value, pointer, base, byRoute));
+      uses.push(...objectUses(value, pointer, base, byRoute, flowByName));
     });
   }
   const pluginOf = (u: Use) => (u.target.kind === "page" ? pages.get(u.target.id)?.pluginId : undefined);
@@ -301,6 +348,11 @@ export function checkPluginDelete(index: WhereUsedIndex, pluginId: string): Dele
 /** A component or asset cannot be deleted while anything uses it (D26). */
 export function checkEntityDelete(index: WhereUsedIndex, kind: "component" | "asset", id: string): DeleteCheck {
   return { entry: false, incoming: index.usesOf(kind, id), outgoing: [] };
+}
+
+/** A flow cannot be deleted while a guard, an event or a `callFlow` anywhere in the app names it (STU-072, ACT-061). */
+export function checkFlowDelete(index: WhereUsedIndex, id: string): DeleteCheck {
+  return { entry: false, incoming: index.usesOf("flow", id).filter((u) => u.fromId !== id), outgoing: [] };
 }
 
 /** A state entry of a plugin cannot be removed while a PXL expression in that plugin reads it (STU-063, STA-002). */

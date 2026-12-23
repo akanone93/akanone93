@@ -162,7 +162,7 @@ Positions are read-only while someone else is editing the app.
    page the selection is on: its title, description, kind, route name (a new name takes this plugin's links with it;
    links from other plugins block it), key, whether it is the plugin's entry, a dialog's result type, its typed
    parameters with defaults and design-time mocks, its state and data sources (each opens its editor), its lifecycle
-   handlers (edited in the action graph editor with the screen selected, whose event list has them), its transition, timeline and guards, and whether it blocks screenshots or needs an assurance level. A
+   handlers (edited in the action graph editor with the screen selected, whose event list has them), its transition, timeline and guards (**New flow…** makes one and sets it), and whether it blocks screenshots or needs an assurance level. A
    text field there changes the page when you leave it or press Enter; Escape takes the change back. **Properties** lists one property per
    row — its name, a dot when it is set, and its editor — in folding sections: **Content**, the list, **Layout** (with
    how the widget sits in its row, column or stack and how it lays out its children), **Appearance**, **Theme**,
@@ -469,6 +469,12 @@ secure storage; sensitive or not), and the **JSON editor** edits the document it
 comparison against the last published version. Each object and list folds from the gutter, the path of the section
 you are in stays at the top while you scroll, and the bar above the text has **Collapse all**, **Expand all**,
 **Outline** (the document's top-level parts, folded), **Format** and **Find**. **Apply** writes only a valid document.
+
+Under **Editors** › **Logic**, **Flows** lists the plugin's named action graphs. **New flow** asks for its name and
+whether it holds steps other actions run (`callFlow`, whose step then offers it) or is a **Page guard**, which starts
+by letting signed-in users in and showing the page's fallback to everyone else. A flow opens in the action graph
+editor; **Rename** takes every `callFlow` that names it along, and one that is in use cannot be deleted: Studio lists
+where it is used instead.
 
 ## Undo, locks and conflicts
 

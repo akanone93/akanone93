@@ -4,3 +4,4 @@
 export { actionGraphMessages } from "./action-graph.messages.ts";
 export { ActionGraphHost, type ActionGraphHostProps } from "./action-graph-host.tsx";
 export { ActionGraphOverlay, type ActionGraphOverlayProps } from "./action-graph-overlay.tsx";
+export { FlowsSection } from "./flows-section.tsx";

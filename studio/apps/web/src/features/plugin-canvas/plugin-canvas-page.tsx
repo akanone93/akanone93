@@ -15,7 +15,7 @@ import { canvasViewKey, rememberedView, rememberView } from "../../lib/canvas-vi
 import { useScopedCommands } from "../../lib/commands/index.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import type { RouterContext } from "../../router.tsx";
-import { ActionGraphHost } from "../action-graph/index.ts";
+import { ActionGraphHost, FlowsSection } from "../action-graph/index.ts";
 import { useSceneTheme } from "../app-canvas/scene-theme.ts";
 import { useScreenImages } from "./screen-images.ts";
 import "./plugin-editor.css";
@@ -1476,7 +1476,30 @@ function PluginCanvasView({
   const showData = useCallback(() => showOverlay("data"), [showOverlay]);
   const showHistory = useCallback(() => showOverlay("history"), [showOverlay]);
   const showLocalisation = useCallback(() => showOverlay("l10n"), [showOverlay]);
-  const showGraph = useCallback(() => showOverlay("graph"), [showOverlay]);
+  // The graph editor edits the selection's events, or the named flow it was opened on.
+  const [flowPath, setFlowPath] = useState<string | undefined>(undefined);
+  const showGraph = useCallback(() => {
+    setFlowPath(undefined);
+    showOverlay("graph");
+  }, [showOverlay]);
+  const showFlow = useCallback(
+    (path: string) => {
+      setFlowPath(path);
+      showOverlay("graph");
+    },
+    [showOverlay],
+  );
+  const flows = useMemo(
+    () => (
+      <FlowsSection
+        documents={docs.data}
+        appDocuments={appDocs.data}
+        editorSessionId={editorSessionId}
+        onOpenFlow={showFlow}
+      />
+    ),
+    [docs.data, appDocs.data, editorSessionId, showFlow],
+  );
   const { fixes: problemFixes, jsonPath, clearJsonPath } = useProblemFixes(docs.data, showJson);
   const searchRef = useRef(search);
   searchRef.current = search;
@@ -2486,6 +2509,8 @@ function PluginCanvasView({
                               schemaVersion={stateTarget.schemaVersion}
                               onOpenOverlay={showOverlay}
                               onOpenGraph={showGraph}
+                              flows={flows}
+                              onOpenFlow={showFlow}
                               onOpenRust={openRust}
                               onOpenFunction={openFunction}
                             />
@@ -2523,6 +2548,7 @@ function PluginCanvasView({
                           <ActionGraphHost
                             open={overlays.open === "graph"}
                             onClose={overlays.hide}
+                            flowPath={flowPath}
                             documents={docs.data}
                             screenOf={screenOf}
                             pathOf={pathOf}

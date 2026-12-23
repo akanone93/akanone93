@@ -19,11 +19,13 @@ export interface ActionGraphHostProps {
   readonly screenOf: ReadonlyMap<string, string>;
   readonly pathOf: ReadonlyMap<string, string>;
   readonly validation: Validation;
+  /** The named flow to edit instead of the selected widget's events. */
+  readonly flowPath?: string | undefined;
 }
 
 const NO_DOCUMENTS: readonly GraphDocument[] = [];
 
-/** The action graph editor of the plugin canvas: it opens on the selected widget, with the project's actions, functions and flows. */
+/** The action graph editor of the plugin canvas: it opens on the selected widget, or on a named flow, with the project's actions, functions and flows. */
 export const ActionGraphHost = whileOpen(function ActionGraphHost(props: ActionGraphHostProps) {
   const { app } = useParams({ strict: false }) as { app?: string };
   const first = useEditor((st) => st.selection.ids[0]);
@@ -47,6 +49,7 @@ export const ActionGraphHost = whileOpen(function ActionGraphHost(props: ActionG
       documents={documents}
       pagePath={pagePath}
       nodeId={first}
+      flowPath={props.flowPath}
       extras={extras}
       validatePage={checked?.validatePage}
       language={checked?.language}

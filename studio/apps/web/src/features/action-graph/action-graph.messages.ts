@@ -162,6 +162,16 @@ export function actionGraphMessages(i18n: I18n) {
         values: { name },
         comment: "Accessible name of the plain value field of a step input; name is the input's name.",
       }),
+    chooseFlow: i18n._({
+      id: "actionGraph.chooseFlow",
+      message: "Choose a flow",
+      comment: "Placeholder of the list of the plugin's named flows in a callFlow step.",
+    }),
+    noFlows: i18n._({
+      id: "actionGraph.noFlows",
+      message: "This plugin has no flows",
+      comment: "Shown in a callFlow step's list of flows when there is none. They are made in the Editors pane.",
+    }),
     required: i18n._({
       id: "actionGraph.required",
       message: "required",
