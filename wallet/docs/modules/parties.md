@@ -460,17 +460,18 @@ stateDiagram-v2
 | `party.GetMasked` | `system`, `customer`, `agent`, `merchant`, `business`, `staff` | Masked view | `session`, `permission` |
 | `party.GetHistory` | `staff` | Changes of a field with source, evidence, person and time; old values masked | `permission` |
 | `party.FindByValue`, `party.SearchByName` | `system`, `staff` | Look up by keyed hash | `permission+reason` |
-| `party.Update` | `customer`, `staff`, `system` | Change fields | `session`, `permission+reason`; `four-eyes+reason` for verified data |
+| `party.Update` | `customer`, `staff`, `system` | Change fields | `session`, `permission+reason`, `four-eyes+reason` for verified data |
 | `party.AddDocument`, `party.SetIdentityNumber`, `party.AddContact` | `system`, `staff` | Record verified data | `permission` |
 | `party.ChangePhone`, `party.CancelPhoneChange` | `system`, `staff`, `customer` | Change of number; `identity` calls after approval | `approve`, `four-eyes+reason` |
 | `party.ClaimNumber`, `party.ConfirmNumber` | `system`, `customer` | Reassigned number | `session` |
 | `party.DecideNumberClaim` | `staff` | Give or keep the number | `four-eyes+reason` |
 | `party.ListCases` | `staff` | Open duplicates, number claims and reports of death with their deadline | `permission` |
-| `party.AddRelation`, `party.AcceptRelation`, `party.EndRelation`, `party.ListRelations` | `system`, `customer`, `business`, `agent`, `staff` | Relations | `session`, `approve`, `permission+reason` |
+| `party.AddRelation`, `party.AcceptRelation`, `party.EndRelation` | `system`, `customer`, `business`, `agent`, `staff` | Relations | `approve`, `permission+reason` |
+| `party.ListRelations` | `system`, `customer`, `business`, `agent`, `staff` | Relations | `session`, `permission` |
 | `party.CheckRight` | `system` | Whether a party may act for another | `none` |
 | `party.SetOwnership`, `party.PutNominee` | `system`, `customer`, `staff` | Owners and nominees | `approve`, `permission` |
 | `party.SetLevel` | `system` | Level; only `onboarding` | `none` |
-| `party.SetStatus` | `system`, `staff` | State | `permission+reason` to restrict, `four-eyes+reason` otherwise |
+| `party.SetStatus` | `system`, `staff` | State | `permission+reason`, `four-eyes+reason` for everything except a restriction |
 | `party.Merge`, `party.DecideDuplicate` | `staff` | Duplicates | `four-eyes+reason` |
 | `party.MatchContacts` | `customer` | Which contacts are customers | `session` |
 | `party.ReportDeath` | `customer`, `staff` | Nominee reports, staff confirm | `session`, `permission+reason` |

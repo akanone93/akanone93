@@ -349,8 +349,9 @@ sequenceDiagram
 | `support.ReplyConversation`, `HandOver`, `MarkQuality` | `staff` | Work conversations | `permission` |
 | `support.VerifyCaller`, `CheckCallCode`, `AskCallConfirmation` | `staff` | Calls | `permission` |
 | `support.AnswerComplaint`, `Escalate`, `RecordRootCause` | `staff` | Work complaints | `permission+reason` |
-| `support.DecideDispute` | `staff` | Set the result | `permission+reason`, `four-eyes+reason` |
-| `support.PublishNotice`, `EndNotice` | `staff` | Service state | `permission`, `permission+reason` |
+| `support.DecideDispute` | `staff` | Set the result | `permission+reason`, `four-eyes+reason` above `support.fourEyesAmount` and for `not_me` |
+| `support.PublishNotice` | `staff` | Service state | `permission` |
+| `support.EndNotice` | `staff` | End a notice | `permission+reason` |
 
 ## 7. Events
 

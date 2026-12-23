@@ -276,7 +276,8 @@ A run reads files into staged rows, checks them, and creates objects through the
 | `migration.ApproveRun` | `staff` | Approve | `four-eyes+reason` |
 | `migration.ListRuns`, `GetRun`, `GetErrorFile`, `GetQualityReport` | `staff` | Runs and their results | `permission` |
 | `migration.ListMatches`, `ListWaves`, `GetWave` | `staff` | Match proposals; waves with watched figures and limits | `permission` |
-| `migration.GetLaunchList`, `SignLaunchPoint` | `staff` | Checklist of §14; confirm one point with its proof | `permission`, `permission+reason` |
+| `migration.GetLaunchList` | `staff` | Checklist of §14 | `permission` |
+| `migration.SignLaunchPoint` | `staff` | Confirm one point with its proof | `permission+reason` |
 | `migration.PauseRun`, `ResumeRun` | `staff` | Pause and continue | `permission+reason` |
 | `migration.RollbackRun`, `AcceptRun`, `SignOpeningBalances` | `staff` | Undo or accept | `four-eyes+reason` |
 | `migration.LinkParty`, `DecideMatch` | `staff` | Decide matches | `four-eyes+reason` |

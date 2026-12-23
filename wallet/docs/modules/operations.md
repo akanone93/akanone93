@@ -320,7 +320,8 @@ stateDiagram-v2
 | `ops.GetCustomerSection`, `RevealValue` | `staff` | Read a section or one full value | `permission+reason` |
 | `ops.ConfirmPresence` | `staff` | Record that the customer stands at the counter: code from the app of the customer, or number of the document that was compared; valid for the open view | `permission+reason` |
 | `ops.ListViews` | `customer` | Own list of views shown to the customer | `session` |
-| `ops.PrepareAction`, `ApproveAction`, `RejectAction` | `staff` | Actions of §17 | `permission+reason`, `four-eyes+reason` |
+| `ops.PrepareAction`, `RejectAction` | `staff` | Prepare or reject an action of §17 | `permission+reason` |
+| `ops.ApproveAction` | `staff` | Approve an action of §17 | `four-eyes+reason` |
 | `ops.ListQueue`, `GetItem`, `GetQueueStats` | `staff` | Read queues and statistics | `permission` |
 | `ops.ClaimItem`, `TakeNext`, `ReleaseItem`, `HandOverItem`, `EscalateItem`, `CommentItem`, `LinkItems` | `staff` | Work on items | `permission` |
 | `ops.DecideItem` | `staff` | Decide or propose a decision | `permission+reason` |
@@ -331,9 +332,11 @@ stateDiagram-v2
 | `ops.ApproveAdjustment`, `RejectAdjustment` | `staff` | Approve or refuse | `four-eyes+reason` |
 | `ops.ListAudit`, `VerifyAudit` | `staff` | Read and check the audit log | `permission` |
 | `ops.ListExports`, `GetExport` | `staff` | Own exports; with the right to approve also those of others, without content | `permission` |
-| `ops.RequestExport`, `DownloadExport` | `staff` | Exports | `permission+reason`, `four-eyes+reason` |
+| `ops.RequestExport` | `staff` | Exports | `permission+reason`, `four-eyes+reason` with personal columns or audit entries (`OPS-076`, `OPS-101`) |
+| `ops.DownloadExport` | `staff` | Fetch an own export | `permission+reason` |
 | `ops.ListBulk`, `GetBulk` | `staff` | Bulk actions with result by row | `permission` |
-| `ops.PrepareBulk`, `ApproveBulk` | `staff` | Bulk actions | `permission+reason`, `four-eyes+reason` |
+| `ops.PrepareBulk` | `staff` | Prepare a bulk action | `permission+reason` |
+| `ops.ApproveBulk` | `staff` | Approve a bulk action | `four-eyes+reason` |
 | `ops.GetSystemState` | `staff` | System pages | `permission` |
 | `ops.RepeatJob`, `StopJob` | `staff` | Failed jobs and events | `permission+reason` |
 | `ops.SignChecklist`, `WriteShiftNote`, `AcknowledgeShiftNote`, `PublishAnnouncement`, `DeclareStaffLink` | `staff` | Daily work | `permission` |

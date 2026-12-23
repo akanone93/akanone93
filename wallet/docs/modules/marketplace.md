@@ -449,9 +449,11 @@ The mini app never receives the result from the host as proof; it asks its own s
 | `market.ListPayments`, `ListDataRequests` | `partner`, `staff` | Payment requests and refunds; open requests to delete data. The customer appears only as `customer_no` | `session`, `permission` |
 | `market.EndMandate` | `customer`, `partner`, `staff` | End a mandate | `session`, `permission+reason` |
 | `market.ListOffers` | `customer` | Offers for the person | `session` |
-| `market.PutOffer`, `PauseOffer` | `staff` | Campaigns | `four-eyes`, `permission+reason` |
+| `market.PutOffer` | `staff` | Campaigns | `four-eyes` |
+| `market.PauseOffer` | `staff` | Pause a campaign | `permission+reason` |
 | `market.ListAllOffers`, `GetOfferReport` | `staff` | Campaigns with budget, use and result | `permission` |
-| `market.GetPoints`, `RedeemPoints` | `customer` | Points | `session`, `approve` |
+| `market.GetPoints` | `customer` | Points | `session` |
+| `market.RedeemPoints` | `customer` | Use points | `approve` |
 | `market.CreateReferral` | `customer` | Referral link | `session` |
 | `market.GetHealth`, `GetStatement` | `partner`, `staff` | Partner pages | `session`, `permission` |
 | `market.RotateKey` | `partner`, `staff` | Add a key, end a key | `approve+`, `approve` to end a key, `permission` |

@@ -352,7 +352,8 @@ Each payment that crosses the border of the system leaves three traces: the move
 | `settlement.ListBatches`, `GetBatch`, `ExportBatch` | `merchant`, `business`, `agent`, `system`, `staff` | Batches with lines, reserve and held amounts; file as CSV or PDF | `session`, `permission` |
 | `settlement.PreparePayOutNow` | `merchant`, `business`, `agent`, `system` | Amount, charge, destination and arrival | `session` |
 | `settlement.PayOutNow` | `merchant`, `business`, `agent`, `system`, `staff` | Close the open batch and pay it at once | `approve`, `four-eyes+reason` |
-| `settlement.SetPayoutAccount`, `EndPayoutAccount` | `system` (`merchants`, `agents`) | Hand a confirmed account to the register of the guard, or end it | `approve`, `session` |
+| `settlement.SetPayoutAccount` | `system` (`merchants`, `agents`) | Hand a confirmed account to the register of the guard | `approve` |
+| `settlement.EndPayoutAccount` | `system` (`merchants`, `agents`) | End a payout account | `session` |
 | `settlement.ApproveBatch` | `staff` | Release held batches, or carry them to the next one | `four-eyes+reason` |
 | `settlement.HoldBatch` | `staff` | Stop a batch before its payout | `permission+reason` |
 | `settlement.ListPositions`, `GetPosition` | `system`, `staff` | Exposure, cap, state and proposals | `none`, `permission` |

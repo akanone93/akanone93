@@ -314,13 +314,13 @@ The last three are final.
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `consent.Give` | `customer`, `agent`, `system` | Record acceptance or consent | `session`, `approve` |
+| `consent.Give` | `customer`, `agent`, `system` | Record acceptance or consent | `session`, `approve` with the method `approval` |
 | `consent.Withdraw` | `customer`, `staff`, `system` | End a consent | `session`, `permission+reason` |
 | `consent.Check` | `system` | May this use happen | `none` |
 | `consent.List` | `customer`, `staff`, `system` | Records and pending terms | `session`, `permission` |
 | `consent.ListPartnerAccess` | `customer`, `staff` | Partners with access | `session`, `permission` |
 | `consent.ReportUse` | `system` | Record the last use | `none` |
-| `consent.StartPrivacyRequest` | `customer`, `staff` | Make a request | `session`, `approve`, `permission+reason` |
+| `consent.StartPrivacyRequest` | `customer`, `staff` | Make a request | `session`, `approve` for a deletion, `permission+reason` |
 | `consent.GetPrivacyRequest`, `consent.ListPrivacyRequests` | `customer`, `staff` | State and result | `session`, `permission` |
 | `consent.CancelPrivacyRequest` | `customer` | Withdraw a request | `session` |
 | `consent.DecidePrivacyRequest` | `staff` | Run, refuse, correct | `permission+reason`, `four-eyes+reason` for erasure |

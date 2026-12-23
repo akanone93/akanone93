@@ -305,7 +305,8 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 | `watch.StartReport`, `GetReport` | `staff` | Damage report | `permission`+`reason` |
 | `watch.GetRoots`, `VerifyRange` | `staff`, `system` (second place) | Roots, proof of a range | `permission` |
 | `watch.ListMovements`, `GetDay` | `staff` | Movements by verdict with their checks; comparison of a day with the statements | `permission` |
-| `watch.GetRecovery`, `ConfirmStep` | `staff` | Steps of [recovery](../recovery.md) §4 with state, time and persons; confirm one step | `permission`, `four-eyes` |
+| `watch.GetRecovery` | `staff` | Steps of [recovery](../recovery.md) §4 with state, time and persons | `permission` |
+| `watch.ConfirmStep` | `staff` | Confirm one step | `four-eyes` |
 | `watch.ListDrills` | `staff` | Plan and results of the drills | `permission` |
 | `watch.StartDrill` | `staff` | Planned test of a stop or a taken part | `four-eyes` |
 | `watch.GetVerdicts` | `system` (`movement`) | `proven` or `not yet proven` for up to 100 movements, only to be shown | `none` |

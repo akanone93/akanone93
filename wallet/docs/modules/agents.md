@@ -441,7 +441,8 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 | `agent.DecideOutletMove`, `RecordVisit` | `staff` | Move and visits | `permission+reason` |
 | `agent.BindDevice`, `ReplaceOutletCode` | `agent`, `staff` | Devices and sticker | `approve`, `permission+reason` |
 | `agent.SetOutletStatus` | `agent`, `staff` | Pause, close, suspend; lift a suspension | `session`, `permission+reason`, `four-eyes+reason` to lift |
-| `agent.SetAgentStatus`, `Terminate` | `staff`, `agent` | Suspend at once; lift; end | `approve`, `permission+reason` to suspend, `four-eyes+reason` otherwise |
+| `agent.SetAgentStatus` | `staff` | Suspend at once; lift | `permission+reason`, `four-eyes+reason` to lift |
+| `agent.Terminate` | `staff`, `agent` | End the contract | `approve`, `four-eyes+reason` |
 | `agent.AddAssistant`, `UpdateAssistant`, `RemoveAssistant` | `agent` | Assistants | `approve` |
 | `agent.OpenShift`, `CloseShift`, `RecordCashEntry`, `CloseDay` | `agent` | Shifts and cash | `session` |
 | `agent.GetCashBook` | `agent`, `staff` | Cash book of an outlet with shifts and differences | `session`, `permission` |

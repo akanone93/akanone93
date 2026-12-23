@@ -728,19 +728,22 @@ Each question carries level and age of the phone, channel, city and country, met
 | `identity.RenewToken`, `UnlockSession`, `SignOut` | `customer` | Next token; end of an app lock; end of the session | `session` |
 | `identity.WatchEnded` | `system` | Stream of ended sessions, persons and keys | `none` |
 | `identity.SwitchRole` | `customer` | New session for an outlet, shop, company or child, or for no one else | `session` |
-| `identity.RegisterDevice`, `ReplaceKey` | `customer` | Phone with its two keys; new approval key of this phone | `none`, `approve` |
+| `identity.RegisterDevice` | `customer` | Phone with its two keys | `none` |
+| `identity.ReplaceKey` | `customer` | New approval key of this phone | `approve` |
 | `identity.ListDevices`, `ListSessions`, `ListSecurityEvents` | `customer`, `staff`, `system` (`trust`; `business` only for the sessions of one company) | Phones and passkeys, sessions, login history | `session`, `permission` |
 | `identity.RemoveDevice`, `EndSession` | `customer`, `staff`, `system` (`trust`, `business`) | Remove a phone; end one session, all others, or those for one company | `session`, `permission+reason` |
 | `identity.SetPin` | `customer` | First PIN in a registration or first access | `none` |
 | `identity.ChangePin` | `customer` | New PIN with the present one | `session` |
-| `identity.AddPasskey`, `RemovePasskey` | `customer` | Passkeys for the portal | `approve`, `session` |
+| `identity.AddPasskey` | `customer` | Passkey for the portal | `approve` |
+| `identity.RemovePasskey` | `customer` | End a passkey | `session` |
 | `identity.PrepareApproval` | `customer` | Content, approval ID, level and methods for a change without money; from a browser for every action, with the question to the own phones (§4.7) | `session` |
 | `identity.ListOpenApprovals`, `RequestSecondProof` | `customer` | Questions that wait, and those answered in the last 10 min with their state (`IDN-094`); ask another phone or person | `session` |
 | `identity.GetApproval` | `customer` | State of a question that this session has asked | `session` |
 | `identity.AnswerApproval` | `customer` | Allow, deny or "This was not me" | `approve` to allow, `none` otherwise |
 | `identity.VerifyApproval` | `system` | Check evidence or envelope for one operation, and use the approval | `none` |
 | `identity.GetEvidence` | `system` (`engine`) | The evidence again, for the permit after a crash | `none` |
-| `identity.CreatePayerCode`, `CancelPayerCode` | `customer` | Make or end a payer code | `approve`, `session` |
+| `identity.CreatePayerCode` | `customer` | Make a payer code | `approve` |
+| `identity.CancelPayerCode` | `customer` | End a payer code | `session` |
 | `identity.RedeemPayerCode` | `system` (`engine`; `agents` for the purposes without money) | Turn a code into the approval of one action | `none` |
 | `identity.ScanWebCode` | `customer` | Connect the app with the browser that shows the code | `session` |
 | `identity.StartUssdSession`, `VerifyUssdPin` | `system` (`api`, for the USSD server of the platform) | §4.10 | `none` |

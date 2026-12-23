@@ -99,6 +99,21 @@ let outcome = ctx
 - Queries live in `queries/*.sql` beside the module and become typed functions through the generator. SQL is never put together from text.
 - Each query names its columns, has a limit, and has a test that its plan uses an index on RD-1.
 
+### 5.1 Effect of an operation
+
+Every operation declares one of three effects in its `.proto` file. The effect fixes what its function takes and what it can answer.
+
+| Effect | Meaning | Takes | Answers |
+|---|---|---|---|
+| `reads` | Changes nothing | The context | Answer or refusal |
+| `writes` | All changes stand in one transaction of the own database | The open transaction | Answer or refusal |
+| `acts` | Has steps outside the own database, or several transactions | The context | Answer, refusal, or *unknown* with the ID to read again |
+
+- A module of the same part calls a function that `writes` inside its own transaction, and both changes become final together. For a caller from another part the request layer opens the transaction, looks up the key, stores the answer and commits.
+- A function that `acts` cannot be called while a transaction is open, because the transaction holds the context (`ARC-024`).
+- An operation that `writes` or `acts` needs a key and names its steps (`ARC-097`). An operation that `reads` has neither.
+- A function of an interface takes the *admitted* call. Only the check of the declaration can build it: kind of caller, module, evidence, key, right, feature and level of the device. So no way into a module leads around the check.
+
 ## 6. Layout of a module
 
 ```

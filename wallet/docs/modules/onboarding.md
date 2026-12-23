@@ -300,13 +300,13 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 |---|---|---|---|
 | `onboarding.GetRequirements` | anyone | Steps, documents and reason for a level or kind | `none` |
 | `onboarding.Start` | `customer` | Start or resume a new application | `none` |
-| `onboarding.SubmitStep` | `customer`, `agent`, `staff` | Data of one step | `none`, `session`, `permission` |
+| `onboarding.SubmitStep` | `customer`, `agent`, `staff` | Data of one step | `none` for `customer`, `session` for `agent`, `permission` |
 | `onboarding.GetApplication`, `Resume` | `customer`, `agent`, `staff` | State and next step | `session`, `permission` |
 | `onboarding.CancelApplication` | `customer` | Set `abandoned` | `session` |
 | `onboarding.LinkCustomer` | `customer`, `staff` | Link an existing bank customer | `none`, `four-eyes+reason` |
 | `onboarding.StartUpgrade` | `customer` | Raise the level | `session` |
 | `onboarding.StartAssisted` | `agent`, `staff` | Capture for another person | `session`, `permission` |
-| `onboarding.DecideApplication` | `staff` | Decide a case of `identity_review` | `permission+reason`, `four-eyes+reason` |
+| `onboarding.DecideApplication` | `staff` | Decide a case of `identity_review` | `permission+reason`, `four-eyes+reason` where the country pack asks for two people |
 | `onboarding.OpenImage` | `staff` | One image of an application, with watermark, for one viewing | `permission+reason` |
 | `onboarding.ListApplications`, `ListClosures` | `staff` | By state, kind, channel and deadline, masked | `permission` |
 | `onboarding.RequestClosure` | `customer`, `staff` | Ask to close | `approve`, `four-eyes+reason` |

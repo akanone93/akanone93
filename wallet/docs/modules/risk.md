@@ -578,15 +578,17 @@ The screening of a payment has its own time limit, because the answer comes from
 | `risk.KeepAmount`, `ReleaseAmount` | `system` (`trust`), `staff` | Keep an amount at a receiver for an open report; free or prolong it | `none`, `four-eyes+reason` |
 | `risk.Screen` | `system`, `staff` | Screen a party or both sides of a payment; answers `clear` or `unclear` | `none`, `permission+reason` |
 | `risk.GetPartyRating` | `system`, `staff` | Rating, its state and review date | `none`, `permission` |
-| `risk.SetRating` | `staff` | Raise a rating alone; accept or lower it with a second person | `permission+reason`, `four-eyes+reason` |
+| `risk.SetRating` | `staff` | Raise a rating alone; accept or lower it with a second person | `permission+reason`, `four-eyes+reason` to accept or lower |
 | `risk.GetDecision` | `staff` | Facts, matches and reasons of a decision | `permission` |
 | `risk.OpenCase` | `system`, `staff` | Open a case for another module or by hand, with a text and files | `none`, `permission+reason` |
 | `risk.ListCases`, `GetCase` | `staff` | Cases that the person may see | `permission` |
 | `risk.AssignCase`, `ReturnCase`, `LinkCases`, `AddEvidence` | `staff` | Work on a case | `permission` |
-| `risk.DecideCase` | `staff` | Propose, approve or decide, as §4.6 says | `permission+reason`, `four-eyes+reason` |
+| `risk.DecideCase` | `staff` | Propose, approve or decide, as §4.6 says | `permission+reason`, `four-eyes+reason` where §4.6 asks for a second person |
 | `risk.RequestInformation`, `CloseInformationRequest` | `staff` | Ask the customer, or end the request | `permission+reason` |
 | `risk.GetInformationRequest`, `AnswerInformationRequest` | `customer`, `agent`, `merchant`, `business` | Read and answer a request | `session` |
-| `risk.PutListEntry`, `ConfirmListEntry`, `EndListEntry` | `staff` | Block, allow and watch lists | `permission+reason`, `four-eyes+reason` |
+| `risk.PutListEntry` | `staff` | Block, allow and watch lists; an entry that allows waits for its confirmation | `permission+reason` |
+| `risk.ConfirmListEntry` | `staff` | Confirm the entry of another person | `four-eyes+reason` |
+| `risk.EndListEntry` | `staff` | End an entry | `permission+reason`, `four-eyes+reason` for a block or watch entry |
 | `risk.FindListEntries` | `staff` | Search by ID or by the full account number, which is not shown back | `permission` |
 | `risk.TrialRules`, `StartSilentRun`, `StopSilentRun` | `staff` | Trial, and silent run of a checked version. Each result goes to `config.PutTrial`. Drafts, signatures and activation are operations of `config` for the kind `risk_rules` | `permission` |
 | `risk.GetRuleQuality` | `staff` | Report per rule | `permission` |
