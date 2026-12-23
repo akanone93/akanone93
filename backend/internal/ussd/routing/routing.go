@@ -11,12 +11,14 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
+	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
 )
 
 // IDs generates the identifiers of codes and routes.
@@ -43,6 +45,10 @@ type Options struct {
 	// Drafts shows whether a sub-code leads to something the app offers on
 	// the channel.
 	Drafts Drafts
+	// Changed is told, in the transaction of the change, of each
+	// environment whose routes or codes changed, so that what is signed
+	// from them follows (USSD-036); nil where nothing is.
+	Changed func(ctx context.Context, tx pgx.Tx, organizationID, environmentID string) error
 	// Now is the clock; nil uses time.Now.
 	Now func() time.Time
 }
@@ -74,6 +80,33 @@ func (s *Service) audit(ctx context.Context, tx pgx.Tx, organizationID string, a
 	})
 	if err != nil {
 		return fmt.Errorf("routing: %w", err)
+	}
+	return nil
+}
+
+// environments returns the environments a code routes to.
+func environments(ctx context.Context, tx pgx.Tx, code pgtype.UUID) ([]pgtype.UUID, error) {
+	ids, err := dbgen.New(tx).ListShortCodeEnvironments(ctx, code)
+	if err != nil {
+		return nil, fmt.Errorf("routing: list the environments: %w", err)
+	}
+	return ids, nil
+}
+
+// changed tells of every environment of ids once.
+func (s *Service) changed(ctx context.Context, tx pgx.Tx, organizationID string, ids ...pgtype.UUID) error {
+	if s.o.Changed == nil {
+		return nil
+	}
+	seen := map[pgtype.UUID]bool{}
+	for _, id := range ids {
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		if err := s.o.Changed(ctx, tx, organizationID, storage.ID(id)); err != nil {
+			return fmt.Errorf("routing: %w", err)
+		}
 	}
 	return nil
 }

@@ -659,9 +659,6 @@ func (k *serviceKit) buildSupport(ctx context.Context, svc *Services) error {
 		return err
 	}
 	svc.BreakGlass, svc.Freezes, svc.Reports = governed.breakGlass, governed.freezes, governed.reports
-	if svc.ShortCodes, err = buildShortCodes(k.db, k.log, k.gen, svc.Tenancy, svc.Documents); err != nil {
-		return err
-	}
 	svc.Events, svc.Analytics, svc.EventConsumer, err = buildAnalytics(k.cfg, k.db, k.shared, k.set, k.gen, k.log, svc.Tenancy, svc.Notify, k.backend, k.work)
 	if err != nil {
 		return err
@@ -770,7 +767,9 @@ func (k *serviceKit) buildPublishing(svc *Services) error {
 		return err
 	}
 	svc.ReleaseRequests = k.buildReleaseRequests(svc)
-	return nil
+	// After the releases, which sign what a change of a code changes.
+	svc.ShortCodes, err = buildShortCodes(k.db, k.log, k.gen, svc.Tenancy, svc.Documents, svc.Releases)
+	return err
 }
 
 // buildOperations builds the services that depend on releases: audit

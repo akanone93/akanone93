@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -48,6 +49,8 @@ type fixture struct {
 	admin auth.Identity
 	// adapter serves the codes the fixture connects.
 	adapter string
+	// changed collects the environments the service told of.
+	changed []string
 }
 
 // newFixture builds the world; codesPerOrg tightens the registry when it is
@@ -59,6 +62,10 @@ func newFixture(t *testing.T, codesPerOrg int64) *fixture {
 	var err error
 	f.svc, err = routing.New(routing.Options{
 		DB: w.DB, Audit: w.Log, IDs: w.Gen, Drafts: drafts{}, Now: w.Clock,
+		Changed: func(_ context.Context, _ pgx.Tx, _, environment string) error {
+			f.changed = append(f.changed, environment)
+			return nil
+		},
 		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
 			set, err := w.Limits(ctx, tx, org)
 			if err == nil && codesPerOrg > 0 {
@@ -835,3 +842,41 @@ func TestScope_WritesOnlyTheProof_SEC_100(t *testing.T) {
 
 // ptr returns a pointer to a value.
 func ptr[T any](v T) *T { return &v }
+
+// Verifies: USSD-036.
+// A change of routes, a code going into service and a released code each
+// tell of the environments concerned, old and new.
+func TestChangedEnvironments_USSD_036(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, 0)
+	c := f.register(t, "847")
+	routes := f.route(t, routing.Routes{ShortCodeID: c.ID, App: ptr(f.target("production"))})
+	want := func(step string, envs ...string) {
+		t.Helper()
+		ids := make([]string, 0, len(envs))
+		for _, e := range envs {
+			ids = append(ids, f.Envs[e])
+		}
+		slices.Sort(ids)
+		slices.Sort(f.changed)
+		if !slices.Equal(f.changed, ids) {
+			t.Fatalf("%s told of %v, want %v", step, f.changed, ids)
+		}
+		f.changed = nil
+	}
+	want("the first routes", "production")
+	if _, err := f.svc.Confirm(f.ctx, f.admin, c.ID, "contract 12"); err != nil {
+		t.Fatal(err)
+	}
+	want("a proof")
+	if _, err := f.svc.Decide(f.ctx, f.admin, c.ID, true, ""); err != nil {
+		t.Fatal(err)
+	}
+	want("an approval", "production")
+	f.route(t, routing.Routes{ShortCodeID: c.ID, Version: routes.Version, App: ptr(f.target("staging"))})
+	want("moved routes", "production", "staging")
+	if err := f.svc.Release(f.ctx, f.Owner, c.ID); err != nil {
+		t.Fatal(err)
+	}
+	want("a release of the code", "staging")
+}

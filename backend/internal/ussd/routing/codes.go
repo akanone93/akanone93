@@ -318,6 +318,13 @@ func (s *Service) Decide(ctx context.Context, id auth.Identity, codeID string, a
 		if err != nil {
 			return row, fmt.Errorf("routing: store the decision: %w", err)
 		}
+		ids, err := environments(ctx, tx, row.ID)
+		if err != nil {
+			return row, err
+		}
+		if err := s.changed(ctx, tx, storage.ID(row.OrganizationID), ids...); err != nil {
+			return row, err
+		}
 		// The dial that proves a code arrives without a person, in the ussd
 		// role, which does not write the audit log; the decision records it.
 		detail := fmt.Sprintf("%s, proven by %s at %s", name(row), *row.Proof, row.ProvenAt.Time.UTC().Format(time.RFC3339))
@@ -368,10 +375,22 @@ func (s *Service) Release(ctx context.Context, p auth.Principal, id string) erro
 	if err != nil {
 		return invalidID()
 	}
-	return s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
+	// The transaction starts without the person, so that it sees every
+	// environment the code routes to, also of apps barred to them.
+	return s.o.DB.InTx(ctx, storage.Tenant{OrganizationID: p.OrganizationID}, func(ctx context.Context, tx pgx.Tx) error {
+		ids, err := environments(ctx, tx, uid)
+		if err != nil {
+			return err
+		}
+		if err := storage.Rescope(ctx, tx, storage.Tenant{OrganizationID: p.OrganizationID, UserID: p.UserID}); err != nil {
+			return fmt.Errorf("routing: %w", err)
+		}
 		row, err := dbgen.New(tx).DeleteShortCode(ctx, uid)
 		if err != nil {
 			return readFailure(err)
+		}
+		if err := s.changed(ctx, tx, p.OrganizationID, ids...); err != nil {
+			return err
 		}
 		return s.audit(ctx, tx, p.OrganizationID, p.Actor(), audit.ShortCodeReleased, targetCode, id, name(row))
 	})
