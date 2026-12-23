@@ -1,0 +1,56 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The declaration that stands beside every operation of an interface. The
+// request layer checks it before a module is called (ARC-036).
+package wallet.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// How far the device of the caller must be trusted.
+enum AssuranceLevel {
+  // Not declared; the declaration is incomplete.
+  ASSURANCE_LEVEL_UNSPECIFIED = 0;
+  // AL0: none is needed.
+  ASSURANCE_LEVEL_AL0 = 1;
+  // AL1.
+  ASSURANCE_LEVEL_AL1 = 2;
+  // AL2.
+  ASSURANCE_LEVEL_AL2 = 3;
+  // AL3: hardware-backed and verified.
+  ASSURANCE_LEVEL_AL3 = 4;
+}
+
+// Whether a person must have confirmed exactly this content.
+enum ApprovalRequirement {
+  // Not declared; the declaration is incomplete.
+  APPROVAL_REQUIREMENT_UNSPECIFIED = 0;
+  // No approval is needed.
+  APPROVAL_REQUIREMENT_NONE = 1;
+  // The request carries evidence of an approval.
+  APPROVAL_REQUIREMENT_REQUIRED = 2;
+}
+
+// What the request layer checks for one operation. A field that is not set
+// leaves the declaration incomplete; an empty text says that none is needed.
+message Declaration {
+  // Permission that the principal must hold.
+  optional string permission = 1;
+  // Right to act for another party or outlet that must be held.
+  optional string right = 2;
+  // Feature that must be switched on.
+  optional string feature = 3;
+  // Lowest assurance level that is accepted.
+  AssuranceLevel assurance = 4;
+  // Whether an approval is needed.
+  ApprovalRequirement approval = 5;
+  // Steps that the operation carries out, in their order (ARC-097).
+  repeated string steps = 6;
+}
+
+extend google.protobuf.MethodOptions {
+  // The declaration of the operation.
+  Declaration declaration = 50001;
+}

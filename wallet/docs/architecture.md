@@ -289,8 +289,8 @@ A card with a fee as an example:
 | `ARC-004` | The calls between modules **MUST** match [module-map.md](module-map.md). The call table, the network rules and the permitted callers in each part **MUST** be generated from it, and a test **MUST** fail on a difference or a cycle. | U, S | High | SPEC |
 | `ARC-005` | Transport handlers **MUST** only authenticate, authorise, translate and delegate. Business rules **MUST** live in module crates that do not depend on HTTP, RPC, a clock or a random source. | U, R | Medium | SPEC |
 | `ARC-006` | Code in `wallet/` **MUST** use the plugin platform only through its published network contracts, packages and documents. No file outside `wallet/` **MUST** import from `wallet/`. | U | High | SPEC |
-| `ARC-007` | Every interface between programs **MUST** be defined in Protocol Buffers under `wallet/proto/`. Interfaces to callers outside the cell **MUST** also answer plain HTTP with JSON. | C | Medium | SPEC |
-| `ARC-008` | Generated code **MUST** be committed, never edited by hand, and checked for differences in CI. | U | Low | SPEC |
+| `ARC-007` | Every interface between programs **MUST** be defined in Protocol Buffers under `wallet/proto/`. Interfaces to callers outside the cell **MUST** also answer plain HTTP with JSON. | C | Medium | WIP |
+| `ARC-008` | Generated code **MUST** be committed, never edited by hand, and checked for differences in CI. | U | Low | WIP |
 | `ARC-009` | An interface of a module **MUST** behave the same inside one program and between two programs: same types, errors, deadlines and repeats. One test suite **MUST** run against both forms. | C | Medium | SPEC |
 
 ### 11.2 Cells and institutions
@@ -329,8 +329,8 @@ A card with a fee as an example:
 | `ARC-031` | Every failure **MUST** be returned as an error of [contracts/errors.md](contracts/errors.md) with its code, reason, retry advice and message key. Internal details **MUST NOT** reach the caller. | C, S | Medium | SPEC |
 | `ARC-032` | Lists **MUST** use cursor pages with a maximum of 100 entries. An operation **MUST NOT** return an unbounded list. | C | Medium | SPEC |
 | `ARC-033` | Every request **MUST** have a deadline, taken from the caller or the setting `api.defaultDeadline`, and passed to every dependency. | I, F | Medium | SPEC |
-| `ARC-034` | Interfaces **MUST** change only by addition within a major version; a compatibility check **MUST** fail the build on a breaking change after the first release. | C | Medium | SPEC |
-| `ARC-035` | A client of the previous minor version **MUST** keep working for at least 12 months after a new version is released. | C | Medium | SPEC |
+| `ARC-034` | Interfaces **MUST** change only by addition within a major version; a compatibility check **MUST** fail the build on a breaking change after the first release. | C | Medium | WIP |
+| `ARC-035` | A client of the previous minor version **MUST** keep working for at least 12 months after a new version is released. | C | Medium | WIP |
 | `ARC-036` | The request layer **MUST** check permission, right to act, feature, assurance level and approval of every operation from one declaration beside the interface definition, before the module is called. An operation without a complete declaration **MUST** fail the build. | U, S | High | SPEC |
 
 ### 11.5 Operation of the software
