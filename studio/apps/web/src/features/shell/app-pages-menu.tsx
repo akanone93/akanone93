@@ -7,6 +7,7 @@ import { Button } from "@plux/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
@@ -38,16 +39,19 @@ export function AppPagesMenu({ org, app }: { readonly org: string; readonly app:
         {m.appPages}
       </DropdownMenuTrigger>
       <DropdownMenuContent className="min-w-52" align="start" sideOffset={6}>
-        <DropdownMenuLabel className="text-xs text-muted-foreground">{m.appPages}</DropdownMenuLabel>
-        {entries.map((e) => (
-          <DropdownMenuItem
-            key={e.id}
-            render={<Link to={e.to} params={{ org, app }} {...(e.orgWide && { search: { app } })} />}
-          >
-            <Icon name={entryIcons[e.id] ?? "file"} />
-            {names[e.id]}
-          </DropdownMenuItem>
-        ))}
+        {/* Base UI refuses a label outside a group: the menu would take the whole page down when it opens. */}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="text-xs text-muted-foreground">{m.appPages}</DropdownMenuLabel>
+          {entries.map((e) => (
+            <DropdownMenuItem
+              key={e.id}
+              render={<Link to={e.to} params={{ org, app }} {...(e.orgWide && { search: { app } })} />}
+            >
+              <Icon name={entryIcons[e.id] ?? "file"} />
+              {names[e.id]}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

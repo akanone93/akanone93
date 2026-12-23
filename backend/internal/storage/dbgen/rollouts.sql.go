@@ -483,9 +483,12 @@ func (q *Queries) LatestRolloutManifest(ctx context.Context, rolloutID pgtype.UU
 }
 
 const listChannelServingRollouts = `-- name: ListChannelServingRollouts :many
-SELECT id, organization_id, app_id, environment_id, channel_id, environment_key, channel_key, candidate_sequence, previous_sequence, salt, state, close_action, close_state, stages, stage_index, stage_started_at, basis_points, start_at, end_at, targeting, allow_devices, deny_devices, health, state_reason, last_check, last_check_at, reverted_sequence, created_by, created_at, updated_at FROM rollouts WHERE channel_id = $1 AND state IN ('active', 'paused') ORDER BY id
+SELECT r.id, r.organization_id, r.app_id, r.environment_id, r.channel_id, r.environment_key, r.channel_key, r.candidate_sequence, r.previous_sequence, r.salt, r.state, r.close_action, r.close_state, r.stages, r.stage_index, r.stage_started_at, r.basis_points, r.start_at, r.end_at, r.targeting, r.allow_devices, r.deny_devices, r.health, r.state_reason, r.last_check, r.last_check_at, r.reverted_sequence, r.created_by, r.created_at, r.updated_at FROM rollouts r JOIN channels c ON c.id = r.channel_id
+ WHERE r.channel_id = $1 AND r.state IN ('active', 'paused') AND r.candidate_sequence > c.release_sequence
+ ORDER BY r.id
 `
 
+// As ListServingRollouts, by the channel's ID.
 func (q *Queries) ListChannelServingRollouts(ctx context.Context, channelID pgtype.UUID) ([]Rollout, error) {
 	rows, err := q.db.Query(ctx, listChannelServingRollouts, channelID)
 	if err != nil {
@@ -660,6 +663,39 @@ func (q *Queries) ListOverlappingRollouts(ctx context.Context, arg ListOverlappi
 	return items, nil
 }
 
+const listOvertakenRollouts = `-- name: ListOvertakenRollouts :many
+SELECT r.id, c.release_sequence FROM rollouts r JOIN channels c ON c.id = r.channel_id
+ WHERE r.state IN ('active', 'paused') AND r.candidate_sequence <= c.release_sequence
+ ORDER BY r.id
+`
+
+type ListOvertakenRolloutsRow struct {
+	ID              pgtype.UUID
+	ReleaseSequence int64
+}
+
+// The rollouts in progress whose channel moved on to their candidate or
+// beyond, with the release it serves.
+func (q *Queries) ListOvertakenRollouts(ctx context.Context) ([]ListOvertakenRolloutsRow, error) {
+	rows, err := q.db.Query(ctx, listOvertakenRollouts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOvertakenRolloutsRow{}
+	for rows.Next() {
+		var i ListOvertakenRolloutsRow
+		if err := rows.Scan(&i.ID, &i.ReleaseSequence); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRollouts = `-- name: ListRollouts :many
 SELECT id, organization_id, app_id, environment_id, channel_id, environment_key, channel_key, candidate_sequence, previous_sequence, salt, state, close_action, close_state, stages, stage_index, stage_started_at, basis_points, start_at, end_at, targeting, allow_devices, deny_devices, health, state_reason, last_check, last_check_at, reverted_sequence, created_by, created_at, updated_at FROM rollouts
  WHERE app_id = $1
@@ -736,6 +772,7 @@ func (q *Queries) ListRollouts(ctx context.Context, arg ListRolloutsParams) ([]R
 const listServingRollouts = `-- name: ListServingRollouts :many
 SELECT r.id, r.organization_id, r.app_id, r.environment_id, r.channel_id, r.environment_key, r.channel_key, r.candidate_sequence, r.previous_sequence, r.salt, r.state, r.close_action, r.close_state, r.stages, r.stage_index, r.stage_started_at, r.basis_points, r.start_at, r.end_at, r.targeting, r.allow_devices, r.deny_devices, r.health, r.state_reason, r.last_check, r.last_check_at, r.reverted_sequence, r.created_by, r.created_at, r.updated_at FROM rollouts r JOIN channels c ON c.id = r.channel_id
  WHERE c.environment_id = $1 AND c.key = $2 AND r.state IN ('active', 'paused')
+   AND r.candidate_sequence > c.release_sequence
  ORDER BY r.id
 `
 
@@ -744,7 +781,9 @@ type ListServingRolloutsParams struct {
 	Key           string
 }
 
-// The rollouts of a channel that serve their candidate to some devices.
+// The rollouts of a channel that serve their candidate to some devices. One
+// whose channel moved on to the candidate or beyond, by a rollback or another
+// promotion, serves nothing: every device then gets the channel's release.
 func (q *Queries) ListServingRollouts(ctx context.Context, arg ListServingRolloutsParams) ([]Rollout, error) {
 	rows, err := q.db.Query(ctx, listServingRollouts, arg.EnvironmentID, arg.Key)
 	if err != nil {

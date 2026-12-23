@@ -2,15 +2,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
-import { Button, Icon, type IconName, Input, Select } from "@plux/ui";
+import { Button, Icon, type IconName, Select } from "@plux/ui";
 import { Switch } from "@plux/ui/components/switch";
-import { type ReactElement, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useCanEdit, useEditor, useEditSession } from "../editor/editor-provider.tsx";
+import { type ReactElement, type ReactNode, useMemo, useRef, useState } from "react";
+import { FlowDialog } from "../action-graph/flow-dialog.tsx";
+import { createFlow, type FlowUse, graphKeys } from "../action-graph/flow-model.ts";
+import { flowsMessages } from "../action-graph/flows.messages.ts";
+import { useCanEdit, useContents, useEditSession } from "../editor/editor-provider.tsx";
 import { pluginCanvasMessages } from "../plugin-canvas/plugin-canvas.messages.ts";
 import { documentJson } from "../plugin-canvas/plugin-model.ts";
 import { uuidv7 } from "../plugin-canvas/screens.ts";
 import { timelineMessages } from "../plugin-canvas/timelines.messages.ts";
 import { timelinesOf } from "../plugin-canvas/timelines.ts";
+import { declaredTypes } from "../state-designer/state-model.ts";
+import { CommitText } from "./commit-text.tsx";
 import { FoldCard, FoldList } from "./fold.tsx";
 import { formsMessages } from "./forms.messages.ts";
 import { formsOf } from "./forms-model.ts";
@@ -49,68 +54,6 @@ type Messages = ReturnType<typeof pageSettingsMessages>;
 type Change = (recipe: (draft: Obj) => void, field: string) => void;
 
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
-
-/**
- * A text field that commits when it loses the focus or on Enter, and reverts on Escape: one undo step per change, and
- * a route rename that runs once (PC-14).
- */
-function CommitText(props: {
-  readonly label: string;
-  readonly value: string;
-  readonly readOnly: boolean;
-  readonly mono?: boolean;
-  readonly list?: string;
-  readonly error?: (text: string) => string | undefined;
-  readonly onCommit: (text: string) => void;
-}): ReactElement {
-  const [text, setText] = useState(props.value);
-  const editing = useRef(false);
-  useEffect(() => {
-    if (!editing.current) {
-      setText(props.value);
-    }
-  }, [props.value]);
-  const error = props.error?.(text);
-  const errorId = useId();
-  const commit = () => {
-    editing.current = false;
-    if (text !== props.value && error === undefined) {
-      props.onCommit(text);
-    } else if (error !== undefined) {
-      setText(props.value);
-    }
-  };
-  return (
-    <div className="page-field" data-mono={props.mono === true || undefined}>
-      <Input
-        aria-label={props.label}
-        value={text}
-        readOnly={props.readOnly}
-        list={props.list}
-        aria-invalid={error === undefined ? undefined : true}
-        aria-describedby={error === undefined ? undefined : errorId}
-        onChange={(e) => {
-          editing.current = true;
-          setText(e.target.value);
-        }}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.currentTarget.blur();
-          } else if (e.key === "Escape") {
-            editing.current = false;
-            setText(props.value);
-          }
-        }}
-      />
-      {error !== undefined && (
-        <p id={errorId} className="page-field-error" role="alert">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
 
 /** A section of the page's settings: a folding card of rows, closed unless it is the first or the person opened it (MR-3). */
 function Section(props: {
@@ -394,15 +337,42 @@ function LifecycleSection(p: {
   );
 }
 
+/** The guard select's option that makes a flow: no document ID, which is a UUID. */
+const NEW_FLOW = "new";
+
+/** A guard by its graph's name, which opens it in the action graph editor where the graph is known. */
+function GuardName(p: {
+  readonly name: string;
+  readonly path: string | undefined;
+  readonly label: string;
+  readonly onOpen: ((path: string) => void) | undefined;
+}): ReactElement {
+  const { path, onOpen } = p;
+  return path === undefined || onOpen === undefined ? (
+    <span className="font-mono">{p.name}</span>
+  ) : (
+    <Button variant="ghost" size="sm" aria-label={p.label} onClick={() => onOpen(path)}>
+      <span className="font-mono">{p.name}</span>
+    </Button>
+  );
+}
+
 function RouteSection(p: {
   readonly page: PageSettings;
   readonly m: Messages;
   readonly canEdit: boolean;
   readonly change: Change;
-  readonly graphs: readonly { readonly id: string; readonly key: string }[];
+  readonly graphs: readonly { readonly id: string; readonly key: string; readonly path: string }[];
+  /** Opens a guard's graph in the action graph editor. */
+  readonly onOpenFlow?: ((path: string) => void) | undefined;
+  /** Makes a new flow and guards the page with it. */
+  readonly onNewFlow: () => void;
 }): ReactElement {
   const { page, m, canEdit, change } = p;
-  const keyOf = (id: string) => p.graphs.find((g) => g.id === id)?.key ?? id;
+  const { onOpenFlow } = p;
+  const fm = flowsMessages(useLingui().i18n);
+  const graphOf = (id: string) => p.graphs.find((g) => g.id === id);
+  const keyOf = (id: string) => graphOf(id)?.key ?? id;
   const free = p.graphs.filter((g) => !page.guards.includes(g.id));
   return (
     <Section
@@ -440,7 +410,7 @@ function RouteSection(p: {
         <ul>
           {page.guards.map((g) => (
             <li key={g} className="page-line">
-              <span className="font-mono">{keyOf(g)}</span>
+              <GuardName name={keyOf(g)} path={graphOf(g)?.path} onOpen={onOpenFlow} label={fm.open(keyOf(g))} />
               <Button
                 variant="ghost"
                 size="sm"
@@ -453,13 +423,13 @@ function RouteSection(p: {
             </li>
           ))}
         </ul>
-        {free.length > 0 && canEdit && (
+        {canEdit && (
           <Select
             label={m.addGuard}
             value=""
             placeholder={m.addGuard}
-            options={free.map((g) => ({ value: g.id, label: g.key }))}
-            onValueChange={(v) => change(setGuard(v, true), `guard:${v}`)}
+            options={[...free.map((g) => ({ value: g.id, label: g.key })), { value: NEW_FLOW, label: fm.newOption }]}
+            onValueChange={(v) => (v === NEW_FLOW ? p.onNewFlow() : change(setGuard(v, true), `guard:${v}`))}
           />
         )}
       </div>
@@ -518,13 +488,13 @@ interface RouteRename {
 
 /** Parses every document, the session's copy first. */
 function useLiveDocs(docs: readonly Doc[] | undefined): { path: string; kind: string; json: unknown }[] {
-  const local = useEditor((st) => st.docs);
+  const local = useContents();
   return useMemo(
     () =>
       (docs ?? []).map((d) => ({
         path: d.path,
         kind: d.kind,
-        json: local[d.path]?.content ?? documentJson(d),
+        json: local[d.path] ?? documentJson(d),
       })),
     [docs, local],
   );
@@ -569,6 +539,7 @@ export function PageSettingsTab(props: {
   readonly onOpenState?: (() => void) | undefined;
   readonly onOpenData?: (() => void) | undefined;
   readonly onOpenGraph?: (() => void) | undefined;
+  readonly onOpenFlow?: ((path: string) => void) | undefined;
 }): ReactElement {
   const { i18n } = useLingui();
   const m = pageSettingsMessages(i18n);
@@ -582,6 +553,7 @@ export function PageSettingsTab(props: {
   const path = screen === undefined ? undefined : props.pathOf.get(screen);
   const page = readPage(docs.find((d) => d.path === path)?.json);
   const burst = useRef(0);
+  const [naming, setNaming] = useState(false);
   if (page === undefined || path === undefined) {
     return <p className="page-note p-3">{m.none}</p>;
   }
@@ -590,6 +562,7 @@ export function PageSettingsTab(props: {
     session.edit(path, (d) => recipe(d as Obj), { group: `page:${page.id}:${field}:${burst.current}` });
   };
   const plugin = docs.find((d) => d.kind === "plugin");
+  const app = props.appDocuments?.find((d) => d.kind === "app");
   const entry = isObj(plugin?.json) && plugin.json["entryPage"] === page.id;
   const ownPages = docs.filter((d) => d.kind === "page");
   const ownIds = new Set(
@@ -634,15 +607,32 @@ export function PageSettingsTab(props: {
       }
     },
   };
-  const graphs = graphsOf(docs.map((d) => d.json));
+  const graphs = graphsOf(docs);
+  const newGuard = async (key: string, use: FlowUse) => {
+    const pm = pluginCanvasMessages(i18n);
+    if (plugin === undefined) {
+      return pm.writeFailed;
+    }
+    // The flow and the guard that names it are one undo step.
+    const step = crypto.randomUUID();
+    const made = await createFlow(session, plugin.path, key, use, step);
+    if (!made.ok) {
+      return made.reason === "offline" ? pm.offline : pm.writeFailed;
+    }
+    session.edit(path, (d) => setGuard(made.id, true)(d as Obj), { step });
+    setNaming(false);
+    return undefined;
+  };
   const pageJson = docs.find((d) => d.path === path)?.json;
   return (
     <FoldList scope="page" first="page">
       <div className="prop-pane page-settings">
         <datalist id="page-types">
-          {baseTypes.map((t) => (
-            <option key={t} value={t} />
-          ))}
+          {[...declaredTypes(plugin?.json, app === undefined ? undefined : documentJson(app)), ...baseTypes].map(
+            (t) => (
+              <option key={t} value={t} />
+            ),
+          )}
         </datalist>
         <PageSection
           page={page}
@@ -660,7 +650,18 @@ export function PageSettingsTab(props: {
         <ParamsSection page={page} m={m} canEdit={canEdit} change={change} />
         <DataSection page={page} m={m} onOpenState={props.onOpenState} onOpenData={props.onOpenData} />
         <LifecycleSection page={page} m={m} onOpenGraph={props.onOpenGraph} />
-        <RouteSection page={page} m={m} canEdit={canEdit} change={change} graphs={graphs} />
+        <RouteSection
+          page={page}
+          m={m}
+          canEdit={canEdit}
+          change={change}
+          graphs={graphs}
+          onOpenFlow={props.onOpenFlow}
+          onNewFlow={() => setNaming(true)}
+        />
+        {naming && (
+          <FlowDialog use="guard" taken={graphKeys(docs)} onConfirm={newGuard} onClose={() => setNaming(false)} />
+        )}
         <SecuritySection page={page} m={m} canEdit={canEdit} change={change} />
         <Section
           id="forms"
@@ -678,7 +679,14 @@ export function PageSettingsTab(props: {
           set={timelinesOf(pageJson).length}
           count={timelinesOf(pageJson).length}
         >
-          <TimelinesSection pageId={page.id} page={pageJson} canEdit={canEdit} change={change} newId={uuidv7} />
+          <TimelinesSection
+            pageId={page.id}
+            page={pageJson}
+            selected={props.ids.length === 1 ? first : undefined}
+            canEdit={canEdit}
+            change={change}
+            newId={uuidv7}
+          />
         </Section>
       </div>
     </FoldList>

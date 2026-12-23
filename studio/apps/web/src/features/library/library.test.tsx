@@ -4,12 +4,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { BinaryWriter } from "@bufbuild/protobuf/wire";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { cleanup, configure, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { orgA, renderApp } from "../../test-harness.tsx";
 import type { LibraryFixture } from "../../test-upstream.ts";
 import { decodeMetadata, scanFindings } from "./library-model.ts";
-
-configure({ asyncUtilTimeout: 5000 });
 
 afterEach(cleanup);
 
@@ -116,7 +114,7 @@ describe("[STU-084] [STU-085] component detail (O5)", () => {
     };
     renderApp(`/o/${orgA}/library/components/c1`, { library: lib, permissions: ["plugin.edit"] });
     const input = await screen.findByTestId("revise-component");
-    await screen.findByText("Shop: 1 instances");
+    await screen.findByText("Shop: 1 instance");
     fireEvent.change(input, { target: { files: [new File(['{"props":{}}'], "c.json")] } });
     const dialog = await screen.findByRole("dialog");
     within(dialog).getByText("Shop, screen home");
@@ -130,7 +128,7 @@ describe("[STU-084] [STU-085] component detail (O5)", () => {
     const lib: LibraryFixture = { ...library, calls, sites: [{ file: "plugins/p/pages/home.page.json", path: "/r" }] };
     renderApp(`/o/${orgA}/library/components/c1`, { library: lib, permissions: ["plugin.edit"] });
     const input = await screen.findByTestId("revise-component");
-    await screen.findByText("Shop: 1 instances");
+    await screen.findByText("Shop: 1 instance");
     fireEvent.change(input, { target: { files: [new File(["{}"], "c.json")] } });
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog") === null).toBe(true));

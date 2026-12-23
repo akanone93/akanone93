@@ -4,6 +4,7 @@
 import type { Document } from "@plux/api";
 import { useParams } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { whileOpen } from "../../lib/steady.ts";
 import { useEditor } from "../editor/editor-provider.tsx";
 import { KEYS_PATH } from "../localisation/l10n-model.ts";
 import { APP_DESIGNER_PATHS, useAppSession } from "../localisation/l10n-sessions.tsx";
@@ -34,7 +35,7 @@ const APP_PATHS: ReadonlySet<string> = new Set([...APP_DESIGNER_PATHS, KEYS_PATH
  * last release. The app's own documents (app.json, the theme, the translation keys) are listed beside the plugin's and
  * saved by the app session, so app-level settings that have no page of their own can still be edited.
  */
-export function JsonEditorHost(props: JsonEditorHostProps) {
+export const JsonEditorHost = whileOpen(function JsonEditorHost(props: JsonEditorHostProps) {
   const { plugin } = useParams({ strict: false }) as { plugin?: string };
   const first = useEditor((st) => st.selection.ids[0]);
   const loadPublished = usePublishedLoader(plugin ?? "");
@@ -61,4 +62,4 @@ export function JsonEditorHost(props: JsonEditorHostProps) {
       })}
     />
   );
-}
+});

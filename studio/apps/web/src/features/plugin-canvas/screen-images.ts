@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { type AssetForms, formUrl, isSvg, previewUrlOf } from "../../lib/asset-forms.ts";
 import { rasteriseSvg } from "../../lib/svg-raster.ts";
 import { useApp } from "../../lib/use-app.tsx";
+import { isGenerated } from "../panels/assets-tab.tsx";
 import type { CanvasSurface } from "./surface.ts";
 import { readImage } from "./thumbnails.ts";
 
@@ -116,8 +117,21 @@ export function useScreenImages(
   }, [surface, stored.data, ids, laidOut, session]);
 }
 
+type PickableImage = { readonly id: string; readonly name: string; readonly url: string };
+
+/**
+ * The images of an app's assets a person may choose: those with a preview, without the screen thumbnails, slot
+ * previews and translation shots Studio stores as assets itself.
+ */
+export function pickableImages(assets: readonly (ImageAsset & Pick<Asset, "name">)[]): readonly PickableImage[] {
+  return assets.flatMap((a) => {
+    const url = isGenerated(a.name) ? undefined : previewUrlOf(a);
+    return url === undefined ? [] : [{ id: a.id, name: a.name, url }];
+  });
+}
+
 /** The app's image assets, SVGs among them, with the URL of each one's preview, for the image picker. */
-export function useAppImages(): readonly { readonly id: string; readonly name: string; readonly url: string }[] | null {
+export function useAppImages(): readonly PickableImage[] | null {
   const { session } = useApp();
   const { app } = useParams({ strict: false }) as { app?: string };
   const client = useMemo(() => createClient(AssetService, session.transport), [session.transport]);
@@ -126,12 +140,5 @@ export function useAppImages(): readonly { readonly id: string; readonly name: s
     enabled: app !== undefined,
     queryFn: async () => (await client.listAssets({ appId: app ?? "" })).assets,
   });
-  return useMemo(
-    () =>
-      listed.data?.flatMap((a) => {
-        const url = previewUrlOf(a);
-        return url === undefined ? [] : [{ id: a.id, name: a.name, url }];
-      }) ?? null,
-    [listed.data],
-  );
+  return useMemo(() => (listed.data === undefined ? null : pickableImages(listed.data)), [listed.data]);
 }

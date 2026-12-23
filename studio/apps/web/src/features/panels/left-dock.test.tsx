@@ -44,16 +44,17 @@ const model = modelOf([root]);
 const screenOf = new Map([...index.parent.keys()].map((id) => [id, "pg"]));
 const uuid7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-function dock(canEdit: boolean, selection: Selection, set: (s: Selection) => void, edit: EditFn) {
+function dock(canEdit: boolean, selection: Selection, set: (s: Selection) => void, edit: EditFn, top: Node = root) {
+  const nodes = top === root ? index : indexNodes([top]);
   const studio = createStudioI18n({ load: async () => loadSourceCatalogue(), pseudo: false });
   let current = selection;
   return render(
     <I18nProvider studio={studio}>
       <LeftDock
-        screens={screens}
+        screens={top === root ? screens : [{ id: "pg", title: "Home", at: { x: 0, y: 0 }, root: top }]}
         entryPage="pg"
-        index={index}
-        screenOf={screenOf}
+        index={nodes}
+        screenOf={new Map([...nodes.parent.keys()].map((id) => [id, "pg"]))}
         selection={selection}
         store={{
           get: () => current,
@@ -142,6 +143,8 @@ describe("[STU-061] left panels", () => {
     expect(chip.slots?.["label"]).toMatchObject({ type: "Text", props: { data: "Chip" } });
     const fab = buildNode(widget("FloatingActionButton") as NonNullable<ReturnType<typeof widget>>, undefined, starter);
     expect(Object.keys(fab.slots ?? {}).sort()).toEqual(["icon", "label"]);
+    const icon = buildNode(widget("IconButton") as NonNullable<ReturnType<typeof widget>>, undefined, starter);
+    expect(icon.slots?.["icon"]).toMatchObject({ type: "Icon", props: { icon: { name: "add" } } });
     const card = buildNode(widget("Card") as NonNullable<ReturnType<typeof widget>>, undefined, starter);
     expect(card.slots).toBeUndefined();
     const text = buildNode(widget("Text") as NonNullable<ReturnType<typeof widget>>, undefined, starter);
@@ -151,6 +154,23 @@ describe("[STU-061] left panels", () => {
     expect(buildNode(widget("AspectRatio") as NonNullable<ReturnType<typeof widget>>).props?.["aspectRatio"]).toBe(1);
     // Without starter texts (a template, a paste), nothing is added.
     expect(buildNode(widget("ElevatedButton") as NonNullable<ReturnType<typeof widget>>).slots).toBeUndefined();
+  });
+
+  test("[WGT-002] a new grid starts with two columns: without a column count the device cannot lay it out", () => {
+    const starter = {
+      text: "Text",
+      button: "Button",
+      chip: "Chip",
+      item: "List item",
+      title: "Title",
+      add: "Add",
+      first: "First",
+      second: "Second",
+    };
+    for (const type of ["GridView", "SliverGrid"]) {
+      const grid = buildNode(widget(type) as NonNullable<ReturnType<typeof widget>>, undefined, starter);
+      expect(grid.props?.["crossAxisCount"]).toBe(2);
+    }
   });
 
   test("keyboard insert goes to the selection or its nearest container, through edit", async () => {
@@ -265,6 +285,32 @@ describe("[STU-061] left panels", () => {
   test("layer reorder uses reparent indices after removal", () => {
     expect(layerDrop(model, index, "t2", "t1", "before")).toEqual({ parent: "row", index: 0 });
     expect(layerDrop(model, index, "t1", "t2", "after")).toEqual({ parent: "r", index: 2 });
+  });
+
+  test("a palette click fills the slot whose row was clicked in Layers, until another layer is chosen", async () => {
+    const bar: Node = { id: "bar", type: "AppBar", slots: { title: { id: "t", type: "Text" } } } as unknown as Node;
+    const edit = mock((_: string, recipe: (draft: unknown) => void) => {
+      const draft = structuredClone(bar);
+      recipe(draft);
+      slots.push(Object.keys(draft.slots ?? {}).filter((k) => k !== "title"));
+    });
+    const slots: string[][] = [];
+    dock(true, emptySelection, mock(), edit as unknown as EditFn, bar);
+    const layer = async (id: string) => {
+      fireEvent.click(await screen.findByRole("tab", { name: "Layers" }));
+      const rows = await screen.findAllByRole("treeitem");
+      fireEvent.click(rows.find((r) => r.getAttribute("data-item-id")?.endsWith(id) === true) as HTMLElement);
+    };
+    const insertText = async () => {
+      fireEvent.click(await screen.findByRole("tab", { name: "Insert" }));
+      fireEvent.change(await screen.findByPlaceholderText("Search widgets"), { target: { value: "Text" } });
+      fireEvent.click((await screen.findAllByLabelText("Insert Text"))[0] as HTMLElement);
+    };
+    await layer(":actions");
+    await insertText();
+    await layer("bar");
+    await insertText();
+    expect(slots).toEqual([["actions"], ["leading"]]);
   });
 
   test("read-only: Insert is disabled and no write reaches edit", async () => {

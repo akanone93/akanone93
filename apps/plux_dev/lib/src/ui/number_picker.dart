@@ -151,6 +151,8 @@ final class _NumberButton extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: 'Pick $number',
+    // Passed on because `excludeSemantics` drops the button's own tap.
+    onTap: () => Navigator.of(context).pop(number),
     excludeSemantics: true,
     child: SizedBox(
       height: 72,

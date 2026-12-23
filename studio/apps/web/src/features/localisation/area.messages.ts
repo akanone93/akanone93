@@ -187,10 +187,10 @@ export function localisationAreaMessages(i18n: I18n) {
       message: "Copy from source",
       comment: "Bulk action: copy the source text into the selected, untranslated messages.",
     }),
-    bulkTitle: (v: { count: string | number }) =>
+    bulkTitle: (v: { count: number }) =>
       i18n._({
         id: "l10n.area.bulkTitle",
-        message: "Apply this to {count} messages?",
+        message: "{count, plural, one {Apply this to # message?} other {Apply this to # messages?}}",
         values: v,
         comment: "Title of the confirmation dialog of a bulk action.",
       }),
@@ -343,11 +343,11 @@ export function localisationAreaMessages(i18n: I18n) {
       message: "The file holds no translations.",
       comment: "Error: the import file has no entries.",
     }),
-    importPreview: (v: { matched: string | number; unknown: string | number }) =>
+    importPreview: (v: { matched: number; unknown: number }) =>
       i18n._({
         id: "l10n.area.importPreview",
         message:
-          "{matched} messages will be imported; {unknown} keys of the file are not keys of this app and are skipped.",
+          "{matched, plural, one {# message will be imported} other {# messages will be imported}}; {unknown, plural, one {# key of the file is not a key of this app and is skipped} other {# keys of the file are not keys of this app and are skipped}}.",
         values: v,
         comment: "Summary of a parsed import file.",
       }),

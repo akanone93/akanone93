@@ -187,6 +187,65 @@ describe("layoutScreen [STU-005] [STU-006]", () => {
     expect(below?.y ?? 0).toBeGreaterThanOrEqual(200);
   });
 
+  describe("a SliverAppBar's header is as high as the device's, its `bottom` included [STU-005]", () => {
+    const paint = { scheme: colorSchemeFromSeed(0xff6750a4, false) };
+    const tabs: WidgetNode = {
+      id: "tabs",
+      type: "TabBar",
+      props: { tabs: [{ label: "Active" }, { label: "Past" }] },
+    };
+    const painted = (props: Record<string, unknown>, slots: Record<string, unknown>, top = 0) =>
+      layoutScreen(
+        {
+          id: "s",
+          type: "Scaffold",
+          slots: {
+            body: {
+              id: "scroll",
+              type: "CustomScrollView",
+              slots: {
+                slivers: [
+                  { id: "bar", type: "SliverAppBar", props, slots: { title: text("title", "Passes"), ...slots } },
+                  { id: "box", type: "SliverToBoxAdapter", slots: { child: text("below", "Below") } },
+                ],
+              },
+            },
+          },
+          // A list slot (`slivers`) holds an array, which the node type does not spell out.
+        } as unknown as WidgetNode,
+        { engine, theme, paint, viewPadding: { left: 0, top, right: 0, bottom: 0 } },
+      );
+    const y = (of: ReturnType<typeof painted>, id: string) => of.boxes.find((b) => b.id === id)?.y;
+
+    test("the tabs stand at the end of a header one toolbar taller, over a flexible space too (E-A-c3-01)", () => {
+      // `SliverAppBar.build`: the toolbar's 56 and the bottom's, which the runtime's `preferredSizeSlot` makes 56.
+      for (const slots of [
+        { bottom: tabs },
+        { bottom: tabs, flexibleSpace: { id: "space", type: "Container", props: { color: "#4f46e5" } } },
+      ]) {
+        const page = painted({ pinned: true }, slots);
+        expect(page.unbuilt).toBeUndefined();
+        expect(y(page, "below")).toBe(56 + 56);
+        // `AppBar` puts the space between the toolbar and the bottom, so the 48 of the tabs end with the header.
+        expect(y(page, "tabs")).toBe(56 + 56 - 48);
+      }
+    });
+
+    test("an expanded height holds the bottom, a collapsed height is added to it", () => {
+      expect(y(painted({ expandedHeight: 200 }, { bottom: tabs }), "below")).toBe(200);
+      expect(y(painted({ collapsedHeight: 80 }, { bottom: tabs }), "below")).toBe(80 + 56);
+      // Pinned and floating, the toolbar scrolls away over the bottom: only a given collapsed height counts.
+      expect(y(painted({ pinned: true, floating: true }, { bottom: tabs }), "below")).toBe(56 + 56);
+    });
+
+    test("a primary bar's header is higher by the status bar, a bar that is not primary is not", () => {
+      expect(y(painted({}, {}, 24), "below")).toBe(24 + 56);
+      expect(y(painted({}, { bottom: tabs }, 24), "below")).toBe(24 + 56 + 56);
+      expect(y(painted({ expandedHeight: 200 }, {}, 24), "below")).toBe(24 + 200);
+      expect(y(painted({ primary: false }, {}, 24), "below")).toBe(56);
+    });
+  });
+
   describe("a value that is not evaluated yet leaves the widget at its default, not undrawn [ADR-0112] (row 520)", () => {
     const paint = { scheme: colorSchemeFromSeed(0xff6750a4, false) };
     const layoutOf = (root: WidgetNode) => layoutScreen(root, { engine, theme, paint });
@@ -570,6 +629,22 @@ describe("layoutScreen [STU-005] [STU-006]", () => {
       expect(painted.boxes.find((b) => b.id === "t")?.y).toBeGreaterThanOrEqual(24 + 56 + 56);
     });
 
+    test("a CupertinoNavigationBar as the app bar keeps its content below the status bar [STU-005]", () => {
+      const nav: WidgetNode = {
+        id: "s",
+        type: "Scaffold",
+        slots: {
+          appBar: { id: "bar", type: "CupertinoNavigationBar", slots: { middle: text("title", "Old Town") } },
+          body: text("t", "Body"),
+        },
+      };
+      const painted = layoutScreen(nav, { engine, theme, paint, viewPadding });
+      const box = (id: string) => painted.boxes.find((b) => b.id === id);
+      expect(box("bar")?.h).toBe(24 + 44);
+      expect(box("title")?.y).toBeGreaterThanOrEqual(24);
+      expect(box("t")?.y).toBeGreaterThanOrEqual(24 + 44);
+    });
+
     test("a bottom that is itself a Column with an Expanded child is still named: the bar's column lays it out at any height [STU-005]", () => {
       const column: WidgetNode = {
         id: "col",
@@ -946,6 +1021,21 @@ describe("Cupertino widgets in a screen ([STU-005], S4.4)", () => {
     expect(byId.get("sliding")?.h).toBeGreaterThanOrEqual(32);
   });
 
+  test("[STU-005] a sliding segmented control takes a padding by reading direction, as the inspector writes it", () => {
+    const paint = { scheme: colorSchemeFromSeed(0xff6750a4, false) };
+    const left = (textDirection: TextDirection, padding: unknown): number => {
+      const day = node("x", "Text", { props: { data: "Day" } });
+      const sliding = node("sliding", "CupertinoSlidingSegmentedControl", { props: { padding }, children: [day] });
+      const layout = layoutScreen(col(sliding), { engine, theme, textDirection, paint });
+      const box = (id: string) => layout.boxes.find((b) => b.id === id)?.x ?? Number.NaN;
+      return box("x") - box("sliding");
+    };
+    const plain = { start: 3, end: 3 };
+    const wide = { start: 23, end: 3 };
+    expect(left(TextDirection.ltr, wide) - left(TextDirection.ltr, plain)).toBeCloseTo(20, 3);
+    expect(left(TextDirection.rtl, wide) - left(TextDirection.rtl, plain)).toBeCloseTo(0, 3);
+  });
+
   test("a sliver navigation bar is shown expanded: toolbar and large title", () => {
     const layout = layoutScreen(
       col(node("large", "CupertinoSliverNavigationBar", { props: { data: { title: "Settings" } } })),
@@ -1130,6 +1220,29 @@ describe("Material composites in a screen ([STU-005], S4.3)", () => {
   });
 });
 
+describe("an extended floating button's own text style [STU-005]", () => {
+  test("its label is measured at the weight a document writes, in place of the default style", () => {
+    const width = (extendedTextStyle: Record<string, unknown>) => {
+      const root: WidgetNode = {
+        id: "fab",
+        type: "FloatingActionButton",
+        props: { extendedTextStyle },
+        slots: { label: text("label", "Book a table") },
+      };
+      const page: WidgetNode = { id: "row", type: "Row", children: [root] };
+      const { boxes } = layoutScreen(page, {
+        engine,
+        theme,
+        paint: { scheme: colorSchemeFromSeed(0xff6750a4, false) },
+      });
+      return boxes.find((b) => b.id === "fab")?.w ?? 0;
+    };
+    const normal = width({ fontSize: 14, fontWeight: "w400" });
+    expect(normal).toBeGreaterThan(56);
+    expect(width({ fontSize: 14, fontWeight: "w700" })).toBeGreaterThan(normal);
+  });
+});
+
 describe("MenuAnchor, NavigationRail and TermsViewer on a screen ([STU-005], S4.6)", () => {
   const boxesOf = (root: WidgetNode, options: { deviceHeight?: number } = {}): Map<string, { w: number; h: number }> =>
     new Map(layoutScreen(root, { engine, theme, ...options }).boxes.map((b) => [b.id, { w: b.w, h: b.h }]));
@@ -1283,6 +1396,29 @@ describe("[#212] a widget the canvas cannot size", () => {
     expect(layout.boxes.every((b) => [b.x, b.y, b.w, b.h].every(Number.isFinite))).toBe(true);
     expect(layout.unbounded).toContain("list");
     expect(layout.boxes.some((b) => b.id === "after")).toBe(true);
+    // The device refuses the page, so the widget is among the ones Studio's Problems list explains (E-A-L18).
+    expect(layout.unbuilt).toEqual([{ id: "list", type: "ListView", reason: "no limit on its size", unsized: true }]);
+  });
+
+  test("a stack with only positioned children in a scroll view is one a device cannot lay out (E-A-L18)", () => {
+    const page = (stack: WidgetNode): WidgetNode => ({
+      id: "scroll",
+      type: "SingleChildScrollView",
+      slots: { child: { id: "column", type: "Column", children: [stack] } },
+    });
+    const badge = { id: "badge", type: "Text", props: { data: "Gold badge" } };
+    const floating: WidgetNode = {
+      id: "stack",
+      type: "Stack",
+      children: [{ id: "at", type: "Positioned", props: { left: 8, top: 4 }, slots: { child: badge } }],
+    };
+    const options = { engine, theme, paint: { scheme: colorSchemeFromSeed(0xff6750a4, false) } };
+    expect(layoutScreen(page(floating), options).unbuilt).toEqual([
+      { id: "stack", type: "Stack", reason: "no limit on its size", unsized: true },
+    ]);
+    const sized: WidgetNode = { id: "box", type: "SizedBox", props: { height: 32 }, slots: { child: floating } };
+    expect(layoutScreen(page(sized), options).unbuilt).toBeUndefined();
+    expect(layoutScreen(page({ id: "stack", type: "Stack", children: [badge] }), options).unbuilt).toBeUndefined();
   });
 
   test("a screen that lays out normally names none", () => {
@@ -1714,5 +1850,26 @@ describe("a laid-out text says the scale it was measured at (build log row 514) 
 
   test("at scale 1 no box carries a scale", () => {
     expect([...boxesAt(1).values()].filter((b) => "textScale" in b)).toEqual([]);
+  });
+});
+
+describe("SettingsList [STU-006] [CMPN-010]", () => {
+  test("draws its rows under their section headers, and rows beyond the counts after them", () => {
+    const root: WidgetNode = {
+      id: "list",
+      type: "SettingsList",
+      props: {
+        sections: [
+          { title: "Reading", count: 1 },
+          { title: "Account", count: 1 },
+        ],
+      },
+      children: [text("digest", "Morning digest"), text("out", "Sign out"), text("extra", "Version")],
+    };
+    const { boxes } = layoutScreen(root, { engine, theme });
+    const top = (id: string) => boxes.find((b) => b.id === id)?.y ?? Number.NaN;
+    expect(top("digest")).toBeGreaterThan(0);
+    expect(top("out")).toBeGreaterThan(top("digest") + 16);
+    expect(top("extra")).toBeGreaterThan(top("out"));
   });
 });

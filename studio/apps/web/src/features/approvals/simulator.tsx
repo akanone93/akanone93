@@ -12,7 +12,7 @@ import { useMe, useSimulate } from "./use-approvals.ts";
 function Requirement({ r }: { readonly r: SimulatedRequirement }): ReactElement {
   const m = approvalsMessages(useLingui().i18n);
   const parts = [
-    m.simDescribe({ approvers: String(r.approvers) }),
+    m.simDescribe({ approvers: r.approvers }),
     r.roles.length > 0 ? m.simRoles({ roles: r.roles.join(", ") }) : "",
     r.users.length > 0 ? m.simUsers({ users: r.users.join(", ") }) : "",
     r.stages === "sequential" ? m.simSequential : "",
@@ -41,7 +41,7 @@ function Result({ result }: { readonly result: SimulatePolicyResponse }): ReactE
               <Requirement key={r.policyKey} r={r} />
             ))}
           </ul>
-          <p className="text-body">{m.simRequired({ n: String(result.approvalsRequired) })}</p>
+          <p className="text-body">{m.simRequired({ n: result.approvalsRequired })}</p>
         </>
       )}
       {result.requiresEnterprise && <p className="text-body text-warning">{m.simEnterprise}</p>}

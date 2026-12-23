@@ -90,10 +90,18 @@ export function Status({ status }: { readonly status: string }): ReactElement {
   return <StatusPill status={pillKinds[status] ?? "neutral"} label={names[status] ?? status} />;
 }
 
+/** The name of the app a request changes; the organisation's own requests have none. */
+export function useAppName(): (id: string) => string {
+  const m = approvalsMessages(useLingui().i18n);
+  const apps = useApps().data?.apps ?? [];
+  return (id) => (id === "" ? m.orgWidePolicies : (apps.find((a) => a.id === id)?.name ?? id));
+}
+
 /** The requests of O7 and O9, each linking to its O8. */
 export function RequestTable({ requests }: { readonly requests: readonly ApprovalRequest[] }): ReactElement {
   const m = approvalsMessages(useLingui().i18n);
   const { org } = useScope();
+  const appName = useAppName();
   if (requests.length === 0) {
     return <PageEmpty icon="check-circle" text={m.empty} />;
   }
@@ -102,6 +110,7 @@ export function RequestTable({ requests }: { readonly requests: readonly Approva
       caption={m.inboxTitle}
       heads={[
         m.colSubject,
+        m.appFilter,
         m.colResource,
         m.colEnvironment,
         m.colRequester,
@@ -122,6 +131,7 @@ export function RequestTable({ requests }: { readonly requests: readonly Approva
           >
             {r.summary === "" ? r.subject : r.summary}
           </Link>,
+          appName(r.appId),
           r.resource,
           r.environment,
           r.requestedBy,

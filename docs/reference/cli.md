@@ -174,6 +174,36 @@ same bytes.
 
 `build` writes the app bundle to `<out-dir>/app/<key>.pxb` and one bundle per plugin to `<out-dir>/plugins/<key>.pxb`. A release build also writes each bundle's source map beside it as `<key>.sourcemap` (`CMP-041`); `--dev` builds development bundles, which embed their source maps instead. Files are written through a temporary file and a rename, so a reader never sees a partial bundle. Nothing is written when the project has errors.
 
+### Delivery, governance and operations
+
+`plux <command> -h` lists the flags of each. A command that needs a step-up prints the page on which to confirm it with a security key, and waits.
+
+| Command | Does |
+|---|---|
+| `plux l10n pull\|push\|export\|import\|status\|extract\|pseudo` | Moves an app's translations between the project, the server and translators' files, reports their completeness, extracts literal text into keys and writes a pseudo-locale ([guide](../guides/localisation.md)). |
+| `plux golden run\|approve\|status` | Runs an app's golden (visual regression) tests, approves new baselines and shows where they stand ([guide](../guides/testing.md)). |
+| `plux render-worker serve` | Serves the visual-diff renders of release requests; the render worker image runs it. |
+| `plux release report [--kind accessibility\|localisation] [--format json\|html] [--out file] <sequence>` | Writes a release's accessibility or localisation report. |
+| `plux rollout create\|show\|pause\|resume\|abort\|list` | Schedules a release on a channel in stages with health gates, and controls it. |
+| `plux control get\|kill\|unkill\|mandatory\|rollback` | Reads a channel's control document, switches a plugin, page, action graph, data source or function off and on, makes a release mandatory, and forces devices back to an earlier release. |
+| `plux flags list\|get\|set\|delete --env key` | Manages an environment's feature flags. |
+| `plux experiment create\|list\|get\|delete\|start\|stop\|results\|holdout\|promote` | Runs experiments: from a document to its results, and makes a variant the app. |
+| `plux policies list\|show\|put\|delete\|export` | Manages approval policies. |
+| `plux approvals list\|show\|approve\|reject` | Lists and decides requests for approval; nobody decides a change they asked for or made (`GOV-021`). |
+| `plux breakglass list\|review` | Lists emergency actions and completes their reviews. |
+| `plux freeze list\|put\|delete` | Manages change-freeze windows (enterprise). |
+| `plux compliance report\|verify` | Produces a signed compliance report, and verifies one offline. |
+| `plux sessions list\|revoke` | Lists the sessions and tokens of the organisation's members, and ends one. |
+| `plux tokens revoke <id>` | Revokes an access token at once. |
+| `plux notifications inbox\|read\|read-all\|types\|subscribe\|unsubscribe\|subscriptions\|channels\|channel-add\|channel-delete\|channel-test\|deliveries` | Reads the inbox, and manages subscriptions and channels ([guide](../guides/notifications.md)). |
+| `plux webhooks list\|create\|delete\|rotate\|deliveries` | Manages outbound webhooks ([guide](../guides/notifications.md)). |
+| `plux analytics query\|retention\|export\|files\|alerts\|errors` | Queries the rollups, shows and changes retention, and manages exports and alerts. |
+| `plux dsr export\|erase\|status\|map` | Runs data subject requests, and maps where personal data is stored. |
+| `plux audit reconstruct\|reconstructions` | Reconstructs what a user saw as a signed, read-only release. |
+| `plux search [--kind kinds] <query>` | Searches apps, plugins, pages, components, templates, translation keys and functions. |
+| `plux git export configure\|status\|run` | Pushes an app's source to a Git repository after each publish. |
+| `plux git import <dir\|url>` | Reads an app's source from a Git repository. |
+
 ## Server, organisation and app
 
 Each is taken from its flag, then an environment variable, then `plux.json` in the project directory:

@@ -3,6 +3,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { colorSchemeFromSeed } from "../material-color/scheme.ts";
+import { appBarPaint } from "./app-bar.ts";
 import { barPainters, barSurface } from "./bars.ts";
 import { argbToRgba, type PaintTheme } from "./paint.ts";
 
@@ -58,12 +59,37 @@ describe("[STU-005] Material 3 bars as Flutter's defaults paint them", () => {
 
   test("app bars, bottom app bars and drawers fill their surfaces; a background colour wins", () => {
     const r = { x: 0, y: 0, w: 100, h: 56 };
-    expect(barSurface({ id: "a", type: "AppBar" }, r, theme)?.[0]?.fill).toBe(role("surface"));
+    expect(appBarPaint({ type: "AppBar" }, r, theme).boxes[0]?.fill).toBe(role("surface"));
     expect(barSurface({ id: "b", type: "BottomAppBar" }, r, theme)?.[0]?.fill).toBe(role("surfaceContainer"));
     expect(barSurface({ id: "d", type: "Drawer" }, r, theme)?.[0]).toMatchObject({ radii: [0, 16, 16, 0] });
-    expect(barSurface({ id: "a", type: "AppBar", props: { backgroundColor: "#FF0000" } }, r, theme)?.[0]?.fill).toBe(
+    expect(appBarPaint({ type: "AppBar", props: { backgroundColor: "#FF0000" } }, r, theme).boxes[0]?.fill).toBe(
       0xff0000ff,
     );
     expect(barSurface({ id: "x", type: "Text" }, r, theme)).toBeUndefined();
+  });
+});
+
+describe("[STU-005] a BottomNavigationBar's items (E-A-n1-08)", () => {
+  const items = ["home", "star"].map((name) => ({ label: name, icon: { set: "material", name } }));
+  const painted = (props: Record<string, unknown>) =>
+    barPainters.get("BottomNavigationBar")?.(
+      { id: "bar", props: { items, ...props } },
+      { x: 0, y: 0, w: 360, h: 58 },
+      { scheme: colorSchemeFromSeed(0xff6750a4, false) },
+      () => undefined,
+    );
+
+  test("each item's icon over its label, the current one in the selected colour", () => {
+    const bar = painted({ currentIndex: 1, selectedItemColor: "#FF0000FF" });
+    expect(bar?.glyphs.map((g) => [g.name, g.x, g.y])).toEqual([
+      ["home", 78, 7],
+      ["star", 258, 7],
+    ]);
+    expect(bar?.texts.map((t) => [t.text, t.style.size])).toEqual([
+      ["home", 12],
+      ["star", 14],
+    ]);
+    expect(bar?.glyphs[1]?.color).toBe(0xff0000ff);
+    expect(bar?.boxes[0]?.shadows?.length).toBeGreaterThan(0);
   });
 });

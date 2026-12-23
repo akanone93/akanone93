@@ -8,8 +8,10 @@
  */
 
 import type { ColorRole } from "../material-color/scheme.ts";
+import { bottomNavigationPaint } from "./bottom-nav.ts";
 import { asMeasured, type PaintText, type PartsPaint, type PlacedGlyph } from "./fields.ts";
 import { type BoxPaint, type PaintTheme, type Rect, type Rgba, resolveColor, roleColor } from "./paint.ts";
+import { bannerPaint, bottomAppBarPaint, drawerPaint, materialSurface, navigationDrawerPaint } from "./surfaces.ts";
 import { M3_TYPE_SCALE, type ResolvedText, type TypeRole, typeScaleOf } from "./text-style.ts";
 
 type Obj = Record<string, unknown>;
@@ -60,7 +62,12 @@ const glyphAt = (at: Rect, icon: unknown, color: Rgba): PlacedGlyph[] =>
  */
 function destinationsPaint(node: BarNode, r: Rect, theme: PaintTheme, rectOf: RectOf, rail: boolean): PartsPaint {
   const selected = num(node.props?.["selectedIndex"]) ?? 0;
-  const boxes: BoxPaint[] = [surface(node, r, theme, rail ? "surface" : "surfaceContainer")];
+  const boxes: BoxPaint[] = [
+    materialSurface(node.props ?? {}, r, theme, {
+      role: rail ? "surface" : "surfaceContainer",
+      elevation: rail ? 0 : 3,
+    }),
+  ];
   const texts: PaintText[] = [];
   const glyphs: PlacedGlyph[] = [];
   itemsOf(node, "destinations").forEach((d, i) => {
@@ -73,7 +80,7 @@ function destinationsPaint(node: BarNode, r: Rect, theme: PaintTheme, rectOf: Re
 }
 
 /** The selected destination's indicator: a pill in `secondaryContainer` centred on its icon. */
-function indicator(icon: Rect, rail: boolean, theme: PaintTheme): BoxPaint {
+function indicator(icon: Rect, rail: boolean, theme: PaintTheme, color: unknown): BoxPaint {
   const [w, h] = rail ? [56, 32] : [64, 32];
   return {
     x: icon.x + icon.w / 2 - w / 2,
@@ -81,8 +88,16 @@ function indicator(icon: Rect, rail: boolean, theme: PaintTheme): BoxPaint {
     w,
     h,
     radii: [h / 2, h / 2, h / 2, h / 2],
-    fill: roleColor(theme, "secondaryContainer"),
+    fill: resolveColor(color, theme) ?? roleColor(theme, "secondaryContainer"),
   };
+}
+
+/** The selected destination's indicator: a `NavigationRail` with `useIndicator` off has none. */
+function indicatorsOf(node: BarNode, icon: Rect, rail: boolean, theme: PaintTheme): BoxPaint[] {
+  // `useIndicator` is on in Material 3; a `NavigationBar` always has its indicator.
+  return rail && node.props?.["useIndicator"] === false
+    ? []
+    : [indicator(icon, rail, theme, node.props?.["indicatorColor"])];
 }
 
 /** One destination: its indicator when selected, its icon, its label. */
@@ -100,7 +115,7 @@ function destinationPaint(
   const glyphs: PlacedGlyph[] = [];
   const icon = rectOf(`${node.id}.${i}.${on && d["selectedIcon"] !== undefined ? "selectedIcon" : "icon"}`);
   if (icon !== undefined) {
-    boxes.push(...(on ? [indicator(icon, rail, theme)] : []));
+    boxes.push(...(on ? indicatorsOf(node, icon, rail, theme) : []));
     const color = roleColor(theme, on ? "onSecondaryContainer" : "onSurfaceVariant");
     glyphs.push(...glyphAt(icon, on ? (d["selectedIcon"] ?? d["icon"]) : d["icon"], color));
   }
@@ -114,18 +129,42 @@ function destinationPaint(
 }
 
 /**
+ * A primary tab bar's indicator: 3 high under the label with rounded top corners, or 2 high under the whole tab
+ * (`indicatorSize: tab`).
+ */
+function tabIndicator(
+  node: BarNode,
+  r: Rect,
+  label: Rect | undefined,
+  tab: Rect | undefined,
+  colorOf: (name: string, role: ColorRole) => Rgba,
+): BoxPaint[] {
+  const whole = node.props?.["indicatorSize"] === "tab";
+  const under = whole ? tab : label;
+  if (under === undefined) {
+    return [];
+  }
+  const h = whole ? 2 : 3;
+  const corners = whole ? {} : { radii: [3, 3, 0, 0] as const };
+  return [{ x: under.x, y: r.y + r.h - h, w: under.w, h, ...corners, fill: colorOf("indicatorColor", "primary") }];
+}
+
+/**
  * A primary tab bar: a divider in `outlineVariant` along its bottom; each tab's label in `titleSmall` and icon, the
  * selected one in `primary` over a 3 pixel indicator as wide as its label.
  */
 function tabBarPaint(node: BarNode, r: Rect, theme: PaintTheme, rectOf: RectOf): PartsPaint {
   const selected = num(node.props?.["selectedIndex"]) ?? 0;
-  const boxes: BoxPaint[] = [{ x: r.x, y: r.y + r.h - 1, w: r.w, h: 1, fill: roleColor(theme, "outlineVariant") }];
+  const colorOf = (name: string, role: ColorRole) => resolveColor(node.props?.[name], theme) ?? roleColor(theme, role);
+  const boxes: BoxPaint[] = [
+    { x: r.x, y: r.y + r.h - 1, w: r.w, h: 1, fill: colorOf("dividerColor", "outlineVariant") },
+  ];
   const texts: PaintText[] = [];
   const glyphs: PlacedGlyph[] = [];
   const title = styleOf(theme, "titleSmall");
   itemsOf(node, "tabs").forEach((t, i) => {
     const on = i === selected;
-    const color = roleColor(theme, on ? "primary" : "onSurfaceVariant");
+    const color = on ? colorOf("labelColor", "primary") : colorOf("unselectedLabelColor", "onSurfaceVariant");
     const label = rectOf(`${node.id}.${i}#label`);
     const icon = rectOf(`${node.id}.${i}.icon`);
     if (label !== undefined && typeof t["label"] === "string") {
@@ -134,16 +173,8 @@ function tabBarPaint(node: BarNode, r: Rect, theme: PaintTheme, rectOf: RectOf):
     if (icon !== undefined) {
       glyphs.push(...glyphAt(icon, t["icon"], color));
     }
-    const under = label ?? icon;
-    if (on && under !== undefined) {
-      boxes.push({
-        x: under.x,
-        y: r.y + r.h - 3,
-        w: under.w,
-        h: 3,
-        radii: [3, 3, 0, 0],
-        fill: roleColor(theme, "primary"),
-      });
+    if (on) {
+      boxes.push(...tabIndicator(node, r, label ?? icon, rectOf(`${node.id}.${i}`), colorOf));
     }
   });
   return { boxes, texts, glyphs };
@@ -157,21 +188,21 @@ export const barPainters: ReadonlyMap<
   ["NavigationBar", (n, r, t, rectOf) => destinationsPaint(n, r, t, rectOf, false)],
   ["NavigationRail", (n, r, t, rectOf) => destinationsPaint(n, r, t, rectOf, true)],
   ["TabBar", tabBarPaint],
+  ["NavigationDrawer", navigationDrawerPaint],
+  ["MaterialBanner", (n, r, t) => bannerPaint(n.props ?? {}, r, t)],
+  ["BottomNavigationBar", (n, r, t) => bottomNavigationPaint(n.props ?? {}, r, t)],
 ]);
 
 /** The surfaces of the bars and drawers that place no parts of their own, by widget type. */
 export function barSurface(node: BarNode, r: Rect, theme: PaintTheme): BoxPaint[] | undefined {
   switch (node.type) {
-    case "AppBar":
-      return [surface(node, r, theme, "surface")];
     case "BottomAppBar":
-      return [surface(node, r, theme, "surfaceContainer")];
+      return bottomAppBarPaint(node.props ?? {}, r, theme).boxes;
+    case "Drawer":
+      return drawerPaint(node.props ?? {}, r, theme).boxes;
     case "CupertinoPageScaffold":
     case "CupertinoTabScaffold":
       return [surface(node, r, theme, "surface")];
-    case "Drawer":
-    case "NavigationDrawer":
-      return [surface(node, r, theme, "surfaceContainerLow", { radii: [0, 16, 16, 0] })];
     default:
       return undefined;
   }

@@ -323,7 +323,7 @@ func (s *Service) Advance(ctx context.Context, p auth.Principal, appID, id strin
 				err = s.releasable(ctx, p, *r)
 			}
 		case StateRollout:
-			err = r.plan(step)
+			err = s.plan(ctx, p, r, step)
 		default:
 			return plxerr.New(plxerr.ReleaseRequestState, "the %s step is not completed with this call", step.Kind)
 		}
@@ -504,11 +504,18 @@ func (r *Request) retarget(ctx context.Context, q *dbgen.Queries, app pgtype.UUI
 	return nil
 }
 
-// plan completes the rollout step; the plan is a JSON object.
-func (r *Request) plan(step Step) error {
+// plan completes the rollout step; the plan is a JSON object. A plan the
+// release step could not carry out is refused here, where it can still be
+// changed (REL-050 to REL-053).
+func (s *Service) plan(ctx context.Context, p auth.Principal, r *Request, step Step) error {
 	var obj map[string]json.RawMessage
 	if err := json.Unmarshal(step.Plan, &obj); err != nil || obj == nil {
 		return plxerr.New(plxerr.InvalidJSON, "the rollout plan must be a JSON object")
+	}
+	if s.o.Releaser != nil {
+		if err := s.o.Releaser.CheckPlan(ctx, p, r.AppID, r.EnvironmentID, r.Channel, step.Plan); err != nil {
+			return err //nolint:wrapcheck // a domain error
+		}
 	}
 	r.RolloutPlan = slices.Clone(step.Plan)
 	r.moveOn()

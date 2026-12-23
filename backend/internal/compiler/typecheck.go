@@ -361,7 +361,8 @@ func (t *typer) node(n *node, s *scope) {
 		if g.inline {
 			g.items = itemRoots(s)
 		}
-		t.useGraph(g, t.payload(n, name), file, n.ptr+plxerr.Pointer("events", name))
+		ptr := n.ptr + plxerr.Pointer("events", name)
+		t.useGraph(g, t.knownPayload(n, name, ptr), file, ptr)
 	}
 	for _, c := range n.children {
 		t.node(c, s)
@@ -470,6 +471,37 @@ func (t *typer) payload(n *node, event string) string {
 		}
 	}
 	return ""
+}
+
+// knownPayload is an event's payload type. A payload that still names a
+// type parameter of the widget is reported with the props that would bind
+// it, and left out: no expression can read a value of an unknown type
+// (ACT-001).
+func (t *typer) knownPayload(n *node, event, ptr string) string {
+	payload := t.payload(n, event)
+	if n.widget == nil || payload == "" {
+		return payload
+	}
+	te, err := parseTypeExpr(payload)
+	if err != nil {
+		return payload
+	}
+	for _, param := range n.widget.TypeParameters {
+		uses := map[string]bool{param: true}
+		if !mentions(te, uses) {
+			continue
+		}
+		var props []string
+		for _, p := range n.widget.Props {
+			pattern, err := parseTypeExpr(p.Type)
+			if p.TypeArgument == param || err == nil && mentions(pattern, uses) {
+				props = append(props, p.Name)
+			}
+		}
+		t.u.report(plxerr.PropTypeMismatch, n.owner.file(), ptr, "the type of the %s payload of %s cannot be inferred; set %s", event, n.widget.Type, strings.Join(props, " or "))
+		return ""
+	}
+	return payload
 }
 
 // boundPayload substitutes the node's type arguments into a payload type

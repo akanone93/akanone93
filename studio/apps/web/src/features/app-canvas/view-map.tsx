@@ -5,11 +5,12 @@ import { type ReactElement, useEffect, useRef, useState } from "react";
 import { useStoredFlag } from "../panels/dock-tabs.tsx";
 import type { CanvasSurface } from "../plugin-canvas/surface.ts";
 import { Panel, ToolButton } from "./canvas-chrome.tsx";
+import { useFollowView } from "./use-follow-view.ts";
 import { fromMap, type MapFrame, mapFrame, onMap, panTo, type Rect, viewRect } from "./view-map.ts";
 import "./view-map.css";
 
 /** The map's size in CSS pixels. */
-const MAP = { w: 184, h: 116 } as const;
+export const MAP = { w: 184, h: 116 } as const;
 
 /** A part of the canvas the map draws: a screen, a plugin box, a ghost screen. */
 export interface MapItem extends Rect {
@@ -36,8 +37,8 @@ interface Seen {
  * The canvas's size as it changes: from a ResizeObserver, so following the view reads no layout. Reading the element's
  * size once a frame forced the browser to lay out the page at every frame of a pan or a zoom (#214).
  */
-function useCanvasSize(canvas: () => HTMLElement | null, on: boolean): { readonly current: Size } {
-  const size = useRef<Size>({ w: 0, h: 0 });
+function useCanvasSize(canvas: () => HTMLElement | null, on: boolean): Size {
+  const [size, setSize] = useState<Size>({ w: 0, h: 0 });
   const latest = useRef(canvas);
   latest.current = canvas;
   useEffect(() => {
@@ -45,13 +46,15 @@ function useCanvasSize(canvas: () => HTMLElement | null, on: boolean): { readonl
     if (!on || el === null) {
       return undefined;
     }
-    size.current = { w: el.clientWidth, h: el.clientHeight };
+    const read = () =>
+      setSize((was) =>
+        was.w === el.clientWidth && was.h === el.clientHeight ? was : { w: el.clientWidth, h: el.clientHeight },
+      );
+    read();
     if (typeof ResizeObserver === "undefined") {
       return undefined;
     }
-    const observer = new ResizeObserver(() => {
-      size.current = { w: el.clientWidth, h: el.clientHeight };
-    });
+    const observer = new ResizeObserver(read);
     observer.observe(el);
     return () => observer.disconnect();
   }, [on]);
@@ -63,34 +66,17 @@ interface Size {
   readonly h: number;
 }
 
-/** The view and the canvas's size, compared once a frame and kept only when they change. */
+/** The view and the canvas's size, or null until both are known. */
 function useSeen(surface: () => CanvasSurface | null, canvas: () => HTMLElement | null, on: boolean): Seen | null {
-  const [seen, setSeen] = useState<Seen | null>(null);
-  const latest = useRef(surface);
-  latest.current = surface;
+  const [view, setView] = useState<Omit<Seen, "w" | "h"> | null>(null);
   const size = useCanvasSize(canvas, on);
-  useEffect(() => {
-    if (!on || typeof requestAnimationFrame === "undefined") {
-      return undefined;
-    }
-    let last = "";
-    let frame = 0;
-    const tick = () => {
-      const v = latest.current()?.viewport;
-      const { w, h } = size.current;
-      if (v !== undefined && w > 0) {
-        const key = `${v.x}:${v.y}:${v.zoom}:${w}:${h}`;
-        if (key !== last) {
-          last = key;
-          setSeen({ x: v.x, y: v.y, zoom: v.zoom, w, h });
-        }
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [on, size]);
-  return seen;
+  useFollowView(
+    surface,
+    ({ x, y, zoom }) =>
+      setView((was) => (was !== null && was.x === x && was.y === y && was.zoom === zoom ? was : { x, y, zoom })),
+    on,
+  );
+  return view === null || size.w === 0 ? null : { ...view, ...size };
 }
 
 /**

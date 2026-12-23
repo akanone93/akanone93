@@ -45,6 +45,7 @@ import {
   IdentityService,
   InboxItemSchema,
   InstallationService,
+  KillSwitchScope,
   LanguageServerService,
   LicenseService,
   LockSchema,
@@ -109,6 +110,8 @@ export interface SecurityData {
   profiles?: { profile: string; environmentId: string; expectedVersion: bigint; overrides: string }[];
   /** The step-up RPCs the Studio called, in order. */
   stepUps?: string[];
+  /** The account has no security key, so no step-up can begin. */
+  noKey?: boolean;
   putDocuments?: { path: string; content: string; ifRevision: bigint }[];
   /** Every read fails. */
   failing?: boolean;
@@ -118,6 +121,8 @@ export interface SecurityData {
     values: GatewayValue[];
     provider?: GatewayProvider | undefined;
     calls: string[];
+    /** Creating an upstream and setting a value are refused with this reason. */
+    refuse?: string;
   };
 }
 
@@ -266,6 +271,7 @@ export interface ReleasesFixture {
   releases: { sequence: number; notes?: string; rollbackOf?: number }[];
   rollouts?: {
     id: string;
+    channel?: string;
     candidate: number;
     state: number;
     basisPoints: number;
@@ -274,6 +280,17 @@ export interface ReleasesFixture {
     lastCheck?: unknown;
   }[];
   killed?: string[];
+  /** Switches of another scope than a plugin, as scope and target. */
+  switches?: { scope: number; target: string }[];
+  /** The channels of every environment beside `production`, and the release `production` serves. */
+  channels?: string[];
+  live?: number;
+  /** The release the newest signed manifest of `production` names; that of `live` when absent. */
+  signed?: number;
+  /** The plugin versions of every release. */
+  versions?: { pluginKey: string; version: number; bundleSha256: string }[];
+  /** The server's refusal of a roll back or a kill switch, as its message. */
+  refuseAction?: string;
   calls?: string[];
   failing?: boolean;
   /** The server's refusal of a promotion, as its message (e.g. a PLX-8001 approval hold). */
@@ -428,6 +445,8 @@ export interface UpstreamData {
   /** The app's plugins (ids) and their documents, for ListPlugins and ListDocuments. */
   pluginDocuments?: Record<string, { kind: string; path: string; json: unknown }[]>;
   appDocuments?: { kind: string; path: string; json: unknown }[];
+  /** Holds back the whole project's listing until it settles, as a large app's takes longer than the plugin's. */
+  listingHeld?: Promise<void>;
   /** A production channel serves a release (STU-074). */
   productionRelease?: boolean;
   /** Collects every ApplyChangeSet the upstream receives. */
@@ -717,6 +736,12 @@ export function createUpstream(state: UpstreamData) {
       ...identityAdmin(admin),
       beginStepUp: () => {
         state.security?.stepUps?.push("begin");
+        if (state.security?.noKey === true) {
+          throw new ConnectError(
+            "PLX-8033: a step-up needs a security key; register one first",
+            Code.FailedPrecondition,
+          );
+        }
         return { requestId: "su-1", optionsJson: JSON.stringify({ challenge: "AQ", userVerification: "required" }) };
       },
       completeStepUp: (req) => {
@@ -854,8 +879,10 @@ export function createUpstream(state: UpstreamData) {
             id: "ch",
             environmentId: "env-prod",
             key: "production",
-            releaseSequence: state.productionRelease === true ? 3n : 0n,
+            releaseSequence: state.productionRelease === true ? 3n : BigInt(state.releases?.live ?? 0),
+            signedReleaseSequence: BigInt(state.releases?.signed ?? state.releases?.live ?? 0),
           },
+          ...(state.releases?.channels ?? []).map((key) => ({ id: `ch-${key}`, environmentId: "env-dev", key })),
         ],
       }),
       createApp: (req) => {
@@ -1147,7 +1174,11 @@ export function createUpstream(state: UpstreamData) {
         return { uploadId: `up-${req.name}`, chunkSize: 1n << 20n };
       },
       uploadAssetChunk: (req) => ({ received: req.offset + BigInt(req.chunk.length) }),
-      finishAssetUpload: () => ({}),
+      finishAssetUpload: (req) => {
+        const name = req.uploadId.replace(/^up-/, "");
+        const i = (state.svgAssets ?? []).findIndex((a) => a.name === name);
+        return i < 0 ? {} : { asset: { id: `svg-${i}`, name } };
+      },
     });
     service(DocumentService, {
       validateDraft: () => ({
@@ -1300,8 +1331,9 @@ export function createUpstream(state: UpstreamData) {
         };
       },
       // The fixtures as autosave changed them, and the documents created since (a reload sees both, as on the server).
-      listDocuments: (req) => {
+      listDocuments: async (req) => {
         if (req.allPlugins) {
+          await state.listingHeld;
           return { documents: projectListing(state, created, patched) };
         }
         return {
@@ -1513,6 +1545,11 @@ function rustServices(service: Parameters<Parameters<typeof createRouterTranspor
 
 /** The gateway's part of the security-admin RPCs (build log row 199), in memory: what it holds and each change. */
 function gatewayAdmin(data: SecurityData): Partial<ServiceImpl<typeof SecurityAdminService>> {
+  const refuse = () => {
+    if (data.gateway?.refuse !== undefined) {
+      throw new ConnectError(data.gateway.refuse, Code.InvalidArgument);
+    }
+  };
   const g = () => {
     if (data.gateway === undefined) {
       throw new ConnectError("no gateway fixture", Code.Unimplemented);
@@ -1522,6 +1559,7 @@ function gatewayAdmin(data: SecurityData): Partial<ServiceImpl<typeof SecurityAd
   return {
     listUpstreams: (req) => ({ upstreams: g().upstreams.filter((u) => u.environmentId === req.environmentId) }),
     createUpstream: (req) => {
+      refuse();
       const upstream = { ...(req.upstream as GatewayUpstream), id: `up-${g().upstreams.length + 1}` };
       g().upstreams.push(upstream);
       g().calls.push(`create:${upstream.name}`);
@@ -1540,6 +1578,7 @@ function gatewayAdmin(data: SecurityData): Partial<ServiceImpl<typeof SecurityAd
     },
     listConfigValues: () => ({ values: g().values.map((v) => (v.sensitive ? { ...v, value: "" } : v)) }),
     setConfigValue: (req) => {
+      refuse();
       const value = { ...(req.value as GatewayValue), version: (req.expectedVersion ?? 0n) + 1n };
       g().values = [...g().values.filter((v) => v.key !== value.key), value];
       g().calls.push(`set:${value.key}:${String(req.expectedVersion ?? "")}`);
@@ -1714,6 +1753,7 @@ function releaseRequestHandlers(fx: ReleaseFixture): Partial<ServiceImpl<typeof 
     }
     if (step.case === "target") {
       fx.target = { environmentId: step.value.environmentId, channel: step.value.channel };
+      r.environmentId = step.value.environmentId;
     }
     if (step.case === "rollout") {
       fx.plan = JSON.parse(new TextDecoder().decode(step.value.plan));
@@ -1828,12 +1868,21 @@ function releaseHandlers(data: ReleasesFixture | undefined) {
     getRelease: (req: { sequence: bigint }) => {
       fail();
       const found = data?.releases.find((r) => BigInt(r.sequence) === req.sequence);
-      return { release: found === undefined ? undefined : releaseOf(found), versions: [] };
+      if (found === undefined) {
+        throw new ConnectError("PLX-8031 the release does not exist", Code.NotFound);
+      }
+      return {
+        release: releaseOf(found),
+        versions: (data?.versions ?? []).map((v) => ({ id: v.pluginKey, ...v, version: BigInt(v.version) })),
+      };
     },
     getChangelog: () => ({ entries: [{ kind: "page", change: "added", pluginKey: "loans", name: "home" }], notes: "" }),
     rollbackRelease: (req: { toSequence: bigint; channelKey: string }) => {
       data?.calls?.push(`rollback:${req.toSequence}:${req.channelKey}`);
-      return {};
+      if (data?.refuseAction !== undefined) {
+        throw new ConnectError(data.refuseAction, Code.FailedPrecondition);
+      }
+      return { release: releaseOf({ sequence: 1 + Math.max(0, ...(data?.releases ?? []).map((r) => r.sequence)) }) };
     },
     promoteRelease: (req: { sequence: bigint; environmentId: string; channelKey: string }) => {
       data?.calls?.push(`promote:${req.sequence}:${req.environmentId}:${req.channelKey}`);
@@ -1883,7 +1932,7 @@ function releasesServices(
     create(RolloutSchema, {
       id: r.id,
       environmentKey: "development",
-      channel: "production",
+      channel: r.channel ?? "production",
       candidateSequence: BigInt(r.candidate),
       state: r.state,
       basisPoints: r.basisPoints,
@@ -1910,14 +1959,28 @@ function releasesServices(
   const control = () => create(ControlSchema, { killSwitchPlugins: data.killed ?? [] });
   service(ControlService, {
     getControl: () => ({ control: control() }),
+    getControlDocument: () => ({
+      document: {
+        killSwitches: [
+          ...(data.killed ?? []).map((target) => ({ scope: KillSwitchScope.PLUGIN, target })),
+          ...(data.switches ?? []),
+        ],
+      },
+    }),
     setKillSwitch: (req) => {
-      data.calls?.push(`kill:${req.killSwitch?.target}`);
+      if (data.refuseAction !== undefined) {
+        throw new ConnectError(data.refuseAction, Code.FailedPrecondition);
+      }
+      data.calls?.push(`kill:${req.killSwitch?.target}${req.channelKey === "production" ? "" : `:${req.channelKey}`}`);
       data.killed = [...(data.killed ?? []), req.killSwitch?.target ?? ""];
       return {};
     },
     clearKillSwitch: (req) => {
       data.calls?.push(`unkill:${req.killSwitch?.target}`);
       data.killed = (data.killed ?? []).filter((k) => k !== req.killSwitch?.target);
+      data.switches = (data.switches ?? []).filter(
+        (k) => k.target !== req.killSwitch?.target || k.scope !== req.killSwitch.scope,
+      );
       return {};
     },
   });
@@ -1955,6 +2018,9 @@ function experimentsServices(
     getExperiment: (req) => ({ experiment: view(find(req.id) ?? { id: req.id, key: "", state: 1 }) }),
     createExperiment: (req) => {
       const doc = JSON.parse(new TextDecoder().decode(req.document)) as { key: string };
+      if (doc.key === "taken") {
+        throw new ConnectError('PLX-1101: the environment already has an experiment "taken"', Code.AlreadyExists);
+      }
       data.calls?.push(`create:${doc.key}:${new TextDecoder().decode(req.document)}`);
       return { experiment: view({ id: "exp-new", key: doc.key, state: 1 }) };
     },

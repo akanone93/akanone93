@@ -87,9 +87,10 @@ reads true, no token exists, and sources that need one fail with `PLX-5107` unle
 
 ## 5. Links and notifications
 
-The app document maps links to routes. Links of the form `https://<host>/p/<route>?…` always
-work for the app's hosts; patterns name the others, and query parameters fill the remaining
-parameters (`NAV-008`):
+The app document maps links to routes; Studio edits the map, the not-found page (§6) and the
+shells (§7) in a form ([canvas guide](studio/canvas.md#the-apps-navigation)). Links of the
+form `https://<host>/p/<route>?…` always work for the app's hosts; patterns name the others,
+and query parameters fill the remaining parameters (`NAV-008`):
 
 ```json
 "navigation": {"deepLinks": {"schemes": ["plux-starter"],
@@ -116,5 +117,6 @@ such a parameter (`PLX-1132`); give it a default, mark it required, or make its 
 ## 7. Shells and tabs
 
 `navigation.shells` declares tabbed shells; `PluxShell('main')` shows one, each tab with its
-own stack, and the `switchTab` action selects a tab. Transitions follow the platform, or
+own stack, and the `switchTab` action selects a tab. A tab and the not-found page pass no
+parameters, so the route they open may not need one (`PLX-1203`). Transitions follow the platform, or
 each route's `routeOptions.transition` (`NAV-010`).

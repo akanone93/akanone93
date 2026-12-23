@@ -11,7 +11,7 @@ import { PageEmpty } from "../../components/page.tsx";
 import { fmt } from "../security/parts.tsx";
 import { approvalsMessages } from "./approvals.messages.ts";
 import { AuditRecords, DiffBlock, EvidenceBlocks } from "./evidence.tsx";
-import { Frame, Status } from "./parts.tsx";
+import { Frame, Status, useAppName } from "./parts.tsx";
 import { useStepUpGate } from "./step-up-gate.tsx";
 import { useApproval, useDecide, useMe, useScope } from "./use-approvals.ts";
 
@@ -19,7 +19,8 @@ import { useApproval, useDecide, useMe, useScope } from "./use-approvals.ts";
 function DecideForm({ request }: { readonly request: ApprovalRequest }): ReactElement {
   const m = approvalsMessages(useLingui().i18n);
   const decide = useDecide();
-  const can = useMe().permissions.has("approvals.decide") && request.status === "open";
+  const me = useMe();
+  const can = me.permissions.has("approvals.decide");
   const [comment, setComment] = useState("");
   const [decision, setDecision] = useState<"approve" | "reject">("approve");
   const gate = useStepUpGate(() => decide(request.appId, request.id, decision, comment), m.decideFailed);
@@ -43,6 +44,9 @@ function DecideForm({ request }: { readonly request: ApprovalRequest }): ReactEl
           {m.reject}
         </Button>
         {!can && <span className="text-caption text-muted-foreground">{m.decideNeedsPermission}</span>}
+        {can && request.requestedBy === me.name && (
+          <span className="text-caption text-muted-foreground">{m.decideOwnRequest}</span>
+        )}
       </div>
       {gate.problem !== undefined && (
         <p role="alert" className="text-body text-danger">
@@ -83,6 +87,7 @@ function Decisions({ request }: { readonly request: ApprovalRequest }): ReactEle
 export function RequestPage(): ReactElement {
   const m = approvalsMessages(useLingui().i18n);
   const { app } = useScope();
+  const appName = useAppName();
   const id = (useParams({ strict: false }) as { requestId?: string }).requestId ?? "";
   const review = useApproval(app, id);
   const data = review.data;
@@ -101,6 +106,7 @@ export function RequestPage(): ReactElement {
         <>
           <p className="flex items-center gap-3 text-body">
             <Status status={request.status} />
+            <span>{appName(request.appId)}</span>
             <span className="font-mono">{request.subject}</span>
             <span>{request.environment}</span>
             <span className="text-muted-foreground">{request.requestedBy}</span>
@@ -118,7 +124,7 @@ export function RequestPage(): ReactElement {
           <EvidenceBlocks review={data} />
           <Decisions request={request} />
           <AuditRecords sequences={request.decisions.map((d) => d.auditSequence)} />
-          <DecideForm request={request} />
+          {request.status === "open" && <DecideForm request={request} />}
         </>
       )}
     </Frame>

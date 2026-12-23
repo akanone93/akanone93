@@ -163,25 +163,93 @@ func (v *Validator) ValidateProject() (diags plxerr.Diagnostics) {
 // the unit when the page parsed and belongs to a plugin directory; otherwise
 // the diagnostics say why not.
 func (v *Validator) checkPage(file string, data []byte) (*unit, plxerr.Diagnostics, bool) {
-	src, diags := v.loader.ParseDocument(file, data, schema.KindPage)
-	if src == nil || diags.HasErrors() {
+	page, diags, ok := parseAs[schema.PageDocument](v.loader, file, data, schema.KindPage)
+	if !ok {
 		return nil, diags, false
 	}
-	var doc schema.PageDocument
-	if err := json.Unmarshal(src.Canonical, &doc); err != nil {
-		return nil, append(diags, plxerr.NewDiagnostic(plxerr.InternalCompilerError, plxerr.Location{File: file}, "decode validated page: %v", err)), false
-	}
-	project, ok := v.withPage(file, schema.Loaded[schema.PageDocument]{Doc: &doc, Source: src})
+	project, ok := v.withPage(file, page)
 	if !ok {
 		return nil, append(diags, plxerr.NewDiagnostic(plxerr.InvalidProjectLayout, plxerr.Location{File: file}, "no plugin directory holds %s", file)), false
 	}
+	return v.checkFile(project, file), diags, true
+}
+
+// parseAs parses the text of a document of a kind; false when it is not one,
+// which the diagnostics then say.
+func parseAs[T any](l *schema.Loader, file string, data []byte, kind schema.DocumentKind) (schema.Loaded[T], plxerr.Diagnostics, bool) {
+	src, diags := l.ParseDocument(file, data, kind)
+	if src == nil || diags.HasErrors() {
+		return schema.Loaded[T]{}, diags, false
+	}
+	var doc T
+	if err := json.Unmarshal(src.Canonical, &doc); err != nil {
+		return schema.Loaded[T]{}, append(diags, plxerr.NewDiagnostic(plxerr.InternalCompilerError, plxerr.Location{File: file}, "decode validated document: %v", err)), false
+	}
+	return schema.Loaded[T]{Doc: &doc, Source: src}, diags, true
+}
+
+// checkFile runs the checking stages on one document of a project.
+func (v *Validator) checkFile(project *schema.Project, file string) *unit {
 	u := newUnit(v.opts)
 	u.project = project
 	u.focus = map[string]bool{file: true}
 	u.validating = true
 	checks := slices.DeleteFunc(slices.Clone(pipeline), func(s stage) bool { return !s.checking })
 	run(u, checks)
-	return u, diags, true
+	return u
+}
+
+// ValidatePlugin validates an edited plugin manifest against the rest of the
+// project as Compile does, where ValidateDocument only checks its shape: a
+// data source's configuration, the types, collections and variables it names
+// and the expressions it binds (DAT-001, DAT-003, DAT-004). app is the app
+// document the draft goes with, or empty for the loaded one: a draft may
+// declare the variable its source reads. It returns the diagnostics located
+// in the manifest and never panics (CMP-052).
+func (v *Validator) ValidatePlugin(file string, data, app []byte) (diags plxerr.Diagnostics) {
+	defer func() {
+		if r := recover(); r != nil {
+			diags = append(diags, plxerr.NewDiagnostic(plxerr.InternalCompilerError, plxerr.Location{File: file}, "the validator failed unexpectedly: %v", r))
+		}
+	}()
+	u, diags, ok := v.checkPlugin(file, data, app)
+	if !ok {
+		return diags
+	}
+	for _, d := range u.diags {
+		if d.File == file {
+			diags = append(diags, d)
+		}
+	}
+	diags.Sort()
+	return diags
+}
+
+// checkPlugin parses the manifest, and the app document when it is given,
+// and runs the checking stages on it, as checkPage does on a page.
+func (v *Validator) checkPlugin(file string, data, app []byte) (*unit, plxerr.Diagnostics, bool) {
+	plugin, diags, ok := parseAs[schema.PluginDocument](v.loader, file, data, schema.KindPlugin)
+	if !ok {
+		return nil, diags, false
+	}
+	if v.project == nil {
+		return nil, diags, false
+	}
+	p := *v.project
+	i := slices.IndexFunc(p.Plugins, func(pl schema.Plugin) bool { return pl.Dir == path.Dir(file) })
+	if i < 0 {
+		return nil, append(diags, plxerr.NewDiagnostic(plxerr.InvalidProjectLayout, plxerr.Location{File: file}, "no plugin directory holds %s", file)), false
+	}
+	p.Plugins = slices.Clone(p.Plugins)
+	p.Plugins[i].Loaded = plugin
+	if len(app) > 0 {
+		doc, appDiags, ok := parseAs[schema.AppDocument](v.loader, "app.json", app, schema.KindApp)
+		if !ok {
+			return nil, appDiags, false
+		}
+		p.App = doc
+	}
+	return v.checkFile(&p, file), diags, true
 }
 
 // checkComponent runs the checking stages over a component of the loaded
@@ -192,13 +260,7 @@ func (v *Validator) checkComponent(file string) (*unit, bool) {
 	if place, ok := schema.PlaceOf(file); !ok || place.Kind != schema.KindComponent || v.project == nil {
 		return nil, false
 	}
-	u := newUnit(v.opts)
-	u.project = v.project
-	u.focus = map[string]bool{file: true}
-	u.validating = true
-	checks := slices.DeleteFunc(slices.Clone(pipeline), func(s stage) bool { return !s.checking })
-	run(u, checks)
-	return u, true
+	return v.checkFile(v.project, file), true
 }
 
 // PXLSite is where a PXL expression of a page can be written: the binding
@@ -209,16 +271,23 @@ type PXLSite struct {
 	NonNull []string `json:"nonNull,omitempty"`
 }
 
-// PXLSites checks the page like ValidatePage and returns the expression
-// sites it found, by pointer, with their distinct environments, so the
-// language service completes and types expressions against the real scope.
+// PXLSites checks the page like ValidatePage, or a plugin manifest like
+// ValidatePlugin, and returns the expression sites it found, by pointer,
+// with their distinct environments, so the language service completes and
+// types expressions against the real scope.
 func (v *Validator) PXLSites(file string, data []byte) (sites []PXLSite, envs []pxl.EnvSpec) {
 	defer func() {
 		if recover() != nil {
 			sites, envs = nil, nil
 		}
 	}()
-	u, _, ok := v.checkPage(file, data)
+	check := v.checkPage
+	if place, ok := schema.PlaceOf(file); ok && place.Kind == schema.KindPlugin {
+		check = func(file string, data []byte) (*unit, plxerr.Diagnostics, bool) {
+			return v.checkPlugin(file, data, nil)
+		}
+	}
+	u, _, ok := check(file, data)
 	if !ok {
 		return nil, nil
 	}

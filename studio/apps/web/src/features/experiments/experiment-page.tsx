@@ -72,6 +72,7 @@ interface DecisionProps {
   readonly allowed: boolean;
   readonly actions: ReturnType<typeof useExperimentActions>;
   readonly guard: (action: () => Promise<unknown>) => void;
+  readonly starting: boolean;
   readonly onStart: () => void;
   readonly onShipped: () => void;
 }
@@ -85,6 +86,7 @@ function DecisionPanel({
   allowed,
   actions,
   guard,
+  starting,
   onStart,
   onShipped,
 }: DecisionProps): ReactElement {
@@ -93,7 +95,7 @@ function DecisionPanel({
     <>
       <h2 className="text-heading">{m.decision}</h2>
       {state === 1 && (
-        <Button disabled={!allowed} onClick={onStart}>
+        <Button disabled={!allowed || starting} onClick={onStart}>
           {m.start}
         </Button>
       )}
@@ -180,6 +182,8 @@ export function ExperimentPage(): ReactElement {
   const { guard, dialog, failed, error } = useGuarded();
   // A start is refused or held (ABT-007: an experiment on a secure page or a money flow may need approval first).
   const [startError, setStartError] = useState<{ readonly error: unknown }>();
+  // A second click of a double click would be refused, and read as if the experiment had not started.
+  const [starting, setStarting] = useState(false);
   const allowed = usePermissions().has("experiments.manage");
   const [shipped, setShipped] = useState(false);
   const x = experiment.data?.experiment;
@@ -214,9 +218,14 @@ export function ExperimentPage(): ReactElement {
         allowed={allowed}
         actions={actions}
         guard={guard}
+        starting={starting}
         onStart={() => {
           setStartError(undefined);
-          actions.start(id).catch((e: unknown) => setStartError({ error: e }));
+          setStarting(true);
+          actions
+            .start(id)
+            .catch((e: unknown) => setStartError({ error: e }))
+            .finally(() => setStarting(false));
         }}
         onShipped={() => setShipped(true)}
       />

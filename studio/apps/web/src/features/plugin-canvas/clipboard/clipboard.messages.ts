@@ -126,6 +126,12 @@ export function clipboardMessages(i18n: I18n) {
       message: "The clipboard holds no widgets. Copy widgets on a canvas, or a widget's JSON, and paste again.",
       comment: "Why a paste did nothing: the clipboard holds plain text, not widgets or widget JSON.",
     }),
+    refusedUnreadable: i18n._({
+      id: "clipboard.refusedUnreadable",
+      message:
+        "The browser did not let Studio read the clipboard. Allow clipboard access for this site, then paste again.",
+      comment: "Why a paste was refused: the browser's clipboard permission.",
+    }),
     refusedNoPlace: i18n._({
       id: "clipboard.refusedNoPlace",
       message:

@@ -24,7 +24,6 @@ function mount(
     <I18nProvider studio={studio}>
       <CommandsProvider value={{ registry, states: registry.stateFor([]) }}>
         <ActionBar
-          validation={{ state: "idle" } as never}
           percent={80}
           onZoom={onZoom}
           onFit={onFit}
@@ -86,7 +85,6 @@ function mountFull(wiring: Wiring, runs: { send: () => void; pair: () => void; h
     <I18nProvider studio={studio}>
       <CommandsProvider value={{ registry, states: registry.stateFor([]) }}>
         <ActionBar
-          validation={{ state: "idle" } as never}
           percent={80}
           onZoom={() => undefined}
           onFit={() => undefined}

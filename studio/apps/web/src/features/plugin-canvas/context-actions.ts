@@ -21,6 +21,7 @@ export const wrapTypes = [
   "Container",
   "Padding",
   "Center",
+  "SingleChildScrollView",
   "Card",
   "SizedBox",
   "Expanded",

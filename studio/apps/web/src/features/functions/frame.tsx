@@ -13,6 +13,7 @@ export function Frame({
   loading,
   failed,
   error,
+  actions,
   children,
 }: {
   readonly id: string;
@@ -20,11 +21,13 @@ export function Frame({
   readonly loading: boolean;
   readonly failed: boolean;
   readonly error?: unknown;
+  /** The header's controls, such as the environment the page is about. */
+  readonly actions?: ReactNode;
   readonly children: ReactNode;
 }): ReactElement {
   const m = functionsMessages(useLingui().i18n);
   return (
-    <PageFrame id={id} title={title} loading={loading} failed={failed} error={error} labels={m}>
+    <PageFrame id={id} title={title} loading={loading} failed={failed} error={error} actions={actions} labels={m}>
       {children}
     </PageFrame>
   );

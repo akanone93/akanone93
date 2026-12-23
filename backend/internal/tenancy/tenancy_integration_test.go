@@ -538,6 +538,12 @@ func TestLimitsTightenDownwards(t *testing.T) {
 		}
 		return -1
 	}
+	// A limit in time is not a count: the unit is the registry's.
+	for _, u := range append(orgLimits, appLimits...) {
+		if want, ok := map[limits.Key]string{limits.ActionRunTimeout: "milliseconds", limits.AppPlugins: "count", limits.AssetFileSize: "bytes"}[u.Key]; ok && u.Unit != want {
+			t.Errorf("the unit of %s = %q, want %q", u.Key, u.Unit, want)
+		}
+	}
 	if find(orgLimits) != 50 || find(appLimits) != 20 {
 		t.Errorf("effective limits: organisation %d, app %d", find(orgLimits), find(appLimits))
 	}

@@ -98,12 +98,8 @@ func usages(set limits.Set, scope limits.Scope, name string, measured map[limits
 		if def.Scopes&scope == 0 {
 			continue
 		}
-		unit := "count"
-		if def.Unit == limits.UnitBytes {
-			unit = "bytes"
-		}
 		out = append(out, LimitUsage{
-			Key: def.Key, Unit: unit, Scope: name,
+			Key: def.Key, Unit: def.Unit.String(), Scope: name,
 			Effective: set.Get(def.Key), HardMax: def.Max, Value: measured[def.Key],
 		})
 	}
@@ -273,11 +269,7 @@ func (s *Service) setLimit(ctx context.Context, p auth.Principal, scope limits.S
 		}); err != nil {
 			return failure(err, "limit")
 		}
-		unit := "count"
-		if def.Unit == limits.UnitBytes {
-			unit = "bytes"
-		}
-		out = LimitUsage{Key: k, Unit: unit, Scope: name, Effective: tightened.Get(k), HardMax: def.Max}
+		out = LimitUsage{Key: k, Unit: def.Unit.String(), Scope: name, Effective: tightened.Get(k), HardMax: def.Max}
 		return s.record(ctx, tx, p, audit.LimitSet, name, scopeID)
 	})
 	return out, err

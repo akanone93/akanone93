@@ -267,6 +267,15 @@
   background-color: var(--color-danger);
 }
 
+.sheet-status[data-tone="warning"] {
+  color: var(--color-warning);
+  background-color: var(--color-warning-surface);
+}
+
+.sheet-status[data-tone="warning"] .sheet-status-dot {
+  background-color: var(--color-warning);
+}
+
 .sheet-status[data-tone="busy"] .sheet-status-dot {
   background-color: var(--primary);
   animation: canvas-pulse 1s ease-in-out infinite;

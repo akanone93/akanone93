@@ -63,7 +63,7 @@ export function PoliciesPage(): ReactElement {
               </Link>,
               doc.name,
               String(p.version),
-              m.requires({ n: String(doc.approvers) }),
+              m.requires({ n: doc.approvers }),
             ],
           };
         })}

@@ -37,6 +37,16 @@ describe("[STU-052] ghost screens", () => {
     { pluginId: "cards", kind: "page", content: new TextEncoder().encode("not json") },
   ]);
 
+  test("names a screen by its title, not by the first text on it", () => {
+    const titled = (title: unknown) =>
+      new TextEncoder().encode(
+        JSON.stringify({ id: "s", route: "/r", kind: "page", title, root: { type: "Text", props: { data: "Hello" } } }),
+      );
+    const read = (title: unknown) => readAppScreens([{ pluginId: "p", kind: "page", content: titled(title) }])[0];
+    expect(read("Detail")?.title).toBe("Detail");
+    expect(read({ $t: "key-1" })?.titleKey).toBe("key-1");
+  });
+
   test("reads the screens of every plugin by route", () => {
     expect(app.map((s) => [s.id, s.route, s.title, s.pluginId])).toEqual([
       ["s1", "/loan", "Loan form", "loans"],

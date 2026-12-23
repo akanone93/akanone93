@@ -28,7 +28,7 @@ function stubAssertion() {
 }
 
 const base = `/o/${orgA}/apps/app1/releases`;
-const all = ["app.read", "rollout.manage", "release.promote"];
+const all = ["app.read", "rollout.manage", "release.promote", "killswitch.manage"];
 const ACTIVE = 2;
 const PAUSED = 3;
 const check = {
@@ -74,6 +74,29 @@ describe("[STU-101] releases timeline (A3)", () => {
     await waitFor(() => expect(router.state.location.search).toEqual({ env: "production" }));
   });
 
+  test("marks the release the channel serves (REL-005)", async () => {
+    open("", { releases: { releases, live: 1 } });
+    const row = (await screen.findByText("Live")).closest("tr");
+    expect(within(row as HTMLElement).getByRole("link", { name: "1" })).toBeTruthy();
+    expect(screen.getAllByText("Live")).toHaveLength(1);
+  });
+
+  test("a promoted release whose manifest is not signed is not called live (REL-031)", async () => {
+    open("", { releases: { releases, live: 2, signed: 1 } });
+    const row = (await screen.findByText("Not signed yet")).closest("tr");
+    expect(within(row as HTMLElement).getByRole("link", { name: "2" })).toBeTruthy();
+    expect(screen.queryByText("Live")).toBeNull();
+  });
+
+  test("a release opened from another channel's timeline stays on that channel (REL-005)", async () => {
+    const { router } = open("?channel=beta", {
+      releases: { releases, channels: ["beta"], rollouts: [{ ...rollout(ACTIVE), channel: "beta" }] },
+    });
+    fireEvent.click(await screen.findByRole("link", { name: "2" }));
+    await screen.findByText("Environment development, channel beta");
+    expect(router.state.location.search).toEqual({ env: "development", channel: "beta" });
+  });
+
   test("shows the empty and the error state", async () => {
     open("", { releases: { releases: [] } });
     await screen.findByText("No releases yet.");
@@ -100,6 +123,20 @@ describe("[STU-101] release detail (A4) and rollout controls (D44)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Advance to next stage" }));
     fireEvent.click(screen.getByRole("button", { name: "No end" }));
     await waitFor(() => expect(calls).toEqual(["pause:ro-1", "advance:ro-1", "reschedule:ro-1:clear"]));
+  });
+
+  test("a double click advances one stage, and the last stage has none after it", async () => {
+    const calls: string[] = [];
+    open("/2", { releases: { releases, rollouts: [rollout(ACTIVE)], calls } });
+    const advance = await screen.findByRole("button", { name: "Advance to next stage" });
+    fireEvent.click(advance);
+    fireEvent.click(advance);
+    await waitFor(() => expect(advance.getAttribute("aria-disabled")).not.toBe("true"));
+    expect(calls).toEqual(["advance:ro-1"]);
+    cleanup();
+    open("/2", { releases: { releases, rollouts: [{ ...rollout(ACTIVE), stageIndex: 2 }], calls } });
+    const last = await screen.findByRole("button", { name: "Advance to next stage" });
+    expect(last.getAttribute("aria-disabled")).toBe("true");
   });
 
   test("resume is offered only while paused", async () => {
@@ -136,6 +173,55 @@ describe("[STU-101] release detail (A4) and rollout controls (D44)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Roll back to this release" }));
     fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
     await waitFor(() => expect(calls).toEqual(["rollback:1:production"]));
+  });
+});
+
+describe("[STU-101] a release says what it is and where it acts", () => {
+  test("names the plugins of its content with their bundles, and the app bundle", async () => {
+    const versions = [
+      { pluginKey: "", version: 1, bundleSha256: "aa11" },
+      { pluginKey: "loans", version: 3, bundleSha256: "bb22" },
+    ];
+    open("/2", { releases: { releases, versions } });
+    const table = await screen.findByRole("table", { name: "Content" });
+    expect(within(table).getByText("App (theme, translations, settings)")).toBeTruthy();
+    expect(within(table).getByText("loans").closest("tr")?.textContent).toBe("loans3bb22");
+  });
+
+  test("words its changes in the person's language, not in the server's (REL-081)", async () => {
+    open("/2", { releases: { releases } });
+    const table = await screen.findByRole("table", { name: "Changelog" });
+    expect(within(table).getByText("home").closest("tr")?.textContent).toBe("AddedPageloanshome");
+  });
+
+  test("rolls back on the channel of its address and names the release it made (REL-006)", async () => {
+    stubAssertion();
+    const calls: string[] = [];
+    open("/1?channel=beta", { releases: { releases, calls, channels: ["beta"] }, security: { stepUps: [] } });
+    fireEvent.click(await screen.findByRole("button", { name: "Roll back to this release" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
+    const made = await screen.findByRole("link", { name: "Release 3" });
+    expect(calls).toEqual(["rollback:1:beta"]);
+    expect(made.getAttribute("href")).toContain("/releases/3?channel=beta");
+  });
+
+  test("a roll back the approval policy holds says so, with the server's reason (GOV-020)", async () => {
+    stubAssertion();
+    const reason = "PLX-8001 release:1@production needs approval (policy prod-four-eyes); request r1 was opened";
+    open("/1", { releases: { releases, refuseAction: reason }, security: { stepUps: [] } });
+    fireEvent.click(await screen.findByRole("button", { name: "Roll back to this release" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
+    await screen.findByText(/The roll back needs approval/);
+    expect(screen.getByText(reason)).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("the address of no release says so", async () => {
+    open("/99", { releases: { releases } });
+    await screen.findByText("This app has no such release.");
+    cleanup();
+    open("/abc", { releases: { releases } });
+    await screen.findByText("This app has no such release.");
   });
 });
 
@@ -181,7 +267,46 @@ describe("[REL-060] kill switch (A5, D46)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Switch on loans" }));
     fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
     await waitFor(() => expect(calls).toEqual(["unkill:loans"]));
-    await screen.findByText("No plugin is switched off.");
+    await screen.findByText("Nothing is switched off.");
+  });
+
+  test("acts on the channel of its address", async () => {
+    stubAssertion();
+    const calls: string[] = [];
+    open("/kill-switch?channel=beta", { releases: { releases, calls, channels: ["beta"] }, security: { stepUps: [] } });
+    fireEvent.change(await screen.findByLabelText("Plugin key"), { target: { value: "loans" } });
+    fireEvent.click(screen.getByRole("button", { name: "Switch off" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
+    await waitFor(() => expect(calls).toEqual(["kill:loans:beta"]));
+  });
+
+  test("lists a page, a function or another thing switched off and switches it on again", async () => {
+    stubAssertion();
+    const calls: string[] = [];
+    const switches = [{ scope: 2, target: "home" }];
+    open("/kill-switch", { releases: { releases, switches, calls }, security: { stepUps: [] } });
+    await screen.findByText("home");
+    expect(screen.getByText("Page")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Switch on home" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
+    await waitFor(() => expect(calls).toEqual(["unkill:home"]));
+    await screen.findByText("Nothing is switched off.");
+  });
+
+  test("warns about a key no plugin of the app has", async () => {
+    open("/kill-switch", { releases: { releases } });
+    fireEvent.change(await screen.findByLabelText("Plugin key"), { target: { value: "no-such-plugin" } });
+    await screen.findByText(/This app has no plugin with the key no-such-plugin/);
+  });
+
+  test("a refused switch shows the server's reason (SRV-006)", async () => {
+    stubAssertion();
+    const reason = "PLX-8009 the environment is frozen";
+    open("/kill-switch", { releases: { releases, refuseAction: reason }, security: { stepUps: [] } });
+    fireEvent.change(await screen.findByLabelText("Plugin key"), { target: { value: "loans" } });
+    fireEvent.click(screen.getByRole("button", { name: "Switch off" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Use security key or passkey" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(reason);
   });
 
   test("switching a plugin off is destructive and needs the step-up", async () => {
@@ -195,8 +320,8 @@ describe("[REL-060] kill switch (A5, D46)", () => {
     await waitFor(() => expect(calls).toEqual(["kill:payments"]));
   });
 
-  test("a person without release.promote cannot switch anything", async () => {
-    open("/kill-switch", { releases: { releases, killed: ["loans"] } }, ["app.read"]);
+  test("a person without killswitch.manage cannot switch anything, whatever else they may do", async () => {
+    open("/kill-switch", { releases: { releases, killed: ["loans"] } }, ["app.read", "release.promote"]);
     const clear = await screen.findByRole("button", { name: "Switch on loans" });
     expect(clear.getAttribute("aria-disabled")).toBe("true");
   });

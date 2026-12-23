@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: Apache-2.0
+name: e2e_native
+description: >-
+  A native Flutter app outside Plux's apps that exercises the boundary between
+  host screens and Plux pages: navigation and results both ways, the shared
+  back stack, native slots, the host API, lifecycle, deep links and updates.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  plux_components: ^0.1.0
+  plux_flutter: ^0.6.0
+
+# The tests drive the runtime's own test server and harness
+# (packages/plux_flutter/test/support), which need these.
+dev_dependencies:
+  crypto: ^3.0.7
+  cryptography: ^2.9.0
+  flutter_riverpod: ^3.4.3
+  flutter_test:
+    sdk: flutter
+  http: ^1.6.0
+
+flutter:
+  uses-material-design: true

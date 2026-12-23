@@ -4,9 +4,10 @@
 import { createClient } from "@connectrpc/connect";
 import { IdentityService } from "@plux/api";
 import { type ReactElement, useEffect, useRef, useState } from "react";
-import { assertionFields, requestOptions } from "../../features/security/step-up.ts";
+import { assertionFields, isSecurityKey, requestOptions } from "../../features/security/step-up.ts";
 import type { Session } from "../../lib/session.ts";
 import { sharedBroker } from "../../lib/step-up-transport.ts";
+import { NoKeyDialog } from "./no-key-dialog.tsx";
 import { StepUpDialog } from "./step-up-dialog.tsx";
 
 interface Pending {
@@ -19,9 +20,18 @@ interface Pending {
  * The one place that asks for a step-up when any call is refused for want of one (SEC-103, ADR-0075): it registers
  * itself with the session, opens D3 with the server's challenge, and tells the waiting call whether the person
  * confirmed. Before, each page caught the refusal on its own and most dropped it, so a change that needed the key
- * only said "The change was not saved" (creating a team, adding a member, a policy).
+ * only said "The change was not saved" (creating a team, adding a member, a policy). A person who has no security key
+ * yet cannot confirm at all: they are told so, with the way to add one, whichever page asked.
  */
-export function StepUpHost({ session }: { readonly session: Session }): ReactElement | null {
+export function StepUpHost({
+  session,
+  onAddKey,
+}: {
+  readonly session: Session;
+  /** Opens the person's security keys. */
+  readonly onAddKey: () => void;
+}): ReactElement | null {
+  const [noKey, setNoKey] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
   const live = useRef(pending);
   live.current = pending;
@@ -42,14 +52,28 @@ export function StepUpHost({ session }: { readonly session: Session }): ReactEle
         setPending({ requestId: begun.requestId, options: requestOptions(begun.optionsJson), settle: resolve });
       });
     });
-    session.setStepUp(broker);
+    session.setStepUp(broker, () => {
+      identity.listFactors({}).then(
+        ({ factors }) => setNoKey(!factors.some(isSecurityKey)),
+        // refusal-ok: the refused call already shows its own reason; without the list there is nothing to add to it.
+        () => undefined,
+      );
+    });
     return () => {
       session.setStepUp(undefined);
       live.current?.settle(false);
     };
   }, [session]);
   if (pending === null) {
-    return null;
+    return noKey ? (
+      <NoKeyDialog
+        onClose={() => setNoKey(false)}
+        onAddKey={() => {
+          setNoKey(false);
+          onAddKey();
+        }}
+      />
+    ) : null;
   }
   return (
     <StepUpDialog

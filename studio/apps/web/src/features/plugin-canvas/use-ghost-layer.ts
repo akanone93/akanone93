@@ -132,6 +132,8 @@ export interface GhostLayerInput {
   readonly screens: readonly PlacedScreen[];
   readonly own: readonly OwnScreen[];
   readonly heights: Heights;
+  /** The heights of the last layout, a new map with each: the layer is drawn again after every one (#289). */
+  readonly laidOut?: Heights;
   readonly appScreens: readonly AppScreen[];
   readonly nativeRoutes: readonly string[];
   /** The device frame the screens are drawn in (PC-11); the generic phone when absent. */
@@ -176,6 +178,7 @@ export function useGhostLayer(input: GhostLayerInput): {
   readonly follow: (moved: ReadonlyMap<string, { readonly x: number; readonly y: number }>) => void;
 } {
   const { appId, pluginId, appLock, canEdit, surface, screens, own, heights, appScreens, nativeRoutes } = input;
+  const laidOut = input.laidOut ?? heights;
   const device = input.device ?? DEVICE;
   const ghosts = input.ghostStyle ?? ghostStyle;
   // A new style comes with a new surface (the page makes one per theme), which builds its arrows anew.
@@ -263,7 +266,7 @@ export function useGhostLayer(input: GhostLayerInput): {
   const routed = useRef<string | undefined>(undefined);
   useEffect(() => {
     const target = onSurface;
-    if (target === null || target.patch === undefined || heights.size === 0) {
+    if (target === null || target.patch === undefined || laidOut.size === 0) {
       return;
     }
     const { d, fresh } = drawnOn(drawn.current, target, arrows, lit.current);
@@ -276,7 +279,7 @@ export function useGhostLayer(input: GhostLayerInput): {
     const items: ItemSpec[] = placed.flatMap((g) =>
       ghostItems(g, ghosts, { links: m.ghostLinks }, g.screenId === undefined ? undefined : imageKeys.get(g.screenId)),
     );
-    const boxes = arrowBoxes(screens, placed, device, heights);
+    const boxes = arrowBoxes(screens, placed, device, laidOut);
     const bundles = deriveBundles(graph.edges);
     // Every layout redraws this layer, an edit's included; the arrows are routed and repainted only when a box or a
     // link changed, not for each edit of a screen's content (STU-121).
@@ -290,12 +293,12 @@ export function useGhostLayer(input: GhostLayerInput): {
     if (ops.length > 0) {
       target.patch(ops);
     }
-  }, [onSurface, screens, heights, placed, imageKeys, graph.edges, m.ghostLinks, device, ghosts, arrows]);
+  }, [onSurface, screens, laidOut, placed, imageKeys, graph.edges, m.ghostLinks, device, ghosts, arrows]);
 
   const known = useRef(new Map<string, string>());
   useEffect(() => {
     const target = onSurface;
-    if (!canEdit || target?.thumbnail === undefined || heights.size === 0 || appId === "" || appLock === undefined) {
+    if (!canEdit || target?.thumbnail === undefined || laidOut.size === 0 || appId === "" || appLock === undefined) {
       return;
     }
     const capture = target.thumbnail.bind(target);
@@ -321,7 +324,7 @@ export function useGhostLayer(input: GhostLayerInput): {
         .catch(() => undefined);
     }, THUMBNAIL_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [onSurface, canEdit, heights, screens, appId, appLock, assets, queryClient]);
+  }, [onSurface, canEdit, laidOut, screens, appId, appLock, assets, queryClient]);
 
   useEffect(() => () => drawn.current?.motion.dispose(), []);
 

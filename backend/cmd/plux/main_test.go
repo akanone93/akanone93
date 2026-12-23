@@ -91,7 +91,7 @@ func TestValidateAndBuildCommands(t *testing.T) {
 		wantStderr string
 	}{
 		{name: "validate", args: []string{"validate", projectDir}, wantCode: exitOK, wantStderr: "0 errors, 0 warnings"},
-		{name: "validate help", args: []string{"validate", "-h"}, wantCode: exitOK, wantStderr: "Usage: plux validate"},
+		{name: "validate help", args: []string{"validate", "-h"}, wantCode: exitOK, wantStdout: "Usage: plux validate"},
 		{name: "validate without a directory", args: []string{"validate"}, wantCode: exitUsage, wantStderr: "Usage: plux validate"},
 		{name: "validate a file", args: []string{"validate", notDir}, wantCode: exitUsage, wantStderr: "is not a directory"},
 		{name: "validate an unknown flag", args: []string{"validate", "--fast", projectDir}, wantCode: exitUsage, wantStderr: "flag provided but not defined"},

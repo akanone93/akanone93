@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"io/fs"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -14,6 +15,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/release"
+	"github.com/nightCode42/plux3/backend/internal/rollout"
 )
 
 // ReleaseBuilds reads publish jobs from the release service.
@@ -56,8 +58,13 @@ func (b ReleaseBuilds) Build(ctx context.Context, p auth.Principal, appID, jobID
 	return out, nil
 }
 
-// ReleaseMaker makes and promotes app releases with the release service.
-type ReleaseMaker struct{ Releases *release.Service }
+// ReleaseMaker makes and promotes app releases with the release service,
+// and rolls out the ones with a staged or scheduled plan. Without a rollout
+// service such a plan is refused.
+type ReleaseMaker struct {
+	Releases *release.Service
+	Rollouts *rollout.Service
+}
 
 var _ Releaser = ReleaseMaker{}
 
@@ -86,10 +93,67 @@ func (m ReleaseMaker) Check(ctx context.Context, p auth.Principal, appID, enviro
 	return nil
 }
 
-// Promote implements Releaser.
-func (m ReleaseMaker) Promote(ctx context.Context, p auth.Principal, appID string, sequence int64, environmentID, channel, approvalRequestID string) error {
-	_, err := m.Releases.PromoteRelease(ctx, p, appID, sequence, environmentID, channel, release.CoveredBy(approvalRequestID))
+// CheckPlan implements Releaser.
+func (m ReleaseMaker) CheckPlan(ctx context.Context, p auth.Principal, appID, environmentID, channel string, raw []byte) error {
+	plan, err := m.plan(raw)
+	if err != nil || plan.AtOnce() {
+		return err
+	}
+	return m.Rollouts.Check(ctx, p, plan.Input(appID, environmentID, channel)) //nolint:wrapcheck // a domain error
+}
+
+// plan reads a plan and refuses one this installation cannot carry out. A
+// request without one releases at once.
+func (m ReleaseMaker) plan(raw []byte) (rollout.Plan, error) {
+	if len(raw) == 0 {
+		return rollout.Plan{}, nil
+	}
+	plan, err := rollout.ParsePlan(raw)
+	if err != nil {
+		return rollout.Plan{}, err //nolint:wrapcheck // a domain error
+	}
+	if m.Rollouts == nil && !plan.AtOnce() {
+		return rollout.Plan{}, plxerr.New(plxerr.PreconditionFailed, "this installation cannot carry out a rollout plan")
+	}
+	return plan, nil
+}
+
+// Promote implements Releaser. The request's own approval stands for a
+// promotion (release.CoveredBy) but not for a rollout: a rollout asks the
+// approval engine itself, as every rollout does (GOV-020, build log row 321).
+func (m ReleaseMaker) Promote(ctx context.Context, p auth.Principal, in Promotion) error {
+	plan, err := m.plan(in.Plan)
+	if err != nil {
+		return err
+	}
+	if plan.AtOnce() {
+		_, err := m.Releases.PromoteRelease(ctx, p, in.AppID, in.Sequence, in.EnvironmentID, in.Channel, release.CoveredBy(in.ApprovalRequestID))
+		return err //nolint:wrapcheck // a domain error
+	}
+	started, err := m.rollingOut(ctx, p, in)
+	if err != nil || started {
+		return err
+	}
+	create := plan.Input(in.AppID, in.EnvironmentID, in.Channel)
+	create.Candidate = in.Sequence
+	_, err = m.Rollouts.Create(ctx, p, create)
 	return err //nolint:wrapcheck // a domain error
+}
+
+// openRollouts is the page size that holds every open rollout of an app: more
+// than the most rollouts.activePerApp can be set to.
+const openRollouts = 1000
+
+// rollingOut reports whether an earlier call that was cut off already started
+// the rollout of the release.
+func (m ReleaseMaker) rollingOut(ctx context.Context, p auth.Principal, in Promotion) (bool, error) {
+	open, err := m.Rollouts.List(ctx, p, in.AppID, true, "", openRollouts)
+	if err != nil {
+		return false, err //nolint:wrapcheck // a domain error
+	}
+	return slices.ContainsFunc(open, func(r rollout.Rollout) bool {
+		return r.CandidateSequence == in.Sequence && r.EnvironmentID == in.EnvironmentID && r.Channel == in.Channel
+	}), nil
 }
 
 // ReleaseSources reads the projects of a visual diff from the release

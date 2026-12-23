@@ -4,7 +4,8 @@
 import { useLingui } from "@lingui/react";
 import type { ScreenStyle } from "@plux/canvas";
 import { Button } from "@plux/ui";
-import { type ReactElement, useCallback, useLayoutEffect, useRef, useState } from "react";
+import { memo, type ReactElement, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useHandler, useKept } from "../../lib/steady.ts";
 import { chromeSpec } from "../plugin-canvas/look.ts";
 import type { PlacedScreen } from "../plugin-canvas/scene.ts";
 import type { SurfaceFactory } from "../plugin-canvas/surface.ts";
@@ -22,7 +23,7 @@ import {
 import { type MatrixJob, MatrixScreen, useMatrixImages } from "./matrix-screen.tsx";
 import { previewMessages } from "./preview.messages.ts";
 import { PreviewSwitcher } from "./preview-switcher.tsx";
-import { type PreviewRender, previewDevice, previewRender } from "./switches.ts";
+import { type PreviewRender, type PreviewState, previewDevice, previewRender } from "./switches.ts";
 import { usePreviewSwitches } from "./use-preview-switches.ts";
 
 /** The toolbar of the preview switches with the toggle between the single frame and the device matrix (STU-057). */
@@ -85,14 +86,14 @@ export function usePreviewBar(
   const [view, setView] = useFrameView();
   const frame = decodeCustom(preview.state.deviceFrame) ?? resolveFrame(preview.state.deviceFrame);
   // The render keeps its identity while the switches are unchanged, so the canvas lays out again only on a change.
-  const cache = useRef<{ key: string; look: PreviewRender } | null>(null);
+  const cache = useRef<{ key: string; look: PreviewRender; state: PreviewState } | null>(null);
   const key = JSON.stringify([preview.state, frame, view]);
   if (cache.current?.key !== key) {
     const device = previewDevice(frame, view.orientation, view.chrome);
-    cache.current = { key, look: previewRender(preview.state, frame.platform, device) };
+    cache.current = { key, look: previewRender(preview.state, frame.platform, device), state: preview.state };
   }
   const { set } = preview;
-  const state = preview.state;
+  const state = cache.current.state;
   const matchDevice = useCallback(
     (d: DeviceLook) => {
       void set({
@@ -112,42 +113,48 @@ export function usePreviewBar(
     },
     [set, state, setView],
   );
-  return {
-    look: cache.current.look,
-    matchDevice,
-    matrix,
-    openMatrix,
-    closeMatrix,
-    switcher: (
+  const change = useHandler((next: PreviewState) => void set(next));
+  const sources = useKept(dataSources);
+  const names = useKept(sourceNames);
+  const brandNames = useKept(brands);
+  const appLocales = useKept(locales);
+  // The controls are elements the top bar takes: the same ones until a switch or an option changes (STU-121).
+  const switcher = useMemo(
+    () => (
       <PreviewSwitcher
         part="main"
         view={view}
         onView={setView}
-        state={preview.state}
-        dataSources={dataSources}
+        state={state}
+        dataSources={sources}
         includePseudo={import.meta.env.DEV}
-        locales={locales}
-        onChange={(next) => void preview.set(next)}
+        locales={appLocales}
+        onChange={change}
       />
     ),
-    bar: (
+    [view, setView, state, sources, appLocales, change],
+  );
+  const bar = useMemo(
+    () => (
       <PreviewBarView
         matrix={matrix}
         onMatrix={setMatrix}
         switcher={
           <PreviewSwitcher
             part="extra"
-            state={preview.state}
-            dataSources={dataSources}
-            sourceNames={sourceNames}
-            brands={brands}
+            state={state}
+            dataSources={sources}
+            sourceNames={names}
+            brands={brandNames}
             includePseudo={import.meta.env.DEV}
-            onChange={(next) => void preview.set(next)}
+            onChange={change}
           />
         }
       />
     ),
-  };
+    [matrix, state, sources, names, brandNames, change],
+  );
+  return { look: cache.current.look, matchDevice, matrix, openMatrix, closeMatrix, switcher, bar };
 }
 
 /**
@@ -155,7 +162,7 @@ export function usePreviewBar(
  * frame at one scale, each named with its size and size class, under a heading that says what it is for; Escape or
  * the button closes it.
  */
-export function MatrixOverlay({
+export const MatrixOverlay = memo(function MatrixOverlay({
   show,
   render,
   screen,
@@ -220,4 +227,4 @@ export function MatrixOverlay({
       />
     </section>
   );
-}
+});
