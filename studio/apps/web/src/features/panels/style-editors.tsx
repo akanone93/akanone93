@@ -463,6 +463,9 @@ function CornersEditor({
   );
 }
 
+/** The colours a new gradient runs between. */
+const STOPS = [{ $token: "color.primary" }, { $token: "color.tertiary" }] as const;
+
 function GradientEditor({
   d,
   m,
@@ -492,7 +495,7 @@ function GradientEditor({
               ? undefined
               : {
                   kind: k,
-                  colors: colors.length >= 2 ? colors : [{ $token: "color.primary" }, { $token: "color.tertiary" }],
+                  colors: colors.length >= 2 ? colors : [...STOPS],
                   ...(k === "linear" ? { begin: DIRECTIONS["down"]?.[0], end: DIRECTIONS["down"]?.[1] } : {}),
                 },
           );
@@ -518,7 +521,8 @@ function GradientEditor({
             <ColorField
               name={m.from}
               value={colors[0]}
-              onChange={(c) => update({ colors: [c, colors[1]] })}
+              // A gradient needs both its colours: clearing one gives it the theme's again.
+              onChange={(c) => update({ colors: [c ?? STOPS[0], colors[1]] })}
               onEnd={onEnd}
             />
           </Row>
@@ -526,7 +530,7 @@ function GradientEditor({
             <ColorField
               name={m.to}
               value={colors[1]}
-              onChange={(c) => update({ colors: [colors[0], c] })}
+              onChange={(c) => update({ colors: [colors[0], c ?? STOPS[1]] })}
               onEnd={onEnd}
             />
           </Row>

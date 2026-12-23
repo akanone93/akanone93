@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import { styleMessages } from "../style.messages.ts";
 import { emptyValue } from "../value-defaults.ts";
-import { all, click, i18n, labelled, mount, type } from "./harness.tsx";
+import { all, click, i18n, labelled, mount, settle, type } from "./harness.tsx";
 
 const style = styleMessages(i18n);
 const offersToken = () => all(`[aria-label="${style.bindToken("v")}"]`).length > 0;
@@ -56,5 +56,17 @@ describe("[STU-062] what an editor offers, the compiler accepts", () => {
     const list = await mount("list<MapPolyline>", "v");
     click(all("button.prop-add")[0] as HTMLElement);
     expect(list.value()).toEqual([{ points: [] }]);
+  });
+
+  test("clearing a gradient's colour leaves no hole in it (E-A-p2-05)", async () => {
+    const ed = await mount("BoxDecoration", "v", { gradient: { kind: "radial", colors: ["#000000", "#FFFFFF"] } });
+    click(
+      all("button.color-field").find((b) =>
+        b.getAttribute("aria-label")?.startsWith(style.pick(style.from)),
+      ) as HTMLElement,
+    );
+    await settle();
+    click(all("button.color-clear")[0] as HTMLElement);
+    expect(ed.value()).toEqual({ gradient: { kind: "radial", colors: [{ $token: "color.primary" }, "#FFFFFF"] } });
   });
 });

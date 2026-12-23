@@ -31,7 +31,7 @@ export async function numberField(
 }
 
 /** A colour field: a theme role, a theme token, a typed colour with and without opacity, the slider, clear. */
-export async function color(ed: Mounted, name: string, read: (v: unknown) => unknown) {
+export async function color(ed: Mounted, name: string, read: (v: unknown) => unknown, cleared?: unknown) {
   const trigger = () =>
     all(`button.color-field`).find((b) => b.getAttribute("aria-label")?.startsWith(`${style.pick(name)}:`));
   click(trigger() as HTMLElement);
@@ -55,7 +55,7 @@ export async function color(ed: Mounted, name: string, read: (v: unknown) => unk
   type(all("input[type=color]").at(-1) as Element, "#ff0000");
   expect(read(ed.value())).toBe("#FF000000");
   click(named("button.color-clear", style.clear));
-  expect(read(ed.value())).toBeUndefined();
+  expect(read(ed.value())).toEqual(cleared);
   click(trigger() as HTMLElement);
   await settle();
 }

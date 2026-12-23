@@ -79,8 +79,12 @@ export async function decoration(ed: Mounted, name: string, read: (v: unknown) =
     await select(style.direction, style.directionName(direction));
     expect(labelled(style.direction, "[role=combobox]").textContent).toContain(style.directionName(direction));
   }
-  await color(ed, style.from, (v) => (obj(obj(read(v))["gradient"])["colors"] as unknown[] | undefined)?.[0]);
-  await color(ed, style.to, (v) => (obj(obj(read(v))["gradient"])["colors"] as unknown[] | undefined)?.[1]);
+  await color(ed, style.from, (v) => (obj(obj(read(v))["gradient"])["colors"] as unknown[] | undefined)?.[0], {
+    $token: "color.primary",
+  });
+  await color(ed, style.to, (v) => (obj(obj(read(v))["gradient"])["colors"] as unknown[] | undefined)?.[1], {
+    $token: "color.tertiary",
+  });
   await select(style.gradient, style.gradientKind("none"));
   const flip = async (row: string) => {
     const found = all(".deco-row").find((r) => r.querySelector(".deco-label")?.textContent === row);
