@@ -67,6 +67,10 @@ func runSendSMS(ctx context.Context, c *actionCall) (actionResult, error) {
 	if !c.may(capabilitySMS) {
 		return actionResult{}, errSMS("sendSms: the plugin does not have the capability %s", capabilitySMS)
 	}
+	// An SMS is stored in clear by operators and phones (SCH-012).
+	if c.sensitive["params"] {
+		return actionResult{}, errSMS("sendSms: a sensitive value is not sent by SMS")
+	}
 	m := TemplateSMS{Plugin: c.plugin.key, Template: key, IdempotencyKey: c.key}
 	if to := c.input["to"]; to != nil {
 		number, ok := to.(string)
@@ -120,8 +124,7 @@ func (c *actionCall) render(t *templateModel, given pxl.Map, m *TemplateSMS) err
 }
 
 // sendContent sends what a device would open, share or copy to the person's
-// own number. An SMS is kept by operators and phones, so it never carries a
-// sensitive value.
+// own number, but no sensitive value (SCH-012).
 func (c *actionCall) sendContent(ctx context.Context, what, text string) (actionResult, error) {
 	ch := c.session.rel.app.channel
 	switch {
