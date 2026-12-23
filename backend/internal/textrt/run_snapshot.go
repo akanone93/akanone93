@@ -179,6 +179,10 @@ func (r *graphRunner) save() error {
 		}
 	}
 	for _, x := range r.stack {
+		if len(x.trace) > 0 {
+			// It is under a run that waits: what it did is told here too.
+			r.traceRun(x, pathEnd{}, TraceWaiting)
+		}
 		doc.Stack = append(doc.Stack, r.saveRun(x, now))
 	}
 	data, err := encodeRuns(doc)
