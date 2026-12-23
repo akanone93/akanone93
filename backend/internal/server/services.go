@@ -1209,6 +1209,9 @@ func (s *Server) RegisterAPI(svc *Services) error {
 		return err
 	}
 	s.registerFunctionHost(h)
+	if err := s.registerRuntimeGateway(svc); err != nil {
+		return err
+	}
 	if svc.Functions != nil {
 		s.Register(HooksRoute, svc.Functions.HookHandler())
 	}
@@ -1539,7 +1542,7 @@ func (s *Server) RegisterGateway(svc *Services) error {
 		connect.WithReadMaxBytes(int(s.limits.Get(limits.APIRequestSize))),
 	)
 	s.registerGateway(svc.Gateway, h, deviceAuth, opts)
-	return nil
+	return s.registerRuntimeGateway(svc)
 }
 
 // Maintenance is the periodic sweep of the worker role: it purges the

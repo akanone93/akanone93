@@ -232,6 +232,13 @@ var codes = map[plxerr.Code]connect.Code{
 
 	// A server runtime that is not enrolled, or not for this (USSD-031).
 	plxerr.ServerRuntimeRefused: connect.CodePermissionDenied,
+	// What a session of a text channel may not do (CHN-019, USSD-022,
+	// USSD-026, USSD-027).
+	plxerr.SessionTokenInvalid:     connect.CodeUnauthenticated,
+	plxerr.ChannelNotAllowed:       connect.CodePermissionDenied,
+	plxerr.ExceptionFactorsMissing: connect.CodePermissionDenied,
+	plxerr.USSDApprovalInvalid:     connect.CodePermissionDenied,
+	plxerr.ChannelElementRefused:   connect.CodeFailedPrecondition,
 	// Configuring short codes and their operators.
 	plxerr.ShortCodeConflict:       connect.CodeAlreadyExists,
 	plxerr.RouteTargetInvalid:      connect.CodeInvalidArgument,
