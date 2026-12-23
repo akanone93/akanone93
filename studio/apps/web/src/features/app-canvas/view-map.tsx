@@ -10,7 +10,7 @@ import { fromMap, type MapFrame, mapFrame, onMap, panTo, type Rect, viewRect } f
 import "./view-map.css";
 
 /** The map's size in CSS pixels. */
-const MAP = { w: 184, h: 116 } as const;
+export const MAP = { w: 184, h: 116 } as const;
 
 /** A part of the canvas the map draws: a screen, a plugin box, a ghost screen. */
 export interface MapItem extends Rect {
