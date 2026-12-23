@@ -33,8 +33,8 @@ export interface SourceEditor {
   readonly baseUrls: readonly BaseUrl[];
   /** The environments of the app, to give a new base URL an address in each. */
   readonly environments: readonly { readonly key: string; readonly name: string }[];
-  /** Adds an app variable with an address for each environment; undefined while the app cannot be edited. */
-  readonly addBaseUrl: ((name: string, urls: Readonly<Record<string, string>>) => void) | undefined;
+  /** Gives an app variable, a new one too, an address in each environment, or takes it away; undefined while the app cannot be edited. */
+  readonly addBaseUrl: ((name: string, urls: Readonly<Record<string, string | undefined>>) => void) | undefined;
   /** The domains the plugin may reach, and the way to add one (SEC-080). */
   readonly domains: readonly string[];
   readonly allowDomain: (host: string) => void;

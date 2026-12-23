@@ -78,6 +78,7 @@ import { useFunctionList, useValidation, type Validation } from "../problems/use
 import { browserValidator } from "../problems/validator-client.ts";
 import { RustEditorHost } from "../rust-editor/index.ts";
 import { useStateTarget } from "../state-designer/index.ts";
+import { TypesSection } from "../types/index.ts";
 import { a11yMarksOf } from "./a11y-marks.ts";
 import { assetUses, replaceAssetRecipe } from "./asset-uses.ts";
 import { bindingMarks } from "./binding-marks.ts";
@@ -1500,6 +1501,20 @@ function PluginCanvasView({
     ),
     [docs.data, appDocs.data, editorSessionId, showFlow],
   );
+  const types = useMemo(
+    () => (
+      <TypesSection
+        appId={params.app ?? ""}
+        pluginId={params.plugin ?? ""}
+        documents={docs.data}
+        project={appDocs.data}
+        editorSessionId={editorSessionId}
+        onOpenEditor={showOverlay}
+        onOpenFlow={showFlow}
+      />
+    ),
+    [params.app, params.plugin, docs.data, appDocs.data, editorSessionId, showOverlay, showFlow],
+  );
   const { fixes: problemFixes, jsonPath, clearJsonPath } = useProblemFixes(docs.data, showJson);
   const searchRef = useRef(search);
   searchRef.current = search;
@@ -2510,6 +2525,7 @@ function PluginCanvasView({
                               onOpenOverlay={showOverlay}
                               onOpenGraph={showGraph}
                               flows={flows}
+                              types={types}
                               onOpenFlow={showFlow}
                               onOpenRust={openRust}
                               onOpenFunction={openFunction}

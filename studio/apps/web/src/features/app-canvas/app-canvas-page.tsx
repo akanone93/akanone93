@@ -1005,6 +1005,7 @@ function AppCanvasView({ appId, documents }: ViewProps): ReactNode {
             onLogic={() => setOverlay("logic")}
             onVariables={() => setOverlay("variables")}
             onNavigation={() => setOverlay("navigation")}
+            onTypes={() => setOverlay("types")}
             appLockHolder={appLockHolder}
             reveal={problemReveal.reveal}
           />
@@ -1055,6 +1056,8 @@ function AppCanvasView({ appId, documents }: ViewProps): ReactNode {
             appId={appId}
             documents={documents}
             project={project.data}
+            editorSessionId={editorSession}
+            onOpen={setOverlay}
             onClose={() => setOverlay(undefined)}
           />
           <MoveScreenDialog

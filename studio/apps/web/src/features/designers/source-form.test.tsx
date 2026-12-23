@@ -381,6 +381,48 @@ describe("[STU-063] the form keeps and explains what it holds", () => {
     );
   });
 
+  test("a host the plugin's domains cannot hold is not offered, and the form says why [SEC-080]", async () => {
+    await openDesigner(source({ path: "/x" }));
+    await screen.findByLabelText("Path");
+    press("New base URL");
+    type("Variable name", "localUrl");
+    type("Address in Production", "https://api.shop.example.net");
+    type("Address in Staging", "https://localhost:9517");
+    press("Add base URL");
+    expect(screen.getByRole("button", { name: "Let this plugin reach api.shop.example.net" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Let this plugin reach localhost" }) === null).toBe(true);
+    expect(screen.getByText(/^The plugin cannot reach localhost: a domain has at least two parts/)).toBeTruthy();
+  });
+
+  test("the addresses of a base URL are changed and removed after they were set [DAT-003]", async () => {
+    const designer = await openDesigner(source({ baseUrl: "apiBaseUrl", path: "/x" }), {
+      app: {
+        environments: [
+          { key: "production", name: "Production", values: { apiBaseUrl: "http://localhost:9517" } },
+          { key: "staging", name: "Staging", values: { apiBaseUrl: "https://staging.api.example.com" } },
+        ],
+      },
+    });
+    await screen.findByLabelText("Path");
+    press("Change the addresses");
+    expect((screen.getByLabelText("Address in Production") as HTMLInputElement).value).toBe("http://localhost:9517");
+    press("Set the addresses");
+    expect(screen.getByRole("button", { name: "Apply" }).matches(":disabled, [aria-disabled=true]")).toBe(true);
+    press("Change the addresses");
+    type("Address in Production", "https://api.example.com/v1");
+    type("Address in Staging", "");
+    press("Set the addresses");
+    expect(screen.getByText("Production: https://api.example.com/v1")).toBeTruthy();
+    expect(screen.getByText("Staging: no address yet")).toBeTruthy();
+    await applyDraft();
+    await waitFor(() =>
+      expect(designer.savedToApp()).toEqual({
+        "/environments/0/values/apiBaseUrl": "https://api.example.com/v1",
+        "/environments/1/values/apiBaseUrl": undefined,
+      }),
+    );
+  });
+
   test("a filter an import wrote is shown as it is, group in group, and edited in place [DB-006]", async () => {
     const designer = await openDesigner(
       source(

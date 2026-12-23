@@ -75,6 +75,11 @@ export function requestMessages(i18n: I18n) {
       message: "Add the missing addresses",
       comment: "Button that opens fields for the environments in which an API has no address yet.",
     }),
+    baseUrlChange: i18n._({
+      id: "designers.source.baseUrlChange",
+      message: "Change the addresses",
+      comment: "Button that opens the addresses an API has in each environment, to change or remove them.",
+    }),
     baseUrlSet: i18n._({
       id: "designers.source.baseUrlSet",
       message: "Set the addresses",
@@ -85,6 +90,15 @@ export function requestMessages(i18n: I18n) {
       message: "The app cannot be edited now, so no address can be added.",
       comment: "Shown when the app's document is read-only or not loaded.",
     }),
+    hostRefused: (host: string) =>
+      i18n._({
+        id: "designers.source.hostRefused",
+        message:
+          "The plugin cannot reach {host}: a domain has at least two parts of letters, digits and hyphens, such as api.example.com.",
+        values: { host },
+        comment:
+          "Shown instead of the button that lets a plugin reach a host, when the host cannot be one of its domains.",
+      }),
     allowHost: (host: string) =>
       i18n._({
         id: "designers.source.allowHost",

@@ -253,6 +253,39 @@ export function renameFlow(docs: readonly LoadedDoc[], index: WhereUsedIndex, id
   ];
 }
 
+/**
+ * Renames a declared type (SCH-010) with every type expression that names it: in the plugin that declares it, or in
+ * the whole app for one of the app's (`owner` "").
+ */
+export function renameType(
+  docs: readonly LoadedDoc[],
+  index: WhereUsedIndex,
+  owner: string,
+  from: string,
+  to: string,
+): ChangeSet {
+  const home = docs.find((d) => d.pluginId === owner && d.kind === (owner === "" ? "app" : "plugin"));
+  const types = home?.json !== null && typeof home?.json === "object" ? (home.json as Record<string, unknown>) : {};
+  const declared = Array.isArray(types["types"]) ? (types["types"] as readonly unknown[]) : [];
+  const at = declared.findIndex((t) => (t as { readonly name?: unknown } | null)?.name === from);
+  if (home === undefined || at < 0) {
+    return [];
+  }
+  const replaced = (path: string, pointer: string, before: string, after: string) => [
+    { path, op: { op: "test", path: pointer, value: before } as const },
+    { path, op: { op: "replace", path: pointer, value: after } as const },
+  ];
+  const uses = index.usesOf("type", from).filter((u) => u.targetPluginId === owner);
+  const name = new RegExp(`\\b${from}\\b`, "g");
+  return group(docs, [
+    ...replaced(home.path, `/types/${at}/name`, from, to),
+    ...uses.flatMap((u) => {
+      const before = valueAt(docs, u);
+      return replaced(u.path, u.pointer, before, before.replace(name, to));
+    }),
+  ]);
+}
+
 function idOf(json: unknown): string | undefined {
   const id = json !== null && typeof json === "object" ? (json as Record<string, unknown>)["id"] : undefined;
   return typeof id === "string" ? id : undefined;

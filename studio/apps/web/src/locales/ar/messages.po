@@ -1090,6 +1090,12 @@ msgstr "{name} حساس، والحزمة لا تحمل أي سر: احفظ قي�
 msgid "assets.deleteUsed"
 msgstr "يعرض {name} {n, plural, zero {لا عناصر} one {عنصر واحد} two {عنصران} few {# عناصر} many {# عنصرًا} other {# عنصر}} في هذه الإضافة. حذفه يتركها بلا صورة حتى تختار غيرها."
 
+#. Error under the name of a type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.nameReserved"
+msgstr "{name} هو اسم نوع مدمج."
+
 #. Announced after a box was moved with the keyboard; x and y are canvas coordinates.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -2368,6 +2374,12 @@ msgstr "إضافة وجهة"
 msgid "tests.addExpect"
 msgstr "إضافة توقع"
 
+#. Button that adds a field to an object type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.addField"
+msgstr "إضافة حقل"
+
 #. Button that adds a field to a collection.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
@@ -2577,6 +2589,12 @@ msgstr "إضافة رمز"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.upstreams.add"
 msgstr "إضافة خدمة خلفية"
+
+#. Button that adds a value to an enum.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.addValue"
+msgstr "إضافة قيمة"
 
 #. Button that adds a configuration value.
 #. js-lingui-explicit-id
@@ -2919,6 +2937,12 @@ msgstr "المبلغ"
 msgid "design.unreadIconTokensNote"
 msgstr "حفظت نسخة سابقة من هذه الصفحة الأيقونات كرموز تصميم. لا تقرؤها أي أداة؛ أزلها."
 
+#. Shown beside the disabled button while an enum has no value or one without a name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.incompleteValues"
+msgstr "يحتاج التعداد إلى قيمة واحدة على الأقل، وكل قيمة إلى اسم."
+
 #. Shown when the experiment key is not a valid name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -3212,6 +3236,18 @@ msgstr "صفحات التطبيق"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.appState"
 msgstr "حالة التطبيق…"
+
+#. Title of the dialog on the app canvas with the types every plugin of the app can use.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.appTitle"
+msgstr "أنواع التطبيق"
+
+#. Button in the app canvas's Overview: opens the object types and enums the app declares for all its plugins (app.json).
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-canvas.messages.ts
+msgid "appCanvas.appTypes"
+msgstr "أنواع التطبيق…"
 
 #. Accessible name of the sidebar's app switcher; {name} is the app the areas below belong to.
 #. js-lingui-explicit-id
@@ -4206,6 +4242,12 @@ msgstr "تستدعيها"
 msgid "shell.api.camera"
 msgstr "الكاميرا"
 
+#. Button that closes a type dialog unchanged.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.cancel"
+msgstr "إلغاء"
+
 #. Button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -4517,6 +4559,12 @@ msgstr "تغيير النهاية"
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.changeProfile"
 msgstr "تغيير الملف"
+
+#. Button that opens the addresses an API has in each environment, to change or remove them.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlChange"
+msgstr "تغيير العناوين"
 
 #. Lane menu action: open the widget whose event starts the link, to change the event.
 #. js-lingui-explicit-id
@@ -4996,6 +5044,12 @@ msgstr "إغلاق"
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
 msgid "cmd.palette.close"
+msgstr "إغلاق"
+
+#. Accessible name of the button that closes a type dialog.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.close"
 msgstr "إغلاق"
 
 #. Button.
@@ -5868,6 +5922,12 @@ msgstr "اسم الحزمة"
 msgid "rustEditor.crateInvalid"
 msgstr "تبدأ أسماء الحزم بحرف وتتكوّن من حروف وأرقام و - و _."
 
+#. Button that declares the new type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.create"
+msgstr "إنشاء"
+
 #. Button that confirms creating a screen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -6408,6 +6468,12 @@ msgstr "مضيفو الروابط العميقة"
 msgid "shell.field.deep-link-schemes"
 msgstr "مخططات الروابط العميقة"
 
+#. Name of the fields in which the default value of an entry of a declared type is filled in.
+#. js-lingui-explicit-id
+#: apps/web/src/features/state-designer/state.messages.ts
+msgid "state.defaultForm"
+msgstr "القيمة الافتراضية"
+
 #. Parameter field label.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -6479,6 +6545,12 @@ msgstr "متراجع"
 #: apps/web/src/features/panels/motion-panel.messages.ts
 msgid "motion.delay"
 msgstr "التأخير (ms)"
+
+#. Button that deletes the type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.deleteAction"
+msgstr "حذف"
 
 #. Button that confirms deleting a screen.
 #. js-lingui-explicit-id
@@ -6612,6 +6684,18 @@ msgstr "هل تريد حذف هذا الأصل؟"
 msgid "localisation.delete-key.title"
 msgstr "هل تريد حذف مفتاح الترجمة هذا؟"
 
+#. Accessible name of the button that deletes a type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.remove"
+msgstr "حذف النوع {name}"
+
+#. Title of the question asked before a type is deleted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.deleteTitle"
+msgstr "هل تريد حذف النوع {name}؟"
+
 #. Menu item above a screen: delete it (asks first).
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/screen-header.messages.ts
@@ -6683,6 +6767,12 @@ msgstr "وسم الإضافة كمتقادمة"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.docsDeprecated"
 msgstr "متقادم"
+
+#. Label of the optional description of a type or a field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.description"
+msgstr "الوصف"
 
 #. Label of the page's description field (for developers, not shown in the app).
 #. js-lingui-explicit-id
@@ -7518,6 +7608,12 @@ msgstr "تحرير المتغيرات في مستند التطبيق"
 msgid "design.editTitle"
 msgstr "تعديل الرمز {token}"
 
+#. Accessible name of a type in the list and title of its dialog; {name} is the type's name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.edit"
+msgstr "تعديل النوع {name}"
+
 #. Shown while the inspector edits a size class's overrides (WGT-010).
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/layout-panel.messages.ts
@@ -7889,6 +7985,12 @@ msgstr "مسار الدخول"
 msgid "preview.frame.android-entry"
 msgstr "جهاز أندرويد اقتصادي"
 
+#. Choice of the kind of a new type: a fixed list of names.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.enumKind"
+msgstr "تعداد من القيم"
+
 #. Label of the environment picker of the releases, kill switch, experiments and flags pages.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -8207,6 +8309,12 @@ msgstr "كل مؤسسة في هذا التثبيت."
 msgid "appNavigation.linksHelp"
 msgstr "تستجيب كل صفحة بالفعل للعنوان {example} على المضيفين أدناه. يمنح المسار الصفحة عنوانًا خاصًا بها، وتأتي معاملاتها الأخرى من الاستعلام."
 
+#. Introduction of the app's types.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.appIntro"
+msgstr "يمكن لكل إضافة في التطبيق استخدام هذه الأنواع."
+
 #. One of five short stories under the sample screen on the sign-in page. Its sentence.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -8242,6 +8350,12 @@ msgstr "يحتاج كل تحذير إلى إقرار قبل أن يتابع ال
 #: apps/web/src/lib/commands/commands.messages.ts
 msgid "cmd.palette.scope.all"
 msgstr "الكل"
+
+#. Help under the new name of a type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.renameHelp"
+msgstr "كل ما يستخدم هذا النوع يتبع الاسم الجديد."
 
 #. Error: not exactly one control.
 #. js-lingui-explicit-id
@@ -8597,6 +8711,12 @@ msgstr "الحقل"
 msgid "panels.field"
 msgstr "الحقل {name}"
 
+#. Name of the group of a field that has no name yet; {number} is its place.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.field"
+msgstr "الحقل {number}"
+
 #. Label of a form field's name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/forms.messages.ts
@@ -8614,6 +8734,12 @@ msgstr "اسم الحقل"
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.dbFieldType"
 msgstr "نوع الحقل"
+
+#. Heading of an object type's fields.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.fields"
+msgstr "الحقول"
 
 #. Heading of the list of fields of a collection.
 #. js-lingui-explicit-id
@@ -9303,6 +9429,12 @@ msgstr "البدء"
 #: apps/web/src/features/onboarding/onboarding.messages.ts
 msgid "onboarding.progress"
 msgstr "تقدم البدء"
+
+#. Shown beside the disabled button while a field has no name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.incompleteFields"
+msgstr "أعطِ كل حقل اسمًا للمتابعة."
 
 #. Error when a stage has no valid duration.
 #. js-lingui-explicit-id
@@ -10842,6 +10974,12 @@ msgstr "مفتاح الإيقاف الطارئ"
 msgid "releases.killTitle"
 msgstr "مفتاح الإيقاف الطارئ"
 
+#. Label of the choice between an object and an enum.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.kind"
+msgstr "الصنف"
+
 #. Label of a step or expectation kind.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -11225,6 +11363,12 @@ msgstr "السماح لهذه الإضافة بالوصول إلى {host}"
 #: apps/web/src/features/panels/style.messages.ts
 msgid "style.tracking"
 msgstr "تباعد الأحرف"
+
+#. Help under the name of a new type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.nameHelp"
+msgstr "حروف وأرقام تبدأ بحرف كبير، مثل LoanOffer."
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -12419,6 +12563,12 @@ msgstr "ملّي ثانية"
 msgid "apps.mine"
 msgstr "تطبيقاتي"
 
+#. Label of the name of a type, a field or a value.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.name"
+msgstr "الاسم"
+
 #. Label: the scenario name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -13006,6 +13156,12 @@ msgstr "مسار الرمز الجديد"
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.themeNewPath"
 msgstr "مسار الرمز الجديد، مثل color.accent"
+
+#. Button and title of the dialog that declares a new type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.newType"
+msgstr "نوع جديد"
 
 #. Result of reading a DTCG file against the theme: tokens the theme lacks, tokens with another value or type, tokens it already has as they are, and tokens left out.
 #. js-lingui-explicit-id
@@ -13667,6 +13823,12 @@ msgstr "لا توجد مفاتيح ترجمة للعرض."
 msgid "data.noSchemas"
 msgstr "لا يستخدم هذا المصدر أي نوع من أنواع الإضافة."
 
+#. Shown when the plugin or the app declares no type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.none"
+msgstr "لا توجد أنواع بعد. يسمّي النوع كائنًا مع حقوله، أو القيم التي يمكن أن يأخذها التعداد."
+
 #. Error under the name field: the app declares no variable of this name, so the server refuses it.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -14021,6 +14183,12 @@ msgstr "لا شيء هنا بعد"
 msgid "appCanvas.search.nothing"
 msgstr "لا شيء في التطبيق يطابق."
 
+#. Text of the question asked before a type is deleted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.deleteText"
+msgstr "لا شيء في التطبيق يستخدمه."
+
 #. Text of the question before a flow is deleted.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/flows.messages.ts
@@ -14212,6 +14380,12 @@ msgstr "الرقم المطلوب اختياره: {n}"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.auth.oauth"
 msgstr "بيانات اعتماد عميل OAuth"
+
+#. Choice of the kind of a new type, and its mark in the list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.object"
+msgstr "كائن له حقول"
 
 #. Heading of the occurrences table.
 #. js-lingui-explicit-id
@@ -16936,6 +17110,12 @@ msgstr "إزالة العنصر"
 msgid "designers.dbRemoveField"
 msgstr "إزالة الحقل"
 
+#. Accessible name of the button that removes a field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.removeField"
+msgstr "إزالة الحقل {name}"
+
 #. Button that removes a group of conditions.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-values.messages.ts
@@ -17134,6 +17314,12 @@ msgstr "إزالة الرمز {token}"
 msgid "gateway.bind.remove"
 msgstr "إزالة القيمة"
 
+#. Accessible name of the button that removes a value of an enum.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.removeValue"
+msgstr "إزالة القيمة {name}"
+
 #. Button that removes a variant.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -17181,6 +17367,12 @@ msgstr "خصائص محذوفة"
 #: apps/web/src/features/library/library.messages.ts
 msgid "library.adopt.removedSlots"
 msgstr "فتحات محذوفة"
+
+#. Button that renames the type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.renameAction"
+msgstr "إعادة التسمية"
 
 #. Button that confirms renaming a screen.
 #. js-lingui-explicit-id
@@ -17235,6 +17427,12 @@ msgstr "إعادة تسمية الشاشة"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.settingsCaption"
 msgstr "أعد تسمية المؤسسة وافتح كل صفحات الإدارة."
+
+#. Accessible name of the button and title of the dialog that renames a type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.rename"
+msgstr "إعادة تسمية النوع {name}"
 
 #. Accessible name of the percentile chart.
 #. js-lingui-explicit-id
@@ -18116,6 +18314,12 @@ msgstr "عدم تطابق نسبة العينة: التوزيع الملاحظ �
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.scene.shop-colour"
 msgstr "رملي"
+
+#. Button that writes the changes of a type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.save"
+msgstr "حفظ"
 
 #. Button.
 #. js-lingui-explicit-id
@@ -19034,6 +19238,12 @@ msgstr "حساس"
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.dbSensitive"
 msgstr "حساس"
+
+#. Checkbox of a field whose value must not be recorded.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.sensitive"
+msgstr "حساس: لا يظهر أبدًا في السجلات أو التحليلات أو التسجيلات"
 
 #. Switch marking a value as sensitive; only gateway values may be.
 #. js-lingui-explicit-id
@@ -21921,6 +22131,12 @@ msgstr "تعذّر حفظ التثبيت."
 msgid "security.pinsNote"
 msgstr "التثبيتات جزء من بيانات الجذر الوصفية الموقعة الناتجة عن مراسم المفاتيح دون اتصال. ولا تُعرض هنا؛ اتبع دليل التشغيل لقراءتها من الجذر."
 
+#. Shown instead of the button that lets a plugin reach a host, when the host cannot be one of its domains.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.hostRefused"
+msgstr "لا يمكن للإضافة الوصول إلى {host}: يتكون النطاق من جزأين على الأقل من الحروف والأرقام والشرطات، مثل api.example.com."
+
 #. Shown when there is no action graph to choose.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-operations.messages.ts
@@ -22600,6 +22816,12 @@ msgstr "السمات وطبقات العلامة"
 msgid "history.empty"
 msgstr "لا توجد لقطات بعد."
 
+#. Error under the name of a type; a plugin's types and the app's share their names.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.nameTaken"
+msgstr "يوجد بالفعل نوع باسم {name} في هذه الإضافة أو في التطبيق."
+
 #. Help under the list of collections when there is none.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-values.messages.ts
@@ -23110,6 +23332,12 @@ msgstr "سُجّل الدخول في هذه الجلسة بكلمة مرور ف�
 msgid "library.parameters.none"
 msgstr "لا يطلب هذا القالب أي معاملات."
 
+#. Error under a field or a value whose name another one of the type has.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.partTaken"
+msgstr "يحتوي هذا النوع بالفعل على عنصر بهذا الاسم."
+
 #. Shown when the build of a version declared no capabilities.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
@@ -23506,6 +23734,12 @@ msgstr "حاول مرة أخرى"
 msgid "problems.why.duplicateRoute"
 msgstr "تستخدم شاشتان اسم المسار نفسه؛ أسماء المسارات فريدة في التطبيق. أعد تسمية إحداهما في إعدادات الصفحة (المسار)."
 
+#. Label of the type of a field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.fieldType"
+msgstr "النوع"
+
 #. Section of the state designer: the value's type, whether it is a list or a map, and whether it may be empty.
 #. js-lingui-explicit-id
 #: apps/web/src/features/state-designer/state.messages.ts
@@ -23601,6 +23835,12 @@ msgstr "اكتب اسمًا أو مسارًا أو مفتاحًا: كل نتيج
 #: apps/web/src/features/state-designer/state.messages.ts
 msgid "state.rawType"
 msgstr "تعبير النوع"
+
+#. Heading of the list of the object types and enums a plugin or the app declares.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.heading"
+msgstr "الأنواع"
 
 #. Link to the typography page.
 #. js-lingui-explicit-id
@@ -23908,6 +24148,24 @@ msgstr "استخدم 12 حرفًا على الأقل."
 msgid "preview.customFrameAdd"
 msgstr "استخدم الإطار"
 
+#. Error under the name of a type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.nameForm"
+msgstr "استخدم الحروف والأرقام فقط، على أن يبدأ الاسم بحرف كبير، وبحد أقصى 64 حرفًا."
+
+#. Error under a value of an enum.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.valueForm"
+msgstr "استخدم الحروف والأرقام فقط، على أن تبدأ القيمة بحرف، وبحد أقصى 64 حرفًا."
+
+#. Error under the name of a field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.fieldForm"
+msgstr "استخدم الحروف والأرقام فقط، على أن يبدأ الاسم بحرف صغير، وبحد أقصى 64 حرفًا."
+
 #. Shown when a shell's or a tab's key has a form that is not allowed.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-navigation.messages.ts
@@ -24136,6 +24394,12 @@ msgstr "القيمة"
 msgid "actionGraph.literal"
 msgstr "قيمة"
 
+#. Accessible name of one value of an enum; {number} is its place.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.value"
+msgstr "القيمة {number}"
+
 #. Field label.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -24201,6 +24465,12 @@ msgstr "نوع القيمة"
 #: apps/web/src/features/designers/source-loading.messages.ts
 msgid "designers.source.mockEmpty"
 msgstr "القيمة دون بيانات"
+
+#. Heading of an enum's values.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.values"
+msgstr "القيم"
 
 #. Column heading: the segments a flag has its own value for.
 #. js-lingui-explicit-id
@@ -24626,7 +24896,7 @@ msgstr "ما يوافق عليه التطبيق لإضافاته. يجب إدر�
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source.messages.ts
 msgid "designers.source.typeHelp"
-msgstr "ما يقرؤه التطبيق من هذا المصدر. عرّف أنواعك في الإضافة أو في التطبيق."
+msgstr "ما يقرؤه التطبيق من هذا المصدر. عرّف أنواعك الخاصة ضمن المحررات › البيانات › الأنواع."
 
 #. Caption of the table of the app's limits and their usage.
 #. js-lingui-explicit-id

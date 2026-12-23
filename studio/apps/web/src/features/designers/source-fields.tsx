@@ -5,6 +5,7 @@ import { Button, Field, Icon, Input, Select, type SelectOption, Textarea } from 
 import { Switch } from "@plux/ui/components/switch";
 import { lazy, type ReactElement, type ReactNode, Suspense, useId, useState } from "react";
 import { type Container, composeType, parseType } from "../state-designer/state-model.ts";
+import type { SourceMessages } from "./source.messages.ts";
 import { useProblem, useSource } from "./source-context.tsx";
 import { exprOf, freeName, getAt, inMode, modeOf, type Path, renameKey, type ValueMode } from "./source-model.ts";
 import { typeNames } from "./source-types.ts";
@@ -149,28 +150,32 @@ export function Problem({ text: message }: { readonly text: string | undefined }
 
 type ShapeChoice = `${Container}${"" | "?"}`;
 
-/** A type, chosen from the app's own types and the built-in ones: how many, then of what. */
-export function TypeField(
-  p: FieldProps & {
-    /** Offers "None", which removes the type. */
-    readonly optional?: boolean;
-    readonly onType?: (type: string) => void;
-  },
-): ReactElement {
-  const { source, set, canEdit, types, m } = useSource();
-  const problem = useProblem(p.path);
-  const value = text(getAt(source, p.path));
-  const parts = parseType(value);
-  const write = (next: string | undefined) =>
-    next !== undefined && p.onType !== undefined ? p.onType(next) : set(p.path, next);
-  if (value !== "" && parts === undefined) {
+/**
+ * A type expression in two lists: how many, then of what, from the declared types and the built-in ones. One the lists
+ * cannot say, such as a list of lists, is edited as text.
+ */
+export function TypePicker(p: {
+  readonly label: string;
+  readonly help?: string | undefined;
+  readonly problem?: string | undefined;
+  /** The expression; empty for none. */
+  readonly value: string;
+  readonly names: readonly string[];
+  readonly disabled: boolean;
+  /** Offers "None", which removes the type. */
+  readonly optional?: boolean;
+  readonly m: SourceMessages;
+  readonly onChange: (type: string | undefined) => void;
+}): ReactElement {
+  const { m, names } = p;
+  const parts = parseType(p.value);
+  if (p.value !== "" && parts === undefined) {
     return (
-      <Field label={p.label} description={p.help} error={problem}>
-        <Input dir="ltr" value={value} disabled={!canEdit} onChange={(e) => write(e.target.value)} />
+      <Field label={p.label} description={p.help} error={p.problem}>
+        <Input dir="ltr" value={p.value} disabled={p.disabled} onChange={(e) => p.onChange(e.target.value)} />
       </Field>
     );
   }
-  const names = typeNames(types);
   const base = parts?.base ?? NONE;
   const options = [
     ...(p.optional === true || parts === undefined ? [{ value: NONE, label: m.typeNone }] : []),
@@ -192,25 +197,51 @@ export function TypeField(
           label={m.typeShapeOf(p.label)}
           options={shapes}
           value={parts === undefined ? "single" : `${parts.container}${parts.nullable ? "?" : ""}`}
-          disabled={!canEdit || parts === undefined}
+          disabled={p.disabled || parts === undefined}
           onValueChange={(v) =>
             parts !== undefined &&
-            write(composeType({ ...parts, container: v.replace("?", "") as Container, nullable: v.endsWith("?") }))
+            p.onChange(composeType({ ...parts, container: v.replace("?", "") as Container, nullable: v.endsWith("?") }))
           }
         />
         <Select
           label={m.typeOf(p.label)}
           options={options}
           value={base}
-          disabled={!canEdit}
+          disabled={p.disabled}
           onValueChange={(v) =>
-            write(v === NONE ? undefined : composeType({ container: "single", nullable: false, ...parts, base: v }))
+            p.onChange(
+              v === NONE ? undefined : composeType({ container: "single", nullable: false, ...parts, base: v }),
+            )
           }
         />
       </div>
       {p.help !== undefined && <p className="text-caption text-muted-foreground">{p.help}</p>}
-      <Problem text={problem} />
+      <Problem text={p.problem} />
     </fieldset>
+  );
+}
+
+/** The type at a path of the source, chosen from the plugin's and the app's own types and the built-in ones. */
+export function TypeField(
+  p: FieldProps & {
+    /** Offers "None", which removes the type. */
+    readonly optional?: boolean;
+    readonly onType?: (type: string) => void;
+  },
+): ReactElement {
+  const { source, set, canEdit, types, m } = useSource();
+  return (
+    <TypePicker
+      label={p.label}
+      help={p.help}
+      problem={useProblem(p.path)}
+      value={text(getAt(source, p.path))}
+      names={typeNames(types)}
+      disabled={!canEdit}
+      optional={p.optional === true}
+      m={m}
+      onChange={(next) => (next !== undefined && p.onType !== undefined ? p.onType(next) : set(p.path, next))}
+    />
   );
 }
 

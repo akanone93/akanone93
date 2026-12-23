@@ -14,6 +14,7 @@ import { documentJson } from "../plugin-canvas/plugin-model.ts";
 import { uuidv7 } from "../plugin-canvas/screens.ts";
 import { timelineMessages } from "../plugin-canvas/timelines.messages.ts";
 import { timelinesOf } from "../plugin-canvas/timelines.ts";
+import { declaredTypes } from "../state-designer/state-model.ts";
 import { FoldCard, FoldList } from "./fold.tsx";
 import { formsMessages } from "./forms.messages.ts";
 import { formsOf } from "./forms-model.ts";
@@ -622,6 +623,7 @@ export function PageSettingsTab(props: {
     session.edit(path, (d) => recipe(d as Obj), { group: `page:${page.id}:${field}:${burst.current}` });
   };
   const plugin = docs.find((d) => d.kind === "plugin");
+  const app = props.appDocuments?.find((d) => d.kind === "app");
   const entry = isObj(plugin?.json) && plugin.json["entryPage"] === page.id;
   const ownPages = docs.filter((d) => d.kind === "page");
   const ownIds = new Set(
@@ -687,9 +689,11 @@ export function PageSettingsTab(props: {
     <FoldList scope="page" first="page">
       <div className="prop-pane page-settings">
         <datalist id="page-types">
-          {baseTypes.map((t) => (
-            <option key={t} value={t} />
-          ))}
+          {[...declaredTypes(plugin?.json, app === undefined ? undefined : documentJson(app)), ...baseTypes].map(
+            (t) => (
+              <option key={t} value={t} />
+            ),
+          )}
         </datalist>
         <PageSection
           page={page}

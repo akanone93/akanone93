@@ -1090,6 +1090,12 @@ msgstr "{name} is sensitive, and a bundle carries no secret: keep it as a server
 msgid "assets.deleteUsed"
 msgstr "{name} is shown by {n, plural, one {# widget} other {# widgets}} of this plugin. Deleting it leaves them without an image until you pick another."
 
+#. Error under the name of a type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.nameReserved"
+msgstr "{name} is the name of a built-in type."
+
 #. Announced after a box was moved with the keyboard; x and y are canvas coordinates.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -2368,6 +2374,12 @@ msgstr "Add destination"
 msgid "tests.addExpect"
 msgstr "Add expectation"
 
+#. Button that adds a field to an object type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.addField"
+msgstr "Add field"
+
 #. Button that adds a field to a collection.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
@@ -2577,6 +2589,12 @@ msgstr "Add token"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.upstreams.add"
 msgstr "Add upstream"
+
+#. Button that adds a value to an enum.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.addValue"
+msgstr "Add value"
 
 #. Button that adds a configuration value.
 #. js-lingui-explicit-id
@@ -2919,6 +2937,12 @@ msgstr "Amount"
 msgid "design.unreadIconTokensNote"
 msgstr "An earlier version of this page saved icons as design tokens. No widget reads them; remove them."
 
+#. Shown beside the disabled button while an enum has no value or one without a name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.incompleteValues"
+msgstr "An enum needs at least one value, and every value a name."
+
 #. Shown when the experiment key is not a valid name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -3212,6 +3236,18 @@ msgstr "App pages"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.appState"
 msgstr "App state…"
+
+#. Title of the dialog on the app canvas with the types every plugin of the app can use.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.appTitle"
+msgstr "App types"
+
+#. Button in the app canvas's Overview: opens the object types and enums the app declares for all its plugins (app.json).
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-canvas.messages.ts
+msgid "appCanvas.appTypes"
+msgstr "App types…"
 
 #. Accessible name of the sidebar's app switcher; {name} is the app the areas below belong to.
 #. js-lingui-explicit-id
@@ -4206,6 +4242,12 @@ msgstr "Called by"
 msgid "shell.api.camera"
 msgstr "Camera"
 
+#. Button that closes a type dialog unchanged.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.cancel"
+msgstr "Cancel"
+
 #. Button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -4517,6 +4559,12 @@ msgstr "Change end"
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.changeProfile"
 msgstr "Change profile"
+
+#. Button that opens the addresses an API has in each environment, to change or remove them.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.baseUrlChange"
+msgstr "Change the addresses"
 
 #. Lane menu action: open the widget whose event starts the link, to change the event.
 #. js-lingui-explicit-id
@@ -4996,6 +5044,12 @@ msgstr "Close"
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
 msgid "cmd.palette.close"
+msgstr "Close"
+
+#. Accessible name of the button that closes a type dialog.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.close"
 msgstr "Close"
 
 #. Button.
@@ -5868,6 +5922,12 @@ msgstr "Crate name"
 msgid "rustEditor.crateInvalid"
 msgstr "Crate names start with a letter and use letters, digits, - and _."
 
+#. Button that declares the new type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.create"
+msgstr "Create"
+
 #. Button that confirms creating a screen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -6408,6 +6468,12 @@ msgstr "Deep-link hosts"
 msgid "shell.field.deep-link-schemes"
 msgstr "Deep-link schemes"
 
+#. Name of the fields in which the default value of an entry of a declared type is filled in.
+#. js-lingui-explicit-id
+#: apps/web/src/features/state-designer/state.messages.ts
+msgid "state.defaultForm"
+msgstr "Default"
+
 #. Parameter field label.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -6479,6 +6545,12 @@ msgstr "Degraded"
 #: apps/web/src/features/panels/motion-panel.messages.ts
 msgid "motion.delay"
 msgstr "Delay (ms)"
+
+#. Button that deletes the type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.deleteAction"
+msgstr "Delete"
 
 #. Button that confirms deleting a screen.
 #. js-lingui-explicit-id
@@ -6612,6 +6684,18 @@ msgstr "Delete this asset?"
 msgid "localisation.delete-key.title"
 msgstr "Delete this translation key?"
 
+#. Accessible name of the button that deletes a type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.remove"
+msgstr "Delete type {name}"
+
+#. Title of the question asked before a type is deleted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.deleteTitle"
+msgstr "Delete type {name}?"
+
 #. Menu item above a screen: delete it (asks first).
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/screen-header.messages.ts
@@ -6683,6 +6767,12 @@ msgstr "Deprecate plugin"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.docsDeprecated"
 msgstr "deprecated"
+
+#. Label of the optional description of a type or a field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.description"
+msgstr "Description"
 
 #. Label of the page's description field (for developers, not shown in the app).
 #. js-lingui-explicit-id
@@ -7518,6 +7608,12 @@ msgstr "Edit the variables in the app document"
 msgid "design.editTitle"
 msgstr "Edit token {token}"
 
+#. Accessible name of a type in the list and title of its dialog; {name} is the type's name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.edit"
+msgstr "Edit type {name}"
+
 #. Shown while the inspector edits a size class's overrides (WGT-010).
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/layout-panel.messages.ts
@@ -7889,6 +7985,12 @@ msgstr "Entry route"
 msgid "preview.frame.android-entry"
 msgstr "Entry-level Android"
 
+#. Choice of the kind of a new type: a fixed list of names.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.enumKind"
+msgstr "Enum of values"
+
 #. Label of the environment picker of the releases, kill switch, experiments and flags pages.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -8207,6 +8309,12 @@ msgstr "Every organisation of this installation."
 msgid "appNavigation.linksHelp"
 msgstr "Every page already answers {example} on the hosts below. A path gives a page an address of its own; its other parameters come from the query."
 
+#. Introduction of the app's types.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.appIntro"
+msgstr "Every plugin of the app can use these types."
+
 #. One of five short stories under the sample screen on the sign-in page. Its sentence.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -8242,6 +8350,12 @@ msgstr "Every warning needs an acknowledgement before the release can continue."
 #: apps/web/src/lib/commands/commands.messages.ts
 msgid "cmd.palette.scope.all"
 msgstr "Everything"
+
+#. Help under the new name of a type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.renameHelp"
+msgstr "Everything that uses this type follows the new name."
 
 #. Error: not exactly one control.
 #. js-lingui-explicit-id
@@ -8597,6 +8711,12 @@ msgstr "Field"
 msgid "panels.field"
 msgstr "Field {name}"
 
+#. Name of the group of a field that has no name yet; {number} is its place.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.field"
+msgstr "Field {number}"
+
 #. Label of a form field's name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/forms.messages.ts
@@ -8614,6 +8734,12 @@ msgstr "Field name"
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.dbFieldType"
 msgstr "Field type"
+
+#. Heading of an object type's fields.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.fields"
+msgstr "Fields"
 
 #. Heading of the list of fields of a collection.
 #. js-lingui-explicit-id
@@ -9303,6 +9429,12 @@ msgstr "Getting started"
 #: apps/web/src/features/onboarding/onboarding.messages.ts
 msgid "onboarding.progress"
 msgstr "Getting started progress"
+
+#. Shown beside the disabled button while a field has no name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.incompleteFields"
+msgstr "Give every field a name to go on."
 
 #. Error when a stage has no valid duration.
 #. js-lingui-explicit-id
@@ -10842,6 +10974,12 @@ msgstr "Kill switch"
 msgid "releases.killTitle"
 msgstr "Kill switch"
 
+#. Label of the choice between an object and an enum.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.kind"
+msgstr "Kind"
+
 #. Label of a step or expectation kind.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -11225,6 +11363,12 @@ msgstr "Let this plugin reach {host}"
 #: apps/web/src/features/panels/style.messages.ts
 msgid "style.tracking"
 msgstr "Letter spacing"
+
+#. Help under the name of a new type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.nameHelp"
+msgstr "Letters and digits starting with a capital letter, such as LoanOffer."
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -12419,6 +12563,12 @@ msgstr "ms"
 msgid "apps.mine"
 msgstr "My apps"
 
+#. Label of the name of a type, a field or a value.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.name"
+msgstr "Name"
+
 #. Label: the scenario name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -13006,6 +13156,12 @@ msgstr "New token path"
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.themeNewPath"
 msgstr "New token path, for example color.accent"
+
+#. Button and title of the dialog that declares a new type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.newType"
+msgstr "New type"
 
 #. Result of reading a DTCG file against the theme: tokens the theme lacks, tokens with another value or type, tokens it already has as they are, and tokens left out.
 #. js-lingui-explicit-id
@@ -13667,6 +13823,12 @@ msgstr "No translation keys to show."
 msgid "data.noSchemas"
 msgstr "No type of the plugin is used by this source."
 
+#. Shown when the plugin or the app declares no type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.none"
+msgstr "No types yet. A type names an object with its fields, or the values an enum can take."
+
 #. Error under the name field: the app declares no variable of this name, so the server refuses it.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -14021,6 +14183,12 @@ msgstr "Nothing here yet"
 msgid "appCanvas.search.nothing"
 msgstr "Nothing in the app matches."
 
+#. Text of the question asked before a type is deleted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.deleteText"
+msgstr "Nothing in the app uses it."
+
 #. Text of the question before a flow is deleted.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/flows.messages.ts
@@ -14212,6 +14380,12 @@ msgstr "Number to pick: {n}"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.auth.oauth"
 msgstr "OAuth client credentials"
+
+#. Choice of the kind of a new type, and its mark in the list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.object"
+msgstr "Object with fields"
 
 #. Heading of the occurrences table.
 #. js-lingui-explicit-id
@@ -16936,6 +17110,12 @@ msgstr "Remove entry"
 msgid "designers.dbRemoveField"
 msgstr "Remove field"
 
+#. Accessible name of the button that removes a field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.removeField"
+msgstr "Remove field {name}"
+
 #. Button that removes a group of conditions.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-values.messages.ts
@@ -17134,6 +17314,12 @@ msgstr "Remove token {token}"
 msgid "gateway.bind.remove"
 msgstr "Remove value"
 
+#. Accessible name of the button that removes a value of an enum.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.removeValue"
+msgstr "Remove value {name}"
+
 #. Button that removes a variant.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -17181,6 +17367,12 @@ msgstr "Removed props"
 #: apps/web/src/features/library/library.messages.ts
 msgid "library.adopt.removedSlots"
 msgstr "Removed slots"
+
+#. Button that renames the type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.renameAction"
+msgstr "Rename"
 
 #. Button that confirms renaming a screen.
 #. js-lingui-explicit-id
@@ -17235,6 +17427,12 @@ msgstr "Rename screen"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.settingsCaption"
 msgstr "Rename the organisation and open every administration page."
+
+#. Accessible name of the button and title of the dialog that renames a type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.rename"
+msgstr "Rename type {name}"
 
 #. Accessible name of the percentile chart.
 #. js-lingui-explicit-id
@@ -18116,6 +18314,12 @@ msgstr "Sample ratio mismatch: the observed split differs from the planned one. 
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.scene.shop-colour"
 msgstr "Sand"
+
+#. Button that writes the changes of a type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.save"
+msgstr "Save"
 
 #. Button.
 #. js-lingui-explicit-id
@@ -19034,6 +19238,12 @@ msgstr "Sensitive"
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.dbSensitive"
 msgstr "Sensitive"
+
+#. Checkbox of a field whose value must not be recorded.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.sensitive"
+msgstr "Sensitive: never in logs, analytics or replays"
 
 #. Switch marking a value as sensitive; only gateway values may be.
 #. js-lingui-explicit-id
@@ -21921,6 +22131,12 @@ msgstr "The pin could not be saved."
 msgid "security.pinsNote"
 msgstr "The pins are part of the signed root metadata from the offline key ceremony. They are not listed here; follow the runbook to read them from the root."
 
+#. Shown instead of the button that lets a plugin reach a host, when the host cannot be one of its domains.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.hostRefused"
+msgstr "The plugin cannot reach {host}: a domain has at least two parts of letters, digits and hyphens, such as api.example.com."
+
 #. Shown when there is no action graph to choose.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-operations.messages.ts
@@ -22600,6 +22816,12 @@ msgstr "Themes and brand overlays"
 msgid "history.empty"
 msgstr "There are no snapshots yet."
 
+#. Error under the name of a type; a plugin's types and the app's share their names.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.nameTaken"
+msgstr "There is already a type named {name} in this plugin or the app."
+
 #. Help under the list of collections when there is none.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-values.messages.ts
@@ -23110,6 +23332,12 @@ msgstr "This session was signed in with a password only. Sign out, then sign in 
 msgid "library.parameters.none"
 msgstr "This template asks for no parameters."
 
+#. Error under a field or a value whose name another one of the type has.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.partTaken"
+msgstr "This type already has one of this name."
+
 #. Shown when the build of a version declared no capabilities.
 #. js-lingui-explicit-id
 #: apps/web/src/features/functions/functions.messages.ts
@@ -23506,6 +23734,12 @@ msgstr "Try again"
 msgid "problems.why.duplicateRoute"
 msgstr "Two screens use the same route name; route names are unique in the app. Rename one in its Page settings (Route)."
 
+#. Label of the type of a field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.fieldType"
+msgstr "Type"
+
 #. Section of the state designer: the value's type, whether it is a list or a map, and whether it may be empty.
 #. js-lingui-explicit-id
 #: apps/web/src/features/state-designer/state.messages.ts
@@ -23601,6 +23835,12 @@ msgstr "Type a name, a route or a key: each result says where it is used, and op
 #: apps/web/src/features/state-designer/state.messages.ts
 msgid "state.rawType"
 msgstr "Type expression"
+
+#. Heading of the list of the object types and enums a plugin or the app declares.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.heading"
+msgstr "Types"
 
 #. Link to the typography page.
 #. js-lingui-explicit-id
@@ -23908,6 +24148,24 @@ msgstr "Use at least 12 characters."
 msgid "preview.customFrameAdd"
 msgstr "Use frame"
 
+#. Error under the name of a type.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.nameForm"
+msgstr "Use letters and digits only, starting with a capital letter, 64 characters at most."
+
+#. Error under a value of an enum.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.valueForm"
+msgstr "Use letters and digits only, starting with a letter, 64 characters at most."
+
+#. Error under the name of a field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.fieldForm"
+msgstr "Use letters and digits only, starting with a small letter, 64 characters at most."
+
 #. Shown when a shell's or a tab's key has a form that is not allowed.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-navigation.messages.ts
@@ -24136,6 +24394,12 @@ msgstr "Value"
 msgid "actionGraph.literal"
 msgstr "Value"
 
+#. Accessible name of one value of an enum; {number} is its place.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.value"
+msgstr "Value {number}"
+
 #. Field label.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -24201,6 +24465,12 @@ msgstr "Value type"
 #: apps/web/src/features/designers/source-loading.messages.ts
 msgid "designers.source.mockEmpty"
 msgstr "Value without data"
+
+#. Heading of an enum's values.
+#. js-lingui-explicit-id
+#: apps/web/src/features/types/types.messages.ts
+msgid "types.values"
+msgstr "Values"
 
 #. Column heading: the segments a flag has its own value for.
 #. js-lingui-explicit-id
@@ -24626,7 +24896,7 @@ msgstr "What the app approves for its plugins. Device APIs must be listed; witho
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source.messages.ts
 msgid "designers.source.typeHelp"
-msgstr "What the app reads from this source. Declare your own types in the plugin or the app."
+msgstr "What the app reads from this source. Declare your own types under Editors › Data › Types."
 
 #. Caption of the table of the app's limits and their usage.
 #. js-lingui-explicit-id

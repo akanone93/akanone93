@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import type { Messages } from "@lingui/core";
 import { createStudioI18n } from "@plux/i18n";
-import { createMemoryHistory } from "@tanstack/react-router";
+import { createMemoryHistory, type RouterHistory } from "@tanstack/react-router";
 import { render } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
 import { Profiler, StrictMode } from "react";
@@ -33,6 +33,8 @@ export interface Upstream extends UpstreamData {
   strict?: boolean;
   /** Called at each commit that rendered something, from React's own profiler. */
   onCommit?: () => void;
+  /** The router's history; in memory by default, which hears nothing of the browser unloading the page. */
+  history?: RouterHistory;
 }
 
 /** Renders the whole app at `path` against the in-memory upstream. */
@@ -40,7 +42,7 @@ export function renderApp(path: string, state: Upstream = {}) {
   configureZod();
   const session = createSession("/api", createUpstream(state), createObjectStore(state));
   const studio = createStudioI18n({ load: async () => loadSourceCatalogue(), pseudo: false });
-  const history = createMemoryHistory({ initialEntries: [path] });
+  const history = state.history ?? createMemoryHistory({ initialEntries: [path] });
   const router = createAppRouter(
     {
       session,

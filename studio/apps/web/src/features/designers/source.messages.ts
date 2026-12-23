@@ -107,7 +107,7 @@ export function sourceMessages(i18n: I18n) {
     }),
     typeHelp: i18n._({
       id: "designers.source.typeHelp",
-      message: "What the app reads from this source. Declare your own types in the plugin or the app.",
+      message: "What the app reads from this source. Declare your own types under Editors › Data › Types.",
       comment: "Help under the type of a data source.",
     }),
     cancel: i18n._({

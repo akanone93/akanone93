@@ -4,13 +4,22 @@
 import { Button, Field, Icon, Input, Select, Textarea } from "@plux/ui";
 import { type ReactElement, useState } from "react";
 import { parseType } from "../state-designer/state-model.ts";
+import type { SourceMessages } from "./source.messages.ts";
 import { useProblem, useSource } from "./source-context.tsx";
 import { Problem } from "./source-fields.tsx";
 import { getAt, type Path } from "./source-model.ts";
-import { emptyOf, type Shape, shapeOf } from "./source-types.ts";
+import { emptyOf, type Shape, shapeOf, type TypeDecl } from "./source-types.ts";
 import { isObject } from "./use-document.ts";
 
+/** What a value's fields need of the editor they are in. */
+export interface ValueForm {
+  readonly canEdit: boolean;
+  readonly types: readonly TypeDecl[];
+  readonly m: SourceMessages;
+}
+
 interface ValueProps {
+  readonly form: ValueForm;
   readonly type: string;
   readonly label: string;
   readonly value: unknown;
@@ -19,7 +28,8 @@ interface ValueProps {
 }
 
 /** A value as JSON text: what is typed stays as typed, and each text that is JSON is written. */
-export function JsonText(p: {
+function JsonArea(p: {
+  readonly form: Pick<ValueForm, "canEdit" | "m">;
   readonly label: string;
   readonly value: unknown;
   readonly rows?: number;
@@ -30,7 +40,7 @@ export function JsonText(p: {
   readonly onClear?: () => void;
   readonly onChange: (value: unknown) => void;
 }): ReactElement {
-  const { canEdit, m } = useSource();
+  const { canEdit, m } = p.form;
   const [text, setText] = useState(() => (p.value === undefined ? "" : JSON.stringify(p.value, null, 2)));
   const [bad, setBad] = useState(false);
   return (
@@ -59,8 +69,13 @@ export function JsonText(p: {
   );
 }
 
+/** A value of the data source as JSON text. */
+export function JsonText(p: Omit<Parameters<typeof JsonArea>[0], "form">): ReactElement {
+  return <JsonArea {...p} form={useSource()} />;
+}
+
 function ListValue(p: ValueProps & { readonly item: string }): ReactElement {
-  const { canEdit, types, m } = useSource();
+  const { canEdit, types, m } = p.form;
   const items = Array.isArray(p.value) ? (p.value as readonly unknown[]) : [];
   return (
     <fieldset className="sheet-card-row">
@@ -74,6 +89,7 @@ function ListValue(p: ValueProps & { readonly item: string }): ReactElement {
         >
           <div className="min-w-0 flex-1">
             <TypedValue
+              form={p.form}
               type={p.item}
               label={m.item(String(i + 1))}
               value={item}
@@ -111,6 +127,10 @@ function ObjectValue(
   p: ValueProps & { readonly fields: Extract<Shape, { readonly kind: "object" }>["fields"] },
 ): ReactElement {
   const value = isObject(p.value) ? p.value : {};
+  // The first field filled in of an object that is not there makes the whole object.
+  const whole = isObject(p.value)
+    ? p.value
+    : Object.fromEntries(p.fields.map((f) => [f.name, emptyOf(f.type, p.form.types, p.depth + 1)]));
   return (
     <fieldset className="sheet-card-row">
       <legend className="px-1 text-sm font-medium">{p.label}</legend>
@@ -118,11 +138,12 @@ function ObjectValue(
         {p.fields.map((f) => (
           <TypedValue
             key={f.name}
+            form={p.form}
             type={f.type}
             label={f.name}
             value={value[f.name]}
             depth={p.depth + 1}
-            onChange={(v) => p.onChange({ ...value, [f.name]: v })}
+            onChange={(v) => p.onChange({ ...whole, [f.name]: v })}
           />
         ))}
       </div>
@@ -132,7 +153,7 @@ function ObjectValue(
 
 /** A literal of a type as fields: an object's one by one, a list's item by item (DAT-001). */
 function TypedValue(p: ValueProps): ReactElement {
-  const { canEdit, types, m } = useSource();
+  const { canEdit, types, m } = p.form;
   const shape = shapeOf(p.type, types, p.depth);
   const nothing = parseType(p.type)?.nullable === true ? null : undefined;
   switch (shape.kind) {
@@ -141,7 +162,7 @@ function TypedValue(p: ValueProps): ReactElement {
     case "object":
       return <ObjectValue {...p} fields={shape.fields} />;
     case "json":
-      return <JsonText label={m.jsonOf(p.label)} value={p.value} rows={3} onChange={p.onChange} />;
+      return <JsonArea form={p.form} label={m.jsonOf(p.label)} value={p.value} rows={3} onChange={p.onChange} />;
     case "bool":
       return (
         <Field label={p.label}>
@@ -196,41 +217,49 @@ function TypedValue(p: ValueProps): ReactElement {
   }
 }
 
-/** The value at a path, a literal of `type`: in a form by default, or as JSON (`json`), with a button that changes between them. */
-export function ValueField(p: {
-  readonly path: Path;
+interface LiteralProps {
   readonly type: string;
   readonly label: string;
   /** The label of the JSON text; the field's own with "(JSON)" by default. */
-  readonly jsonLabel?: string;
-  readonly help?: string;
-  readonly invalid?: string;
-  readonly json?: boolean;
-}): ReactElement {
-  const { source, set, types, m } = useSource();
-  const problem = useProblem(p.path, true);
+  readonly jsonLabel?: string | undefined;
+  readonly help?: string | undefined;
+  readonly invalid?: string | undefined;
+  readonly json?: boolean | undefined;
+}
+
+/** A literal of `type`: in a form by default, or as JSON (`json`), with a button that changes between them. */
+export function LiteralField(
+  p: LiteralProps & {
+    readonly form: ValueForm;
+    readonly value: unknown;
+    readonly problem?: string | undefined;
+    readonly onChange: (value: unknown) => void;
+  },
+): ReactElement {
+  const { form } = p;
+  const { m } = form;
   const [asJson, setAsJson] = useState(p.json === true);
-  const value = getAt(source, p.path);
-  const formless = shapeOf(p.type, types).kind === "json";
+  const formless = shapeOf(p.type, form.types).kind === "json";
   const json = asJson || formless;
   return (
     <div className="flex flex-col gap-2">
       {json ? (
-        <JsonText
+        <JsonArea
           // Another type can replace an untouched value, which the text then shows.
           key={p.type}
+          form={form}
           label={p.jsonLabel ?? m.jsonOf(p.label)}
           help={p.help}
           invalid={p.invalid}
-          value={value}
-          problem={problem}
-          onChange={(v) => set(p.path, v)}
+          value={p.value}
+          problem={p.problem}
+          onChange={p.onChange}
         />
       ) : (
         <>
-          <TypedValue type={p.type} label={p.label} value={value} depth={0} onChange={(v) => set(p.path, v)} />
+          <TypedValue form={form} type={p.type} label={p.label} value={p.value} depth={0} onChange={p.onChange} />
           {p.help !== undefined && <p className="text-caption text-muted-foreground">{p.help}</p>}
-          <Problem text={problem} />
+          <Problem text={p.problem} />
         </>
       )}
       {!formless && (
@@ -242,5 +271,19 @@ export function ValueField(p: {
         </div>
       )}
     </div>
+  );
+}
+
+/** The value at a path of the source. */
+export function ValueField({ path, ...p }: LiteralProps & { readonly path: Path }): ReactElement {
+  const editor = useSource();
+  return (
+    <LiteralField
+      {...p}
+      form={editor}
+      value={getAt(editor.source, path)}
+      problem={useProblem(path, true)}
+      onChange={(v) => editor.set(path, v)}
+    />
   );
 }

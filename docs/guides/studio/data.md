@@ -56,10 +56,13 @@ canvas: **Editors** › **Data sources**.
    | **When it loads or changes** | The action graph to run when the source has loaded, fails, receives a message or sends a queued change |
    | **Empty and error states** | What the canvas shows when you preview these states |
 
-4. **Apply** writes the draft to the plugin.
+4. **Apply** writes the draft to the plugin. Closing the designer, leaving the page or reloading it with a draft that
+   is not applied asks first.
 
 The **Base URL** is an app variable with an address in each environment. **New base URL** adds one,
-and **Let this plugin reach …** adds its domain to the ones the plugin may connect to.
+**Change the addresses** corrects those it has, wherever they came from (an emptied field takes the address away),
+and **Let this plugin reach …** adds its domain to the ones the plugin may connect to. A host that cannot be a domain,
+such as `localhost`, is not offered, and the form says why.
 
 The designer asks the compiler about the draft while you work. A problem appears at its field, and a
 closed section counts the ones inside. You can apply a draft with such problems, but a release needs

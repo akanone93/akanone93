@@ -122,6 +122,7 @@ export function AppDock({
   onLogic,
   onVariables,
   onNavigation,
+  onTypes,
   appLockHolder,
   reveal,
 }: {
@@ -161,6 +162,8 @@ export function AppDock({
   readonly onVariables?: (() => void) | undefined;
   /** Opens the form with the app's not-found page, deep links and tabbed shells (NAV-005). */
   readonly onNavigation?: (() => void) | undefined;
+  /** Opens the types the app declares for all its plugins (SCH-010). */
+  readonly onTypes?: (() => void) | undefined;
   /** Who holds the app's own lock (app.json, the theme, the keys); empty when nobody does (#267). */
   readonly appLockHolder?: string | undefined;
   /** A request to show a tab, unfolding the dock (#259); each new `nonce` is a new request. */
@@ -330,6 +333,12 @@ export function AppDock({
             <Button size="sm" variant="outline" className="self-start" onClick={onState}>
               <Icon name="database" data-icon="inline-start" />
               {m.appState}
+            </Button>
+          )}
+          {onTypes !== undefined && (
+            <Button size="sm" variant="outline" className="self-start" onClick={onTypes}>
+              <Icon name="braces" data-icon="inline-start" />
+              {m.appTypes}
             </Button>
           )}
           {onVariables !== undefined && (

@@ -853,6 +853,8 @@ interface DockProps {
   readonly onOpenGraph?: (() => void) | undefined;
   /** The plugin's named flows, listed under Logic in the Editors pane, and what opens one in the graph editor. */
   readonly flows?: React.ReactNode;
+  /** The plugin's declared types, listed under Data in the Editors pane. */
+  readonly types?: React.ReactNode;
   readonly onOpenFlow?: ((path: string) => void) | undefined;
   readonly onOpenRust?: (() => void) | undefined;
   /** Opens the Rust editor on the named function (Code tab, FN-033). */
@@ -1901,15 +1903,17 @@ const editorGroups: readonly { readonly id: "data" | "logic" | "content"; readon
 
 /**
  * The Editors pane: every full-screen editor as a row with its mark, name and what it edits, in three groups; the
- * plugin's named flows follow the logic editors.
+ * plugin's named flows follow the logic editors, and its declared types the data editors.
  */
 function EditorsPane({
   tools,
   flows,
+  types,
   m,
 }: {
   readonly tools: readonly Tool[];
   readonly flows: React.ReactNode;
+  readonly types: React.ReactNode;
   readonly m: Messages;
 }) {
   const heads = { data: m.editorGroupData, logic: m.editorGroupLogic, content: m.editorGroupContent };
@@ -1934,6 +1938,7 @@ function EditorsPane({
               </button>
             ))}
             {g.id === "logic" && flows}
+            {g.id === "data" && types}
           </section>
         );
       })}
@@ -2028,7 +2033,7 @@ export const RightDock = memo(function RightDock(props: DockProps) {
       label: m.editorsTab,
       icon: "stack",
       meta: String(tools.filter((t) => t.open !== undefined).length),
-      panel: <EditorsPane tools={tools} flows={props.flows} m={m} />,
+      panel: <EditorsPane tools={tools} flows={props.flows} types={props.types} m={m} />,
     },
     {
       value: "actions",
