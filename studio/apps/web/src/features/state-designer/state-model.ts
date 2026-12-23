@@ -165,16 +165,21 @@ export function addEntryRecipe(entry: { id: string; name: string; type: string }
   };
 }
 
-/** The recipe that sets one field of an entry, or removes it for `undefined`. */
-export function setFieldRecipe(id: string, field: string, value: unknown): (d: DocumentDraft) => void {
+/** The recipe that sets one field of an entry, or removes it for `undefined`; `empty` knows the default of a type. */
+export function setFieldRecipe(
+  id: string,
+  field: string,
+  value: unknown,
+  empty: (type: string) => unknown = emptyDefault,
+): (d: DocumentDraft) => void {
   return (d) => {
     const e = entryAt(d, id);
     if (e === undefined) {
       return;
     }
     // A default nobody has changed follows the type.
-    if (field === "type" && JSON.stringify(e["default"]) === JSON.stringify(emptyDefault(String(e["type"])))) {
-      const next = emptyDefault(String(value));
+    if (field === "type" && JSON.stringify(e["default"]) === JSON.stringify(empty(String(e["type"])))) {
+      const next = empty(String(value));
       if (next !== undefined) {
         e["default"] = next;
       }

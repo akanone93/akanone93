@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createStudioI18n } from "@plux/i18n";
 import type { Problem } from "@plux/validator";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { I18nProvider } from "../../i18n-provider.tsx";
 import { loadSourceCatalogue } from "../../test-harness.tsx";
@@ -21,7 +21,7 @@ function renderI18n(node: ReactNode) {
 }
 
 const pluginPath = "plugins/p1/plugin.json";
-const plugin: JsonValue = {
+const counter: JsonValue = {
   id: "p1",
   kind: "plugin",
   state: [
@@ -36,9 +36,24 @@ const page = {
   root: { id: "n1", props: { text: { $expr: "state.count" } } },
 };
 
+/** Picks an option of a select; Base UI ignores a pick made at once after the popup opens. */
+async function pick(select: HTMLElement, name: string): Promise<void> {
+  fireEvent.click(select);
+  const option = await screen.findByRole("option", { name });
+  await new Promise((r) => setTimeout(r, 400));
+  for (const event of ["pointerDown", "mouseDown", "pointerUp", "mouseUp", "click"] as const) {
+    fireEvent[event](option);
+  }
+  await waitFor(() => expect(screen.queryByRole("option", { name }) === null).toBe(true));
+}
+
 const stateOf = (doc: unknown): Record<string, unknown>[] => (doc as { state: Record<string, unknown>[] }).state;
 
-function setup(validate?: (file: string, data: string) => Promise<readonly Problem[]>, editable = true) {
+function setup(
+  validate?: (file: string, data: string) => Promise<readonly Problem[]>,
+  editable = true,
+  plugin: JsonValue = counter,
+) {
   const transport: DocumentTransport = {
     patch: async () => {
       throw new Error("not saved in this test");
@@ -99,6 +114,43 @@ describe("[STU-063] state designer V5", () => {
     expect(state()[2]).toMatchObject({ type: "string?", default: null });
     // The field shows the default that followed the type, so an edit does not write the old one back.
     expect((screen.getByLabelText("Default (JSON)") as HTMLInputElement).value).toBe("null");
+  });
+
+  test("a declared type starts with its empty value, which is filled in field by field [SCH-010]", async () => {
+    const types = [
+      {
+        name: "Loan",
+        fields: [
+          { name: "id", type: "string" },
+          { name: "amount", type: "decimal" },
+          { name: "status", type: "Status" },
+        ],
+      },
+      { name: "Status", enum: ["open", "closed"] },
+    ];
+    const entry = { id: "s1", name: "current", type: "string", default: "", persistence: "memory" };
+    const { state } = setup(undefined, true, { id: "p1", kind: "plugin", types, state: [entry] });
+    await pick(await screen.findByRole("combobox", { name: "Type" }), "Loan");
+    expect(state()[0]).toMatchObject({ type: "Loan", default: { id: "", amount: "0", status: "open" } });
+    const form = within(await screen.findByRole("group", { name: "Default" }));
+    fireEvent.change(form.getByLabelText("amount"), { target: { value: "12.50" } });
+    await pick(form.getByRole("combobox", { name: "status" }), "closed");
+    expect(state()[0]?.["default"]).toEqual({ id: "", amount: "12.50", status: "closed" });
+
+    // The same value as JSON, and back.
+    fireEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    const json = screen.getByLabelText("Default (JSON)") as HTMLTextAreaElement;
+    expect(JSON.parse(json.value)).toEqual({ id: "", amount: "12.50", status: "closed" });
+    fireEvent.click(screen.getByRole("button", { name: "Edit in a form" }));
+
+    // One that may be empty starts with nothing; its first field makes the whole object.
+    fireEvent.click(screen.getByLabelText("May be empty"));
+    fireEvent.click(screen.getByRole("button", { name: "Edit as JSON" }));
+    fireEvent.change(screen.getByLabelText("Default (JSON)"), { target: { value: "null" } });
+    expect(state()[0]).toMatchObject({ type: "Loan?", default: null });
+    fireEvent.click(screen.getByRole("button", { name: "Edit in a form" }));
+    fireEvent.change(screen.getByLabelText("id"), { target: { value: "a" } });
+    expect(state()[0]?.["default"]).toEqual({ id: "a", amount: "0", status: "open" });
   });
 
   test("renames only to a valid, unused name", async () => {

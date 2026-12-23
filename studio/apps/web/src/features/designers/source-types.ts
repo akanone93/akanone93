@@ -88,7 +88,8 @@ export function emptyOf(type: string, types: readonly TypeDecl[], depth = 0): un
     case "list":
       return [];
     case "text":
-      return "";
+      // A decimal is a number written as text, which an empty one is not.
+      return parts.base === "decimal" ? "0" : "";
     case "number":
       return 0;
     case "bool":
