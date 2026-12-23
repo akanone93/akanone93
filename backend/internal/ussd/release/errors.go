@@ -26,6 +26,7 @@ func unverified(format string, args ...any) error {
 func isUnverified(err error) bool {
 	for _, target := range []error{
 		errUnverified, updatemeta.ErrFormat, updatemeta.ErrThreshold, updatemeta.ErrRollback, updatemeta.ErrMismatch,
+		updatemeta.ErrDevelopmentKey,
 		// A key that was wrapped for somebody else, or altered.
 		plxerr.Sentinel(plxerr.ConfidentialKeyUnavailable),
 	} {

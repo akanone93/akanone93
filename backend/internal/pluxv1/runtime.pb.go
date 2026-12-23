@@ -1014,6 +1014,96 @@ func (x *RevokeServerRuntimeResponse) GetServerRuntime() *ServerRuntime {
 	return nil
 }
 
+type RotateChannelKeyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AppId         string                 `protobuf:"bytes,1,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RotateChannelKeyRequest) Reset() {
+	*x = RotateChannelKeyRequest{}
+	mi := &file_plux_v1_runtime_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RotateChannelKeyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RotateChannelKeyRequest) ProtoMessage() {}
+
+func (x *RotateChannelKeyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_runtime_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RotateChannelKeyRequest.ProtoReflect.Descriptor instead.
+func (*RotateChannelKeyRequest) Descriptor() ([]byte, []int) {
+	return file_plux_v1_runtime_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *RotateChannelKeyRequest) GetAppId() string {
+	if x != nil {
+		return x.AppId
+	}
+	return ""
+}
+
+type RotateChannelKeyResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// key_id names the new key. The key itself never leaves the server but
+	// wrapped for a runtime.
+	KeyId         string `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RotateChannelKeyResponse) Reset() {
+	*x = RotateChannelKeyResponse{}
+	mi := &file_plux_v1_runtime_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RotateChannelKeyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RotateChannelKeyResponse) ProtoMessage() {}
+
+func (x *RotateChannelKeyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_plux_v1_runtime_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RotateChannelKeyResponse.ProtoReflect.Descriptor instead.
+func (*RotateChannelKeyResponse) Descriptor() ([]byte, []int) {
+	return file_plux_v1_runtime_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *RotateChannelKeyResponse) GetKeyId() string {
+	if x != nil {
+		return x.KeyId
+	}
+	return ""
+}
+
 var File_plux_v1_runtime_proto protoreflect.FileDescriptor
 
 const file_plux_v1_runtime_proto_rawDesc = "" +
@@ -1085,7 +1175,11 @@ const file_plux_v1_runtime_proto_rawDesc = "" +
 	"\x11server_runtime_id\x18\x01 \x01(\tR\x0fserverRuntimeId\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"\\\n" +
 	"\x1bRevokeServerRuntimeResponse\x12=\n" +
-	"\x0eserver_runtime\x18\x01 \x01(\v2\x16.plux.v1.ServerRuntimeR\rserverRuntime*\x81\x01\n" +
+	"\x0eserver_runtime\x18\x01 \x01(\v2\x16.plux.v1.ServerRuntimeR\rserverRuntime\"0\n" +
+	"\x17RotateChannelKeyRequest\x12\x15\n" +
+	"\x06app_id\x18\x01 \x01(\tR\x05appId\"1\n" +
+	"\x18RotateChannelKeyResponse\x12\x15\n" +
+	"\x06key_id\x18\x01 \x01(\tR\x05keyId*\x81\x01\n" +
 	"\x13ServerRuntimeStatus\x12%\n" +
 	"!SERVER_RUNTIME_STATUS_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cSERVER_RUNTIME_STATUS_ACTIVE\x10\x01\x12!\n" +
@@ -1094,14 +1188,15 @@ const file_plux_v1_runtime_proto_rawDesc = "" +
 	"\x1fRUNTIME_KEY_BACKEND_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18RUNTIME_KEY_BACKEND_FILE\x10\x01\x12\x1d\n" +
 	"\x19RUNTIME_KEY_BACKEND_VAULT\x10\x02\x12\x1e\n" +
-	"\x1aRUNTIME_KEY_BACKEND_PKCS11\x10\x032\xe8\x04\n" +
+	"\x1aRUNTIME_KEY_BACKEND_PKCS11\x10\x032\xc3\x05\n" +
 	"\x14ServerRuntimeService\x12_\n" +
 	"\x12EnrolServerRuntime\x12\".plux.v1.EnrolServerRuntimeRequest\x1a#.plux.v1.EnrolServerRuntimeResponse\"\x00\x12_\n" +
 	"\x12ListServerRuntimes\x12\".plux.v1.ListServerRuntimesRequest\x1a#.plux.v1.ListServerRuntimesResponse\"\x00\x12Y\n" +
 	"\x10GetServerRuntime\x12 .plux.v1.GetServerRuntimeRequest\x1a!.plux.v1.GetServerRuntimeResponse\"\x00\x12k\n" +
 	"\x16SetServerRuntimeScopes\x12&.plux.v1.SetServerRuntimeScopesRequest\x1a'.plux.v1.SetServerRuntimeScopesResponse\"\x00\x12b\n" +
 	"\x13RotateServerRuntime\x12#.plux.v1.RotateServerRuntimeRequest\x1a$.plux.v1.RotateServerRuntimeResponse\"\x00\x12b\n" +
-	"\x13RevokeServerRuntime\x12#.plux.v1.RevokeServerRuntimeRequest\x1a$.plux.v1.RevokeServerRuntimeResponse\"\x00B=Z;github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1b\x06proto3"
+	"\x13RevokeServerRuntime\x12#.plux.v1.RevokeServerRuntimeRequest\x1a$.plux.v1.RevokeServerRuntimeResponse\"\x00\x12Y\n" +
+	"\x10RotateChannelKey\x12 .plux.v1.RotateChannelKeyRequest\x1a!.plux.v1.RotateChannelKeyResponse\"\x00B=Z;github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1b\x06proto3"
 
 var (
 	file_plux_v1_runtime_proto_rawDescOnce sync.Once
@@ -1116,7 +1211,7 @@ func file_plux_v1_runtime_proto_rawDescGZIP() []byte {
 }
 
 var file_plux_v1_runtime_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_plux_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_plux_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_plux_v1_runtime_proto_goTypes = []any{
 	(ServerRuntimeStatus)(0),               // 0: plux.v1.ServerRuntimeStatus
 	(RuntimeKeyBackend)(0),                 // 1: plux.v1.RuntimeKeyBackend
@@ -1135,26 +1230,28 @@ var file_plux_v1_runtime_proto_goTypes = []any{
 	(*RotateServerRuntimeResponse)(nil),    // 14: plux.v1.RotateServerRuntimeResponse
 	(*RevokeServerRuntimeRequest)(nil),     // 15: plux.v1.RevokeServerRuntimeRequest
 	(*RevokeServerRuntimeResponse)(nil),    // 16: plux.v1.RevokeServerRuntimeResponse
-	(*timestamppb.Timestamp)(nil),          // 17: google.protobuf.Timestamp
-	(*Page)(nil),                           // 18: plux.v1.Page
-	(*PageResult)(nil),                     // 19: plux.v1.PageResult
+	(*RotateChannelKeyRequest)(nil),        // 17: plux.v1.RotateChannelKeyRequest
+	(*RotateChannelKeyResponse)(nil),       // 18: plux.v1.RotateChannelKeyResponse
+	(*timestamppb.Timestamp)(nil),          // 19: google.protobuf.Timestamp
+	(*Page)(nil),                           // 20: plux.v1.Page
+	(*PageResult)(nil),                     // 21: plux.v1.PageResult
 }
 var file_plux_v1_runtime_proto_depIdxs = []int32{
 	0,  // 0: plux.v1.ServerRuntime.status:type_name -> plux.v1.ServerRuntimeStatus
 	3,  // 1: plux.v1.ServerRuntime.scopes:type_name -> plux.v1.ServerRuntimeScope
 	4,  // 2: plux.v1.ServerRuntime.keys:type_name -> plux.v1.ServerRuntimeKey
-	17, // 3: plux.v1.ServerRuntime.created_at:type_name -> google.protobuf.Timestamp
-	17, // 4: plux.v1.ServerRuntime.revoked_at:type_name -> google.protobuf.Timestamp
-	17, // 5: plux.v1.ServerRuntime.last_seen_at:type_name -> google.protobuf.Timestamp
+	19, // 3: plux.v1.ServerRuntime.created_at:type_name -> google.protobuf.Timestamp
+	19, // 4: plux.v1.ServerRuntime.revoked_at:type_name -> google.protobuf.Timestamp
+	19, // 5: plux.v1.ServerRuntime.last_seen_at:type_name -> google.protobuf.Timestamp
 	1,  // 6: plux.v1.ServerRuntimeKey.backend:type_name -> plux.v1.RuntimeKeyBackend
-	17, // 7: plux.v1.ServerRuntimeKey.created_at:type_name -> google.protobuf.Timestamp
-	17, // 8: plux.v1.ServerRuntimeKey.first_used_at:type_name -> google.protobuf.Timestamp
-	17, // 9: plux.v1.ServerRuntimeKey.retired_at:type_name -> google.protobuf.Timestamp
+	19, // 7: plux.v1.ServerRuntimeKey.created_at:type_name -> google.protobuf.Timestamp
+	19, // 8: plux.v1.ServerRuntimeKey.first_used_at:type_name -> google.protobuf.Timestamp
+	19, // 9: plux.v1.ServerRuntimeKey.retired_at:type_name -> google.protobuf.Timestamp
 	3,  // 10: plux.v1.EnrolServerRuntimeRequest.scopes:type_name -> plux.v1.ServerRuntimeScope
 	2,  // 11: plux.v1.EnrolServerRuntimeResponse.server_runtime:type_name -> plux.v1.ServerRuntime
-	18, // 12: plux.v1.ListServerRuntimesRequest.page:type_name -> plux.v1.Page
+	20, // 12: plux.v1.ListServerRuntimesRequest.page:type_name -> plux.v1.Page
 	2,  // 13: plux.v1.ListServerRuntimesResponse.server_runtimes:type_name -> plux.v1.ServerRuntime
-	19, // 14: plux.v1.ListServerRuntimesResponse.page:type_name -> plux.v1.PageResult
+	21, // 14: plux.v1.ListServerRuntimesResponse.page:type_name -> plux.v1.PageResult
 	2,  // 15: plux.v1.GetServerRuntimeResponse.server_runtime:type_name -> plux.v1.ServerRuntime
 	3,  // 16: plux.v1.SetServerRuntimeScopesRequest.scopes:type_name -> plux.v1.ServerRuntimeScope
 	2,  // 17: plux.v1.SetServerRuntimeScopesResponse.server_runtime:type_name -> plux.v1.ServerRuntime
@@ -1166,14 +1263,16 @@ var file_plux_v1_runtime_proto_depIdxs = []int32{
 	11, // 23: plux.v1.ServerRuntimeService.SetServerRuntimeScopes:input_type -> plux.v1.SetServerRuntimeScopesRequest
 	13, // 24: plux.v1.ServerRuntimeService.RotateServerRuntime:input_type -> plux.v1.RotateServerRuntimeRequest
 	15, // 25: plux.v1.ServerRuntimeService.RevokeServerRuntime:input_type -> plux.v1.RevokeServerRuntimeRequest
-	6,  // 26: plux.v1.ServerRuntimeService.EnrolServerRuntime:output_type -> plux.v1.EnrolServerRuntimeResponse
-	8,  // 27: plux.v1.ServerRuntimeService.ListServerRuntimes:output_type -> plux.v1.ListServerRuntimesResponse
-	10, // 28: plux.v1.ServerRuntimeService.GetServerRuntime:output_type -> plux.v1.GetServerRuntimeResponse
-	12, // 29: plux.v1.ServerRuntimeService.SetServerRuntimeScopes:output_type -> plux.v1.SetServerRuntimeScopesResponse
-	14, // 30: plux.v1.ServerRuntimeService.RotateServerRuntime:output_type -> plux.v1.RotateServerRuntimeResponse
-	16, // 31: plux.v1.ServerRuntimeService.RevokeServerRuntime:output_type -> plux.v1.RevokeServerRuntimeResponse
-	26, // [26:32] is the sub-list for method output_type
-	20, // [20:26] is the sub-list for method input_type
+	17, // 26: plux.v1.ServerRuntimeService.RotateChannelKey:input_type -> plux.v1.RotateChannelKeyRequest
+	6,  // 27: plux.v1.ServerRuntimeService.EnrolServerRuntime:output_type -> plux.v1.EnrolServerRuntimeResponse
+	8,  // 28: plux.v1.ServerRuntimeService.ListServerRuntimes:output_type -> plux.v1.ListServerRuntimesResponse
+	10, // 29: plux.v1.ServerRuntimeService.GetServerRuntime:output_type -> plux.v1.GetServerRuntimeResponse
+	12, // 30: plux.v1.ServerRuntimeService.SetServerRuntimeScopes:output_type -> plux.v1.SetServerRuntimeScopesResponse
+	14, // 31: plux.v1.ServerRuntimeService.RotateServerRuntime:output_type -> plux.v1.RotateServerRuntimeResponse
+	16, // 32: plux.v1.ServerRuntimeService.RevokeServerRuntime:output_type -> plux.v1.RevokeServerRuntimeResponse
+	18, // 33: plux.v1.ServerRuntimeService.RotateChannelKey:output_type -> plux.v1.RotateChannelKeyResponse
+	27, // [27:34] is the sub-list for method output_type
+	20, // [20:27] is the sub-list for method input_type
 	20, // [20:20] is the sub-list for extension type_name
 	20, // [20:20] is the sub-list for extension extendee
 	0,  // [0:20] is the sub-list for field type_name
@@ -1191,7 +1290,7 @@ func file_plux_v1_runtime_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plux_v1_runtime_proto_rawDesc), len(file_plux_v1_runtime_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   15,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

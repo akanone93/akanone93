@@ -182,17 +182,18 @@ func (q *Queries) InsertTextChannelKey(ctx context.Context, arg InsertTextChanne
 }
 
 const listServedEnvironments = `-- name: ListServedEnvironments :many
-SELECT e.id, e.key, e.app_id, a.key AS app_key
+SELECT e.id, e.key, e.production, e.app_id, a.key AS app_key
   FROM environments e JOIN apps a ON a.id = e.app_id
  WHERE a.deleted_at IS NULL AND ($1::uuid IS NULL OR a.id = $1::uuid)
  ORDER BY a.key, e.key
 `
 
 type ListServedEnvironmentsRow struct {
-	ID     pgtype.UUID
-	Key    string
-	AppID  pgtype.UUID
-	AppKey string
+	ID         pgtype.UUID
+	Key        string
+	Production bool
+	AppID      pgtype.UUID
+	AppKey     string
 }
 
 // The environments of an app, or with no app of every app of the
@@ -209,6 +210,7 @@ func (q *Queries) ListServedEnvironments(ctx context.Context, appID pgtype.UUID)
 		if err := rows.Scan(
 			&i.ID,
 			&i.Key,
+			&i.Production,
 			&i.AppID,
 			&i.AppKey,
 		); err != nil {
@@ -399,6 +401,75 @@ SELECT pg_advisory_xact_lock(hashtextextended('plux.text_channel_keys/' || $1::t
 func (q *Queries) LockTextChannelKeys(ctx context.Context, appID string) error {
 	_, err := q.db.Exec(ctx, lockTextChannelKeys, appID)
 	return err
+}
+
+const manifestNamesBundle = `-- name: ManifestNamesBundle :one
+SELECT EXISTS (
+    SELECT 1
+      FROM (SELECT rv.release_id
+              FROM plugin_versions v JOIN release_versions rv ON rv.plugin_version_id = v.id
+             WHERE v.organization_id = $1 AND v.bundle_sha256 = $2
+             UNION
+            SELECT b.release_id
+              FROM release_confidential_bundles b
+             WHERE b.organization_id = $1 AND b.bundle_sha256 = $2) held
+      JOIN releases r ON r.id = held.release_id
+      JOIN environments e ON e.app_id = r.app_id AND e.id = $3
+      JOIN channels c ON c.environment_id = e.id AND c.key <> $4::text
+      JOIN manifests m ON m.channel_id = c.id AND m.release_sequence = r.sequence
+     WHERE position(convert_to('sha256:' || encode($2, 'hex'), 'UTF8') IN m.signed) > 0
+)::bool
+`
+
+type ManifestNamesBundleParams struct {
+	OrganizationID pgtype.UUID
+	Sha256         []byte
+	EnvironmentID  pgtype.UUID
+	ExceptChannel  string
+}
+
+// Whether a manifest that was signed for a channel of an environment names a
+// bundle. The releases that hold the bundle are found by its hash, and only
+// their manifests are searched: whether one names the plain or the sealed
+// copy is written nowhere else.
+func (q *Queries) ManifestNamesBundle(ctx context.Context, arg ManifestNamesBundleParams) (bool, error) {
+	row := q.db.QueryRow(ctx, manifestNamesBundle,
+		arg.OrganizationID,
+		arg.Sha256,
+		arg.EnvironmentID,
+		arg.ExceptChannel,
+	)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const recordRuntimeContentKey = `-- name: RecordRuntimeContentKey :execrows
+INSERT INTO server_runtime_content_keys (release_id, runtime_id, organization_id, delivered_at)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT DO NOTHING
+`
+
+type RecordRuntimeContentKeyParams struct {
+	ReleaseID      pgtype.UUID
+	RuntimeID      pgtype.UUID
+	OrganizationID pgtype.UUID
+	DeliveredAt    pgtype.Timestamptz
+}
+
+// One row when the delivery is to be audited: the first of a release's
+// content key to a runtime.
+func (q *Queries) RecordRuntimeContentKey(ctx context.Context, arg RecordRuntimeContentKeyParams) (int64, error) {
+	result, err := q.db.Exec(ctx, recordRuntimeContentKey,
+		arg.ReleaseID,
+		arg.RuntimeID,
+		arg.OrganizationID,
+		arg.DeliveredAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const recordTextChannelKeyDelivery = `-- name: RecordTextChannelKeyDelivery :execrows

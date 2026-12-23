@@ -37,6 +37,7 @@ import (
 	apirelease "github.com/nightCode42/plux3/backend/internal/release"
 	"github.com/nightCode42/plux3/backend/internal/runtimepb"
 	"github.com/nightCode42/plux3/backend/internal/runtimepb/runtimepbconnect"
+	"github.com/nightCode42/plux3/backend/internal/runtimeproof"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/signing"
 	"github.com/nightCode42/plux3/backend/internal/updatemeta"
@@ -204,24 +205,29 @@ type fakeAPI struct {
 	root                                  []signer
 	targets, snapshot, timestamp, control signer
 
-	mu       sync.Mutex
-	calls    map[string]int
-	down     bool
-	refuse   bool
-	alter    func(procedure string, answer any)
-	roots    [][]byte
-	version  int64
-	files    map[string][]byte
-	channel  *published
-	config   []byte
-	stable   served
-	trial    *served
-	inTrial  map[string]bool
-	callers  []*runtimepb.Caller
-	document []byte
-	bundles  map[[sha256.Size]byte][]byte
-	keys     []*runtimepb.ChannelKey
-	secrets  *runtimepb.GetConnectionSecretsResponse
+	mu      sync.Mutex
+	calls   map[string]int
+	down    bool
+	refuse  bool
+	alter   func(procedure string, answer any)
+	roots   [][]byte
+	version int64
+	files   map[string][]byte
+	channel *published
+	config  []byte
+	stable  served
+	trial   *served
+	inTrial map[string]bool
+	// marked are the keys that are not production keys, by their
+	// identifiers, with what they are marked as; "" is not at all.
+	marked map[string]string
+	// development says that the environment is not for production.
+	development bool
+	callers     []*runtimepb.Caller
+	document    []byte
+	bundles     map[[sha256.Size]byte][]byte
+	keys        []*runtimepb.ChannelKey
+	secrets     *runtimepb.GetConnectionSecretsResponse
 	// content are the keys that sealed something, which no log may hold.
 	content [][]byte
 	// gate, when set, holds back every bundle until it is closed.
@@ -391,7 +397,7 @@ func (a *fakeAPI) begin(procedure string, h http.Header) error {
 	switch {
 	case a.down:
 		return connect.NewError(connect.CodeUnavailable, errors.New("away"))
-	case a.refuse || h.Get(HeaderRuntimeID) != testRuntime || h.Get(HeaderProof) != "proof of "+procedure:
+	case a.refuse || h.Get(runtimeproof.HeaderRuntimeID) != testRuntime || h.Get(runtimeproof.Header) != "proof of "+procedure:
 		return refusal(plxerr.ServerRuntimeRefused, connect.CodePermissionDenied)
 	}
 	return nil
@@ -420,7 +426,7 @@ func (a *fakeAPI) ListEnvironments(_ context.Context, r *connect.Request[runtime
 		return nil, err
 	}
 	return answered(a, r.Spec().Procedure, &runtimepb.ListEnvironmentsResponse{Environments: []*runtimepb.Environment{
-		{OrganizationId: testOrg, AppId: testApp, EnvironmentId: testEnv, Key: testKey},
+		{OrganizationId: testOrg, AppId: testApp, EnvironmentId: testEnv, Key: testKey, Production: !a.development},
 	}}), nil
 }
 
@@ -465,13 +471,30 @@ func (a *fakeAPI) GetMetadata(_ context.Context, r *connect.Request[runtimepb.Ge
 		return nil, err
 	}
 	raw, ok := a.files[r.Msg.GetName()]
+	var kinds map[string]string
 	if n, isRoot := strings.CutSuffix(r.Msg.GetName(), ".root.json"); isRoot {
 		version, _ := strconv.Atoi(n)
 		if ok = version >= 1 && version <= len(a.roots); ok {
 			raw = a.roots[version-1]
 		}
+		kinds = a.kinds()
 	}
-	return answered(a, r.Spec().Procedure, &runtimepb.GetMetadataResponse{Missing: !ok, Document: bytes.Clone(raw)}), nil
+	return answered(a, r.Spec().Procedure, &runtimepb.GetMetadataResponse{Missing: !ok, Document: bytes.Clone(raw), KeyEnvironments: kinds}), nil
+}
+
+// kinds says of every key which kind it is, as the api role keeps it.
+func (a *fakeAPI) kinds() map[string]string {
+	out := map[string]string{}
+	for _, s := range append(slices.Clone(a.root), a.targets, a.snapshot, a.timestamp, a.control) {
+		id := updatemeta.KeyID(s.public)
+		switch mark, ok := a.marked[id]; {
+		case !ok:
+			out[id] = updatemeta.EnvProduction
+		case mark != "":
+			out[id] = mark
+		}
+	}
+	return out
 }
 
 func (a *fakeAPI) GetBundle(_ context.Context, r *connect.Request[runtimepb.GetBundleRequest], s *connect.ServerStream[runtimepb.GetBundleResponse]) error {

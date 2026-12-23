@@ -1201,6 +1201,9 @@ func (s *Server) RegisterAPI(svc *Services) error {
 		return err
 	}
 	s.registerFunctionHost(h)
+	if err := s.registerRuntimeSync(svc); err != nil {
+		return err
+	}
 	if svc.Functions != nil {
 		s.Register(HooksRoute, svc.Functions.HookHandler())
 	}

@@ -18,15 +18,8 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/runtimepb"
 	"github.com/nightCode42/plux3/backend/internal/runtimepb/runtimepbconnect"
+	"github.com/nightCode42/plux3/backend/internal/runtimeproof"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
-)
-
-// The headers that say who calls.
-const (
-	// HeaderRuntimeID names the runtime.
-	HeaderRuntimeID = "Plux-Runtime-Id"
-	// HeaderProof carries the proof of the call.
-	HeaderProof = "Plux-Runtime-Proof"
 )
 
 const (
@@ -191,8 +184,8 @@ func signed[Q any](ctx context.Context, c *Client, procedure string, msg *Q) (*c
 		return nil, 0, fmt.Errorf("release: prove the call %s: %w", procedure, err)
 	}
 	req := connect.NewRequest(msg)
-	req.Header().Set(HeaderRuntimeID, c.runtimeID)
-	req.Header().Set(HeaderProof, proof)
+	req.Header().Set(runtimeproof.HeaderRuntimeID, c.runtimeID)
+	req.Header().Set(runtimeproof.Header, proof)
 	return req, epoch, nil
 }
 

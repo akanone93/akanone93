@@ -15738,6 +15738,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.RevokeServerRuntimeResponse'
+  /plux.v1.ServerRuntimeService/RotateChannelKey:
+    post:
+      tags:
+        - plux.v1.ServerRuntimeService
+      summary: RotateChannelKey
+      description: |-
+        RotateChannelKey gives the text channels of an app a new current key, from
+         which the keys of sessions, messages and hosted user data are derived. The
+         older keys stay, because they open what was sealed before, and runtimes
+         take up the new one within ten minutes. It needs ussd.manage on the app.
+      operationId: plux.v1.ServerRuntimeService.RotateChannelKey
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.RotateChannelKeyRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.RotateChannelKeyResponse'
   /plux.v1.ServerRuntimeService/RotateServerRuntime:
     post:
       tags:
@@ -35275,6 +35318,25 @@ components:
       description: |-
         RollupPoint is one bucket of one series. Durations are milliseconds; the
          percentiles are estimated from a fixed-bucket histogram.
+    plux.v1.RotateChannelKeyRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+      title: RotateChannelKeyRequest
+      additionalProperties: false
+    plux.v1.RotateChannelKeyResponse:
+      type: object
+      properties:
+        keyId:
+          type: string
+          title: key_id
+          description: |-
+            key_id names the new key. The key itself never leaves the server but
+             wrapped for a runtime.
+      title: RotateChannelKeyResponse
+      additionalProperties: false
     plux.v1.RotateHookSecretRequest:
       type: object
       properties:
@@ -39642,9 +39704,9 @@ tags:
        deployments of the ussd role that may receive releases and keys and serve
        the apps in their scopes (USSD-031, USSD-032, ADR-0125).
 
-       Runtimes belong to the installation. Every call needs an installation
-       administrator who holds ussd.runtimes.manage in the organisation the call
-       acts in, with a step-up. Each change is audited.
+       Runtimes belong to the installation. Every call but RotateChannelKey needs an
+       installation administrator who holds ussd.runtimes.manage in the organisation
+       the call acts in, with a step-up. Each change is audited.
   - name: plux.v1.SearchService
     description: SearchService searches the apps the caller may read (SRV-061, ADR-0082).
   - name: plux.v1.StudioEventsService

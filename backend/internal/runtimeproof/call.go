@@ -13,8 +13,12 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/signing"
 )
 
-// Header is the request header that carries a call's proof.
-const Header = "Plux-Runtime-Proof"
+const (
+	// Header is the request header that carries a call's proof.
+	Header = "Plux-Runtime-Proof"
+	// HeaderRuntimeID is the request header that names the calling runtime.
+	HeaderRuntimeID = "Plux-Runtime-Id"
+)
 
 // Window is how far a proof's time may be from the verifier's clock, in either
 // direction. A proof is therefore valid for twice as long at most, which is

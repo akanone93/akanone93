@@ -284,7 +284,7 @@ func (r *Releases) channel(ctx context.Context, ref Ref) (*channel, error) {
 	t, ok := r.trusts[at.environment]
 	if !ok {
 		t = &trust{
-			client: r.client, app: at.app, environment: at.environment, log: r.log, now: r.now, required: r.required,
+			client: r.client, app: at.app, environment: at.environment, production: at.production, log: r.log, now: r.now, required: r.required,
 			maxBytes: r.limits.Get(limits.UpdateMetadataBytes), busy: make(chan struct{}, 1),
 		}
 		if pin, ok := r.roots[at.environment]; ok {
