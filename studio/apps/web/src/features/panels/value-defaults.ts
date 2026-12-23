@@ -28,9 +28,12 @@ export function emptyValue(type: string): unknown {
 }
 
 /** The fields of a value type; `money` is a primitive written as an object (SCH-010). */
-export function fieldsOf(
-  type: string,
-): readonly { readonly name: string; readonly type: string; readonly required?: boolean }[] {
+export function fieldsOf(type: string): readonly {
+  readonly name: string;
+  readonly type: string;
+  readonly required?: boolean;
+  readonly translatable?: boolean;
+}[] {
   const bare = type.replace(/\?$/, "");
   return bare === "money" ? MONEY : (valueTypes.find((v) => v.name === bare)?.fields ?? []);
 }

@@ -121,6 +121,10 @@ export interface Sources {
   readonly pxl?: PxlEditorSource | undefined;
   /** What the canvas draws for an expression of this field (PC-23): a mock or a default; undefined if unknown. */
   readonly drawn?: ((expr: string) => string | undefined) | undefined;
+  /** Moves a text to a translation key (I18N-007): offered beside each translatable text; absent where none can be made. */
+  readonly extract?:
+    | { readonly label: string; readonly start: (text: string, write: (reference: unknown) => void) => void }
+    | undefined;
 }
 
 export interface EditorProps {
@@ -144,6 +148,28 @@ export interface EditorProps {
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The button beside a translatable text that moves it to a translation key; nothing beside a value that is no text. */
+function ExtractButton(p: {
+  readonly sources: Sources;
+  readonly value: unknown;
+  readonly write: (reference: unknown) => void;
+}) {
+  const { extract } = p.sources;
+  const { value } = p;
+  return extract === undefined || typeof value !== "string" || value === "" ? null : (
+    <Tooltip content={extract.label}>
+      <button
+        type="button"
+        className="prop-mode"
+        aria-label={extract.label}
+        onClick={() => extract.start(value, p.write)}
+      >
+        <Icon name="globe" size="pill" />
+      </button>
+    </Tooltip>
+  );
+}
 
 /** A field's language service with the app's translation keys, which `t("…")` offers by name (I18N-007). */
 const withKeys = (
@@ -624,6 +650,11 @@ function ObjectEditor(p: EditorProps) {
           set={o[f.name] !== undefined}
           wide={wideType(f.type)}
           stacked={p.inList === true}
+          extra={
+            f.translatable === true ? (
+              <ExtractButton sources={p.sources} value={o[f.name]} write={(reference) => change(f.name, reference)} />
+            ) : undefined
+          }
           summary={valueSummary(o[f.name], p.m.unset)}
           defaultOpen={f.name === firstWide}
           resetLabel={p.m.clearProp(f.name)}
@@ -948,6 +979,45 @@ function LockedNote({ text }: { readonly text: string | null }) {
   );
 }
 
+/**
+ * Moving a widget's texts to translation keys (I18N-007): what the editors offer beside a text, the dialog, and the
+ * options of an edit — the step of the key and its message while a reference takes the text's place, else its group.
+ */
+function useExtraction(
+  p: DockProps,
+  id: string,
+  allowed: boolean,
+): {
+  readonly extract: Sources["extract"];
+  readonly dialog: ReactNode;
+  readonly stepOr: (group: string) => { readonly step: string } | { readonly group: string };
+} {
+  const l10n = useL10nSessions();
+  const label = localisationMessages(useLingui().i18n).extract;
+  const step = useRef<string | undefined>(undefined);
+  const [moving, setMoving] = useState<{ readonly text: string; readonly write: (reference: unknown) => void }>();
+  return {
+    extract: l10n === null || !allowed ? undefined : { label, start: (text, write) => setMoving({ text, write }) },
+    stepOr: (group) => (step.current === undefined ? { group } : { step: step.current }),
+    dialog: l10n !== null && moving !== undefined && (
+      <ExtractKeyDialog
+        open
+        onClose={() => setMoving(undefined)}
+        sessions={l10n}
+        text={moving.text}
+        prefix={p.index.type.get(id) ?? ""}
+        schemaVersion={p.schemaVersion ?? 1}
+        newId={uuidv7}
+        replaceProp={(reference, of) => {
+          step.current = of;
+          moving.write(reference);
+          step.current = undefined;
+        }}
+      />
+    ),
+  };
+}
+
 /** One property of the selection in the inspector: its row, its editor, its reset and its "extract to a key". */
 function PropertyField(p: {
   readonly prop: PropDescriptor;
@@ -955,14 +1025,10 @@ function PropertyField(p: {
   readonly set: boolean;
   readonly bp: Breakpoint;
   readonly canEdit: boolean;
-  /** Whether a translatable literal may be moved to a translation key here (one widget, editable, catalogues open). */
-  readonly extractable: boolean;
   readonly m: Messages;
-  readonly extractLabel: string;
   readonly sources: Sources;
   readonly onApply: (value: unknown) => void;
   readonly onEnd: () => void;
-  readonly onExtract: (text: string) => void;
   /** Opens the experiment wizard on this property; offered only for a plain value of a type an experiment can vary. */
   readonly onExperiment?: (() => void) | undefined;
   /** A composite property opens at first: the first of its section (MR-3). */
@@ -971,15 +1037,6 @@ function PropertyField(p: {
   const { prop, sv, m } = p;
   const value = sv.mixed ? undefined : sv.value;
   const overridden = !sv.mixed && sv.overridden;
-  const literal = typeof value === "string" && value !== "" ? value : undefined;
-  const extract =
-    p.extractable && isTranslatable(prop) && literal !== undefined ? (
-      <Tooltip content={p.extractLabel}>
-        <button type="button" className="prop-mode" aria-label={p.extractLabel} onClick={() => p.onExtract(literal)}>
-          <Icon name="globe" size="pill" />
-        </button>
-      </Tooltip>
-    ) : null;
   const experiment =
     p.onExperiment !== undefined && experimentPropType(prop.type) && plainValue(value) ? (
       <Tooltip content={m.experimentOnProp(prop.name)}>
@@ -1006,12 +1063,10 @@ function PropertyField(p: {
           : undefined
       }
       extra={
-        extract === null && experiment === null ? undefined : (
-          <>
-            {extract}
-            {experiment}
-          </>
-        )
+        <>
+          {isTranslatable(prop) && <ExtractButton sources={p.sources} value={value} write={p.onApply} />}
+          {experiment}
+        </>
       }
     >
       <BoundValueEditor
@@ -1424,9 +1479,7 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
   const first = ids[0] ?? "";
   const screen = p.screenOf.get(first);
   const file = screen === undefined ? undefined : p.pathOf.get(screen);
-  const l10n = useL10nSessions();
-  const lm = localisationMessages(useLingui().i18n);
-  const [extracting, setExtracting] = useState<{ readonly name: string; readonly text: string } | null>(null);
+  const extraction = useExtraction(p, first, canEdit && ids.length === 1);
   const [filter, setFilter] = useState("");
   const [setOnly, setSetOnly] = useStoredFlag("plux.inspector.setOnly", false);
 
@@ -1434,9 +1487,8 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
     for (const id of ids) {
       const doc = p.screenOf.get(id);
       if (doc !== undefined) {
-        p.edit(doc, setPropRecipe(id, bp, name, value), {
-          group: `prop:${ids.join(",")}:${bp}:${name}:${burst.current}`,
-        });
+        const group = `prop:${ids.join(",")}:${bp}:${name}:${burst.current}`;
+        p.edit(doc, setPropRecipe(id, bp, name, value), extraction.stepOr(group));
       }
     }
   };
@@ -1512,10 +1564,9 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
             bp={bp}
             canEdit={canEdit}
             openAtFirst={openAtFirst || (q !== "" && !names(prop.name, q))}
-            extractable={l10n !== null && canEdit && ids.length === 1}
             m={m}
-            extractLabel={lm.extract}
             sources={{
+              extract: extraction.extract,
               tokens,
               curves,
               keys,
@@ -1538,7 +1589,6 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
             onEnd={() => {
               burst.current += 1;
             }}
-            onExtract={(text) => setExtracting({ name: prop.name, text })}
             onExperiment={
               canEdit && ids.length === 1 && p.onPropExperiment !== undefined
                 ? () => p.onPropExperiment?.(first, prop.name, prop.type)
@@ -1547,23 +1597,7 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
           />
         )}
       />
-      {l10n !== null && extracting !== null && (
-        <ExtractKeyDialog
-          open
-          onClose={() => setExtracting(null)}
-          sessions={l10n}
-          text={extracting.text}
-          prefix={p.index.type.get(first) ?? ""}
-          schemaVersion={p.schemaVersion ?? 1}
-          newId={uuidv7}
-          replaceProp={(reference, step) => {
-            const doc = p.screenOf.get(first);
-            if (doc !== undefined) {
-              p.edit(doc, setPropRecipe(first, bp, extracting.name, reference), { step });
-            }
-          }}
-        />
-      )}
+      {extraction.dialog}
     </div>
   );
 }
@@ -1601,6 +1635,11 @@ function AccessibilityTab(p: DockProps & { ids: readonly string[]; m: Messages }
   const node = id === undefined ? undefined : nodes.get(id);
   const type = id === undefined ? undefined : p.index.type.get(id);
   const descriptor = type === undefined ? undefined : widget(type);
+  const extraction = useExtraction(p, id ?? "", canEdit);
+  const { keys } = useMemo(
+    () => projectSources(p.sourceDocuments ?? p.documents ?? []),
+    [p.sourceDocuments, p.documents],
+  );
   const semantics = node?.semantics;
   const sem = isObj(semantics) ? semantics : {};
   const doc = id === undefined ? undefined : p.screenOf.get(id);
@@ -1613,7 +1652,7 @@ function AccessibilityTab(p: DockProps & { ids: readonly string[]; m: Messages }
     return <p className="text-body text-muted-foreground">{m.nothing}</p>;
   }
   const set = (field: string, value: unknown) =>
-    p.edit(doc, setSemanticsRecipe(id, field, value), { group: `sem:${id}:${field}:${burst.current}` });
+    p.edit(doc, setSemanticsRecipe(id, field, value), extraction.stepOr(`sem:${id}:${field}:${burst.current}`));
   const found = file === undefined ? [] : problemsAt(p.problems, file, pointer).filter(isAccessibility);
   const flags: [string, string][] = [
     ["header", m.semHeader],
@@ -1635,25 +1674,35 @@ function AccessibilityTab(p: DockProps & { ids: readonly string[]; m: Messages }
       </div>
       {descriptor.accessibility.minTarget === true && <p className="prop-note">{m.minTarget}</p>}
       <div className="prop-grid">
-        {(["label", "hint"] as const).map((f) => (
-          <PropRow
-            key={f}
-            name={f}
-            label={f === "label" ? m.semLabel : m.semHint}
-            set={typeof sem[f] === "string"}
-            resetLabel=""
-          >
-            <Input
-              aria-label={f === "label" ? m.semLabel : m.semHint}
-              value={typeof sem[f] === "string" ? sem[f] : ""}
-              readOnly={!canEdit}
-              onChange={(e) => set(f, e.target.value === "" ? undefined : e.target.value)}
-              onBlur={() => {
-                burst.current += 1;
-              }}
-            />
-          </PropRow>
-        ))}
+        {(["label", "hint"] as const).map((f) => {
+          const name = f === "label" ? m.semLabel : m.semHint;
+          const sources: Sources = { tokens: [], keys, check: undefined, extract: extraction.extract };
+          return (
+            <PropRow
+              key={f}
+              name={f}
+              label={name}
+              set={sem[f] !== undefined}
+              resetLabel=""
+              extra={<ExtractButton sources={sources} value={sem[f]} write={(reference) => set(f, reference)} />}
+            >
+              <TextEditor
+                type="string?"
+                name={name}
+                value={sem[f]}
+                mixed={false}
+                unit=""
+                readOnly={!canEdit}
+                sources={sources}
+                m={m}
+                onChange={(v) => set(f, v)}
+                onEnd={() => {
+                  burst.current += 1;
+                }}
+              />
+            </PropRow>
+          );
+        })}
         {flags.map(([f, label]) => (
           <PropRow key={f} name={f} label={label} set={sem[f] === true} resetLabel="">
             <span className="prop-switch">
@@ -1672,6 +1721,7 @@ function AccessibilityTab(p: DockProps & { ids: readonly string[]; m: Messages }
         ))}
         <SemanticsNumbers sem={sem} m={m} canEdit={canEdit} set={set} />
       </div>
+      {extraction.dialog}
       <h3 className="pane-head">{m.a11yProblems}</h3>
       {found.length === 0 ? (
         <p className="prop-note">{m.a11yNone}</p>
