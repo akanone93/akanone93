@@ -111,3 +111,15 @@ UPDATE ussd_settings
    SET version = version + 1, paused = sqlc.arg(paused), paused_message = sqlc.arg(paused_message), updated_at = sqlc.arg(updated_at), updated_by = sqlc.arg(updated_by)
  WHERE app_id = $1 AND environment_id = $2 AND version = sqlc.arg(expected_version)
 RETURNING *;
+
+-- name: ListShortCodeEnvironments :many
+-- The environments a code routes to; their manifests name it.
+SELECT DISTINCT environment_id FROM short_code_routes WHERE short_code_id = $1 ORDER BY environment_id;
+
+-- name: ListAppDialRoutes :many
+-- What the active codes of the organisation open of one app in one
+-- environment, for the manifest the app signs (USSD-036).
+SELECT c.code, r.kind, r.sub_code, r.plugin_key, r.route
+  FROM short_code_routes r JOIN short_codes c ON c.id = r.short_code_id
+ WHERE c.state = 'active' AND r.app_id = $1 AND r.environment_id = $2 AND NOT r.hidden
+ ORDER BY c.code, r.kind, r.sub_code, r.id;

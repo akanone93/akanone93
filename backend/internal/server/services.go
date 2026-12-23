@@ -667,9 +667,6 @@ func (k *serviceKit) buildSupport(ctx context.Context, svc *Services) error {
 		return err
 	}
 	svc.BreakGlass, svc.Freezes, svc.Reports = governed.breakGlass, governed.freezes, governed.reports
-	if svc.ShortCodes, err = buildShortCodes(k.db, k.log, k.gen, svc.Tenancy, svc.Documents); err != nil {
-		return err
-	}
 	if svc.Connections, err = buildConnections(k, svc.Tenancy); err != nil {
 		return err
 	}
@@ -765,7 +762,7 @@ func (k *serviceKit) buildPublishing(svc *Services) error {
 		return fmt.Errorf("server: %w", err)
 	}
 	if svc.Shells, err = shellupdate.New(shellupdate.Options{
-		DB: k.db, Audit: k.log, IDs: k.gen, Limits: k.set, Queue: projectQueue{k.work.Queue}, Objects: k.work.Objects, Endpoint: k.cfg.Server.PublicBaseURL,
+		DB: k.db, Audit: k.log, IDs: k.gen, Limits: k.set, Queue: projectQueue{k.work.Queue}, Objects: k.work.Objects, Drafts: svc.Documents, Endpoint: k.cfg.Server.PublicBaseURL,
 		Keys: func(ctx context.Context, org, env string) ([]codegen.RootKey, error) {
 			return rootKeys(ctx, svc.Releases, org, env)
 		},
@@ -784,7 +781,9 @@ func (k *serviceKit) buildPublishing(svc *Services) error {
 		return err
 	}
 	svc.ReleaseRequests = k.buildReleaseRequests(svc)
-	return nil
+	// After the releases, which sign what a change of a code changes.
+	svc.ShortCodes, err = buildShortCodes(k.db, k.log, k.gen, svc.Tenancy, svc.Documents, svc.Releases)
+	return err
 }
 
 // buildOperations builds the services that depend on releases: audit

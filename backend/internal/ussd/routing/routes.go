@@ -164,7 +164,18 @@ func (s *Service) SetRoutes(ctx context.Context, p auth.Principal, in Routes) (R
 		if err := in.check(set); err != nil {
 			return err
 		}
+		before, err := environments(ctx, tx, code.ID)
+		if err != nil {
+			return err
+		}
 		if err := s.writeRoutes(ctx, tx, p, code, in); err != nil {
+			return err
+		}
+		after, err := environments(ctx, tx, code.ID)
+		if err != nil {
+			return err
+		}
+		if err := s.changed(ctx, tx, p.OrganizationID, append(before, after...)...); err != nil {
 			return err
 		}
 		if out, err = readRoutes(ctx, tx, code.ID); err != nil {
