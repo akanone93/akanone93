@@ -5,7 +5,6 @@
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use crate::checks;
 use crate::docs::Documents;
@@ -99,8 +98,16 @@ fn judge(options: &Options, start: &Path, out: &mut dyn Write) -> io::Result<u8>
 
 /// The commit of a clean working tree; none otherwise, so that no result counts.
 fn commit(root: &Path) -> Option<String> {
+    #[expect(
+        clippy::disallowed_types,
+        reason = "a tool of the repository asks git; it is no part of a cell"
+    )]
     let git = |args: &[&str]| {
-        let run = Command::new("git").arg("-C").arg(root).args(args).output();
+        let run = std::process::Command::new("git")
+            .arg("-C")
+            .arg(root)
+            .args(args)
+            .output();
         let run = run.ok().filter(|o| o.status.success())?;
         String::from_utf8(run.stdout).ok()
     };

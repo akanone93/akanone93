@@ -11,7 +11,7 @@ pub const SHARED_SETTINGS: [&str; 3] = ["clippy.toml", "rustfmt.toml", "rust-too
 const OTHER_SETTINGS: [&str; 3] = [".clippy.toml", ".rustfmt.toml", "rust-toolchain"];
 
 /// Dart packages of the wallet system, by which outside code could import it.
-const DART_PACKAGES: [&str; 2] = ["wallet_identity", "superapp"];
+const DART_PACKAGES: [&str; 1] = ["superapp"];
 
 const SOURCE_EXTENSIONS: [&str; 10] = [
     "rs", "go", "dart", "ts", "tsx", "js", "mjs", "proto", "kt", "swift",
@@ -292,7 +292,7 @@ mod tests {
             ),
             (
                 "apps/a.dart",
-                "import 'package:wallet_identity/wallet_identity.dart';",
+                "import 'package:superapp/superapp.dart';",
             ),
             ("tools/a.rs", "#[path = \"../../wallet/proofs/src/lib.rs\"]"),
             ("x/Cargo.toml", "proofs = { path = \"../wallet/proofs\" }"),
