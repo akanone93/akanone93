@@ -34,8 +34,11 @@ func Defaults() Config {
 			Directory:    "data/objects",
 			SignedURLTTL: Duration(15 * 60e9),
 		},
-		Cache:   Cache{Backend: "memory"},
-		Signing: Signing{Backend: "file", Directory: "data/keys", Keys: SigningKeys{Targets: "targets", Snapshot: "snapshot", Timestamp: "timestamp", Control: "control", Audit: "audit", FunctionArtifact: "function-artifact"}},
+		Cache: Cache{Backend: "memory"},
+		Signing: Signing{Backend: "file", Directory: "data/keys", Keys: SigningKeys{
+			Targets: "targets", Snapshot: "snapshot", Timestamp: "timestamp", Control: "control", Audit: "audit", FunctionArtifact: "function-artifact",
+			RuntimeProof: "plux-runtime-proof", RuntimeAgreement: "plux-runtime-agreement",
+		}},
 		Auth: Auth{
 			Studio: StudioAuth{
 				AllowPasswordLogin: true,

@@ -300,6 +300,27 @@ func (c *Config) validateUpdateMetadata(p *problems) {
 	if !keyPattern.MatchString(c.Signing.Keys.FunctionArtifact) {
 		p.addf("signing.keys.functionArtifact", "must be lower-case letters, digits and hyphens")
 	}
+	c.validateRuntimeKeys(p)
+}
+
+// validateRuntimeKeys checks the names of a server runtime's keys: two keys,
+// and neither is another key of the installation (USSD-032).
+func (c *Config) validateRuntimeKeys(p *problems) {
+	k := c.Signing.Keys
+	taken := map[string]string{k.Audit: "signing.keys.audit", k.FunctionArtifact: "signing.keys.functionArtifact"}
+	for _, r := range []struct{ path, name string }{
+		{"signing.keys.runtimeProof", k.RuntimeProof},
+		{"signing.keys.runtimeAgreement", k.RuntimeAgreement},
+	} {
+		if !keyPattern.MatchString(r.name) {
+			p.addf(r.path, "must be lower-case letters, digits and hyphens")
+			continue
+		}
+		if other, ok := taken[r.name]; ok {
+			p.addf(r.path, "must differ from %s", other)
+		}
+		taken[r.name] = r.path
+	}
 }
 
 // validatePKCS11 checks the PKCS#11 helper's socket and the wrapping key.
