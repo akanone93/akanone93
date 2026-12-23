@@ -7,8 +7,9 @@
 use kit_class::Purpose;
 use kit_ids::{
     CameraCode, CodeError, CodeForm, FixedClock, Instant, InstitutionCode, MAX_CODE_BYTES,
-    PaymentLinkId, QrCodeId, RandomToken, RequestedAmount, SeededRandom, WalletNumber, WebBase,
+    PaymentLinkId, QrCodeId, RandomToken, SeededRandom, WalletNumber, WebBase,
 };
+use kit_money::{Currency, Money, PositiveMoney};
 use proptest::prelude::*;
 use proptest::test_runner::{Config, RngSeed};
 
@@ -18,6 +19,12 @@ impl Purpose for Reading {
     fn name(&self) -> &'static str {
         "test"
     }
+}
+
+fn money(minor_units: i64, currency: &str) -> PositiveMoney {
+    Money::new(Currency::parse(currency).unwrap(), minor_units)
+        .require_positive()
+        .unwrap()
 }
 
 /// The text of the picture.
@@ -52,7 +59,7 @@ fn every_form(seed: u64) -> Vec<CameraCode> {
     };
     vec![
         receive(None),
-        receive(Some(RequestedAmount::new(50_000, "ETB").unwrap())),
+        receive(Some(money(50_000, "ETB"))),
         CameraCode::Outlet {
             institution: institution.clone(),
             code: QrCodeId::new(&clock, &random),
@@ -86,7 +93,7 @@ fn the_receive_code_is_read_only_where_it_is_named() {
     };
     let amount = amount.unwrap();
     assert_eq!(number.reveal_for(&Reading), "471930582684");
-    assert_eq!((amount.minor_units(), amount.currency()), (50_000, "ETB"));
+    assert_eq!(amount, money(50_000, "ETB"));
     let pay = [CodeForm::PaymentLink, CodeForm::Outlet];
     assert_eq!(
         CameraCode::read(text, &pay, &base()),
@@ -117,6 +124,8 @@ fn unknown_forms_are_refused() {
         "WR:DEMO:471930582684:+5:ETB".to_owned(),
         "WR:DEMO:471930582684:9223372036854775808:ETB".to_owned(),
         "WR:DEMO:471930582684:500:etb".to_owned(),
+        "WR:DEMO:471930582684:500:ZZZ".to_owned(),
+        "WR:DEMO:471930582684:500:XPA".to_owned(),
         "WR:DEMO:471930582684:500:ETB:1".to_owned(),
         format!("WX:DEMO:{token}"),
         format!("WP:DEMO:{token}:1"),
@@ -138,6 +147,7 @@ fn unknown_forms_are_refused() {
     );
 }
 
+// Verifies: ARC-057.
 #[test]
 fn only_a_plain_https_base_is_taken() {
     for text in [
@@ -152,12 +162,14 @@ fn only_a_plain_https_base_is_taken() {
     }
 }
 
+// Verifies: ARC-091, SCR-161.
 #[test]
 fn debug_shows_no_number_and_no_secret() {
     for code in every_form(5) {
         let shown = format!("{code:?}");
         match code {
             CameraCode::Receive { number, .. } => {
+                assert!(!shown.contains("50000") && !shown.contains("50_000"));
                 assert!(!shown.contains(number.reveal_for(&Reading)));
             }
             CameraCode::Payer { token, .. } | CameraCode::Receipt(token) => {
@@ -187,6 +199,7 @@ proptest! {
         }
     }
 
+    // Verifies: ARC-057.
     #[test]
     fn arbitrary_text_never_breaks_the_reader(text in "(W[ROPSIX]:)?.{0,600}") {
         let _ = CameraCode::read(&text, &ALL, &base());

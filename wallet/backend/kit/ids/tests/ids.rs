@@ -99,6 +99,7 @@ fn ids_follow_only_the_given_clock_and_random_source() {
     assert_eq!(early.now().unix_millis(), 5_000);
 }
 
+// Verifies: VER-030.
 #[test]
 fn the_system_sources_give_time_and_differing_bytes() {
     assert!(SystemClock.now().unix_millis() > 0);
@@ -222,6 +223,7 @@ proptest! {
         }
     }
 
+    // Verifies: ARC-053, ARC-054.
     #[test]
     fn arbitrary_text_never_breaks_a_reader(text in ".{0,80}") {
         let _ = (PartyId::parse(&text), MovementReference::parse(&text), WalletNumber::parse(&text));

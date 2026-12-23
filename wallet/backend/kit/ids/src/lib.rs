@@ -55,7 +55,7 @@ impl Purpose for Inside {
     }
 }
 
-pub use camera::{CameraCode, CodeForm, InstitutionCode, MAX_CODE_BYTES, RequestedAmount, WebBase};
+pub use camera::{CameraCode, CodeForm, InstitutionCode, MAX_CODE_BYTES, WebBase};
 pub use entity::*;
 pub use error::{CodeError, IdError};
 pub use kit_money::{Instant, NotAnInstant};

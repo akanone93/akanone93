@@ -7,6 +7,7 @@
 use std::fmt;
 
 use kit_class::Secret;
+use kit_money::{Currency, Money, PositiveMoney};
 
 use crate::{CodeError, IdError, Inside, PaymentLinkId, QrCodeId, RandomToken, WalletNumber};
 
@@ -65,46 +66,6 @@ impl WebBase {
     }
 }
 
-/// An amount written into a receive code. Whether the currency exists and how many decimals
-/// it has is for the money types to say.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RequestedAmount {
-    minor_units: i64,
-    currency: [u8; 3],
-}
-
-impl RequestedAmount {
-    /// A positive amount in smallest units and a currency of three capital letters.
-    ///
-    /// # Errors
-    /// `Malformed` for an amount that is not positive or another currency text.
-    pub fn new(minor_units: i64, currency: &str) -> Result<Self, IdError> {
-        let currency: [u8; 3] = currency
-            .as_bytes()
-            .try_into()
-            .map_err(|_| IdError::Malformed)?;
-        if minor_units <= 0 || !currency.iter().all(u8::is_ascii_uppercase) {
-            return Err(IdError::Malformed);
-        }
-        Ok(Self {
-            minor_units,
-            currency,
-        })
-    }
-
-    /// The amount in the smallest unit of the currency.
-    #[must_use]
-    pub fn minor_units(self) -> i64 {
-        self.minor_units
-    }
-
-    /// The three letters of the currency.
-    #[must_use]
-    pub fn currency(&self) -> &str {
-        std::str::from_utf8(&self.currency).unwrap_or_default()
-    }
-}
-
 /// The kind of a code, for a reader to say which it accepts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodeForm {
@@ -135,7 +96,7 @@ pub enum CameraCode {
         /// Wallet number of the receiver.
         number: WalletNumber,
         /// Amount that the receiver has chosen.
-        amount: Option<RequestedAmount>,
+        amount: Option<PositiveMoney>,
     },
     /// Outlet of an agent.
     Outlet {
@@ -200,7 +161,7 @@ impl CameraCode {
                 amount,
             } => {
                 let amount = amount.map_or_else(String::new, |chosen| {
-                    format!(":{}:{}", chosen.minor_units, chosen.currency())
+                    format!(":{}:{}", chosen.minor_units(), chosen.currency().code())
                 });
                 let number = number.reveal_for(&Inside);
                 own("WR", institution, &format!("{number}{amount}"))
@@ -295,7 +256,9 @@ fn read_receive<'a>(
             if !canonical {
                 return None;
             }
-            Some(RequestedAmount::new(units.parse().ok()?, currency).ok()?)
+            let currency = Currency::parse(currency).ok()?;
+            let amount = Money::new(currency, units.parse().ok()?);
+            Some(amount.require_positive().ok()?)
         }
         _ => return None,
     };
