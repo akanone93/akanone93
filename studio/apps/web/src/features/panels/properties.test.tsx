@@ -178,6 +178,11 @@ describe("[STU-121] panels: editors", () => {
     fireEvent.click(screen.getByText("Add item"));
     expect(changes).toEqual([["a", ""]]);
   });
+  test("a table's rows add a row, not a text", () => {
+    const changes = editor({ type: "list<list<string>>", name: "rows", value: [["a"]] });
+    fireEvent.click(screen.getAllByText("Add item").at(-1) as HTMLElement);
+    expect(changes).toEqual([[["a"], []]]);
+  });
   test("read-only fields change nothing", () => {
     editor({ value: 4, readOnly: true });
     expect((screen.getByLabelText("width") as HTMLInputElement).readOnly).toBe(true);

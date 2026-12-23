@@ -475,9 +475,12 @@ function ListEditor(p: EditorProps) {
   );
 }
 
-/** A new list item of `type`: an empty object for a value type, zero for a number, else an empty string. */
+/** A new list item of `type`: an empty object for a value type, an empty list, zero for a number, else an empty string. */
 function emptyItem(type: string): unknown {
   const kind = editorKind(type, enumNames);
+  if (kind === "list") {
+    return [];
+  }
   return kind === "object" ? {} : kind === "number" || kind === "int" ? 0 : kind === "bool" ? false : "";
 }
 
