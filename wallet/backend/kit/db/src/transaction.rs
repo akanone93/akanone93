@@ -68,6 +68,43 @@ impl Context {
         Err(DbError::Contention.into())
     }
 
+    /// Like [`transaction_boxed`](Self::transaction_boxed), but a first step decides inside the
+    /// same transaction whether the work is still to be done. If it is not, nothing is changed.
+    ///
+    /// # Errors
+    /// Those of [`transaction_boxed`](Self::transaction_boxed).
+    pub async fn transaction_unless<'env, S, T, E, F>(
+        &mut self,
+        cause: Cause,
+        first: &S,
+        mut work: F,
+    ) -> Result<Unless<T, S::Known>, E>
+    where
+        S: FirstStep,
+        F: for<'t> FnMut(&'t mut Tx<'env>) -> Work<'t, T, E> + Send,
+        E: From<DbError>,
+    {
+        for _ in 0..=REPEATS {
+            let mut tx = self.open_writing(&cause).await?;
+            match self.deadline.limit(first.decide(&mut tx)).await? {
+                Ok(None) => {}
+                Ok(Some(known)) => {
+                    tx.take_back(self.deadline).await;
+                    return Ok(Unless::Known(known));
+                }
+                Err(error) => match tx.end(self.deadline, Err::<T, _>(error)).await {
+                    Err(error) => return Err(error.into()),
+                    Ok(_) => continue,
+                },
+            }
+            let result = self.deadline.limit(work(&mut tx)).await?;
+            if let Some(value) = tx.end(self.deadline, result).await? {
+                return Ok(Unless::Done(value));
+            }
+        }
+        Err(DbError::Contention.into())
+    }
+
     pub(crate) async fn open_writing<'env>(&self, cause: &Cause) -> Result<Tx<'env>, DbError> {
         let session = self.begin(false).await?;
         let opened = open_cause(&session, &self.database, &self.request, cause);
@@ -80,6 +117,28 @@ impl Context {
             environment: PhantomData,
         })
     }
+}
+
+/// The step of a transaction that decides whether its work is still to be done, for example
+/// because an event was handled before or a job belongs to somebody else.
+pub trait FirstStep: Sync {
+    /// What is known when there is nothing left to do.
+    type Known: Send;
+
+    /// Notes the work as done, or answers what is known about it.
+    fn decide(
+        &self,
+        tx: &mut Tx<'_>,
+    ) -> impl Future<Output = Result<Option<Self::Known>, DbError>> + Send;
+}
+
+/// The result of a transaction with a first step.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Unless<T, K> {
+    /// The work was done.
+    Done(T),
+    /// There was nothing to do; nothing was changed.
+    Known(K),
 }
 
 /// An open transaction with its cause. Every statement runs as the role of its module. `'env` is

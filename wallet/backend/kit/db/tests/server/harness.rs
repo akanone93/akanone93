@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! One container for the whole test program and one database for each test.
+//! One container for the whole test program and one database for each test. The tests of the
+//! other crates that need a database use this file too.
 
 #![allow(
     clippy::disallowed_types,
@@ -53,8 +54,9 @@ fn docker(arguments: &[&str]) -> Result<String, String> {
     reason = "the name of the container is given to the test"
 )]
 fn container_name() -> String {
-    std::env::var("WALLET_DB_CONTAINER")
-        .unwrap_or_else(|_| format!("wallet-kit-db-{}", std::process::id()))
+    let name = std::env::var("WALLET_DB_CONTAINER").unwrap_or_else(|_| "wallet-kit-db".to_owned());
+    // Test programs that run one after the other never wait for the end of the last container.
+    format!("{name}-{}", std::process::id())
 }
 
 async fn start() -> Server {

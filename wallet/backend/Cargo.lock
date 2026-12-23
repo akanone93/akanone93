@@ -609,6 +609,14 @@ dependencies = [
 [[package]]
 name = "kit-events"
 version = "0.0.0"
+dependencies = [
+ "kit-db",
+ "kit-ids",
+ "proptest",
+ "serde_json",
+ "thiserror",
+ "tokio",
+]
 
 [[package]]
 name = "kit-flow"

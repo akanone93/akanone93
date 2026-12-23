@@ -6,14 +6,13 @@
 use std::marker::PhantomData;
 use std::time::Duration;
 
-use kit_errors::GeneralError;
 use tokio_postgres::types::ToSql;
 
 use crate::context::Work;
 use crate::session::{Statement, milliseconds};
 use crate::shared::SharedText;
 use crate::transaction::REPEATS;
-use crate::{Cause, Context, DbError, Deadline, Digest, Owner, Params, RowId, Tx};
+use crate::{Cause, Context, DbError, Deadline, Digest, IdempotencyKey, Owner, Params, RowId, Tx};
 
 /// How long a repeat waits for the answer of the first request.
 const PATIENCE: Duration = Duration::from_secs(5);
@@ -33,72 +32,6 @@ crate::shared_queries! {
         (RowId, &'a str, &'a str, bool, &'a [u8]) -> ();
     /// Removes requests whose time is over.
     take ForgetRequests = "queries/forget_requests.sql": () -> (RowId);
-}
-
-/// The value of the header `Idempotency-Key`: a UUID that the caller has made for one intention
-/// of a person.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct IdempotencyKey(RowId);
-
-impl IdempotencyKey {
-    /// Reads a UUID in its usual form with 36 characters. Refuses every other form, and the
-    /// constant UUIDs without a version, which no caller has made for one intention.
-    ///
-    /// # Errors
-    /// `InvalidRequest` with the field `idempotency_key`.
-    pub fn parse(text: &str) -> Result<Self, GeneralError> {
-        uuid_bytes(text)
-            .map(|bytes| Self(RowId::new(bytes)))
-            .ok_or(GeneralError::InvalidRequest {
-                field: "idempotency_key",
-            })
-    }
-
-    /// The key of a request that this program makes itself, for example from the ID of a step.
-    #[must_use]
-    pub const fn of_row(id: RowId) -> Self {
-        Self(id)
-    }
-
-    /// The key as the bytes of a column.
-    #[must_use]
-    pub const fn row(self) -> RowId {
-        self.0
-    }
-}
-
-impl std::fmt::Display for IdempotencyKey {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        for (place, byte) in self.0.as_bytes().iter().enumerate() {
-            if matches!(place, 4 | 6 | 8 | 10) {
-                f.write_str("-")?;
-            }
-            write!(f, "{byte:02x}")?;
-        }
-        Ok(())
-    }
-}
-
-fn uuid_bytes(text: &str) -> Option<[u8; 16]> {
-    let groups: Vec<&str> = text.split('-').collect();
-    let lengths = groups.iter().map(|group| group.len());
-    if !lengths.eq([8, 4, 4, 4, 12]) {
-        return None;
-    }
-    let digits = groups.concat();
-    if !digits.bytes().all(|sign| sign.is_ascii_hexdigit()) {
-        return None;
-    }
-    let version = digits.as_bytes().get(12)?;
-    let variant = digits.as_bytes().get(16)?;
-    if !matches!(version, b'1'..=b'8')
-        || !matches!(variant.to_ascii_lowercase(), b'8' | b'9' | b'a' | b'b')
-    {
-        return None;
-    }
-    u128::from_str_radix(&digits, 16)
-        .ok()
-        .map(u128::to_be_bytes)
 }
 
 /// The answer to a request in the form in which it is kept. It holds IDs, codes and amounts, and
@@ -243,7 +176,7 @@ impl<M: Owner> Intention<M> {
         let principal = request.principal.as_str();
         let values: ClaimParams<'_> = (
             milliseconds(ATTEMPT),
-            self.key.0,
+            self.key.row(),
             principal,
             op,
             request.hash,
@@ -265,7 +198,7 @@ impl<M: Owner> Intention<M> {
         if !taken.is_empty() {
             return Ok(Claimed::First);
         }
-        let known = tx.optional::<FindRequest<M>>((self.key.0, principal, op));
+        let known = tx.optional::<FindRequest<M>>((self.key.row(), principal, op));
         match known.await? {
             Some((content, _, _)) if content != request.hash => Err(DbError::KeyReused),
             Some((_, Some(refused), Some(answer))) => Ok(Claimed::Known(Kept { refused, answer })),
@@ -281,7 +214,7 @@ impl<M: Owner> Intention<M> {
         answer: &[u8],
     ) -> Result<(), DbError> {
         let principal = tx.request().principal.as_str().to_owned();
-        let row = (self.key.0, principal.as_str(), op, refused, answer);
+        let row = (self.key.row(), principal.as_str(), op, refused, answer);
         match tx.run::<AnswerRequest<M>>(row).await? {
             1 => Ok(()),
             _ => Err(DbError::Form {
@@ -375,8 +308,8 @@ impl Context {
     /// # Errors
     /// Every `DbError` of the transaction.
     pub async fn forget_requests<M: Owner>(&mut self, _: M) -> Result<usize, DbError> {
-        self.transaction(Cause::job("kit.ForgetRequests"), async |tx| {
-            Ok(tx.take::<ForgetRequests<M>>(()).await?.len())
+        self.transaction_boxed(Cause::job("kit.ForgetRequests"), |tx| {
+            Box::pin(async move { Ok(tx.take::<ForgetRequests<M>>(()).await?.len()) })
         })
         .await
     }
@@ -475,35 +408,5 @@ impl Context {
             }
         }
         Err(DbError::Contention.into())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    // Verifies: ARC-055, ARC-030.
-    #[test]
-    fn a_key_is_a_uuid_that_somebody_has_made() {
-        let text = "0193f0a2-7c4e-7d11-9b6a-2f6c0e9d4a01";
-        assert_eq!(IdempotencyKey::parse(text).unwrap().to_string(), text);
-        let upper = IdempotencyKey::parse(&text.to_uppercase()).unwrap();
-        assert_eq!(upper, IdempotencyKey::parse(text).unwrap());
-        for refused in [
-            "",
-            "00000000-0000-0000-0000-000000000000",
-            "ffffffff-ffff-ffff-ffff-ffffffffffff",
-            "0193f0a27c4e7d119b6a2f6c0e9d4a01",
-            "0193f0a2-7c4e-7d11-9b6a-2f6c0e9d4a0",
-            "0193f0a2-7c4e-7d11-9b6a-2f6c0e9d4a0g",
-            "0193f0a2-7c4e-7d11-cb6a-2f6c0e9d4a01",
-            "+193f0a2-7c4e-7d11-9b6a-2f6c0e9d4a01",
-            "{0193f0a2-7c4e-7d11-9b6a-2f6c0e9d4a01}",
-            " 0193f0a2-7c4e-7d11-9b6a-2f6c0e9d4a01",
-        ] {
-            let field = "idempotency_key";
-            let error = GeneralError::InvalidRequest { field };
-            assert_eq!(IdempotencyKey::parse(refused), Err(error), "{refused}");
-        }
     }
 }
