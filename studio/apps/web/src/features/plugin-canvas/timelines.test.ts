@@ -139,3 +139,8 @@ describe("PC-30 timelines on the canvas [ANI-002] [ANI-006] [STU-068]", () => {
     expect("animations" in page).toBe(false);
   });
 });
+
+test("[ANI-002] a new colour track starts transparent in the document's RRGGBBAA form", () => {
+  const text = { id: "t", type: "Text", props: { data: "a" } };
+  expect(firstTrack(text, "t")?.keyframes[0]?.value).toBe("#FFFFFF00");
+});
