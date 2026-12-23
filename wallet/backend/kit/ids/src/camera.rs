@@ -9,6 +9,7 @@ use std::fmt;
 use kit_class::Secret;
 use kit_money::{Currency, Money, PositiveMoney};
 
+use crate::till::{self, TillCode, TillTarget};
 use crate::{CodeError, IdError, Inside, PaymentLinkId, QrCodeId, RandomToken, WalletNumber};
 
 /// The longest text that the reader looks at.
@@ -64,11 +65,22 @@ impl WebBase {
         }
         Ok(Self(text.to_owned()))
     }
+
+    /// The host in reverse order and in lower case, `et.examplebank.wallet`, by which the code of
+    /// a till names the institution.
+    pub(crate) fn reverse_name(&self) -> String {
+        let address = self.0.strip_prefix("https://").unwrap_or_default();
+        let host = address.split(['/', ':']).next().unwrap_or_default();
+        let parts: Vec<&str> = host.rsplit('.').collect();
+        parts.join(".").to_ascii_lowercase()
+    }
 }
 
 /// The kind of a code, for a reader to say which it accepts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CodeForm {
+    /// Till, or payment at an online shop.
+    Till,
     /// Receive code of a person, `WR`.
     Receive,
     /// Outlet of an agent, `WO`.
@@ -85,7 +97,7 @@ pub enum CodeForm {
     PaymentLink,
 }
 
-/// The content of a code. Its `Debug` shows no number, no amount and no random value. It can hold a
+/// The content of a code of the forms that only this system reads. Its `Debug` shows no number, no amount and no random value. It can hold a
 /// credential and therefore cannot be copied.
 #[derive(Debug, PartialEq, Eq)]
 pub enum CameraCode {
@@ -180,26 +192,49 @@ impl CameraCode {
             Self::PaymentLink(link) => format!("{}{link}", base.0),
         })
     }
+}
 
+/// What a camera has read.
+#[derive(Debug, PartialEq, Eq)]
+pub enum ScannedCode {
+    /// The code of a till or of a payment at an online shop. Name and amount of its picture are not
+    /// given on; [`crate::TillPicture`] writes it.
+    Till(TillTarget),
+    /// A code of another form.
+    Own(CameraCode),
+}
+
+impl ScannedCode {
     /// Reads a code and accepts only the forms named in `accepted`.
     ///
     /// # Errors
     /// `TooLong` above [`MAX_CODE_BYTES`], `Unknown` for any text that no form of this
-    /// reader writes, also an address that does not start with `base`, and `NotAccepted`
-    /// for a known form that is not named.
+    /// reader writes, also an address that does not start with `base`, `NotAccepted`
+    /// for a known form that is not named, and `OtherInstitution` for the code of a till that does
+    /// not name the institution with the address `base`.
     pub fn read(text: &str, accepted: &[CodeForm], base: &WebBase) -> Result<Self, CodeError> {
         if text.len() > MAX_CODE_BYTES {
             return Err(CodeError::TooLong);
+        }
+        let is_accepted = |form| {
+            let named = accepted.contains(&form);
+            named.then_some(()).ok_or(CodeError::NotAccepted)
+        };
+        if till::claims_format(text) {
+            let code = till::read(text, base).ok_or(CodeError::Unknown)?;
+            is_accepted(CodeForm::Till)?;
+            return match code {
+                TillCode::Own(target) => Ok(Self::Till(target)),
+                TillCode::OfOthers => Err(CodeError::OtherInstitution),
+            };
         }
         let code = match text.strip_prefix(base.0.as_str()) {
             Some(end) => read_address(end),
             None => read_own(text),
         }
         .ok_or(CodeError::Unknown)?;
-        if !accepted.contains(&code.form()) {
-            return Err(CodeError::NotAccepted);
-        }
-        Ok(code)
+        is_accepted(code.form())?;
+        Ok(Self::Own(code))
     }
 }
 

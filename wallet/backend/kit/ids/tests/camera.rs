@@ -7,7 +7,7 @@
 use kit_class::Purpose;
 use kit_ids::{
     CameraCode, CodeError, CodeForm, FixedClock, Instant, InstitutionCode, MAX_CODE_BYTES,
-    PaymentLinkId, QrCodeId, RandomToken, SeededRandom, WalletNumber, WebBase,
+    PaymentLinkId, QrCodeId, RandomToken, ScannedCode, SeededRandom, WalletNumber, WebBase,
 };
 use kit_money::{Currency, Money, PositiveMoney};
 use proptest::prelude::*;
@@ -32,7 +32,8 @@ fn written(code: &CameraCode) -> String {
     code.write(&base()).reveal_for(&Reading).clone()
 }
 
-const ALL: [CodeForm; 7] = [
+const ALL: [CodeForm; 8] = [
+    CodeForm::Till,
     CodeForm::Receive,
     CodeForm::Outlet,
     CodeForm::Payer,
@@ -86,7 +87,10 @@ fn every_form(seed: u64) -> Vec<CameraCode> {
 #[test]
 fn the_receive_code_is_read_only_where_it_is_named() {
     let text = "WR:DEMO:471930582684:50000:ETB";
-    let code = CameraCode::read(text, &[CodeForm::Receive], &base()).unwrap();
+    let code = ScannedCode::read(text, &[CodeForm::Receive], &base()).unwrap();
+    let ScannedCode::Own(code) = code else {
+        panic!("not a code of this system");
+    };
     assert_eq!(written(&code), text);
     let CameraCode::Receive { number, amount, .. } = code else {
         panic!("not a receive code");
@@ -96,7 +100,7 @@ fn the_receive_code_is_read_only_where_it_is_named() {
     assert_eq!(amount, money(50_000, "ETB"));
     let pay = [CodeForm::PaymentLink, CodeForm::Outlet];
     assert_eq!(
-        CameraCode::read(text, &pay, &base()),
+        ScannedCode::read(text, &pay, &base()),
         Err(CodeError::NotAccepted)
     );
 }
@@ -135,14 +139,14 @@ fn unknown_forms_are_refused() {
     ];
     for text in bad {
         assert_eq!(
-            CameraCode::read(&text, &ALL, &base()),
+            ScannedCode::read(&text, &ALL, &base()),
             Err(CodeError::Unknown),
             "{text}"
         );
     }
     let long = "W".repeat(MAX_CODE_BYTES + 1);
     assert_eq!(
-        CameraCode::read(&long, &ALL, &base()),
+        ScannedCode::read(&long, &ALL, &base()),
         Err(CodeError::TooLong)
     );
 }
@@ -192,16 +196,16 @@ proptest! {
     fn every_form_round_trips(seed: u64) {
         for code in every_form(seed) {
             let text = written(&code);
-            let read = CameraCode::read(&text, &ALL, &base());
-            prop_assert_eq!(read.as_ref(), Ok(&code));
             let others: Vec<CodeForm> = ALL.into_iter().filter(|f| *f != code.form()).collect();
-            prop_assert_eq!(CameraCode::read(&text, &others, &base()), Err(CodeError::NotAccepted));
+            prop_assert_eq!(ScannedCode::read(&text, &others, &base()), Err(CodeError::NotAccepted));
+            let read = ScannedCode::read(&text, &ALL, &base());
+            prop_assert_eq!(read, Ok(ScannedCode::Own(code)));
         }
     }
 
     // Verifies: ARC-057.
     #[test]
-    fn arbitrary_text_never_breaks_the_reader(text in "(W[ROPSIX]:)?.{0,600}") {
-        let _ = CameraCode::read(&text, &ALL, &base());
+    fn arbitrary_text_never_breaks_the_reader(text in "(W[ROPSIX]:|000201)?.{0,600}") {
+        let _ = ScannedCode::read(&text, &ALL, &base());
     }
 }

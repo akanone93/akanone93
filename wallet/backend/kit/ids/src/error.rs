@@ -48,6 +48,8 @@ pub enum CodeError {
     Unknown,
     /// A known form that this reader was not told to accept.
     NotAccepted,
+    /// The code of a till that does not name this institution.
+    OtherInstitution,
 }
 
 impl fmt::Display for CodeError {
@@ -56,6 +58,7 @@ impl fmt::Display for CodeError {
             Self::TooLong => "the code is too long",
             Self::Unknown => "the code is not known",
             Self::NotAccepted => "the code is not accepted here",
+            Self::OtherInstitution => "the code belongs to another institution",
         })
     }
 }

@@ -35,12 +35,14 @@
 
 mod base32;
 mod camera;
+mod emvco;
 mod entity;
 mod error;
 mod mask;
 mod number;
 mod ports;
 mod reference;
+mod till;
 mod time;
 mod token;
 
@@ -55,7 +57,7 @@ impl Purpose for Inside {
     }
 }
 
-pub use camera::{CameraCode, CodeForm, InstitutionCode, MAX_CODE_BYTES, WebBase};
+pub use camera::{CameraCode, CodeForm, InstitutionCode, MAX_CODE_BYTES, ScannedCode, WebBase};
 pub use entity::*;
 pub use error::{CodeError, IdError};
 pub use kit_money::{Instant, NotAnInstant};
@@ -65,5 +67,6 @@ pub use ports::{Clock, Random, SystemClock, SystemRandom};
 #[cfg(feature = "testing")]
 pub use ports::{FixedClock, SeededRandom};
 pub use reference::MovementReference;
+pub use till::{TillPayment, TillPicture, TillTarget};
 pub use time::{BusinessDate, BusinessZone, CalendarDate, ClosingTime};
 pub use token::{PayerCode, RandomToken};
