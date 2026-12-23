@@ -12,9 +12,9 @@
     "policy": "bun kit/tools/take.ts --check && bun kit/tools/policy.ts",
     "lint": "biome check .",
     "types": "tsc -p .",
-    "test": "bun test kit/test",
-    "build": "bun run --filter @wallet/portal-operations build && bun run --filter @wallet/portal-business build",
-    "e2e": "playwright test --trace off"
+    "test": "bun test kit",
+    "build": "bun kit/tools/words.ts && bun run --filter @wallet/portal-operations build && bun run --filter @wallet/portal-business build",
+    "e2e": "playwright test --trace off && playwright test --trace off -c kit/sample/playwright.config.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
