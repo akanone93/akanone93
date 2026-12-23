@@ -483,7 +483,7 @@ Given with `merchant.AddCashier` and `merchant.UpdateAccess` (§2.3), for one sh
 
 **`merchant_tools` / `payments`**: `InfiniteList` of `TransactionListItem` with state badge; `SearchField` by reference or receipt code; detail with `StatusTimeline`, fee, net and "Refund".
 
-**`merchant_tools` / `refund`**: payment summary; `AmountInput` limited to the rest; source line (unsettled, wallet); host approval; result.
+**`merchant_tools` / `refund`**: payment summary; `AmountInput` limited to the rest; source line (unsettled, wallet); confirmation; result.
 
 **`merchant_tools` / `tills`**: tabs for shops and persons; till cards with number and "Poster" (PDF); cashier form with rights and limits.
 

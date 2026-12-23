@@ -1,0 +1,935 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The record of money: accounts, balanced journals, holds and balances. Every
+// text field ends its comment with "Type:" and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Keeps accounts, journals, holds and balances, and refuses whatever does not
+// balance. It knows nothing of customers, products or rules.
+service LedgerService {
+  // Opens an account, or returns the one with the same owner, code and currency.
+  rpc OpenAccount(LedgerServiceOpenAccountRequest) returns (LedgerServiceOpenAccountResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["open_account"]
+    };
+  }
+  // Blocks or unblocks the sides of an account.
+  rpc SetAccountStatus(LedgerServiceSetAccountStatusRequest) returns (LedgerServiceSetAccountStatusResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["set_account_status"]
+    };
+  }
+  // Closes an account whose balance is zero and that has no active hold.
+  rpc CloseAccount(LedgerServiceCloseAccountRequest) returns (LedgerServiceCloseAccountResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["close_account"]
+    };
+  }
+  // Stores one balanced journal with its captures, or nothing.
+  rpc Post(LedgerServicePostRequest) returns (LedgerServicePostResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["post_journal"]
+    };
+  }
+  // Stores several journals and changes of holds together, or nothing.
+  rpc PostAll(LedgerServicePostAllRequest) returns (LedgerServicePostAllResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["post_changes"]
+    };
+  }
+  // Reserves an amount of an account until an end.
+  rpc PlaceHold(LedgerServicePlaceHoldRequest) returns (LedgerServicePlaceHoldResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["place_hold"]
+    };
+  }
+  // Uses an amount of a hold together with the journal that needs it.
+  rpc CaptureHold(LedgerServiceCaptureHoldRequest) returns (LedgerServiceCaptureHoldResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["capture_hold"]
+    };
+  }
+  // Gives back an amount of a hold, or the whole rest.
+  rpc ReleaseHold(LedgerServiceReleaseHoldRequest) returns (LedgerServiceReleaseHoldResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["release_hold"]
+    };
+  }
+  // Moves the end of an active hold, up to the longest life of a hold.
+  rpc ExtendHold(LedgerServiceExtendHoldRequest) returns (LedgerServiceExtendHoldResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["extend_hold"]
+    };
+  }
+  // The present balance of one account, from one consistent state.
+  rpc GetBalance(LedgerServiceGetBalanceRequest) returns (LedgerServiceGetBalanceResponse) {
+    option (declaration) = {
+      permission: "wallet.ledger.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // The present balances of up to 100 accounts.
+  rpc GetBalances(LedgerServiceGetBalancesRequest) returns (LedgerServiceGetBalancesResponse) {
+    option (declaration) = {
+      permission: "wallet.ledger.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // The booked balances of up to 100 accounts at an earlier moment.
+  rpc GetBalanceAt(LedgerServiceGetBalanceAtRequest) returns (LedgerServiceGetBalanceAtResponse) {
+    option (declaration) = {
+      permission: "wallet.ledger.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Accounts by code, class, owner, currency and status, in pages.
+  rpc ListAccounts(LedgerServiceListAccountsRequest) returns (LedgerServiceListAccountsResponse) {
+    option (declaration) = {
+      permission: "wallet.ledger.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Lines by account, movement, code and business date, in pages.
+  rpc ListLines(LedgerServiceListLinesRequest) returns (LedgerServiceListLinesResponse) {
+    option (declaration) = {
+      permission: "wallet.ledger.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // One journal with all its lines.
+  rpc GetJournal(LedgerServiceGetJournalRequest) returns (LedgerServiceGetJournalResponse) {
+    option (declaration) = {
+      permission: "wallet.ledger.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Starts a proof and returns it, still running.
+  rpc RunProof(LedgerServiceRunProofRequest) returns (LedgerServiceRunProofResponse) {
+    option (declaration) = {
+      permission: "wallet.ledger.prove"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["run_proof"]
+    };
+  }
+  // One proof with its result and differences.
+  rpc GetProof(LedgerServiceGetProofRequest) returns (LedgerServiceGetProofResponse) {
+    option (declaration) = {
+      permission: "wallet.ledger.prove"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // One business day with its totals.
+  rpc GetDay(LedgerServiceGetDayRequest) returns (LedgerServiceGetDayResponse) {
+    option (declaration) = {
+      permission: "wallet.ledger.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Business days, in pages.
+  rpc ListDays(LedgerServiceListDaysRequest) returns (LedgerServiceListDaysResponse) {
+    option (declaration) = {
+      permission: "wallet.ledger.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // The day export of a closed day; the same day always gives the same answer.
+  rpc ExportDay(LedgerServiceExportDayRequest) returns (LedgerServiceExportDayResponse) {
+    option (declaration) = {
+      permission: "wallet.ledger.export"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+}
+
+// The class of an account in the chart.
+enum LedgerAccountClass {
+  // Not given; refused.
+  LEDGER_ACCOUNT_CLASS_UNSPECIFIED = 0;
+  // What the institution owns or is owed.
+  LEDGER_ACCOUNT_CLASS_ASSET = 1;
+  // What the institution owes.
+  LEDGER_ACCOUNT_CLASS_LIABILITY = 2;
+  // Money of the institution itself.
+  LEDGER_ACCOUNT_CLASS_EQUITY = 3;
+  // Income.
+  LEDGER_ACCOUNT_CLASS_INCOME = 4;
+  // Expense.
+  LEDGER_ACCOUNT_CLASS_EXPENSE = 5;
+}
+
+// The side of a line, and the side on which a balance is positive.
+enum LedgerSide {
+  // Not given; refused.
+  LEDGER_SIDE_UNSPECIFIED = 0;
+  // Debit.
+  LEDGER_SIDE_DEBIT = 1;
+  // Credit.
+  LEDGER_SIDE_CREDIT = 2;
+}
+
+// How far the available balance of an account may fall.
+enum LedgerAccountPolicy {
+  // Not given; refused.
+  LEDGER_ACCOUNT_POLICY_UNSPECIFIED = 0;
+  // Never below zero.
+  LEDGER_ACCOUNT_POLICY_NO_OVERDRAFT = 1;
+  // Never below the negative overdraft limit.
+  LEDGER_ACCOUNT_POLICY_OVERDRAFT = 2;
+  // Without a floor.
+  LEDGER_ACCOUNT_POLICY_UNBOUNDED = 3;
+}
+
+// The status of an account.
+enum LedgerAccountStatus {
+  // Not given; refused.
+  LEDGER_ACCOUNT_STATUS_UNSPECIFIED = 0;
+  // Both sides are free.
+  LEDGER_ACCOUNT_STATUS_OPEN = 1;
+  // Money may come in but not leave.
+  LEDGER_ACCOUNT_STATUS_DEBIT_BLOCKED = 2;
+  // Money may leave but not come in.
+  LEDGER_ACCOUNT_STATUS_CREDIT_BLOCKED = 3;
+  // Neither side is free.
+  LEDGER_ACCOUNT_STATUS_BLOCKED = 4;
+  // Closed for good.
+  LEDGER_ACCOUNT_STATUS_CLOSED = 5;
+}
+
+// The state of a hold; the last three are final.
+enum LedgerHoldState {
+  // Not given; refused.
+  LEDGER_HOLD_STATE_UNSPECIFIED = 0;
+  // The rest is still held.
+  LEDGER_HOLD_STATE_ACTIVE = 1;
+  // Used, and nothing is held any more.
+  LEDGER_HOLD_STATE_CAPTURED = 2;
+  // Given back without a capture.
+  LEDGER_HOLD_STATE_RELEASED = 3;
+  // Ended by its expiry.
+  LEDGER_HOLD_STATE_EXPIRED = 4;
+}
+
+// The state of a business day.
+enum LedgerDayState {
+  // Not given; refused.
+  LEDGER_DAY_STATE_UNSPECIFIED = 0;
+  // Journals use this day.
+  LEDGER_DAY_STATE_OPEN = 1;
+  // A newer day is open; the proof is still missing.
+  LEDGER_DAY_STATE_CLOSING = 2;
+  // Proven and final.
+  LEDGER_DAY_STATE_CLOSED = 3;
+}
+
+// How much a proof covers.
+enum LedgerProofKind {
+  // Not given; refused.
+  LEDGER_PROOF_KIND_UNSPECIFIED = 0;
+  // New data only.
+  LEDGER_PROOF_KIND_PARTIAL = 1;
+  // Everything.
+  LEDGER_PROOF_KIND_FULL = 2;
+}
+
+// The result of a proof.
+enum LedgerProofResult {
+  // Not given; refused.
+  LEDGER_PROOF_RESULT_UNSPECIFIED = 0;
+  // Not finished yet.
+  LEDGER_PROOF_RESULT_RUNNING = 1;
+  // No difference.
+  LEDGER_PROOF_RESULT_SUCCEEDED = 2;
+  // At least one difference.
+  LEDGER_PROOF_RESULT_FAILED = 3;
+}
+
+// The order of a list by time.
+enum LedgerOrder {
+  // Not given; refused.
+  LEDGER_ORDER_UNSPECIFIED = 0;
+  // Newest first; used where no order is given.
+  LEDGER_ORDER_NEWEST_FIRST = 1;
+  // Oldest first.
+  LEDGER_ORDER_OLDEST_FIRST = 2;
+}
+
+// An account of the ledger.
+message LedgerAccount {
+  // The account. Type: lac_.
+  string id = 1;
+  // Account code from the chart. Type: code.
+  string code = 2;
+  // Class, copied from the chart when opened.
+  LedgerAccountClass class = 3;
+  // Side on which the balance is positive.
+  LedgerSide normal_side = 4;
+  // Currency for life. Type: currency.
+  string currency = 5;
+  // Owner, a wallet, outlet, network or bank account; opaque here. Type: entity.
+  optional string owner_ref = 6;
+  // How far the balance may fall.
+  LedgerAccountPolicy policy = 7;
+  // Limit of the policy overdraft.
+  optional Money overdraft_limit = 8;
+  // Whether credits do not lock the balance.
+  bool busy = 9;
+  // Status.
+  LedgerAccountStatus status = 10;
+  // When it was opened. Type: instant.
+  string opened_at = 11;
+  // When it was closed. Type: instant.
+  optional string closed_at = 12;
+}
+
+// A line that a caller asks for.
+message LedgerPostingLine {
+  // Account of the line. Type: lac_.
+  string account_id = 1;
+  // Side of the line.
+  LedgerSide side = 2;
+  // Amount above zero in the currency of the account.
+  Money amount = 3;
+}
+
+// The use of a hold together with a journal.
+message LedgerHoldCapture {
+  // Hold that is used. Type: hld_.
+  string hold_id = 1;
+  // Amount that is used, at most the rest of the hold.
+  Money amount = 2;
+  // Whether the rest of the hold is given back.
+  bool release_rest = 3;
+}
+
+// A journal that a caller asks for.
+message LedgerPosting {
+  // Movement, step and purpose; a second posting with it is impossible. Type: code.
+  string source_key = 1;
+  // Movement that explains the journal. Type: mov_.
+  string movement_id = 2;
+  // Name and version of the posting rule. Type: code.
+  string rule = 3;
+  // Kind of the journal, such as transfer or fee. Type: code.
+  string kind = 4;
+  // Journal that this one reverses. Type: jnl_.
+  optional string reverses = 5;
+  // Day the caller expects to be open; refused when it is not. Type: business date.
+  optional string business_date = 6;
+  // Date from which the amount counts; the business date if absent. Type: business date.
+  optional string value_date = 7;
+  // At least two lines that balance in each currency.
+  repeated LedgerPostingLine lines = 8;
+  // Holds that the journal uses.
+  repeated LedgerHoldCapture captures = 9;
+}
+
+// A line as it is stored.
+message LedgerLine {
+  // Journal of the line. Type: jnl_.
+  string journal_id = 1;
+  // Position within the journal, from 1.
+  uint32 line_no = 2;
+  // Account of the line. Type: lac_.
+  string account_id = 3;
+  // Side of the line.
+  LedgerSide side = 4;
+  // Amount above zero.
+  Money amount = 5;
+  // Position within the account, from 1, without gaps.
+  uint64 account_seq = 6;
+  // Booked balance after the line; absent for a busy account until the roll-up.
+  optional Money balance_after = 7;
+}
+
+// A journal as it is stored.
+message LedgerJournal {
+  // The journal. Type: jnl_.
+  string id = 1;
+  // Movement, step and purpose. Type: code.
+  string source_key = 2;
+  // Movement that explains the journal. Type: mov_.
+  string movement_id = 3;
+  // Name and version of the posting rule. Type: code.
+  string rule = 4;
+  // Kind of the journal. Type: code.
+  string kind = 5;
+  // Journal that this one reverses. Type: jnl_.
+  optional string reverses = 6;
+  // Day that was open at the time of posting. Type: business date.
+  string business_date = 7;
+  // Date from which the amount counts. Type: business date.
+  string value_date = 8;
+  // When it was posted, by the clock of the database. Type: instant.
+  string posted_at = 9;
+  // Block of the seal; absent until it is sealed.
+  optional uint64 block_no = 10;
+  // All lines, in their order.
+  repeated LedgerLine lines = 11;
+}
+
+// A reserved amount of an account.
+message LedgerHold {
+  // The hold. Type: hld_.
+  string id = 1;
+  // Account of the hold. Type: lac_.
+  string account_id = 2;
+  // Amount that was reserved.
+  Money amount = 3;
+  // Part that was used.
+  Money captured = 4;
+  // Part that was given back.
+  Money released = 5;
+  // State.
+  LedgerHoldState state = 6;
+  // Movement of the hold. Type: mov_.
+  string movement_id = 7;
+  // When the rest becomes available again. Type: instant.
+  string expires_at = 8;
+}
+
+// A hold that a caller asks for.
+message LedgerHoldPlacement {
+  // Account of the hold. Type: lac_.
+  string account_id = 1;
+  // Amount above zero.
+  Money amount = 2;
+  // Movement of the hold. Type: mov_.
+  string movement_id = 3;
+  // When the hold ends. Type: instant.
+  string expires_at = 4;
+}
+
+// An amount of a hold that is given back.
+message LedgerHoldRelease {
+  // The hold. Type: hld_.
+  string hold_id = 1;
+  // Amount; the whole rest if absent.
+  optional Money amount = 2;
+}
+
+// A new end of a hold.
+message LedgerHoldExtension {
+  // The hold. Type: hld_.
+  string hold_id = 1;
+  // New end, later than the present one. Type: instant.
+  string expires_at = 2;
+}
+
+// One change among several that are stored together.
+message LedgerChange {
+  // Exactly one of these is given.
+  oneof change {
+    // A journal.
+    LedgerPosting posting = 1;
+    // A new hold.
+    LedgerHoldPlacement placement = 2;
+    // An amount given back.
+    LedgerHoldRelease release = 3;
+    // A new end of a hold.
+    LedgerHoldExtension extension = 4;
+  }
+}
+
+// The result of one change among several.
+message LedgerChangeResult {
+  // The stored journal or the changed hold.
+  oneof result {
+    // The stored journal.
+    LedgerJournal journal = 1;
+    // The hold after the change.
+    LedgerHold hold = 2;
+  }
+}
+
+// A balance, all from one consistent state.
+message LedgerBalance {
+  // The account. Type: lac_.
+  string account_id = 1;
+  // Sum of the lines, on the normal side.
+  Money booked = 2;
+  // Sum of the active holds.
+  Money held = 3;
+  // What can be used.
+  Money available = 4;
+  // Position of the last line of the account.
+  uint64 last_seq = 5;
+  // Time of the reading. Type: instant.
+  string as_of = 6;
+}
+
+// An earlier moment at which a balance is asked for.
+message LedgerMoment {
+  // Exactly one of these is given.
+  oneof moment {
+    // End of a closed business day. Type: business date.
+    string business_date = 1;
+    // Any instant of the last 13 months. Type: instant.
+    string instant = 2;
+  }
+}
+
+// A booked balance at an earlier moment.
+message LedgerPastBalance {
+  // The account. Type: lac_.
+  string account_id = 1;
+  // Sum of the lines up to the moment, on the normal side.
+  Money booked = 2;
+}
+
+// Totals of one account code and currency.
+message LedgerTotal {
+  // Account code. Type: code.
+  string code = 1;
+  // Sum of the debits.
+  Money debit = 2;
+  // Sum of the credits.
+  Money credit = 3;
+}
+
+// A business day.
+message LedgerDay {
+  // The day. Type: business date.
+  string business_date = 1;
+  // State.
+  LedgerDayState state = 2;
+  // Totals per account code and currency.
+  repeated LedgerTotal totals = 3;
+  // Number of journals.
+  uint64 journals = 4;
+  // Result of the full proof; absent until it was started.
+  optional LedgerProofResult proof_result = 5;
+}
+
+// A difference that a proof has found.
+message LedgerDifference {
+  // What does not agree. Type: code.
+  string check = 1;
+  // Account concerned, if there is one. Type: lac_.
+  optional string account_id = 2;
+  // Amount that the lines give.
+  optional Money expected = 3;
+  // Amount that was found.
+  optional Money found = 4;
+}
+
+// A proof with its result.
+message LedgerProof {
+  // Number of the proof.
+  uint64 number = 1;
+  // How much it covers.
+  LedgerProofKind kind = 2;
+  // First business day of the range. Type: business date.
+  string from_date = 3;
+  // Last business day of the range. Type: business date.
+  string to_date = 4;
+  // Result.
+  LedgerProofResult result = 5;
+  // Every difference that was found.
+  repeated LedgerDifference differences = 6;
+  // When it was started. Type: instant.
+  string started_at = 7;
+  // When it was finished. Type: instant.
+  optional string finished_at = 8;
+}
+
+// Request of OpenAccount.
+message LedgerServiceOpenAccountRequest {
+  // Account code from the active chart. Type: code.
+  string code = 1;
+  // Currency of the account. Type: currency.
+  string currency = 2;
+  // Owner, opaque here. Type: entity.
+  optional string owner_ref = 3;
+  // Policy; that of the chart if absent.
+  optional LedgerAccountPolicy policy = 4;
+  // Limit; only with the policy overdraft.
+  optional Money overdraft_limit = 5;
+  // Whether credits do not lock the balance.
+  bool busy = 6;
+}
+
+// Answer of OpenAccount.
+message LedgerServiceOpenAccountResponse {
+  // The new or existing account.
+  LedgerAccount account = 1;
+}
+
+// Request of SetAccountStatus.
+message LedgerServiceSetAccountStatusRequest {
+  // The account. Type: lac_.
+  string account_id = 1;
+  // New status; closed is refused here.
+  LedgerAccountStatus status = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of SetAccountStatus.
+message LedgerServiceSetAccountStatusResponse {
+  // The account after the change.
+  LedgerAccount account = 1;
+}
+
+// Request of CloseAccount.
+message LedgerServiceCloseAccountRequest {
+  // The account. Type: lac_.
+  string account_id = 1;
+}
+
+// Answer of CloseAccount.
+message LedgerServiceCloseAccountResponse {
+  // The closed account.
+  LedgerAccount account = 1;
+}
+
+// Request of Post.
+message LedgerServicePostRequest {
+  // The journal with its captures.
+  LedgerPosting posting = 1;
+}
+
+// Answer of Post.
+message LedgerServicePostResponse {
+  // The stored journal.
+  LedgerJournal journal = 1;
+}
+
+// Request of PostAll.
+message LedgerServicePostAllRequest {
+  // The changes, in their order.
+  repeated LedgerChange changes = 1;
+}
+
+// Answer of PostAll.
+message LedgerServicePostAllResponse {
+  // One result for each change, in the same order.
+  repeated LedgerChangeResult results = 1;
+}
+
+// Request of PlaceHold.
+message LedgerServicePlaceHoldRequest {
+  // The hold.
+  LedgerHoldPlacement placement = 1;
+}
+
+// Answer of PlaceHold.
+message LedgerServicePlaceHoldResponse {
+  // The hold.
+  LedgerHold hold = 1;
+  // The balance after it.
+  LedgerBalance balance = 2;
+}
+
+// Request of CaptureHold.
+message LedgerServiceCaptureHoldRequest {
+  // The use of the hold.
+  LedgerHoldCapture capture = 1;
+  // The journal that uses it.
+  LedgerPosting posting = 2;
+}
+
+// Answer of CaptureHold.
+message LedgerServiceCaptureHoldResponse {
+  // The hold after the capture.
+  LedgerHold hold = 1;
+  // The stored journal.
+  LedgerJournal journal = 2;
+}
+
+// Request of ReleaseHold.
+message LedgerServiceReleaseHoldRequest {
+  // The amount that is given back.
+  LedgerHoldRelease release = 1;
+}
+
+// Answer of ReleaseHold.
+message LedgerServiceReleaseHoldResponse {
+  // The hold after the release.
+  LedgerHold hold = 1;
+  // The balance after it.
+  LedgerBalance balance = 2;
+}
+
+// Request of ExtendHold.
+message LedgerServiceExtendHoldRequest {
+  // The new end.
+  LedgerHoldExtension extension = 1;
+}
+
+// Answer of ExtendHold.
+message LedgerServiceExtendHoldResponse {
+  // The hold with its new end.
+  LedgerHold hold = 1;
+}
+
+// Request of GetBalance.
+message LedgerServiceGetBalanceRequest {
+  // The account. Type: lac_.
+  string account_id = 1;
+}
+
+// Answer of GetBalance.
+message LedgerServiceGetBalanceResponse {
+  // The balance.
+  LedgerBalance balance = 1;
+}
+
+// Request of GetBalances.
+message LedgerServiceGetBalancesRequest {
+  // 1 to 100 accounts. Type: lac_.
+  repeated string account_ids = 1;
+}
+
+// Answer of GetBalances.
+message LedgerServiceGetBalancesResponse {
+  // One balance for each account, in the order of the request.
+  repeated LedgerBalance balances = 1;
+}
+
+// Request of GetBalanceAt.
+message LedgerServiceGetBalanceAtRequest {
+  // 1 to 100 accounts. Type: lac_.
+  repeated string account_ids = 1;
+  // The earlier moment.
+  LedgerMoment moment = 2;
+}
+
+// Answer of GetBalanceAt.
+message LedgerServiceGetBalanceAtResponse {
+  // One balance for each account, in the order of the request.
+  repeated LedgerPastBalance balances = 1;
+}
+
+// Request of ListAccounts.
+message LedgerServiceListAccountsRequest {
+  // Only this account code. Type: code.
+  optional string code = 1;
+  // Only this class.
+  optional LedgerAccountClass class = 2;
+  // Only this owner. Type: entity.
+  optional string owner_ref = 3;
+  // Only this currency. Type: currency.
+  optional string currency = 4;
+  // Only this status.
+  optional LedgerAccountStatus status = 5;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 6;
+  // Token of the answer before. Type: token.
+  optional string page_token = 7;
+  // Order by the time of opening.
+  optional LedgerOrder order_by = 8;
+}
+
+// Answer of ListAccounts.
+message LedgerServiceListAccountsResponse {
+  // The accounts of this page.
+  repeated LedgerAccount accounts = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ListLines.
+message LedgerServiceListLinesRequest {
+  // Only this account. Type: lac_.
+  optional string account_id = 1;
+  // Only this movement. Type: mov_.
+  optional string movement_id = 2;
+  // Only this account code. Type: code.
+  optional string code = 3;
+  // Only this day. Type: business date.
+  optional string business_date = 4;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 5;
+  // Token of the answer before. Type: token.
+  optional string page_token = 6;
+  // Order by the time of posting.
+  optional LedgerOrder order_by = 7;
+}
+
+// Answer of ListLines.
+message LedgerServiceListLinesResponse {
+  // The lines of this page.
+  repeated LedgerLine lines = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetJournal.
+message LedgerServiceGetJournalRequest {
+  // The journal. Type: jnl_.
+  string journal_id = 1;
+}
+
+// Answer of GetJournal.
+message LedgerServiceGetJournalResponse {
+  // The journal with its lines.
+  LedgerJournal journal = 1;
+}
+
+// Request of RunProof.
+message LedgerServiceRunProofRequest {
+  // How much it covers.
+  LedgerProofKind kind = 1;
+  // First business day; the first of all if absent. Type: business date.
+  optional string from_date = 2;
+  // Last business day; the open one if absent. Type: business date.
+  optional string to_date = 3;
+}
+
+// Answer of RunProof.
+message LedgerServiceRunProofResponse {
+  // The proof that was started.
+  LedgerProof proof = 1;
+}
+
+// Request of GetProof.
+message LedgerServiceGetProofRequest {
+  // Number of the proof.
+  uint64 number = 1;
+}
+
+// Answer of GetProof.
+message LedgerServiceGetProofResponse {
+  // The proof.
+  LedgerProof proof = 1;
+}
+
+// Request of GetDay.
+message LedgerServiceGetDayRequest {
+  // The day. Type: business date.
+  string business_date = 1;
+}
+
+// Answer of GetDay.
+message LedgerServiceGetDayResponse {
+  // The day.
+  LedgerDay day = 1;
+}
+
+// Request of ListDays.
+message LedgerServiceListDaysRequest {
+  // Not before this day. Type: business date.
+  optional string from_date = 1;
+  // Not after this day. Type: business date.
+  optional string to_date = 2;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 3;
+  // Token of the answer before. Type: token.
+  optional string page_token = 4;
+  // Order by day.
+  optional LedgerOrder order_by = 5;
+}
+
+// Answer of ListDays.
+message LedgerServiceListDaysResponse {
+  // The days of this page.
+  repeated LedgerDay days = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ExportDay.
+message LedgerServiceExportDayRequest {
+  // A closed day. Type: business date.
+  string business_date = 1;
+}
+
+// Answer of ExportDay.
+message LedgerServiceExportDayResponse {
+  // The day. Type: business date.
+  string business_date = 1;
+  // Totals per account code and currency, ordered by both.
+  repeated LedgerTotal totals = 2;
+  // Control sum over the totals in their order. Type: hash.
+  string control_sum = 3;
+}

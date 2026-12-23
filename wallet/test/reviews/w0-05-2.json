@@ -1,0 +1,513 @@
+{
+  "step": "W0-05.2",
+  "commit": "896e24247525aefdd60c8e612a7cac31e16b34a8",
+  "reviewed_state": "eca92aec8d63c23b0c67daebbcdab5faae77e9ef",
+  "reviewer": {
+    "session": "separate review sub-agent, 2026-12-23",
+    "side": "none: has worked on neither side; the order names no side"
+  },
+  "date": "2026-12-23",
+  "requirements": [
+    "PRF-001",
+    "PRF-002",
+    "PRF-014"
+  ],
+  "verdict": "Changes needed. The checks in the code are right except the form of signatures and keys (R4-5, R4-6), but a gate is red and the refusal of a foreign cell can be removed without a failing test. PRF-001, PRF-002 and PRF-014 stay WIP.",
+  "classes": {
+    "blocking": "a rule that the step claims can be broken while every gate passes, or a gate is red; to be closed before the step counts as finished",
+    "important": "to be closed before the row becomes DONE",
+    "minor": "quality or clarity"
+  },
+  "points": {
+    "RV-01": {
+      "result": "finding",
+      "reason": "The order of §1.1 is kept. Six types of §1.2, the Dart run and the comparison of permit and instruction are missing, see R4-12; signatures and keys have loose forms, see R4-5 and R4-6"
+    },
+    "RV-02": {
+      "result": "finding",
+      "reason": "Most refusals are tested one by one and in their order. Those of R4-4 are not"
+    },
+    "RV-03": {
+      "result": "finding",
+      "reason": "PRF-001/a runs with its values, but passes also without the comparison that it is about, see R4-4"
+    },
+    "RV-04": {
+      "result": "finding",
+      "reason": "Done, see broken_rules. For the entries of ways_around no test failed"
+    },
+    "RV-05": {
+      "result": "ok",
+      "reason": "Amounts are whole, above zero and within a signed 64-bit integer; nothing is rounded. The available amount of a cover has no such limit, see R4-15"
+    },
+    "RV-06": {
+      "result": "not applicable",
+      "reason": "No operation; the first use is a question to the register of the receiver"
+    },
+    "RV-07": {
+      "result": "ok",
+      "reason": "A register that does not answer leads to a refusal"
+    },
+    "RV-08": {
+      "result": "not applicable",
+      "reason": "No transaction"
+    },
+    "RV-09": {
+      "result": "finding",
+      "reason": "Check and first use are two steps, joined by a value that anyone can write, see R4-8"
+    },
+    "RV-10": {
+      "result": "not applicable",
+      "reason": "No operation"
+    },
+    "RV-11": {
+      "result": "finding",
+      "reason": "The signature covers exactly the bytes that are read. The same content has two valid texts with ES256, see R4-5"
+    },
+    "RV-12": {
+      "result": "ok",
+      "reason": "Text, Common and the bodies cannot be printed, Statement prints no content, a refusal names only the check. No test keeps it so for Text, see R4-7"
+    },
+    "RV-13": {
+      "result": "finding",
+      "reason": "The library holds no private key; those in the vectors are published ones. Keys of a wrong form are registered, see R4-6"
+    },
+    "RV-14": {
+      "result": "finding",
+      "reason": "Size is asked first and 200 MB are refused; no test holds this limit, see R4-4"
+    },
+    "RV-15": {
+      "result": "not applicable",
+      "reason": "No operation; the refusals are codes of the library"
+    },
+    "RV-16": {
+      "result": "ok",
+      "reason": "No country, bank or brand is named"
+    },
+    "RV-17": {
+      "result": "ok",
+      "reason": "Only aws-lc-rs is used"
+    },
+    "RV-18": {
+      "result": "ok",
+      "reason": "All members and codes were compared by hand with §6 to §12 and recovery §5: no difference"
+    },
+    "RV-19": {
+      "result": "not applicable",
+      "reason": "No migration"
+    },
+    "RV-20": {
+      "result": "ok",
+      "reason": "First version"
+    },
+    "RV-21": {
+      "result": "ok",
+      "reason": "The tests run in 10 s alone and took 64 s beside other work"
+    },
+    "RV-22": {
+      "result": "not applicable",
+      "reason": "Library, not a running part"
+    },
+    "RV-23": {
+      "result": "not applicable",
+      "reason": "No page"
+    },
+    "RV-24": {
+      "result": "finding",
+      "reason": "See R4-16"
+    },
+    "RV-25": {
+      "result": "finding",
+      "reason": "Nothing was weakened, but the lint gate is red, see R4-3"
+    },
+    "RV-26": {
+      "result": "not applicable",
+      "reason": "No new interface or store"
+    },
+    "RV-27": {
+      "result": "ok",
+      "reason": "The states of a statement are clear and the comments give reasons; two of them say too much, see R4-6 and R4-8"
+    },
+    "RV-28": {
+      "result": "finding",
+      "reason": "The note is honest about what is missing, but says that clippy has no finding, which no longer holds, see R4-3"
+    },
+    "RV-29": {
+      "result": "ok",
+      "reason": "No part runs this code yet"
+    },
+    "RV-30": {
+      "result": "ok",
+      "reason": "The library exists for this: every receiver checks the signature itself"
+    },
+    "RV-31": {
+      "result": "ok",
+      "reason": "No future and no writing. If a program stops between the register and the use, the statement is used up and nothing was done"
+    },
+    "RV-32": {
+      "result": "finding",
+      "reason": "The two texts of R4-5 leave no trace in this library"
+    },
+    "RV-33": {
+      "result": "finding",
+      "reason": "As in w0-05-1.json: one leading session, one model family, and the review by the other side is outstanding"
+    }
+  },
+  "commands": [
+    {
+      "command": "make wallet-check CRATE=proofs",
+      "result": "exit 2: clippy refuses aws_lc_rs::rand::SystemRandom::new in wallet/proofs/tests/support/mod.rs:79, see R4-3 in w0-05-2.json"
+    },
+    {
+      "command": "make wallet-test CRATE=proofs",
+      "result": "35 tests and 8 documentation tests pass, 1 ignored"
+    },
+    {
+      "command": "cargo test --doc with the error codes of compile_fail checked (RUSTC_BOOTSTRAP=1)",
+      "result": "all 7 refusals of the compiler have the code that is named"
+    },
+    {
+      "command": "own check in Python with the library cryptography over statements.json",
+      "result": "86 lines, no difference in form, size and signature; of 25 good ES256 lines 14 have a high s"
+    },
+    {
+      "command": "own attacks in a test file outside the repository",
+      "result": "refused: DER, 63, 65 and no bytes, r equal to n, Ed25519 with s plus L, point off the curve at the check, statement of another cell, near audience, wrong jti. Accepted: see R4-5, R4-6, R4-8 and R4-13 to R4-15"
+    },
+    {
+      "command": "cargo test --locked --no-fail-fast, once for each entry of broken_rules and ways_around, in a copy of the crate outside the repository; the source restored and compared after each",
+      "result": "as stated there"
+    },
+    {
+      "command": "cargo clippy --locked --all-targets -- -D warnings on twelve of the trials of ways_around, in the copy with the finding of R4-3 closed",
+      "result": "no finding for ten; for the two that remove the check of jti an unused import, which goes away with the import"
+    }
+  ],
+  "broken_rules": [
+    {
+      "row": "PRF-001",
+      "broken": "wallet/proofs/src/statement.rs:145: typ not compared",
+      "failed": "a_header_with_another_method_key_or_member_is_refused, a_key_signs_one_type_for_one_part, statement_vectors_pass, the_checks_run_in_the_order_of_the_contract"
+    },
+    {
+      "row": "PRF-001",
+      "broken": "wallet/proofs/src/statement.rs:148: iss not compared",
+      "failed": "statement_vectors_pass, the_checks_run_in_the_order_of_the_contract"
+    },
+    {
+      "row": "PRF-001",
+      "broken": "wallet/proofs/src/statement.rs:152: signature not checked",
+      "failed": "every_changed_byte_is_refused_with_es256, every_changed_byte_is_refused_with_ed25519, statement_vectors_pass, the_checks_run_in_the_order_of_the_contract"
+    },
+    {
+      "row": "PRF-001",
+      "broken": "wallet/proofs/src/statement.rs:156: aud not checked",
+      "failed": "a_wrong_statement_does_not_reach_the_register, statement_vectors_pass, the_checks_run_in_the_order_of_the_contract"
+    },
+    {
+      "row": "PRF-001",
+      "broken": "wallet/proofs/src/statement.rs:160: cell of the key not compared",
+      "failed": "a_key_registered_for_another_cell_is_refused, statement_vectors_pass"
+    },
+    {
+      "row": "PRF-001",
+      "broken": "wallet/proofs/src/statement.rs:163: env not compared",
+      "failed": "statement_vectors_pass, the_checks_run_in_the_order_of_the_contract"
+    },
+    {
+      "row": "PRF-001",
+      "broken": "wallet/proofs/src/statement.rs:166: start not checked",
+      "failed": "a_statement_counts_from_its_start_to_just_before_its_end, statement_vectors_pass"
+    },
+    {
+      "row": "PRF-001",
+      "broken": "wallet/proofs/src/statement.rs:166: end not checked, and end included",
+      "failed": "a_statement_counts_from_its_start_to_just_before_its_end, statement_vectors_pass, the_checks_run_in_the_order_of_the_contract"
+    },
+    {
+      "row": "PRF-001",
+      "broken": "wallet/proofs/src/statement.rs:201: a repeated statement accepted, and an unknown answer accepted",
+      "failed": "statement_vectors_pass, the_checks_run_in_the_order_of_the_contract"
+    },
+    {
+      "row": "PRF-001",
+      "broken": "wallet/proofs/src/statement.rs:205: unknown members accepted",
+      "failed": "a_missing_or_unknown_member_is_refused, statement_vectors_pass"
+    },
+    {
+      "row": "PRF-001",
+      "broken": "wallet/proofs/src/key.rs:140: a key of another typ accepted",
+      "failed": "a_key_signs_one_type_for_one_part"
+    },
+    {
+      "row": "PRF-001",
+      "broken": "wallet/proofs/src/key.rs:140: a key of another method, and of another part, accepted",
+      "failed": "statement_vectors_pass, and a_header_with_another_method_key_or_member_is_refused or a_key_signs_one_type_for_one_part"
+    },
+    {
+      "row": "PRF-001",
+      "broken": "wallet/proofs/src/key.rs: one key under two names accepted",
+      "failed": "a_key_signs_one_type_for_one_part"
+    },
+    {
+      "row": "PRF-001",
+      "broken": "wallet/proofs/src/kinds/exit.rs:101: not_after not compared with exp",
+      "failed": "a_payee_statement_lives_a_day_and_an_instruction_until_not_after, what_every_receiver_would_refuse_is_not_made"
+    },
+    {
+      "row": "PRF-002",
+      "broken": "wallet/proofs/src/statement.rs: Unused can be copied; the states are public",
+      "failed": "the documentation tests at src/lib.rs lines 34, 42 and 48"
+    },
+    {
+      "row": "PRF-014",
+      "broken": "wallet/proofs/src/statement.rs:258 to :268: second signature, its cell, its key name or its payload not checked",
+      "failed": "a_second_signature_by_another_method_is_checked_like_the_first"
+    }
+  ],
+  "ways_around": [
+    {
+      "rows": [
+        "PRF-001"
+      ],
+      "change": "wallet/proofs/src/statement.rs:160: the cell in the statement not compared",
+      "result": "all tests pass"
+    },
+    {
+      "rows": [
+        "PRF-001"
+      ],
+      "change": "wallet/proofs/src/statement.rs:138: the size of the statement not checked",
+      "result": "all tests pass"
+    },
+    {
+      "rows": [
+        "PRF-001"
+      ],
+      "change": "wallet/proofs/src/statement.rs:156: an audience that only begins like the receiver accepted",
+      "result": "all tests pass"
+    },
+    {
+      "rows": [
+        "PRF-001"
+      ],
+      "change": "wallet/proofs/src/kinds/exit.rs:98 and :100, watch.rs:171: jti of an instruction or stop not checked; an instruction with connector but without op accepted",
+      "result": "all tests pass"
+    },
+    {
+      "rows": [
+        "PRF-001"
+      ],
+      "change": "wallet/proofs/src/members.rs:53: a list in place of connector, op, content, level or until read as missing",
+      "result": "all tests pass"
+    },
+    {
+      "rows": [
+        "PRF-001"
+      ],
+      "change": "wallet/proofs/src/key.rs:72: first byte of a P-256 key not checked; two keys with one kid accepted",
+      "result": "all tests pass"
+    },
+    {
+      "rows": [
+        "PRF-014"
+      ],
+      "change": "wallet/proofs/src/statement.rs:249 and :254: size and typ of the second signature not checked",
+      "result": "all tests pass"
+    },
+    {
+      "rows": [
+        "PRF-002"
+      ],
+      "change": "wallet/proofs/src/kinds/connector.rs: the codes executed and not_executed exchanged",
+      "result": "all tests pass"
+    },
+    {
+      "rows": [
+        "PRF-002"
+      ],
+      "change": "wallet/proofs/src/kinds: names exchanged: to_hash with name_hash, movement with act, request_hash with answer_hash; tighten with lift",
+      "result": "all tests pass"
+    },
+    {
+      "rows": [
+        "PRF-002"
+      ],
+      "change": "wallet/proofs/src/kinds: codes abroad, staff and closed changed to other words",
+      "result": "all tests pass"
+    },
+    {
+      "rows": [
+        "PRF-002"
+      ],
+      "change": "wallet/proofs/src/words.rs:138: Hash::of computes SHA-512/256",
+      "result": "all tests pass"
+    },
+    {
+      "rows": [
+        "PRF-002"
+      ],
+      "change": "wallet/proofs/vectors/statements.json: all lines but the first removed",
+      "result": "all tests pass"
+    },
+    {
+      "rows": [
+        "PRF-002"
+      ],
+      "change": "wallet/proofs/src/lib.rs: extern crate std with a TCP connection and the reading of a file",
+      "result": "lint and build pass; a clock is refused by clippy"
+    },
+    {
+      "rows": [
+        "PRF-002"
+      ],
+      "change": "wallet/proofs/src/words.rs:111: Text can be printed",
+      "result": "all tests pass"
+    }
+  ],
+  "findings": [
+    {
+      "id": "R4-3",
+      "class": "blocking",
+      "rows": [
+        "PRF-002"
+      ],
+      "place": "wallet/proofs/tests/support/mod.rs:79",
+      "reason": "make wallet-check is red in the merged state: clippy.toml of W0-01.1 refuses SystemRandom::new, which signs the test statements. Each step passed alone; nobody ran the gate after the merge. An exception with a reason on the test signer closes it.",
+      "state": "open"
+    },
+    {
+      "id": "R4-4",
+      "class": "blocking",
+      "rows": [
+        "PRF-001",
+        "PRF-014"
+      ],
+      "place": "wallet/proofs/src/statement.rs:138, :156, :160, :249, :254; wallet/proofs/src/kinds/exit.rs:98 and :100; wallet/proofs/src/kinds/watch.rs:171; wallet/proofs/src/members.rs:53; wallet/proofs/src/key.rs:72 and Keys::new",
+      "reason": "These refusals are right in the code but can be removed while every test passes. The worst is the cell: PRF-001/a and the vector change the cell of the receiver, so the cell of the key refuses, and no statement carries a foreign cell under a key of the own cell. Each needs a test and a vector.",
+      "state": "open"
+    },
+    {
+      "id": "R4-5",
+      "class": "important",
+      "rows": [
+        "PRF-001",
+        "PRF-003"
+      ],
+      "place": "wallet/proofs/src/key.rs:98; wallet/proofs/src/draft.rs:64; wallet/proofs/vectors/statements.json",
+      "reason": "ES256 accepts s and n minus s. Anyone, without the key, can turn a valid permit or instruction into a second valid text with another SHA-256. Permit, outcome and gate statement name statements by this hash, so a part in between can make connector and gate contradict each other. No second use follows, because jti is the same. Refuse the high s in verify, turn it in sign, make the vectors anew (14 of 25 good lines have a high s) and add one that is refused. The contract needs the sentence.",
+      "state": "open"
+    },
+    {
+      "id": "R4-6",
+      "class": "important",
+      "rows": [
+        "PRF-001"
+      ],
+      "place": "wallet/proofs/src/key.rs:60 and :71",
+      "reason": "Key::new says that every other form is refused, but looks only at length and first byte. A P-256 point off the curve is registered and fails only at each check. An Ed25519 key of small order (01 and 31 zero bytes) is registered, and one fixed signature then fits every content: a forged permit was accepted. Refuse both at registration.",
+      "state": "open"
+    },
+    {
+      "id": "R4-7",
+      "class": "important",
+      "rows": [
+        "PRF-002"
+      ],
+      "place": "wallet/proofs/vectors/statements.json; wallet/proofs/tests/vectors.rs:131; wallet/proofs/tests/statements.rs:382",
+      "reason": "The vectors prove the form, not the meaning. No line says which value a member must give, so exchanged names or codes pass, also executed with not_executed, which in another language would pay twice. 26 codes are in no good line, Hash::of has no known answer, the number of lines is not held. No vector for: high s, DER, wrong length, unused bits, foreign cell in the statement, cash with connector, not_after unequal exp, payee of another length than 24 h, stop level, the limits 8,192 and 1 MiB, the second signature. The property test with random text never gets past the form. No test keeps Text from being printed.",
+      "state": "open"
+    },
+    {
+      "id": "R4-8",
+      "class": "important",
+      "rows": [
+        "PRF-001"
+      ],
+      "place": "wallet/proofs/src/statement.rs:29 and :61",
+      "reason": "Usage can be copied and written by anyone. verify(..).use_once(Usage::First) compiles without a register, one answer served the same statement twice, and an answer for one statement can be given for another. The comment promises the opposite. An answer that cannot be copied and is bound to iss and jti of its statement would let the compiler refuse this.",
+      "state": "open"
+    },
+    {
+      "id": "R4-9",
+      "class": "important",
+      "rows": [
+        "PRF-001"
+      ],
+      "place": "wallet/docs/contracts/proofs.md §8.5 and §10; wallet/proofs/src/kinds/exit.rs:143 to :149; wallet/proofs/src/kinds/watch.rs, Stop",
+      "reason": "Two things have no form. A gate that sent a request and got no answer cannot sign: answer_hash, status and answered_at must be there. Just this case decides about a second permit (GRD-006), and a gate would have to invent values. And a lift with the reason own_stop carries evidence, for which no member is named; such an order is refused. The type also does not show that a checked lift still needs two staff signatures. The code follows the text; the maintainer decides about the text.",
+      "state": "open"
+    },
+    {
+      "id": "R4-10",
+      "class": "important",
+      "rows": [
+        "PRF-001"
+      ],
+      "place": "wallet/proofs/src/statement.rs:166",
+      "reason": "A statement made one millisecond in the future is refused, but SCR-046 lets clocks differ by server.clockTolerance (1 s). Between two sound machines right instructions and permits will be refused now and then, and a caller will be tempted to change now. The contract should name a tolerance for iat only, never for exp.",
+      "state": "open"
+    },
+    {
+      "id": "R4-11",
+      "class": "important",
+      "rows": [
+        "PRF-002"
+      ],
+      "place": "wallet/proofs/src/lib.rs:8 and :82",
+      "reason": "no_std does not keep network and storage out: with extern crate std a TCP connection and the reading of a file pass lint, build and tests. A test should refuse std and every library that is not listed for this crate.",
+      "state": "open"
+    },
+    {
+      "id": "R4-12",
+      "class": "important",
+      "rows": [
+        "PRF-001",
+        "PRF-002",
+        "PRF-014"
+      ],
+      "place": "wallet/proofs/src/kinds; wallet/docs/waves/w0.md, W0-05",
+      "reason": "Missing for the rows: wallet-session, wallet-pin-proof, wallet-ussd-input, wallet-software, wallet-staff-session, wallet-staff-keys; the comparison of a permit with its instruction, which connector program, gate and phone would otherwise each write; the run in Dart. The note names them, but no step of W0-05 brings the types or the comparison.",
+      "state": "open"
+    },
+    {
+      "id": "R4-13",
+      "class": "minor",
+      "rows": [
+        "PRF-001"
+      ],
+      "place": "wallet/proofs/src/kinds/mod.rs:17; wallet/proofs/src/members.rs:20",
+      "reason": "Another crate can call T::take in a function over T: Kind and so gets a Permit out of an unchecked payload. No checked state arises, but the sentence that nothing unchecked can be read does not hold. Bodies can also be written by hand, so functions that move money must ask for Statement<Checked<Permit>>, never for &Permit.",
+      "state": "open"
+    },
+    {
+      "id": "R4-14",
+      "class": "minor",
+      "rows": [
+        "PRF-014"
+      ],
+      "place": "wallet/proofs/src/statement.rs:76 and also_signed; wallet/proofs/src/draft.rs:64; wallet/proofs/src/key.rs:16",
+      "reason": "also_signed takes its own set of keys: with a second set that holds the same key under another kid, one key counts as two. A signature has 64 bytes in three places, so ML-DSA-65 is not one further line but changes Draft::sign for every maker.",
+      "state": "open"
+    },
+    {
+      "id": "R4-15",
+      "class": "minor",
+      "rows": [
+        "PRF-001"
+      ],
+      "place": "wallet/proofs/src/kinds/watch.rs:40 and :107; wallet/proofs/src/kinds/exit.rs:63; wallet/proofs/src/key.rs, Key::new",
+      "reason": "Loose values pass: a cover with one account twice and different amounts, an available amount above a signed 64-bit integer, movement and the account of a stop as any text, an exp in the year 9999, a key whose iss names another cell or environment. A stop with a scope that nobody knows must be an alarm at the receiver.",
+      "state": "open"
+    },
+    {
+      "id": "R4-16",
+      "class": "minor",
+      "rows": [
+        "PRF-002"
+      ],
+      "place": "wallet/proofs/Cargo.lock",
+      "reason": "aws-lc-rs 1.20.0 is of 2026-12-12; the 14 days of W-0013 §7 end on 2026-12-26, and the recorded reading of the difference is missing. The date of the release is taken from the note and was not checked.",
+      "state": "open"
+    }
+  ]
+}

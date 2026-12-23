@@ -55,7 +55,7 @@ The platform allows only listed dependencies ([dependencies](../../../docs/engin
 | React, React Router, Tailwind CSS, Base UI, TanStack Query, Zustand, Framer Motion, Lucide, IBM Plex fonts | MIT, ISC, OFL-1.1 | Fixed by the supplied portal standard |
 | Bun, Vite with its React plugin, TypeScript, Biome; for tests Playwright and `axe-core` | MIT, Apache-2.0, MPL-2.0 (`axe-core`) | Build and tests of the portals, as in the platform's Studio. Never part of a delivered file |
 
-The app adds no third-party package: `wallet_identity` uses the interfaces of Android and iOS for storage, keys and sealing.
+The app adds no package at all: storage, keys and sealing are functions of the platform's runtime ([W-0019](w-0019-functions-of-the-platform.md)).
 
 ### 5. Shorter lists
 

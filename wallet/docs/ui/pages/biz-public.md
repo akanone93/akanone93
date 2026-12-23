@@ -65,7 +65,7 @@ Small pages for everybody, in a program and at a web origin of their own ([busin
 
 | | |
 |---|---|
-| Reads | `support.GetServiceState`, `support.SearchHelp`, `support.GetArticle`, `pricing.GetFeeList`, `pricing.GetRates`, `reach.GetLanguages`, `reach.GetTexts` |
+| Reads | `support.GetServiceState`, `support.SearchHelp`, `support.GetArticle`, `pricing.GetFeeList`, `pricing.GetRates`, `reach.GetLanguages` |
 | Shows | Running faults and planned work first; fees by service; rates with their time; search over the public articles |
 | Columns | Service, fee, smallest and largest, valid from |
 | Rules | The page has a print view for the notice board of an agent. A search keeps no text of the person beyond the rule of the module (`SUP-004`) |

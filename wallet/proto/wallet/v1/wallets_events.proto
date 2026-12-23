@@ -1,0 +1,153 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of the wallets. The envelope is the same for every
+// event and stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/types.proto";
+import "wallet/v1/wallets.proto";
+
+// wallet.opened: a wallet became active for the first time.
+message WalletOpened {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+  // Kind.
+  WalletKind kind = 2;
+  // Purpose.
+  WalletPurpose purpose = 3;
+  // Owner. Type: entity.
+  optional string owner_ref = 4;
+  // Party behind the owner. Type: pty_.
+  optional string party_id = 5;
+  // Currency. Type: currency.
+  string currency = 6;
+}
+
+// wallet.statusChanged: state or blocked sides changed.
+message WalletStatusChanged {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+  // Party behind the owner. Type: pty_.
+  optional string party_id = 2;
+  // State before.
+  WalletState old_state = 3;
+  // State now.
+  WalletState new_state = 4;
+  // Sides that are blocked now.
+  WalletSides blocked_sides = 5;
+  // What the customer may know. Type: code.
+  optional string reason_class = 6;
+  // What helps. Type: code.
+  optional string next_step = 7;
+}
+
+// wallet.closed: a wallet was closed.
+message WalletClosed {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+  // Party behind the owner. Type: pty_.
+  optional string party_id = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// wallet.balanceChanged: a balance changed; at most once a second for each wallet.
+message WalletBalanceChanged {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+  // What is booked.
+  Money booked = 2;
+  // What can be used.
+  Money available = 3;
+  // Time of the state. Type: instant.
+  string as_of = 4;
+  // Movement, or other_channel. Type: code.
+  string origin = 5;
+}
+
+// wallet.dormancyNear: a wallet will soon be dormant.
+message WalletDormancyNear {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+  // Party behind the owner. Type: pty_.
+  optional string party_id = 2;
+  // Day on which it will be. Type: business date.
+  string dormant_on = 3;
+  // What helps. Type: code.
+  string next_step = 4;
+}
+
+// wallet.becameDormant: a wallet is dormant.
+message WalletBecameDormant {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+  // Party behind the owner. Type: pty_.
+  optional string party_id = 2;
+  // The day. Type: business date.
+  string dormant_on = 3;
+  // What helps. Type: code.
+  string next_step = 4;
+}
+
+// wallet.unclaimedDue: an amount must move to unclaimed money.
+message WalletUnclaimedDue {
+  // The item. Type: uuid.
+  string item_id = 1;
+  // The wallet. Type: wal_.
+  string wallet_id = 2;
+  // Amount.
+  Money amount = 3;
+}
+
+// wallet.claimAccepted: kept money may be paid to a claimant.
+message WalletClaimAccepted {
+  // The item. Type: uuid.
+  string item_id = 1;
+  // Amount.
+  Money amount = 2;
+}
+
+// wallet.estateReleased: the shares of an estate may be paid.
+message WalletEstateReleased {
+  // The estate. Type: uuid.
+  string estate_id = 1;
+  // Total for each currency.
+  repeated Money amounts = 2;
+}
+
+// wallet.handOverReleased: a list may be paid to the authority.
+message WalletHandOverReleased {
+  // The list. Type: uuid.
+  string list_id = 1;
+  // Total for each currency.
+  repeated Money amounts = 2;
+}
+
+// wallet.safeguardingChecked: a proof was made.
+message WalletSafeguardingChecked {
+  // The currency. Type: currency.
+  string currency = 1;
+  // The day. Type: business date.
+  string business_date = 2;
+  // Version.
+  uint32 version = 3;
+  // Result.
+  WalletProofResult result = 4;
+  // Cover less what is required.
+  Money own_money = 5;
+}
+
+// wallet.safeguardingDiffers: the result is short or differs.
+message WalletSafeguardingDiffers {
+  // The currency. Type: currency.
+  string currency = 1;
+  // The day. Type: business date.
+  string business_date = 2;
+  // Missing or unexplained amount.
+  Money amount = 3;
+  // Accounts concerned. Type: lac_.
+  repeated string account_ids = 4;
+}

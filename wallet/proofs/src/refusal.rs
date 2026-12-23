@@ -1,0 +1,47 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+use core::fmt;
+
+use crate::words::Word as _;
+
+codes! {
+    /// Why a statement, or a value for one, was refused. It names the check and nothing of the
+    /// content, so it can stand in a log.
+    pub enum Refusal {
+        /// Longer than the type allows.
+        Size = "size",
+        /// Not a statement in the one canonical form, or a common member is missing or wrong.
+        Form = "form",
+        /// Another `typ` than the one asked for.
+        Type = "type",
+        /// Made by another part than the one expected.
+        Issuer = "issuer",
+        /// The key is not known, or is registered for another type, part or method.
+        Key = "key",
+        /// The signature does not fit content and key.
+        Signature = "signature",
+        /// Not meant for this receiver.
+        Audience = "audience",
+        /// Made for or by another cell.
+        Cell = "cell",
+        /// Made for `test` and shown in `live`, or the reverse.
+        Environment = "environment",
+        /// Not yet valid, no longer valid, or valid for another time than the type allows.
+        Time = "time",
+        /// Used before.
+        Repeated = "repeated",
+        /// The register of used statements could not say whether it was used before.
+        Unsure = "unsure",
+        /// A member is missing, unknown, empty or not a value of its type.
+        Content = "content",
+    }
+}
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str(&self.write())
+    }
+}
+
+impl core::error::Error for Refusal {}

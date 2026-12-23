@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+# Run only through `make wallet-gen`, which puts the pinned plugins on PATH
+# and names the output folder.
+version: v2
+clean: true
+managed:
+  enabled: false
+plugins:
+  - local: protoc-gen-buffa
+    out: messages
+    opt:
+      - views=true
+      - json=true
+  - local: protoc-gen-buffa-packaging
+    out: messages
+    strategy: all
+  - local: protoc-gen-connect-rust
+    out: services
+    opt:
+      - buffa_module=crate::messages
+  - local: protoc-gen-buffa-packaging
+    out: services
+    strategy: all
+    opt:
+      - filter=services

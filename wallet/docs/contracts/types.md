@@ -126,14 +126,15 @@ Every request is handled for one principal. Each part builds it itself from sour
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ARC-050` | Amounts, rates and percentages **MUST** use the types of §1 in every interface, table and event. The build **MUST** fail when a floating-point type is used in a crate that handles money. | U | High | SPEC |
-| `ARC-051` | Splitting an amount **MUST** always give parts whose sum is the amount, for every amount, currency and number of parts. | P | High | SPEC |
-| `ARC-052` | Conversions between `Money` and the decimal text used in confirmations and files **MUST** be exact in both directions and **MUST** refuse text with more decimals than the currency has. | P | High | SPEC |
+| `ARC-050` | Amounts, rates and percentages **MUST** use the types of §1 in every interface, table and event. The build **MUST** fail when a floating-point type is used in a crate that handles money. | U | High | WIP |
+| `ARC-051` | Splitting an amount **MUST** always give parts whose sum is the amount, for every amount, currency and number of parts. | P | High | WIP |
+| `ARC-052` | Conversions between `Money` and the decimal text used in confirmations and files **MUST** be exact in both directions and **MUST** refuse text with more decimals than the currency has. | P | High | WIP |
 | `ARC-053` | An ID with a wrong prefix, length or character **MUST** be refused before any look-up. | U | Low | WIP |
 | `ARC-054` | A movement reference with one wrong character or two swapped neighbours **MUST** be reported as mistyped and never as another movement. | P | Medium | WIP |
 | `ARC-055` | The rules for repeats in §6 **MUST** be implemented once, used by every operation that changes state, and hold for concurrent repeats on different instances. | P, I, F | High | SPEC |
 | `ARC-056` | Masked values **MUST** be computed on the server. An operation **MUST NOT** return a full value together with an instruction to hide it, except for the owner's own data on a page marked secure. | S | High | WIP |
 | `ARC-057` | Every code made for a camera **MUST** have a form of §2.1. A page **MUST** accept only the forms named for it and refuse every other with the error of its module. The app **MUST NOT** open a web address that it has read from a code. | U, S, E | High | WIP |
+| `ARC-058` | An answer of an operation, an event and the content of a confirmation **MUST** hold codes, typed values, names and references, never a sentence that a program has written for a person. The words **MUST** come from the translations of the plugin, from an approved text pack or from the language files of the portal. A text written by a person, such as a note, an article, a notice or a contract, is a value and **MUST** be marked as one. | U, C | Medium | SPEC |
 
 ## 9. Acceptance examples
 
@@ -142,5 +143,6 @@ Every request is handled for one principal. Each part builds it itself from sour
 | `ARC-051/a` | 100 minor units and three equal receivers | The amount is split | The parts are 34, 33 and 33 |
 | `ARC-052/a` | The text `12.505` and the currency ETB | It is converted to money | It is refused with `WLT-0002` |
 | `ARC-057/a` | The receive code `WR:DEMO:471930582684:50000:ETB` | It is read in `send`, in `pay` and by an agent | `send` offers ETB 500.00 to this number after the name check, `pay` refuses with `WLT-1868`, the agent sees the masked name |
+| `ARC-058/a` | An operation whose declaration has a field with a finished sentence for the customer | The interfaces are checked in CI | The check refuses it and names the field |
 | `ARC-055/a` | Two identical transfer requests with one key reach two instances in the same millisecond | Both are processed | One movement exists and both callers receive the same movement ID |
 | `ARC-055/b` | A key was used for a transfer of ETB 100 | The same key arrives with ETB 200 | The answer is `WLT-0007` and no second movement exists |

@@ -31,14 +31,8 @@ impl Reach {
     pub const WINDOW_SWITCH_BLOCKED: Self = Self(Code::registered(2462, "WINDOW_SWITCH_BLOCKED"));
     /// `WLT-2470` `MENU_TOO_LONG`.
     pub const MENU_TOO_LONG: Self = Self(Code::registered(2470, "MENU_TOO_LONG"));
-    /// `WLT-2471` `USSD_SESSION_EXPIRED`.
-    pub const USSD_SESSION_EXPIRED: Self = Self(Code::registered(2471, "USSD_SESSION_EXPIRED"));
-    /// `WLT-2472` `USSD_CODE_INVALID`.
-    pub const USSD_CODE_INVALID: Self = Self(Code::registered(2472, "USSD_CODE_INVALID"));
     /// `WLT-2473` `USSD_NOT_ENABLED`.
     pub const USSD_NOT_ENABLED: Self = Self(Code::registered(2473, "USSD_NOT_ENABLED"));
-    /// `WLT-2474` `USSD_INPUT_INVALID`.
-    pub const USSD_INPUT_INVALID: Self = Self(Code::registered(2474, "USSD_INPUT_INVALID"));
     /// `WLT-2475` `USSD_NOT_AVAILABLE`.
     pub const USSD_NOT_AVAILABLE: Self = Self(Code::registered(2475, "USSD_NOT_AVAILABLE"));
 
@@ -50,10 +44,7 @@ impl Reach {
         Self::CATEGORY_NOT_PERMITTED,
         Self::WINDOW_SWITCH_BLOCKED,
         Self::MENU_TOO_LONG,
-        Self::USSD_SESSION_EXPIRED,
-        Self::USSD_CODE_INVALID,
         Self::USSD_NOT_ENABLED,
-        Self::USSD_INPUT_INVALID,
         Self::USSD_NOT_AVAILABLE,
     ];
 }

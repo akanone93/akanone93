@@ -459,7 +459,7 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 |---|---|---|---|
 | `institution` | Legal data, contacts, country, pack version, suspended functions | configuration | High |
 | `brand` | §5.9 | configuration | Low |
-| `languages` | Languages and fallback order | reach | Low |
+| `languages` | Languages, fallback order, calendars and formats | reach | Low |
 | `calendar` | §5.11 | configuration | High |
 | `levels` | Documents and limits per level | parties | High |
 | `products` | Product code, currency, levels, channels, segments, movement types, references to limits and fees, open or closed | configuration | High |
@@ -471,8 +471,8 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | `movement_definitions` | Settings of movement types | movement | High |
 | `routes` | Route rules | movement | Medium |
 | `risk_rules` | Rules and thresholds | risk | High |
-| `templates` | Message rules and templates | messages | Medium |
-| `texts` | Other texts in all languages | reach | Low |
+| `message_rules` | Message rules: event, template key, topic, channels, placeholders | messages | Medium |
+| `releases` | Approved releases of the plugins: digest, languages, digest of the text pack, minimum interface version ([platform integration](../platform-integration.md) §9). The text packs come with the draft | reach | High |
 | `terms` | Terms and privacy notices | consent | High |
 | `connectors` | Connectors and providers with their options; no address of a credential, no credential | connectors | High |
 | `settlement_agreements` | Schedules, shares, accounts | settlement | High |
@@ -489,7 +489,6 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | `residency` | For each class of data where it may lie, be processed and be copied, with the permit and its end ([security](../security.md) §6.4) | configuration | High |
 | `reports` | Reports, schedules, receivers | reporting | Medium |
 | `staff_queues` | Queues, deadlines, roles | operations | Medium |
-| `ussd_menu` | Menu tree and texts | reach | Medium |
 
 ## 16. Kinds of values in a country pack
 

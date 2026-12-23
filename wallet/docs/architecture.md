@@ -22,13 +22,12 @@ The system is built for the day on which an attacker is inside. Attackers use ar
 ```mermaid
 flowchart TB
   subgraph Phone
-    PL[Plugins of the bank and mini apps] --- RT[Platform runtime: device trust, confirmation, WebAssembly]
-    RT --- WI[wallet_identity: sign-in, PIN, sealed calls]
+    PL[Plugins of the bank and mini apps] --- RT[Platform runtime: device trust, keys, sealed calls, session, PIN input, confirmation, WebAssembly]
   end
   subgraph Platform["Plugin platform (neutral)"]
     ST[Studio] --> PS[Build, sign, roll out, compare plugins]
     GW[Gateway: routes sealed calls]
-    UM[USSD menus]
+    UM[USSD menus and sessions]
   end
   subgraph Cell["Wallet cell: one institution, one environment"]
     subgraph Edge
@@ -54,7 +53,9 @@ flowchart TB
   REL[Release line: two builders, signatures]
   OUT[Bank core, networks, card processor, billers]
   PS -. signed plugins .-> RT
-  WI == sealed ==> GW ==> API
+  RT == sealed ==> GW ==> API
+  USSD <-- pages, sealed PIN --> UM
+  UM --> API
   API --> SVC --> ENG --> GRD
   API --> IDN --> PIN
   SVC --> PPL
@@ -71,25 +72,25 @@ The platform is a tool for any application: banking, shopping or taking notes. I
 
 1. **Build and deliver.** Compile, sign and release plugins, with approvals of releases, gradual rollout, comparison of variants (A/B) and an immediate stop.
 2. **Run.** Render plugins as native screens, run their logic as sandboxed WebAssembly written in Rust, show the same plugins on USSD, and host mini apps.
-3. **Protect what it touches**, as strongly as the security level of the app asks: signed bundles, hardware keys with DPoP, attestation of the device, signed confirmation, sealed calls.
+3. **Protect what it touches**, as strongly as the security level of the app asks: signed bundles, hardware keys with DPoP, attestation of the device, signed confirmation, sealed calls, session of the application, secret input.
 4. **Route.** Carry the calls of an app to the system they are meant for.
 
 The wallet system uses this tool at its highest security level and plugs into it in layers:
 
 | Layer of the platform | What the wallet system plugs in |
 |---|---|
-| App shell | The package `wallet_identity`: sign-in, PIN, sealed calls |
-| Sign-in delegate | Session of the customer |
-| Plugins | The service plugins of the bank |
+| Runtime in the app | Only settings: way `sealed`, request key, session of the application, secret input, permitted releases, second address ([ADR W-0019](adr/w-0019-functions-of-the-platform.md)) |
+| Plugins | The service plugins of the bank, among them `access` for sign-in and recovery |
 | WebAssembly functions | Rust code shared with the backend: formats, checks of input, QR codes, previews. The same source checks a form on the phone and on the server; only the server decides |
-| Confirmation | The content that the person confirms |
+| Confirmation | The content that the person confirms, in codes and values |
+| Translations | Every word that a customer reads, in the app and, as a text pack, in messages, documents and on USSD |
 | Gateway | One address: the cell of the institution |
 | Releases | Approval, rollout, comparison and stop of the service plugins |
-| USSD | Relay for the PIN on the operator's line, sign-in, storage |
+| USSD | Sign-in, and the place in which the USSD gateway of the platform runs |
 | Mini apps | Partners, consents, the payment sheet |
 | Look | Brand of the institution |
 
-The platform stays in Go, in its own installation, and is developed by its own sessions. For the wallet system it is necessary for the service, but never a witness for money: whatever arrives through it is checked again. If it is taken over, it can refuse to carry and it can deny the service; it cannot read a sealed call, confirm for a customer or start a payment. The contract is [platform integration](platform-integration.md).
+The platform stays in Go, in its own installation, and is developed by its own sessions. For the wallet system it is necessary for the service, but never a witness for money: whatever arrives through it is checked again. If it is taken over, it can refuse to carry and it can deny the service; it cannot read a sealed call, see a PIN, confirm for a customer, start a payment or switch a protection off. The contract is [platform integration](platform-integration.md).
 
 Everything else is part of the wallet system, is new, and is written in Rust ([ADR W-0014](adr/w-0014-backend-in-rust.md)). An endpoint that is needed only so that both can work together is built on the side of the wallet system, in Rust; the platform is changed only where a general function is missing there.
 
@@ -99,17 +100,17 @@ A **part** is a program with one identity, one set of rights and one set of secr
 
 | Zone | Part | Modules | Owns | Reached by |
 |---|---|---|---|---|
-| Edge | `api` | — | Key for sealed calls, new every day | Gateway of the platform |
-| Edge | `ussd` | — | Key that signs sealed PINs. Stands on the operator's line, seals the PIN before the platform sees anything, passes all other input to the USSD menus of the platform | Mobile operators |
+| Edge | `api` | — | Key for sealed calls, new every day | Gateway and USSD server of the platform; phones through the second address |
+| Edge | `ussd` | — | Key that signs starts and sealed PINs. The USSD gateway: a program of the platform that the institution runs. Stands on the operator's line, writes and checks each page that asks for a PIN, seals the PIN, and passes all other pages and inputs between operator and platform | Mobile operators, USSD server of the platform |
 | Edge | `business` | — | Key for browser sessions of companies | Internet: companies, merchants, partners |
 | Edge | `portal` | — | Key for browser sessions of staff | Staff network |
 | Edge | `callback` | — | Nothing | External systems |
-| Work | `service`, one process per module | accounts, transfers, payments, cards, lending, savings, agents, merchants, business, marketplace, onboarding, insights, support, trust, messages, reach | The tables of its own module | `api`, `ussd`, `business`, `staff` (operations), and modules named in the module map |
+| Work | `service`, one process per module | accounts, transfers, payments, cards, lending, savings, agents, merchants, business, marketplace, onboarding, insights, support, trust, messages, reach | The tables of its own module | `api`, `business`, `staff` (operations), and modules named in the module map |
 | Work | `risk` | risk | Its tables | `engine`, `identity`, services |
 | Work | `staff`, one process per module | staff, operations, configuration, reporting, migration | The tables of its own module; the module `staff` also the signed lists of staff keys and rights | `portal` |
 | Work | `worker` | — | Nothing: no network, no database. Reads and writes files of foreign origin | The part that hands it one file |
 | Persons | `people` | parties, consent | Personal data | Parts with a stated purpose |
-| Persons | `identity` | identity | Sessions; token key | `api`, `ussd`, `business`; `engine` (check of confirmations); services named in the module map |
+| Persons | `identity` | identity | Sessions; token key | `api`, `business`; `engine` (check of confirmations); services named in the module map |
 | Persons | `pin` | PIN service of [identity](modules/identity.md) | PIN verifiers; PIN keys | `identity` |
 | Money | `engine` | ledger, wallets, movement, pricing-limits, settlement | The ledger; instruction key, chain key | Services, `risk` (kept amounts), `staff`, `connector` |
 | Exit | `guard` | [guard](modules/guard.md) | Register of approval keys, used approvals, counters; permit key | `engine`; for its registers `identity`, `pin`, `business`, `staff` (`GRD-042`) |
@@ -285,12 +286,12 @@ A card with a fee as an example:
 |---|---|---|---|---|
 | `ARC-001` | The backend **MUST** be written in Rust and build one program for each part of §4. A program **MUST** contain only the crates that its part needs; a test **MUST** compare the dependency graph of each program with a list. | U, S | High | SPEC |
 | `ARC-002` | A part **MUST** receive only the credentials, keys and routes that §4 names. A test **MUST** ask from inside each part for everything else and be refused by the other side, not by the part itself. | S | High | SPEC |
-| `ARC-003` | A module **MUST** read and write only its own database schema, through a database role of its own without rights on other schemas and with only the kinds of statements it needs. A test **MUST** fail the build when a crate uses the storage of another module. | I, S | High | SPEC |
+| `ARC-003` | A module **MUST** read and write only its own database schema, through a database role of its own without rights on other schemas and with only the kinds of statements it needs. A test **MUST** fail the build when a crate uses the storage of another module. | I, S | High | WIP |
 | `ARC-004` | The calls between modules **MUST** match [module-map.md](module-map.md). The call table, the network rules and the permitted callers in each part **MUST** be generated from it, and a test **MUST** fail on a difference or a cycle. | U, S | High | SPEC |
 | `ARC-005` | Transport handlers **MUST** only authenticate, authorise, translate and delegate. Business rules **MUST** live in module crates that do not depend on HTTP, RPC, a clock or a random source. | U, R | Medium | SPEC |
 | `ARC-006` | Code in `wallet/` **MUST** use the plugin platform only through its published network contracts, packages and documents. No file outside `wallet/` **MUST** import from `wallet/`. | U | High | WIP |
-| `ARC-007` | Every interface between programs **MUST** be defined in Protocol Buffers under `wallet/proto/`. Interfaces to callers outside the cell **MUST** also answer plain HTTP with JSON. | C | Medium | SPEC |
-| `ARC-008` | Generated code **MUST** be committed, never edited by hand, and checked for differences in CI. | U | Low | SPEC |
+| `ARC-007` | Every interface between programs **MUST** be defined in Protocol Buffers under `wallet/proto/`. Interfaces to callers outside the cell **MUST** also answer plain HTTP with JSON. | C | Medium | WIP |
+| `ARC-008` | Generated code **MUST** be committed, never edited by hand, and checked for differences in CI. | U | Low | WIP |
 | `ARC-009` | An interface of a module **MUST** behave the same inside one program and between two programs: same types, errors, deadlines and repeats. One test suite **MUST** run against both forms. | C | Medium | SPEC |
 
 ### 11.2 Cells and institutions
@@ -310,15 +311,15 @@ A card with a fee as an example:
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ARC-020` | A change of state, its cause, its audit entry and its events **MUST** be written in one database transaction. | I, F | High | SPEC |
+| `ARC-020` | A change of state, its cause, its audit entry and its events **MUST** be written in one database transaction. | I, F | High | WIP |
 | `ARC-021` | Events **MUST** be delivered at least once and in order for each aggregate. A subscriber **MUST** record the event ID in the same transaction as its own change, so that a repeated event has no second effect. | I, F | High | SPEC |
 | `ARC-022` | Background work **MUST** use durable jobs in the database of the module. A job **MUST** be safe to run twice, have a bounded number of attempts with growing delays, and move to a visible list of failed jobs after the last attempt. | I, F | Medium | SPEC |
-| `ARC-023` | A transaction that locks more than one ledger account **MUST** lock them in ascending account ID order. | U, L | High | SPEC |
-| `ARC-024` | No external call and no call to another part **MUST** happen while a database transaction is open. | U, R | High | SPEC |
-| `ARC-025` | After an operation that changes state, reads by the same principal **MUST** reflect that change for at least 60 s, from the primary database or from a replica that has caught up to it. | I | Medium | SPEC |
+| `ARC-023` | A transaction that locks more than one ledger account **MUST** lock them in ascending account ID order. | U, L | High | WIP |
+| `ARC-024` | No external call and no call to another part **MUST** happen while a database transaction is open. | U, R | High | WIP |
+| `ARC-025` | After an operation that changes state, reads by the same principal **MUST** reflect that change for at least 60 s, from the primary database or from a replica that has caught up to it. | I | Medium | WIP |
 | `ARC-026` | Schema changes **MUST** be forward migrations that keep the previous program version working (expand, migrate, contract), and **MUST** run without blocking writes for longer than 1 s. | I, F | High | SPEC |
-| `ARC-027` | A copy kept in memory for speed **MUST** be expendable: with empty copies every operation **MUST** give the same result, only slower. | F | Medium | SPEC |
-| `ARC-028` | Tables of history (journals, lines, movements, transitions, approvals, audit entries, causes) **MUST** allow only adding, by the rights of every database role and by the database itself. | I, S | High | SPEC |
+| `ARC-027` | A copy kept in memory for speed **MUST** be expendable: with empty copies every operation **MUST** give the same result, only slower. | F | Medium | WIP |
+| `ARC-028` | Tables of history (journals, lines, movements, transitions, approvals, audit entries, causes) **MUST** allow only adding, by the rights of every database role and by the database itself. | I, S | High | WIP |
 | `ARC-029` | A balance **MUST** change only inside the posting function of the ledger, which refuses an unbalanced or uncaused journal. No role **MUST** have a direct right to change it. | I, S | High | SPEC |
 
 ### 11.4 Interfaces
@@ -329,8 +330,8 @@ A card with a fee as an example:
 | `ARC-031` | Every failure **MUST** be returned as an error of [contracts/errors.md](contracts/errors.md) with its code, reason, retry advice and message key. Internal details **MUST NOT** reach the caller. | C, S | Medium | SPEC |
 | `ARC-032` | Lists **MUST** use cursor pages with a maximum of 100 entries. An operation **MUST NOT** return an unbounded list. | C | Medium | SPEC |
 | `ARC-033` | Every request **MUST** have a deadline, taken from the caller or the setting `api.defaultDeadline`, and passed to every dependency. | I, F | Medium | SPEC |
-| `ARC-034` | Interfaces **MUST** change only by addition within a major version; a compatibility check **MUST** fail the build on a breaking change after the first release. | C | Medium | SPEC |
-| `ARC-035` | A client of the previous minor version **MUST** keep working for at least 12 months after a new version is released. | C | Medium | SPEC |
+| `ARC-034` | Interfaces **MUST** change only by addition within a major version; a compatibility check **MUST** fail the build on a breaking change after the first release. | C | Medium | WIP |
+| `ARC-035` | A client of the previous minor version **MUST** keep working for at least 12 months after a new version is released. | C | Medium | WIP |
 | `ARC-036` | The request layer **MUST** check permission, right to act, feature, assurance level and approval of every operation from one declaration beside the interface definition, before the module is called. An operation without a complete declaration **MUST** fail the build. | U, S | High | SPEC |
 
 ### 11.5 Operation of the software
@@ -358,7 +359,7 @@ A card with a fee as an example:
 | `ARC-088` | A call without a person (job, event) **MUST** name a purpose from the list of its module. The receiving part **MUST** return only the fields registered for this purpose, count them, and refuse above the rate of the purpose. | S, L | High | SPEC |
 | `ARC-089` | Files and messages of foreign origin (images, documents, ISO 20022, spreadsheets, archives) **MUST** be read only in `worker` or in a connector program, in a process that is started for one file, has no network and no database, and ends afterwards. | S, F | High | SPEC |
 | `ARC-090` | Unsafe code **MUST** be forbidden in every crate of the wallet system. A library that contains it **MUST** be on the list of [ADR W-0013](adr/w-0013-dependencies.md) with its reason. | U | High | WIP |
-| `ARC-091` | Values of money, personal values, secrets and proven approvals **MUST** be types of their own. Writing a personal value or a secret into a log, an event, an error or a record, and calling a function that moves money without a proven approval, **MUST** fail to compile; tests **MUST** hold examples that do not compile. | U, S | High | SPEC |
+| `ARC-091` | Values of money, personal values, secrets and proven approvals **MUST** be types of their own. Writing a personal value or a secret into a log, an event, an error or a record, and calling a function that moves money without a proven approval, **MUST** fail to compile; tests **MUST** hold examples that do not compile. | U, S | High | WIP |
 | `ARC-092` | The engine **MUST** give the same journals, states and events for the same recorded inputs. A test **MUST** play one day of movements twice and compare every byte. | P, M | High | SPEC |
 | `ARC-093` | Guard, PIN service, gate and watch **MUST** be built from own source folders with own lists of dependencies, and **MUST** share with the backend only the library of [proofs](contracts/proofs.md) and the interface definitions in `wallet/proto/`, from which each workspace generates its own code. | U, R | High | SPEC |
 | `ARC-095` | A new version of an outside library or of the compiler **MUST NOT** reach the cells, the guard with PIN service and gates, and the watch within the same 30 days. A security correction may shorten this to 48 h between two of them. | U, R | High | SPEC |
@@ -389,7 +390,7 @@ A card with a fee as an example:
 | Encryption | `rustls` with `aws-lc-rs` | Memory-safe TLS; a validated module is available |
 | Identity of programs | SPIFFE, issued by SPIRE | Open standard, short-lived certificates, proof of the machine |
 | Keys | PKCS#11 devices, cloud key services | One interface |
-| App | Flutter host of the platform, service plugins, package `wallet_identity` | The platform is the application layer |
+| App | Runtime of the platform and service plugins; no package of the wallet system | The platform is the application layer |
 | Portals | React, Vite, Tailwind CSS, Base UI as fixed in [ui/portal-ui-standard.md](ui/portal-ui-standard.md); Bun as toolchain | The supplied portal standard |
 | Machines | Image that cannot be changed, with verified start, for Kubernetes or single servers | Replaced instead of repaired |
 | Telemetry | OpenTelemetry traces, Prometheus metrics, structured logs, separate from the records of the watch | Diagnosis and evidence are two things |
@@ -419,7 +420,7 @@ wallet/
 ├── connectors/<name>/        # connector programs
 ├── models/                   # formal models of movement, settlement, guard, stop orders, replay
 ├── plugins/<plugin>/         # platform documents of the service plugins
-├── app/{wallet_identity,superapp}/
+├── app/superapp/             # the app itself with its configuration
 ├── portal/{kit,operations,business}/   # parts of ui/portal-ui-extensions.md §4 and the two portals
 ├── countries/<code>/         # country packs
 ├── movements/<type>.json     # movement definitions with posting rules

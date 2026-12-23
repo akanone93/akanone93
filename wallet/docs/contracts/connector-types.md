@@ -288,7 +288,7 @@ An official register of persons or businesses. Used by `onboarding`, also for ag
 
 - A look-up with a proof takes two calls. The first answers `accepted` with `next_step` and `session_ref`. The second carries the same `session_ref` and `proof_value`: the code that the register sent to the person, or the authorisation code of the sign-in at the register.
 - A look-up with a proof of the person ends with the signed statement `person`, for which `subject` and `content_hash` are given as in §6.
-- For a sign-in the program makes state, nonce and code verifier itself and binds them to `session_ref`; the gate adds the credential of the client. The page is opened by the host package of the app, never inside a plugin.
+- For a sign-in the program makes state, nonce and code verifier itself and binds them to `session_ref`; the gate adds the credential of the client. The page is opened by the platform's runtime in the browser of the system, never inside a plugin.
 - The connector returns only the fields that the consent and `gives` cover. `found: false` is an answer, not a refusal.
 - A look-up can cost money and leaves a trace in the register. The wallet system does not repeat it by itself.
 

@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+[package]
+name = "kit-proto"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+buffa = { version = "0.9.2", default-features = false, features = ["std", "json"] }
+connectrpc = { version = "0.10.0", default-features = false, features = ["json"] }
+serde = { version = "1.0", default-features = false, features = ["std", "derive"] }
+
+[dev-dependencies]
+connectrpc = { version = "0.10.0", default-features = false, features = ["json", "server"] }
+serde_json = "1.0"
+tokio = { version = "1.54", default-features = false, features = ["macros", "net", "rt-multi-thread"] }
+
+[lints]
+workspace = true

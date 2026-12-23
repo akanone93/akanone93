@@ -51,6 +51,8 @@ impl Identity {
     pub const PASSKEY_INVALID: Self = Self(Code::registered(1364, "PASSKEY_INVALID"));
     /// `WLT-1365` `PROOF_INVALID`.
     pub const PROOF_INVALID: Self = Self(Code::registered(1365, "PROOF_INVALID"));
+    /// `WLT-1366` `PIN_ENTRIES_DIFFER`.
+    pub const PIN_ENTRIES_DIFFER: Self = Self(Code::registered(1366, "PIN_ENTRIES_DIFFER"));
     /// `WLT-1370` `DEVICE_NOT_TRUSTED`.
     pub const DEVICE_NOT_TRUSTED: Self = Self(Code::registered(1370, "DEVICE_NOT_TRUSTED"));
     /// `WLT-1371` `DEVICE_LIMIT`.
@@ -126,6 +128,7 @@ impl Identity {
         Self::FACE_CHECK_FAILED,
         Self::PASSKEY_INVALID,
         Self::PROOF_INVALID,
+        Self::PIN_ENTRIES_DIFFER,
         Self::DEVICE_NOT_TRUSTED,
         Self::DEVICE_LIMIT,
         Self::DEVICE_BLOCKED,

@@ -1,0 +1,163 @@
+{
+  "callers": [
+    {
+      "module": "wallets",
+      "only": null
+    },
+    {
+      "module": "movement",
+      "only": null
+    },
+    {
+      "module": "settlement",
+      "only": null
+    },
+    {
+      "module": "lending",
+      "only": null
+    },
+    {
+      "module": "savings",
+      "only": null
+    },
+    {
+      "module": "marketplace",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    },
+    {
+      "module": "migration",
+      "only": null
+    }
+  ],
+  "module": "ledger",
+  "operations": [
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.OpenAccount",
+      "purpose": "Life cycle of an account"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.SetAccountStatus",
+      "purpose": "Life cycle of an account"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.CloseAccount",
+      "purpose": "Life cycle of an account"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.Post",
+      "purpose": "One journal, with optional captures of holds"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.PostAll",
+      "purpose": "Several journals and hold changes in one transaction"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.PlaceHold",
+      "purpose": "Reserve and use funds"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.CaptureHold",
+      "purpose": "Reserve and use funds"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.ReleaseHold",
+      "purpose": "Reserve and use funds"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.ExtendHold",
+      "purpose": "Reserve and use funds"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.GetBalance",
+      "purpose": "Balances of up to 100 accounts, now or at the end of an earlier business day"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.GetBalances",
+      "purpose": "Balances of up to 100 accounts, now or at the end of an earlier business day"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.GetBalanceAt",
+      "purpose": "Balances of up to 100 accounts, now or at the end of an earlier business day"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.ListAccounts",
+      "purpose": "Accounts by code, class, owner, currency and state"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.ListLines",
+      "purpose": "Entries"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.GetJournal",
+      "purpose": "Entries"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.RunProof",
+      "purpose": "Proof on demand and its results"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.GetProof",
+      "purpose": "Proof on demand and its results"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.GetDay",
+      "purpose": "Business days"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.ListDays",
+      "purpose": "Business days"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "ledger.ExportDay",
+      "purpose": "Business days"
+    }
+  ]
+}

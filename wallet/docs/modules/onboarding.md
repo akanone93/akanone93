@@ -186,7 +186,7 @@ sequenceDiagram
   O->>O: set level, open wallet, completed
 ```
 
-The steps `pin` and `biometrics` are host screens of `identity`; this module never receives a PIN or biometric value and learns the result from `identity.pinChanged` and `identity.deviceRegistered` (`PLT-024`). If a USSD session ends early, the finished steps stay and the next session of the same number resumes them (`ONB-004`).
+The steps `pin` and `biometrics` are pages of the plugin `access` with the secret input of the platform; this module never receives a PIN or biometric value and learns the result from `identity.pinChanged` and `identity.deviceRegistered` (`PLT-024`). If a USSD session ends early, the finished steps stay and the next session of the same number resumes them (`ONB-004`).
 
 A journey is an ordered list of steps per country, kind and target level. The country pack states which steps are mandatory, which may be left out under a simplified check, and which must precede others. The institution edits order and optional steps inside these rules.
 
@@ -403,7 +403,7 @@ Before sign-in, a token bound to the application and device, issued after the ph
 | `security` / `data_review` | Confirm or correct data | signed in | Overdue |
 | `agent_tools` / `register` | Capture for a customer | agent, outlet signed in | Daily limit, handover pending |
 
-**`steps`.** Top to bottom: progress line, step title, short reason why the data is asked, the fields (`WizardForm`, `DualCalendarDatePicker`, `TermsViewer`, `ConsentCheckbox`), primary button, "save and leave". A waiting step shows a `StatusTimeline` and the promise of a message. PIN and biometrics open host screens.
+**`steps`.** Top to bottom: progress line, step title, short reason why the data is asked, the fields (`WizardForm`, `DualCalendarDatePicker`, `TermsViewer`, `ConsentCheckbox`), primary button, "save and leave". A waiting step shows a `StatusTimeline` and the promise of a message. PIN and biometrics open pages of the plugin `access`.
 **`capture`.** Instructions with a picture, `KycCameraCapture` for front, back and face, preview, retake. Marked `secure`. Failure shows the general text and a retry counter.
 **`status`.** `StatusTimeline` of the application, expected time, branch finder link (`MapView`), and for refusal the neutral text only.
 **`register`.** Customer phone (`PhoneInput`), data fields, `KycCameraCapture`, `SignaturePad`, send. After sending the page shows only state and the handover instruction for the customer.
