@@ -1006,6 +1006,7 @@ function AppCanvasView({ appId, documents }: ViewProps): ReactNode {
             onVariables={() => setOverlay("variables")}
             onNavigation={() => setOverlay("navigation")}
             onTypes={() => setOverlay("types")}
+            onHostEvents={() => setOverlay("hostEvents")}
             appLockHolder={appLockHolder}
             reveal={problemReveal.reveal}
           />

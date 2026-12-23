@@ -514,6 +514,12 @@ msgstr "{delivery, select, bundled {With the release} other {On demand}}"
 msgid "publish.evidence.sizeDelta"
 msgstr "{delta} KiB against the version before"
 
+#. Who sends a host event: the app's plugins, the host app, or both.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.directionOption"
+msgstr "{direction, select, toHost {To the host app} toPlux {From the host app} other {Both ways}}"
+
 #. Toast when the server refuses a save. The whole change is undone (in every document it touched), so nothing is half saved. reason is the server's explanation.
 #. js-lingui-explicit-id
 #: apps/web/src/features/editor/editor.messages.ts
@@ -615,6 +621,12 @@ msgstr "{event} goes to {route}"
 #: apps/web/src/features/plugin-canvas/links.messages.ts
 msgid "links.created"
 msgstr "{event} now goes to {target}"
+
+#. Beside a component in the list: how many events it declares.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.count"
+msgstr "{events, plural, =0 {No events} one {# event} other {# events}}"
 
 #. A list's items: the expression they are bound to and what the canvas draws, e.g. data.orders.value · [12].
 #. js-lingui-explicit-id
@@ -765,6 +777,12 @@ msgstr "{kind, select, dialog {Dialog} bottomSheet {Bottom sheet} fullscreenDial
 #: apps/web/src/features/panels/quick-actions.messages.ts
 msgid "quick.noPages"
 msgstr "{kind, select, dialog {No dialog page yet: add one with New screen › Dialog.} other {No bottom sheet page yet: add one with New screen › Bottom sheet.}}"
+
+#. Under an empty list of events in a step that sends one: where events are declared. Overview, Editors and Logic are names in Studio.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.declaredWhere"
+msgstr "{kind, select, hostEvent {Declare host events on the app canvas, under Overview.} other {Declare a component's events in the Editors pane, under Logic; only its own widgets can send them.}}"
 
 #. Choice of the kind of gradient of a decoration.
 #. js-lingui-explicit-id
@@ -1726,6 +1744,12 @@ msgstr "A path starts with a slash and has parts of letters, digits, dots, under
 msgid "gateway.op.hint"
 msgstr "A path under an operation follows its rules. A path no operation covers follows the rules of the upstream."
 
+#. Under a host event that a step of a plugin sends.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.used"
+msgstr "A plugin sends this event, so its name stays and it cannot be removed."
+
 #. Why the reports step is blocked.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -1791,6 +1815,12 @@ msgstr "A square PNG, 1024 to 4096 pixels a side, from the app's assets."
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.percentFalls"
 msgstr "A stage cannot lower the share of the stage before it."
+
+#. Text under the title of the events dialog. emitEvent is the name of an action; do not translate it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.intro"
+msgstr "A step emitEvent in the component sends one of these events. Each place that uses the component decides what happens then."
 
 #. Help under the input's field that names the file.
 #. js-lingui-explicit-id
@@ -2062,6 +2092,12 @@ msgstr "Actions (comma separated)"
 msgid "apps.card.actions"
 msgstr "Actions for {name}"
 
+#. Title of the action graph editor when it edits the widgets of a component; {name} is its name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.actionsTitle"
+msgstr "Actions of {name}"
+
 #. State of a device that is not revoked.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -2187,6 +2223,12 @@ msgstr "Add a check"
 #: apps/web/src/features/panels/forms.messages.ts
 msgid "forms.addField"
 msgstr "Add a field"
+
+#. Accessible name of the button that adds a value the host event {name} carries.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.addFieldTo"
+msgstr "Add a field to {name}"
 
 #. Button that adds a form to the page.
 #. js-lingui-explicit-id
@@ -2374,6 +2416,12 @@ msgstr "Add data source"
 msgid "admin.destinations.add"
 msgstr "Add destination"
 
+#. Button that declares another event of the component.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.add"
+msgstr "Add event"
+
 #. Button.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -2396,6 +2444,12 @@ msgstr "Add field"
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-operations.messages.ts
 msgid "designers.source.connectAdd"
+msgstr "Add field"
+
+#. Button that adds a value a host event carries.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.addField"
 msgstr "Add field"
 
 #. Button that lists a host font.
@@ -2427,6 +2481,12 @@ msgstr "Add header"
 #: apps/web/src/features/app-canvas/app-navigation.messages.ts
 msgid "appNavigation.addHost"
 msgstr "Add host"
+
+#. Button that declares another one.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.add"
+msgstr "Add host event"
 
 #. Button that appends an item to a list property.
 #. js-lingui-explicit-id
@@ -4884,6 +4944,12 @@ msgstr "Choose a tokens file"
 msgid "designers.source.baseUrlChoose"
 msgstr "Choose a variable"
 
+#. Placeholder of the list of declared events in a step that sends one.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.chooseEvent"
+msgstr "Choose an event"
+
 #. Error when no language is chosen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/new-app/new-app.messages.ts
@@ -5188,6 +5254,18 @@ msgstr "Close"
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.close"
+msgstr "Close"
+
+#. Accessible name of the button that closes the host events dialog.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.close"
+msgstr "Close"
+
+#. Accessible name of the button that closes the events dialog.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.close"
 msgstr "Close"
 
 #. Accessible name of a flow dialog's close button.
@@ -5566,6 +5644,12 @@ msgstr "Components"
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/library.messages.ts
 msgid "library.kind.component"
+msgstr "Components"
+
+#. Heading of the list of a plugin's own components in the Editors pane.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.heading"
 msgstr "Components"
 
 #. Caption under the heading of the library page.
@@ -7140,6 +7224,12 @@ msgstr "Direction"
 msgid "style.direction"
 msgstr "Direction"
 
+#. Label of the list that says who sends a host event.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.direction"
+msgstr "Direction"
+
 #. D37 button: drop the unsaved changes.
 #. js-lingui-explicit-id
 #: apps/web/src/features/editor/lock.messages.ts
@@ -7590,11 +7680,23 @@ msgstr "Edit text"
 msgid "layout.editOverrides"
 msgstr "Edit the {bp, select, medium {Medium} other {Expanded}} overrides"
 
+#. Accessible name of the button that opens the action graph editor on a component's widgets; {name} is the component's name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.actions"
+msgstr "Edit the actions of {name}"
+
 #. Button in the app canvas's Overview: opens the JSON editor on app.json, with the app's other documents (theme, keys) to pick.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.editAppJson"
 msgstr "Edit the app's documents (JSON)…"
+
+#. Accessible name of a component in the list: opens the dialog with its events; {name} is its name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.edit"
+msgstr "Edit the events of {name}"
 
 #. Button that opens the mock dialog.
 #. js-lingui-explicit-id
@@ -8261,6 +8363,12 @@ msgstr "Event"
 msgid "publish.rollout.customEvent"
 msgstr "Event name"
 
+#. Label of the field with an event's name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.name"
+msgstr "Event name"
+
 #. Label of the event type filter.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/notify.messages.ts
@@ -8290,6 +8398,18 @@ msgstr "Events"
 #: apps/web/src/features/analytics/analytics.messages.ts
 msgid "analytics.eventsColumn"
 msgstr "Events"
+
+#. Text under the title of the host events dialog. emitHostEvent is an action's name; do not translate it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.intro"
+msgstr "Events between the app and the host app it runs in. A step emitHostEvent sends one; the app's own logic handles one the host sends."
+
+#. Title of the dialog with the events a component declares; {name} is the component's name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.title"
+msgstr "Events of {name}"
 
 #. Accessible name of a trend line.
 #. js-lingui-explicit-id
@@ -8745,6 +8865,12 @@ msgstr "Field name"
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.dbFieldName"
+msgstr "Field name"
+
+#. Label of the name of a value a host event carries.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.fieldName"
 msgstr "Field name"
 
 #. Label of the field that holds the type of a collection field.
@@ -9909,6 +10035,24 @@ msgstr "Host actions"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.hostFontsTitle"
 msgstr "Host app fonts"
+
+#. Label of the field with a host event's name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.name"
+msgstr "Host event name"
+
+#. Title of the dialog with the events the app and the host app around it send each other.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.title"
+msgstr "Host events"
+
+#. Button in the app canvas's Overview: opens the events the app and the host app around it send each other (app.json).
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-canvas.messages.ts
+msgid "appCanvas.appHostEvents"
+msgstr "Host events…"
 
 #. Heading of the section that links to the host app's fonts.
 #. js-lingui-explicit-id
@@ -13415,6 +13559,18 @@ msgstr "No errors in this range."
 msgid "functions.noErrors"
 msgstr "No errors."
 
+#. Shown in the list of events of a step that sends one, when there is none to choose.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.noDeclaredEvents"
+msgstr "No event is declared here"
+
+#. Shown in the events dialog of a component that declares none.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.noEvents"
+msgstr "No events yet."
+
 #. Shown when no experiment matches.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -13468,6 +13624,12 @@ msgstr "No guards"
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.noHealth"
 msgstr "No health check has run yet."
+
+#. Shown when the app declares no host event.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.none"
+msgstr "No host events yet."
 
 #. Shown when the app lists no host fonts.
 #. js-lingui-explicit-id
@@ -13864,6 +14026,12 @@ msgstr "No variable {name} is declared in the app document."
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.noMatches"
 msgstr "No widget matches."
+
+#. Shown in the action graph editor of a component without a widget that has events.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.noWidgets"
+msgstr "No widget of this component has events."
 
 #. Choice: no pagination.
 #. js-lingui-explicit-id
@@ -15563,6 +15731,12 @@ msgstr "Paused"
 msgid "gateway.op.payee"
 msgstr "Payee"
 
+#. Label of the type of the value an event carries.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.payload"
+msgstr "Payload"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -17134,6 +17308,12 @@ msgstr "Remove data source"
 msgid "state.remove"
 msgstr "Remove entry"
 
+#. Accessible name of the button that removes an event of the component.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.remove"
+msgstr "Remove event {name}"
+
 #. Button that removes a field from a collection.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
@@ -17144,6 +17324,12 @@ msgstr "Remove field"
 #. js-lingui-explicit-id
 #: apps/web/src/features/types/types.messages.ts
 msgid "types.removeField"
+msgstr "Remove field {name}"
+
+#. Accessible name of the button that removes a value a host event carries.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.removeField"
 msgstr "Remove field {name}"
 
 #. Button that removes a group of conditions.
@@ -17163,6 +17349,12 @@ msgstr "Remove guard {name}"
 #: apps/web/src/features/app-canvas/app-navigation.messages.ts
 msgid "appNavigation.removeHost"
 msgstr "Remove host {host}"
+
+#. Accessible name of the button that removes a host event.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.remove"
+msgstr "Remove host event {name}"
 
 #. Accessible name of the button that removes a list item.
 #. js-lingui-explicit-id
@@ -20265,6 +20457,18 @@ msgstr "Start with a small letter and use only letters and digits."
 msgid "designers.source.baseUrlNameBad"
 msgstr "Start with a small letter and use only letters and digits."
 
+#. Error under the name of a host event or of one of its fields. Do not translate the example.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.nameForm"
+msgstr "Start with a small letter, such as jobStarted; letters and digits only, 64 characters at most."
+
+#. Error under an event's name. The word on is literal; do not translate it or the example.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.nameForm"
+msgstr "Start with on and a capital letter, such as onSelected; letters and digits only, 64 characters at most."
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -21543,6 +21747,12 @@ msgstr "The colours, sizes and other values of the app, with their light, dark a
 msgid "pluginCanvas.costTitle"
 msgstr "The compiler reports a page above {warning} nodes; {limit} is the most a page may hold."
 
+#. Error under an event's name that another event of the component has.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.nameTaken"
+msgstr "The component already has an event {name}."
+
 #. Field error.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
@@ -22076,6 +22286,12 @@ msgstr "The mock is not valid JSON."
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.dataMockHelp"
 msgstr "The mock is what the canvas shows while no real data is available."
+
+#. Error under the name of a host event, or of a field, that another one has.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.nameTaken"
+msgstr "The name {name} is already used here."
 
 #. Caption of the account card on the profile page.
 #. js-lingui-explicit-id
@@ -23284,6 +23500,12 @@ msgstr "This plugin has no collections yet."
 msgid "data.noCollections"
 msgstr "This plugin has no collections."
 
+#. Shown in the Editors pane when the plugin's documents hold no component.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.none"
+msgstr "This plugin has no components of its own."
+
 #. Shown when the plugin declares no data source.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
@@ -23846,6 +24068,12 @@ msgstr "Type"
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.type"
+msgstr "Type"
+
+#. Label of the type of a value a host event carries.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.fieldType"
 msgstr "Type"
 
 #. Column: the type of a state entry.
@@ -25095,6 +25323,12 @@ msgstr "Why is this unavailable?"
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.col.reason"
 msgstr "Why it needs a store build"
+
+#. Label of the list from which the widget of a component is chosen whose events are edited.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.widget"
+msgstr "Widget"
 
 #. Group of the Insert tab: the basic widgets (Layer 1).
 #. js-lingui-explicit-id

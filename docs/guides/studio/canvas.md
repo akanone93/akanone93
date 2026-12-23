@@ -110,6 +110,11 @@ Every change is saved at once and is one step of the app canvas's undo; what the
 **App canvas › Overview › App types…** lists the types the app declares for all its plugins, made and edited as a
 [plugin's own](#types).
 
+**App canvas › Overview › Host events…** lists the events the app and the host app around it send each other: a name,
+a **Direction**, and the fields the event carries, each with a type. An `emitHostEvent` step of any plugin then offers
+the ones that go to the host, and **App logic…** a handler for each. An event a plugin's step sends keeps its name and
+cannot be removed until the step is gone.
+
 How routes, links and shells behave on the device is in the [routing guide](../routing.md) §5 to §7.
 
 ## Edit a plugin
@@ -499,6 +504,13 @@ whether it holds steps other actions run (`callFlow`, whose step then offers it)
 by letting signed-in users in and showing the page's fallback to everyone else. A flow opens in the action graph
 editor; **Rename** takes every `callFlow` that names it along, and one that is in use cannot be deleted: Studio lists
 where it is used instead.
+
+Below them, **Components** lists the components the plugin's own documents hold, each with the **events** it sends to
+the places that use it. A component opens its events: **Add event**, its name (`onSelected`) and, if it carries a value,
+the type of its **Payload**; a new name takes the component's `emitEvent` steps and the plugin's handlers of the event
+along. The button beside a component opens the action graph editor on the component's widgets, where an `emitEvent` step
+offers these events. A placed component then offers them wherever a widget offers its own: in the action graph and in
+the **Actions** tab.
 
 ### Types
 

@@ -123,6 +123,7 @@ export function AppDock({
   onVariables,
   onNavigation,
   onTypes,
+  onHostEvents,
   appLockHolder,
   reveal,
 }: {
@@ -164,6 +165,8 @@ export function AppDock({
   readonly onNavigation?: (() => void) | undefined;
   /** Opens the types the app declares for all its plugins (SCH-010). */
   readonly onTypes?: (() => void) | undefined;
+  /** Opens the events the app and its host send each other (HST-013). */
+  readonly onHostEvents?: (() => void) | undefined;
   /** Who holds the app's own lock (app.json, the theme, the keys); empty when nobody does (#267). */
   readonly appLockHolder?: string | undefined;
   /** A request to show a tab, unfolding the dock (#259); each new `nonce` is a new request. */
@@ -339,6 +342,12 @@ export function AppDock({
             <Button size="sm" variant="outline" className="self-start" onClick={onTypes}>
               <Icon name="braces" data-icon="inline-start" />
               {m.appTypes}
+            </Button>
+          )}
+          {onHostEvents !== undefined && (
+            <Button size="sm" variant="outline" className="self-start" onClick={onHostEvents}>
+              <Icon name="lightning" data-icon="inline-start" />
+              {m.appHostEvents}
             </Button>
           )}
           {onVariables !== undefined && (

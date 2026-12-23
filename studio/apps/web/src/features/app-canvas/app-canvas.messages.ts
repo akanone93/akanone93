@@ -803,6 +803,12 @@ export function appCanvasMessages(i18n: I18n) {
       comment:
         "Button in the app canvas's Overview: opens the object types and enums the app declares for all its plugins (app.json).",
     }),
+    appHostEvents: i18n._({
+      id: "appCanvas.appHostEvents",
+      message: "Host events…",
+      comment:
+        "Button in the app canvas's Overview: opens the events the app and the host app around it send each other (app.json).",
+    }),
     variablesTitle: i18n._({
       id: "appCanvas.variables.title",
       message: "Environment variables",

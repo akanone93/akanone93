@@ -31,13 +31,19 @@ export interface ActionsTabProps {
   readonly newId?: () => string;
   /** The forms of the widget's page, for Submit a form (PC-27). */
   readonly forms?: readonly string[];
+  /** The events a component instance handles: the ones its component declares (SCH-030). */
+  readonly instanceEvents?: readonly string[];
+}
+
+/** The events the selected node handles: its widget's, or, for a component instance, the ones its component declares. */
+function handledEvents({ node, instanceEvents }: ActionsTabProps): readonly string[] {
+  return typeof node?.type === "string" ? eventsOf(node.type) : (instanceEvents ?? []);
 }
 
 /** F6 primary path: add a navigate action to an event of the selected widget, and fix links that broke. */
 export function ActionsTab(props: ActionsTabProps) {
   const m = linkMessages(useLingui().i18n);
-  const type = typeof props.node?.type === "string" ? props.node.type : undefined;
-  const events = eventsOf(type);
+  const events = handledEvents(props);
   const [chosenEvent, setEvent] = useState<string | undefined>(undefined);
   const [chosenRoute, setRoute] = useState<string | undefined>(undefined);
   const [mode, setMode] = useState<ApplyMode>("replace");

@@ -15,7 +15,7 @@ import { canvasViewKey, rememberedView, rememberView } from "../../lib/canvas-vi
 import { useScopedCommands } from "../../lib/commands/index.ts";
 import { useApp } from "../../lib/use-app.tsx";
 import type { RouterContext } from "../../router.tsx";
-import { ActionGraphHost, FlowsSection } from "../action-graph/index.ts";
+import { ActionGraphHost, ComponentsSection, declaredEvents, FlowsSection } from "../action-graph/index.ts";
 import { useSceneTheme } from "../app-canvas/scene-theme.ts";
 import { useScreenImages } from "./screen-images.ts";
 import "./plugin-editor.css";
@@ -92,7 +92,7 @@ import {
 } from "./canvas-problems.ts";
 import { targetHas, useClipboard } from "./clipboard/use-clipboard.tsx";
 import { useCopyOver } from "./clipboard/use-copy-over.ts";
-import { componentsOf, type InstanceMark, instanceMarks } from "./component-instances.ts";
+import { componentsOf, type InstanceMark, instanceMarks, instanceRef } from "./component-instances.ts";
 import { evaluateCondition } from "./conditions.ts";
 import { ContextToolbar } from "./context-toolbar.tsx";
 import { designScopes, formKey } from "./design-scope.ts";
@@ -570,6 +570,9 @@ const sameScreen = (a: PlacedScreen, b: PlacedScreen): boolean =>
 /** The same instances marked the same. */
 const sameMarks = (a: ReadonlyMap<string, InstanceMark>, b: ReadonlyMap<string, InstanceMark>): boolean =>
   a.size === b.size && [...a].every(([id, mark]) => shallow(mark, b.get(id)));
+
+const sameEvents = (a: ReadonlyMap<string, readonly string[]>, b: ReadonlyMap<string, readonly string[]>): boolean =>
+  a.size === b.size && [...a].every(([id, events]) => shallow(events, b.get(id)));
 
 /** The next request to open the console on Problems: a new number, so the same tab opens again. */
 const problemsRequest = (r: { readonly n: number } | undefined) => ({ tab: "problems" as const, n: (r?.n ?? 0) + 1 });
@@ -1484,29 +1487,39 @@ function PluginCanvasView({
   const showData = useCallback(() => showOverlay("data"), [showOverlay]);
   const showHistory = useCallback(() => showOverlay("history"), [showOverlay]);
   const showLocalisation = useCallback(() => showOverlay("l10n"), [showOverlay]);
-  // The graph editor edits the selection's events, or the named flow it was opened on.
-  const [flowPath, setFlowPath] = useState<string | undefined>(undefined);
+  // The graph editor edits the selection's events, or the named flow or the component it was opened on.
+  const [graphOf, setGraphOf] = useState<{ readonly flowPath?: string; readonly componentPath?: string }>({});
   const showGraph = useCallback(() => {
-    setFlowPath(undefined);
+    setGraphOf({});
     showOverlay("graph");
   }, [showOverlay]);
   const showFlow = useCallback(
     (path: string) => {
-      setFlowPath(path);
+      setGraphOf({ flowPath: path });
+      showOverlay("graph");
+    },
+    [showOverlay],
+  );
+  const showComponent = useCallback(
+    (path: string) => {
+      setGraphOf({ componentPath: path });
       showOverlay("graph");
     },
     [showOverlay],
   );
   const flows = useMemo(
     () => (
-      <FlowsSection
-        documents={docs.data}
-        appDocuments={appDocs.data}
-        editorSessionId={editorSessionId}
-        onOpenFlow={showFlow}
-      />
+      <>
+        <FlowsSection
+          documents={docs.data}
+          appDocuments={appDocs.data}
+          editorSessionId={editorSessionId}
+          onOpenFlow={showFlow}
+        />
+        <ComponentsSection documents={docs.data} appDocuments={appDocs.data} onOpenActions={showComponent} />
+      </>
     ),
-    [docs.data, appDocs.data, editorSessionId, showFlow],
+    [docs.data, appDocs.data, editorSessionId, showFlow, showComponent],
   );
   const types = useMemo(
     () => (
@@ -2004,6 +2017,13 @@ function PluginCanvasView({
     useMemo(() => instanceMarks(screenRoots, components), [screenRoots, components]),
     sameMarks,
   );
+  const componentEvents = useKept(
+    useMemo(
+      () => new Map([...components].map(([id, doc]) => [id, declaredEvents(doc).map((e) => e.name)] as const)),
+      [components],
+    ),
+    sameEvents,
+  );
   const [isolated, setIsolated] = useState<string | undefined>();
   useEffect(() => {
     if (isolated === undefined) {
@@ -2028,8 +2048,9 @@ function PluginCanvasView({
       isolate: setIsolated,
       open: (component) =>
         void navigate({ to: "/o/$org/library/components/$id", params: { org: params.org ?? "", id: component } }),
+      eventsOf: (node) => componentEvents.get(instanceRef(node)?.id ?? "") ?? [],
     }),
-    [instanceMarksById, isolated, navigate, params.org],
+    [instanceMarksById, componentEvents, isolated, navigate, params.org],
   );
   // The canvas's drawing of a screen at a phone's width, to compare with a device screenshot (PC-38). A new look
   // gives a new drawing: the worker lays the screens out again first, so the image waits a moment for it.
@@ -2572,8 +2593,9 @@ function PluginCanvasView({
                           <ActionGraphHost
                             open={overlays.open === "graph"}
                             onClose={overlays.hide}
-                            flowPath={flowPath}
+                            {...graphOf}
                             documents={docs.data}
+                            appDocuments={appDocs.data}
                             screenOf={screenOf}
                             pathOf={pathOf}
                             validation={validation}

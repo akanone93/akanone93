@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
-import { Button, Icon, type IconName, Input, Select } from "@plux/ui";
+import { Button, Icon, type IconName, Select } from "@plux/ui";
 import { Switch } from "@plux/ui/components/switch";
-import { type ReactElement, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type ReactElement, type ReactNode, useMemo, useRef, useState } from "react";
 import { FlowDialog } from "../action-graph/flow-dialog.tsx";
 import { createFlow, type FlowUse, graphKeys } from "../action-graph/flow-model.ts";
 import { flowsMessages } from "../action-graph/flows.messages.ts";
@@ -15,6 +15,7 @@ import { uuidv7 } from "../plugin-canvas/screens.ts";
 import { timelineMessages } from "../plugin-canvas/timelines.messages.ts";
 import { timelinesOf } from "../plugin-canvas/timelines.ts";
 import { declaredTypes } from "../state-designer/state-model.ts";
+import { CommitText } from "./commit-text.tsx";
 import { FoldCard, FoldList } from "./fold.tsx";
 import { formsMessages } from "./forms.messages.ts";
 import { formsOf } from "./forms-model.ts";
@@ -53,68 +54,6 @@ type Messages = ReturnType<typeof pageSettingsMessages>;
 type Change = (recipe: (draft: Obj) => void, field: string) => void;
 
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
-
-/**
- * A text field that commits when it loses the focus or on Enter, and reverts on Escape: one undo step per change, and
- * a route rename that runs once (PC-14).
- */
-function CommitText(props: {
-  readonly label: string;
-  readonly value: string;
-  readonly readOnly: boolean;
-  readonly mono?: boolean;
-  readonly list?: string;
-  readonly error?: (text: string) => string | undefined;
-  readonly onCommit: (text: string) => void;
-}): ReactElement {
-  const [text, setText] = useState(props.value);
-  const editing = useRef(false);
-  useEffect(() => {
-    if (!editing.current) {
-      setText(props.value);
-    }
-  }, [props.value]);
-  const error = props.error?.(text);
-  const errorId = useId();
-  const commit = () => {
-    editing.current = false;
-    if (text !== props.value && error === undefined) {
-      props.onCommit(text);
-    } else if (error !== undefined) {
-      setText(props.value);
-    }
-  };
-  return (
-    <div className="page-field" data-mono={props.mono === true || undefined}>
-      <Input
-        aria-label={props.label}
-        value={text}
-        readOnly={props.readOnly}
-        list={props.list}
-        aria-invalid={error === undefined ? undefined : true}
-        aria-describedby={error === undefined ? undefined : errorId}
-        onChange={(e) => {
-          editing.current = true;
-          setText(e.target.value);
-        }}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            e.currentTarget.blur();
-          } else if (e.key === "Escape") {
-            editing.current = false;
-            setText(props.value);
-          }
-        }}
-      />
-      {error !== undefined && (
-        <p id={errorId} className="page-field-error" role="alert">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
 
 /** A section of the page's settings: a folding card of rows, closed unless it is the first or the person opened it (MR-3). */
 function Section(props: {
