@@ -5,13 +5,13 @@
 
 //! Codes of `onboarding`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `onboarding`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Onboarding(Code);
+/// A code of `onboarding`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Onboarding(Registered);
 
-impl From<Onboarding> for Code {
+impl From<Onboarding> for Registered {
     fn from(code: Onboarding) -> Self {
         code.0
     }
@@ -20,55 +20,61 @@ impl From<Onboarding> for Code {
 #[rustfmt::skip]
 impl Onboarding {
     /// `WLT-1450` `JOURNEY_INVALID`.
-    pub const JOURNEY_INVALID: Self = Self(Code::registered(1450, "JOURNEY_INVALID"));
+    pub const JOURNEY_INVALID: Self = Self(Registered::plain(Code::registered(1450, "JOURNEY_INVALID")));
     /// `WLT-1451` `APPLICATION_ENDED`.
-    pub const APPLICATION_ENDED: Self = Self(Code::registered(1451, "APPLICATION_ENDED"));
+    pub const APPLICATION_ENDED: Self = Self(Registered::plain(Code::registered(1451, "APPLICATION_ENDED")));
     /// `WLT-1452` `CODE_INVALID`.
-    pub const CODE_INVALID: Self = Self(Code::registered(1452, "CODE_INVALID"));
+    pub const CODE_INVALID: Self = Self(Registered::plain(Code::registered(1452, "CODE_INVALID")));
     /// `WLT-1453` `CODE_LIMIT`.
-    pub const CODE_LIMIT: Self = Self(Code::registered(1453, "CODE_LIMIT"));
+    pub const CODE_LIMIT: Self = Self(Registered::plain(Code::registered(1453, "CODE_LIMIT")));
     /// `WLT-1454` `STEP_ORDER`.
-    pub const STEP_ORDER: Self = Self(Code::registered(1454, "STEP_ORDER"));
+    pub const STEP_ORDER: Self = Self(Registered::plain(Code::registered(1454, "STEP_ORDER")));
     /// `WLT-1455` `CHECK_LIMIT`.
-    pub const CHECK_LIMIT: Self = Self(Code::registered(1455, "CHECK_LIMIT"));
+    pub const CHECK_LIMIT: Self = Self(Registered::plain(Code::registered(1455, "CHECK_LIMIT")));
     /// `WLT-1456` `REMOTE_CHECK_NOT_POSSIBLE`.
-    pub const REMOTE_CHECK_NOT_POSSIBLE: Self = Self(Code::registered(1456, "REMOTE_CHECK_NOT_POSSIBLE"));
+    pub const REMOTE_CHECK_NOT_POSSIBLE: Self = Self(Registered::plain(Code::registered(1456, "REMOTE_CHECK_NOT_POSSIBLE")));
     /// `WLT-1457` `IMAGE_NOT_USABLE`.
-    pub const IMAGE_NOT_USABLE: Self = Self(Code::registered(1457, "IMAGE_NOT_USABLE"));
+    pub const IMAGE_NOT_USABLE: Self = Self(Registered::plain(Code::registered(1457, "IMAGE_NOT_USABLE")));
     /// `WLT-1458` `SIGN_IN_INSTEAD`.
-    pub const SIGN_IN_INSTEAD: Self = Self(Code::registered(1458, "SIGN_IN_INSTEAD"));
+    pub const SIGN_IN_INSTEAD: Self = Self(Registered::plain(Code::registered(1458, "SIGN_IN_INSTEAD")));
     /// `WLT-1459` `LINK_NOT_POSSIBLE`.
-    pub const LINK_NOT_POSSIBLE: Self = Self(Code::registered(1459, "LINK_NOT_POSSIBLE"));
+    pub const LINK_NOT_POSSIBLE: Self = Self(Registered::plain(Code::registered(1459, "LINK_NOT_POSSIBLE")));
     /// `WLT-1460` `ASSISTED_LIMIT`.
-    pub const ASSISTED_LIMIT: Self = Self(Code::registered(1460, "ASSISTED_LIMIT"));
+    pub const ASSISTED_LIMIT: Self = Self(Registered::plain(Code::registered(1460, "ASSISTED_LIMIT")));
     /// `WLT-1461` `AGE_NOT_ALLOWED`.
-    pub const AGE_NOT_ALLOWED: Self = Self(Code::registered(1461, "AGE_NOT_ALLOWED"));
+    pub const AGE_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1461, "AGE_NOT_ALLOWED")));
     /// `WLT-1462` `CLOSURE_BLOCKED`.
-    pub const CLOSURE_BLOCKED: Self = Self(Code::registered(1462, "CLOSURE_BLOCKED"));
+    pub const CLOSURE_BLOCKED: Self = Self(Registered::plain(Code::registered(1462, "CLOSURE_BLOCKED")));
     /// `WLT-1463` `APPLICATION_REFUSED`.
-    pub const APPLICATION_REFUSED: Self = Self(Code::registered(1463, "APPLICATION_REFUSED"));
+    pub const APPLICATION_REFUSED: Self = Self(Registered::plain(Code::registered(1463, "APPLICATION_REFUSED")));
     /// `WLT-1464` `CHECK_NOT_AVAILABLE`.
-    pub const CHECK_NOT_AVAILABLE: Self = Self(Code::registered(1464, "CHECK_NOT_AVAILABLE"));
+    pub const CHECK_NOT_AVAILABLE: Self = Self(Registered::plain(Code::registered(1464, "CHECK_NOT_AVAILABLE")));
     /// `WLT-1465` `DECISION_NOT_ALLOWED`.
-    pub const DECISION_NOT_ALLOWED: Self = Self(Code::registered(1465, "DECISION_NOT_ALLOWED"));
+    pub const DECISION_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1465, "DECISION_NOT_ALLOWED")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::JOURNEY_INVALID,
-        Self::APPLICATION_ENDED,
-        Self::CODE_INVALID,
-        Self::CODE_LIMIT,
-        Self::STEP_ORDER,
-        Self::CHECK_LIMIT,
-        Self::REMOTE_CHECK_NOT_POSSIBLE,
-        Self::IMAGE_NOT_USABLE,
-        Self::SIGN_IN_INSTEAD,
-        Self::LINK_NOT_POSSIBLE,
-        Self::ASSISTED_LIMIT,
-        Self::AGE_NOT_ALLOWED,
-        Self::CLOSURE_BLOCKED,
-        Self::APPLICATION_REFUSED,
-        Self::CHECK_NOT_AVAILABLE,
-        Self::DECISION_NOT_ALLOWED,
+    pub const ALL: &[Code] = &[
+        Code::registered(1450, "JOURNEY_INVALID"),
+        Code::registered(1451, "APPLICATION_ENDED"),
+        Code::registered(1452, "CODE_INVALID"),
+        Code::registered(1453, "CODE_LIMIT"),
+        Code::registered(1454, "STEP_ORDER"),
+        Code::registered(1455, "CHECK_LIMIT"),
+        Code::registered(1456, "REMOTE_CHECK_NOT_POSSIBLE"),
+        Code::registered(1457, "IMAGE_NOT_USABLE"),
+        Code::registered(1458, "SIGN_IN_INSTEAD"),
+        Code::registered(1459, "LINK_NOT_POSSIBLE"),
+        Code::registered(1460, "ASSISTED_LIMIT"),
+        Code::registered(1461, "AGE_NOT_ALLOWED"),
+        Code::registered(1462, "CLOSURE_BLOCKED"),
+        Code::registered(1463, "APPLICATION_REFUSED"),
+        Code::registered(1464, "CHECK_NOT_AVAILABLE"),
+        Code::registered(1465, "DECISION_NOT_ALLOWED"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

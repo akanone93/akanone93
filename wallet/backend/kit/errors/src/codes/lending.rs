@@ -5,13 +5,13 @@
 
 //! Codes of `lending`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `lending`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Lending(Code);
+/// A code of `lending`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Lending(Registered);
 
-impl From<Lending> for Code {
+impl From<Lending> for Registered {
     fn from(code: Lending) -> Self {
         code.0
     }
@@ -20,76 +20,82 @@ impl From<Lending> for Code {
 #[rustfmt::skip]
 impl Lending {
     /// `WLT-1950` `PRODUCT_NOT_AVAILABLE`.
-    pub const PRODUCT_NOT_AVAILABLE: Self = Self(Code::registered(1950, "PRODUCT_NOT_AVAILABLE"));
+    pub const PRODUCT_NOT_AVAILABLE: Self = Self(Registered::plain(Code::registered(1950, "PRODUCT_NOT_AVAILABLE")));
     /// `WLT-1951` `NOT_ELIGIBLE`.
-    pub const NOT_ELIGIBLE: Self = Self(Code::registered(1951, "NOT_ELIGIBLE"));
+    pub const NOT_ELIGIBLE: Self = Self(Registered::plain(Code::registered(1951, "NOT_ELIGIBLE")));
     /// `WLT-1952` `AMOUNT_OR_TERM_OUT_OF_RANGE`.
-    pub const AMOUNT_OR_TERM_OUT_OF_RANGE: Self = Self(Code::registered(1952, "AMOUNT_OR_TERM_OUT_OF_RANGE"));
+    pub const AMOUNT_OR_TERM_OUT_OF_RANGE: Self = Self(Registered::plain(Code::registered(1952, "AMOUNT_OR_TERM_OUT_OF_RANGE")));
     /// `WLT-1953` `EXPOSURE_LIMIT`.
-    pub const EXPOSURE_LIMIT: Self = Self(Code::registered(1953, "EXPOSURE_LIMIT"));
+    pub const EXPOSURE_LIMIT: Self = Self(Registered::plain(Code::registered(1953, "EXPOSURE_LIMIT")));
     /// `WLT-1954` `APPLICATION_OPEN`.
-    pub const APPLICATION_OPEN: Self = Self(Code::registered(1954, "APPLICATION_OPEN"));
+    pub const APPLICATION_OPEN: Self = Self(Registered::plain(Code::registered(1954, "APPLICATION_OPEN")));
     /// `WLT-1955` `BUREAU_CONSENT_REQUIRED`.
-    pub const BUREAU_CONSENT_REQUIRED: Self = Self(Code::registered(1955, "BUREAU_CONSENT_REQUIRED"));
+    pub const BUREAU_CONSENT_REQUIRED: Self = Self(Registered::plain(Code::registered(1955, "BUREAU_CONSENT_REQUIRED")));
     /// `WLT-1956` `OFFER_EXPIRED`.
-    pub const OFFER_EXPIRED: Self = Self(Code::registered(1956, "OFFER_EXPIRED"));
+    pub const OFFER_EXPIRED: Self = Self(Registered::plain(Code::registered(1956, "OFFER_EXPIRED")));
     /// `WLT-1957` `OFFER_NOT_OPENED`.
-    pub const OFFER_NOT_OPENED: Self = Self(Code::registered(1957, "OFFER_NOT_OPENED"));
+    pub const OFFER_NOT_OPENED: Self = Self(Registered::plain(Code::registered(1957, "OFFER_NOT_OPENED")));
     /// `WLT-1958` `CONTRACT_MISMATCH`.
-    pub const CONTRACT_MISMATCH: Self = Self(Code::registered(1958, "CONTRACT_MISMATCH"));
+    pub const CONTRACT_MISMATCH: Self = Self(Registered::plain(Code::registered(1958, "CONTRACT_MISMATCH")));
     /// `WLT-1960` `CANCELLATION_PERIOD_OVER`.
-    pub const CANCELLATION_PERIOD_OVER: Self = Self(Code::registered(1960, "CANCELLATION_PERIOD_OVER"));
+    pub const CANCELLATION_PERIOD_OVER: Self = Self(Registered::plain(Code::registered(1960, "CANCELLATION_PERIOD_OVER")));
     /// `WLT-1961` `LOAN_CLOSED`.
-    pub const LOAN_CLOSED: Self = Self(Code::registered(1961, "LOAN_CLOSED"));
+    pub const LOAN_CLOSED: Self = Self(Registered::plain(Code::registered(1961, "LOAN_CLOSED")));
     /// `WLT-1962` `ABOVE_SETTLEMENT`.
-    pub const ABOVE_SETTLEMENT: Self = Self(Code::registered(1962, "ABOVE_SETTLEMENT"));
+    pub const ABOVE_SETTLEMENT: Self = Self(Registered::plain(Code::registered(1962, "ABOVE_SETTLEMENT")));
     /// `WLT-1963` `PARTIAL_NOT_ALLOWED`.
-    pub const PARTIAL_NOT_ALLOWED: Self = Self(Code::registered(1963, "PARTIAL_NOT_ALLOWED"));
+    pub const PARTIAL_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1963, "PARTIAL_NOT_ALLOWED")));
     /// `WLT-1965` `GUARANTOR_NOT_ELIGIBLE`.
-    pub const GUARANTOR_NOT_ELIGIBLE: Self = Self(Code::registered(1965, "GUARANTOR_NOT_ELIGIBLE"));
+    pub const GUARANTOR_NOT_ELIGIBLE: Self = Self(Registered::plain(Code::registered(1965, "GUARANTOR_NOT_ELIGIBLE")));
     /// `WLT-1966` `OWN_OR_RELATED_CASE`.
-    pub const OWN_OR_RELATED_CASE: Self = Self(Code::registered(1966, "OWN_OR_RELATED_CASE"));
+    pub const OWN_OR_RELATED_CASE: Self = Self(Registered::plain(Code::registered(1966, "OWN_OR_RELATED_CASE")));
     /// `WLT-1967` `STAFF_LIMIT`.
-    pub const STAFF_LIMIT: Self = Self(Code::registered(1967, "STAFF_LIMIT"));
+    pub const STAFF_LIMIT: Self = Self(Registered::plain(Code::registered(1967, "STAFF_LIMIT")));
     /// `WLT-1968` `HARDSHIP_OPEN`.
-    pub const HARDSHIP_OPEN: Self = Self(Code::registered(1968, "HARDSHIP_OPEN"));
+    pub const HARDSHIP_OPEN: Self = Self(Registered::plain(Code::registered(1968, "HARDSHIP_OPEN")));
     /// `WLT-1969` `PRODUCT_INVALID`.
-    pub const PRODUCT_INVALID: Self = Self(Code::registered(1969, "PRODUCT_INVALID"));
+    pub const PRODUCT_INVALID: Self = Self(Registered::plain(Code::registered(1969, "PRODUCT_INVALID")));
     /// `WLT-1970` `RECORD_NOT_DISPUTABLE`.
-    pub const RECORD_NOT_DISPUTABLE: Self = Self(Code::registered(1970, "RECORD_NOT_DISPUTABLE"));
+    pub const RECORD_NOT_DISPUTABLE: Self = Self(Registered::plain(Code::registered(1970, "RECORD_NOT_DISPUTABLE")));
     /// `WLT-1971` `CHANNEL_NOT_ALLOWED`.
-    pub const CHANNEL_NOT_ALLOWED: Self = Self(Code::registered(1971, "CHANNEL_NOT_ALLOWED"));
+    pub const CHANNEL_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1971, "CHANNEL_NOT_ALLOWED")));
     /// `WLT-1972` `PROVIDER_UNAVAILABLE`.
-    pub const PROVIDER_UNAVAILABLE: Self = Self(Code::registered(1972, "PROVIDER_UNAVAILABLE"));
+    pub const PROVIDER_UNAVAILABLE: Self = Self(Registered::plain(Code::registered(1972, "PROVIDER_UNAVAILABLE")));
     /// `WLT-1973` `CAPABILITY_MISSING`.
-    pub const CAPABILITY_MISSING: Self = Self(Code::registered(1973, "CAPABILITY_MISSING"));
+    pub const CAPABILITY_MISSING: Self = Self(Registered::plain(Code::registered(1973, "CAPABILITY_MISSING")));
     /// `WLT-1974` `CONDITIONS_CHANGED`.
-    pub const CONDITIONS_CHANGED: Self = Self(Code::registered(1974, "CONDITIONS_CHANGED"));
+    pub const CONDITIONS_CHANGED: Self = Self(Registered::plain(Code::registered(1974, "CONDITIONS_CHANGED")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::PRODUCT_NOT_AVAILABLE,
-        Self::NOT_ELIGIBLE,
-        Self::AMOUNT_OR_TERM_OUT_OF_RANGE,
-        Self::EXPOSURE_LIMIT,
-        Self::APPLICATION_OPEN,
-        Self::BUREAU_CONSENT_REQUIRED,
-        Self::OFFER_EXPIRED,
-        Self::OFFER_NOT_OPENED,
-        Self::CONTRACT_MISMATCH,
-        Self::CANCELLATION_PERIOD_OVER,
-        Self::LOAN_CLOSED,
-        Self::ABOVE_SETTLEMENT,
-        Self::PARTIAL_NOT_ALLOWED,
-        Self::GUARANTOR_NOT_ELIGIBLE,
-        Self::OWN_OR_RELATED_CASE,
-        Self::STAFF_LIMIT,
-        Self::HARDSHIP_OPEN,
-        Self::PRODUCT_INVALID,
-        Self::RECORD_NOT_DISPUTABLE,
-        Self::CHANNEL_NOT_ALLOWED,
-        Self::PROVIDER_UNAVAILABLE,
-        Self::CAPABILITY_MISSING,
-        Self::CONDITIONS_CHANGED,
+    pub const ALL: &[Code] = &[
+        Code::registered(1950, "PRODUCT_NOT_AVAILABLE"),
+        Code::registered(1951, "NOT_ELIGIBLE"),
+        Code::registered(1952, "AMOUNT_OR_TERM_OUT_OF_RANGE"),
+        Code::registered(1953, "EXPOSURE_LIMIT"),
+        Code::registered(1954, "APPLICATION_OPEN"),
+        Code::registered(1955, "BUREAU_CONSENT_REQUIRED"),
+        Code::registered(1956, "OFFER_EXPIRED"),
+        Code::registered(1957, "OFFER_NOT_OPENED"),
+        Code::registered(1958, "CONTRACT_MISMATCH"),
+        Code::registered(1960, "CANCELLATION_PERIOD_OVER"),
+        Code::registered(1961, "LOAN_CLOSED"),
+        Code::registered(1962, "ABOVE_SETTLEMENT"),
+        Code::registered(1963, "PARTIAL_NOT_ALLOWED"),
+        Code::registered(1965, "GUARANTOR_NOT_ELIGIBLE"),
+        Code::registered(1966, "OWN_OR_RELATED_CASE"),
+        Code::registered(1967, "STAFF_LIMIT"),
+        Code::registered(1968, "HARDSHIP_OPEN"),
+        Code::registered(1969, "PRODUCT_INVALID"),
+        Code::registered(1970, "RECORD_NOT_DISPUTABLE"),
+        Code::registered(1971, "CHANNEL_NOT_ALLOWED"),
+        Code::registered(1972, "PROVIDER_UNAVAILABLE"),
+        Code::registered(1973, "CAPABILITY_MISSING"),
+        Code::registered(1974, "CONDITIONS_CHANGED"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

@@ -10,98 +10,140 @@
       "reason": "WALLET_LIMIT_REACHED",
       "when": "`wallet.maxPerParty` is reached",
       "customer": "No further wallet can be opened",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1051",
       "reason": "WALLET_RESTRICTED",
       "when": "The side is blocked",
       "customer": "This wallet cannot be used for this, with the reason class and what to do",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1052",
       "reason": "WALLET_DORMANT",
       "when": "Money is to leave a dormant wallet",
       "customer": "This wallet was not used for a long time. Confirm to use it again",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1053",
       "reason": "WALLET_PENDING",
       "when": "The wallet is not open yet",
       "customer": "The wallet is being opened, with what is missing",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1054",
       "reason": "MINIMUM_BALANCE",
       "when": "Less than `wallet.minimumBalance` would be left",
       "customer": "The amount that can be used",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1055",
       "reason": "OPENING_REFUSED",
       "when": "Evidence, owner, kind or currency do not allow it, or the provider refuses",
       "customer": "This wallet cannot be opened, with the reason",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1056",
       "reason": "RESTRICTION_OF_OTHER_SOURCE",
       "when": "Lifting by another source, or without two signatures",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1057",
       "reason": "OWNER_FIXED",
       "when": "An attempt to change an owner",
       "customer": null,
-      "note": "(fault, alarm)"
+      "note": "(fault, alarm)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1058",
       "reason": "HOLDER_APPROVAL_MISSING",
       "when": "A holder has not confirmed",
       "customer": "The other holder must confirm this payment",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1060",
       "reason": "HOLD_NOT_PROVEN",
       "when": "No fitting statement about the hold",
       "customer": "The payment could not be made. Nothing was charged",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1061",
       "reason": "CLAIM_NOT_PROVEN",
       "when": "Somebody else claims without proof",
       "customer": "A branch can check this claim, with the documents needed",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1062",
       "reason": "WALLET_IN_USE",
       "when": "Closing with an obstacle",
       "customer": "The list of what to settle first",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1063",
       "reason": "SHARES_INVALID",
       "when": "Shares or documents of an estate are not complete",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1064",
       "reason": "STATEMENT_REFUSED",
       "when": "Wrong source, or a gap between two statements",
       "customer": null,
-      "note": "(fault)"
+      "note": "(fault)",
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

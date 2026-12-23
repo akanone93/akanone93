@@ -5,13 +5,13 @@
 
 //! Codes of `savings`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `savings`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Savings(Code);
+/// A code of `savings`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Savings(Registered);
 
-impl From<Savings> for Code {
+impl From<Savings> for Registered {
     fn from(code: Savings) -> Self {
         code.0
     }
@@ -20,61 +20,67 @@ impl From<Savings> for Code {
 #[rustfmt::skip]
 impl Savings {
     /// `WLT-2000` `GOAL_COUNT`.
-    pub const GOAL_COUNT: Self = Self(Code::registered(2000, "GOAL_COUNT"));
+    pub const GOAL_COUNT: Self = Self(Registered::plain(Code::registered(2000, "GOAL_COUNT")));
     /// `WLT-2001` `GOAL_LOCKED`.
-    pub const GOAL_LOCKED: Self = Self(Code::registered(2001, "GOAL_LOCKED"));
+    pub const GOAL_LOCKED: Self = Self(Registered::plain(Code::registered(2001, "GOAL_LOCKED")));
     /// `WLT-2002` `GOAL_NOT_EMPTY`.
-    pub const GOAL_NOT_EMPTY: Self = Self(Code::registered(2002, "GOAL_NOT_EMPTY"));
+    pub const GOAL_NOT_EMPTY: Self = Self(Registered::plain(Code::registered(2002, "GOAL_NOT_EMPTY")));
     /// `WLT-2003` `MATURITY_TOO_LATE`.
-    pub const MATURITY_TOO_LATE: Self = Self(Code::registered(2003, "MATURITY_TOO_LATE"));
+    pub const MATURITY_TOO_LATE: Self = Self(Registered::plain(Code::registered(2003, "MATURITY_TOO_LATE")));
     /// `WLT-2004` `PARTIAL_NOT_ALLOWED`.
-    pub const PARTIAL_NOT_ALLOWED: Self = Self(Code::registered(2004, "PARTIAL_NOT_ALLOWED"));
+    pub const PARTIAL_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(2004, "PARTIAL_NOT_ALLOWED")));
     /// `WLT-2005` `DEPOSIT_STATE`.
-    pub const DEPOSIT_STATE: Self = Self(Code::registered(2005, "DEPOSIT_STATE"));
+    pub const DEPOSIT_STATE: Self = Self(Registered::plain(Code::registered(2005, "DEPOSIT_STATE")));
     /// `WLT-2006` `TERMS_NOT_AVAILABLE`.
-    pub const TERMS_NOT_AVAILABLE: Self = Self(Code::registered(2006, "TERMS_NOT_AVAILABLE"));
+    pub const TERMS_NOT_AVAILABLE: Self = Self(Registered::plain(Code::registered(2006, "TERMS_NOT_AVAILABLE")));
     /// `WLT-2010` `GROUP_RULES_INVALID`.
-    pub const GROUP_RULES_INVALID: Self = Self(Code::registered(2010, "GROUP_RULES_INVALID"));
+    pub const GROUP_RULES_INVALID: Self = Self(Registered::plain(Code::registered(2010, "GROUP_RULES_INVALID")));
     /// `WLT-2011` `NOT_GROUP_ALLOWED`.
-    pub const NOT_GROUP_ALLOWED: Self = Self(Code::registered(2011, "NOT_GROUP_ALLOWED"));
+    pub const NOT_GROUP_ALLOWED: Self = Self(Registered::plain(Code::registered(2011, "NOT_GROUP_ALLOWED")));
     /// `WLT-2012` `GROUP_PAYOUT_RUNNING`.
-    pub const GROUP_PAYOUT_RUNNING: Self = Self(Code::registered(2012, "GROUP_PAYOUT_RUNNING"));
+    pub const GROUP_PAYOUT_RUNNING: Self = Self(Registered::plain(Code::registered(2012, "GROUP_PAYOUT_RUNNING")));
     /// `WLT-2013` `GROUP_STATE`.
-    pub const GROUP_STATE: Self = Self(Code::registered(2013, "GROUP_STATE"));
+    pub const GROUP_STATE: Self = Self(Registered::plain(Code::registered(2013, "GROUP_STATE")));
     /// `WLT-2014` `GROUP_FUNDS`.
-    pub const GROUP_FUNDS: Self = Self(Code::registered(2014, "GROUP_FUNDS"));
+    pub const GROUP_FUNDS: Self = Self(Registered::plain(Code::registered(2014, "GROUP_FUNDS")));
     /// `WLT-2015` `GROUP_LIMIT`.
-    pub const GROUP_LIMIT: Self = Self(Code::registered(2015, "GROUP_LIMIT"));
+    pub const GROUP_LIMIT: Self = Self(Registered::plain(Code::registered(2015, "GROUP_LIMIT")));
     /// `WLT-2016` `GROUP_FROZEN`.
-    pub const GROUP_FROZEN: Self = Self(Code::registered(2016, "GROUP_FROZEN"));
+    pub const GROUP_FROZEN: Self = Self(Registered::plain(Code::registered(2016, "GROUP_FROZEN")));
     /// `WLT-2020` `INSURANCE_QUOTE_EXPIRED`.
-    pub const INSURANCE_QUOTE_EXPIRED: Self = Self(Code::registered(2020, "INSURANCE_QUOTE_EXPIRED"));
+    pub const INSURANCE_QUOTE_EXPIRED: Self = Self(Registered::plain(Code::registered(2020, "INSURANCE_QUOTE_EXPIRED")));
     /// `WLT-2021` `POLICY_NOT_CANCELLABLE`.
-    pub const POLICY_NOT_CANCELLABLE: Self = Self(Code::registered(2021, "POLICY_NOT_CANCELLABLE"));
+    pub const POLICY_NOT_CANCELLABLE: Self = Self(Registered::plain(Code::registered(2021, "POLICY_NOT_CANCELLABLE")));
     /// `WLT-2022` `CLAIM_NOT_ALLOWED`.
-    pub const CLAIM_NOT_ALLOWED: Self = Self(Code::registered(2022, "CLAIM_NOT_ALLOWED"));
+    pub const CLAIM_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(2022, "CLAIM_NOT_ALLOWED")));
     /// `WLT-2023` `PROVIDER_PENDING`.
-    pub const PROVIDER_PENDING: Self = Self(Code::registered(2023, "PROVIDER_PENDING"));
+    pub const PROVIDER_PENDING: Self = Self(Registered::plain(Code::registered(2023, "PROVIDER_PENDING")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::GOAL_COUNT,
-        Self::GOAL_LOCKED,
-        Self::GOAL_NOT_EMPTY,
-        Self::MATURITY_TOO_LATE,
-        Self::PARTIAL_NOT_ALLOWED,
-        Self::DEPOSIT_STATE,
-        Self::TERMS_NOT_AVAILABLE,
-        Self::GROUP_RULES_INVALID,
-        Self::NOT_GROUP_ALLOWED,
-        Self::GROUP_PAYOUT_RUNNING,
-        Self::GROUP_STATE,
-        Self::GROUP_FUNDS,
-        Self::GROUP_LIMIT,
-        Self::GROUP_FROZEN,
-        Self::INSURANCE_QUOTE_EXPIRED,
-        Self::POLICY_NOT_CANCELLABLE,
-        Self::CLAIM_NOT_ALLOWED,
-        Self::PROVIDER_PENDING,
+    pub const ALL: &[Code] = &[
+        Code::registered(2000, "GOAL_COUNT"),
+        Code::registered(2001, "GOAL_LOCKED"),
+        Code::registered(2002, "GOAL_NOT_EMPTY"),
+        Code::registered(2003, "MATURITY_TOO_LATE"),
+        Code::registered(2004, "PARTIAL_NOT_ALLOWED"),
+        Code::registered(2005, "DEPOSIT_STATE"),
+        Code::registered(2006, "TERMS_NOT_AVAILABLE"),
+        Code::registered(2010, "GROUP_RULES_INVALID"),
+        Code::registered(2011, "NOT_GROUP_ALLOWED"),
+        Code::registered(2012, "GROUP_PAYOUT_RUNNING"),
+        Code::registered(2013, "GROUP_STATE"),
+        Code::registered(2014, "GROUP_FUNDS"),
+        Code::registered(2015, "GROUP_LIMIT"),
+        Code::registered(2016, "GROUP_FROZEN"),
+        Code::registered(2020, "INSURANCE_QUOTE_EXPIRED"),
+        Code::registered(2021, "POLICY_NOT_CANCELLABLE"),
+        Code::registered(2022, "CLAIM_NOT_ALLOWED"),
+        Code::registered(2023, "PROVIDER_PENDING"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

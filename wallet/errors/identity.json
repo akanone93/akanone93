@@ -10,315 +10,455 @@
       "reason": "SIGN_IN_FAILED",
       "when": "Any cause before the first good proof",
       "customer": "The sign-in did not work. Check the details and try again",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1351",
       "reason": "REFUSED_BY_CHECK",
       "when": "`risk` refused",
       "customer": "This could not be done. Contact the bank and give the reference",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1352",
       "reason": "PIN_WAIT",
       "when": "`IDN-007`",
       "customer": "Too many wrong PINs. Try again at the time shown",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1353",
       "reason": "PIN_LOCKED",
       "when": "`IDN-008`",
       "customer": "The PIN is locked. Set a new one with \"PIN forgotten\"",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1354",
       "reason": "PIN_TOO_WEAK",
       "when": "`IDN-005`",
       "customer": "This PIN is easy to guess. Choose another one",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1355",
       "reason": "PIN_USED_BEFORE",
       "when": "`IDN-005`",
       "customer": "This PIN was used before. Choose another one",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1356",
       "reason": "ENVELOPE_INVALID",
       "when": "`IDN-003`",
       "customer": "The PIN could not be checked. Enter it again. No attempt was lost",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1357",
       "reason": "PIN_NOT_SET",
       "when": "No PIN yet",
       "customer": "Set a PIN first",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1358",
       "reason": "PIN_WRONG",
       "when": "Wrong PIN on a trusted phone or on USSD",
       "customer": "Wrong PIN, with the attempts left",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [
+        {
+          "name": "attempts_left",
+          "kind": "count"
+        }
+      ],
+      "alarm": false
     },
     {
       "code": "WLT-1359",
       "reason": "PIN_NOT_AVAILABLE",
       "when": "PIN service or its keys missing",
       "customer": "The PIN cannot be checked now. Fingerprint and face still work. No attempt was lost",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1360",
       "reason": "BIOMETRICS_CHANGED",
       "when": "`IDN-021`",
       "customer": "The fingerprints or faces on this phone have changed. Enter the PIN",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1361",
       "reason": "SMS_CODE_WRONG",
       "when": "`IDN-022`",
       "customer": "The code is wrong or no longer valid. Ask for a new one",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1362",
       "reason": "SMS_CODE_NOT_ACCEPTED",
       "when": "`IDN-023`",
       "customer": "A code by SMS is not enough now. Choose another way",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1363",
       "reason": "FACE_CHECK_FAILED",
       "when": "No match, or no proof of life",
       "customer": "The face check did not work. Try again in good light or choose another way",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1364",
       "reason": "PASSKEY_INVALID",
       "when": "`IDN-025`",
       "customer": "The passkey was not accepted",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1365",
       "reason": "PROOF_INVALID",
       "when": "Enrolment or proof of §4.6 does not hold",
       "customer": "This step did not work. Start again or choose another way",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1366",
       "reason": "PIN_ENTRIES_DIFFER",
       "when": "`IDN-115`",
       "customer": "The two entries are not the same. Choose the PIN again",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1370",
       "reason": "DEVICE_NOT_TRUSTED",
       "when": "Not registered for this person, or `IDN-040`",
       "customer": "This phone is not registered. Sign in to register it",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1371",
       "reason": "DEVICE_LIMIT",
       "when": "`IDN-041`",
       "customer": "Choose the phone to be replaced",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1372",
       "reason": "DEVICE_BLOCKED",
       "when": "The phone is `blocked`",
       "customer": "This phone cannot be used for this service. Contact the bank",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1373",
       "reason": "TOO_MANY_PERSONS",
       "when": "`IDN-044`",
       "customer": "Too many people use this phone. Use another one",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1374",
       "reason": "REQUEST_DENIED",
       "when": "The person asked said no",
       "customer": "The request was denied",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1375",
       "reason": "REQUEST_UNANSWERED",
       "when": "No answer in time",
       "customer": "No answer came in time. Try again",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1376",
       "reason": "MORE_PROOF_NEEDED",
       "when": "A proof is missing; its kinds are named",
       "customer": "One more step is needed, with the ways to choose from",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1380",
       "reason": "SIGNED_OUT",
       "when": "The session ended",
       "customer": "Signed out, with the reason. Sign in again",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1381",
       "reason": "SESSION_LOCKED",
       "when": "`IDN-055`",
       "customer": "Unlock with fingerprint, face or PIN",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1386",
       "reason": "EXTERNAL_SIGN_IN_FAILED",
       "when": "`IDN-036`",
       "customer": "The sign-in at the bank did not work. Try again",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1387",
       "reason": "EXTERNAL_NOT_LINKED",
       "when": "`IDN-036`",
       "customer": "This sign-in is not connected yet. Register first",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1391",
       "reason": "APPROVAL_USED",
       "when": "`IDN-073`",
       "customer": "This was already approved. Check the history",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1392",
       "reason": "APPROVAL_EXPIRED",
       "when": "`IDN-073`",
       "customer": "The approval has expired. Approve again",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1393",
       "reason": "METHOD_NOT_ACCEPTED",
       "when": "Not in §16",
       "customer": "This way is not possible here, with those that are",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1395",
       "reason": "COOLING_OFF",
       "when": "`IDN-075`",
       "customer": "This is possible again at the time shown",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1396",
       "reason": "UNDER_REVIEW",
       "when": "`risk` holds the step",
       "customer": "This is being checked. The result follows by message",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1397",
       "reason": "PHONE_CHANGE_LIMIT",
       "when": "`IDN-076`",
       "customer": "The number can only be changed in a branch",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1400",
       "reason": "PAYER_CODE_INVALID",
       "when": "`IDN-083`",
       "customer": "The code is not valid. The customer can make a new one",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1401",
       "reason": "PAYER_CODE_MISMATCH",
       "when": "`IDN-082`",
       "customer": "The code does not cover this. The customer can confirm on the own phone",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1410",
       "reason": "WEB_SIGN_IN_FAILED",
       "when": "`IDN-090`, `IDN-091`",
       "customer": "The sign-in on the computer was stopped. Load the page again",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1420",
       "reason": "RECOVERY_OPEN",
       "when": "`IDN-105`",
       "customer": "A recovery is running, with its state and the way to stop it",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1421",
       "reason": "RECOVERY_NOT_POSSIBLE",
       "when": "No set is possible",
       "customer": "Visit a branch with an identity document",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1422",
       "reason": "RECOVERY_WAITING",
       "when": "Wait or review not finished",
       "customer": "Access is possible at the time shown, if nobody objects",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1423",
       "reason": "SAME_PERSON",
       "when": "`IDN-102`",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1424",
       "reason": "PERSON_CODE_INVALID",
       "when": "Code of `IDN-106` wrong, late or used",
       "customer": "The code on the phone is not valid. Show a new one",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1430",
       "reason": "ACCESS_BLOCKED",
       "when": "`IDN-056`, after a good proof",
       "customer": "Access is blocked, with the way to restore it",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1431",
       "reason": "PIN_IN_DIAL_STRING",
       "when": "`IDN-112`",
       "customer": "Never type the PIN together with the code. Change the PIN",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1432",
       "reason": "GUARDIAN_NEEDED",
       "when": "`IDN-130`",
       "customer": "A guardian must confirm this",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

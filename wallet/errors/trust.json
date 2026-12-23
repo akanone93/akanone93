@@ -10,119 +10,170 @@
       "reason": "STOP_NOT_CONFIRMED",
       "when": "`payments` or `exits` not done after 10 s",
       "customer": "The stop is not confirmed yet. It is being repeated. Help line: the number",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2401",
       "reason": "NO_STOP",
       "when": "Lift or \"keep\" without a stop",
       "customer": "No emergency stop is active",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2402",
       "reason": "UNDO_OVER",
       "when": "`trust.undoTime` has passed or other phone",
       "customer": "The stop can be ended with a confirmation",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2403",
       "reason": "LIFT_WAITING",
       "when": "A lift is already running",
       "customer": "The stop ends at the time shown",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2404",
       "reason": "DEVICE_TOO_NEW",
       "when": "`TRS-019`",
       "customer": "This phone was registered too recently. An older phone or a branch can do this",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2405",
       "reason": "HELPER_REFUSED",
       "when": "`TRS-015`, `TRS-081`",
       "customer": "The request was received",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2410",
       "reason": "TRUSTED_NOT_POSSIBLE",
       "when": "`TRS-031`: level, number, same person",
       "customer": "This person cannot be a trusted person",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2411",
       "reason": "TRUSTED_NEEDED",
       "when": "Payment in the scope of a trusted person",
       "customer": "The trusted person has to confirm this payment",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2412",
       "reason": "NEW_PAYEES_OFF",
       "when": "`first_payment` is `off`",
       "customer": "Payments to new receivers are switched off in the security centre",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2413",
       "reason": "LOOSENING_WAITS",
       "when": "A looser choice before its time",
       "customer": "This change starts at the time shown",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2420",
       "reason": "WARNING_NOT_ANSWERED",
       "when": "Submission without an answer",
       "customer": "Please read the warning first",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2421",
       "reason": "WARNING_TOO_EARLY",
       "when": "Answer `goes_on` before `trust.warningPause`",
       "customer": null,
-      "note": "(the button is not active yet)"
+      "note": "(the button is not active yet)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2422",
       "reason": "WARNING_NOT_FOR_QUOTE",
       "when": "Answer for another quote, warning or person",
       "customer": "Please start the payment again",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2430",
       "reason": "REPORT_NOT_POSSIBLE",
       "when": "Movement of another person, or older than `trust.reportWindow`",
       "customer": "This payment cannot be reported here. The help line can assist",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2431",
       "reason": "ALREADY_REPORTED",
       "when": "An open report names the payment",
       "customer": "This payment has been reported. The report is shown",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2432",
       "reason": "REPORT_IN_WORK",
       "when": "Withdrawal while others report the same receiver",
       "customer": "The report stays open because others have reported the same receiver",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2440",
       "reason": "NOTICE_LIMIT",
       "when": "More than `trust.noticeMax` notices",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

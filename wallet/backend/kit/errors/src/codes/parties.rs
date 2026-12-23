@@ -5,13 +5,13 @@
 
 //! Codes of `parties`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `parties`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Parties(Code);
+/// A code of `parties`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Parties(Registered);
 
-impl From<Parties> for Code {
+impl From<Parties> for Registered {
     fn from(code: Parties) -> Self {
         code.0
     }
@@ -20,70 +20,76 @@ impl From<Parties> for Code {
 #[rustfmt::skip]
 impl Parties {
     /// `WLT-1300` `PARTY_NOT_FOUND`.
-    pub const PARTY_NOT_FOUND: Self = Self(Code::registered(1300, "PARTY_NOT_FOUND"));
+    pub const PARTY_NOT_FOUND: Self = Self(Registered::plain(Code::registered(1300, "PARTY_NOT_FOUND")));
     /// `WLT-1301` `FIELD_INVALID`.
-    pub const FIELD_INVALID: Self = Self(Code::registered(1301, "FIELD_INVALID"));
+    pub const FIELD_INVALID: Self = Self(Registered::plain(Code::registered(1301, "FIELD_INVALID")));
     /// `WLT-1302` `STATE_NOT_ALLOWED`.
-    pub const STATE_NOT_ALLOWED: Self = Self(Code::registered(1302, "STATE_NOT_ALLOWED"));
+    pub const STATE_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1302, "STATE_NOT_ALLOWED")));
     /// `WLT-1303` `CALLER_NOT_ALLOWED`.
-    pub const CALLER_NOT_ALLOWED: Self = Self(Code::registered(1303, "CALLER_NOT_ALLOWED"));
+    pub const CALLER_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1303, "CALLER_NOT_ALLOWED")));
     /// `WLT-1304` `SEARCH_TOO_BROAD`.
-    pub const SEARCH_TOO_BROAD: Self = Self(Code::registered(1304, "SEARCH_TOO_BROAD"));
+    pub const SEARCH_TOO_BROAD: Self = Self(Registered::plain(Code::registered(1304, "SEARCH_TOO_BROAD")));
     /// `WLT-1305` `KEY_SERVICE_UNAVAILABLE`.
-    pub const KEY_SERVICE_UNAVAILABLE: Self = Self(Code::registered(1305, "KEY_SERVICE_UNAVAILABLE"));
+    pub const KEY_SERVICE_UNAVAILABLE: Self = Self(Registered::plain(Code::registered(1305, "KEY_SERVICE_UNAVAILABLE")));
     /// `WLT-1306` `ERASURE_NOT_ALLOWED`.
-    pub const ERASURE_NOT_ALLOWED: Self = Self(Code::registered(1306, "ERASURE_NOT_ALLOWED"));
+    pub const ERASURE_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1306, "ERASURE_NOT_ALLOWED")));
     /// `WLT-1307` `NUMBER_IN_USE`.
-    pub const NUMBER_IN_USE: Self = Self(Code::registered(1307, "NUMBER_IN_USE"));
+    pub const NUMBER_IN_USE: Self = Self(Registered::plain(Code::registered(1307, "NUMBER_IN_USE")));
     /// `WLT-1308` `CHANGE_ALREADY_OPEN`.
-    pub const CHANGE_ALREADY_OPEN: Self = Self(Code::registered(1308, "CHANGE_ALREADY_OPEN"));
+    pub const CHANGE_ALREADY_OPEN: Self = Self(Registered::plain(Code::registered(1308, "CHANGE_ALREADY_OPEN")));
     /// `WLT-1309` `IDENTITY_ALREADY_REGISTERED`.
-    pub const IDENTITY_ALREADY_REGISTERED: Self = Self(Code::registered(1309, "IDENTITY_ALREADY_REGISTERED"));
+    pub const IDENTITY_ALREADY_REGISTERED: Self = Self(Registered::plain(Code::registered(1309, "IDENTITY_ALREADY_REGISTERED")));
     /// `WLT-1310` `DUPLICATE_UNDER_REVIEW`.
-    pub const DUPLICATE_UNDER_REVIEW: Self = Self(Code::registered(1310, "DUPLICATE_UNDER_REVIEW"));
+    pub const DUPLICATE_UNDER_REVIEW: Self = Self(Registered::plain(Code::registered(1310, "DUPLICATE_UNDER_REVIEW")));
     /// `WLT-1311` `SECOND_PERSON_REQUIRED`.
-    pub const SECOND_PERSON_REQUIRED: Self = Self(Code::registered(1311, "SECOND_PERSON_REQUIRED"));
+    pub const SECOND_PERSON_REQUIRED: Self = Self(Registered::plain(Code::registered(1311, "SECOND_PERSON_REQUIRED")));
     /// `WLT-1312` `FIELD_NOT_PERMITTED`.
-    pub const FIELD_NOT_PERMITTED: Self = Self(Code::registered(1312, "FIELD_NOT_PERMITTED"));
+    pub const FIELD_NOT_PERMITTED: Self = Self(Registered::plain(Code::registered(1312, "FIELD_NOT_PERMITTED")));
     /// `WLT-1313` `REVEAL_LIMIT_REACHED`.
-    pub const REVEAL_LIMIT_REACHED: Self = Self(Code::registered(1313, "REVEAL_LIMIT_REACHED"));
+    pub const REVEAL_LIMIT_REACHED: Self = Self(Registered::plain(Code::registered(1313, "REVEAL_LIMIT_REACHED")));
     /// `WLT-1314` `VERIFIED_FIELD_LOCKED`.
-    pub const VERIFIED_FIELD_LOCKED: Self = Self(Code::registered(1314, "VERIFIED_FIELD_LOCKED"));
+    pub const VERIFIED_FIELD_LOCKED: Self = Self(Registered::plain(Code::registered(1314, "VERIFIED_FIELD_LOCKED")));
     /// `WLT-1315` `RELATION_NOT_VALID`.
-    pub const RELATION_NOT_VALID: Self = Self(Code::registered(1315, "RELATION_NOT_VALID"));
+    pub const RELATION_NOT_VALID: Self = Self(Registered::plain(Code::registered(1315, "RELATION_NOT_VALID")));
     /// `WLT-1316` `CONTACT_MATCHING_NOT_ALLOWED`.
-    pub const CONTACT_MATCHING_NOT_ALLOWED: Self = Self(Code::registered(1316, "CONTACT_MATCHING_NOT_ALLOWED"));
+    pub const CONTACT_MATCHING_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1316, "CONTACT_MATCHING_NOT_ALLOWED")));
     /// `WLT-1317` `CONTACT_MATCHING_LIMIT`.
-    pub const CONTACT_MATCHING_LIMIT: Self = Self(Code::registered(1317, "CONTACT_MATCHING_LIMIT"));
+    pub const CONTACT_MATCHING_LIMIT: Self = Self(Registered::plain(Code::registered(1317, "CONTACT_MATCHING_LIMIT")));
     /// `WLT-1318` `NO_RIGHT_TO_ACT`.
-    pub const NO_RIGHT_TO_ACT: Self = Self(Code::registered(1318, "NO_RIGHT_TO_ACT"));
+    pub const NO_RIGHT_TO_ACT: Self = Self(Registered::plain(Code::registered(1318, "NO_RIGHT_TO_ACT")));
     /// `WLT-1319` `PROOF_MISSING`.
-    pub const PROOF_MISSING: Self = Self(Code::registered(1319, "PROOF_MISSING"));
+    pub const PROOF_MISSING: Self = Self(Registered::plain(Code::registered(1319, "PROOF_MISSING")));
     /// `WLT-1320` `PRIVATE_VALUE_NOT_FOUND`.
-    pub const PRIVATE_VALUE_NOT_FOUND: Self = Self(Code::registered(1320, "PRIVATE_VALUE_NOT_FOUND"));
+    pub const PRIVATE_VALUE_NOT_FOUND: Self = Self(Registered::plain(Code::registered(1320, "PRIVATE_VALUE_NOT_FOUND")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::PARTY_NOT_FOUND,
-        Self::FIELD_INVALID,
-        Self::STATE_NOT_ALLOWED,
-        Self::CALLER_NOT_ALLOWED,
-        Self::SEARCH_TOO_BROAD,
-        Self::KEY_SERVICE_UNAVAILABLE,
-        Self::ERASURE_NOT_ALLOWED,
-        Self::NUMBER_IN_USE,
-        Self::CHANGE_ALREADY_OPEN,
-        Self::IDENTITY_ALREADY_REGISTERED,
-        Self::DUPLICATE_UNDER_REVIEW,
-        Self::SECOND_PERSON_REQUIRED,
-        Self::FIELD_NOT_PERMITTED,
-        Self::REVEAL_LIMIT_REACHED,
-        Self::VERIFIED_FIELD_LOCKED,
-        Self::RELATION_NOT_VALID,
-        Self::CONTACT_MATCHING_NOT_ALLOWED,
-        Self::CONTACT_MATCHING_LIMIT,
-        Self::NO_RIGHT_TO_ACT,
-        Self::PROOF_MISSING,
-        Self::PRIVATE_VALUE_NOT_FOUND,
+    pub const ALL: &[Code] = &[
+        Code::registered(1300, "PARTY_NOT_FOUND"),
+        Code::registered(1301, "FIELD_INVALID"),
+        Code::registered(1302, "STATE_NOT_ALLOWED"),
+        Code::registered(1303, "CALLER_NOT_ALLOWED"),
+        Code::registered(1304, "SEARCH_TOO_BROAD"),
+        Code::registered(1305, "KEY_SERVICE_UNAVAILABLE"),
+        Code::registered(1306, "ERASURE_NOT_ALLOWED"),
+        Code::registered(1307, "NUMBER_IN_USE"),
+        Code::registered(1308, "CHANGE_ALREADY_OPEN"),
+        Code::registered(1309, "IDENTITY_ALREADY_REGISTERED"),
+        Code::registered(1310, "DUPLICATE_UNDER_REVIEW"),
+        Code::registered(1311, "SECOND_PERSON_REQUIRED"),
+        Code::registered(1312, "FIELD_NOT_PERMITTED"),
+        Code::registered(1313, "REVEAL_LIMIT_REACHED"),
+        Code::registered(1314, "VERIFIED_FIELD_LOCKED"),
+        Code::registered(1315, "RELATION_NOT_VALID"),
+        Code::registered(1316, "CONTACT_MATCHING_NOT_ALLOWED"),
+        Code::registered(1317, "CONTACT_MATCHING_LIMIT"),
+        Code::registered(1318, "NO_RIGHT_TO_ACT"),
+        Code::registered(1319, "PROOF_MISSING"),
+        Code::registered(1320, "PRIVATE_VALUE_NOT_FOUND"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

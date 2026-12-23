@@ -5,13 +5,13 @@
 
 //! Codes of `reporting`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `reporting`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Reporting(Code);
+/// A code of `reporting`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Reporting(Registered);
 
-impl From<Reporting> for Code {
+impl From<Reporting> for Registered {
     fn from(code: Reporting) -> Self {
         code.0
     }
@@ -20,31 +20,37 @@ impl From<Reporting> for Code {
 #[rustfmt::skip]
 impl Reporting {
     /// `WLT-2550` `DEFINITION_INVALID`.
-    pub const DEFINITION_INVALID: Self = Self(Code::registered(2550, "DEFINITION_INVALID"));
+    pub const DEFINITION_INVALID: Self = Self(Registered::plain(Code::registered(2550, "DEFINITION_INVALID")));
     /// `WLT-2551` `DATA_NOT_CURRENT`.
-    pub const DATA_NOT_CURRENT: Self = Self(Code::registered(2551, "DATA_NOT_CURRENT"));
+    pub const DATA_NOT_CURRENT: Self = Self(Registered::plain(Code::registered(2551, "DATA_NOT_CURRENT")));
     /// `WLT-2552` `DAY_NOT_CLOSED`.
-    pub const DAY_NOT_CLOSED: Self = Self(Code::registered(2552, "DAY_NOT_CLOSED"));
+    pub const DAY_NOT_CLOSED: Self = Self(Registered::plain(Code::registered(2552, "DAY_NOT_CLOSED")));
     /// `WLT-2553` `REPORT_NOT_PERMITTED`.
-    pub const REPORT_NOT_PERMITTED: Self = Self(Code::registered(2553, "REPORT_NOT_PERMITTED"));
+    pub const REPORT_NOT_PERMITTED: Self = Self(Registered::plain(Code::registered(2553, "REPORT_NOT_PERMITTED")));
     /// `WLT-2554` `CHECK_RULE_FAILED`.
-    pub const CHECK_RULE_FAILED: Self = Self(Code::registered(2554, "CHECK_RULE_FAILED"));
+    pub const CHECK_RULE_FAILED: Self = Self(Registered::plain(Code::registered(2554, "CHECK_RULE_FAILED")));
     /// `WLT-2555` `GL_MAPPING_INCOMPLETE`.
-    pub const GL_MAPPING_INCOMPLETE: Self = Self(Code::registered(2555, "GL_MAPPING_INCOMPLETE"));
+    pub const GL_MAPPING_INCOMPLETE: Self = Self(Registered::plain(Code::registered(2555, "GL_MAPPING_INCOMPLETE")));
     /// `WLT-2556` `FILE_EXPIRED`.
-    pub const FILE_EXPIRED: Self = Self(Code::registered(2556, "FILE_EXPIRED"));
+    pub const FILE_EXPIRED: Self = Self(Registered::plain(Code::registered(2556, "FILE_EXPIRED")));
     /// `WLT-2557` `SUBMISSION_STATE`.
-    pub const SUBMISSION_STATE: Self = Self(Code::registered(2557, "SUBMISSION_STATE"));
+    pub const SUBMISSION_STATE: Self = Self(Registered::plain(Code::registered(2557, "SUBMISSION_STATE")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::DEFINITION_INVALID,
-        Self::DATA_NOT_CURRENT,
-        Self::DAY_NOT_CLOSED,
-        Self::REPORT_NOT_PERMITTED,
-        Self::CHECK_RULE_FAILED,
-        Self::GL_MAPPING_INCOMPLETE,
-        Self::FILE_EXPIRED,
-        Self::SUBMISSION_STATE,
+    pub const ALL: &[Code] = &[
+        Code::registered(2550, "DEFINITION_INVALID"),
+        Code::registered(2551, "DATA_NOT_CURRENT"),
+        Code::registered(2552, "DAY_NOT_CLOSED"),
+        Code::registered(2553, "REPORT_NOT_PERMITTED"),
+        Code::registered(2554, "CHECK_RULE_FAILED"),
+        Code::registered(2555, "GL_MAPPING_INCOMPLETE"),
+        Code::registered(2556, "FILE_EXPIRED"),
+        Code::registered(2557, "SUBMISSION_STATE"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

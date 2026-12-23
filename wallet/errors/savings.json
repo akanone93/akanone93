@@ -10,126 +10,180 @@
       "reason": "GOAL_COUNT",
       "when": "Too many goals",
       "customer": "The largest number",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2001",
       "reason": "GOAL_LOCKED",
       "when": "Withdrawal while locked",
       "customer": "Until when it is locked, and the emergency way out",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2002",
       "reason": "GOAL_NOT_EMPTY",
       "when": "Closing with money",
       "customer": "Take out the money first",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2003",
       "reason": "MATURITY_TOO_LATE",
       "when": "Choice after the last day",
       "customer": "The choice can no longer change",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2004",
       "reason": "PARTIAL_NOT_ALLOWED",
       "when": "Terms forbid or minimum breached",
       "customer": "Only full closing, or the largest amount",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2005",
       "reason": "DEPOSIT_STATE",
       "when": "State does not allow the action",
       "customer": "This is not possible for this deposit now",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2006",
       "reason": "TERMS_NOT_AVAILABLE",
       "when": "Product, amount or term not offered",
       "customer": "The offered amounts and terms",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2010",
       "reason": "GROUP_RULES_INVALID",
       "when": "Members, roles or rules missing",
       "customer": "What is missing",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2011",
       "reason": "NOT_GROUP_ALLOWED",
       "when": "Person may not do this in the group",
       "customer": "This is not possible for this member",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2012",
       "reason": "GROUP_PAYOUT_RUNNING",
       "when": "Change while a payout is open",
       "customer": "Try after the payout is finished",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2013",
       "reason": "GROUP_STATE",
       "when": "State does not allow the action",
       "customer": "This is not possible for the group now",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2014",
       "reason": "GROUP_FUNDS",
       "when": "Request above what is free",
       "customer": "The free amount",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2015",
       "reason": "GROUP_LIMIT",
       "when": "Group balance maximum",
       "customer": "The largest amount the group may hold",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2016",
       "reason": "GROUP_FROZEN",
       "when": "Staff stopped payouts",
       "customer": "Payouts are stopped; contact the bank",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2020",
       "reason": "INSURANCE_QUOTE_EXPIRED",
       "when": "Quote too old",
       "customer": "The price has expired. A new one is shown",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2021",
       "reason": "POLICY_NOT_CANCELLABLE",
       "when": "Terms do not allow",
       "customer": "When and how the policy ends",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2022",
       "reason": "CLAIM_NOT_ALLOWED",
       "when": "Policy not covering the date",
       "customer": "This event is not covered by an active policy",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2023",
       "reason": "PROVIDER_PENDING",
       "when": "A request with the provider is open",
       "customer": "Still being confirmed",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

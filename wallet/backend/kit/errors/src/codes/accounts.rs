@@ -5,13 +5,13 @@
 
 //! Codes of `accounts`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `accounts`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Accounts(Code);
+/// A code of `accounts`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Accounts(Registered);
 
-impl From<Accounts> for Code {
+impl From<Accounts> for Registered {
     fn from(code: Accounts) -> Self {
         code.0
     }
@@ -20,37 +20,43 @@ impl From<Accounts> for Code {
 #[rustfmt::skip]
 impl Accounts {
     /// `WLT-1750` `SOURCE_UNAVAILABLE`.
-    pub const SOURCE_UNAVAILABLE: Self = Self(Code::registered(1750, "SOURCE_UNAVAILABLE"));
+    pub const SOURCE_UNAVAILABLE: Self = Self(Registered::plain(Code::registered(1750, "SOURCE_UNAVAILABLE")));
     /// `WLT-1751` `BALANCE_TOO_OLD`.
-    pub const BALANCE_TOO_OLD: Self = Self(Code::registered(1751, "BALANCE_TOO_OLD"));
+    pub const BALANCE_TOO_OLD: Self = Self(Registered::plain(Code::registered(1751, "BALANCE_TOO_OLD")));
     /// `WLT-1752` `LINK_NOT_POSSIBLE`.
-    pub const LINK_NOT_POSSIBLE: Self = Self(Code::registered(1752, "LINK_NOT_POSSIBLE"));
+    pub const LINK_NOT_POSSIBLE: Self = Self(Registered::plain(Code::registered(1752, "LINK_NOT_POSSIBLE")));
     /// `WLT-1753` `ACCOUNT_LIMITED`.
-    pub const ACCOUNT_LIMITED: Self = Self(Code::registered(1753, "ACCOUNT_LIMITED"));
+    pub const ACCOUNT_LIMITED: Self = Self(Registered::plain(Code::registered(1753, "ACCOUNT_LIMITED")));
     /// `WLT-1754` `RIGHT_TOO_LOW`.
-    pub const RIGHT_TOO_LOW: Self = Self(Code::registered(1754, "RIGHT_TOO_LOW"));
+    pub const RIGHT_TOO_LOW: Self = Self(Registered::plain(Code::registered(1754, "RIGHT_TOO_LOW")));
     /// `WLT-1755` `NO_RECEIPT_YET`.
-    pub const NO_RECEIPT_YET: Self = Self(Code::registered(1755, "NO_RECEIPT_YET"));
+    pub const NO_RECEIPT_YET: Self = Self(Registered::plain(Code::registered(1755, "NO_RECEIPT_YET")));
     /// `WLT-1756` `PERIOD_INVALID`.
-    pub const PERIOD_INVALID: Self = Self(Code::registered(1756, "PERIOD_INVALID"));
+    pub const PERIOD_INVALID: Self = Self(Registered::plain(Code::registered(1756, "PERIOD_INVALID")));
     /// `WLT-1757` `MINI_STATEMENT_LIMIT`.
-    pub const MINI_STATEMENT_LIMIT: Self = Self(Code::registered(1757, "MINI_STATEMENT_LIMIT"));
+    pub const MINI_STATEMENT_LIMIT: Self = Self(Registered::plain(Code::registered(1757, "MINI_STATEMENT_LIMIT")));
     /// `WLT-1758` `DOCUMENT_FAILED`.
-    pub const DOCUMENT_FAILED: Self = Self(Code::registered(1758, "DOCUMENT_FAILED"));
+    pub const DOCUMENT_FAILED: Self = Self(Registered::plain(Code::registered(1758, "DOCUMENT_FAILED")));
     /// `WLT-1759` `HISTORY_PREPARING`.
-    pub const HISTORY_PREPARING: Self = Self(Code::registered(1759, "HISTORY_PREPARING"));
+    pub const HISTORY_PREPARING: Self = Self(Registered::plain(Code::registered(1759, "HISTORY_PREPARING")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::SOURCE_UNAVAILABLE,
-        Self::BALANCE_TOO_OLD,
-        Self::LINK_NOT_POSSIBLE,
-        Self::ACCOUNT_LIMITED,
-        Self::RIGHT_TOO_LOW,
-        Self::NO_RECEIPT_YET,
-        Self::PERIOD_INVALID,
-        Self::MINI_STATEMENT_LIMIT,
-        Self::DOCUMENT_FAILED,
-        Self::HISTORY_PREPARING,
+    pub const ALL: &[Code] = &[
+        Code::registered(1750, "SOURCE_UNAVAILABLE"),
+        Code::registered(1751, "BALANCE_TOO_OLD"),
+        Code::registered(1752, "LINK_NOT_POSSIBLE"),
+        Code::registered(1753, "ACCOUNT_LIMITED"),
+        Code::registered(1754, "RIGHT_TOO_LOW"),
+        Code::registered(1755, "NO_RECEIPT_YET"),
+        Code::registered(1756, "PERIOD_INVALID"),
+        Code::registered(1757, "MINI_STATEMENT_LIMIT"),
+        Code::registered(1758, "DOCUMENT_FAILED"),
+        Code::registered(1759, "HISTORY_PREPARING"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

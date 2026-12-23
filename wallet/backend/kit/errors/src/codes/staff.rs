@@ -5,13 +5,13 @@
 
 //! Codes of `staff`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `staff`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Staff(Code);
+/// A code of `staff`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Staff(Registered);
 
-impl From<Staff> for Code {
+impl From<Staff> for Registered {
     fn from(code: Staff) -> Self {
         code.0
     }
@@ -20,58 +20,64 @@ impl From<Staff> for Code {
 #[rustfmt::skip]
 impl Staff {
     /// `WLT-2750` `STAFF_NOT_SIGNED_IN`.
-    pub const STAFF_NOT_SIGNED_IN: Self = Self(Code::registered(2750, "STAFF_NOT_SIGNED_IN"));
+    pub const STAFF_NOT_SIGNED_IN: Self = Self(Registered::plain(Code::registered(2750, "STAFF_NOT_SIGNED_IN")));
     /// `WLT-2751` `KEY_NOT_ACCEPTED`.
-    pub const KEY_NOT_ACCEPTED: Self = Self(Code::registered(2751, "KEY_NOT_ACCEPTED"));
+    pub const KEY_NOT_ACCEPTED: Self = Self(Registered::plain(Code::registered(2751, "KEY_NOT_ACCEPTED")));
     /// `WLT-2752` `STAFF_RIGHT_MISSING`.
-    pub const STAFF_RIGHT_MISSING: Self = Self(Code::registered(2752, "STAFF_RIGHT_MISSING"));
+    pub const STAFF_RIGHT_MISSING: Self = Self(Registered::plain(Code::registered(2752, "STAFF_RIGHT_MISSING")));
     /// `WLT-2753` `RIGHTS_IN_CONFLICT`.
-    pub const RIGHTS_IN_CONFLICT: Self = Self(Code::registered(2753, "RIGHTS_IN_CONFLICT"));
+    pub const RIGHTS_IN_CONFLICT: Self = Self(Registered::plain(Code::registered(2753, "RIGHTS_IN_CONFLICT")));
     /// `WLT-2754` `SIGNATURE_NEEDED`.
-    pub const SIGNATURE_NEEDED: Self = Self(Code::registered(2754, "SIGNATURE_NEEDED"));
+    pub const SIGNATURE_NEEDED: Self = Self(Registered::plain(Code::registered(2754, "SIGNATURE_NEEDED")));
     /// `WLT-2755` `SAME_PERSON`.
-    pub const SAME_PERSON: Self = Self(Code::registered(2755, "SAME_PERSON"));
+    pub const SAME_PERSON: Self = Self(Registered::plain(Code::registered(2755, "SAME_PERSON")));
     /// `WLT-2756` `CHANGE_DIFFERS`.
-    pub const CHANGE_DIFFERS: Self = Self(Code::registered(2756, "CHANGE_DIFFERS"));
+    pub const CHANGE_DIFFERS: Self = Self(Registered::plain(Code::registered(2756, "CHANGE_DIFFERS")));
     /// `WLT-2757` `CHANGE_OVER`.
-    pub const CHANGE_OVER: Self = Self(Code::registered(2757, "CHANGE_OVER"));
+    pub const CHANGE_OVER: Self = Self(Registered::plain(Code::registered(2757, "CHANGE_OVER")));
     /// `WLT-2758` `CHANGE_WAITING`.
-    pub const CHANGE_WAITING: Self = Self(Code::registered(2758, "CHANGE_WAITING"));
+    pub const CHANGE_WAITING: Self = Self(Registered::plain(Code::registered(2758, "CHANGE_WAITING")));
     /// `WLT-2759` `SECOND_LOOK_MISSING`.
-    pub const SECOND_LOOK_MISSING: Self = Self(Code::registered(2759, "SECOND_LOOK_MISSING"));
+    pub const SECOND_LOOK_MISSING: Self = Self(Registered::plain(Code::registered(2759, "SECOND_LOOK_MISSING")));
     /// `WLT-2760` `PERSON_NOT_ACTIVE`.
-    pub const PERSON_NOT_ACTIVE: Self = Self(Code::registered(2760, "PERSON_NOT_ACTIVE"));
+    pub const PERSON_NOT_ACTIVE: Self = Self(Registered::plain(Code::registered(2760, "PERSON_NOT_ACTIVE")));
     /// `WLT-2761` `TWO_KEYS_NEEDED`.
-    pub const TWO_KEYS_NEEDED: Self = Self(Code::registered(2761, "TWO_KEYS_NEEDED"));
+    pub const TWO_KEYS_NEEDED: Self = Self(Registered::plain(Code::registered(2761, "TWO_KEYS_NEEDED")));
     /// `WLT-2762` `GROUPS_SEPARATED`.
-    pub const GROUPS_SEPARATED: Self = Self(Code::registered(2762, "GROUPS_SEPARATED"));
+    pub const GROUPS_SEPARATED: Self = Self(Registered::plain(Code::registered(2762, "GROUPS_SEPARATED")));
     /// `WLT-2763` `OWN_RECORD`.
-    pub const OWN_RECORD: Self = Self(Code::registered(2763, "OWN_RECORD"));
+    pub const OWN_RECORD: Self = Self(Registered::plain(Code::registered(2763, "OWN_RECORD")));
     /// `WLT-2764` `LISTS_TOO_OLD`.
-    pub const LISTS_TOO_OLD: Self = Self(Code::registered(2764, "LISTS_TOO_OLD"));
+    pub const LISTS_TOO_OLD: Self = Self(Registered::plain(Code::registered(2764, "LISTS_TOO_OLD")));
     /// `WLT-2765` `EMERGENCY_NOT_POSSIBLE`.
-    pub const EMERGENCY_NOT_POSSIBLE: Self = Self(Code::registered(2765, "EMERGENCY_NOT_POSSIBLE"));
+    pub const EMERGENCY_NOT_POSSIBLE: Self = Self(Registered::plain(Code::registered(2765, "EMERGENCY_NOT_POSSIBLE")));
     /// `WLT-2766` `COMPUTER_NOT_KNOWN`.
-    pub const COMPUTER_NOT_KNOWN: Self = Self(Code::registered(2766, "COMPUTER_NOT_KNOWN"));
+    pub const COMPUTER_NOT_KNOWN: Self = Self(Registered::plain(Code::registered(2766, "COMPUTER_NOT_KNOWN")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::STAFF_NOT_SIGNED_IN,
-        Self::KEY_NOT_ACCEPTED,
-        Self::STAFF_RIGHT_MISSING,
-        Self::RIGHTS_IN_CONFLICT,
-        Self::SIGNATURE_NEEDED,
-        Self::SAME_PERSON,
-        Self::CHANGE_DIFFERS,
-        Self::CHANGE_OVER,
-        Self::CHANGE_WAITING,
-        Self::SECOND_LOOK_MISSING,
-        Self::PERSON_NOT_ACTIVE,
-        Self::TWO_KEYS_NEEDED,
-        Self::GROUPS_SEPARATED,
-        Self::OWN_RECORD,
-        Self::LISTS_TOO_OLD,
-        Self::EMERGENCY_NOT_POSSIBLE,
-        Self::COMPUTER_NOT_KNOWN,
+    pub const ALL: &[Code] = &[
+        Code::registered(2750, "STAFF_NOT_SIGNED_IN"),
+        Code::registered(2751, "KEY_NOT_ACCEPTED"),
+        Code::registered(2752, "STAFF_RIGHT_MISSING"),
+        Code::registered(2753, "RIGHTS_IN_CONFLICT"),
+        Code::registered(2754, "SIGNATURE_NEEDED"),
+        Code::registered(2755, "SAME_PERSON"),
+        Code::registered(2756, "CHANGE_DIFFERS"),
+        Code::registered(2757, "CHANGE_OVER"),
+        Code::registered(2758, "CHANGE_WAITING"),
+        Code::registered(2759, "SECOND_LOOK_MISSING"),
+        Code::registered(2760, "PERSON_NOT_ACTIVE"),
+        Code::registered(2761, "TWO_KEYS_NEEDED"),
+        Code::registered(2762, "GROUPS_SEPARATED"),
+        Code::registered(2763, "OWN_RECORD"),
+        Code::registered(2764, "LISTS_TOO_OLD"),
+        Code::registered(2765, "EMERGENCY_NOT_POSSIBLE"),
+        Code::registered(2766, "COMPUTER_NOT_KNOWN"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

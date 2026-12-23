@@ -5,13 +5,13 @@
 
 //! Codes of `migration`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `migration`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Migration(Code);
+/// A code of `migration`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Migration(Registered);
 
-impl From<Migration> for Code {
+impl From<Migration> for Registered {
     fn from(code: Migration) -> Self {
         code.0
     }
@@ -20,52 +20,58 @@ impl From<Migration> for Code {
 #[rustfmt::skip]
 impl Migration {
     /// `WLT-2600` `RUN_STATE`.
-    pub const RUN_STATE: Self = Self(Code::registered(2600, "RUN_STATE"));
+    pub const RUN_STATE: Self = Self(Registered::plain(Code::registered(2600, "RUN_STATE")));
     /// `WLT-2601` `TRIAL_MISSING`.
-    pub const TRIAL_MISSING: Self = Self(Code::registered(2601, "TRIAL_MISSING"));
+    pub const TRIAL_MISSING: Self = Self(Registered::plain(Code::registered(2601, "TRIAL_MISSING")));
     /// `WLT-2602` `RUN_ALREADY_ACTIVE`.
-    pub const RUN_ALREADY_ACTIVE: Self = Self(Code::registered(2602, "RUN_ALREADY_ACTIVE"));
+    pub const RUN_ALREADY_ACTIVE: Self = Self(Registered::plain(Code::registered(2602, "RUN_ALREADY_ACTIVE")));
     /// `WLT-2603` `REFERENCE_INVALID`.
-    pub const REFERENCE_INVALID: Self = Self(Code::registered(2603, "REFERENCE_INVALID"));
+    pub const REFERENCE_INVALID: Self = Self(Registered::plain(Code::registered(2603, "REFERENCE_INVALID")));
     /// `WLT-2604` `SOURCE_CHANGED`.
-    pub const SOURCE_CHANGED: Self = Self(Code::registered(2604, "SOURCE_CHANGED"));
+    pub const SOURCE_CHANGED: Self = Self(Registered::plain(Code::registered(2604, "SOURCE_CHANGED")));
     /// `WLT-2605` `OLD_CODE_UNKNOWN`.
-    pub const OLD_CODE_UNKNOWN: Self = Self(Code::registered(2605, "OLD_CODE_UNKNOWN"));
+    pub const OLD_CODE_UNKNOWN: Self = Self(Registered::plain(Code::registered(2605, "OLD_CODE_UNKNOWN")));
     /// `WLT-2606` `CARD_DATA_REFUSED`.
-    pub const CARD_DATA_REFUSED: Self = Self(Code::registered(2606, "CARD_DATA_REFUSED"));
+    pub const CARD_DATA_REFUSED: Self = Self(Registered::plain(Code::registered(2606, "CARD_DATA_REFUSED")));
     /// `WLT-2607` `BALANCE_MISMATCH`.
-    pub const BALANCE_MISMATCH: Self = Self(Code::registered(2607, "BALANCE_MISMATCH"));
+    pub const BALANCE_MISMATCH: Self = Self(Registered::plain(Code::registered(2607, "BALANCE_MISMATCH")));
     /// `WLT-2608` `ROLLBACK_NOT_POSSIBLE`.
-    pub const ROLLBACK_NOT_POSSIBLE: Self = Self(Code::registered(2608, "ROLLBACK_NOT_POSSIBLE"));
+    pub const ROLLBACK_NOT_POSSIBLE: Self = Self(Registered::plain(Code::registered(2608, "ROLLBACK_NOT_POSSIBLE")));
     /// `WLT-2609` `SWITCH_FAILED`.
-    pub const SWITCH_FAILED: Self = Self(Code::registered(2609, "SWITCH_FAILED"));
+    pub const SWITCH_FAILED: Self = Self(Registered::plain(Code::registered(2609, "SWITCH_FAILED")));
     /// `WLT-2610` `WAY_BACK_NOT_POSSIBLE`.
-    pub const WAY_BACK_NOT_POSSIBLE: Self = Self(Code::registered(2610, "WAY_BACK_NOT_POSSIBLE"));
+    pub const WAY_BACK_NOT_POSSIBLE: Self = Self(Registered::plain(Code::registered(2610, "WAY_BACK_NOT_POSSIBLE")));
     /// `WLT-2611` `WAVE_NOT_READY`.
-    pub const WAVE_NOT_READY: Self = Self(Code::registered(2611, "WAVE_NOT_READY"));
+    pub const WAVE_NOT_READY: Self = Self(Registered::plain(Code::registered(2611, "WAVE_NOT_READY")));
     /// `WLT-2612` `MODE_CHANGE_DIFFERS`.
-    pub const MODE_CHANGE_DIFFERS: Self = Self(Code::registered(2612, "MODE_CHANGE_DIFFERS"));
+    pub const MODE_CHANGE_DIFFERS: Self = Self(Registered::plain(Code::registered(2612, "MODE_CHANGE_DIFFERS")));
     /// `WLT-2613` `DELETION_NOT_ALLOWED`.
-    pub const DELETION_NOT_ALLOWED: Self = Self(Code::registered(2613, "DELETION_NOT_ALLOWED"));
+    pub const DELETION_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(2613, "DELETION_NOT_ALLOWED")));
     /// `WLT-2614` `SYSTEM_NOT_LEADING`.
-    pub const SYSTEM_NOT_LEADING: Self = Self(Code::registered(2614, "SYSTEM_NOT_LEADING"));
+    pub const SYSTEM_NOT_LEADING: Self = Self(Registered::plain(Code::registered(2614, "SYSTEM_NOT_LEADING")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::RUN_STATE,
-        Self::TRIAL_MISSING,
-        Self::RUN_ALREADY_ACTIVE,
-        Self::REFERENCE_INVALID,
-        Self::SOURCE_CHANGED,
-        Self::OLD_CODE_UNKNOWN,
-        Self::CARD_DATA_REFUSED,
-        Self::BALANCE_MISMATCH,
-        Self::ROLLBACK_NOT_POSSIBLE,
-        Self::SWITCH_FAILED,
-        Self::WAY_BACK_NOT_POSSIBLE,
-        Self::WAVE_NOT_READY,
-        Self::MODE_CHANGE_DIFFERS,
-        Self::DELETION_NOT_ALLOWED,
-        Self::SYSTEM_NOT_LEADING,
+    pub const ALL: &[Code] = &[
+        Code::registered(2600, "RUN_STATE"),
+        Code::registered(2601, "TRIAL_MISSING"),
+        Code::registered(2602, "RUN_ALREADY_ACTIVE"),
+        Code::registered(2603, "REFERENCE_INVALID"),
+        Code::registered(2604, "SOURCE_CHANGED"),
+        Code::registered(2605, "OLD_CODE_UNKNOWN"),
+        Code::registered(2606, "CARD_DATA_REFUSED"),
+        Code::registered(2607, "BALANCE_MISMATCH"),
+        Code::registered(2608, "ROLLBACK_NOT_POSSIBLE"),
+        Code::registered(2609, "SWITCH_FAILED"),
+        Code::registered(2610, "WAY_BACK_NOT_POSSIBLE"),
+        Code::registered(2611, "WAVE_NOT_READY"),
+        Code::registered(2612, "MODE_CHANGE_DIFFERS"),
+        Code::registered(2613, "DELETION_NOT_ALLOWED"),
+        Code::registered(2614, "SYSTEM_NOT_LEADING"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

@@ -5,6 +5,8 @@
 
 //! The codes of every module.
 
+use crate::Code;
+
 pub mod accounts;
 pub mod agents;
 pub mod business;
@@ -39,3 +41,49 @@ pub mod transfers;
 pub mod trust;
 pub mod wallets;
 pub mod watch;
+
+/// Every code, by module.
+#[rustfmt::skip]
+pub const ALL: &[&[Code]] = &[
+    accounts::Accounts::ALL,
+    agents::Agents::ALL,
+    business::Business::ALL,
+    cards::Cards::ALL,
+    configuration::Configuration::ALL,
+    connectors::Connectors::ALL,
+    consent::Consent::ALL,
+    general::General::ALL,
+    guard::Guard::ALL,
+    identity::Identity::ALL,
+    insights::Insights::ALL,
+    ledger::Ledger::ALL,
+    lending::Lending::ALL,
+    marketplace::Marketplace::ALL,
+    merchants::Merchants::ALL,
+    messages::Messages::ALL,
+    migration::Migration::ALL,
+    movement::Movement::ALL,
+    onboarding::Onboarding::ALL,
+    operations::Operations::ALL,
+    parties::Parties::ALL,
+    payments::Payments::ALL,
+    pricing_limits::PricingLimits::ALL,
+    reach::Reach::ALL,
+    reporting::Reporting::ALL,
+    risk::Risk::ALL,
+    savings::Savings::ALL,
+    settlement::Settlement::ALL,
+    staff::Staff::ALL,
+    support::Support::ALL,
+    transfers::Transfers::ALL,
+    trust::Trust::ALL,
+    wallets::Wallets::ALL,
+    watch::Watch::ALL,
+];
+
+/// The registered code with this number, or nothing.
+#[must_use]
+pub fn find(number: u16) -> Option<Code> {
+    let mut codes = ALL.iter().flat_map(|module| module.iter());
+    codes.find(|code| code.number() == number).copied()
+}

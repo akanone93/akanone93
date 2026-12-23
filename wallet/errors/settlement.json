@@ -10,105 +10,150 @@
       "reason": "BATCH_STATE",
       "when": "The state of the batch does not allow the action",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1251",
       "reason": "NOTHING_TO_PAY",
       "when": "The amount is zero or below the minimum",
       "customer": "There is nothing to pay out now, with the amount and the next date",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1252",
       "reason": "PAYOUT_ACCOUNT_MISSING",
       "when": "No account is active",
       "customer": "Add a payout account, or take the money into the merchant wallet",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1253",
       "reason": "PAYOUT_ACCOUNT_WAITING",
       "when": "The account is new",
       "customer": "This account can be used from the time shown. The merchant wallet can be used at once",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1254",
       "reason": "INSTANT_NOT_OFFERED",
       "when": "Not agreed, timing `delayed`, or the number for the day is used up",
       "customer": "A payout at once is not possible. The next payout is on the date shown",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1255",
       "reason": "BATCH_HELD",
       "when": "People must decide first",
       "customer": "This payout is being checked, with the date of the answer",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1256",
       "reason": "AGREEMENT_INVALID",
       "when": "A document failed a check",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1257",
       "reason": "STATEMENT_GAP",
       "when": "Number or opening balance does not follow",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1258",
       "reason": "STATEMENT_NOT_SIGNED",
       "when": "A statement by hand without two signatures",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1259",
       "reason": "RESOLUTION_NOT_ALLOWED",
       "when": "§15.2 does not allow it for this kind",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1260",
       "reason": "EVIDENCE_MISSING",
       "when": "No evidence from the outside system",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1261",
       "reason": "EXCEPTION_DECIDED",
       "when": "Somebody else or a later statement was first",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1262",
       "reason": "COUNTERPARTY_CUT_OFF",
       "when": "The exposure has reached the cap",
       "customer": "This service is not available at the moment. Nothing was charged",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1263",
       "reason": "OWN_MONEY_EXCEEDED",
       "when": "More than the own money that the proof shows",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1264",
       "reason": "DESTINATION_NOT_REGISTERED",
       "when": "A payment to an account outside the register",
       "customer": null,
-      "note": "(staff, alarm)"
+      "note": "(staff, alarm)",
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

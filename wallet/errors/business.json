@@ -10,175 +10,250 @@
       "reason": "RIGHT_MISSING",
       "when": "Service, account or amount outside the rights",
       "customer": "The rights of this user do not allow this",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2151",
       "reason": "EXTERNAL_USER_LIMITED",
       "when": "Outside accountant given more than view and export",
       "customer": "An outside accountant can only view and export",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2152",
       "reason": "LAST_ADMINISTRATOR",
       "when": "Removal or change of the last administrator",
       "customer": "A company needs at least one administrator",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2153",
       "reason": "APPROVERS_MISSING",
       "when": "Not enough eligible approvers",
       "customer": "The missing approvers, by group",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2154",
       "reason": "ORDER_NOT_OPEN",
       "when": "Order is decided, expired, withdrawn or executing",
       "customer": "This payment can no longer be decided, with its state",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2155",
       "reason": "CONTENT_CHANGED",
       "when": "Vote on an old content version",
       "customer": "The payment has changed. Please check it again",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2156",
       "reason": "ORDER_OF_APPROVAL",
       "when": "Fixed order not respected",
       "customer": "Another approver has to approve first",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2157",
       "reason": "OWN_ORDER",
       "when": "Creator votes on an own order",
       "customer": "A second person has to approve this payment",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2158",
       "reason": "CHANGE_WAITING",
       "when": "A change of the same item is open",
       "customer": "A change is already waiting, with its date",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2159",
       "reason": "INVITATION_INVALID",
       "when": "Expired, used or wrong person",
       "customer": "The invitation is no longer valid",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2160",
       "reason": "FILE_TOO_LARGE",
       "when": "Above lines or size",
       "customer": "The largest number of lines and size",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2161",
       "reason": "FILE_UNSAFE",
       "when": "Virus check failed",
       "customer": "This file cannot be accepted",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2162",
       "reason": "FILE_UNREADABLE",
       "when": "Format not recognised or invalid",
       "customer": "The first faults with their rows",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2163",
       "reason": "FILE_ALREADY_SENT",
       "when": "Same items hash and source wallet",
       "customer": "A file with the same payments was sent on the date shown",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2164",
       "reason": "FAULTY_LINES",
       "when": "Faulty lines not corrected or left out",
       "customer": "Correct or leave out the marked lines",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2165",
       "reason": "FILE_NOT_COVERED",
       "when": "No cover on the execution day",
       "customer": "The file was not paid. Nothing was sent",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2166",
       "reason": "FILE_NOT_STOPPABLE",
       "when": "All lines already sent",
       "customer": "All payments of this file have been sent",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2170",
       "reason": "SUPPLIER_NOT_USABLE",
       "when": "Proposed or waiting supplier",
       "customer": "This supplier can be paid from the time shown",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2171",
       "reason": "SUPPLIER_SAME_PERSON",
       "when": "Confirmation by the proposer",
       "customer": "A second person has to confirm",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2175",
       "reason": "PAYER_HAS_PAID",
       "when": "Removal of a payer with money",
       "customer": "This payer has already paid",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2176",
       "reason": "INVOICE_LOCKED",
       "when": "Change of a sent invoice",
       "customer": "A sent invoice can be corrected only with a credit note",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2177",
       "reason": "CREDIT_TOO_HIGH",
       "when": "Credit note above the invoice",
       "customer": "The largest credit amount",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2180",
       "reason": "API_REQUEST_REFUSED",
       "when": "Signature, address, time or replay",
       "customer": null,
-      "note": "(software)"
+      "note": "(software)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2181",
       "reason": "TECHNICAL_USER_LIMIT",
       "when": "Payment outside the technical rights or daily limit",
       "customer": null,
-      "note": "(software)"
+      "note": "(software)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2185",
       "reason": "OBLIGATIONS_OPEN",
       "when": "Closing with open items",
       "customer": "The list of open items",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     }
   ]
 }
