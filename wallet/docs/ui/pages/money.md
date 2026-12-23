@@ -104,10 +104,10 @@ On every page of this file, light means that the money is proven, and hatching m
 
 | | |
 |---|---|
-| Reads | `ledger.ListDays`, `ledger.GetDay`, `ledger.GetProof`, `watch.GetDay` with `wallet.watch.view` |
-| Shows | Calendar of 13 months with one square for each day: proven, open, difference. For one day: `DayRail` from opening to closing; steps of the closing with time and duration; the checks of the proof, each as a sentence with its numbers; comparison of the watch with the statements; exports with their receipt |
+| Reads | `ledger.ListDays`, `ledger.GetDay`, `ledger.GetProof` |
+| Shows | Calendar of 13 months with one square for each day: proven, open, difference. For one day: `DayRail` from opening to closing; steps of the closing with time and duration; the checks of the proof, each as a sentence with its numbers; exports with their receipt |
 | Actions | "Prove now" `ledger.RunProof` (`S0`); "Export the day" `ledger.ExportDay` with `wallet.ledger.export` |
-| Rules | A difference is shown with account, amount and first journal after which it exists. The page offers "Prepare a repair", which opens OP-36 with the reason `proof_repair` and the proof as evidence |
+| Rules | The page shows the proof of the ledger itself. The independent comparison of the watch stands only in the safety console (SC-05), because this portal cannot reach the watch. A difference is shown with account, amount and first journal after which it exists. The page offers "Prepare a repair", which opens OP-36 with the reason `proof_repair` and the proof as evidence |
 
 ### OP-45 Batches
 
@@ -210,7 +210,7 @@ On every page of this file, light means that the money is proven, and hatching m
 | Reads | `guard.ListDestinations` |
 | Filters | Owner kind, state, waiting time runs, used in the last 30 days |
 | Columns | Masked account, owner, who brought the evidence, since when, usable from, state |
-| Actions | "New destination of the institution" `guard.RegisterDestination` (`S3`); "End" `guard.EndDestination` (`S3`) |
+| Actions | "New destination of the institution" `guard.RegisterDestination` (`S3`); "End" `guard.EndDestination` (`S1`), also while it waits |
 | Rules | The full account number is typed twice and compared with the document. A destination of a merchant or agent can be read here, not made: it needs the confirmation of its owner |
 
 ### OP-54 Unclaimed money

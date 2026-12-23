@@ -172,7 +172,7 @@ The PIN service sets a PIN without the old one only against the proofs of a reco
 
 ## 4. Signature of staff
 
-Staff sign with a security key or a platform authenticator that checks its owner (WebAuthn). What they sign is the hash of the content they were shown.
+Staff sign with a security key or a platform authenticator that checks its owner (WebAuthn). What they sign is the hash of the content they were shown. The person who prepares signs first; every further signature is an approving one. For the classes `S3` and `S4` ([staff](../modules/staff.md) §4.4) at least one approving signature carries the web origin of the safety console, and the complete content names persons, accounts and files only by ID, because the console holds no personal value.
 
 | Member of the content | Content |
 |---|---|
@@ -184,9 +184,17 @@ Staff sign with a security key or a platform authenticator that checks its owner
 | `amount`, `currency`, `to` | Where money is concerned |
 | `not_before`, `expires` | Instants |
 
-The challenge of the ceremony is `SHA-256("wallet staff 1" ‖ 0x00 ‖ nonce ‖ content)`, with a nonce of 32 bytes. Evidence holds `content`, `nonce`, `credential`, `authenticator_data`, `client_data_json` and `signature`. The receiver checks origin, challenge, the marks for presence and check of the person, the signature, and that the signer had the right at that time.
+The challenge of the ceremony is `SHA-256("wallet staff 1" ‖ 0x00 ‖ nonce ‖ content)`, with a nonce of 32 bytes. Evidence holds `content`, `nonce`, `credential`, `authenticator_data`, `client_data_json` and `signature`. The receiver checks the origin (address of the operations portal or of the safety console of this cell), challenge, the marks for presence and check of the person, the signature, and that the signer had the right at that time.
 
-The public keys come from the **staff key list**: entries of staff ID, credential ID, public key, rights that concern money or protection, first and last day. Each entry is added or ended by a content of the kind `access`, signed by two persons who may administer access. Each part that checks staff signatures keeps its own copy of the list and checks every new entry itself. The first list is made in the key ceremony of the cell and signed by two custodians.
+The public keys come from the **staff key list**: entries of staff ID, credential ID, public key, rights that concern money or protection, first and last day. Each entry is added or ended by a content of the kind `access`. Each part that checks staff signatures keeps its own copy of the list and checks every new entry itself:
+
+| Entry | Signatures that count |
+|---|---|
+| List of a key ceremony | Two custodians |
+| First two keys of a person | Two access administrators, one of whom met the person. Accepted only for a person ID that the list has never held |
+| Further key of a person | An active key of the same person and one access administrator |
+| Role, assignment | Two access administrators, the approving one in the safety console, and `staff.loosenWait` |
+| End of a key, assignment or person | One access administrator, for a key also the person, or a stop order. Acts at once, and the entry never returns |
 
 ## 5. Mandate and container
 

@@ -180,7 +180,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `flow` | `internal`, `outbound`, `inbound`, `two_step` (reserve now, take later) or `container` |
 | `roles`, `channels` | Who may start it and where |
 | `source`, `destination` | Allowed kinds of endpoint |
-| `approval` | Level by amount and circumstance |
+| `approval` | Level by amount and circumstance; at least `approve` where the proof class needs the word of a person (`person`, `company`, `code`) |
 | `proof` | Permitted proof classes ([proofs](../contracts/proofs.md) §13) |
 | `exit` | Way on which the money leaves, or none |
 | `charges`, `limits`, `risk` | Names of the fee schedule, limit groups and risk profile |
@@ -272,7 +272,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `MOV-050` | The approval level **MUST** come from `movement.approvalRules`: by type, amount, payee known or new, channel and risk hint. A definition sets the minimum, which a rule can only raise. | U | High | SPEC |
+| `MOV-050` | The approval level **MUST** come from `movement.approvalRules`: by type, amount, payee known or new, channel and risk hint. A definition sets the minimum, which a rule can only raise; for a type of the class `person`, `company` or `code` the minimum **MUST** be at least `approve`. | U | High | SPEC |
 | `MOV-051` | The engine **MUST** write the content again from the movement it is about to authorise and have `identity` compare it with the evidence: signature or PIN proof, person, method for the level, every byte of the content, not used before. | S, P | High | SPEC |
 | `MOV-052` | When a second person must approve, that person **MUST** see the same content, **MUST** differ from the initiator, and the approval **MUST** be recorded with both. | S, E | High | SPEC |
 | `MOV-054` | A need for a second person handed over with the quote **MUST** be added to what the definition asks and **MUST NOT** be removed or lowered later. Where a company rule set it, the engine **MUST** accept the decision only from `business`, which checks who decided. | S, I | High | SPEC |

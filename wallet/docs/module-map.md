@@ -35,10 +35,10 @@ Which module does what, in which part it runs, and whom it may call. The tables 
 
 | Module | Prefix | Package and schema | Part | Errors `WLT-` | May call | Responsible for |
 |---|---|---|---|---|---|---|
-| [staff](modules/staff.md) | `STF` | `staff` (vault) | `staff` | 2750–2799 | guard | Staff persons, security keys, rights, changes with signatures |
+| [staff](modules/staff.md) | `STF` | `staff` (vault) | `staff` | 2750–2799 | guard, watch (signatures of the console) | Staff persons, security keys, rights, changes with signatures |
 | [configuration](modules/configuration.md) | `CFG` | `config` | `staff` | 1550–1599 | staff | Institutions, country packs, products, features, brand, versions |
 | [risk](modules/risk.md) | `RSK` | `risk` | `risk` | 1700–1749 | parties, wallets (kept amounts only), connectors, watch (stop of a person) | Decisions on fraud and money laundering, screening, cases |
-| [watch](modules/watch.md) | `SAF` | `watch` (own database) | `watch` (safety zone), `tap` | 2700–2749 | — | Second bookkeeping, evidence, stop orders, damage report |
+| [watch](modules/watch.md) | `SAF` | `watch` (own database) | `watch` (safety zone), `tap` | 2700–2749 | guard (policy and exits in the console) | Second bookkeeping, evidence, stop orders, damage report |
 
 ### Services
 
@@ -133,7 +133,7 @@ flowchart LR
   SAF -.cover, stop.-> GRD
 ```
 
-The module `movement` calls `risk`, `identity` and `guard`; none of them calls `movement`. When a decision needs the history of movements, `risk` builds it from events. The watch calls nobody: it reads the change stream and the records, and its orders reach the parts through their own stream. Three modules may ask it something, and it checks each request itself: `trust` and `risk` ask for the stop of one person, `trust` also for the lift with this person's evidence, `movement` asks for verdicts that are only shown. No payment waits for an answer of the watch.
+The module `movement` calls `risk`, `identity` and `guard`; none of them calls `movement`. When a decision needs the history of movements, `risk` builds it from events. The watch calls no part of the cell: it reads the change stream and the records, and its orders reach the parts through their own stream. It calls only the guard, for two pages of the console, and uses nothing from there for a verdict. Four modules may ask it something, and it checks each request itself: `trust` and `risk` ask for the stop of one person, `trust` also for the lift with this person's evidence, `movement` asks for verdicts that are only shown, `staff` fetches the signatures and objections given in the console. No payment waits for an answer of the watch.
 
 ## 4. Who may be reached from outside
 
@@ -143,7 +143,7 @@ The module `movement` calls `risk`, `identity` and `guard`; none of them calls `
 | The operator's line for USSD | `ussd` | identity; the menus come from the platform |
 | Browsers and software of companies, merchants and partners | `business` | identity, parties, business, accounts, transfers, payments, lending, merchants, marketplace, onboarding, support, trust, messages, reach |
 | Browsers of staff | `portal` | staff, operations, configuration, reporting, migration |
-| Browsers of safety staff | `watch` | — |
+| Browsers of safety staff, of the administrators of the guard, and of staff who approve actions of the classes `S3` and `S4` | `watch` | guard |
 | External systems that call back | `callback` | connectors |
 | Administrators of an installation (`walletctl`) | The release line | Procedures of [recovery](recovery.md) §6 |
 

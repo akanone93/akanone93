@@ -25,7 +25,7 @@ What each part told ([proofs](../contracts/proofs.md) §11.2), in the order of i
 
 ### 2.2 `change`
 
-Every changed row of the cell's databases from the change stream: `database`, `position`, `transaction`, `table`, `kind`, `key`, `cause_id`, `before_hash`, `after_hash`, and for tables that concern money the fields themselves. Personal values are encrypted in the cell and are only ciphertext here.
+Every changed row of the cell's databases from the change stream: `database`, `position`, `transaction`, `table`, `kind`, `key`, `cause_id`, `before_hash`, `after_hash`. For tables that concern money, for the signed lists of staff keys and assignments, and for the content of changes of the classes `S3` and `S4` it holds the fields themselves. Personal values are encrypted in the cell and are only ciphertext here; the content of such a change names persons only by ID ([proofs](../contracts/proofs.md) §4).
 
 ### 2.3 `movement_view`
 
@@ -180,7 +180,14 @@ Every person with the right `wallet.watch.stop` can stop anything alone, with a 
 
 ### 4.8 Second look
 
-A person who approves a change on a page sees what the page shows. If the page or the part behind it is taken, everybody approves something false. Therefore one of the approvals of each action marked "second look" in [staff](staff.md) §15 is given in the safety console: it fetches the content itself, shows it with its own code on its own web address, and asks for the signature over the digest it has computed itself.
+A person who approves a change on a page sees what the page shows. If the page or the part behind it is taken, everybody approves something false. Therefore the approving signature of each action of the classes `S3` and `S4` ([staff](staff.md) §15) is given in the safety console.
+
+1. The content comes from the change stream, not from the portal and not from a call to a part. The console computes the digest and the text itself and shows them with its own code on its own web address.
+2. The person who approves is the one with the right for this operation: the finance controller for a batch, the administrator of the guard for an exit. The console opens for this person only the changes that the person may sign (`SAF-066`).
+3. The console adds what the watch knows from its own data: whether money ever went to this destination, how often this person has asked for the same this month, and whether the old value of the content is the value in force.
+4. The part `staff` fetches signatures and objections with `watch.WatchSignatures`. The acting part, and for money that leaves the guard as well, compares the digest with its own content and checks the signature. A taken-over watch can hold a signature back, but not invent one.
+
+The safety staff see all open changes of these classes. They can object to each one, but their signature approves nothing outside the watch.
 
 ### 4.9 Decoys
 
@@ -252,8 +259,9 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 | `SAF-040` | Every cell in `live` **MUST** have decoys of each kind of §4.9 in the numbers of `watch.decoys`, changed at least every 30 days. | I, R | High | SPEC |
 | `SAF-041` | A touched decoy **MUST** stop the part or staff account that touched it within 5 s. | S | High | SPEC |
 | `SAF-042` | No program of the cell **MUST** be able to tell a decoy from a real entry. A review **MUST** try it before each release. | S, R | High | SPEC |
-| `SAF-043` | For an action marked "second look", the acting part **MUST** refuse unless at least one approval carries the web origin of the safety console. | S, E | High | SPEC |
+| `SAF-043` | For an action of class `S3` or `S4`, the acting part **MUST** refuse unless at least one approving signature carries the web origin of the safety console. | S, E | High | SPEC |
 | `SAF-044` | The safety console **MUST** compute the digest and the shown text itself from the complete content, and **MUST** show all fields that change, with old and new value. | S, E | High | SPEC |
+| `SAF-046` | The content of a change of class `S3` or `S4` **MUST** be shown in the console within 5 s after its preparation, taken from the change stream only. `watch.WatchSignatures` **MUST** hand over every signature and objection in order and without gaps, also after an interruption. | I, F, S | High | SPEC |
 | `SAF-045` | `watch.GetVerdicts` **MUST** answer only `proven` or `not yet proven`. Reasons, checks, findings and decoys **MUST NOT** leave the watch on this way, and no part of the cell **MUST** decide anything with the answer. | S, R | High | SPEC |
 
 ### 5.6 Report
@@ -272,8 +280,9 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 | `SAF-061` | The watch **MUST NOT** have a credential with which money can be moved or data of a cell changed. A test **MUST** try every operation of the cell with the identity of the watch. | S | High | SPEC |
 | `SAF-062` | If the watch stops completely, the cell **MUST** continue with the reduced caps of [guard](guard.md) §4.5 and later at the level `safe`. | F, E | High | SPEC |
 | `SAF-063` | The watch **MUST** hold no name, phone number, document or other personal value in clear form. | S | High | SPEC |
-| `SAF-064` | Safety staff **MUST** sign in to the console with security keys against the watch's own copy of the staff key list. The console **MUST** work while the cell, its staff module and its portal are down. | F, S | High | SPEC |
+| `SAF-064` | Everybody **MUST** sign in to the console with a security key against the watch's own copy of the staff key list. The console **MUST** work while the cell, its staff module and its portal are down. | F, S | High | SPEC |
 | `SAF-065` | The watch and the guard **MUST** accept their copies of the lists of keys and assignments of the group `safety` at any age, because `staff` may be stopped for days. From an age of 24 h the console **MUST** show the age. A key or person that was stopped or ended **MUST NOT** return with another copy. | F, S | High | SPEC |
+| `SAF-066` | The console **MUST** open all pages to the group `safety`; policy, exits and second look to the group `guard`; and only the second look to any other person who holds a right that approves an operation of class `S3` or `S4`. The second look **MUST** show such a person only changes that this person may sign. Everybody else **MUST** be refused. From the staff network nothing but these pages **MUST** answer. | S, E | High | SPEC |
 
 ## 6. Operations
 
@@ -290,7 +299,9 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 | `watch.ProposeLift`, `SignLift` | `staff` | Lift or wider level | `four-eyes` |
 | `watch.GetState` | `staff` | Level, stops, delays, exits against caps | `permission` |
 | `watch.ListFindings`, `DecideFinding` | `staff` | Work on findings | `permission`+`reason` |
-| `watch.GetChange`, `SignChange` | `staff` | Second look | `permission` |
+| `watch.ListChanges`, `GetChange` | `staff` | Second look: open changes of the classes `S3` and `S4` with their complete content | `permission` |
+| `watch.SignChange`, `ObjectChange` | `staff` | Approving signature; objection | `permission` |
+| `watch.WatchSignatures` | `system` (`staff`) | Signatures and objections given in the console, from a number on | `none` |
 | `watch.StartReport`, `GetReport` | `staff` | Damage report | `permission`+`reason` |
 | `watch.GetRoots`, `VerifyRange` | `staff`, `system` (second place) | Roots, proof of a range | `permission` |
 | `watch.ListMovements`, `GetDay` | `staff` | Movements by verdict with their checks; comparison of a day with the statements | `permission` |
@@ -356,10 +367,10 @@ They are signed by two safety staff and belong to the watch, not to the configur
 | `wallet.watch.stop` | Stop anything alone | `watch.Stop` |
 | `wallet.watch.lift` | Sign a lift or a wider level | `watch.ProposeLift`, `SignLift`, `ConfirmStep` |
 | `wallet.watch.decide` | Decide findings | `watch.DecideFinding` |
-| `wallet.watch.second_look` | Approve changes in the safety console | `watch.GetChange`, `SignChange` |
+| `wallet.watch.second_look` | See every open change of the classes `S3` and `S4` and object to it | `watch.ListChanges`, `GetChange`, `ObjectChange` |
 | `wallet.watch.report` | Order and read damage reports | `watch.StartReport`, `GetReport` |
 | `wallet.watch.drill` | Plan and start drills | `watch.ListDrills`, `StartDrill` |
-| Every person signed in | Own work and signatures | `watch.BeginSignIn`, `FinishSignIn`, `EndSession`; persons of the group `safety` only |
+| Every person whom the console lets in | Own sign-in and signatures within `SAF-066` | `watch.BeginSignIn`, `FinishSignIn`, `EndSession`, `ListChanges`, `GetChange`, `SignChange`, `ObjectChange`; a signature counts only with the right that approves the operation of the change ([staff](staff.md) §10) |
 
 ## 11. App pages
 
@@ -376,7 +387,7 @@ The safety console is a small web workspace of its own, served by the watch, on 
 | Now | Service level, open findings, active stops, exits against caps, delay of each source |
 | Stop | One field to choose what stops, a reason, one button; a list of active stops |
 | Findings | Evidence in the order of time, part, build, what software has already stopped, decision |
-| Second look | Content of a change with old and new values, digest, signature |
+| Second look | Content of a change with old and new values, digest, signature. The only page for approvers who do not belong to the safety staff |
 | Money | Movements by verdict, unproven and false ones with their checks, comparison of the day |
 | Evidence | Roots and witnesses, proof of a range, download for auditors |
 | Damage report | Order, progress, result with lists |
@@ -392,7 +403,7 @@ The safety console is a small web workspace of its own, served by the watch, on 
 | `SAF-003/a` | The identity of the tap is stolen | The thief tries to read the table of persons and to write a journal | Both are refused by the database |
 | `SAF-012/a` | A random sequence of 10,000 proven, unproven and false movements with holds and permits | The cover is computed after each | It never exceeds the balance from proven movements |
 | `SAF-014/a` | An intruder with the rights of `engine` writes a balanced journal that gives a wallet ETB 1,000,000 | The change reaches the watch | Within 5 s the verdict is `false`, the account is stopped and the finding names role, instance and build |
-| `SAF-015/a` | A connector program that is taken over reports ETB 50,000,000 for one wallet | The engine books it | The amount is above `watch.inboundSingle` and does not count; the second delivery of the bank does not contain it; the connector is stopped |
+| `SAF-015/a` | A connector program that is taken over reports ETB 50,000,000 for one wallet | The engine books it | The amount is above `watch.inboundSingle` and does not count for the cover; no original message of `callback` or gate fits the statement, so the connector is stopped (`SAF-017`) |
 | `SAF-020/a` | Somebody changes a phone number directly in the database `vault` | The change arrives without a cause | The module `parties` is stopped for changes within 5 s; reading continues |
 | `SAF-021/a` | A new database role with rights on all tables is created | The watch compares the catalogue | Finding within 30 s, module stopped |
 | `SAF-024/a` | An archive of 30 days in which one record was removed by the operator of the storage | `wallet-verify` runs | It names the minute in which the root no longer fits |
@@ -401,7 +412,9 @@ The safety console is a small web workspace of its own, served by the watch, on 
 | `SAF-033/a` | A taken-over watch sends a lift without staff signatures | It reaches the guard | The guard refuses and records it |
 | `SAF-036/a` | Invented signals ask for the stop of 5% of all customers | The limit is reached after 0.05% | No further single stops; one finding for staff |
 | `SAF-041/a` | A support agent opens a decoy customer that no search of a real person could have shown | The record arrives | The staff session ends within 5 s and the finding names the person |
-| `SAF-043/a` | A taken-over portal shows "ETB 5,000" while the change says ETB 5,000,000 | The first approver signs in the portal, the second in the safety console | The console shows ETB 5,000,000; the second approver objects |
+| `SAF-043/a` | A taken-over portal shows "ETB 5,000" while the change says ETB 5,000,000 | The finance operator signs in the portal; the finance controller opens the change in the safety console | The console shows ETB 5,000,000 and "No money ever went to this account"; the finance controller objects |
+| `SAF-046/a` | The connection between watch and cell fails for 2 min | A finance controller signs a batch in the console during this time | The batch stays `held`; after the connection is back, the signature arrives once and the batch goes on |
+| `SAF-066/a` | A finance controller, an administrator of the guard and a support agent have security keys | Each signs in to the console | The first sees the changes that wait for finance controllers and nothing else; the second sees policy, exits and the changes for the guard's group; the third is refused |
 | `SAF-065/a` | The cell and its module `staff` have been stopped for 40 h; one safety key was reported lost and stopped 3 h ago | Two persons of the group `safety` sign a lift; then somebody tries it with the lost key | The two signatures count, and the console names the age of the list; the lost key is refused |
 | `SAF-062/a` | The safety zone fails completely | Customers go on paying | Payments work with reduced caps after 10 min, and at the level `safe` after 60 min |
 
@@ -415,6 +428,7 @@ The safety console is a small web workspace of its own, served by the watch, on 
 | The second place belongs to somebody else | Two places of one administration can be changed together | Contract with the operator |
 | The watch stores encrypted personal values as they are in the change stream | It must see that something changed, not what | — |
 | One console for guard and watch | Fewer programs that serve browsers | Decision record |
+| Approvers of the cell enter the console for one page | A second display is worth something only if the person who decides looks at it | Decision record |
 
 ## 15. Automatic reactions
 

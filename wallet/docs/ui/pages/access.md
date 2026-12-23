@@ -21,7 +21,7 @@ Common behaviour, meaning of the rows and navigation: [operations portal](../ope
 |---|---|
 | Reads | `staff.GetPerson`, `staff.ListSessions` |
 | Shows | State; keys with model, place and day of registration; assignments with scope and end on a line in time; rights as sentences ("may prepare adjustments up to the step"); conflicts; sessions; changes of the last twelve months |
-| Actions | "Suspend at once" `staff.SuspendPerson` (`S0`), "End" `staff.EndPerson` (`S0`); "Resume" `staff.ResumePerson` (`S2`); "Give a role" `staff.AssignRole` (`S4`) with `wallet.staff.rights`; "Take a role away" `staff.EndAssignment` (`S0`); "Add a key" `staff.AddKey` with the person present, "End a key" `staff.EndKey` (`S0`) |
+| Actions | "Suspend at once" `staff.SuspendPerson` (`S0`), "End" `staff.EndPerson` (`S0`); "Resume" `staff.ResumePerson` (`S2`); "Give a role" `staff.AssignRole` (`S4`) with `wallet.staff.rights`; "Take a role away" `staff.EndAssignment` (`S0`); "Add a key" `staff.AddKey` (`S2`): the person signs with an active key, the administrator approves; "End a key" `staff.EndKey` (`S0`) |
 | Rules | "Suspend at once" is the first action and needs no second person. Giving a role shows which rights are new, which conflict, and when the role ends by itself |
 
 ### OP-137 Invite
@@ -75,5 +75,5 @@ Common behaviour, meaning of the rows and navigation: [operations portal](../ope
 |---|---|
 | Reads | `staff.ListClients` |
 | Columns | Name, purpose, address, groups that may sign in, last use, state |
-| Actions | "Enter", "Change", "End" `staff.PutClient` (`S2`) |
+| Actions | "Enter", "Change" `staff.PutClient` (`S4`), "End" `staff.PutClient` (`S2`) |
 | Rules | The page says that a tool learns only who somebody is, never a right of the wallet system |

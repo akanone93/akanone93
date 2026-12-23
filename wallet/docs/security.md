@@ -387,6 +387,7 @@ The safety zone has connections of its own, which no part of a cell can use:
 | From | To | For |
 |---|---|---|
 | Safety network | `watch` | Safety console |
+| Staff network, network of the guard's administrators | `watch` | Only sign-in, second look and, for the guard's group, policy and exits (`SAF-066`) |
 | `watch` | Banks and networks, with an own reading right | Statements for the comparison (`SAF-015`) |
 | `watch` | Second place | Roots to be signed |
 | Archive | Third place | Distant copy |
@@ -826,7 +827,7 @@ The limits of a module apply as well when they are stricter, for example the siz
 | `SCR-060/a` | A program file named `passport.jpg` | It is uploaded | It is refused by its content, never leaves quarantine and is deleted |
 | `SCR-062/a` | A QR code with a link that names a payee and an amount of 500 | It is scanned | The page opens with the name found by the cell; nothing is sent before the confirmation |
 | `SCR-081/a` | A caller persuades a customer to raise the daily limit | The customer confirms | The old limit stays for `pricing.limitRaiseDelay`; messages arrive on all channels; one step cancels the change |
-| `SCR-084/a` | A caller with the voice of the director asks two members of finance for an urgent payout to a new account | Both are convinced and sign | The account waits `guard.destinationWait` in sight of all who may sign; one objection ends it; above the step a third look at the safety console is needed |
+| `SCR-084/a` | A caller with the voice of the director asks two members of finance for an urgent payout to a new account | Both are convinced and sign | The account waits `guard.destinationWait` in sight of all who may sign, and any one of them ends it alone. The approving signature is given in the safety console, which says "No money ever went to this account". No call, rank or hurry shortens the wait |
 | `SCR-092/a` | An engineer of the cell with all rights of the group | The engineer looks for a way to open a database | None exists; emergency access offers only the delivered procedures |
 | `SCR-094/a` | A member of staff leaves, and the entry is made at 17:00 | It is 17:01 | No session of the person works; at 18:00 no key or right does; changes still waiting for signatures are listed for the head of the unit |
 | `SCR-105/a` | A widely used library is published with a hidden theft of keys and withdrawn after 3 days | The daily check runs | The version never entered the own store; no build contains it |

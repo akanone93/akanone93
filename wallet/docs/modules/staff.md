@@ -33,7 +33,7 @@ The staff accounts of the plugin platform are separate. Nobody gets a right here
 
 ### 2.2 `staff_credential`
 
-`id`, `person_id`, `credential_id`, `public_key`, `model` (checked by the maker's certificate), `kind` (`security_key`, `device`), `added_by` (two staff IDs), `state` (`active`, `ended`), `last_used_at`.
+`id`, `person_id`, `credential_id`, `public_key`, `model` (checked by the maker's certificate), `kind` (`security_key`, `device`), `signatures` (those that [proofs](../contracts/proofs.md) §4 names for the entry), `state` (`active`, `ended`), `last_used_at`.
 
 ### 2.3 `role`, `assignment`
 
@@ -131,17 +131,17 @@ An assignment ends after at most `staff.assignmentLife`. A right that was not us
 |---|---|---|
 | `S0` | A reason | Reading of customer data; anything that only stops or blocks |
 | `S1` | A signature of the person with the key, over the content | Changes for one customer without money |
-| `S2` | Two signatures of different people | Changes with money below the step, data that decides about access of a customer |
-| `S3` | As `S2`, one of them given in the safety console (second look, [watch](watch.md) §4.8) | Money above the step; many customers; credentials; exports |
+| `S2` | Two signatures of different people: one prepares, the other approves | Changes with money below the step, data that decides about access of a customer |
+| `S3` | As `S2`, with the approving signature given in the safety console (second look, [watch](watch.md) §4.8) | Money above the step; many customers; credentials; exports |
 | `S4` | As `S3`, and `staff.loosenWait` passes in sight of all who may sign | Everything that loosens a protection |
 
-Each operation of [operations](operations.md) §17 has its class. §15 names the actions of `S3` and `S4`.
+Each operation of [operations](operations.md) §17 has its class. §15 names the actions of `S3` and `S4`. No class needs a third person, so that a small institution can work with it. Only two things do: an adjustment above `ops.adjustmentLimit`, and emergency access (§4.6). Who approves in the console is the person with the right for this operation, not a member of the safety staff: the console protects against a false page, and the approver knows the business. The safety staff see every open change of `S3` and `S4` and can object.
 
 ### 4.5 A change from draft to effect
 
 1. A person prepares the change. The module that will act writes the complete content and its digest.
 2. Everyone who may sign sees it in the list of open changes, with old and new values computed by the page itself.
-3. Each signer touches the key. The signature covers the digest, the operation, the amount and the time.
+3. Each signer touches the key. The signature covers the digest, the operation, the amount and the time. For `S3` and `S4` the approver does this in the safety console. The console takes the content from the change stream; `staff` fetches the signature from there with `watch.WatchSignatures` and adds it to the change. Neither way has to be trusted, because the acting module compares the digest with its own content and checks the signature itself.
 4. The module that acts checks the signatures itself, with its own copy of the staff key list, and that the content still has this digest. For money that leaves, the guard does the same again.
 5. Nobody is asked by a message to "please approve quickly": the list shows no names of senders with a call to act, and an approval link in an e-mail does not exist.
 
@@ -176,7 +176,7 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `STF-010` | A person **MUST** become `active` only with two registered keys, an invitation signed by two access administrators, and the statement of an administrator that the person was present with an identity document. | S, E | High | SPEC |
-| `STF-011` | A further key **MUST** be added only with an existing key of the person and the signature of an administrator. Nobody **MUST** be able to add a key for somebody else without this person's key. | S | High | SPEC |
+| `STF-011` | A further key **MUST** be added only with the signatures of an active key of the person and of one access administrator. Nobody **MUST** be able to add a key for somebody else without this person's key, also not two access administrators together. | S | High | SPEC |
 | `STF-012` | When the staff directory reports that a person has left or is suspended, all sessions, assignments and open signatures of the person **MUST** end within 60 s. | I, E | High | SPEC |
 | `STF-013` | If the staff directory reports a new person or role, then the module **MUST** only create a proposal. | S | High | SPEC |
 | `STF-014` | A person **MUST** belong to exactly one of the groups `cell`, `guard`, `safety` and `release`. | U, S | High | SPEC |
@@ -202,11 +202,12 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `STF-030` | An operation of class `S1` to `S4` **MUST** act only on a change in the state `approved` whose signatures and digest the acting module has checked itself. | S, U | High | SPEC |
 | `STF-031` | The person who prepared a change **MUST NOT** sign it as an approver, also not with a second key, a second account or in another role. | S, I | High | SPEC |
 | `STF-032` | If one byte of the content changes after the first signature, then all signatures **MUST** be void. | S, P | High | SPEC |
-| `STF-033` | A change of class `S3` or `S4` **MUST** have at least one signature with the web origin of the safety console. | S, E | High | SPEC |
-| `STF-034` | A change of class `S4` **MUST** be shown to all who may sign from its preparation, **MUST** act at the earliest `staff.loosenWait` after the last signature, and **MUST** end by the objection of any one of them. | S, E | High | SPEC |
+| `STF-033` | A change of class `S3` or `S4` **MUST** have at least one approving signature with the web origin of the safety console, from a person with the right that approves this operation. | S, E | High | SPEC |
+| `STF-034` | A change of class `S4` **MUST** be shown to all who may sign and to the safety staff from its preparation, **MUST** act at the earliest `staff.loosenWait` after the last signature, and **MUST** end by the objection of any one of them. | S, E | High | SPEC |
 | `STF-035` | Whether a change loosens **MUST** be computed by the module that owns the content, from old and new values. If it cannot tell, then the change **MUST** count as loosening. | U, P | High | SPEC |
 | `STF-036` | A change **MUST** act at most once and **MUST** expire after `staff.changeLife`. | P, F | High | SPEC |
 | `STF-037` | The list of open changes and every notice about one **MUST NOT** contain a link that signs, a text of the person who prepared it outside the reason field, or a word that urges. | E, R | Medium | SPEC |
+| `STF-038` | A signature or objection given in the safety console **MUST** stand in the change within 5 s. While the watch cannot be reached, changes of class `S3` and `S4` **MUST** wait, and those of the other classes **MUST** continue. | I, F | High | SPEC |
 
 ### 5.5 Emergency access
 
@@ -241,7 +242,8 @@ The module is an OpenID Connect provider. Studio and other tools of the institut
 | `staff.ListPeople`, `GetPerson` | `staff` | Persons with state, roles and last use | `permission` |
 | `staff.InvitePerson`, `ActivatePerson`, `ResumePerson` | `staff` | Joining and return | `four-eyes` |
 | `staff.SuspendPerson`, `EndPerson` | `staff`, `system` (directory, watch) | Taking away at once | `permission`+`reason` |
-| `staff.AddKey`, `EndKey` | `staff` | Keys of a person | `permission` |
+| `staff.AddKey` | `staff` | Further key of a person: this person signs with an active key, the administrator approves | `four-eyes` |
+| `staff.EndKey` | `staff` | Ends a key | `permission`+`reason` |
 | `staff.PutRole`, `AssignRole` | `staff` | Roles and assignments | `four-eyes` |
 | `staff.EndAssignment` | `staff` | Taking a role away | `permission`+`reason` |
 | `staff.PrepareChange` | `system` (every module) | Opens a change with its content | `none` |
@@ -346,13 +348,14 @@ None.
 | `STF-001/a` | A caller with the cloned voice of a director asks the help desk for a new sign-in | The help desk wants to help | No operation gives access without two keys and presence; the call can only end in an appointment |
 | `STF-002/a` | The cookie and token of a signed-in person were copied to another computer | A request is sent from there | `WLT-2750`; the watch gets a signal |
 | `STF-007/a` | A screen in the operations room, started at 06:00 | A visitor opens the address of a customer on it | Refused: the session can read the four operations of the wall only; at 20:00 it ends |
+| `STF-011/a` | Two access administrators want to give a finance controller, who is on holiday, a further key that they hold themselves | They sign the entry with their own keys | Refused by `staff`, by every part and by the guard: no active key of the finance controller has signed. A new invitation for the same person ID is refused as well |
 | `STF-012/a` | The directory reports at 14:00:00 that a person has left | The person approves a change at 14:01:10 | The session has ended and the signature is refused |
 | `STF-020/a` | A taken-over `staff` part adds the role `finance_controller` to an account of the attacker | The attacker calls `settlement.ApproveBatch` | The engine finds no assignment with two signatures and refuses; the watch reports the change |
 | `STF-022/a` | A person holds the role `finance_operator` | Two access administrators sign the role `finance_controller` for the same person | `RIGHTS_IN_CONFLICT`: the person could prepare and approve adjustments |
 | `STF-027/a` | A new operation of `settlement` has no row in the permission table | A finance controller calls it | It is refused; CI reports the operation before the merge |
 | `STF-031/a` | A person prepared an adjustment and signs in with a second key | The person signs as approver | `SAME_PERSON` |
 | `STF-032/a` | A change of a fee to 1.2% has one signature | A program changes it to 0.2% | The digest differs, the signature is void, and the first signer is told |
-| `STF-033/a` | Two approvers sign a payout batch above the step in the portal | The engine checks | `SECOND_LOOK_MISSING`; after a signature in the console it acts |
+| `STF-033/a` | A finance operator prepares a payout batch above the step; a finance controller approves it in the portal | The engine checks | `SECOND_LOOK_MISSING`; after a finance controller has signed in the console, it acts. The signature of a safety officer would not count |
 | `STF-034/a` | A raise of the daily limit has both signatures at 09:00 | A compliance officer objects at 16:00 | The state is `objected`; the limit stays |
 | `STF-035/a` | A new version of the risk rules, some stricter and some milder | It is prepared | It counts as loosening and waits 24 h |
 | `STF-040/a` | An engineer has access to the procedure "repeat day closing" for 2 h | The engineer tries another procedure | Refused and recorded |
@@ -365,6 +368,7 @@ None.
 | No password at any point | Passwords and codes are what callers and false pages collect | — |
 | The staff directory can take away but not give | A break-in at the directory must not create a finance controller | Decision record |
 | An objection of one person stops a loosening change | One honest person is enough to stop it | Decision record |
+| The approver of the operation gives the second look, not a member of the safety staff | The console protects against a false page. Whether the action is right can be judged only by somebody who knows it, and two persons remain enough | Decision record |
 | Studio is a client, not a source, of sign-in | The more sensitive system must not rely on the less sensitive one | [ADR W-0017](../adr/w-0017-neutral-platform.md) |
 | Presence for the first keys | Faces and voices in video calls can be made by programs | Decision record |
 
@@ -372,5 +376,5 @@ None.
 
 | Class | Actions |
 |---|---|
-| `S3` | Adjustment, reversal, resolution of an unknown outcome and write-off above `staff.moneyStep`; settlement batch and payout at once above the step; payment between accounts of the institution; release of a held payment above the step; payout destination of the institution; credential of a connector; export or bulk action above `staff.personsStep`; merge of parties; approval of a restore step of [recovery](../recovery.md) §4; emergency access; opening of a stopped scope |
-| `S4` | Raising of a limit, step, rate or cap that counts for more than one person; lowering of a fee for a group; weaker risk rule or screening list; new or changed role, assignment or access administrator; new connector version or exit; new receiver of exports or reports; shorter waiting time or retention; new sign-in client; country pack or configuration release with any of these; switch to a wider service level; a new version of the guard's policy |
+| `S3` | Adjustment, reversal, resolution of an unknown outcome and write-off above `staff.moneyStep`; settlement batch and payout at once above the step; payment between accounts of the institution; release of a held payment above the step; payout destination of the institution; credential of a connector; export or bulk action above `staff.personsStep`; merge of parties; approval of a restore step of [recovery](../recovery.md) §4; emergency access; opening of a stopped scope; step to the service level `safe` or `tightened`, and to `normal` when every finding behind the level was dismissed; a version of the guard's policy that loosens nothing |
+| `S4` | Raising of a limit, step, rate or cap that counts for more than one person; lowering of a fee for a group; weaker risk rule or screening list; new or changed role, assignment or access administrator; new connector version or exit; new receiver of exports or reports; shorter waiting time or retention; new sign-in client; country pack or configuration release with any of these; step to the service level `normal` after a confirmed finding; a version of the guard's policy that loosens |

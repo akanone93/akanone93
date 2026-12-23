@@ -159,5 +159,5 @@ These pages show the system as it describes itself. The judgement of the watch s
 | | |
 |---|---|
 | Reads | `migration.GetRun` |
-| Steps | Written notice; full export `migration.StartFullExport` (`S2`) with counts, sums and digests; confirmation of the receiver; legal retention with its end for each kind of data; deletion `migration.ConfirmDeletion` (`S3`); certificate |
+| Steps | Written notice; full export `migration.StartFullExport` (`S3`) with counts, sums and digests; confirmation of the receiver; legal retention with its end for each kind of data; deletion `migration.ConfirmDeletion` (`S3`); certificate |
 | Rules | Before the end of the legal retention the last step shows the date and cannot be used (`WLT-2613`) |

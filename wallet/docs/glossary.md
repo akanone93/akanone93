@@ -88,7 +88,7 @@ Words are used in this meaning in every document, interface, text and name in th
 | Screening | Comparison of names with sanction and other lists |
 | Seal | Signed, linked block over journals that makes later changes visible. Not to be confused with a sealed call |
 | Sealed call | Request and answer that only the app and the cell can open |
-| Second look | Approval given in the safety console, which fetches and shows the content with its own code |
+| Second look | Approving signature given in the safety console, which takes the content from the change stream and shows it with its own code. It is given by the person who may approve the action, not by the safety staff |
 | Service level | What a cell still offers: `normal`, `tightened`, `safe`, `read_only`, `closed` |
 | Settlement | Payment of what is owed between the institution and agents, merchants, billers and networks |
 | Side | Group of authors in the [build plan](build-plan.md) §4.1. Programs that check each other come from different sides ([testing](testing.md) §13.1) |

@@ -90,7 +90,7 @@ Tokens (§3), type (§4), space and heights (§5), corners, lines and shadows (�
 |---|---|---|---|
 | Operations (`WorkspaceLayout`) | Institution, link to Studio, find box, environment, messages, account | Side bar 264 px in groups with counts; folds to 48 px | Find box in the middle |
 | Business (`WorkspaceLayout`) | Company, find box for its own records, "Stop" for administrators, messages, account | Side bar in groups | Name of the company instead of the workspace switch |
-| Safety console (`SafetyFrame`) | "Safety", institution and environment, the button "Stop something", person | Flat list of eleven pages, 216 px | Hatched band at the upper edge, no find box, no link to another portal |
+| Safety console (`SafetyFrame`) | "Safety", institution and environment, the button "Stop something", person | Flat list of at most eleven pages, 216 px | Hatched band at the upper edge, no find box, no link to another portal |
 
 The three frames differ on purpose. Somebody who is asked for a second look must see at once that this is the console and not a page that imitates it. The hatched band is a help for the eye, not a protection; the protection is the address, to which the security key is bound (`STF-033`).
 
@@ -177,7 +177,7 @@ Properties are in the source files. This table says which part to use for what.
 
 | Part | Shows | Rules |
 |---|---|---|
-| `NeedNote` | The class of an action in words: "Needs two people, one of them in the safety console" | The codes `S0` to `S4` never appear on a page |
+| `NeedNote` | The class of an action in words: "Needs a second person, who signs in the safety console" | The codes `S0` to `S4` never appear on a page |
 | `SignSheet` | The complete content, its fingerprint, the effect, one button | §9 |
 | `PhoneSheet` | The content that the phone has to show, the state of the question, the time left | §9.2. Only in the business portal |
 | `Digest` | The first 80 bits of the content's digest as 16 characters of Crockford Base32 in groups of four | Same characters on every page that shows this content |
@@ -273,7 +273,7 @@ Every action of the classes `S1` to `S4` ends with a touch of the security key (
 | `S0` | Dialog with a reason | Reason, then the action. No key: stopping must work at every level |
 | `S1` | Decision dock, if the whole content is on the page; otherwise `SignSheet` | Answer → the dock shows the sentence that is signed → touch → next item |
 | `S2` | `SignSheet` | Complete content → touch. The second person does the same in an own session |
-| `S3` | `SignSheet` in the portal, then the console | The portal says that the second look is missing. It gives no link to the console, only its name |
+| `S3` | `SignSheet` in the portal for the person who prepares, the console for the person who approves | The portal says that the second look is missing. It gives no link to the console, only its name |
 | `S4` | As `S3` | After the last signature the waiting time is visible to all, with the button "Object" |
 
 1. The page fetches the content and its digest, computes the old and new values itself, and shows all of them. Values that did not change are counted.

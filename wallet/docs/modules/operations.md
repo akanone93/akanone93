@@ -540,7 +540,7 @@ A repair of a proof difference (LED-063) carries the reason `proof_repair`, a pr
 
 ## 17. Sensitive actions
 
-This table is the reference for principle P-11. The classes are defined in [staff](staff.md) §4.4: `S0` a reason, `S1` the signature of one person, `S2` two persons, `S3` two persons, one of them in the safety console, `S4` as `S3` with a waiting time in sight of all who may sign. Where two classes stand, the higher one counts above the step named there (`staff.moneyStep`, `staff.personsStep`), above the threshold of the owner module, or where the change loosens a protection. A reason is recorded for every action. "Message" is the message to the customer.
+This table is the reference for principle P-11. The classes are defined in [staff](staff.md) §4.4: `S0` a reason, `S1` the signature of one person, `S2` two persons, `S3` two persons of whom the second signs in the safety console, `S4` as `S3` with a waiting time in sight of all who may sign. Where two classes stand, the higher one counts above the step named there (`staff.moneyStep`, `staff.personsStep`), above the threshold of the owner module, or where the change loosens a protection. A reason is recorded for every action. "Message" is the message to the customer.
 
 | Action | Operation | Prepares | Approves | Class | Message |
 |---|---|---|---|---|---|
@@ -583,6 +583,7 @@ This table is the reference for principle P-11. The classes are defined in [staf
 | Rotate a connector credential | `connector.RotateCredential` | engineer | guard_admin | `S3` | none |
 | New connector version or exit | registration at the guard ([guard](guard.md) §4.7) | engineer | guard_admin | `S4` | none |
 | Payout destination of the institution | `guard.RegisterDestination` | finance_operator | finance_controller | `S3` | none |
+| End a payout destination | `guard.EndDestination` | finance_operator or finance_controller | — | `S1` | To the owner |
 | Cancel a movement | `movement.Cancel` | support_lead | — | `S1` | Cancelled |
 | Resolve an unknown outcome | `movement.Resolve` | finance_operator | finance_controller | `S2`, `S3` | Result |
 | Reverse a movement | `movement.Reverse` | finance_operator | finance_controller | `S2`, `S3` | Reversed, with reason |
@@ -621,6 +622,7 @@ This table is the reference for principle P-11. The classes are defined in [staf
 | Report to an authority | `report.PrepareSubmission`, `report.ApproveSubmission` | finance_operator | compliance_officer | `S2` | none |
 | Approve a migration run or wave | `migration.ApproveRun`, `migration.AdvanceWave` | finance_operator | finance_controller | `S3` | Notice of the plan |
 | Sign opening balances; go back; delete the data of an institution | `migration.SignOpeningBalances`, `migration.RollbackRun`, `migration.ConfirmDeletion` | finance_operator | finance_controller | `S3` | none |
+| Hand over all data when an institution leaves | `migration.StartFullExport` | finance_operator | finance_controller | `S3` | none |
 | Open, pause or end an institution | `config.SetInstitutionStatus` | institution_admin | compliance_officer | `S3` | Notice where the law asks |
 | Export customer data | `ops.RequestExport` | support_lead | compliance_officer | `S2`, `S3` | none |
 

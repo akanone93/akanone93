@@ -455,7 +455,7 @@ All of them: [operations portal](../ui/operations-portal.md). Merchants see thei
 | `STL-014/a` | Unsettled ETB 500.00, reserve ETB 300.00, wallet ETB 200.00 | A chargeback of ETB 1,350.00 arrives | 500.00, 300.00 and 200.00 are taken; ETB 350.00 stand on `1320` |
 | `STL-015/a` | The same merchant, reserve share 0 | The next day brings net payments of ETB 2,000.00 | ETB 350.00 are recovered, ETB 1,650.00 are paid |
 | `STL-016/a` | Minimum ETB 100.00 | A batch gives ETB 64.50 | `carried`; the next batch begins with ETB 64.50 |
-| `STL-021/a` | A batch of ETB 900,000.00 is above the step | Two approvers sign in the operations portal | `WLT-2759`; the batch stays `held` until one of them signs in the safety console |
+| `STL-021/a` | A batch of ETB 900,000.00 is above the step | Finance operator and finance controller sign in the operations portal | `WLT-2759`; the batch stays `held` until a finance controller signs in the safety console |
 | `STL-023/a` | The answer to a payout of ETB 12,000.00 is lost | The next cut-off comes before the bank has answered | The new batch does not contain the ETB 12,000.00; the enquiry finds the transfer, and the first batch is `paid` once |
 | `STL-025/a` | A payout of ETB 8,000.00 was completed | The bank returns it, because the account was closed | A line `return` of ETB 8,000.00 stands in the next batch; the account waits for a new confirmation |
 | `STL-028/a` | A new merchant with the timing `delayed` | The owner asks for ETB 1,500.00 at once | `WLT-1254` with the date of the next payout |

@@ -26,7 +26,7 @@ What an attacker wants, and what must come together for it. No single part is en
 | H6 | Foreign code runs in `live` | Two builders **and** two approvers, or a fault in accepted code | Each part has only its own abilities; guard and watch come from another line |
 | H7 | Protection is loosened | Two staff keys **and** 24 h without an objection | Shown to all who may sign; hard bounds in the program |
 | H8 | Everything is destroyed or held to ransom | The cell, the archive **and** the distant copy | Three administrations; nothing in the archive can be deleted |
-| H9 | Staff are deceived into approving | Two people **and** the safety console | Amount and receiver are part of the signature; steps and waiting times |
+| H9 | Staff are deceived into approving | Two people, although the second reads amount and receiver on the independent display of the safety console | Amount and receiver are part of the signature; steps and waiting times |
 | H10 | Keys are stolen | — (keys never leave the device) | Use is limited in number and recorded by the device; stopped with the part |
 | H11 | The platform or a plugin is turned against customers | The platform's signing **and** the institution's release approval | Confirmation and PIN are shown by the app itself, not by a plugin; foreign releases are found within 60 s |
 | H12 | The protection itself is turned against the bank | The watch | It can stop service, not take money; two staff open again |
@@ -94,7 +94,7 @@ They share one property: **none can order a payment.** They can ask the engine f
 
 | Taken | Gives | Does not give | Worst case | Shown by, within |
 |---|---|---|---|---|
-| Watch | False cover, stops, silence | Permits, confirmations, lifting a stop | Service stops. False balances that an intruder in the engine creates could leave within caps: both must be taken | Second place, day comparison with the bank |
+| Watch | False cover, stops, silence; a false page or a missing signature at the second look | Permits, confirmations, signatures of staff, lifting a stop | Service stops. False balances that an intruder in the engine creates could leave within caps: both must be taken | Second place, day comparison with the bank |
 | Archive's administrator | Encrypted copies | Changing or deleting; the keys | Nothing | Weekly check of the locks |
 | Release line, one builder | One false digest | A release: the second builder differs | A release is late | At once |
 | Release line, all of it | False programs for the cells | Guard, PIN service, gates and watch, which have other signers and another date | As `engine`, `people` and `identity` together: personal data at the permitted rates; no money out | Watch: 60 s |
@@ -109,7 +109,7 @@ They share one property: **none can order a payment.** They can ask the engine f
 | Taken or acting | Worst case | Why not more |
 |---|---|---|
 | One member of support staff | Reads customers one after the other, with a reason, seen by the customer | Rate, reason, decoys, no money without a second person |
-| Two colluding staff of finance | One adjustment below the step after the other, up to the day cap of the class `staff`; only back to origins or to registered accounts | Second look above the step; new accounts wait 24 h in sight of all |
+| Two colluding staff of finance | Adjustments and payouts up to the day cap of the class `staff`; only back to origins or to registered accounts | The guard counts every amount against this cap; new accounts wait 24 h in sight of all; above `ops.adjustmentLimit` a third person signs. The second look does not help here: it protects against false pages, not against the approver |
 | An administrator of the database | Can stop the database. Reads movement data without names | No person can sign in to it; roles change only by migration; every change without cause is found |
 | Two access administrators | Give a third person rights after 24 h in sight of all others | One objection ends it |
 | Two custodians of keys | A ceremony at a wrong time, recorded by the device and seen by the watch | They administer nothing else |
@@ -138,6 +138,7 @@ Pairs that lead to harm H1 to H3, and the limit that is left. They differ in zon
 | `gate` alone, as the strongest single part | Orders at one external system without any permit | 8 s. Therefore: (1) the smallest program of all, without parsing of foreign answers beyond registered fields; (2) its key signs at most the registered number a minute in the device; (3) the bank or network sets a limit for each minute and day on its side where it offers one; (4) the settlement account holds only what the next hours need |
 | `people` + `identity` | Personal data with matching sessions | Rate of the key service |
 | Two staff + `portal` | Actions below the step | Day cap of the class `staff` |
+| `portal` + `watch` | Two staff see the same false page twice and sign an action above the step | Day cap of the class `staff`; only back to origins or to registered destinations, which wait 24 h |
 | Platform signing + `api` | False pages and content of calls of active customers | No confirmation |
 | Watch + archive + second place | Traces of one cell can be changed | Three administrations; the distant copy |
 

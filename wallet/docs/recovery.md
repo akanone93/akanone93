@@ -82,7 +82,7 @@ flowchart TB
 | 5 Restore | Databases to the point of trust from the archive. Every restored day is compared with its roots | `S3` |
 | 6 Replay | §4.1 | — |
 | 7 Compare | Statements of banks and networks, card processor, float of agents, receipts on phones | — |
-| 8 Open | Level `safe`. Then `tightened` and `normal`, each after its checks and with `S4` | `S3`, `S4` |
+| 8 Open | Level `safe`, then `tightened`, each after its checks; `normal` after `staff.loosenWait` in sight of all | `S3`, for `normal` `S4` |
 
 A second empty cell is always prepared: images, network and database servers of step 3 are created every night, tested and thrown away, so that the first hour of an emergency does not consist of finding out what no longer works.
 
@@ -133,7 +133,7 @@ The app and USSD show a text for each level, written in advance in every languag
 |---|---|
 | Plugin platform | The app opens with the last plugins. If the gateway is missing, the phone reaches `api` through a second address of the cell with the same sealed calls. New releases wait |
 | Release line | Nothing for running parts. A program that ends is started again from the store of the machine, with its approved build |
-| Watch | Reduced caps after 10 min, `safe` after 60 min |
+| Watch | Reduced caps after 10 min, `safe` after 60 min. Actions of the classes `S3` and `S4` wait for their second look (`STF-038`) |
 | Guard, PIN service | [guard](modules/guard.md) §4.8. Without the PIN service, confirmation with biometrics continues |
 | A gate or external system | Only what needs this system waits |
 | `people` | Payments inside continue; names show as saved on the phone; messages wait |
@@ -160,7 +160,7 @@ Every procedure is a tested program step of `walletctl`, not a text to be typed.
 | `cell.restore` | Restores to a minute and compares with the roots | `S3` |
 | `cell.replay` | Replay by proof with its report | `S3` |
 | `cell.compare` | Comparison with outside statements | `S2` |
-| `cell.level` | Changes the service level | `S3`, up to `normal` `S4` |
+| `cell.level` | Changes the service level | `S3`, up to `normal` `S4`. If every finding behind the level was dismissed, then `S3` is enough for `normal` as well |
 | `books.undo` | Undoes the movements of a list that the damage report calls `false` | `S3` |
 | `people.inform` | Prepares the messages to the persons concerned | `S3` |
 | `day.repeat` | Repeats a stopped day closing | `S2` |

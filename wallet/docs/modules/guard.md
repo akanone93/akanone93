@@ -104,7 +104,7 @@ stateDiagram-v2
 | `active` | `quiet` | The PIN service reports a PIN set by recovery, or the phone number was changed |
 | `quiet`, `active` | `ended` | The device was removed, the person asked for it, an emergency stop, or a newer key of the same device |
 
-A destination goes from `waiting` to `active` after `guard.destinationWait`, and to `ended` at once when its owner or two staff end it. A mandate is `active` until it ends by date, number, revocation by the person or closing of the account.
+A destination goes from `waiting` to `active` after `guard.destinationWait`, and to `ended` at once when its owner or one person of staff ends it, also while it waits. Ending takes away and never needs a second person (`GRD-014`). A mandate is `active` until it ends by date, number, revocation by the person or closing of the account.
 
 ## 4. How it works
 
@@ -137,7 +137,7 @@ Steps 1 to 8 read; only step 9 writes. A refusal is written as well. The guard n
 | `card` | Statement of the card connector for this request; card in the register of the watch's cover for the payer; caps for cards |
 | `origin` | Inbound statement of the original payment; destination equals its origin; sum of refunds not above the original |
 | `rule` | Only to a registered `destination`, only for the types of [proofs](../contracts/proofs.md) §13.2, within the cap of the destination |
-| `staff` | Two signatures of different staff with the right for this type, over the digest of this content; only to a registered destination or back to the origin |
+| `staff` | Two signatures of different staff with the right for this type, over the digest of this content; above `guard.staffStep` the approving one with the web origin of the safety console; only to a registered destination or back to the origin |
 | `inbound` | Only the exit `wallet` of the connected mode has this class (§4.9): statement of the connector, genuine and used once; the money goes to the wallet that it names |
 
 A payee's name cannot be computed. For an outside destination the evidence contains the signed payee statement of the connector that was asked ([proofs](../contracts/proofs.md) §8.2). The guard compares its hash with the name that the person confirmed. A name that no connector has confirmed must be marked so in the content.
@@ -252,6 +252,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | `GRD-006` | A new permit for a movement whose first request may have been executed **MUST NOT** be given before the first permit has expired, the connector's signed statement says that it was not executed, and the statement of the gate does not contradict it. | P, F, S | High | SPEC |
 | `GRD-007` | For an outside destination with a named payee, the guard **MUST** compare the confirmed name with the payee statement of the connector. If there is none, then the content **MUST** say that the name was not checked. | S, E | High | SPEC |
 | `GRD-008` | The table of movement types, classes and exits **MUST** be compiled into the program from [proofs](../contracts/proofs.md) §13.2. It **MUST NOT** be changeable by configuration. | U, S | High | SPEC |
+| `GRD-009` | For an instruction of the class `staff` above `guard.staffStep` the guard **MUST** refuse unless an approving signature carries the web origin of the safety console. It **MUST** use its own step, whatever class the engine names. | S, U | High | SPEC |
 
 ### 5.2 Registers
 
@@ -263,7 +264,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | `GRD-013` | A new or changed destination **MUST** wait `guard.destinationWait` before its first use, and its owner **MUST** be told at every known address at once. | I, E | High | SPEC |
 | `GRD-014` | Ending a key, mandate, rule or destination **MUST** act at once and **MUST** need no evidence beyond the signed request of the part that owns it: taking away is never refused. An approver who has ended **MUST NOT** lower the number of approvers that the rule of the company asks for. | S, F | High | SPEC |
 | `GRD-015` | When a person starts the emergency stop, no permit for this person **MUST** be given from 5 s afterwards. | E, F | High | SPEC |
-| `GRD-016` | The register of staff keys **MUST** be built only from entries with two valid signatures of access administrators, starting from the list of the key ceremony. | S, U | High | SPEC |
+| `GRD-016` | The register of staff keys **MUST** be built only from entries with the signatures that [proofs](../contracts/proofs.md) §4 names for their kind, starting from the list of the key ceremony. Entries for the group `guard` **MUST** act only after `guard.loosenWait` in sight of all who may sign a policy. | S, U | High | SPEC |
 | `GRD-017` | More new approval keys in an hour than the cap `new_keys_hour` **MUST** put all of them in a waiting list and raise an alarm; the keys known before continue. | S, L | High | SPEC |
 | `GRD-018` | The guard **MUST** accept the lift of an emergency stop only with evidence that it checks itself: two staff signatures, or `approve+` of this person with a key that was active before the stop. | S, U | High | SPEC |
 
@@ -284,7 +285,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `GRD-030` | A policy **MUST** act only with signatures of two different staff with the right `wallet.guard.policy`, who belong to the administrators of guard and PIN service. | S, U | High | SPEC |
+| `GRD-030` | A policy **MUST** act only with signatures of two different staff with the right `wallet.guard.policy`, who belong to the administrators of guard and PIN service, both given with the web origin of the safety console. | S, U | High | SPEC |
 | `GRD-031` | A policy that raises a cap, shortens a waiting time or lengthens a silence **MUST** wait `guard.loosenWait` after its second signature, be shown to all who may sign, and be stopped by the objection of any one of them. | S, E | High | SPEC |
 | `GRD-032` | A policy that only lowers **MUST** act within 5 s after its second signature. | S, F | High | SPEC |
 | `GRD-033` | The hard bounds of §9 **MUST** be part of the program. A policy outside them **MUST** be refused, whoever signed it. | S, U | High | SPEC |
@@ -340,12 +341,13 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | `guard.RegisterMandate`, `EndMandate` | `system` (`engine`) | Mandates with their confirmation | `none` |
 | `guard.RegisterCompanyRule` | `system` (`business`) | Approval rule of a company with its evidence | `none` |
 | `guard.EndCompanyApprover` | `system` (`business`) | Take an approver or a technical user out of the register at once | `none` |
-| `guard.RegisterDestination`, `EndDestination` | `system` (`engine`), `staff` | Payout accounts | `four-eyes` |
+| `guard.RegisterDestination` | `system` (`engine`), `staff` | Payout account | `four-eyes` |
+| `guard.EndDestination` | `system` (`engine`), `staff` | Ends a payout account at once, also while it waits | `permission`+`reason` |
 | `guard.ListDestinations` | `staff` | Payout accounts with owner, evidence, waiting time and state; the account masked | `permission` |
 | `guard.ApplyStaffKeys` | `system` (`staff`) | Entries of the staff key list | `none` |
 | `guard.PutCover` | `system` (watch) | Cover statements | `none` |
 | `guard.PutStop` | `system` (watch) | Stop orders | `none` |
-| `guard.ProposePolicy`, `SignPolicy`, `ObjectPolicy` | `staff` | New policy, signatures, objection | `four-eyes` |
+| `guard.ProposePolicy`, `SignPolicy`, `ObjectPolicy` | `staff` | New policy, signatures; objection to a policy or to a new administrator of the guard (`GRD-016`) | `four-eyes` |
 | `guard.GetPolicy`, `GetState`, `ListRefusals` | `staff`, `system` (watch) | Values in force, counters against caps, refusals | `permission` |
 
 ## 7. Events
@@ -389,6 +391,7 @@ They are part of the signed policy of the guard, not of the configuration of the
 |---|---|---|---|---|
 | `guard.quietPeriod` | 72 h | 24–168 h | Institution | Four-eyes |
 | `guard.destinationWait` | 24 h | 4–168 h | Institution | Four-eyes |
+| `guard.staffStep` | 1 daily product limit | 0–10 limits | Institution | Four-eyes |
 | `guard.loosenWait` | 24 h | 24–168 h | Installation | Four-eyes |
 | `guard.coverWait` | 3 s | 1–10 s | Institution | Four-eyes |
 | `guard.coverAllowance` | 5% of the daily product limit | 0–10% | Institution | Four-eyes |
@@ -404,7 +407,7 @@ They are part of the signed policy of the guard, not of the configuration of the
 |---|---|---|
 | `wallet.guard.view` | See state, counters, refusals and policy | `guard.GetPermit`, `ListDestinations`, `GetPolicy`, `GetState`, `ListRefusals` |
 | `wallet.guard.policy` | Sign a policy, object to one. Only administrators of guard and PIN service | `guard.ProposePolicy`, `SignPolicy`, `ObjectPolicy` |
-| `wallet.guard.destination` | Prepare or approve a payout destination of the institution | `guard.RegisterDestination`, `EndDestination` |
+| `wallet.guard.destination` | Prepare, approve or end a payout destination of the institution | `guard.RegisterDestination`, `EndDestination` |
 
 ## 11. App pages
 
@@ -432,6 +435,7 @@ They are part of the signed policy of the guard, not of the configuration of the
 | `GRD-005/a` | One confirmation; two instances of the guard | The engine sends two instructions with different request keys for it in the same millisecond | One permit; the other answer is `ALREADY_USED` |
 | `GRD-006/a` | A permit was given and the network did not answer | The engine asks for a second permit for the same movement | Refused until the first has expired and the connector has signed that it was not executed |
 | `GRD-007/a` | The connector answered the name "Sara Bekele"; the engine showed the customer "Abebe Bikila" | The customer confirms | `CONTENT_DIFFERS`, because the hash of the name is not that of the payee statement |
+| `GRD-009/a` | Engine and operations portal are taken over; two members of finance were deceived into signing a payout of ETB 3,000,000 in the portal | The engine sends the instruction with both signatures and names class `S2` | `EVIDENCE_INVALID`: the amount is above the guard's own step and no signature comes from the console |
 | `GRD-011/a` | A person sets a new PIN through recovery at 10:00 | At 10:30 a transfer above the quiet cap is confirmed | `CAP_REACHED` with the time 72 h later; a small transfer succeeds |
 | `GRD-013/a` | A merchant's payout account is changed by a taken-over module without the merchant's confirmation | The entry reaches the guard | Refused with `EVIDENCE_INVALID`. With a genuine confirmation it waits 24 h and the merchant is told at once |
 | `GRD-020/a` | An intruder writes a journal of ETB 1,000,000 into the ledger for a wallet of his own | He confirms a transfer to another bank correctly on his own phone | The watch does not count the journal; the answer is `NOT_COVERED` |

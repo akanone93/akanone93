@@ -68,7 +68,7 @@ Numbers `OP-n` and `SC-n` are names and have gaps. A new page takes a free numbe
 | Values | those that the action needs | same | same | same | same |
 | Effect | one sentence | what changes, message to the customer | same, and what it would have done where a trial exists | same | same |
 | Signature of the person who starts | — | `SignSheet` | `SignSheet` | `SignSheet` | `SignSheet` |
-| Further signatures | — | — | one on OP-06 | one on OP-06, one in the console | same, then the waiting time |
+| Approving signature | — | — | on OP-06 | in the safety console | same, then the waiting time |
 | Afterwards | done at once | done at once | OP-06 stays open and shows who can sign, as roles | same | same, with the time at which it acts |
 
 An answer to a queue item uses the decision dock instead of the sheet where the class is `S1` (`UIX-034`). The page says after every action what has happened and what the customer has been told.
@@ -140,7 +140,7 @@ An entry, a tab or a group that the person cannot open is not shown. Most roles 
 
 Counts stand at Work, Changes, Applications, Differences and Risk, and count only what the person can do. They are the only numbers in the navigation.
 
-The console has a flat list of its eleven pages, in the order of their numbers.
+The console has a flat list of its eleven pages, in the order of their numbers. Persons outside the group `safety` see only those that `SAF-066` opens for them.
 
 ## 4. What an ID opens
 

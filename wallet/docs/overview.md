@@ -39,7 +39,7 @@ The system is built for the day on which an attacker is inside. It is cut into s
 | Business user (maker, approver, viewer, administrator) | Pay suppliers and salaries, collect invoices, control who may do what |
 | Partner | Offer a mini app inside the super-app under the institution's control |
 | Bank staff | Serve customers, review cases, control risk, settle, report, configure |
-| Safety staff | See what the watch has found, stop, give the second look, lead a recovery |
+| Safety staff | See what the watch has found, stop, object to large and loosening changes, lead a recovery |
 | Institution administrator | Set up brand, products, limits, staff and connectors |
 | Installation operator | Run the software for one or many institutions |
 | Regulator and auditor | Receive reports and evidence; check a day with the public keys alone |
@@ -82,7 +82,7 @@ All areas below are part of the first release and have the same priority. The bu
 | Super-app (Android, iOS) | Customers, agents, merchants, business users | Sealed calls through the platform's gateway, or through a second address of the cell |
 | USSD | Customers and agents without a smartphone | The relay `ussd` stands on the operator's line and seals the PIN; the platform renders the same plugins as menus |
 | Operations portal | Staff | Its own web address inside the staff network |
-| Safety console | Safety staff | Its own web address in the safety zone |
+| Safety console | Safety staff; administrators of the guard; staff who approve large or loosening actions, for this one page | Its own web address in the safety zone |
 | Business portal | Companies, merchants | Its own web address, with the customer sign-in |
 | Partner interface | Merchants' and partners' servers | HTTPS interface with signed requests |
 | Agent and merchant terminals | Agents, merchants | A supported phone or a certified terminal through a connector |

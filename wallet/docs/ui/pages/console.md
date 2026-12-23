@@ -2,6 +2,16 @@
 
 The console is not a part of the operations portal. It has its own address, its own sign-in, its own frame and its own copy of the kit ([extensions](../portal-ui-extensions.md) §5 and §17.6), and it works while the cell and its portals are down. Rules behind the pages: [watch](../../modules/watch.md), [guard](../../modules/guard.md), [recovery](../../recovery.md).
 
+Who gets in (`SAF-066`):
+
+| Person | Pages |
+|---|---|
+| Group `safety` | All |
+| Group `guard` | SC-04, SC-10, SC-11 |
+| Staff of the cell with a right that approves an action of the classes `S3` or `S4` | SC-04, with the changes that this person may sign |
+
+The navigation shows only the pages that the person may open.
+
 What differs from the common behaviour in [operations portal](../operations-portal.md):
 
 - Every value comes from the watch and its archive, or from the guard. If one of them does not answer, its field says so; nothing is taken from the cell instead.
@@ -17,7 +27,7 @@ What differs from the common behaviour in [operations portal](../operations-port
 |---|---|
 | Reads | `watch.GetState`, `watch.ListFindings`, `guard.GetState` |
 | Shows | Service level as `LevelScale` with since when and why; one sentence: "Everything proven up to 14:32:05"; findings that are open, highest first; active stops; exits against their caps; delay of each source as `MinuteStrip`; state of the second place; known weaknesses of the cell |
-| Actions | "Stop something" SC-02; "Narrower level" `watch.Stop` (`S0`); "Wider level" `watch.ProposeLift` (`S2`) |
+| Actions | "Stop something" SC-02; "Narrower level" `watch.Stop` (`S0`); "Wider level" `watch.ProposeLift` (`S3`, `S4` up to `normal` after a confirmed finding) |
 | Rules | A calm page is dark and nearly empty. Light appears only for "proven", colour only for a finding |
 | Phone | Level, findings, stop button; the rest below |
 
@@ -29,7 +39,7 @@ What differs from the common behaviour in [operations portal](../operations-port
 |---|---|
 | Reads | `watch.GetState`, `watch.GetRecovery` |
 | Shows | What can be stopped, from small to large: person, account, key, connector, exit, part, module, build, cell. For the choice: what stops, what goes on, how many payments are under way, who will be called. Below it the active stops with order number, time, confirmed by which parts and after how many milliseconds |
-| Actions | "Stop" `watch.Stop` (`S0`) with a reason from a short list or an own text; "Prepare the lift" `watch.ProposeLift` (`S2`), "Sign the lift" `watch.SignLift` (`S2`) with `wallet.watch.lift` |
+| Actions | "Stop" `watch.Stop` (`S0`) with a reason from a short list or an own text; "Prepare the lift" `watch.ProposeLift` (`S3`), "Sign the lift" `watch.SignLift` (`S3`) with `wallet.watch.lift` |
 | Rules | At most two presses and the reason. No second person, no long text, no question "Are you sure". A stop of a person is marked with the own stop of the person, which staff lift only together with a check (`SAF-037`). A lift shows the finding that led to the stop and is not offered while `watch.liftWait` runs |
 | Faults | A part that does not confirm is named with "Is being cut off at the network" and the time |
 
@@ -46,14 +56,14 @@ What differs from the common behaviour in [operations portal](../operations-port
 
 ### SC-04 Second look
 
-`/changes`, `/changes/:id` · Change · `wallet.watch.second_look`
+`/changes`, `/changes/:id` · Change · every person who may sign one of the changes; `wallet.watch.second_look` for all of them
 
 | | |
 |---|---|
-| Reads | `watch.GetChange` |
-| Shows | Changes that need a signature here, by the time they end. For one change: every field that changes with old and new value, computed in the console from the complete content; amounts written out in words as well; digest in groups; signatures given, with time and origin; evidence as a list of digests; for class `S4` the time left to object |
-| Decisions | "Sign", "Object": `watch.SignChange` (`S1`) |
-| Rules | The console shows no title, text or picture that a portal has made. It says "The reason was written by the person who asks" above the reason. If the old value of the content differs from the value that the watch knows, then the field is marked and signing is not offered |
+| Reads | `watch.ListChanges`, `watch.GetChange` |
+| Shows | Changes that need a signature here, by the time they end. For one change: every field that changes with old and new value, computed in the console from the complete content; amounts written out in words as well; digest in groups; signatures given, with time and origin; evidence as a list of digests; what the watch knows itself: "No money ever went to this account", "Third request of this person this month"; for class `S4` the time left to object |
+| Decisions | "Sign" `watch.SignChange` (`S1`), "Object" `watch.ObjectChange` (`S1`). A person of the group `safety` is offered only "Object" |
+| Rules | The console shows no title, text or picture that a portal has made. The reason appears as its code; the text of the person who asks stays in the portal, because it can name a customer. Persons, accounts and files appear with the ID that the portal shows beside the name. If the old value of the content differs from the value that the watch knows, then the field is marked and signing is not offered |
 | Phone | Reading and objecting are possible; signing needs the security key, on a phone as well |
 
 ### SC-05 Money
@@ -118,8 +128,8 @@ What differs from the common behaviour in [operations portal](../operations-port
 | | |
 |---|---|
 | Reads | `guard.GetPolicy` |
-| Shows | Caps, waiting times and silences in force, each with its hard bound as `CapBar`; proposal with `Diff`; signatures; time from which it acts; what the largest loss of the [breach analysis](../../breach-analysis.md) would be before and after |
-| Actions | "Propose" `guard.ProposePolicy` (`S2`), "Sign" `guard.SignPolicy` (`S2`), "Object" `guard.ObjectPolicy` with `wallet.guard.policy` |
+| Shows | Caps, waiting times and silences in force, each with its hard bound as `CapBar`; proposal with `Diff`; signatures; time from which it acts; new administrators of the guard while they wait; what the largest loss of the [breach analysis](../../breach-analysis.md) would be before and after |
+| Actions | "Propose" `guard.ProposePolicy` (`S3`, `S4` if it loosens), "Sign" `guard.SignPolicy` (`S3`, `S4`), "Object" `guard.ObjectPolicy` with `wallet.guard.policy` |
 | Rules | Only administrators of guard and PIN service can sign. A value outside its hard bound cannot be entered |
 
 ### SC-11 Exits
@@ -141,7 +151,7 @@ What differs from the common behaviour in [operations portal](../operations-port
 |---|---|
 | Reads | `watch.BeginSignIn`, `watch.FinishSignIn` |
 | Shows | The hatched band with "Safety", name of the institution and environment, service level as the watch knows it, age of the own list of keys, one button "Sign in with your key" |
-| Actions | "Sign in with your key" → the browser asks for the key with a check of the person → SC-01, or the page that was asked for. "Sign out" stands in the frame of every page: `watch.EndSession` |
-| Rules | The page works while the cell, its staff module and its portal are stopped (`SAF-064`). Only persons of the group `safety` get in. A session of the operations portal does not count here, nor the reverse. The key is bound to this address, so that a page that imitates the console gets no answer that is good here. Nobody is sent to this page by a link: the address stands on a card at the place of work |
+| Actions | "Sign in with your key" → the browser asks for the key with a check of the person → the page that was asked for, otherwise SC-01, for the group `guard` SC-10, for approvers of the cell SC-04. "Sign out" stands in the frame of every page: `watch.EndSession` |
+| Rules | The page works while the cell, its staff module and its portal are stopped (`SAF-064`). Who may not open any page is refused here with the same sentence as a wrong key. A session of the operations portal does not count here, nor the reverse. The key is bound to this address, so that a page that imitates the console gets no answer that is good here. Nobody is sent to this page by a link: the address stands on a card at the place of work |
 | Faults | "The key was not accepted" for every reason. If the copy of the list of keys is older than 24 h, then the page names its age, and the sign-in still works (`SAF-065`) |
 | Phone | Same page. A managed phone with its authenticator counts as a key |

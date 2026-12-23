@@ -133,7 +133,7 @@ Common behaviour, meaning of the rows and navigation: [operations portal](../ope
 |---|---|
 | Reads | `ops.ListBulk`, `ops.GetBulk` |
 | Steps | Action from the permitted ones; file, read and checked in the page; result of the check for each row; effect in numbers and money; signatures; course and result for each row |
-| Actions | "Send for signatures" `ops.PrepareBulk` (`S1`); "Sign" `ops.ApproveBulk` (`S2`) |
+| Actions | "Send for signatures" `ops.PrepareBulk` (`S1`); "Sign" `ops.ApproveBulk` (`S2`, `S3` above `staff.personsStep` persons) |
 | Rules | The signature covers the digest of the file. A file with one wrong row is not accepted as a whole; the wrong rows can be downloaded with their reason |
 
 ### OP-106 Exports
