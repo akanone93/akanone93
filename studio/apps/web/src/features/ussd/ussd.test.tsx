@@ -120,3 +120,82 @@ describe("routes and menu", () => {
     expect(moved([1, 2, 3], 2, 0)).toEqual([3, 1, 2]);
   });
 });
+
+describe("connections", () => {
+  // Verifies: STU-141.
+  test("creates a connection from a profile and keeps the secret out of the page [STU-141]", async () => {
+    const sent: unknown[] = [];
+    open("/connections", { permissions: ["ussd.view", "ussd.adapters.manage"], ussd: { sent } });
+    await screen.findByText("No connection is configured yet.", {}, slow);
+    type("Connection name", "Primary");
+    type("Endpoint", "https://gw.example");
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "s3cret" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create connection" }));
+    await screen.findByText("/ussd/in/abc123");
+    expect(sent).toEqual([
+      { create: "Primary", values: { url: "https://gw.example" }, secrets: { password: "s3cret" } },
+    ]);
+    expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe("");
+  });
+
+  // Verifies: STU-141.
+  test("keeps a stored secret on edit and says the change waits for approval [STU-141]", async () => {
+    const sent: unknown[] = [];
+    open("/connections", {
+      permissions: ["ussd.view", "ussd.adapters.manage"],
+      ussd: { sent, pendingApproval: "apr1", connections: [{ id: "a1", name: "Primary", secretsSet: ["password"] }] },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }, slow));
+    screen.getByText("Set. Type a new value to replace it.");
+    type("Endpoint", "https://other.example");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Waiting for approval");
+    expect(sent).toEqual([{ update: "Primary", secrets: {}, version: 1 }]);
+  });
+
+  // Verifies: STU-145, USSD-037.
+  test("warns about an endpoint outside the residency region without blocking [STU-145]", async () => {
+    open("/connections", {
+      permissions: ["ussd.view", "ussd.adapters.manage"],
+      ussd: { connections: [{ id: "a1", name: "Primary", outside: true, problem: "no route" }] },
+    });
+    expect((await screen.findByRole("note", {}, slow)).textContent).toContain("PLX-6312");
+    screen.getByText("Not ready: no route");
+    expect(screen.getByRole("button", { name: "Edit" }).getAttribute("aria-disabled")).not.toBe("true");
+  });
+});
+
+describe("server runtimes", () => {
+  const admin = { permissions: ["ussd.runtimes.manage"], installationAdmin: true };
+
+  // Verifies: STU-144.
+  test("enrols a runtime from the printed request for the chosen apps [STU-144]", async () => {
+    const sent: unknown[] = [];
+    open("/runtimes", { ...admin, ussd: { sent } });
+    await screen.findByText("No runtime is enrolled yet.", {}, slow);
+    type("Enrolment request printed by the ussd role", "plux-enrol:abc");
+    type("Name (lower-case letters, digits, hyphens)", "ussd-1");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Shop" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enrol runtime" }));
+    await waitFor(() => expect(sent).toEqual([{ enrol: "ussd-1", request: "plux-enrol:abc", apps: ["app1"] }]));
+  });
+
+  // Verifies: STU-144.
+  test("names the effect before a runtime is revoked [STU-144]", async () => {
+    const sent: unknown[] = [];
+    open("/runtimes", { ...admin, ussd: { sent, runtimes: [{ id: "r1", name: "ussd-1" }] } });
+    fireEvent.click(await screen.findByRole("button", { name: "Details" }, slow));
+    type("Reason for revoking", "key lost");
+    fireEvent.click(screen.getByRole("button", { name: "Revoke runtime" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Revoke ussd-1?" });
+    expect(dialog.textContent).toContain("stops serving its apps at once");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Revoke runtime" }));
+    await waitFor(() => expect(sent).toEqual([{ revoke: "r1", reason: "key lost" }]));
+  });
+
+  // Verifies: STU-144.
+  test("is refused to someone who does not administer the installation [STU-144]", async () => {
+    open("/runtimes", { permissions: ["ussd.runtimes.manage"] });
+    await screen.findByText("You do not have access", {}, slow);
+  });
+});

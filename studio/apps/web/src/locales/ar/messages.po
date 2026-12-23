@@ -6978,17 +6978,17 @@ msgstr "يحتاج كل متغير إلى قيمة من نوع الخاصية ({
 msgid "style.eccentricity"
 msgstr "اللامركزية"
 
-#. Button.
-#. js-lingui-explicit-id
-#: apps/web/src/features/ussd/ussd.messages.ts
-msgid "ussd.edit"
-msgstr "تعديل"
-
 #. Command group heading.
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
 msgid "cmd.group.edit"
 msgstr "تحرير"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.edit"
+msgstr "تعديل"
 
 #. Why a snapshot was made: an edit was saved.
 #. js-lingui-explicit-id
@@ -13823,16 +13823,16 @@ msgstr "أو تابع باستخدام"
 msgid "approvals.fieldStages"
 msgstr "الترتيب"
 
-#. Column heading.
-#. js-lingui-explicit-id
-#: apps/web/src/features/ussd/ussd.messages.ts
-msgid "ussd.colOrganisation"
-msgstr "المؤسسة"
-
 #. Command group heading.
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
 msgid "cmd.group.organisation"
+msgstr "المؤسسة"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colOrganisation"
 msgstr "المؤسسة"
 
 #. Label of the organisation switcher.

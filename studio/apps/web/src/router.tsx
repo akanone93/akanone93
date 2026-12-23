@@ -495,16 +495,32 @@ const adminRoutes = [
 ];
 
 /** The text channel pages of an organisation (STU-139 to STU-145). */
-function ussdRoute<const P extends string>(path: P, component: "ShortCodesPage" | "RoutesPage", permission: string) {
+function ussdRoute<const P extends string>(
+  path: P,
+  component: "ShortCodesPage" | "RoutesPage" | "ConnectionsPage" | "ChannelSettingsPage" | "RuntimesPage",
+  permission: string,
+  installationOnly = false,
+) {
   return createRoute({
     getParentRoute: () => orgRoute,
     path: `/ussd${path}` as const,
-    beforeLoad: ({ context }) => requirePermission(context.user, permission),
+    beforeLoad: ({ context }) => {
+      if (installationOnly) {
+        requireInstallationAdmin(context.user);
+      }
+      requirePermission(context.user, permission);
+    },
     component: lazyRouteComponent(() => import("./features/ussd/index.ts"), component),
   });
 }
 
-const ussdRoutes = [ussdRoute("", "ShortCodesPage", "ussd.view"), ussdRoute("/codes/$code", "RoutesPage", "ussd.view")];
+const ussdRoutes = [
+  ussdRoute("", "ShortCodesPage", "ussd.view"),
+  ussdRoute("/codes/$code", "RoutesPage", "ussd.view"),
+  ussdRoute("/connections", "ConnectionsPage", "ussd.view"),
+  ussdRoute("/settings", "ChannelSettingsPage", "ussd.view"),
+  ussdRoute("/runtimes", "RuntimesPage", "ussd.runtimes.manage", true),
+];
 
 const shortCodeDecisionsRoute = createRoute({
   getParentRoute: () => shellLayout,

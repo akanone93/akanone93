@@ -4,11 +4,16 @@
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, type createRouterTransport } from "@connectrpc/connect";
 import {
+  GatewayProfileSchema,
+  ServerRuntimeSchema,
+  ServerRuntimeService,
+  ServerRuntimeStatus,
   type ShortCode,
   ShortCodeProof,
   ShortCodeRoutesSchema,
   ShortCodeSchema,
   ShortCodeState,
+  UssdAdapterSchema,
   UssdAdapterService,
   UssdService,
 } from "@plux/api";
@@ -27,6 +32,10 @@ export interface UssdFixture {
   routes?: { version: number; menu: { appId: string; environment: string; label?: string }[] };
   /** SetShortCodeRoutes is refused with this text, as the server words it. */
   refuseRoutes?: string;
+  connections?: { id: string; name: string; secretsSet?: string[]; outside?: boolean; problem?: string }[];
+  /** UpdateUssdAdapter waits for this approval request. */
+  pendingApproval?: string;
+  runtimes?: { id: string; name: string }[];
   /** Every change the screens sent, in order. */
   sent?: unknown[];
 }
@@ -100,8 +109,61 @@ export function ussdServices(service: Register, fx: UssdFixture): void {
       if (fx.refuseRoutes !== undefined) {
         throw new ConnectError(fx.refuseRoutes, Code.FailedPrecondition);
       }
-      return { routes: { ...req.routes, version: req.expectedVersion + 1n } };
+      return { routes: create(ShortCodeRoutesSchema, { version: req.expectedVersion + 1n }) };
     },
   });
-  service(UssdAdapterService, { listUssdAdapters: () => ({ adapters: [] }) });
+  const adapters = (fx.connections ?? []).map((c) =>
+    create(UssdAdapterSchema, {
+      id: c.id,
+      name: c.name,
+      profile: "http",
+      secretsSet: c.secretsSet ?? [],
+      enabled: true,
+      ready: c.problem === undefined,
+      problem: c.problem ?? "",
+      outsideResidencyRegion: c.outside ?? false,
+      version: 1n,
+    }),
+  );
+  service(UssdAdapterService, {
+    listUssdAdapters: () => ({ adapters }),
+    listGatewayProfiles: () => ({
+      profiles: [
+        create(GatewayProfileSchema, {
+          id: "http",
+          title: "HTTP gateway",
+          fields: [
+            { name: "url", label: "Endpoint", type: "string", required: true },
+            { name: "password", label: "Password", type: "secret", required: true },
+          ],
+        }),
+      ],
+    }),
+    createUssdAdapter: (req) => {
+      fx.sent?.push({ create: req.name, values: { ...req.values }, secrets: { ...req.secrets } });
+      return { callbackPath: "/ussd/in/abc123" };
+    },
+    updateUssdAdapter: (req) => {
+      fx.sent?.push({ update: req.name, secrets: { ...req.secrets }, version: Number(req.expectedVersion) });
+      return { pendingApproval: fx.pendingApproval ?? "" };
+    },
+    deleteUssdAdapter: (req) => {
+      fx.sent?.push({ delete: req.id });
+      return {};
+    },
+  });
+  const runtimes = (fx.runtimes ?? []).map((r) =>
+    create(ServerRuntimeSchema, { id: r.id, name: r.name, status: ServerRuntimeStatus.ACTIVE }),
+  );
+  service(ServerRuntimeService, {
+    listServerRuntimes: () => ({ serverRuntimes: runtimes }),
+    enrolServerRuntime: (req) => {
+      fx.sent?.push({ enrol: req.name, request: req.request, apps: req.scopes.map((s) => s.appId) });
+      return {};
+    },
+    revokeServerRuntime: (req) => {
+      fx.sent?.push({ revoke: req.serverRuntimeId, reason: req.reason });
+      return {};
+    },
+  });
 }

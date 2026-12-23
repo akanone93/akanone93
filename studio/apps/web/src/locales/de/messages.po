@@ -6978,16 +6978,16 @@ msgstr "Jede Variante braucht einen Wert vom Typ der Eigenschaft ({type})."
 msgid "style.eccentricity"
 msgstr "Exzentrizität"
 
-#. Button.
-#. js-lingui-explicit-id
-#: apps/web/src/features/ussd/ussd.messages.ts
-msgid "ussd.edit"
-msgstr "Bearbeiten"
-
 #. Command group heading.
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
 msgid "cmd.group.edit"
+msgstr "Bearbeiten"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.edit"
 msgstr "Bearbeiten"
 
 #. Why a snapshot was made: an edit was saved.
@@ -13823,16 +13823,16 @@ msgstr "Oder weiter mit"
 msgid "approvals.fieldStages"
 msgstr "Reihenfolge"
 
-#. Column heading.
-#. js-lingui-explicit-id
-#: apps/web/src/features/ussd/ussd.messages.ts
-msgid "ussd.colOrganisation"
-msgstr "Organisation"
-
 #. Command group heading.
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
 msgid "cmd.group.organisation"
+msgstr "Organisation"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colOrganisation"
 msgstr "Organisation"
 
 #. Label of the organisation switcher.

@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useLingui } from "@lingui/react";
+import { Alert, AlertDescription, AlertTitle } from "@plux/ui/components/alert";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useParams } from "@tanstack/react-router";
 import { type ReactElement, type ReactNode, useState } from "react";
 import { PageFrame } from "../../components/page.tsx";
 import { ussdMessages } from "./ussd.messages.ts";
@@ -70,3 +72,20 @@ export function useChange() {
 }
 
 export type Run = ReturnType<typeof useChange>["run"];
+
+/** A change that waits for an approval: it says so and links to the request (USSD-010). */
+export function PendingApproval({ request }: { readonly request: string }): ReactElement {
+  const m = ussdMessages(useLingui().i18n);
+  const org = (useParams({ strict: false }) as { org?: string }).org ?? "";
+  return (
+    <Alert role="status">
+      <AlertTitle>{m.pendingTitle}</AlertTitle>
+      <AlertDescription>
+        {m.pendingBody}{" "}
+        <Link to="/o/$org/approvals/$requestId" params={{ org, requestId: request } as never} className="underline">
+          {m.pendingOpen}
+        </Link>
+      </AlertDescription>
+    </Alert>
+  );
+}

@@ -12,7 +12,7 @@ import { DataTable } from "../../components/page.tsx";
 import { useCurrentUser } from "../../lib/use-current-user.ts";
 import { CreateForm } from "../admin/parts.tsx";
 import { pageSize, useCan, useOrgId, useRpc } from "../admin/use-admin.ts";
-import { Frame, type Run, useChange, useUssdQuery } from "./parts.tsx";
+import { Frame, PendingApproval, type Run, useChange, useUssdQuery } from "./parts.tsx";
 import { codeState, proofName } from "./states.ts";
 import { ussdMessages } from "./ussd.messages.ts";
 
@@ -64,17 +64,7 @@ export function ShortCodesPage(): ReactElement {
           </Button>
         </Alert>
       )}
-      {pending !== undefined && (
-        <Alert role="status">
-          <AlertTitle>{m.pendingTitle}</AlertTitle>
-          <AlertDescription>
-            {m.pendingBody}{" "}
-            <Link to="/o/$org/approvals/$requestId" params={{ org, requestId: pending } as never} className="underline">
-              {m.pendingOpen}
-            </Link>
-          </AlertDescription>
-        </Alert>
-      )}
+      {pending !== undefined && <PendingApproval request={pending} />}
       <DataTable
         caption={m.codesTitle}
         heads={[m.colCode, m.colCountry, m.colState, m.colProof, m.colProvider, m.colActions]}

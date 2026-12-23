@@ -191,14 +191,14 @@ function Editor({
                     <Icon name="dots-six-vertical" />
                   </Button>
                   <TargetFields apps={apps} value={e.target} onChange={(target) => change(at, { target })} />
-                  <label htmlFor={`ussd-hidden-${e.key}`} className="flex items-center gap-2 text-sm">
+                  <div className="flex items-center gap-2 text-sm">
                     <Checkbox
                       id={`ussd-hidden-${e.key}`}
                       checked={e.hidden}
                       onCheckedChange={(v) => change(at, { hidden: v === true })}
                     />
-                    {m.hidden}
-                  </label>
+                    <label htmlFor={`ussd-hidden-${e.key}`}>{m.hidden}</label>
+                  </div>
                   <Button
                     type="button"
                     variant="ghost"
