@@ -33,11 +33,12 @@ import { routeOptions } from "../plugin-canvas/links.ts";
 import { LIST_TYPES } from "../plugin-canvas/list-preview.ts";
 import { setOverrideRecipe } from "../plugin-canvas/locale-overrides.ts";
 import { cubicPointsOf, setAnimationRecipe } from "../plugin-canvas/motion.ts";
-import { type Node, readPlugin } from "../plugin-canvas/plugin-model.ts";
+import { documentJson, type Node, readPlugin } from "../plugin-canvas/plugin-model.ts";
 import type { ScreenCost } from "../plugin-canvas/screen-costs.ts";
 import { uuidv7 } from "../plugin-canvas/screens.ts";
 import { type EditFn, type EditPageFn, findNode } from "../plugin-canvas/select/edits.ts";
 import { type NodeIndex, widgetCount } from "../plugin-canvas/select/tree.ts";
+import { stateTypes } from "../plugin-canvas/state-values.ts";
 import { setStyleRecipe } from "../plugin-canvas/theme-round-trip.ts";
 import type { PxlLanguage } from "../problems/use-validation.ts";
 import { rustEditorMessages } from "../rust-editor/rust-editor.messages.ts";
@@ -625,6 +626,17 @@ function StyleColor(p: EditorProps) {
   );
 }
 
+const isMoney = (type: string): boolean => type.replace(/\?$/, "") === "money";
+
+/** A field of an object: an amount of money in it can be bound whole, as a property of that type can. */
+function FieldEditor(p: EditorProps) {
+  return isMoney(p.type) ? <BoundValueEditor {...p} /> : <ValueEditor {...p} />;
+}
+
+/**
+ * The fields of a value written as an object. An amount of money is one value to the compiler (SCH-010), so its own
+ * fields hold written values only.
+ */
 function ObjectEditor(p: EditorProps) {
   const bare = p.type.replace(/\?$/, "");
   const fields = fieldsOf(bare);
@@ -660,8 +672,9 @@ function ObjectEditor(p: EditorProps) {
           resetLabel={p.m.clearProp(f.name)}
           onReset={p.readOnly ? undefined : () => change(f.name, undefined)}
         >
-          <ValueEditor
+          <FieldEditor
             {...p}
+            literal={p.literal === true || isMoney(bare)}
             type={f.type}
             limits={"constraints" in f ? (f.constraints as PropDescriptor["constraints"]) : undefined}
             name={`${p.name}.${f.name}`}
@@ -1794,6 +1807,16 @@ function ActionsPanel(p: DockProps & { ids: readonly string[] }) {
   const contents = useContents();
   const instances = useContext(InstancePreviewContext);
   const file = doc === undefined ? undefined : p.pathOf.get(doc);
+  const pageJson = file === undefined ? undefined : contents[file];
+  const states = useMemo(() => {
+    const plugin = p.documents?.find((d) => d.kind === "plugin");
+    const app = (p.sourceDocuments ?? p.appDocuments)?.find((d) => d.kind === "app");
+    return stateTypes({
+      app: app === undefined ? undefined : documentJson(app),
+      plugin: plugin === undefined ? undefined : (contents[plugin.path] ?? documentJson(plugin)),
+      page: pageJson,
+    });
+  }, [p.documents, p.sourceDocuments, p.appDocuments, contents, pageJson]);
   if (id === undefined || node === undefined || doc === undefined) {
     return <p className="text-body text-muted-foreground">{m.nothing}</p>;
   }
@@ -1805,7 +1828,8 @@ function ActionsPanel(p: DockProps & { ids: readonly string[] }) {
       routes={routes}
       canEdit={canEdit}
       apply={(recipe) => p.edit(doc, recipe)}
-      forms={formsOf(file === undefined ? undefined : contents[file]).map((f) => f.name)}
+      forms={formsOf(pageJson).map((f) => f.name)}
+      states={states}
       instanceEvents={instances?.eventsOf(node) ?? []}
     />
   );

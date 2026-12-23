@@ -17,6 +17,8 @@ import {
   removeStepRecipe,
   snackbarOf,
 } from "../plugin-canvas/quick-actions.ts";
+import { type StateType, stateValue } from "../plugin-canvas/state-values.ts";
+import { panelMessages } from "./panels.messages.ts";
 import { type QuickActionMessages, quickActionMessages } from "./quick-actions.messages.ts";
 import "./quick-actions-panel.css";
 
@@ -43,9 +45,14 @@ function Fields(p: {
   readonly input: QuickInput;
   readonly routes: readonly RouteOption[];
   readonly forms: readonly string[];
+  readonly canEdit: boolean;
   readonly m: QuickActionMessages;
   readonly set: (key: keyof QuickInput, value: string) => void;
+  /** The value is written as a PXL expression whatever it looks like, as an input of the action graph can be. */
+  readonly pxl: boolean;
+  readonly onPxl: () => void;
 }) {
+  const pxl = panelMessages(useLingui().i18n).pxl;
   const pages = p.routes.filter((r) => r.kind === (p.kind === "dialog" ? "dialog" : "bottomSheet"));
   if ((p.kind === "dialog" || p.kind === "sheet") && pages.length === 0) {
     return <p className="lay-note">{p.m.noPages(p.kind)}</p>;
@@ -70,13 +77,19 @@ function Fields(p: {
         ) : (
           <Input
             key={k}
-            aria-label={p.m.field(k)}
+            aria-label={k === "value" && p.pxl ? `${p.m.field(k)}: ${pxl}` : p.m.field(k)}
             placeholder={p.m.field(k)}
             className="quick-input"
             value={String(p.input[k] ?? "")}
             onChange={(e) => p.set(k, e.target.value)}
           />
         ),
+      )}
+      {p.kind === "state" && (
+        <Button size="sm" variant="ghost" aria-pressed={p.pxl} disabled={!p.canEdit} onClick={p.onPxl}>
+          <Icon name="pencil-simple" />
+          {pxl}
+        </Button>
       )}
     </>
   );
@@ -88,6 +101,7 @@ export function QuickActions(p: {
   readonly events: readonly string[];
   readonly routes: readonly RouteOption[];
   readonly forms?: readonly string[] | undefined;
+  readonly states?: ReadonlyMap<string, StateType> | undefined;
   readonly canEdit: boolean;
   readonly apply: (recipe: (root: unknown) => void) => void;
   readonly newId: () => string;
@@ -96,15 +110,22 @@ export function QuickActions(p: {
   const [event, setEvent] = useState<string | undefined>();
   const [kind, setKind] = useState<QuickKind>("message");
   const [input, setInput] = useState<QuickInput>({});
+  const [pxl, setPxl] = useState(false);
+  const clear = () => {
+    setInput({});
+    setPxl(false);
+  };
   const [mode, setMode] = useState<"replace" | "append">("append");
   const on = event !== undefined && p.events.includes(event) ? event : p.events[0];
   const steps = handlersOf(p.node);
   const bound = steps.some((s) => s.event === on);
   const write = () => {
     if (on !== undefined && ready(kind, input)) {
-      const value = kind === "state" ? parseValue(String(input.value ?? "")) : input.value;
+      const text = String(input.value ?? "");
+      const typed = () => (pxl ? { $expr: text } : stateValue(p.states?.get(input.path ?? ""), text));
+      const value = kind === "state" ? typed() : input.value;
       p.apply(addStepRecipe(p.nodeId, on, quickStep(kind, { ...input, value }, p.newId()), bound ? mode : "replace"));
-      setInput({});
+      clear();
     }
   };
   return (
@@ -130,7 +151,7 @@ export function QuickActions(p: {
               disabled={!p.canEdit}
               onClick={() => {
                 setKind(k);
-                setInput({});
+                clear();
               }}
             >
               <Icon name={KIND_ICONS[k]} size="pill" />
@@ -143,7 +164,10 @@ export function QuickActions(p: {
           input={input}
           routes={p.routes}
           forms={p.forms ?? []}
+          canEdit={p.canEdit}
           m={m}
+          pxl={pxl}
+          onPxl={() => setPxl(!pxl)}
           set={(k, v) => setInput((prev) => ({ ...prev, [k]: v }))}
         />
         {bound && (
@@ -190,13 +214,4 @@ export function QuickActions(p: {
       </section>
     </div>
   );
-}
-
-/** A state value typed as text: JSON when it parses (a number, true, a list), else the text. */
-function parseValue(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
 }

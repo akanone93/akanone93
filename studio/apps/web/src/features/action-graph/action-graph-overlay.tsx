@@ -35,6 +35,7 @@ import {
   groupProblems,
   isObj,
   type Obj,
+  offeredEntries,
   type Point,
   type Recipe,
   resolveLifecycle,
@@ -430,6 +431,7 @@ export function ActionGraphOverlay(props: ActionGraphOverlayProps) {
   const session = useEditSession();
   const docs = useDocs(props.documents);
   const catalogue = useMemo(() => buildCatalogue(props.extras), [props.extras]);
+  const offered = useMemo(() => offeredEntries(catalogue), [catalogue]);
   const [layoutToken, setLayoutToken] = useState(0);
   const target = useTarget(props, docs);
   const { location, steps, prefix } = target;
@@ -509,7 +511,7 @@ export function ActionGraphOverlay(props: ActionGraphOverlayProps) {
       <SheetLayout
         {...(context === undefined
           ? {}
-          : { nav: <CataloguePanel catalogue={catalogue} canEdit={canEdit} m={m} onAdd={add} /> })}
+          : { nav: <CataloguePanel catalogue={offered} canEdit={canEdit} m={m} onAdd={add} /> })}
         {...(problems.length === 0 ? {} : { foot: <ProblemsSection problems={[...byStep.values()].flat()} m={m} /> })}
       >
         {target.events.length > 0 && (

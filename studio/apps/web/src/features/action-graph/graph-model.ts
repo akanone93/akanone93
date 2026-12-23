@@ -205,6 +205,14 @@ export function buildCatalogue(extras: Extras = noExtras): readonly CatalogueEnt
   ];
 }
 
+/**
+ * The entries a person can add: every one but the bare `invokeFunction` and `callNative`. The function or native action
+ * they call is fixed by the entries of the project's own functions and actions, so no field of the bare step sets it and
+ * the step could never be completed (E-A-x3-01); a `callFlow` step chooses its flow on the step.
+ */
+export const offeredEntries = (catalogue: readonly CatalogueEntry[]): readonly CatalogueEntry[] =>
+  catalogue.filter((e) => e.group !== "builtin" || (e.action !== "invokeFunction" && e.action !== "callNative"));
+
 /** The flows a `callFlow` step can run, and the input that names the one it runs; undefined for any other step. */
 export function flowChoice(
   step: Step,

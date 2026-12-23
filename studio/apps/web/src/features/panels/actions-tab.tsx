@@ -18,6 +18,7 @@ import {
   targetIssues,
 } from "../plugin-canvas/links.ts";
 import { uuidv7 } from "../plugin-canvas/screens.ts";
+import type { StateType } from "../plugin-canvas/state-values.ts";
 import { QuickActions } from "./quick-actions-panel.tsx";
 
 export interface ActionsTabProps {
@@ -33,6 +34,8 @@ export interface ActionsTabProps {
   readonly forms?: readonly string[];
   /** The events a component instance handles: the ones its component declares (SCH-030). */
   readonly instanceEvents?: readonly string[];
+  /** The declared type of each state path, for the value of Set state. */
+  readonly states?: ReadonlyMap<string, StateType>;
 }
 
 /** The events the selected node handles: its widget's, or, for a component instance, the ones its component declares. */
@@ -152,6 +155,7 @@ export function ActionsTab(props: ActionsTabProps) {
         events={events}
         routes={props.routes}
         forms={props.forms}
+        states={props.states}
         canEdit={props.canEdit}
         apply={props.apply}
         newId={newId}

@@ -367,8 +367,9 @@ checks run on the initial values, as the device would), **Valid** (filled with v
 amber badge on its corner (with their count), and the selected one lists each event, its action and what it acts on.
 Under **Actions › Quick actions**, pick the event and a common action — **Open a dialog**, **Open a sheet**, **Show a
 message** (with an optional button), **Open a link**, **Go back**, **Set state** or **Submit a form** — and **Add
-action**: it replaces what the event runs, or runs after it. **What its events run** lists every step, each with a
-button to remove it. A selected widget that shows a message draws it at the bottom of its screen as the device's
+action**: it replaces what the event runs, or runs after it. The value of **Set state** is written in the type of the
+state entry; a value that is not one of that type is a PXL expression (`event ?? false`), and the button **PXL
+expression** makes any text one. **What its events run** lists every step, each with a button to remove it. A selected widget that shows a message draws it at the bottom of its screen as the device's
 snackbar shows it, above the navigation bar, with the action button lifted over it. An arrow's lane names the
 parameters its link passes (`Orders → Order (orderId: item.id)`); pick a lane to give the page it opens each parameter
 the page declares — an expression such as `item.id`, a number, `true` or `false`, or `"text"` in quotes — with the
@@ -491,7 +492,8 @@ the screens and their titles in its way; the arrows of the screen you are workin
 you rest the pointer on, light up while the others fade.
 Arrows follow a screen while you drag it. Open the **Action graph** for anything a link cannot express:
 add built-in, host, function and flow steps and connect their ports; a step says which required inputs it still
-lacks. The **State designer** edits
+lacks. The host's actions and the functions the plugin may call are in the list by their own names, once there are any.
+The **State designer** edits
 state entries (single value, list or map; in memory, for the session, saved on the device or in
 secure storage; sensitive or not), with the default of an entry of one of your own [types](#types) filled in field by
 field, and the **JSON editor** edits the document itself with a
