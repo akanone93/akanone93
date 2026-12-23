@@ -41,6 +41,13 @@ type ControlView struct {
 	now      func() time.Time
 }
 
+// NewControlView is what a control document says that the caller has
+// verified, nil for none. Releases makes its views itself; this one is for
+// what stands in its place, such as a preview or a test of another package.
+func NewControlView(doc *controldoc.Document, now func() time.Time) ControlView {
+	return ControlView{doc: doc, now: now}
+}
+
 // Version is the version of the control document, 0 when there is none.
 func (v ControlView) Version() uint64 {
 	if v.doc == nil {

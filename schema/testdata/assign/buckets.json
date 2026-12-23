@@ -1,0 +1,125 @@
+{
+  "description": "The bucket of a subject under a salt (REL-050).",
+  "buckets": [
+    {
+      "salt": "",
+      "subject": "user:1",
+      "bucket": 6197
+    },
+    {
+      "salt": "",
+      "subject": "user:2",
+      "bucket": 1965
+    },
+    {
+      "salt": "",
+      "subject": "u-7f3a",
+      "bucket": 8691
+    },
+    {
+      "salt": "",
+      "subject": "ሰላም",
+      "bucket": 5500
+    },
+    {
+      "salt": "",
+      "subject": "",
+      "bucket": 1652
+    },
+    {
+      "salt": "",
+      "subject": "0e2c9b7de4f14b7da7a1c31dc1f0a955c2d6c5fb8e0f1f7ff3a4c4b5a6d7e8f9",
+      "bucket": 9486
+    },
+    {
+      "salt": "s1",
+      "subject": "user:1",
+      "bucket": 7573
+    },
+    {
+      "salt": "s1",
+      "subject": "user:2",
+      "bucket": 9334
+    },
+    {
+      "salt": "s1",
+      "subject": "u-7f3a",
+      "bucket": 9769
+    },
+    {
+      "salt": "s1",
+      "subject": "ሰላም",
+      "bucket": 5775
+    },
+    {
+      "salt": "s1",
+      "subject": "",
+      "bucket": 6695
+    },
+    {
+      "salt": "s1",
+      "subject": "0e2c9b7de4f14b7da7a1c31dc1f0a955c2d6c5fb8e0f1f7ff3a4c4b5a6d7e8f9",
+      "bucket": 2367
+    },
+    {
+      "salt": "cta:2026",
+      "subject": "user:1",
+      "bucket": 5923
+    },
+    {
+      "salt": "cta:2026",
+      "subject": "user:2",
+      "bucket": 6011
+    },
+    {
+      "salt": "cta:2026",
+      "subject": "u-7f3a",
+      "bucket": 5909
+    },
+    {
+      "salt": "cta:2026",
+      "subject": "ሰላም",
+      "bucket": 2001
+    },
+    {
+      "salt": "cta:2026",
+      "subject": "",
+      "bucket": 4416
+    },
+    {
+      "salt": "cta:2026",
+      "subject": "0e2c9b7de4f14b7da7a1c31dc1f0a955c2d6c5fb8e0f1f7ff3a4c4b5a6d7e8f9",
+      "bucket": 4415
+    },
+    {
+      "salt": "layer-checkout",
+      "subject": "user:1",
+      "bucket": 3053
+    },
+    {
+      "salt": "layer-checkout",
+      "subject": "user:2",
+      "bucket": 1939
+    },
+    {
+      "salt": "layer-checkout",
+      "subject": "u-7f3a",
+      "bucket": 938
+    },
+    {
+      "salt": "layer-checkout",
+      "subject": "ሰላም",
+      "bucket": 7909
+    },
+    {
+      "salt": "layer-checkout",
+      "subject": "",
+      "bucket": 1957
+    },
+    {
+      "salt": "layer-checkout",
+      "subject": "0e2c9b7de4f14b7da7a1c31dc1f0a955c2d6c5fb8e0f1f7ff3a4c4b5a6d7e8f9",
+      "bucket": 6680
+    }
+  ]
+}

@@ -94,9 +94,9 @@ func (s *Session) Snapshot() ([]byte, error) {
 	}
 	doc.Plugins = map[string]savedScope{}
 	for id, st := range s.plugins {
-		if saved := st.save(); !saved.empty() {
-			doc.Plugins[id] = saved
-		}
+		// One without an entry too: its data and its runs go on although no
+		// page of it is open.
+		doc.Plugins[id] = st.save()
 	}
 	for _, p := range s.pages {
 		doc.Pages = append(doc.Pages, p.save())

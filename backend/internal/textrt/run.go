@@ -201,8 +201,8 @@ func (r *graphRunner) begin() {
 }
 
 // drive runs until every run has ended or the one on top waits. A run that
-// is under it and whose page is gone ends too: nothing brings the person
-// back to it (ACT-004).
+// is under it and whose page is gone ends too, even a detached one: nothing
+// brings the person back to it (ACT-004).
 func (r *graphRunner) drive(ctx context.Context) {
 	r.now(r.collect())
 	for {
@@ -273,6 +273,10 @@ func (r *graphRunner) later(list []pending) {
 func (r *graphRunner) prepare(list []pending) (fresh []*run, queued int) {
 	for _, p := range list {
 		if p.handler == nil || p.handler.graph == nil {
+			continue
+		}
+		if r.session.graphOff(p.handler.graph) {
+			r.switchedOff(p)
 			continue
 		}
 		place, ok := r.policy(p, len(fresh))
@@ -347,6 +351,10 @@ func (r *graphRunner) newRun(p pending) *run {
 // alone runs one graph to its end apart from the others: a guard or a
 // validator, which cannot wait.
 func (r *graphRunner) alone(ctx context.Context, mode runMode, p pending) pathEnd {
+	if r.session.graphOff(p.handler.graph) {
+		r.switchedOff(p)
+		return pathEnd{kind: endFailed, err: graphOffFailure(p.handler.graph)}
+	}
 	in := &graphRunner{session: r.session, o: r.o, mode: mode, count: r.count, loaded: r.loaded, throttled: r.throttled}
 	in.stack = []*run{in.newRun(p)}
 	for in.advance(ctx) {

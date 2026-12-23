@@ -5,6 +5,7 @@ package textrt
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"math"
 	"slices"
@@ -62,6 +63,18 @@ type Session struct {
 	// rollouts are what assign draws from; nil for a session that was
 	// restored, which keeps the values it had.
 	rollouts *Rollouts
+	// enrolled are the variants the person was drawn into, by experiment.
+	enrolled map[string]string
+	// control says what is switched off now, nil for nothing (CHN-024).
+	control Control
+	// emit takes the session's telemetry: the host, until the executor puts
+	// the channel and the person's consent in between. noted are the events of
+	// code that computes and has no context; the executor emits them.
+	emit  func(context.Context, Event)
+	noted []Event
+	// changing says that a step has called something that may have changed
+	// data outside the session (USSD-019).
+	changing bool
 }
 
 // sessionOptions says how a session begins.
@@ -112,6 +125,7 @@ func blankSession(rel *Release, h Host, locale, subject string) *Session {
 		plugins: map[string]*scopeState{}, parts: map[string]json.RawMessage{},
 	}
 	s.validate = s.judge
+	s.emit = func(ctx context.Context, e Event) { s.host.Emit(ctx, e) }
 	return s
 }
 

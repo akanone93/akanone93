@@ -671,11 +671,12 @@ func (u *unit) schemasSection(o *out, types map[string]pxl.TypeSpec, state []*st
 	b := flatbuffers.NewBuilder(2048)
 	e := &valueEnc{u: u, o: o, b: b, strs: o.shared}
 	typeOffs := make([]flatbuffers.UOffsetT, 0, len(types))
+	secret := u.sensitiveFields(o.pl)
 	for _, name := range sortedKeys(types) {
 		spec := types[name]
 		var fields []*param
 		for _, f := range sortedKeys(spec.Fields) {
-			fields = append(fields, &param{name: f, typ: spec.Fields[f]})
+			fields = append(fields, &param{name: f, typ: spec.Fields[f], sensitive: secret[name][f]})
 		}
 		fv := e.params(fields)
 		members := make([]uint32, len(spec.Enum))
@@ -719,7 +720,30 @@ func (u *unit) schemasSection(o *out, types map[string]pxl.TypeSpec, state []*st
 	o.add(bundle.SectionSchemas, o.id, finish(b, fbs.SchemasEnd(b), bundle.SectionSchemas))
 }
 
-// fieldParams converts declared fields.
+// sensitiveFields names the fields tagged sensitive of the types a plugin
+// declares, or the app when pl is nil. A runtime keeps their values out of
+// everything it logs and stores (SCH-012); the expression types do not know
+// the tag.
+func (u *unit) sensitiveFields(pl *plugin) map[string]map[string]bool {
+	decls := u.project.App.Doc.Types
+	if pl != nil {
+		decls = pl.doc.Types
+	}
+	out := map[string]map[string]bool{}
+	for _, d := range decls {
+		for _, f := range d.Fields {
+			if f.Sensitive == nil || !*f.Sensitive {
+				continue
+			}
+			if out[d.Name] == nil {
+				out[d.Name] = map[string]bool{}
+			}
+			out[d.Name][f.Name] = true
+		}
+	}
+	return out
+}
+
 // variableParams returns the app's variables with their values per
 // environment (GOV-010, ADR-0061, build log row 364).
 func (u *unit) variableParams(fs []schema.Field) []*param {
@@ -730,6 +754,7 @@ func (u *unit) variableParams(fs []schema.Field) []*param {
 	return out
 }
 
+// fieldParams converts declared fields.
 func fieldParams(fs []schema.Field) []*param {
 	out := make([]*param, len(fs))
 	for i, f := range fs {

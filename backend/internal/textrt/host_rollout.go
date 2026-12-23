@@ -4,23 +4,17 @@
 package textrt
 
 import (
-	"cmp"
 	"context"
-	"crypto/sha256"
-	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"maps"
 	"math"
-	"regexp"
 	"slices"
-	"strconv"
-	"strings"
-	"time"
 
 	"github.com/nightCode42/plux3/backend/internal/bundle/fbs"
 	"github.com/nightCode42/plux3/backend/internal/controldoc"
 	"github.com/nightCode42/plux3/backend/internal/pxl"
+	draw "github.com/nightCode42/plux3/backend/internal/textrt/assign"
 )
 
 // Rollouts are the flags and experiments that run in the environment now, as
@@ -92,8 +86,8 @@ func assign(ctx context.Context, s *Session) error {
 		if _, declared := s.rel.app.flags[f.Key]; !declared {
 			continue
 		}
-		if text := flagFor(f, r.Facts); json.Valid([]byte(text)) {
-			saved.Flags[f.Key] = json.RawMessage(text)
+		if v, ok := draw.Flag(f, r.Facts); ok {
+			saved.Flags[f.Key] = v
 		}
 	}
 	used := s.rel.experiments()
@@ -179,7 +173,7 @@ func (s *Session) applyRollouts(saved savedRollouts) {
 			experiments[key+"."+prop] = v
 		}
 	}
-	s.flags, s.experiments = flags, experiments
+	s.flags, s.experiments, s.enrolled = flags, experiments, saved.Variants
 	s.app.refresh()
 }
 
@@ -203,10 +197,7 @@ func coerceFlag(v, fallback pxl.Value) (pxl.Value, bool) {
 // the control. A subject keeps the variant of the first draw while the
 // experiment has it: changing weights moves nobody (ABT-002).
 func (s *Session) variantOf(ctx context.Context, r *Rollouts, e controldoc.Allocation) string {
-	if !r.Consent || !scheduled(e, s.host.Now()) {
-		return ""
-	}
-	if r.Holdout != nil && bucketOf(r.Holdout.Salt, s.subject) < int(r.Holdout.BasisPoints) {
+	if !r.Consent || !draw.Runnable(e) || !draw.Scheduled(e, s.host.Now()) || draw.HeldOut(r.Holdout, s.subject) {
 		return ""
 	}
 	const collection = "app/experiments"
@@ -221,7 +212,7 @@ func (s *Session) variantOf(ctx context.Context, r *Rollouts, e controldoc.Alloc
 			}
 		}
 	}
-	drawn := draw(e, s.subject, r.Facts)
+	drawn := draw.Variant(e, s.subject, r.Facts)
 	if drawn != "" && err == nil {
 		err = st.change(ctx, collection, key, 1, func(Record) (json.RawMessage, error) { return plainJSON(drawn), nil })
 	}
@@ -229,178 +220,4 @@ func (s *Session) variantOf(ctx context.Context, r *Rollouts, e controldoc.Alloc
 		s.report(storeUnavailable(err)) // The same draw follows from the subject.
 	}
 	return drawn
-}
-
-func scheduled(e controldoc.Allocation, now time.Time) bool {
-	return (e.StartsAt.IsZero() || !now.Before(e.StartsAt)) && (e.EndsAt.IsZero() || now.Before(e.EndsAt))
-}
-
-// bucketOf places a subject in one of controldoc.BucketCount buckets. It is
-// rollout.Bucket, which this package cannot import: that package reaches the
-// database (CHN-028). A test holds the two together.
-func bucketOf(salt, subject string) int {
-	sum := sha256.Sum256([]byte(salt + subject))
-	return int(binary.BigEndian.Uint64(sum[:8]) % controldoc.BucketCount) //nolint:gosec // Less than BucketCount.
-}
-
-// draw places a subject in an experiment (ABT-004): the segment, the range
-// in the layer, the experiment's own holdout, then the weights.
-func draw(e controldoc.Allocation, subject string, facts map[string]any) string {
-	if e.Segment != nil && !matchesRule(*e.Segment, facts) {
-		return ""
-	}
-	if e.Layer != "" {
-		if b := bucketOf(e.Layer, subject); b < int(e.LayerStart) || b >= int(e.LayerEnd) {
-			return ""
-		}
-	}
-	if bucketOf(e.Salt+":holdout", subject) < int(e.HoldoutBP) {
-		for _, v := range e.Variants {
-			if v.Control {
-				return v.Name
-			}
-		}
-		return ""
-	}
-	at, upTo := bucketOf(e.Salt, subject), 0
-	for _, v := range e.Variants {
-		upTo += int(v.WeightBP)
-		if at < upTo {
-			return v.Name
-		}
-	}
-	return ""
-}
-
-// flagFor is the value of the first segment the facts match, else the
-// default, as JSON.
-func flagFor(f controldoc.FlagValue, facts map[string]any) string {
-	for _, x := range f.Segments {
-		if matchesRule(x.Rule, facts) {
-			return x.Value
-		}
-	}
-	return f.Default
-}
-
-// matchesRule evaluates a targeting rule (REL-051) as a device does.
-func matchesRule(r controldoc.Rule, facts map[string]any) bool {
-	matches := func(x controldoc.Rule) bool { return matchesRule(x, facts) }
-	switch {
-	case len(r.All) > 0:
-		return !slices.ContainsFunc(r.All, func(x controldoc.Rule) bool { return !matches(x) })
-	case len(r.Any) > 0:
-		return slices.ContainsFunc(r.Any, matches)
-	}
-	fact := facts[r.Attribute]
-	if fact == nil || len(r.Values) == 0 {
-		return false
-	}
-	equal := func(text string) bool {
-		c, ok := compareFacts(fact, operand(r.ValueType, text))
-		return ok && c == 0
-	}
-	switch r.Operator {
-	case controldoc.OpIn:
-		return slices.ContainsFunc(r.Values, equal)
-	case controldoc.OpNotIn:
-		return !slices.ContainsFunc(r.Values, equal)
-	default:
-		c, ok := compareFacts(fact, operand(r.ValueType, r.Values[0]))
-		return ok && holds(r.Operator, c)
-	}
-}
-
-func holds(op controldoc.RuleOperator, c int) bool {
-	switch op {
-	case controldoc.OpEq:
-		return c == 0
-	case controldoc.OpNeq:
-		return c != 0
-	case controldoc.OpLt:
-		return c < 0
-	case controldoc.OpLte:
-		return c <= 0
-	case controldoc.OpGt:
-		return c > 0
-	case controldoc.OpGte:
-		return c >= 0
-	default:
-		return false
-	}
-}
-
-// operand gives the value of a rule its type.
-func operand(t controldoc.ValueType, text string) any {
-	switch t {
-	case controldoc.ValueNumber:
-		if f, err := strconv.ParseFloat(text, 64); err == nil {
-			return f
-		}
-	case controldoc.ValueBool:
-		return text == "true"
-	case controldoc.ValueString:
-	}
-	return text
-}
-
-var (
-	dottedVersion = regexp.MustCompile(`^[0-9]+(\.[0-9]+)*$`)
-	decimalText   = regexp.MustCompile(`^-?[0-9]+(\.[0-9]+)?$`)
-)
-
-// compareFacts orders two values: as versions when both are written so
-// (1.10 comes after 1.9), else as numbers, else as texts. Values without an
-// order fail every test.
-func compareFacts(a, b any) (int, bool) {
-	x, aText := a.(string)
-	y, bText := b.(string)
-	if aText && bText && dottedVersion.MatchString(x) && dottedVersion.MatchString(y) {
-		return compareVersions(x, y), true
-	}
-	f, aNumber := numeric(a)
-	g, bNumber := numeric(b)
-	switch {
-	case aNumber && bNumber:
-		return cmp.Compare(f, g), true
-	case aText && bText:
-		return strings.Compare(x, y), true
-	default:
-		return 0, a == b
-	}
-}
-
-func numeric(v any) (float64, bool) {
-	switch x := v.(type) {
-	case float64:
-		return x, true
-	case string:
-		if decimalText.MatchString(x) {
-			f, err := strconv.ParseFloat(x, 64)
-			return f, err == nil
-		}
-	}
-	return 0, false
-}
-
-func compareVersions(a, b string) int {
-	x, y := strings.Split(a, "."), strings.Split(b, ".")
-	for i := range max(len(x), len(y)) {
-		if c := cmp.Compare(versionPart(x, i), versionPart(y, i)); c != 0 {
-			return c
-		}
-	}
-	return 0
-}
-
-// versionPart is a number of a version; one too large counts as the largest.
-func versionPart(parts []string, i int) int64 {
-	if i >= len(parts) {
-		return 0
-	}
-	n, err := strconv.ParseInt(parts[i], 10, 64)
-	if err != nil {
-		return math.MaxInt64
-	}
-	return n
 }

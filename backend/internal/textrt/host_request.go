@@ -174,11 +174,16 @@ func (s *Session) send(ctx context.Context, r *request) (any, error) {
 			return nil, stepError(kindValidation, plxerr.DataSizeExceeded, "the request of %s has %d bytes, %s allows %d", r.name(), len(call.Body), limits.DataRequestSize, limit)
 		}
 	}
+	began := s.host.Now()
+	s.changing = s.changing || r.key != ""
 	res, err := s.host.Call(ctx, call)
 	if err != nil {
+		s.tellCall(ctx, r, res, began, false)
 		return nil, hostError(r.name(), err, plxerr.DataNetworkFailed, kindNetwork)
 	}
-	return s.answerOf(r, res)
+	out, err := s.answerOf(r, res)
+	s.tellCall(ctx, r, res, began, err == nil)
+	return out, err
 }
 
 // unauthorised is the failure of a request that needs the person's token.

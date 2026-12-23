@@ -6,7 +6,6 @@ package textrt
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -14,95 +13,14 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/controldoc"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/pxl"
-	"github.com/nightCode42/plux3/backend/internal/rollout"
 )
-
-// Verifies: CHN-023.
-// A text session is placed in the same bucket as a device of the subject.
-func TestBucket_CHN_023(t *testing.T) {
-	t.Parallel()
-	for i := range 200 {
-		salt, subject := fmt.Sprint("salt-", i%7), fmt.Sprint("user:", i)
-		if got, want := bucketOf(salt, subject), rollout.Bucket([]byte(salt), subject); got != want {
-			t.Fatalf("%s is in bucket %d, on a device in %d", subject, got, want)
-		}
-	}
-	if controldoc.BucketCount != rollout.Buckets {
-		t.Error("the number of buckets differs")
-	}
-}
 
 func condition(attribute string, op controldoc.RuleOperator, typ controldoc.ValueType, values ...string) controldoc.Rule {
 	return controldoc.Rule{Attribute: attribute, Operator: op, ValueType: typ, Values: values}
 }
 
-// Verifies: CHN-023.
-// Targeting compares as a device does: versions, numbers, texts, and nothing
-// that has no order.
-func TestMatchesRule_CHN_023(t *testing.T) {
-	t.Parallel()
-	facts := map[string]any{"version": "1.10", "age": 30.0, "tier": "gold", "beta": true, "code": "7"}
-	yes, no := condition("tier", controldoc.OpEq, controldoc.ValueString, "gold"), condition("tier", controldoc.OpEq, controldoc.ValueString, "x")
-	for _, tc := range []struct {
-		name string
-		rule controldoc.Rule
-		want bool
-	}{
-		{"a later version", condition("version", controldoc.OpGt, controldoc.ValueString, "1.9"), true},
-		{"a version with more parts", condition("version", controldoc.OpLt, controldoc.ValueString, "1.10.1"), true},
-		{"a huge version", condition("version", controldoc.OpLt, controldoc.ValueString, "99999999999999999999"), true},
-		{"a number", condition("age", controldoc.OpGte, controldoc.ValueNumber, "30"), true},
-		{"a number as a text", condition("code", controldoc.OpLte, controldoc.ValueNumber, "7.5"), true},
-		{"a bool", condition("beta", controldoc.OpEq, controldoc.ValueBool, "true"), true},
-		{"a bool that differs", condition("beta", controldoc.OpNeq, controldoc.ValueBool, "false"), false},
-		{"in", condition("tier", controldoc.OpIn, controldoc.ValueString, "silver", "gold"), true},
-		{"not in", condition("tier", controldoc.OpNotIn, controldoc.ValueString, "silver"), true},
-		{"not equal", condition("tier", controldoc.OpNeq, controldoc.ValueString, "silver"), true},
-		{"a missing fact", condition("gone", controldoc.OpNeq, controldoc.ValueString, "x"), false},
-		{"a missing fact not in", condition("gone", controldoc.OpNotIn, controldoc.ValueString, "x"), false},
-		{"an unknown operator", condition("tier", "like", controldoc.ValueString, "g"), false},
-		{"all", controldoc.Rule{All: []controldoc.Rule{yes, no}}, false},
-		{"any", controldoc.Rule{Any: []controldoc.Rule{no, yes}}, true},
-		{"nothing", controldoc.Rule{}, false},
-	} {
-		if got := matchesRule(tc.rule, facts); got != tc.want {
-			t.Errorf("%s: %v", tc.name, got)
-		}
-	}
-}
-
 func arm(name string, weight uint32, control bool) controldoc.AllocationVariant {
 	return controldoc.AllocationVariant{Name: name, WeightBP: weight, Control: control}
-}
-
-func TestDraw(t *testing.T) {
-	t.Parallel()
-	all := controldoc.Allocation{Key: "e", Salt: "s", Variants: []controldoc.AllocationVariant{arm("control", 0, true), arm("bold", 10000, false)}}
-	held, none, elsewhere, targeted := all, all, all, all
-	held.HoldoutBP = 10000
-	none.Variants = []controldoc.AllocationVariant{arm("bold", 0, false)}
-	elsewhere.Layer, elsewhere.LayerStart, elsewhere.LayerEnd = "l", 0, 0
-	rule := condition("x", controldoc.OpEq, controldoc.ValueString, "y")
-	targeted.Segment = &rule
-	inLayer := elsewhere
-	inLayer.LayerEnd = 10000
-	for name, tc := range map[string]struct {
-		e    controldoc.Allocation
-		want string
-	}{"everyone": {all, "bold"}, "the holdout": {held, "control"}, "no weight": {none, ""}, "outside the layer": {elsewhere, ""}, "in the layer": {inLayer, "bold"}, "another segment": {targeted, ""}} {
-		if got := draw(tc.e, "user:1", nil); got != tc.want {
-			t.Errorf("%s: %q, want %q", name, got, tc.want)
-		}
-	}
-	shares := map[string]int{}
-	half := all
-	half.Variants = []controldoc.AllocationVariant{arm("a", 5000, true), arm("b", 5000, false)}
-	for i := range 2000 {
-		shares[draw(half, fmt.Sprint("user:", i), nil)]++
-	}
-	if shares["a"] < 850 || shares["b"] < 850 {
-		t.Errorf("two halves hold %v", shares)
-	}
 }
 
 // Verifies: CHN-023.
@@ -119,11 +37,11 @@ func TestAssign_CHN_023(t *testing.T) {
 	given := func() *Rollouts {
 		return &Rollouts{
 			Flags: []controldoc.FlagValue{
-				{Key: "wide", Default: "false", Segments: []controldoc.FlagSegmentValue{{Rule: gold, Value: "true"}}},
-				{Key: "share", Default: "1"},
-				{Key: "rows", Default: "4.0"},
-				{Key: "greeting", Default: "5"},
-				{Key: "unknown", Default: "1"},
+				{Key: "wide", Type: controldoc.FlagBool, Default: "false", Segments: []controldoc.FlagSegmentValue{{Rule: gold, Value: "true"}}},
+				{Key: "share", Type: controldoc.FlagNumber, Default: "1"},
+				{Key: "rows", Type: controldoc.FlagNumber, Default: "4.0"},
+				{Key: "greeting", Type: controldoc.FlagNumber, Default: "5"},
+				{Key: "unknown", Type: controldoc.FlagNumber, Default: "1"},
 			},
 			Experiments: []controldoc.Allocation{cta, {Key: "unknown"}},
 			Consent:     true, Facts: map[string]any{"tier": "gold"},

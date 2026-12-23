@@ -67,9 +67,9 @@ func TestNavigationTellsItsPages_NAV_005(t *testing.T) {
 	for _, tc := range []struct{ do, log, stack string }{
 		{"up", "there is no route to pop", "home"},
 		{"push", "| one.init one.enter ", "home one"},
-		{"go", "one.dispose | two.init two.enter ", "home two"},
+		{"go", "one.dispose two.init two.enter ", "home two"},
 		{"go", "| two.leave three.init three.enter ", "home two three"},
-		{"go", "three.dispose | two.resume ", "home two"},
+		{"go", "three.dispose two.resume ", "home two"},
 		{"back", "two.dispose ", "home"},
 	} {
 		if err := st.s.app.view().reset("app.log"); err != nil {
@@ -95,7 +95,7 @@ func TestNavigationTellsItsPages_NAV_005(t *testing.T) {
 		t.Fatal(err)
 	}
 	st.press("go")
-	st.wantLog("four.dispose | one.init one.enter ")
+	st.wantLog("four.dispose one.init one.enter ")
 	st.wantRoutes("one")
 	st.wantProblems()
 	st.r.home(t.Context())

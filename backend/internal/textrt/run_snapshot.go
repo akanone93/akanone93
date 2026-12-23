@@ -40,7 +40,8 @@ type savedRuns struct {
 // savedHandoff is the runtime's own page; Page is empty for one the release
 // does not have.
 type savedHandoff struct {
-	Page string `json:"page,omitempty"`
+	Page   string `json:"page,omitempty"`
+	Killed bool   `json:"killed,omitempty"`
 }
 
 type savedRun struct {
@@ -166,7 +167,7 @@ func (r *graphRunner) save() error {
 		}
 	}
 	if s.handedOff != nil {
-		doc.Handoff = &savedHandoff{}
+		doc.Handoff = &savedHandoff{Killed: s.handedOff.killed}
 		if s.handedOff.target != nil {
 			doc.Handoff.Page = s.handedOff.target.id
 		}
