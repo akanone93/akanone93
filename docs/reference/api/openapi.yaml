@@ -16501,7 +16501,11 @@ paths:
       tags:
         - plux.v1.UssdAdapterService
       summary: UpdateUssdAdapter
-      description: UpdateUssdAdapter changes a connection. An absent secret stays as it is.
+      description: |-
+        UpdateUssdAdapter changes a connection. An absent secret stays as it is
+         and an empty one is removed. While the connection serves an active short
+         code, a change of more than its name and region is approved as a switch
+         is (USSD-010).
       operationId: plux.v1.UssdAdapterService.UpdateUssdAdapter
       parameters:
         - name: Connect-Protocol-Version
@@ -37798,6 +37802,13 @@ components:
           allOf:
             - $ref: '#/components/schemas/plux.v1.UssdAdapter'
           title: adapter
+          description: 'adapter is the connection as it is now: unchanged while the update waits.'
+        pendingApproval:
+          type: string
+          title: pending_approval
+          description: |-
+            pending_approval names the approval the update waits for; empty when it
+             took effect. The same request takes effect once the approval is given.
       title: UpdateUssdAdapterResponse
       additionalProperties: false
     plux.v1.UploadAssetChunkRequest:

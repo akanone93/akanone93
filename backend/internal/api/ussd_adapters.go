@@ -61,21 +61,22 @@ func (s UssdAdapters) CreateUssdAdapter(ctx context.Context, req *connect.Reques
 	})
 }
 
-// UpdateUssdAdapter changes a connection.
+// UpdateUssdAdapter changes a connection. An update that waits for an
+// approval is an answer and not an error, as in SwitchShortCodeAdapter.
 func (s UssdAdapters) UpdateUssdAdapter(ctx context.Context, req *connect.Request[pluxv1.UpdateUssdAdapterRequest]) (*connect.Response[pluxv1.UpdateUssdAdapterResponse], error) {
 	return mutate(ctx, s.h, req, func(ctx context.Context) (*pluxv1.UpdateUssdAdapterResponse, error) {
 		p, err := s.h.principal(ctx, req.Header(), "")
 		if err != nil {
 			return nil, err
 		}
-		a, err := s.h.Connections.Update(ctx, p, req.Msg.GetId(), connections.Settings{
+		u, err := s.h.Connections.Update(ctx, p, req.Msg.GetId(), connections.Settings{
 			Name: req.Msg.GetName(), Values: req.Msg.GetValues(), Secrets: req.Msg.GetSecrets(),
 			Networks: req.Msg.GetAllowedNetworks(), Region: req.Msg.GetRegion(),
 		}, req.Msg.GetEnabled(), req.Msg.GetExpectedVersion())
 		if err != nil {
 			return nil, err //nolint:wrapcheck // a domain error
 		}
-		return &pluxv1.UpdateUssdAdapterResponse{Adapter: ussdAdapterProto(a)}, nil
+		return &pluxv1.UpdateUssdAdapterResponse{Adapter: ussdAdapterProto(u.Adapter), PendingApproval: u.PendingApproval}, nil
 	})
 }
 

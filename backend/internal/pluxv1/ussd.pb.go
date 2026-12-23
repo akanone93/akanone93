@@ -2305,10 +2305,14 @@ func (x *UpdateUssdAdapterRequest) GetExpectedVersion() int64 {
 }
 
 type UpdateUssdAdapterResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Adapter       *UssdAdapter           `protobuf:"bytes,1,opt,name=adapter,proto3" json:"adapter,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// adapter is the connection as it is now: unchanged while the update waits.
+	Adapter *UssdAdapter `protobuf:"bytes,1,opt,name=adapter,proto3" json:"adapter,omitempty"`
+	// pending_approval names the approval the update waits for; empty when it
+	// took effect. The same request takes effect once the approval is given.
+	PendingApproval string `protobuf:"bytes,2,opt,name=pending_approval,json=pendingApproval,proto3" json:"pending_approval,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UpdateUssdAdapterResponse) Reset() {
@@ -2346,6 +2350,13 @@ func (x *UpdateUssdAdapterResponse) GetAdapter() *UssdAdapter {
 		return x.Adapter
 	}
 	return nil
+}
+
+func (x *UpdateUssdAdapterResponse) GetPendingApproval() string {
+	if x != nil {
+		return x.PendingApproval
+	}
+	return ""
 }
 
 type ListUssdAdaptersRequest struct {
@@ -2836,9 +2847,10 @@ const file_plux_v1_ussd_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a:\n" +
 	"\fSecretsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"K\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"v\n" +
 	"\x19UpdateUssdAdapterResponse\x12.\n" +
-	"\aadapter\x18\x01 \x01(\v2\x14.plux.v1.UssdAdapterR\aadapter\"S\n" +
+	"\aadapter\x18\x01 \x01(\v2\x14.plux.v1.UssdAdapterR\aadapter\x12)\n" +
+	"\x10pending_approval\x18\x02 \x01(\tR\x0fpendingApproval\"S\n" +
 	"\x17ListUssdAdaptersRequest\x12\x15\n" +
 	"\x06org_id\x18\x01 \x01(\tR\x05orgId\x12!\n" +
 	"\x04page\x18\x02 \x01(\v2\r.plux.v1.PageR\x04page\"u\n" +

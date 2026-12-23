@@ -17,19 +17,30 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/profile"
 )
 
-// Material returns what an instance needs to run a connection, with its
-// secrets opened. The client, the logger and the clock are left for the
-// instance to fill in.
+// Material is what an instance needs to run a connection.
+type Material struct {
+	// Organization owns the connection.
+	Organization string
+	// Version changes with every update, so an instance knows when to start
+	// the connection anew.
+	Version int64
+	// Config holds the opened secrets. Its client, logger and clock are left
+	// for the instance to fill in.
+	Config  adapter.Config
+	Profile profile.Profile
+}
+
+// Material returns a connection with its secrets opened.
 //
 // It is the only place that opens a secret, and it checks no permission,
 // because no person calls it: the api role hands its result to a server
 // runtime that has proven its enrolment (USSD-031, ADR-0125). The caller
 // makes that check and neither stores nor logs the result. A connection that
 // is disabled gives nothing out.
-func (s *Service) Material(ctx context.Context, adapterID string) (adapter.Config, profile.Profile, error) {
+func (s *Service) Material(ctx context.Context, adapterID string) (Material, error) {
 	uid, err := storage.UUID(adapterID)
 	if err != nil {
-		return adapter.Config{}, profile.Profile{}, invalidID("connection")
+		return Material{}, invalidID("connection")
 	}
 	var row dbgen.UssdAdapter
 	var sealed []dbgen.UssdAdapterSecret
@@ -49,26 +60,26 @@ func (s *Service) Material(ctx context.Context, adapterID string) (adapter.Confi
 		return nil
 	})
 	if err != nil {
-		return adapter.Config{}, profile.Profile{}, err //nolint:wrapcheck // wrapped above
+		return Material{}, err //nolint:wrapcheck // wrapped above
 	}
 	if !row.Enabled {
-		return adapter.Config{}, profile.Profile{}, plxerr.New(plxerr.PreconditionFailed, "the connection is disabled")
+		return Material{}, plxerr.New(plxerr.PreconditionFailed, "the connection is disabled")
 	}
 	prof, err := s.profileOf(row.Profile)
 	if err != nil {
-		return adapter.Config{}, profile.Profile{}, err
+		return Material{}, err
 	}
 	values, err := valuesOf(row)
 	if err != nil {
-		return adapter.Config{}, profile.Profile{}, err
+		return Material{}, err
 	}
 	out := adapter.Config{ID: storage.ID(row.ID), Values: values, Secrets: make(map[string]string, len(sealed)), Networks: row.AllowedNetworks}
 	for _, x := range sealed {
 		v, err := signing.Open(ctx, s.o.Crypter, signing.Sealed{Ciphertext: x.Ciphertext, WrappedKey: x.WrappedKey, KeyID: x.KeyID}, binding(out.ID, x.Name))
 		if err != nil {
-			return adapter.Config{}, profile.Profile{}, fmt.Errorf("connections: open a secret of connection %s: %w", out.ID, err)
+			return Material{}, fmt.Errorf("connections: open a secret of connection %s: %w", out.ID, err)
 		}
 		out.Secrets[x.Name] = string(v)
 	}
-	return out, prof, nil
+	return Material{Organization: storage.ID(row.OrganizationID), Version: row.Version, Config: out, Profile: prof}, nil
 }

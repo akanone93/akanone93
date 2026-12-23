@@ -67,3 +67,6 @@ UPDATE short_codes SET adapter_id = sqlc.arg(adapter_id)::uuid WHERE id = $1 RET
 INSERT INTO short_code_standby (short_code_id, organization_id, adapter_id)
 VALUES ($1, $2, $3)
 ON CONFLICT (short_code_id) DO UPDATE SET adapter_id = excluded.adapter_id;
+
+-- name: ListActiveCodesOfAdapter :many
+SELECT code, country FROM short_codes WHERE adapter_id = sqlc.arg(adapter_id)::uuid AND state = 'active' ORDER BY country, code;

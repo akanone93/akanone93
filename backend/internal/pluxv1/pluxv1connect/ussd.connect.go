@@ -441,7 +441,10 @@ type UssdAdapterServiceClient interface {
 	// CreateUssdAdapter configures a connection from a profile. Secrets are
 	// stored sealed and never returned (SEC-106).
 	CreateUssdAdapter(context.Context, *connect.Request[pluxv1.CreateUssdAdapterRequest]) (*connect.Response[pluxv1.CreateUssdAdapterResponse], error)
-	// UpdateUssdAdapter changes a connection. An absent secret stays as it is.
+	// UpdateUssdAdapter changes a connection. An absent secret stays as it is
+	// and an empty one is removed. While the connection serves an active short
+	// code, a change of more than its name and region is approved as a switch
+	// is (USSD-010).
 	UpdateUssdAdapter(context.Context, *connect.Request[pluxv1.UpdateUssdAdapterRequest]) (*connect.Response[pluxv1.UpdateUssdAdapterResponse], error)
 	// ListUssdAdapters lists an organisation's connections with their state.
 	ListUssdAdapters(context.Context, *connect.Request[pluxv1.ListUssdAdaptersRequest]) (*connect.Response[pluxv1.ListUssdAdaptersResponse], error)
@@ -550,7 +553,10 @@ type UssdAdapterServiceHandler interface {
 	// CreateUssdAdapter configures a connection from a profile. Secrets are
 	// stored sealed and never returned (SEC-106).
 	CreateUssdAdapter(context.Context, *connect.Request[pluxv1.CreateUssdAdapterRequest]) (*connect.Response[pluxv1.CreateUssdAdapterResponse], error)
-	// UpdateUssdAdapter changes a connection. An absent secret stays as it is.
+	// UpdateUssdAdapter changes a connection. An absent secret stays as it is
+	// and an empty one is removed. While the connection serves an active short
+	// code, a change of more than its name and region is approved as a switch
+	// is (USSD-010).
 	UpdateUssdAdapter(context.Context, *connect.Request[pluxv1.UpdateUssdAdapterRequest]) (*connect.Response[pluxv1.UpdateUssdAdapterResponse], error)
 	// ListUssdAdapters lists an organisation's connections with their state.
 	ListUssdAdapters(context.Context, *connect.Request[pluxv1.ListUssdAdaptersRequest]) (*connect.Response[pluxv1.ListUssdAdaptersResponse], error)

@@ -16,7 +16,6 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/auth"
@@ -34,9 +33,6 @@ const (
 	// pathSecretBytes makes the last part of an address 256 bits, which
 	// nobody finds by trying.
 	pathSecretBytes = 32
-	// stored stands for a stored secret while a connection is checked. It is
-	// as short as any secret an operator issues.
-	stored = "x"
 )
 
 // Settings are what a person fills in for a connection.
@@ -66,19 +62,21 @@ type Created struct {
 
 // parsed is a Settings whose form is right.
 type parsed struct {
-	name     string
-	values   map[string]string
+	name string
+	// values are the plain fields that are not empty, and encoded is how they
+	// are stored.
+	values  map[string]string
+	encoded []byte
+	// secrets are the secret fields to store, and removed those to remove.
 	secrets  map[string]string
+	removed  []string
 	networks []netip.Prefix
 	region   string
 }
 
 // parse checks the form of what was filled in.
 func parse(in Settings) (parsed, error) {
-	out := parsed{name: strings.TrimSpace(in.Name), region: in.Region, secrets: in.Secrets, values: maps.Clone(in.Values)}
-	if out.values == nil {
-		out.values = map[string]string{}
-	}
+	out := parsed{name: strings.TrimSpace(in.Name), region: in.Region, values: map[string]string{}, secrets: map[string]string{}}
 	if err := checkName(out.name); err != nil {
 		return parsed{}, err
 	}
@@ -93,8 +91,23 @@ func parse(in Settings) (parsed, error) {
 	if _, ok := in.Secrets[fieldPathSecret]; ok {
 		return parsed{}, plxerr.New(plxerr.InvalidFormat, "the field %s is drawn by the server and cannot be filled in", fieldPathSecret)
 	}
-	maps.DeleteFunc(out.values, func(_, v string) bool { return v == "" })
+	for name, v := range in.Values {
+		if v != "" {
+			out.values[name] = v
+		}
+	}
+	for name, v := range in.Secrets {
+		if v != "" {
+			out.secrets[name] = v
+		} else {
+			out.removed = append(out.removed, name)
+		}
+	}
+	slices.Sort(out.removed)
 	var err error
+	if out.encoded, err = json.Marshal(out.values); err != nil {
+		return parsed{}, fmt.Errorf("connections: %w", err)
+	}
 	out.networks, err = parseNetworks(in.Networks)
 	return out, err
 }
@@ -118,30 +131,22 @@ func (s *Service) Create(ctx context.Context, p auth.Principal, profileID string
 	if err != nil {
 		return Created{}, fmt.Errorf("connections: %w", err)
 	}
-	secrets := maps.Clone(set.secrets)
-	maps.DeleteFunc(secrets, func(_, v string) bool { return v == "" })
 	var out Created
 	var pathHash []byte
 	if called(prof.Kind) {
-		secret, hash := drawPathSecret()
-		out.CallbackPath, pathHash = callbackPrefix+id+"/"+secret, hash
+		var secret string
+		secret, pathHash = drawPathSecret()
+		out.CallbackPath = callbackPrefix + id + "/" + secret
 		if hasPathSecret(prof) {
-			if secrets == nil {
-				secrets = map[string]string{}
-			}
-			secrets[fieldPathSecret] = secret
+			set.secrets[fieldPathSecret] = secret
 		}
 	}
-	if err := check(prof, set.values, secrets, set.networks); err != nil {
+	if err := check(prof, set.values, set.secrets, set.networks); err != nil {
 		return Created{}, err
 	}
-	sealed, err := s.seal(ctx, id, secrets)
+	sealed, err := s.seal(ctx, id, set.secrets)
 	if err != nil {
 		return Created{}, err
-	}
-	values, err := json.Marshal(set.values)
-	if err != nil {
-		return Created{}, fmt.Errorf("connections: %w", err)
 	}
 	err = s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
 		if err := s.checkRoom(ctx, tx, p.OrganizationID); err != nil {
@@ -149,7 +154,7 @@ func (s *Service) Create(ctx context.Context, p auth.Principal, profileID string
 		}
 		err := dbgen.New(tx).InsertUssdAdapter(ctx, dbgen.InsertUssdAdapterParams{
 			ID: storage.MustUUID(id), OrganizationID: storage.MustUUID(p.OrganizationID), Name: set.name, Profile: prof.ID, Kind: prof.Kind,
-			Values: values, AllowedNetworks: set.networks, Region: set.region, PathSecretHash: pathHash,
+			Values: set.encoded, AllowedNetworks: set.networks, Region: set.region, PathSecretHash: pathHash,
 			At: storage.Timestamp(s.now()), By: p.Actor().Display,
 		})
 		if err != nil {
@@ -161,7 +166,7 @@ func (s *Service) Create(ctx context.Context, p auth.Principal, profileID string
 		if out.Adapter, err = s.read(ctx, tx, id); err != nil {
 			return err
 		}
-		return s.audit(ctx, tx, p, audit.USSDAdapterCreated, targetAdapter, id, "profile "+prof.ID+fieldsDetail("; set ", created(set, secrets)))
+		return s.audit(ctx, tx, p, audit.USSDAdapterCreated, targetAdapter, id, "profile "+prof.ID+fieldsDetail("; set ", created(set)))
 	})
 	if err != nil {
 		return Created{}, err
@@ -199,154 +204,9 @@ func (s *Service) checkRoom(ctx context.Context, tx pgx.Tx, organizationID strin
 	return nil
 }
 
-// Update replaces what was filled in for a connection; version is the one
-// the caller read. The profile stays: another operator is another
-// connection. It needs ussd.adapters.manage.
-func (s *Service) Update(ctx context.Context, p auth.Principal, id string, in Settings, enabled bool, version int64) (Adapter, error) {
-	if err := p.Authorize(auth.USSDAdaptersManage); err != nil {
-		return Adapter{}, fmt.Errorf("connections: %w", err)
-	}
-	uid, err := storage.UUID(id)
-	if err != nil {
-		return Adapter{}, invalidID("connection")
-	}
-	set, err := parse(in)
-	if err != nil {
-		return Adapter{}, err
-	}
-	filled := maps.Clone(set.secrets)
-	maps.DeleteFunc(filled, func(_, v string) bool { return v == "" })
-	// Sealing may ask a key service, which is no reason to hold a row.
-	sealed, err := s.seal(ctx, storage.ID(uid), filled)
-	if err != nil {
-		return Adapter{}, err
-	}
-	values, err := json.Marshal(set.values)
-	if err != nil {
-		return Adapter{}, fmt.Errorf("connections: %w", err)
-	}
-	var out Adapter
-	err = s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
-		q := dbgen.New(tx)
-		row, err := q.LockUssdAdapter(ctx, uid)
-		if err != nil {
-			return readFailure(err, noAdapter())
-		}
-		if row.Version != version {
-			return plxerr.New(plxerr.RevisionConflict, "the connection was changed since version %d; read it again", version)
-		}
-		changed, err := s.checkUpdate(ctx, tx, row, set, enabled)
-		if err != nil {
-			return err
-		}
-		if len(changed) == 0 {
-			out, err = s.read(ctx, tx, storage.ID(uid))
-			return err
-		}
-		err = q.UpdateUssdAdapter(ctx, dbgen.UpdateUssdAdapterParams{
-			ID: uid, Name: set.name, Values: values, AllowedNetworks: set.networks, Region: set.region, Enabled: enabled,
-			At: storage.Timestamp(s.now()), By: p.Actor().Display,
-		})
-		if err != nil {
-			return storeFailure(err)
-		}
-		for name, v := range set.secrets {
-			if v != "" {
-				continue
-			}
-			if err := q.DeleteUssdAdapterSecret(ctx, dbgen.DeleteUssdAdapterSecretParams{AdapterID: uid, Name: name}); err != nil {
-				return fmt.Errorf("connections: remove a secret: %w", err)
-			}
-		}
-		if err := putSecrets(ctx, tx, p.OrganizationID, storage.ID(uid), sealed); err != nil {
-			return err
-		}
-		if out, err = s.read(ctx, tx, storage.ID(uid)); err != nil {
-			return err
-		}
-		return s.audit(ctx, tx, p, audit.USSDAdapterUpdated, targetAdapter, storage.ID(uid), "profile "+row.Profile+fieldsDetail("; changed ", changed))
-	})
-	if err != nil {
-		return Adapter{}, err
-	}
-	return out, nil
-}
-
-// checkUpdate checks the connection as it would be after an update and names
-// what the update changes.
-func (s *Service) checkUpdate(ctx context.Context, tx pgx.Tx, row dbgen.UssdAdapter, set parsed, enabled bool) ([]string, error) {
-	prof, err := s.profileOf(row.Profile)
-	if err != nil {
-		return nil, err
-	}
-	names, err := dbgen.New(tx).ListUssdAdapterSecretNames(ctx, row.ID)
-	if err != nil {
-		return nil, fmt.Errorf("connections: list the secrets: %w", err)
-	}
-	secrets := map[string]string{}
-	for _, name := range names {
-		secrets[name] = stored
-	}
-	if hasPathSecret(prof) {
-		// Drawn at creation and always as long as this one.
-		secrets[fieldPathSecret], _ = drawPathSecret()
-	}
-	for name, v := range set.secrets {
-		if v == "" {
-			delete(secrets, name)
-			continue
-		}
-		secrets[name] = v
-	}
-	if err := check(prof, set.values, secrets, set.networks); err != nil {
-		return nil, err
-	}
-	before, err := valuesOf(row)
-	if err != nil {
-		return nil, err
-	}
-	changed := differing(before, set.values)
-	for _, name := range slices.Sorted(maps.Keys(set.secrets)) {
-		if set.secrets[name] != "" || slices.Contains(names, name) {
-			changed = append(changed, name)
-		}
-	}
-	for _, f := range []struct {
-		name string
-		same bool
-	}{
-		{"name", row.Name == set.name},
-		{"allowed networks", slices.Equal(row.AllowedNetworks, set.networks)},
-		{"region", row.Region == set.region},
-		{"enabled", row.Enabled == enabled},
-	} {
-		if !f.same {
-			changed = append(changed, f.name)
-		}
-	}
-	return changed, nil
-}
-
-// differing names the fields that differ between two sets of values.
-func differing(before, after map[string]string) []string {
-	var out []string
-	for name, v := range after {
-		if old, ok := before[name]; !ok || old != v {
-			out = append(out, name)
-		}
-	}
-	for name := range before {
-		if _, ok := after[name]; !ok {
-			out = append(out, name)
-		}
-	}
-	slices.Sort(out)
-	return out
-}
-
 // created names what a new connection was given.
-func created(set parsed, secrets map[string]string) []string {
-	out := append(slices.Sorted(maps.Keys(set.values)), slices.Sorted(maps.Keys(secrets))...)
+func created(set parsed) []string {
+	out := append(slices.Sorted(maps.Keys(set.values)), slices.Sorted(maps.Keys(set.secrets))...)
 	if len(set.networks) > 0 {
 		out = append(out, "allowed networks")
 	}
@@ -412,7 +272,7 @@ func binding(id, name string) []byte { return []byte("ussd-adapter-secret:" + id
 // characters, is left out: a password of eight characters has none to spare.
 func putSecrets(ctx context.Context, tx pgx.Tx, organizationID, id string, sealed map[string]signing.Sealed) error {
 	q := dbgen.New(tx)
-	var owner, adapter pgtype.UUID = storage.MustUUID(organizationID), storage.MustUUID(id)
+	owner, adapter := storage.MustUUID(organizationID), storage.MustUUID(id)
 	for _, name := range slices.Sorted(maps.Keys(sealed)) {
 		v := sealed[name]
 		if err := q.PutUssdAdapterSecret(ctx, dbgen.PutUssdAdapterSecretParams{

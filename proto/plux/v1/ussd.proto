@@ -242,7 +242,10 @@ service UssdAdapterService {
   // CreateUssdAdapter configures a connection from a profile. Secrets are
   // stored sealed and never returned (SEC-106).
   rpc CreateUssdAdapter(CreateUssdAdapterRequest) returns (CreateUssdAdapterResponse) {}
-  // UpdateUssdAdapter changes a connection. An absent secret stays as it is.
+  // UpdateUssdAdapter changes a connection. An absent secret stays as it is
+  // and an empty one is removed. While the connection serves an active short
+  // code, a change of more than its name and region is approved as a switch
+  // is (USSD-010).
   rpc UpdateUssdAdapter(UpdateUssdAdapterRequest) returns (UpdateUssdAdapterResponse) {}
   // ListUssdAdapters lists an organisation's connections with their state.
   rpc ListUssdAdapters(ListUssdAdaptersRequest) returns (ListUssdAdaptersResponse) {}
@@ -344,7 +347,11 @@ message UpdateUssdAdapterRequest {
   int64 expected_version = 8;
 }
 message UpdateUssdAdapterResponse {
+  // adapter is the connection as it is now: unchanged while the update waits.
   UssdAdapter adapter = 1;
+  // pending_approval names the approval the update waits for; empty when it
+  // took effect. The same request takes effect once the approval is given.
+  string pending_approval = 2;
 }
 
 message ListUssdAdaptersRequest {

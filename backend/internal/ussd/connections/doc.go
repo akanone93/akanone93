@@ -19,10 +19,10 @@
 //     hash.
 //   - A short code has one active connection, and nothing changes it but a
 //     person who has just confirmed their presence. Replacing the connection
-//     of a code in service is also approved where a policy asks for it.
-//   - An approval is about one code, both connections, the state the new one
-//     is in and the reason, so a connection that changes after the approval
-//     needs a new one.
+//     of a code in service, or changing where that connection leads, is also
+//     approved where a policy asks for it.
+//   - An approval is bound to the version of the connection and to what would
+//     be stored, so the change that is applied is the one that was approved.
 //
 // Specification: USSD-002, USSD-010, USSD-011, USSD-037, SEC-106, LIM-001;
 // ADR-0129, ADR-0131.

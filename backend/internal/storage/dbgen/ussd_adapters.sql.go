@@ -109,6 +109,35 @@ func (q *Queries) InsertUssdAdapter(ctx context.Context, arg InsertUssdAdapterPa
 	return err
 }
 
+const listActiveCodesOfAdapter = `-- name: ListActiveCodesOfAdapter :many
+SELECT code, country FROM short_codes WHERE adapter_id = $1::uuid AND state = 'active' ORDER BY country, code
+`
+
+type ListActiveCodesOfAdapterRow struct {
+	Code    string
+	Country string
+}
+
+func (q *Queries) ListActiveCodesOfAdapter(ctx context.Context, adapterID pgtype.UUID) ([]ListActiveCodesOfAdapterRow, error) {
+	rows, err := q.db.Query(ctx, listActiveCodesOfAdapter, adapterID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListActiveCodesOfAdapterRow{}
+	for rows.Next() {
+		var i ListActiveCodesOfAdapterRow
+		if err := rows.Scan(&i.Code, &i.Country); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUssdAdapterSecretNames = `-- name: ListUssdAdapterSecretNames :many
 SELECT name FROM ussd_adapter_secrets WHERE adapter_id = $1 ORDER BY name
 `

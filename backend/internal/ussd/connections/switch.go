@@ -6,7 +6,6 @@ package connections
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -92,7 +91,7 @@ func (s *Service) Switch(ctx context.Context, p auth.Principal, codeID, adapterI
 		if err := s.approve(ctx, tx, p, c); err != nil {
 			return err
 		}
-		row, err := apply(ctx, tx, c)
+		row, err := c.apply(ctx, tx)
 		if err != nil {
 			return err
 		}
@@ -192,7 +191,7 @@ func (s *Service) approve(ctx context.Context, tx pgx.Tx, p auth.Principal, c ch
 
 // apply writes the change, unless what it was decided on has changed since.
 // It locks the connection before the code, as Delete does.
-func apply(ctx context.Context, tx pgx.Tx, c change) (dbgen.ShortCode, error) {
+func (c change) apply(ctx context.Context, tx pgx.Tx) (dbgen.ShortCode, error) {
 	q := dbgen.New(tx)
 	to, err := q.LockUssdAdapter(ctx, c.to.ID)
 	if err != nil {
@@ -234,19 +233,4 @@ func (c change) detail() string {
 		out += ": " + c.reason
 	}
 	return out
-}
-
-// pending returns the approval request a refusal names, when the change only
-// waits for one.
-func pending(err error) (string, bool) {
-	var refusal *plxerr.Error
-	if !errors.As(err, &refusal) {
-		return "", false
-	}
-	switch refusal.Code {
-	case plxerr.ApprovalRequired, plxerr.ApprovalInvalidated, plxerr.ApprovalExpired:
-		request := refusal.Details["request"]
-		return request, request != ""
-	}
-	return "", false
 }
