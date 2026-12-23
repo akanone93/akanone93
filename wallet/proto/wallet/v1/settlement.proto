@@ -22,6 +22,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // One batch with its reserve and a page of its lines.
@@ -32,6 +33,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // One batch as a file.
@@ -42,6 +44,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // What a payout at once would pay, cost and reach. Changes nothing.
@@ -52,6 +55,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Closes the open batch and pays it at once, only as it was prepared.
@@ -62,6 +66,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
       steps: [
         "close_batch",
         "pay_batch"
@@ -76,7 +81,8 @@ service SettlementService {
       right: ""
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
-      approval: APPROVAL_REQUIREMENT_NONE
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
       steps: ["register_destination"]
     };
   }
@@ -88,6 +94,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
       steps: ["end_destination"]
     };
   }
@@ -99,6 +106,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
       steps: ["decide_batches"]
     };
   }
@@ -110,6 +118,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["hold_batch"]
     };
   }
@@ -121,6 +130,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // One position with the payments that the module proposes.
@@ -131,6 +141,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Pays or books what staff have signed, only to a registered account.
@@ -141,6 +152,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
       steps: ["pay_counterparty"]
     };
   }
@@ -152,6 +164,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
       steps: ["import_statement"]
     };
   }
@@ -163,6 +176,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // One statement with a page of its lines and their results.
@@ -173,6 +187,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Starts the run of a source and day, or continues it.
@@ -183,6 +198,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
       steps: ["start_run"]
     };
   }
@@ -194,6 +210,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Exceptions by kind, state, age, counterparty and movement, in pages.
@@ -204,6 +221,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // One exception.
@@ -214,6 +232,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
     };
   }
   // Matches, corrects or writes off a difference, with evidence.
@@ -224,6 +243,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
       steps: ["resolve_exception"]
     };
   }
