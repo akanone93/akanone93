@@ -1,0 +1,145 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+# The libraries that a Cargo.toml of the wallet system may name: the rows of
+# ADR W-0013 that passed the safety check in README.md. `make wallet-supply`
+# refuses everything else (SCR-100).
+#
+# versions      beginnings of the version in Cargo.lock that may be used
+# not_versions  single versions that may not
+# at            "program", "test" (only [dev-dependencies]) or "tool" (never a
+#               dependency, only a program that a person or a target starts)
+# only_in       the only folders that may use it
+# not_in        folders that may not use it
+# no_features   optional functions that stay off
+
+[libraries]
+# Run time and buffers
+tokio = { versions = ["1.55"], at = "program" }
+tokio-util = { versions = ["0.7"], at = "program" }
+bytes = { versions = ["1.12"], at = "program" }
+
+# HTTP
+hyper = { versions = ["1.13"], at = "program" }
+hyper-util = { versions = ["0.1"], at = "program" }
+http-body-util = { versions = ["0.1"], at = "program" }
+tower = { versions = ["0.5"], at = "program" }
+tower-http = { versions = ["0.7"], at = "program" }
+
+# Interfaces (README.md §3.1)
+connectrpc = { versions = ["0.10"], at = "program", not_in = ["proofs", "guard", "watch"], no_features = ["axum", "gzip", "zstd", "websocket", "tls", "client-tls", "server-tls"] }
+buffa = { versions = ["0.9.2"], at = "program", not_in = ["proofs", "guard", "watch"] }
+connectrpc-codegen = { versions = ["0.10"], at = "tool" }
+
+# TLS, cryptography, certificates, keys
+rustls = { versions = ["0.23"], at = "program", no_features = ["ring", "brotli", "zlib"] }
+tokio-rustls = { versions = ["0.26"], at = "program", no_features = ["ring", "brotli", "zlib"] }
+rustls-webpki = { versions = ["0.103"], at = "program", no_features = ["ring"] }
+aws-lc-rs = { versions = ["1.20"], at = "program" }
+x509-parser = { versions = ["0.18"], at = "program", no_features = ["verify"] }
+ciborium = { versions = ["0.2"], at = "program" }
+cryptoki = { versions = ["0.12"], at = "program" }
+zeroize = { versions = ["1.9"], at = "program" }
+subtle = { versions = ["2.6"], at = "program" }
+spiffe = { versions = ["0.20"], at = "program", no_features = ["jwt", "jwt-source", "jwt-verify", "broker-api", "broker-api-server"] }
+
+# Database, object storage
+tokio-postgres = { versions = ["0.7"], at = "program" }
+deadpool-postgres = { versions = ["0.15"], at = "program" }
+postgres-protocol = { versions = ["0.6"], at = "program" }
+cornucopia = { versions = ["1.1"], at = "tool" }
+object_store = { versions = ["0.14"], at = "program", no_features = ["azure", "gcp", "http", "fs"] }
+
+# Formats
+serde = { versions = ["1.0"], at = "program" }
+serde_json = { versions = ["1.0"], at = "program", no_features = ["unbounded_depth"] }
+jsonschema = { versions = ["0.67"], at = "program", no_features = ["resolve-http", "resolve-file", "resolve-async"] }
+quick-xml = { versions = ["0.43"], at = "program" }
+csv = { versions = ["1.4"], at = "program" }
+
+# IDs, time, texts, errors
+uuid = { versions = ["1.29"], at = "program" }
+jiff = { versions = ["1.1"], at = "program" }
+icu = { versions = ["2.4"], at = "program" }
+thiserror = { versions = ["2.0"], at = "program" }
+arc-swap = { versions = ["1.9"], at = "program" }
+
+# Giving up abilities
+rustix = { versions = ["1.1"], at = "program" }
+landlock = { versions = ["0.4"], at = "program" }
+seccompiler = { versions = ["0.5"], at = "program" }
+caps = { versions = ["0.5"], at = "program" }
+
+# Diagnosis
+tracing = { versions = ["0.1"], at = "program" }
+tracing-opentelemetry = { versions = ["0.34"], at = "program" }
+opentelemetry = { versions = ["0.33"], at = "program" }
+opentelemetry-otlp = { versions = ["0.33"], at = "program" }
+prometheus-client = { versions = ["0.26"], at = "program" }
+
+# Command-line tools only
+clap = { versions = ["4.6"], at = "program", only_in = ["backend/tools"] }
+
+# Only `worker` and named connectors
+image = { versions = ["0.25"], at = "program", only_in = ["backend/parts/worker", "connectors"], no_features = ["default-formats", "avif", "avif-native", "exr", "gif", "tiff", "webp", "ico", "bmp"] }
+zune-jpeg = { versions = ["0.5"], not_versions = ["0.5.17"], at = "program", only_in = ["backend/parts/worker", "connectors"] }
+hayro = { versions = ["0.10"], at = "program", only_in = ["backend/parts/worker"] }
+calamine = { versions = ["0.40"], at = "program", only_in = ["backend/parts/worker"] }
+qrcode = { versions = ["0.15"], at = "program", only_in = ["backend/parts/worker"] }
+
+# Tests
+proptest = { versions = ["1.12"], at = "test" }
+turmoil = { versions = ["0.7"], at = "test" }
+shuttle = { versions = ["0.9"], at = "test" }
+loom = { versions = ["0.7"], at = "test" }
+insta = { versions = ["1.49"], at = "test" }
+criterion = { versions = ["0.8"], at = "test" }
+testcontainers = { versions = ["0.28", "0.29"], at = "test" }
+rcgen = { versions = ["0.14"], at = "test" }
+ml-dsa = { versions = ["0.1"], at = "test" }
+
+# Rows of the ADR that did not pass, with what takes their place.
+[replaced]
+hpke = "use the HPKE of `rustls` (crypto::aws_lc_rs::hpke), which runs on aws-lc-rs"
+typst = "it brings two open weaknesses; see README.md §3.7"
+typst-pdf = "it brings two open weaknesses; see README.md §3.7"
+russh = "start the `sftp` program of OpenSSH as a process of its own"
+russh-sftp = "start the `sftp` program of OpenSSH as a process of its own"
+
+# The shorter lists of ADR W-0013 §5. A folder named here may use only these
+# libraries, and those of `at = "test"` in its tests.
+[folders.proofs]
+only = ["aws-lc-rs", "ciborium", "zeroize", "subtle"]
+
+[folders.guard]
+only = [
+    "tokio", "tokio-util", "bytes",
+    "hyper", "hyper-util", "http-body-util", "tower", "tower-http",
+    "rustls", "tokio-rustls", "rustls-webpki", "aws-lc-rs",
+    "cryptoki", "zeroize", "subtle", "spiffe",
+    "tokio-postgres", "deadpool-postgres", "postgres-protocol",
+    "rustix", "landlock", "seccompiler", "caps",
+]
+
+[folders.watch]
+only = [
+    "tokio", "tokio-util", "bytes",
+    "hyper", "hyper-util", "http-body-util", "tower", "tower-http",
+    "rustls", "tokio-rustls", "rustls-webpki", "aws-lc-rs",
+    "cryptoki", "zeroize", "subtle", "spiffe",
+    "tokio-postgres", "deadpool-postgres", "postgres-protocol",
+    "rustix", "landlock", "seccompiler", "caps",
+    "object_store", "serde_json", "quick-xml",
+]
+
+# Programs for tests and checks, installed with `cargo install --locked` at
+# exactly this version, never named in a Cargo.toml.
+[tools]
+cargo-deny = "0.22.3"
+cargo-vet = "0.10.4"
+cargo-auditable = "0.7.8"
+cargo-nextest = "0.9.152"
+cargo-mutants = "27.1.0"
+cargo-llvm-cov = "0.9.4"
+cargo-fuzz = "0.13.2"
+kani-verifier = "0.68.0"

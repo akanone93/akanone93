@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+# Versions that may enter the store earlier than 14 days after their
+# publication (SCR-105). Only a version that closes a weakness may, and only
+# after two different readers have read its difference to the version before.
+# An entry looks like this and is removed once the version is 14 days old:
+#
+#   [[exception]]
+#   name = "example"
+#   version = "1.2.3"
+#   closes = "RUSTSEC-0000-0000"
+#   reason = "what the weakness allows here"
+#   readers = ["first reader", "second reader"]
