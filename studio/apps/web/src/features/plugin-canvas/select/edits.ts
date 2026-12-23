@@ -13,6 +13,13 @@ export type EditFn = (
   options?: { group?: string; step?: string },
 ) => void;
 
+/** As `EditFn`, over the page's whole document: its forms and settings as well as its widgets. */
+export type EditPageFn = (
+  docId: string,
+  recipe: (page: Record<string, unknown>) => void,
+  options?: { group?: string; step?: string },
+) => void;
+
 interface Obj {
   type?: unknown;
   left?: unknown;

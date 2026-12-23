@@ -600,6 +600,7 @@ func (u *unit) checkValueType(c vctx, v any, vt *registry.ValueType) *value {
 			u.internalError("registry field %s.%s: %v", vt.Name, f.Name, err)
 			return nil
 		}
+		te.nullable = te.nullable || (!f.Required && isExpr(raw))
 		x := u.check(c.at(f.Name), raw, te)
 		if x == nil {
 			return nil
@@ -617,6 +618,15 @@ func (u *unit) checkValueType(c vctx, v any, vt *registry.ValueType) *value {
 		return nil
 	}
 	return out
+}
+
+// isExpr reports whether a decoded value is a `$expr` binding. Bound to one,
+// an optional field of a value type may be null, as an optional prop may
+// (boundType): the runtime reads an absent field as null, so null leaves it
+// unset.
+func isExpr(v any) bool {
+	obj, ok := v.(map[string]any)
+	return ok && obj["$expr"] != nil
 }
 
 // enumName is the name of registry enum typ's value id.

@@ -132,7 +132,7 @@ describe("[STU-065] action graph editor", () => {
       {
         op: "add",
         path: "/root/events/onPressed",
-        value: { steps: [{ id: "kvGet1", action: "kvGet", input: { key: "" } }] },
+        value: { steps: [{ id: "kvGet1", action: "kvGet" }] },
       },
     ]);
     expect(await screen.findByLabelText("kvGet1", {}, { timeout: 10_000 })).toBeTruthy();

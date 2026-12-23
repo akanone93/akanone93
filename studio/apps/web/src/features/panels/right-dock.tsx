@@ -36,7 +36,7 @@ import { cubicPointsOf, setAnimationRecipe } from "../plugin-canvas/motion.ts";
 import { type Node, readPlugin } from "../plugin-canvas/plugin-model.ts";
 import type { ScreenCost } from "../plugin-canvas/screen-costs.ts";
 import { uuidv7 } from "../plugin-canvas/screens.ts";
-import { type EditFn, findNode } from "../plugin-canvas/select/edits.ts";
+import { type EditFn, type EditPageFn, findNode } from "../plugin-canvas/select/edits.ts";
 import { type NodeIndex, widgetCount } from "../plugin-canvas/select/tree.ts";
 import { setStyleRecipe } from "../plugin-canvas/theme-round-trip.ts";
 import type { PxlLanguage } from "../problems/use-validation.ts";
@@ -805,6 +805,8 @@ interface DockProps {
   readonly index: NodeIndex;
   readonly screenOf: ReadonlyMap<string, string>;
   readonly edit: EditFn;
+  /** Edits the page's document, for a widget's edit that changes the page's forms too. */
+  readonly editPage: EditPageFn;
   /** Page document path by screen ID, to validate PXL fields in the worker. */
   readonly pathOf: ReadonlyMap<string, string>;
   readonly problems: readonly Problem[];
@@ -1228,7 +1230,13 @@ function selectionPanels(p: DockProps, props: Single | undefined): Partial<Recor
               pageId={screen ?? ""}
               forms={formsOf(props.page)}
               canEdit={canEdit}
-              bind={(form, field) => edit(bindFieldRecipe(first, form, field), `bind-field:${first}:${Date.now()}`)}
+              bind={(form, field) => {
+                if (screen !== undefined) {
+                  p.editPage(screen, bindFieldRecipe(first, form, field), {
+                    group: `bind-field:${first}:${Date.now()}`,
+                  });
+                }
+              }}
             />
           ),
         }
