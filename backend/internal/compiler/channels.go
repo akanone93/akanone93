@@ -535,6 +535,19 @@ func (u *unit) smsParams(g *graph, raw json.RawMessage, c vctx) *value {
 		paramCodes{form: plxerr.SMSTemplateInvalid, missing: plxerr.SMSTemplateInvalid, unknown: plxerr.SMSTemplateInvalid})
 }
 
+// sensitiveToSMS reports a sendSms whose params read a sensitive value: an
+// SMS stays readable with operators and on phones (SCH-012, CHN-027).
+func (u *unit) sensitiveToSMS(g *graph, s *step, sensitive []string) {
+	if a, _ := registry.LookupAction("sendSms"); s.action != a.ID {
+		return
+	}
+	for _, in := range s.inputs {
+		if in.name == "params" && readsSensitive(in.value, sensitive) {
+			u.report(plxerr.SMSTemplateInvalid, g.file, in.ptr, "the parameters of an SMS must not read a sensitive value: operators and phones keep the message in clear")
+		}
+	}
+}
+
 // markMessaging records that the bundle of pl needs a runtime that sends SMS.
 func (u *unit) markMessaging(pl *plugin) {
 	set := u.features[pl]
