@@ -3812,6 +3812,12 @@ msgstr "مستوى الضمان للعملية"
 msgid "home.pulse.label"
 msgstr "نظرة سريعة"
 
+#. Help text under the new-password field, shown before anything is typed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.password-rule"
+msgstr "12 حرفًا على الأقل."
+
 #. Badge on a limit whose usage has reached the limit in force.
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
@@ -9652,6 +9658,12 @@ msgstr "الانتقال إلى الصفحة الرئيسية"
 msgid "cmd.nav.profile"
 msgstr "الانتقال إلى الملف الشخصي"
 
+#. Link to the sign-in page, shown once the invitation is accepted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.sign-in"
+msgstr "الانتقال إلى تسجيل الدخول"
+
 #. Link on the page shown for an address no page answers.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/shell-chrome.messages.ts
@@ -11344,7 +11356,7 @@ msgstr "أكبر ملف أصول"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.crashFreeDrop"
-msgstr "أكبر انخفاض في الجلسات الخالية من الأعطال (نقاط أساس، 0: معطّل)"
+msgstr "أكبر انخفاض في الجلسات الخالية من الأعطال (%، 0: معطّل)"
 
 #. Label of the switch that reverses the sort order.
 #. js-lingui-explicit-id
@@ -11362,25 +11374,25 @@ msgstr "أكبر حزمة إضافة"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.actionErrorRateIncrease"
-msgstr "أكبر ارتفاع في معدل أخطاء الإجراءات (نقاط أساس، 0: معطّل)"
+msgstr "أكبر ارتفاع في معدل أخطاء الإجراءات (%، 0: معطّل)"
 
 #. Label of the error rate threshold.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.errorRateIncrease"
-msgstr "أكبر ارتفاع في معدل الأخطاء (نقاط أساس، 0: معطّل)"
+msgstr "أكبر ارتفاع في معدل الأخطاء (%، 0: معطّل)"
 
 #. Label of the function error rate threshold.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.functionErrorRateIncrease"
-msgstr "أكبر ارتفاع في معدل أخطاء الدوال (نقاط أساس، 0: معطّل)"
+msgstr "أكبر ارتفاع في معدل أخطاء الدوال (%، 0: معطّل)"
 
 #. Label of the custom gate threshold.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.customMax"
-msgstr "أكبر ارتفاع لكل جلسة (نقاط أساس)"
+msgstr "أكبر ارتفاع لكل جلسة (%)"
 
 #. Sort option: newest publish first.
 #. js-lingui-explicit-id
@@ -14129,12 +14141,6 @@ msgstr "العقد في الصفحة"
 msgid "experiments.noUserAttributes"
 msgstr "لا شيء"
 
-#. Shown for a device that has no release installed.
-#. js-lingui-explicit-id
-#: apps/web/src/features/security/security.messages.ts
-msgid "security.noRelease"
-msgstr "لا يوجد"
-
 #. Shown for a setting that has no value.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -14146,6 +14152,12 @@ msgstr "لا شيء"
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.router.none"
 msgstr "بلا"
+
+#. Shown for a device that has no release installed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.noRelease"
+msgstr "لا يوجد"
 
 #. Shown for an empty list.
 #. js-lingui-explicit-id
@@ -14902,6 +14914,12 @@ msgstr "فتح مكوّن إضافي آخر؟"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.card.open-canvas"
 msgstr "فتح التطبيق"
+
+#. Link after a text that says a change waits for approval; opens the app's approval requests.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.approvals-link"
+msgstr "فتح الموافقات"
 
 #. Command title.
 #. js-lingui-explicit-id
@@ -20049,6 +20067,12 @@ msgstr "سجّل الدخول مرة أخرى"
 msgid "dialog.signedout.signin"
 msgstr "تسجيل الدخول مجددًا"
 
+#. Under the heading 'Your account is ready'; {email} is the address the person was invited with.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.done-text"
+msgstr "سجّل الدخول باسم {email} وبكلمة المرور التي اخترتها للتو."
+
 #. Command title.
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
@@ -24964,6 +24988,12 @@ msgstr "النسخة"
 msgid "gateway.col.version"
 msgstr "الإصدار"
 
+#. Column heading over the version of a function, or of a library it is built with.
+#. js-lingui-explicit-id
+#: apps/web/src/features/functions/functions.messages.ts
+msgid "functions.colOneVersion"
+msgstr "الإصدار"
+
 #. Label of the field that holds a collection's schema version.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
@@ -25726,11 +25756,23 @@ msgstr "تحتاج إلى صلاحية إدارة السياسات."
 msgid "lock.lost.title"
 msgstr "لم تعد تملك قفل التحرير"
 
+#. Under the heading of the invitation page. The page does not know the address or the organisation.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.intro"
+msgstr "دُعيت إلى Plux Studio. اختر اسمك وكلمة مرور، ثم سجّل الدخول بكلمة المرور هذه وبعنوان البريد الإلكتروني الذي دُعيت به."
+
 #. Example shown inside the empty email field of the sign-in page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.field.email-placeholder"
 msgstr "you@company.com"
+
+#. Heading of the invitation page once the invitation is accepted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.done"
+msgstr "حسابك جاهز"
 
 #. Caption under the profile heading.
 #. js-lingui-explicit-id

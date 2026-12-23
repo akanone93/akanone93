@@ -425,6 +425,8 @@ export interface UpstreamData {
     calls: string[];
     refuse?: Partial<Record<"register" | "delete" | "approve" | "deny", string>>;
   };
+  /** The one open invitation (P4) and what accepting it sent: the invitation, the name and the password's length. */
+  invitation?: { email: string; accepted: string[] };
   permissions?: string[];
   installationAdmin?: boolean;
   csrfToken?: string;
@@ -761,6 +763,13 @@ export function createUpstream(state: UpstreamData) {
         return {};
       },
       ...identityFactors(state),
+      acceptInvitation: (req) => {
+        state.invitation?.accepted.push(`${req.invitation}:${req.displayName}:${req.password.length}`);
+        if (state.invitation === undefined) {
+          throw new ConnectError("PLX-8002: the invitation is not valid", Code.InvalidArgument);
+        }
+        return { user: create(UserSchema, { id: "u9", displayName: req.displayName, email: state.invitation.email }) };
+      },
       getCurrentUser: (_req, ctx) => {
         if (state.signedIn === false) {
           throw new ConnectError("no session", Code.Unauthenticated);

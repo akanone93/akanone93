@@ -3812,6 +3812,12 @@ msgstr "Assurance level of the operation"
 msgid "home.pulse.label"
 msgstr "At a glance"
 
+#. Help text under the new-password field, shown before anything is typed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.password-rule"
+msgstr "At least 12 characters."
+
 #. Badge on a limit whose usage has reached the limit in force.
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
@@ -9652,6 +9658,12 @@ msgstr "Go to home"
 msgid "cmd.nav.profile"
 msgstr "Go to profile"
 
+#. Link to the sign-in page, shown once the invitation is accepted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.sign-in"
+msgstr "Go to sign-in"
+
 #. Link on the page shown for an address no page answers.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/shell-chrome.messages.ts
@@ -11344,7 +11356,7 @@ msgstr "Largest asset file"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.crashFreeDrop"
-msgstr "Largest drop in crash-free sessions (basis points, 0: off)"
+msgstr "Largest drop in crash-free sessions (%, 0: off)"
 
 #. Label of the switch that reverses the sort order.
 #. js-lingui-explicit-id
@@ -11362,25 +11374,25 @@ msgstr "Largest plugin bundle"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.actionErrorRateIncrease"
-msgstr "Largest rise in action error rate (basis points, 0: off)"
+msgstr "Largest rise in action error rate (%, 0: off)"
 
 #. Label of the error rate threshold.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.errorRateIncrease"
-msgstr "Largest rise in error rate (basis points, 0: off)"
+msgstr "Largest rise in error rate (%, 0: off)"
 
 #. Label of the function error rate threshold.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.functionErrorRateIncrease"
-msgstr "Largest rise in function error rate (basis points, 0: off)"
+msgstr "Largest rise in function error rate (%, 0: off)"
 
 #. Label of the custom gate threshold.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.customMax"
-msgstr "Largest rise per session (basis points)"
+msgstr "Largest rise per session (%)"
 
 #. Sort option: newest publish first.
 #. js-lingui-explicit-id
@@ -14129,12 +14141,6 @@ msgstr "Nodes in the page"
 msgid "experiments.noUserAttributes"
 msgstr "none"
 
-#. Shown for a device that has no release installed.
-#. js-lingui-explicit-id
-#: apps/web/src/features/security/security.messages.ts
-msgid "security.noRelease"
-msgstr "None"
-
 #. Shown for a setting that has no value.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -14145,6 +14151,12 @@ msgstr "None"
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.router.none"
+msgstr "None"
+
+#. Shown for a device that has no release installed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.noRelease"
 msgstr "None"
 
 #. Shown for an empty list.
@@ -14902,6 +14914,12 @@ msgstr "Open another plugin?"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.card.open-canvas"
 msgstr "Open app"
+
+#. Link after a text that says a change waits for approval; opens the app's approval requests.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.approvals-link"
+msgstr "Open Approvals"
 
 #. Command title.
 #. js-lingui-explicit-id
@@ -20049,6 +20067,12 @@ msgstr "Sign in again"
 msgid "dialog.signedout.signin"
 msgstr "Sign in again"
 
+#. Under the heading 'Your account is ready'; {email} is the address the person was invited with.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.done-text"
+msgstr "Sign in as {email} with the password you just chose."
+
 #. Command title.
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
@@ -24964,6 +24988,12 @@ msgstr "Version"
 msgid "gateway.col.version"
 msgstr "Version"
 
+#. Column heading over the version of a function, or of a library it is built with.
+#. js-lingui-explicit-id
+#: apps/web/src/features/functions/functions.messages.ts
+msgid "functions.colOneVersion"
+msgstr "Version"
+
 #. Label of the field that holds a collection's schema version.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
@@ -25726,11 +25756,23 @@ msgstr "You need the permission to manage policies."
 msgid "lock.lost.title"
 msgstr "You no longer hold the editing lock"
 
+#. Under the heading of the invitation page. The page does not know the address or the organisation.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.intro"
+msgstr "You were invited to Plux Studio. Choose your name and a password. You then sign in with that password and the email address you were invited with."
+
 #. Example shown inside the empty email field of the sign-in page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.field.email-placeholder"
 msgstr "you@company.com"
+
+#. Heading of the invitation page once the invitation is accepted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.done"
+msgstr "Your account is ready"
 
 #. Caption under the profile heading.
 #. js-lingui-explicit-id

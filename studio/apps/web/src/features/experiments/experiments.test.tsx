@@ -521,6 +521,9 @@ describe("[ABT-003] experiment results and decision (A8, D48)", () => {
     open("/e6", { experiments: { experiments: [{ id: "e6", key: "moneyFlow", state: DRAFT, definition }], calls } });
     click(await screen.findByRole("button", { name: "Start experiment" }).then((b) => b.textContent ?? ""));
     await screen.findByText(/The start needs approval\. A request was opened in Approvals/);
+    expect(screen.getByRole("link", { name: "Open Approvals" }).getAttribute("href")).toBe(
+      `/o/${orgA}/approvals?app=app1`,
+    );
     expect(screen.getByText(/needs approval \(policy money-experiments\); request r1 was opened/)).toBeTruthy();
     expect(calls).toEqual([]);
   });
