@@ -8,7 +8,7 @@ use proofs::{Object, Seen, Value};
 
 use super::cases::Case;
 use super::samples::{
-    INSTRUCTION_ID, PERMIT_ID, connector, cover, gate, instruction, payee, permit,
+    INSTRUCTION_ID, PERMIT_ID, connector, cover, debit, gate, instruction, payee, permit,
 };
 use super::stops::{STOP_ID, evidence_text, own_lift, stop, two_proofs};
 use super::wrong_cases::payload_of;
@@ -17,6 +17,7 @@ use super::{AUDIENCE, ED25519, ENDS, Judged, TAP, TestKey, audience_of, common_o
 pub fn wrong_bodies() -> Vec<Case> {
     let mut all = payloads();
     all.extend(exits());
+    all.extend(debits());
     all.extend(orders());
     all
 }
@@ -257,6 +258,25 @@ fn answers() -> Vec<Case> {
             .cases,
     );
     all
+}
+
+fn debits() -> Vec<Case> {
+    let mandate = r#""mandate_ref":"mandate-1","#;
+    Changes::of("seen-1", &connector(debit()))
+        .change("a debit without a mandate", "content", mandate, "")
+        .change(
+            "a debit on a day that does not exist",
+            "content",
+            "2026-12-23\"",
+            "2026-02-30\"",
+        )
+        .change(
+            "a debit without the hash of the payee",
+            "content",
+            r#""payee_id_hash":"#,
+            r#""payee_id":"#,
+        )
+        .cases
 }
 
 fn orders() -> Vec<Case> {

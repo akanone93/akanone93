@@ -49,7 +49,7 @@ impl Visitor for RoundTrip {
 fn every_type_comes_back_with_both_methods() {
     let mut visitor = RoundTrip(0);
     every_type(&mut visitor);
-    assert_eq!(visitor.0, 2 * 64);
+    assert_eq!(visitor.0, 2 * 66);
 }
 
 // Verifies: PRF-001.
@@ -171,7 +171,7 @@ impl Visitor for Members {
 fn a_payee_statement_lives_a_day_and_an_instruction_until_not_after() {
     let mut members = Members(0);
     every_type(&mut members);
-    assert_eq!(members.0, 4 + 10);
+    assert_eq!(members.0, 4 + 11);
 }
 
 // Verifies: PRF-001.

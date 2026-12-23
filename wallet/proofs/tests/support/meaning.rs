@@ -194,6 +194,15 @@ impl Meaning for Connector {
                 .with("amount", amount(seen.amount))
                 .with("currency", seen.currency.write())
                 .with("until", instant(seen.until)),
+            Seen::Debit(seen) => lines
+                .with("kind", "debit")
+                .with("payee", seen.payee.as_str())
+                .with("payee_id_hash", hash(seen.payee_id_hash))
+                .with("mandate_ref", seen.mandate_ref.as_str())
+                .with("account_hash", hash(seen.account_hash))
+                .with("amount", amount(seen.amount))
+                .with("currency", seen.currency.write())
+                .with("day", seen.day.write()),
             Seen::Card(seen) => lines
                 .with("kind", "card")
                 .with("asks", code(seen.asks))

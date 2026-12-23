@@ -5,6 +5,7 @@
 
 use super::{DAY, Kind, Single};
 use crate::members::{Field, INSIDE, Members as _};
+use crate::value::calendar::Date;
 use crate::words::{Amount, Currency, Hash, MovementId, PartyId, Text};
 use crate::{Instant, Object, Refusal, Value};
 
@@ -40,6 +41,8 @@ pub enum Seen {
     Inbound(InboundSeen),
     /// The answer to a name check.
     Payee(PayeeSeen),
+    /// A payee charges an account.
+    Debit(DebitSeen),
     /// What became of an instruction.
     Outcome(OutcomeSeen),
     /// The system of the bank has reserved money.
@@ -55,6 +58,7 @@ impl Field for Seen {
         let kind = match self {
             Self::Inbound(seen) => seen.put(into, INSIDE).map(|()| "inbound"),
             Self::Payee(seen) => seen.put(into, INSIDE).map(|()| "payee"),
+            Self::Debit(seen) => seen.put(into, INSIDE).map(|()| "debit"),
             Self::Outcome(seen) => seen.put(into, INSIDE).map(|()| "outcome"),
             Self::Hold(seen) => seen.put(into, INSIDE).map(|()| "hold"),
             Self::Card(seen) => seen.put(into, INSIDE).map(|()| "card"),
@@ -70,6 +74,7 @@ impl Field for Seen {
         match kind.as_str() {
             "inbound" => InboundSeen::take(from, INSIDE).map(Self::Inbound),
             "payee" => PayeeSeen::take(from, INSIDE).map(Self::Payee),
+            "debit" => DebitSeen::take(from, INSIDE).map(Self::Debit),
             "outcome" => OutcomeSeen::take(from, INSIDE).map(Self::Outcome),
             "hold" => HoldSeen::take(from, INSIDE).map(Self::Hold),
             "card" => CardSeen::take(from, INSIDE).map(Self::Card),
@@ -118,6 +123,27 @@ members! {
         "name_hash" name_hash: Hash,
         /// Whether the name fits.
         "match" matched: Match,
+    }
+}
+
+members! {
+    /// `debit`: a payee charges an account through a network. It says nothing about a mandate of
+    /// the customer; the guard decides whether it is enough.
+    pub struct DebitSeen {
+        /// The payee as the network names it.
+        "payee" payee: Text,
+        /// Hash of the identifier of the payee.
+        "payee_id_hash" payee_id_hash: Hash,
+        /// Reference of the mandate that the payee holds.
+        "mandate_ref" mandate_ref: Text,
+        /// Hash of the account that is charged.
+        "account_hash" account_hash: Hash,
+        /// Amount.
+        "amount" amount: Amount,
+        /// Currency.
+        "currency" currency: Currency,
+        /// The day on which the account is charged.
+        "day" day: Date,
     }
 }
 

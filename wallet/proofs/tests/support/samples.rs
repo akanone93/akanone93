@@ -5,9 +5,10 @@
 //! Together they hold every code of every enumeration.
 
 use proofs::{
-    Amount, Balance, CardAsk, CardSeen, Closed as _, Connector, Cover, Covered, Exit, Gate,
-    GateAnswer, GateResult, Hash, HoldSeen, InboundSeen, Instant, Instruction, Match, OutcomeSeen,
-    PayeeSeen, Permit, PersonSeen, PersonWay, ProofClass, Root, Seen, SeenResult, Witness,
+    Amount, Balance, CardAsk, CardSeen, Closed as _, Connector, Cover, Covered, DebitSeen, Exit,
+    Gate, GateAnswer, GateResult, Hash, HoldSeen, InboundSeen, Instant, Instruction, Match,
+    OutcomeSeen, PayeeSeen, Permit, PersonSeen, PersonWay, ProofClass, Root, Seen, SeenResult,
+    Witness,
 };
 
 use super::judge::Judged;
@@ -128,7 +129,7 @@ pub fn every_type(visitor: &mut impl Visitor) {
 }
 
 fn every_instruction(visitor: &mut impl Visitor) {
-    for (exit, class) in Exit::ALL.iter().zip(ProofClass::ALL) {
+    for (exit, class) in Exit::ALL.iter().cycle().zip(ProofClass::ALL) {
         let right = if *exit == Exit::Cash {
             Instruction {
                 payer: w("ins_01jv0000000000000000000000"),
@@ -140,7 +141,7 @@ fn every_instruction(visitor: &mut impl Visitor) {
                 ..instruction()
             }
         };
-        let name = format!("instruction for {}", code(exit));
+        let name = format!("instruction for {}, class {}", code(exit), code(class));
         let class = *class;
         visitor.visit(&name, INSTRUCTION_ID, Instruction { class, ..right });
     }
@@ -191,6 +192,18 @@ fn hold() -> Seen {
     })
 }
 
+pub fn debit() -> Seen {
+    Seen::Debit(DebitSeen {
+        payee: w("Water works"),
+        payee_id_hash: Hash::of(b"payee"),
+        mandate_ref: w("mandate-1"),
+        account_hash: Hash::of(b"account"),
+        amount: Amount::new(4_000).unwrap(),
+        currency: w("USD"),
+        day: w("2026-12-23"),
+    })
+}
+
 fn card(asks: CardAsk) -> Seen {
     Seen::Card(CardSeen {
         asks,
@@ -217,6 +230,7 @@ fn every_seen(visitor: &mut impl Visitor) {
     let mut kinds = vec![
         ("inbound".to_owned(), inbound()),
         ("hold".to_owned(), hold()),
+        ("debit".to_owned(), debit()),
     ];
     for matched in Match::ALL.iter().copied() {
         let seen = PayeeSeen { matched, ..payee() };

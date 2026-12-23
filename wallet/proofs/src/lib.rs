@@ -43,11 +43,37 @@
 //! }
 //! ```
 //!
+//! The answer of the register counts once. It can neither be copied nor made by hand:
+//!
+//! ```compile_fail,E0599
+//! fn twice(answer: proofs::Usage<proofs::StatementName>) {
+//!     let copy = answer.clone();
+//! }
+//! ```
+//!
+//! ```compile_fail,E0451
+//! use proofs::{RegisterEntry, StatementName, Usage};
+//! fn forge(entry: RegisterEntry<StatementName>) -> Usage<StatementName> {
+//!     Usage { entry, answer: todo!() }
+//! }
+//! ```
+//!
+//! Only a token that is shown again by its nature is checked without the register, so a permit
+//! cannot go past it:
+//!
+//! ```compile_fail,E0277
+//! use proofs::{Expected, Keys, Permit, Refusal, Statement, Unchecked};
+//! fn hurry(text: Statement<Unchecked>, keys: &Keys, expected: &Expected<'_>) -> Result<(), Refusal> {
+//!     text.check_token::<Permit>(expected, keys).map(|_| ())
+//! }
+//! ```
+//!
 //! The checked state cannot be written by hand:
 //!
 //! ```compile_fail,E0451
-//! fn forge(common: proofs::Common, body: proofs::Permit) -> proofs::Checked<proofs::Permit> {
-//!     proofs::Checked { common, body, text: String::new() }
+//! use proofs::{Checked, Common, Hash, Key, Permit};
+//! fn forge(common: Common, body: Permit, payload: Hash, key: Key) -> Checked<Permit> {
+//!     Checked { common, body, text: String::new(), payload, key }
 //! }
 //! ```
 //!
@@ -57,6 +83,20 @@
 //! }
 //! ```
 //!
+//! A body such as [`Permit`] is a plain value that anybody can write. A function that moves money
+//! therefore asks for `&Statement<Checked<Permit>>` or [`Permitted`], never for `&Permit`. No
+//! other crate gets a body out of a payload that was not checked:
+//!
+//! ```compile_fail,E0061
+//! fn read<T: proofs::Kind>(payload: &mut proofs::Object) -> Result<T, proofs::Refusal> {
+//!     T::take(payload)
+//! }
+//! ```
+//!
+//! ```compile_fail,E0603
+//! use proofs::members::Inside;
+//! ```
+//!
 //! A statement of one type does not pass for another:
 //!
 //! ```compile_fail,E0308
@@ -64,6 +104,23 @@
 //! fn send(_: &Statement<Checked<Permit>>) {}
 //! fn swap(instruction: &Statement<Checked<Instruction>>) {
 //!     send(instruction);
+//! }
+//! ```
+//!
+//! An order to lift a stop does not pass for one that acts at once:
+//!
+//! ```compile_fail,E0308
+//! fn act(_: &proofs::Restrict) {}
+//! fn hurry(lift: &proofs::UnprovenLift) {
+//!     act(lift);
+//! }
+//! ```
+//!
+//! A text that may hold something of a person cannot be printed:
+//!
+//! ```compile_fail,E0277
+//! fn log(to: &proofs::Text) -> String {
+//!     format!("{to:?}")
 //! }
 //! ```
 //!
@@ -148,6 +205,20 @@
 //! ```
 //!
 //! ```
+//! use proofs::{Expected, Keys, Refusal, Session, Statement, Unchecked};
+//! fn open(text: Statement<Unchecked>, keys: &Keys, expected: &Expected<'_>) -> Result<(), Refusal> {
+//!     text.check_token::<Session>(expected, keys).map(|_| ())
+//! }
+//! ```
+//!
+//! ```
+//! fn act(_: &proofs::Restrict) {}
+//! fn obey(order: &proofs::Restrict) {
+//!     act(order);
+//! }
+//! ```
+//!
+//! ```
 //! use proofs::{Approved, Payment};
 //! fn amount(approved: &Approved<Payment>) -> u64 {
 //!     approved.facts().amount.minor_units()
@@ -198,8 +269,8 @@ pub use evidence::{Approved, Evidence, Known, Method, SignedBytes, Unspent};
 pub use instant::Instant;
 pub use key::{Algorithm, Key, Keys};
 pub use kinds::connector::{
-    CardAsk, CardSeen, Connector, HoldSeen, InboundSeen, Match, OutcomeSeen, PayeeSeen, PersonSeen,
-    PersonWay, Seen, SeenResult,
+    CardAsk, CardSeen, Connector, DebitSeen, HoldSeen, InboundSeen, Match, OutcomeSeen, PayeeSeen,
+    PersonSeen, PersonWay, Seen, SeenResult,
 };
 pub use kinds::exit::{
     Exit, Gate, GateAnswer, GateResult, Instruction, Ordered, Permit, ProofClass,
