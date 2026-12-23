@@ -13,7 +13,8 @@ A statement is a JSON Web Signature in compact form.
 | Part | Rule |
 |---|---|
 | Header | `alg`: `ES256`, or `EdDSA` with Ed25519 where the key service offers it. `kid`: name of the key. `typ`: one of §1.2. Nothing else |
-| Payload | Canonical form: a JSON object, members sorted by their bytes, no white space, UTF-8, every value a string or a list of strings, no empty values, no member twice |
+| Payload | Canonical form: a JSON object, members sorted by their bytes, no white space, UTF-8, every value a string or a list of strings, no member twice. Characters are escaped as in RFC 8785 and in no other way. A member without a value is left out; an empty text or list is not allowed. A hash is SHA-256, written in base64url without padding |
+| Signature | 64 bytes, base64url without padding. For `ES256` only the form with the low `s` (at most half of the order of the curve); the maker turns the other one, the receiver refuses it, so that a statement has exactly one text |
 | `iss` | Identity of the part that signs, for example `spiffe://cel_01jv….live/guard` |
 | `aud` | Identities of the parts that may use it |
 | `cell`, `env` | The cell and `test` or `live` |
@@ -22,7 +23,7 @@ A statement is a JSON Web Signature in compact form.
 
 A receiver checks in this order and stops at the first fault: size, form, `typ`, `kid` known for this `typ` and this `iss`, signature, `aud`, `cell`, `env`, times, `jti`. Only then it reads the rest. An unknown member, a missing member or another form makes the statement void.
 
-One key signs one `typ`, for one cell. The keys are listed in [security](../security.md) §3.
+One key signs one `typ`, for one cell and one environment. A key is registered only if it is a genuine point of its curve; a key of small order is refused. Two signatures count as two only if the keys differ, whatever their names are. The keys are listed in [security](../security.md) §3.
 
 ### 1.2 Types
 
@@ -35,7 +36,7 @@ One key signs one `typ`, for one cell. The keys are listed in [security](../secu
 | `wallet-instruction` | `engine` | Guard, connector programs, gates | §6 |
 | `wallet-permit` | Guard | `engine`, connector programs, gates, app of an agent, tap | §7 |
 | `wallet-connector` | Connector program | `engine`, guard, tap | §8 |
-| `wallet-gate` | Gate | Guard, watch | §8.4 |
+| `wallet-gate` | Gate | Guard, watch | §8.5 |
 | `wallet-cover` | Watch | Guard | §9 |
 | `wallet-stop` | Watch | Every part | §10 |
 | `wallet-root`, `wallet-witness` | Each part that keeps a chain; second place | Watch, archive, auditors | §12 |
@@ -391,7 +392,7 @@ Given only when the check was passed, never for a doubt. `subject` is the party 
 
 ### 8.5 Gate statement
 
-The gate signs what really went out and came in: `instruction`, `permit`, `request_hash`, `answer_hash`, `status` (value of the registered status field), `sent_at`, `answered_at`. The messages themselves are stored encrypted for the watch. A connector program that invents, hides or changes a message contradicts its gate.
+The gate signs what really went out and came in: `result` (`answered` or `no_answer`), `instruction`, `permit`, `request_hash`, `sent_at`, and with `answered` also `answer_hash`, `status` (value of the registered status field) and `answered_at`. With `no_answer` these three are absent, and the outcome stays unknown. The messages themselves are stored encrypted for the watch. A connector program that invents, hides or changes a message contradicts its gate.
 
 ## 9. Cover
 
@@ -413,6 +414,7 @@ How much money of an account is proven. The watch computes it from proven moveme
 | `level` | For `cell`: the service level of [recovery](../recovery.md) §5 |
 | `reason` | Code |
 | `until` | Instant; a stop ends by itself only where the order says so |
+| `evidence` | Only for `lift` with the reason `own_stop`: the evidence of the person (§2.2) |
 
 `stop` and `tighten` act as soon as they are read. `lift` and every step to a wider level act only together with two staff signatures of the kind `stop_lift` that the receiving part checks itself.
 
