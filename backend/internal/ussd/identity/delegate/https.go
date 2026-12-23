@@ -54,13 +54,32 @@ func NewHTTPS(endpoint string, client *http.Client, maxReply int64) (*HTTPS, err
 // PIN is sent once, because the institution may have counted the attempt.
 func (h *HTTPS) Do(ctx context.Context, op string, request []byte) ([]byte, error) {
 	reply, began, err := h.post(ctx, request)
-	if err != nil && op == OpIdentify && !began && ctx.Err() == nil && !timedOut(err) {
-		reply, _, err = h.post(ctx, request)
+	broke := func() bool { return err != nil && !began && ctx.Err() == nil && !timedOut(err) }
+	if op == OpIdentify && broke() {
+		reply, began, err = h.post(ctx, request)
 	}
-	if err != nil {
+	switch {
+	case err == nil:
+		return reply, nil
+	case broke():
+		return nil, unanswered{explain(ctx, err)}
+	default:
 		return nil, explain(ctx, err)
 	}
-	return reply, nil
+}
+
+// unanswered is the failure of a call whose connection broke before anything of a
+// response arrived.
+type unanswered struct{ error }
+
+func (u unanswered) Unwrap() error { return u.error }
+
+// Unanswered reports whether a call failed because the connection broke before
+// anything of a response arrived. The delegate may have received the request all the
+// same, so only one that does no harm twice can be sent again.
+func Unanswered(err error) bool {
+	var u unanswered
+	return errors.As(err, &u)
 }
 
 // post makes one attempt. began says that a response had started.

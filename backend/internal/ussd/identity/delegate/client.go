@@ -41,6 +41,14 @@ type Transport interface {
 	Do(ctx context.Context, op string, request []byte) ([]byte, error)
 }
 
+// TransportFunc is a function as a Transport.
+type TransportFunc func(ctx context.Context, op string, request []byte) ([]byte, error)
+
+// Do calls f.
+func (f TransportFunc) Do(ctx context.Context, op string, request []byte) ([]byte, error) {
+	return f(ctx, op, request)
+}
+
 // Config configures a Client.
 type Config struct {
 	Transport Transport
@@ -216,7 +224,7 @@ func (c *Client) SetConsent(ctx context.Context, from Caller, granted bool) erro
 	if err != nil {
 		return err
 	}
-	_, err = open(reply)
+	_, err = OpenReply(authDelegate, reply)
 	return err
 }
 
