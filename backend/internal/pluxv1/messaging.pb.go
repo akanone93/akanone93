@@ -100,8 +100,9 @@ type SendSmsRequest struct {
 	Locale string `protobuf:"bytes,6,opt,name=locale,proto3" json:"locale,omitempty"`
 	// idempotency_key makes a repeated call send one message (SRV-005).
 	IdempotencyKey string `protobuf:"bytes,7,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	// user_token is the end user's token, whose verified number is the
-	// recipient. It is never stored or logged.
+	// user_token is the end user's token, bound to this device and to the
+	// audience `plux:messaging`. Its claims phone_number and
+	// phone_number_verified name the recipient. It is never stored or logged.
 	UserToken     string `protobuf:"bytes,8,opt,name=user_token,json=userToken,proto3" json:"user_token,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

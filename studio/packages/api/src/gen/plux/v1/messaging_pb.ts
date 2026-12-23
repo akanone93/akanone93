@@ -73,8 +73,9 @@ export type SendSmsRequest = Message<"plux.v1.SendSmsRequest"> & {
   idempotencyKey: string;
 
   /**
-   * user_token is the end user's token, whose verified number is the
-   * recipient. It is never stored or logged.
+   * user_token is the end user's token, bound to this device and to the
+   * audience `plux:messaging`. Its claims phone_number and
+   * phone_number_verified name the recipient. It is never stored or logged.
    *
    * @generated from field: string user_token = 8;
    */

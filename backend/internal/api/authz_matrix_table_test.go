@@ -552,6 +552,24 @@ var matrix = map[string]entry{
 		ShortCodeId: unknownID, AdapterId: unknownID,
 	})),
 
+	// MessagingService (CHN-027, USSD-030): a device sends, reading needs
+	// ussd.view and changing the settings sms.templates.manage, each on the
+	// environment. The domain refuses the change after the permission is
+	// checked, so that nothing is written.
+	"MessagingService/SendSms": {kind: deviceRPC, build: anyone(&pluxv1.SendSmsRequest{})},
+	"MessagingService/GetSmsSettings": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.GetSmsSettingsRequest{AppId: f.app, EnvironmentId: unknownID}
+	})),
+	"MessagingService/UpdateSmsSettings": atPerm(auth.SMSTemplatesManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.UpdateSmsSettingsRequest{Settings: &pluxv1.SmsSettings{AppId: f.app, EnvironmentId: unknownID}}
+	})),
+	"MessagingService/ListSmsTemplates": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListSmsTemplatesRequest{AppId: f.app, EnvironmentId: unknownID}
+	})),
+	"MessagingService/ListSmsMessages": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListSmsMessagesRequest{AppId: f.app, EnvironmentId: unknownID}
+	})),
+
 	// ComplianceService (GOV-026): every call needs compliance.report.
 	"ComplianceService/CreateComplianceReport": atPerm(auth.ComplianceReport, anyone(&pluxv1.CreateComplianceReportRequest{})),
 	"ComplianceService/GetComplianceReport": atPerm(auth.ComplianceReport, fixed(func(*matrixFixture) proto.Message {

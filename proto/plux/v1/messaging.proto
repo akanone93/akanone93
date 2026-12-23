@@ -44,8 +44,9 @@ message SendSmsRequest {
   string locale = 6;
   // idempotency_key makes a repeated call send one message (SRV-005).
   string idempotency_key = 7;
-  // user_token is the end user's token, whose verified number is the
-  // recipient. It is never stored or logged.
+  // user_token is the end user's token, bound to this device and to the
+  // audience `plux:messaging`. Its claims phone_number and
+  // phone_number_verified name the recipient. It is never stored or logged.
   string user_token = 8;
 }
 message SendSmsResponse {
