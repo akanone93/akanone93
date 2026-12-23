@@ -113,6 +113,18 @@ None of them is part of a program. Libraries stand only under `[dev-dependencies
 | `cargo-nextest` 0.9.152 | Release job, 2026-11-13 | 1 of 2026-10-26: foreign recordings run code; same day | `use`, never below 0.9.150 |
 | `kani-verifier` 0.68.0 | feliperodri, 2026-09-16 | None | `use` |
 
+### 2.5 Rows added after the first check
+
+Checked on 2026-12-23 in the same way. GitHub's database was read at commit `c0fde03e`, RustSec at `f8cd9315`. `api.osv.dev` was refused by the network here as well.
+
+| Library, version | Published by, last release | Weaknesses, time to correct | `unsafe` | Crates | Audits, attack inputs, proofs | Verdict and reason |
+|---|---|---|---|---|---|---|
+| `icu_normalizer` 2.4.0 | robertbastian, 2026-10-22; owners are the release team of the Unicode organisation and one of its members | None in either database, for it or for a crate below it | 36, and 18 in its data: characters and UTF-8 that are known to be valid, pointers inside one UTF-16 text | 26, of them 9 only while building | Google up to 2.0.0-beta2, Mozilla up to 2.1.1, neither has read 2.4.0; `fuzz/`; private reports through GitHub | `use`, only in `proofs` |
+
+### 2.6 `icu_normalizer`: how it is used
+
+Only the function `compiled_data`; `utf8_iter`, `utf16_iter`, `serde`, `datagen`, `icu_properties`, `harfbuzz_traits` and `write16` stay off (`utf8_iter` still arrives as a crate, because a crate below needs it). No function narrows the data to NFC: the data crate holds the tables of all forms, and the linker keeps what is used. So `proofs` calls only `ComposingNormalizerBorrowed::new_nfc`. It was built here with that call alone; the size of a program was not measured. The 48 published files of the library and its data equal the repository at the commit they name. A new Unicode version can change what is one stored form only for characters that were unassigned before, so `proofs` must go on refusing those.
+
 ## 3. Limits and replacements
 
 ### 3.1 `connectrpc`, `connectrpc-codegen`, `buffa`: use with limits
