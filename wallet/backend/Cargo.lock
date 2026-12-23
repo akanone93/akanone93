@@ -875,6 +875,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "pricing-limits"
+version = "0.0.0"
+dependencies = [
+ "jiff",
+ "kit-db",
+ "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "proptest",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"

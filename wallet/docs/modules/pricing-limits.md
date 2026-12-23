@@ -94,15 +94,15 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRL-001` | For every combination of movement type, channel, role, level and amount that a product allows, exactly one fee rule **MUST** apply. A schedule with a gap or an overlap **MUST** be refused with `WLT-1210` and an example of the case. | P, U | High | SPEC |
-| `PRL-002` | The same input and versions **MUST** always give the same charges. | P | High | SPEC |
-| `PRL-003` | Charges **MUST** support a fixed amount, a share of the amount, bands with either, and a minimum and maximum, paid by the source, the receiver, the institution, or divided between them. | U | Medium | SPEC |
-| `PRL-004` | Every tax **MUST** be a line of its own in the quote, the receipt and the journal, booked to the account of that tax. | U, I | High | SPEC |
-| `PRL-005` | Free allowances **MUST** be counted when a movement completes and given back when it is reversed. A quote **MUST** say how many are left. | I | Medium | SPEC |
-| `PRL-006` | When a movement is refunded or reversed, the fee **MUST** be given back completely, in proportion or not at all, as the fee rule states; the tax follows the fee. | U, P | High | SPEC |
-| `PRL-007` | A customer **MUST** see every charge before approving, and the public list of fees **MUST** be produced from the active schedule, in every language of the institution. | E | High | SPEC |
-| `PRL-008` | Where a law sets the largest fee for a movement, the country pack **MUST** carry it, and a schedule above it **MUST** be refused. | U | High | SPEC |
-| `PRL-009` | A tax **MUST** be taken from the pack of the place that its key names (customer, outlet or seller), and a schedule in which a movement type costs more than the one it may not exceed (`fees.notAbove`) **MUST** be refused with `WLT-1210` and an example. | U, P | High | SPEC |
+| `PRL-001` | For every combination of movement type, channel, role, level and amount that a product allows, exactly one fee rule **MUST** apply. A schedule with a gap or an overlap **MUST** be refused with `WLT-1210` and an example of the case. | P, U | High | WIP |
+| `PRL-002` | The same input and versions **MUST** always give the same charges. | P | High | WIP |
+| `PRL-003` | Charges **MUST** support a fixed amount, a share of the amount, bands with either, and a minimum and maximum, paid by the source, the receiver, the institution, or divided between them. | U | Medium | WIP |
+| `PRL-004` | Every tax **MUST** be a line of its own in the quote, the receipt and the journal, booked to the account of that tax. | U, I | High | WIP |
+| `PRL-005` | Free allowances **MUST** be counted when a movement completes and given back when it is reversed. A quote **MUST** say how many are left. | I | Medium | WIP |
+| `PRL-006` | When a movement is refunded or reversed, the fee **MUST** be given back completely, in proportion or not at all, as the fee rule states; the tax follows the fee. | U, P | High | WIP |
+| `PRL-007` | A customer **MUST** see every charge before approving, and the public list of fees **MUST** be produced from the active schedule, in every language of the institution. | E | High | WIP |
+| `PRL-008` | Where a law sets the largest fee for a movement, the country pack **MUST** carry it, and a schedule above it **MUST** be refused. | U | High | WIP |
+| `PRL-009` | A tax **MUST** be taken from the pack of the place that its key names (customer, outlet or seller), and a schedule in which a movement type costs more than the one it may not exceed (`fees.notAbove`) **MUST** be refused with `WLT-1210` and an example. | U, P | High | WIP |
 
 ### 5.2 Commission
 
