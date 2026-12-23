@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { loadCanvasKit, testParagraphEngine } from "../../test-support/canvaskit.ts";
 import { TextDirection } from "../flutter/geometry.ts";
 import { colorSchemeFromSeed } from "../material-color/scheme.ts";
+import type { PaintTheme } from "../paint/paint.ts";
 import type { CanvasKitParagraphEngine } from "../text/canvaskit-engine.ts";
 import { defaultScreenTheme, layoutScreen, type Placed, type WidgetNode } from "./screen.ts";
 
@@ -20,7 +21,7 @@ afterAll(() => {
 });
 
 /** A page's body with `node` in a column, and its boxes by id. */
-function page(node: WidgetNode): (id: string) => Placed | undefined {
+function page(node: WidgetNode, typography: PaintTheme["typography"] = {}): (id: string) => Placed | undefined {
   const root: WidgetNode = {
     id: "s",
     type: "Scaffold",
@@ -32,7 +33,7 @@ function page(node: WidgetNode): (id: string) => Placed | undefined {
     textScale: 1,
     textDirection: TextDirection.ltr,
     deviceHeight: 640,
-    paint: { scheme: colorSchemeFromSeed(0xff6750a4, false) },
+    paint: { scheme: colorSchemeFromSeed(0xff6750a4, false), typography },
   });
   return (id) => boxes.find((b) => b.id === id);
 }
@@ -71,4 +72,44 @@ test("[STU-005] a CupertinoButton's icon is 1.2 times its label's size", () => {
   expect(icon("large")?.w).toBeCloseTo(20.4, 3);
   expect(icon("large")?.paint?.icon?.size).toBeCloseTo(20.4, 3);
   expect(icon("small")?.w).toBeCloseTo(18, 3);
+});
+
+describe("[STU-005] a Cupertino widget's text style takes the place of Material's", () => {
+  // `height` 0 is Flutter's `kTextHeightNone`: the line is as high as the font makes it.
+  test("a button's label: 17 pixels tracked -0.41, small 15 tracked -0.23, each as high as its font", () => {
+    const label = (sizeStyle: string) =>
+      page({ id: "n", type: "CupertinoButton", props: { sizeStyle }, slots: { child: text("t", "Continue") } })("t");
+    const large = label("large");
+    expect(large?.textStyle).toMatchObject({ size: 17, weight: 400, letterSpacing: -0.41, height: 0 });
+    // Noto Sans is 1.362 em high; `bodyMedium`'s line height made it 24.
+    expect(large?.h).toBe(23);
+    expect(label("small")?.textStyle).toMatchObject({ size: 15, letterSpacing: -0.23, height: 0 });
+  });
+
+  test("a list tile's title and subtitle, and a navigation bar's title", () => {
+    const tile = page({
+      id: "n",
+      type: "CupertinoListTile",
+      slots: { title: text("t", "Title"), subtitle: text("u", "Below") },
+    });
+    expect(tile("t")?.textStyle).toMatchObject({ size: 17, letterSpacing: -0.41, height: 0 });
+    expect(tile("u")?.textStyle).toMatchObject({ size: 12, letterSpacing: -0.41, height: 0 });
+    const bar = page({ id: "n", type: "CupertinoNavigationBar", slots: { middle: text("t", "Title") } });
+    expect(bar("t")?.textStyle).toMatchObject({ size: 17, weight: 600, letterSpacing: -0.41, height: 0 });
+  });
+
+  test("the app's bodyLarge token gives Cupertino text its weight, tracking and line height, not its size", () => {
+    const bodyLarge = { size: 20, weight: 300, letterSpacing: 1, height: 2 };
+    const node: WidgetNode = {
+      id: "n",
+      type: "CupertinoListTile",
+      slots: {
+        title: text("t", "Title"),
+        trailing: { id: "b", type: "CupertinoButton", slots: { child: text("c", "Go") } },
+      },
+    };
+    const at = page(node, { bodyLarge });
+    expect(at("t")?.textStyle).toMatchObject({ size: 17, weight: 300, letterSpacing: 1, height: 2 });
+    expect(at("c")?.textStyle).toMatchObject({ size: 17, weight: 400, letterSpacing: -0.41, height: 0 });
+  });
 });

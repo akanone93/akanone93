@@ -285,7 +285,9 @@ function tabBar(node: CupertinoNode, r: Rect, theme: PaintTheme, rectOf: (id: st
     }
     const at = rectOf(`${node.id}.${i}#label`);
     if (at !== undefined && typeof item["label"] === "string") {
-      const drawn = asMeasured(TAB_LABEL, at);
+      const { style, ...lines } = asMeasured(TAB_LABEL, at);
+      // The label is laid out in the font's own line height (`kTextHeightNone`).
+      const drawn = { style: { ...style, height: 0 }, ...lines };
       texts.push({ text: item["label"], x: at.x, y: at.y, w: at.w + 1, ...drawn, color, align: "center" });
     }
   });
