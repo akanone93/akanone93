@@ -32,6 +32,8 @@ import { shellMessages } from "../../shell.messages.ts";
 import { adminPages } from "../admin/admin-pages.ts";
 import { approvalsMessages } from "../approvals/approvals.messages.ts";
 import { installationMessages } from "../installation/installation.messages.ts";
+import { ussdMessages } from "../ussd/ussd.messages.ts";
+import { ussdPages } from "../ussd/ussd-pages.ts";
 import { AppNav } from "./app-nav.tsx";
 import { NavArea } from "./nav-area.tsx";
 import { chromeMessages } from "./shell-chrome.messages.ts";
@@ -250,6 +252,7 @@ export function StudioSidebar({
     { path: "/backups", label: installation.navBackups },
     { path: "/issuers", label: installation.navIssuers },
     { path: "/audit", label: installation.navAudit },
+    { path: "/ussd", label: ussdMessages(i18n).navDecisions },
   ];
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -307,6 +310,15 @@ export function StudioSidebar({
                     pages={adminPages(i18n)
                       .filter((p) => permissions.includes(p.permission))
                       .map((p) => ({ href: `${home}/admin${p.path}`, label: p.label }))}
+                  />
+                )}
+                {home !== undefined && (
+                  <NavArea
+                    icon="paper-plane-tilt"
+                    label={ussdMessages(i18n).navLabel}
+                    pages={ussdPages(i18n)
+                      .filter((p) => permissions.includes(p.permission) && (!p.installationOnly || installationAdmin))
+                      .map((p) => ({ href: `${home}/ussd${p.path}`, label: p.label }))}
                   />
                 )}
                 {installationAdmin && (

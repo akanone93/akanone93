@@ -495,6 +495,41 @@ const adminRoutes = [
   adminRoute("/limits", "LimitsPage", "limits.manage"),
 ];
 
+/** The text channel pages of an organisation (STU-139 to STU-145). */
+function ussdRoute<const P extends string>(
+  path: P,
+  component: "ShortCodesPage" | "RoutesPage" | "ConnectionsPage" | "ChannelSettingsPage" | "RuntimesPage",
+  permission: string,
+  installationOnly = false,
+) {
+  return createRoute({
+    getParentRoute: () => orgRoute,
+    path: `/ussd${path}` as const,
+    beforeLoad: ({ context }) => {
+      if (installationOnly) {
+        requireInstallationAdmin(context.user);
+      }
+      requirePermission(context.user, permission);
+    },
+    component: lazyRouteComponent(() => import("./features/ussd/index.ts"), component),
+  });
+}
+
+const ussdRoutes = [
+  ussdRoute("", "ShortCodesPage", "ussd.view"),
+  ussdRoute("/codes/$code", "RoutesPage", "ussd.view"),
+  ussdRoute("/connections", "ConnectionsPage", "ussd.view"),
+  ussdRoute("/settings", "ChannelSettingsPage", "ussd.view"),
+  ussdRoute("/runtimes", "RuntimesPage", "ussd.runtimes.manage", true),
+];
+
+const shortCodeDecisionsRoute = createRoute({
+  getParentRoute: () => shellLayout,
+  path: "/installation/ussd",
+  beforeLoad: ({ context }) => requireInstallationAdmin(context.user),
+  component: lazyRouteComponent(() => import("./features/ussd/index.ts"), "ShortCodeDecisionsPage"),
+});
+
 /** I1-I7: the installation's pages for installation administrators only (STU-116); they live outside any organisation. */
 function installationRoute(path: string, component: keyof typeof import("./features/installation/index.ts")) {
   return createRoute({
@@ -646,6 +681,7 @@ const routeTree = rootRoute.addChildren([
     ...profileSubRoutes,
     deviceLoginRoute,
     ...installationRoutes,
+    shortCodeDecisionsRoute,
     orgRoute.addChildren([
       orgHomeRoute,
       appsListRoute,
@@ -698,6 +734,7 @@ const routeTree = rootRoute.addChildren([
       gatewayConfigRoute,
       gatewayIdentityRoute,
       ...adminRoutes,
+      ...ussdRoutes,
       libraryRoute,
       libraryComponentRoute,
       libraryTemplateRoute,

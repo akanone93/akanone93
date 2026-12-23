@@ -1,0 +1,169 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { create } from "@bufbuild/protobuf";
+import { Code, ConnectError, type createRouterTransport } from "@connectrpc/connect";
+import {
+  GatewayProfileSchema,
+  ServerRuntimeSchema,
+  ServerRuntimeService,
+  ServerRuntimeStatus,
+  type ShortCode,
+  ShortCodeProof,
+  ShortCodeRoutesSchema,
+  ShortCodeSchema,
+  ShortCodeState,
+  UssdAdapterSchema,
+  UssdAdapterService,
+  UssdService,
+} from "@plux/api";
+
+/** A short code of the organisation, as the text channel pages read it. */
+export interface UssdCode {
+  id: string;
+  code: string;
+  orgId?: string;
+  state?: ShortCodeState;
+}
+
+export interface UssdFixture {
+  codes?: UssdCode[];
+  /** The routes of the code the routes page opens, at this version. */
+  routes?: { version: number; menu: { appId: string; environment: string; label?: string }[] };
+  /** SetShortCodeRoutes is refused with this text, as the server words it. */
+  refuseRoutes?: string;
+  connections?: { id: string; name: string; secretsSet?: string[]; outside?: boolean; problem?: string }[];
+  /** UpdateUssdAdapter waits for this approval request. */
+  pendingApproval?: string;
+  runtimes?: { id: string; name: string }[];
+  /** Every change the screens sent, in order. */
+  sent?: unknown[];
+}
+
+type Register = Parameters<Parameters<typeof createRouterTransport>[0]>[0]["service"];
+
+/** The text channel services in memory. */
+export function ussdServices(service: Register, fx: UssdFixture): void {
+  const codes: ShortCode[] = (fx.codes ?? []).map((c) =>
+    create(ShortCodeSchema, {
+      id: c.id,
+      code: c.code,
+      orgId: c.orgId ?? "",
+      country: "ET",
+      state: c.state ?? ShortCodeState.UNPROVEN,
+      proof: c.state === ShortCodeState.PROVEN ? ShortCodeProof.DIAL : ShortCodeProof.UNSPECIFIED,
+    }),
+  );
+  const find = (id: string) => {
+    const code = codes.find((c) => c.id === id);
+    if (code === undefined) {
+      throw new ConnectError("PLX-1004: no such short code", Code.NotFound);
+    }
+    return code;
+  };
+  service(UssdService, {
+    listShortCodes: (req) => ({
+      shortCodes: req.orgId === "" ? codes.filter((c) => c.state === ShortCodeState.PROVEN) : codes,
+    }),
+    registerShortCode: (req) => {
+      fx.sent?.push({ register: req.code, country: req.country });
+      const code = create(ShortCodeSchema, {
+        id: `sc${codes.length + 1}`,
+        code: req.code,
+        country: req.country,
+        state: ShortCodeState.UNPROVEN,
+      });
+      codes.push(code);
+      return { shortCode: code };
+    },
+    startShortCodeProof: (req) => {
+      fx.sent?.push({ prove: req.shortCodeId });
+      return { dial: "*804*4471#" };
+    },
+    decideShortCode: (req) => {
+      fx.sent?.push({ decide: req.shortCodeId, approve: req.approve, note: req.note });
+      const code = find(req.shortCodeId);
+      code.state = req.approve ? ShortCodeState.ACTIVE : ShortCodeState.REFUSED;
+      return { shortCode: code };
+    },
+    releaseShortCode: (req) => {
+      fx.sent?.push({ release: req.shortCodeId });
+      codes.splice(codes.indexOf(find(req.shortCodeId)), 1);
+      return {};
+    },
+    getShortCodeRoutes: (req) => ({
+      routes: create(ShortCodeRoutesSchema, {
+        shortCodeId: req.shortCodeId,
+        version: BigInt(fx.routes?.version ?? 0),
+        menu: (fx.routes?.menu ?? []).map((m) => ({
+          app: { appId: m.appId, environment: m.environment },
+          label: m.label === undefined ? {} : { en: m.label },
+        })),
+      }),
+    }),
+    setShortCodeRoutes: (req) => {
+      fx.sent?.push({
+        version: Number(req.expectedVersion),
+        menu: req.routes?.menu.map((m) => m.app?.appId ?? ""),
+      });
+      if (fx.refuseRoutes !== undefined) {
+        throw new ConnectError(fx.refuseRoutes, Code.FailedPrecondition);
+      }
+      return { routes: create(ShortCodeRoutesSchema, { version: req.expectedVersion + 1n }) };
+    },
+  });
+  const adapters = (fx.connections ?? []).map((c) =>
+    create(UssdAdapterSchema, {
+      id: c.id,
+      name: c.name,
+      profile: "http",
+      secretsSet: c.secretsSet ?? [],
+      enabled: true,
+      ready: c.problem === undefined,
+      problem: c.problem ?? "",
+      outsideResidencyRegion: c.outside ?? false,
+      version: 1n,
+    }),
+  );
+  service(UssdAdapterService, {
+    listUssdAdapters: () => ({ adapters }),
+    listGatewayProfiles: () => ({
+      profiles: [
+        create(GatewayProfileSchema, {
+          id: "http",
+          title: "HTTP gateway",
+          fields: [
+            { name: "url", label: "Endpoint", type: "string", required: true },
+            { name: "password", label: "Password", type: "secret", required: true },
+          ],
+        }),
+      ],
+    }),
+    createUssdAdapter: (req) => {
+      fx.sent?.push({ create: req.name, values: { ...req.values }, secrets: { ...req.secrets } });
+      return { callbackPath: "/ussd/in/abc123" };
+    },
+    updateUssdAdapter: (req) => {
+      fx.sent?.push({ update: req.name, secrets: { ...req.secrets }, version: Number(req.expectedVersion) });
+      return { pendingApproval: fx.pendingApproval ?? "" };
+    },
+    deleteUssdAdapter: (req) => {
+      fx.sent?.push({ delete: req.id });
+      return {};
+    },
+  });
+  const runtimes = (fx.runtimes ?? []).map((r) =>
+    create(ServerRuntimeSchema, { id: r.id, name: r.name, status: ServerRuntimeStatus.ACTIVE }),
+  );
+  service(ServerRuntimeService, {
+    listServerRuntimes: () => ({ serverRuntimes: runtimes }),
+    enrolServerRuntime: (req) => {
+      fx.sent?.push({ enrol: req.name, request: req.request, apps: req.scopes.map((s) => s.appId) });
+      return {};
+    },
+    revokeServerRuntime: (req) => {
+      fx.sent?.push({ revoke: req.serverRuntimeId, reason: req.reason });
+      return {};
+    },
+  });
+}
