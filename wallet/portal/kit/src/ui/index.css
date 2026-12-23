@@ -1,0 +1,257 @@
+/* SPDX-FileCopyrightText: 2026 Plux contributors */
+/* SPDX-License-Identifier: LicenseRef-Wallet-Proprietary */
+@import "tailwindcss";
+
+/*
+  Portal UI standard: the theme.
+  IBM Carbon, Gray 100 (dark) theme, remapped onto Tailwind v4 colour names, so
+  every utility (emerald, rose, amber, sky, violet, blue, orange) draws Carbon colours.
+  Corners are square. Light (the "flare") is the only ornament.
+*/
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-app: "Inter Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  /* Layers: backdrop, page, layer 01, hover, layer 02, layer 03, strong rule, control border */
+  --color-ink-950: #0b0b0b;
+  --color-ink-900: #161616;
+  --color-ink-850: #262626;
+  --color-ink-800: #2c2c2c;
+  --color-ink-750: #393939;
+  --color-ink-700: #474747;
+  --color-ink-600: #525252;
+  --color-ink-500: #6f6f6f;
+  /* Text: helper, secondary, strong secondary, primary */
+  --color-mist-500: #8d8d8d;
+  --color-mist-400: #a8a8a8;
+  --color-mist-300: #c6c6c6;
+  --color-mist-200: #e0e0e0;
+  --color-mist-100: #f4f4f4;
+
+  /* Interactive (Carbon blue) */
+  --color-accent: #4589ff;
+  --color-accent-strong: #0f62fe;
+  --color-accent-soft: #4589ff26;
+  --color-link: #78a9ff;
+
+  /* Data series, in this order (Carbon data-visualisation palette, dark theme) */
+  --color-series-1: #be95ff;
+  --color-series-2: #33b1ff;
+  --color-series-3: #f1c21b;
+  --color-series-4: #ff7eb6;
+
+  --color-success: #42be65;
+  --color-warn: #f1c21b;
+  --color-danger: #fa4d56;
+
+  /* Carbon palettes behind Tailwind's names */
+  --color-emerald-100: #defbe6;
+  --color-emerald-200: #a7f0ba;
+  --color-emerald-300: #6fdc8c;
+  --color-emerald-400: #42be65;
+  --color-emerald-500: #24a148;
+  --color-emerald-600: #198038;
+  --color-emerald-700: #0e6027;
+  --color-rose-100: #fff1f1;
+  --color-rose-200: #ffd7d9;
+  --color-rose-300: #ffb3b8;
+  --color-rose-400: #ff8389;
+  --color-rose-500: #fa4d56;
+  --color-rose-600: #da1e28;
+  --color-amber-100: #fcf4d6;
+  --color-amber-200: #fddc69;
+  --color-amber-300: #f1c21b;
+  --color-amber-400: #f1c21b;
+  --color-amber-500: #d2a106;
+  --color-sky-100: #e5f6ff;
+  --color-sky-200: #bae6ff;
+  --color-sky-300: #82cfff;
+  --color-sky-400: #33b1ff;
+  --color-sky-500: #1192e8;
+  --color-violet-100: #f6f2ff;
+  --color-violet-200: #e8daff;
+  --color-violet-300: #d4bbff;
+  --color-violet-400: #be95ff;
+  --color-violet-500: #a56eff;
+  --color-orange-200: #ffd9be;
+  --color-orange-300: #ffb784;
+  --color-orange-400: #ff832b;
+  --color-blue-200: #d0e2ff;
+  --color-blue-300: #a6c8ff;
+  --color-blue-400: #78a9ff;
+  --color-blue-500: #4589ff;
+  --color-blue-600: #0f62fe;
+
+  /* Square corners everywhere (rounded-full still makes pills and dots) */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+
+  --ease-productive: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --ease-expressive: cubic-bezier(0.4, 0.14, 0.3, 1);
+}
+
+:root {
+  color-scheme: dark;
+  background: var(--color-ink-900);
+  color: var(--color-mist-100);
+  font-family: var(--font-sans);
+  letter-spacing: 0.16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body { margin: 0; min-width: 320px; overflow-x: hidden; }
+
+.tnum { font-variant-numeric: tabular-nums; }
+
+/* Focus: a 2px inset white ring on dark. */
+:focus-visible { outline: 2px solid #ffffff; outline-offset: -2px; }
+
+::selection { background: #4589ff66; }
+
+.scroll-thin { scrollbar-width: thin; scrollbar-color: #525252 transparent; }
+
+/* Data table. In the components layer, so a cell's own utilities still win. */
+@layer components {
+  .ctable { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 18px; }
+  .ctable > thead > tr { background: var(--color-ink-750); }
+  .ctable > thead > tr > th { height: 48px; padding: 0 16px; text-align: left; font-weight: 600; color: var(--color-mist-100); white-space: nowrap; }
+  .ctable > tbody > tr > td { height: 48px; padding: 0 16px; border-top: 1px solid var(--color-ink-750); color: var(--color-mist-300); }
+  .ctable > tbody > tr:hover > td { background: var(--color-ink-800); }
+  .ctable.compact > thead > tr > th, .ctable.compact > tbody > tr > td { height: 40px; }
+  .ctable.xs > thead > tr > th, .ctable.xs > tbody > tr > td { height: 32px; }
+}
+
+/* A device mock-up (another company's app shown inside the portal): its own font and rounded corners. */
+.device-ui {
+  font-family: var(--font-app);
+  letter-spacing: 0;
+  font-feature-settings: "cv11", "ss01";
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+}
+
+/* Page background for heroes and dialogs: flat gray with a faint 32px grid. */
+.grid-bg {
+  background-image:
+    linear-gradient(#ffffff05 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff05 1px, transparent 1px);
+  background-size: 32px 32px, 32px 32px;
+}
+
+@keyframes shimmer { 0% { background-position: -200% 0 } 100% { background-position: 200% 0 } }
+.skeleton {
+  background: linear-gradient(90deg, #262626 25%, #333333 37%, #262626 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+
+@keyframes pulse-ring { 0% { transform: scale(.8); opacity: .7 } 100% { transform: scale(2.4); opacity: 0 } }
+.pulse-ring::after {
+  content: ""; position: absolute; inset: 0; border-radius: 9999px; background: currentColor;
+  animation: pulse-ring 1.6s cubic-bezier(.2,.6,.3,1) infinite;
+}
+
+/* ---- Flares: the one decorative accent ---------------------------------- */
+
+/* A lens flare: bright core, anamorphic streak. Place it on a point with left/top. */
+.flare {
+  position: absolute;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+  --flare: 120, 169, 255;
+  --flare-size: 1;
+}
+.flare::before {
+  content: "";
+  position: absolute;
+  left: calc(-180px * var(--flare-size));
+  top: -1px;
+  width: calc(360px * var(--flare-size));
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(var(--flare), 0.15) 20%, rgba(255, 255, 255, 0.9) 50%, rgba(var(--flare), 0.15) 80%, transparent);
+  filter: blur(0.6px);
+}
+.flare::after {
+  content: "";
+  position: absolute;
+  left: calc(-28px * var(--flare-size));
+  top: calc(-28px * var(--flare-size));
+  width: calc(56px * var(--flare-size));
+  height: calc(56px * var(--flare-size));
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 6%, rgba(var(--flare), 0.55) 14%, rgba(var(--flare), 0.12) 38%, transparent 70%);
+}
+@keyframes flare-breathe { 0%, 100% { opacity: .85; transform: scaleX(1) } 50% { opacity: 1; transform: scaleX(1.15) } }
+.flare-live::before { animation: flare-breathe 4s var(--ease-expressive) infinite; }
+
+/* A thin light line along the top edge, like light catching a panel. */
+.edge-flare { position: relative; }
+.edge-flare::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(120, 169, 255, 0.0) 10%, rgba(166, 200, 255, 0.85) 50%, rgba(120, 169, 255, 0.0) 90%, transparent);
+  pointer-events: none;
+}
+.edge-flare-success::after {
+  background: linear-gradient(90deg, transparent, rgba(66, 190, 101, 0) 10%, rgba(167, 240, 186, 0.9) 50%, rgba(66, 190, 101, 0) 90%, transparent);
+}
+
+/* Direction of flow along a dashed line (maps, diagrams). */
+@keyframes dash-flow { to { stroke-dashoffset: -24 } }
+.dash-flow { animation: dash-flow 2.2s linear infinite; }
+
+/* A one-shot burst for success moments. */
+@keyframes flare-burst {
+  0% { opacity: 0; transform: scaleX(0.2) }
+  18% { opacity: 1; transform: scaleX(1) }
+  100% { opacity: 0; transform: scaleX(1.6) }
+}
+.flare-burst::before, .flare-burst::after { animation: flare-burst 1.6s var(--ease-expressive) forwards; }
+
+/* ---- The one main call to action in the header -------------------------- */
+@keyframes cta-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(69, 137, 255, 0.0), 0 0 14px 0 rgba(69, 137, 255, 0.35); }
+  50% { box-shadow: 0 0 0 4px rgba(69, 137, 255, 0.18), 0 0 22px 2px rgba(69, 137, 255, 0.55); }
+}
+.cta-glow { animation: cta-glow 2.8s var(--ease-expressive) infinite; }
+.cta-glow:focus-visible { animation: none; box-shadow: 0 0 0 2px #161616, 0 0 0 4px #ffffff; }
+.cta-glow::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.28) 50%, transparent 70%);
+  background-size: 250% 100%; background-position: 150% 0;
+  animation: cta-sheen 5s var(--ease-expressive) infinite;
+}
+@keyframes cta-sheen { 0%, 70% { background-position: 150% 0 } 100% { background-position: -100% 0 } }
+
+/* A short pulse when a step is reached. */
+@keyframes step-hit { 0% { transform: scale(1) } 40% { transform: scale(1.12) } 100% { transform: scale(1) } }
+.step-hit { animation: step-hit 0.5s var(--ease-expressive); }
+
+/* No scroll bar on horizontal chip rails and tab strips. */
+.no-bar { scrollbar-width: none; }
+.no-bar::-webkit-scrollbar { display: none; }
+
+/* Reduced motion: the system setting, and the site's own switch (<html data-motion="reduced">). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+:root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+}

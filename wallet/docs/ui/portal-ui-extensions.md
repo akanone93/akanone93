@@ -376,8 +376,8 @@ The measurement on the reference computer with 4 cores (`QLT-009`) and the check
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `UIX-001` | A portal page **MUST** use only tokens, classes and parts of the kit. A colour, font, radius, shadow, easing or icon set from elsewhere **MUST** fail the build. | C, R | Medium | SPEC |
-| `UIX-002` | The files of the standard's appendices **MUST** be taken from `portal-ui-standard.md` by program, with only the additions of §3.2. A difference **MUST** fail the build. | C | Medium | SPEC |
+| `UIX-001` | A portal page **MUST** use only tokens, classes and parts of the kit. A colour, font, radius, shadow, easing or icon set from elsewhere **MUST** fail the build. | C, R | Medium | WIP |
+| `UIX-002` | The files of the standard's appendices **MUST** be taken from `portal-ui-standard.md` by program, with only the additions of §3.2. A difference **MUST** fail the build. | C | Medium | WIP |
 | `UIX-003` | Every part of §7 **MUST** have a sample in the reference and tests for its states, for right-to-left text, for a phone and for reduced motion. | E, A | Medium | SPEC |
 | `UIX-004` | The kit **MUST NOT** call an operation or contain a business rule. It receives values and hands back actions. | R, C | Medium | SPEC |
 
