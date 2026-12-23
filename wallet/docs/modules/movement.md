@@ -32,7 +32,7 @@ Every instruction that moves money, whoever gives it and whichever way it travel
 | `rate` | `Rate` or empty | |
 | `route`, `arrival` | code, time range | Chosen network and expected arrival |
 | `approval_level` | `session`, `approve`, `approve+` | |
-| `approval_summary` | object | The content that the customer sees and confirms, written only by the function `confirmation` ([proofs](../contracts/proofs.md) §2.1) |
+| `approval_summary` | object | The content that the customer sees and confirms, written only by the function `confirmation` ([proofs](../contracts/proofs.md) §2.1); for a quote from USSD the page of §2.5 there, written by `ussd_page` |
 | `commission` | `Money` or empty | Expected commission; returned only to the agent and to staff |
 | `second_person` | object or empty | Rule reference, number of approvers, who set it: the definition or a company rule handed over by `business`. It can only be added, never removed |
 | `structured_reference` | text of up to 35 characters `A`–`Z`, `0`–`9`, `/`, `-` | Invoice, payer or order number; carried to the receiver and in events; no personal data |
@@ -63,7 +63,7 @@ Every instruction that moves money, whoever gives it and whichever way it travel
 
 ### 2.3 Endpoint
 
-A source or destination is one of: `wallet`, `linked_account` (at the institution), `external_account` (bank code and number), `alias` (phone, e-mail or national alias, resolved before the quote), `outlet` (cash at an agent), `biller`, `merchant` (shop, till, QR or link), `partner`, `card`, `loan`, `savings`, `group`, `points`, `system` (an account of the institution). Names and account numbers of outsiders are stored in the vault with `party.PutExternalAccount` and referred to by their `xac_` ID; they are read only when the instruction for the connector is built.
+A source or destination is one of: `wallet`, `linked_account` (at the institution), `external_account` (bank code and number), `alias` (phone, e-mail or national alias, resolved before the quote), `outlet` (cash at an agent), `biller`, `merchant` (shop, till, QR or link), `partner`, `card`, `loan`, `savings`, `group`, `points`, `system` (an account of the institution). Content and instruction name an endpoint in the machine form of [proofs](../contracts/proofs.md) §1.3. Names and account numbers of outsiders are stored in the vault with `party.PutExternalAccount` and referred to by their `xac_` ID; they are read only when the instruction for the connector is built.
 
 ### 2.4 Links
 
@@ -341,7 +341,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 |---|---|---|---|
 | `movement.Quote` | `customer`, `agent`, `merchant`, `business`, `system` | Price and check a planned movement. `system` stands for a module acting under a schedule, mandate or permission (`MOV-053`); no partner calls this module directly | `session` |
 | `movement.Submit` | `customer`, `agent`, `merchant`, `business`, `system` | Carry out a quote with the evidence of its confirmation | as the quote says |
-| `movement.ApproveWithPin` | `customer`, `agent`, `merchant`, `business`, `system` | Submit with a sealed PIN instead of finished evidence; `identity` has the PIN service open it. Saves one round trip and serves USSD | `approve` |
+| `movement.ApproveWithPin` | `customer`, `agent`, `merchant`, `business`, `system` | Submit with a sealed PIN instead of finished evidence, from USSD with the page of [proofs](../contracts/proofs.md) §2.5; `identity` has the PIN service open it | `approve` |
 | `movement.Get`, `movement.GetByReference` | parties involved, `staff` | State and details | `session`, `permission` |
 | `movement.List` | parties involved, `staff` | Movements of a principal, for staff by one filter of `MOV-092` | `session`, `permission` |
 | `movement.Cancel` | initiator, `staff`, `system` (`trust`, with the emergency stop of the person) | Stop before sending | `session`, `permission+reason` |

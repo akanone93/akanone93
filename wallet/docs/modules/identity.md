@@ -391,7 +391,7 @@ App, browser and USSD relay use one kind of token: the statement `wallet-session
 
 ### 4.3 The PIN service
 
-`wallet_identity` or, on the operator's line, the part `ussd` seals the PIN with HPKE (RFC 9180, base mode): DHKEM(P-256, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, `info` = `wallet pin envelope 1`, a new key exchange for each envelope.
+`wallet_identity` or, on the operator's line, the part `ussd` seals the PIN with HPKE (RFC 9180, base mode): DHKEM(P-256, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, `info` = `wallet pin envelope 1`, a new key exchange for each envelope. Anybody can seal to a public key, so an envelope proves nothing about its maker. That is proven in the app by the signature of the phone key, on the operator's line by the statement `wallet-ussd-input` ([proofs](../contracts/proofs.md) §2.5).
 
 | Field | Content |
 |---|---|
@@ -407,7 +407,7 @@ The sealed content is deterministic CBOR (RFC 8949 §4.2) after its length in 2 
 |---|---|
 | `pin.GetNumber` | One-time number for a person, a purpose and a hash; public key for envelopes, signed by the cell root key that is built into the app |
 | `pin.CheckPin` | Opens one envelope. Right: PIN proof. Wrong: attempts left or waiting time. A content of the kind "phone" comes with the proofs of `IDN-029`, and the phone is noted as known |
-| `pin.SetPin` | First PIN; change with two envelopes; or new PIN with the proofs of a recovery (`IDN-014`) |
+| `pin.SetPin` | First PIN; change with two envelopes that belong together (`IDN-115`); or new PIN with the proofs of a recovery (`IDN-014`) |
 | `pin.OpenRecovery`, `pin.StopRecovery` | Starts or ends the waiting time on its own clock |
 | `pin.ExpectPerson`, `pin.ApplyEntries` | Entry in `expected`; entries of its copies, each with its signatures |
 | `pin.GetState`, `pin.EndPin`, `pin.EndPhone` | State without a secret; end of a PIN or a known phone |
@@ -562,7 +562,9 @@ Each question carries level and age of the phone, channel, city and country, met
 |---|---|
 | Start | A number known from the operator gets a token with `way` `none`; any other gets none and sees the public pages |
 | Private pages | The PIN is asked once with the purpose `view`; `identity.VerifyUssdPin` gives a token with `way` `pin` for the rest of the operator's session |
-| Payment or change | The last page shows the content written by `confirmation`. The part `ussd` seals the PIN with the hash of the page it has just sent, for this one action |
+| Payment, payer code, change, loan offer | The last page shows the text written by `ussd_page` ([proofs](../contracts/proofs.md) §2.5). The part `ussd` seals the PIN with the hash over the page that it has just sent, for this one action |
+| Change of the PIN | The new PIN twice, then the present one. The part `ussd` compares both entries, seals the new PIN once, and seals the present one with the hash of this envelope |
+| New PIN | When a recovery is `ready`, or an entry in `expected` was confirmed in person, the first page of the session of the own number asks for the new PIN twice; it is sealed once with the purpose `change` |
 
 ### 4.11 Stops and faults
 
@@ -683,7 +685,9 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-110` | `identity.StartUssdSession` **MUST** take the number only from the operator, through the part `ussd`. Its token **MUST** end with the operator's session, and a second session of the number **MUST** end the first. | S, C, F | High | SPEC |
 | `IDN-111` | A PIN with the purpose `view` **MUST** open private pages for the rest of this USSD session and **MUST NOT** count as an approval. One with `approve` **MUST** count for exactly one payment or change and **MUST NOT** open private pages. | S, E, M | High | SPEC |
 | `IDN-112` | The PIN **MUST** be asked on a page of its own. A PIN that came with the dial string or with another input **MUST** be refused with `WLT-1431`, neither checked nor stored. | S, E | High | SPEC |
-| `IDN-113` | On USSD the PIN proof for `approve` **MUST** name the hash of the last page that the part `ussd` sent, and the acting part **MUST** compute the same text. If the platform changed the page, then the answer is `WLT-0012`. | S, P | High | SPEC |
+| `IDN-113` | On USSD the PIN proof for `approve` **MUST** name the hash of [proofs](../contracts/proofs.md) §2.5 over the last page that the part `ussd` sent, and the acting part **MUST** write the same page itself. If the platform changed the page, then the answer is `WLT-0012`. | S, P | High | SPEC |
+| `IDN-114` | The PIN service **MUST** open an envelope that names a USSD session only with the statement `wallet-ussd-input` of the part `ussd` over this envelope and session. Without it the answer is `WLT-1356`, no PIN is compared and no attempt is counted. | S, P | High | SPEC |
+| `IDN-115` | On every channel the PIN service **MUST** change a PIN only if the envelope with the present PIN names the hash of the envelope with the new one ([proofs](../contracts/proofs.md) §3). If it names another, then it **MUST** refuse with `WLT-1356` and keep the present PIN. | S, P | High | SPEC |
 
 ### 5.8 Recovery
 
@@ -941,6 +945,8 @@ Specification: [operations portal](../ui/operations-portal.md); sign-in of compa
 | `IDN-091/a` | A deceiver sends a customer a picture of a QR code | The customer scans it, has no page with a number and chooses one | `WLT-1410`; the browser receives no session |
 | `IDN-103/a` | A recovery is `ready`; the person has 2 other phones and 3 sessions | The process stops after the PIN service has set the PIN | After the restart 2 phones are `removed`, 3 sessions `ended`; cooling-off and quiet period run |
 | `IDN-113/a` | A taken-over platform shows another receiver than the movement has | The customer enters the PIN on USSD | The PIN proof has the hash of the page that `ussd` sent: `WLT-0012`, no movement |
+| `IDN-114/a` | A taken-over `identity` knows the PIN of a person and a running USSD session | It seals this PIN itself with the page of a payment of ETB 100.00 | `WLT-1356`: the statement of `ussd` is missing; no PIN proof, no movement |
+| `IDN-115/a` | A person changes the PIN in the app | A taken-over `identity` hands the genuine envelope with the present PIN to the PIN service, with an envelope of its own for the new one | `WLT-1356`; the present PIN stays valid |
 | `IDN-124/a` | A stop order `party:` for a customer with a running session | It arrives at 09:00:00 | From 09:00:01 every request receives `WLT-0018`; `identity.UnblockAccess` does not open the access |
 | `IDN-125/a` | The PIN service stops for 10 min | One customer confirms with a finger, one with the PIN | The first payment goes; the second gets `WLT-1359` and loses no attempt |
 | `IDN-125/b` | `identity` stops at 12:00:00 | A signed-in customer reads the balance and sends ETB 100.00 | The balance is shown until the token ends, at most until 12:05:00; no movement exists |

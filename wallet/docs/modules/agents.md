@@ -285,6 +285,15 @@ sequenceDiagram
   A->>M: ConfirmHandover
 ```
 
+The customer confirms in one of two ways:
+
+| Way | Confirmation of the customer | Confirmation of the agent before the payment |
+|---|---|---|
+| Own phone, app or USSD | The exact amount, charges and outlet | None. The outlet learns the result |
+| Payer code | A ceiling, made with `identity.CreatePayerCode` | The exact amount, with finger, face or PIN of the actor, under the title "Hand over cash". `movement.Submit` carries code and evidence |
+
+In both ways the outlet device checks the permit of the guard before it shows "Hand over the cash" (`MOV-115`).
+
 A cash service has two halves: the movement of money, which `movement` owns, and the passing of cash across the counter, which this module records. Cash is given only after the first half is `completed`. The structure is institution, optional super-agent, agent, outlet, assistants. A right comes from a relation held in `parties` and is checked at every action.
 
 ## 5. Requirements
@@ -343,7 +352,7 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `AGT-050` | `agent.PrepareCashIn` **MUST** accept a phone number or the scanned personal code of a customer and return the masked name, which the actor confirms with the customer before the amount is approved. | E, S | High | SPEC |
+| `AGT-050` | `agent.PrepareCashIn` **MUST** accept a phone number or the scanned receive code of a customer and return the masked name, which the actor confirms with the customer before the amount is approved. | E, S | High | SPEC |
 | `AGT-051` | If the number has no wallet that can receive, or the wallet is closed or blocked, then the module **MUST** answer with `WLT-2058` with the same text and duration for every cause, and count the look-up; above `agent.lookupsPerHour` it refuses with `WLT-0009`. | S | High | SPEC |
 | `AGT-052` | Where the person paying in is not the customer and the amount is at or above `agent.payerIdThreshold`, the module **MUST** require name, identity document type and number, store them with `party.PutExternalAccount`, and keep only the reference. | U, S | High | SPEC |
 | `AGT-053` | If the customer has switched off deposits by others with `agent.SetStrangerDeposits` and the payer is not the customer, then the module **MUST** refuse with `WLT-2059`. | E | Medium | SPEC |
@@ -356,7 +365,7 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `AGT-060` | A customer with the app **MUST** be able to scan the outlet code or enter the outlet number, state the amount, see fee and total, and approve on the own phone; the outlet device **MUST** then show the completed request with sound within 2 s. | E, L | High | SPEC |
-| `AGT-061` | For a customer without a smartphone, the actor **MUST** enter the phone number, the amount and the one-time payer code that the customer made with `identity.CreatePayerCode`; the code is the customer's approval and is used once. The module **MUST NOT** offer any field, page or message that asks a customer to type a PIN on a device of an outlet. | E, S, R | High | SPEC |
+| `AGT-061` | For a customer without a smartphone, the actor **MUST** enter the phone number, the amount and the one-time payer code that the customer made with `identity.CreatePayerCode`; the code is the customer's approval up to its ceiling and is used once. Because the code does not name the amount, the actor **MUST** confirm the exact amount with the own approval. The module **MUST NOT** offer any field, page or message that asks a customer to type a PIN on a device of an outlet. | E, S, R | High | SPEC |
 | `AGT-064` | Where the amount is at or above `agent.cashOutIdThreshold`, the module **MUST** require the actor to confirm that an identity document was compared, before cash may be confirmed. Until the movement is `completed`, the screen of the outlet **MUST** show that no cash may be given; `agent.ConfirmHandover` in any other state **MUST** be refused with `WLT-2061`. | E, S | High | SPEC |
 | `AGT-065` | While the hand-over is `awaiting` or `unconfirmed`, the customer **MUST** be able to report that no cash was received; the hand-over becomes `disputed`, an item goes to `agent_review`, and the outlet sees the report. | E, I | High | SPEC |
 | `AGT-066` | If no confirmation arrives within `agent.handoverTimeout`, then the module **MUST** set `unconfirmed` and ask both sides; with no answer within `agent.handoverAnswerLimit` it **MUST** send an item to `agent_review` and publish `agent.cashHandoverQuestioned`. | F, E | High | SPEC |
@@ -397,7 +406,7 @@ A cash service has two halves: the movement of money, which `movement` owns, and
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `AGT-100` | `agent.FindOutlets` **MUST** return `open` outlets ordered by distance with services, hours, accessibility, languages and cash class, at most `agent.finderMax`, without sign-in; the searcher's location **MUST NOT** be stored. The cash class **MUST** be `yes`, `limited` or `no`, from the expected cash of the open shift against `agent.cashClassThresholds` or the agent's own switch; an amount **MUST NOT** appear. | E, S, U | High | SPEC |
-| `AGT-102` | `agent.CheckOutlet` **MUST** return for an entered or scanned number the public name, place and state, and answer `WLT-2064` for unknown, `setup` or `closed` outlets. Each outlet **MUST** have a printable sticker with QR code and number; when staff or the agent replace it with `agent.ReplaceOutletCode`, the old code **MUST** be refused with `WLT-2065`. | E, S | High | SPEC |
+| `AGT-102` | `agent.CheckOutlet` **MUST** return for an entered or scanned number the public name, place and state, and answer `WLT-2064` for unknown, `setup` or `closed` outlets. Each outlet **MUST** have a printable sticker with number and code ([types](../contracts/types.md) §2.1); when staff or the agent replace it with `agent.ReplaceOutletCode`, the old code **MUST** be refused with `WLT-2065`. | E, S | High | SPEC |
 | `AGT-103` | A report that an outlet is closed **MUST** be limited per person and day; `agent.closedReports` distinct reports within 24 h **MUST** mark it in the finder and send an item to `agent_review`. | S, I | Medium | SPEC |
 | `AGT-105` | Every completed service **MUST** give the customer an SMS or inbox receipt, and on request a printed one through a paired Bluetooth printer, always with reference and outlet number; a print failure **MUST NOT** change the movement. | E, F | Medium | SPEC |
 
@@ -586,6 +595,7 @@ Agent applications, review queue `agent_review`, agents and outlets, visits, cla
 | `AGT-052/a` | Threshold ETB 10,000 and a payer who is not the customer | ETB 12,000 is prepared without a document | Refused with `WLT-0002` naming the field |
 | `AGT-060/a` | A customer approves a cash-out of ETB 300, fee ETB 3.00 | The movement completes | The outlet shows ETB 300 within 2 s with sound; ETB 303.00 is debited |
 | `AGT-061/a` | A payer code already used once | The agent enters it again | Refused; no movement |
+| `AGT-061/b` | A code with a ceiling of ETB 1,000.00; the agent has confirmed ETB 600.00 | A taken-over engine asks the guard for the permit over ETB 1,000.00 | The confirmation of the agent names ETB 600.00: refused, the outlet shows that no cash may be given |
 | `AGT-064/a` | A cash-out still `checking` | The actor presses "Cash given" | `WLT-2061` |
 | `AGT-065/a` | A completed cash-out, not confirmed | The customer reports no cash | Hand-over `disputed`, item in `agent_review` |
 | `AGT-067/a` | Shift count, location and the customer's messages show that no cash was given for ETB 2,000.00 | Two staff decide with `agent.DecideHandOver` | Hand-over `resolved`, both sides are told; the money returns only when `movement.Reverse` is signed as well |

@@ -411,7 +411,7 @@ stateDiagram-v2
 | `SAV-066` | Investments **MUST** be shown from `investments.ListHoldings` and `ListTransactions` with value, value date, source and documents and a notice on risk; the module **MUST NOT** offer orders or recommendations. A value older than `savings.holdingMaxAge` **MUST** be marked as old. | E, U | Medium | SPEC |
 | `SAV-067` | Where the holder is a child, only the guardian, checked with `party.CheckRight`, **MUST** create, lock and withdraw, the child seeing the goals; at full age the module **MUST** move control to the holder and end the guardian's rights and rules approved by the guardian. | S, F | High | SPEC |
 | `SAV-068` | As `ClosureParticipant`, the module **MUST** list goals with money, open deposits, groups with membership or dues, active policies and open claims. At closing it **MUST** end rules, close empty goals and end renewal of policies. | I, E | High | SPEC |
-| `SAV-069` | Where USSD is on, the module **MUST** offer goal balance, put in and take out, group contribute, balance and vote, and deposit balance, with identity checked by `identity.VerifyUssdPin`, so that a member without a smartphone can take part. | E | Medium | SPEC |
+| `SAV-069` | Where USSD is on, the module **MUST** offer goal balance, put in and take out, group contribute, balance and vote, and deposit balance, so that a member without a smartphone can take part. Balances **MUST** be private pages (`IDN-111`), and each payment and vote **MUST** need a PIN of its own ([proofs](../contracts/proofs.md) §2.5). | E | Medium | SPEC |
 
 ## 6. Operations
 
@@ -526,11 +526,11 @@ stateDiagram-v2
 | `save` / `insurance` | Products, sale, policies, claims | signed in | Quote expired, claim needs information |
 | `save` / `investments` | Holdings and movements | signed in | Value old, provider down |
 
-**`goal`.** Picture, name, `MoneyText` saved of target, progress chart, forecast line; buttons put in and take out; rules as `SettingsList` with pause; lock with `DualCalendarDatePicker`; interest lines; protection text.
+**`goal`.** Picture, name with its six characters ([proofs](../contracts/proofs.md) §1.3), `MoneyText` saved of target, progress chart, forecast line; buttons put in and take out; rules as `SettingsList` with pause; lock with `DualCalendarDatePicker`; interest lines; protection text.
 
-**`group`.** Balance and next due date; period and order with draw check; `InfiniteList` of `TransactionListItem` with the member; dues per member with state; waiting requests with approve and decline (approval screen) and a `StatusTimeline`; votes; rules in `TermsViewer`.
+**`group`.** Name with its six characters, balance and next due date; period and order with draw check; `InfiniteList` of `TransactionListItem` with the member; dues per member with state; waiting requests with approve and decline (approval screen) and a `StatusTimeline`; votes; rules in `TermsViewer`.
 
-**`deposit`.** `WizardForm`: amount (`AmountInput`), term, maturity choice, summary with rate, interest, tax, end date, early-closing loss and protection, `ConsentCheckbox`, approval. The view shows certificate and choice.
+**`deposit`.** `WizardForm`: amount (`AmountInput`), term, maturity choice, summary with rate, interest, tax, end date, early-closing loss and protection, `ConsentCheckbox`, approval. The view shows the six characters of the deposit, certificate and choice.
 
 **`insurance`.** Product cards; `WizardForm` of questions; insurer and arranger statement, exclusions before price, `TermsViewer`; policy documents; claim with `FileUploader` and `StatusTimeline`.
 

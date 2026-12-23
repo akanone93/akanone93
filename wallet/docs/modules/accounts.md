@@ -226,7 +226,7 @@ The module calls only the modules it depends on. A page that shows amounts of ot
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ACC-060` | `account.Share` **MUST** give account details as text and receive code QR, with an optional amount, only for an account that can receive and is owned or held jointly. | E, S | Medium | SPEC |
+| `ACC-060` | `account.Share` **MUST** give account details as text and as receive code ([types](../contracts/types.md) §2.1), with an optional amount, only for an account that can receive and is owned or held jointly. | E, S | Medium | SPEC |
 | `ACC-061` | `account.PrepareTopUp` **MUST** return a quote of `bank_transfer_in` or `bank_transfer_out` between the wallet and a linked account of the same party, and **MUST** refuse with `WLT-1751` or `WLT-1753` if the source is stale or limited. | E, S | High | SPEC |
 | `ACC-062` | If the core does not answer a top-up in time, the module **MUST** show the movement as `pending` and **MUST NOT** start it again. | F | High | SPEC |
 | `ACC-063` | The `home` plugin **MUST** show last known content within 500 ms and current content within 2.5 s (`QLT-007`), each section failing on its own. | E, F | Medium | SPEC |

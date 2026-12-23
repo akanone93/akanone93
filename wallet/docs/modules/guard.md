@@ -130,13 +130,13 @@ Steps 1 to 8 read; only step 9 writes. A refusal is written as well. The guard n
 
 | Class | Checked by the guard itself |
 |---|---|
-| `person` | Signature of an `active` or `quiet` approval key of the payer over challenge and content ([proofs](../contracts/proofs.md) §2.2); or PIN proof for the payer together with the same signature of the phone key; or PIN proof from USSD; content; for `approve+` two different proofs |
-| `company` | As many different approvers as the company rule in its own register asks for this amount, each with a signature of an own key over the same content. Where the rule names a technical user: the signature of its key, to a destination the administrators have confirmed, within its daily amount |
+| `person` | Signature of an `active` or `quiet` approval key of the payer over challenge and content ([proofs](../contracts/proofs.md) §2.2); or PIN proof for the payer together with the same signature of the phone key; or PIN proof from USSD over the page of [proofs](../contracts/proofs.md) §2.5; content or page; for `approve+` two different proofs |
+| `company` | As many different approvers as the company rule in its own register asks for this amount, each with a signature of an own key over the same content. Where the rule names a technical user: its statement `wallet-software` ([proofs](../contracts/proofs.md) §2.6), to a destination the administrators have confirmed, within its daily amount |
 | `mandate` | Mandate in its own register: destination, amount, rhythm, number, end |
 | `code` | Confirmation that made the payer code, and the confirmation of the agent who hands over the cash; ceiling and purpose |
 | `card` | Statement of the card connector for this request; card in the register of the watch's cover for the payer; caps for cards |
 | `origin` | Inbound statement of the original payment; destination equals its origin; sum of refunds not above the original |
-| `rule` | Only to a registered `destination`, only for the types of [proofs](../contracts/proofs.md) §13.2, within the cap of the destination |
+| `rule` | Only to a registered `destination`, only for the types of [proofs](../contracts/proofs.md) §13.2, within the cap of the destination; above `guard.staffStep` with the signatures of the class `staff` in addition |
 | `staff` | Two signatures of different staff with the right for this type, over the digest of this content; above `guard.staffStep` the approving one with the web origin of the safety console; only to a registered destination or back to the origin |
 | `inbound` | Only the exit `wallet` of the connected mode has this class (§4.9): statement of the connector, genuine and used once; the money goes to the wallet that it names |
 
@@ -246,13 +246,13 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 |---|---|---|---|---|
 | `GRD-001` | The guard **MUST** go through the steps of §4.1 in their order, and **MUST** give a permit only when every step has succeeded. A fault, a time-out or an unknown value in a step **MUST** be a refusal. | U, P, F | High | SPEC |
 | `GRD-002` | The guard **MUST** check every signature and every PIN proof itself with keys from its own registers. It **MUST NOT** use a result, mark or key that arrives with the instruction. | S, R | High | SPEC |
-| `GRD-003` | The guard **MUST** compute the content from the facts of the instruction with the function `confirmation` and compare every byte with the confirmed content. If one byte differs, then it **MUST** refuse with `CONTENT_DIFFERS`. | P, S | High | SPEC |
+| `GRD-003` | The guard **MUST** compute the content from the facts of the instruction with the function `confirmation`, for evidence from USSD the page with `ussd_page`, and compare every byte with what was confirmed. If one byte differs, then it **MUST** refuse with `CONTENT_DIFFERS`. | P, S | High | SPEC |
 | `GRD-004` | When the same instruction arrives again, the guard **MUST** return the stored answer. When the same request key arrives with another instruction, it **MUST** refuse and raise an alarm. | P, S | High | SPEC |
 | `GRD-005` | A confirmation **MUST** lead to money leaving at most once, for a container at most once for each item, and for a mandate at most once for each period, whatever the engine sends and however many instances of the guard run. | P, M, F | High | SPEC |
 | `GRD-006` | A new permit for a movement whose first request may have been executed **MUST NOT** be given before the first permit has expired, the connector's signed statement says that it was not executed, and the statement of the gate does not contradict it. | P, F, S | High | SPEC |
 | `GRD-007` | For an outside destination with a named payee, the guard **MUST** compare the confirmed name with the payee statement of the connector. If there is none, then the content **MUST** say that the name was not checked. | S, E | High | SPEC |
 | `GRD-008` | The table of movement types, classes and exits **MUST** be compiled into the program from [proofs](../contracts/proofs.md) §13.2. It **MUST NOT** be changeable by configuration. | U, S | High | SPEC |
-| `GRD-009` | For an instruction of the class `staff` above `guard.staffStep` the guard **MUST** refuse unless an approving signature carries the web origin of the safety console. It **MUST** use its own step, whatever class the engine names. | S, U | High | SPEC |
+| `GRD-009` | An instruction above `guard.staffStep` of the class `staff`, or of the class `rule` for the exit `settlement`, **MUST** be refused unless two staff have signed the payment or a list that contains it, the approving one with the web origin of the safety console. The guard **MUST** use its own step, whatever class the engine names. | S, U | High | SPEC |
 
 ### 5.2 Registers
 
@@ -436,6 +436,7 @@ They are part of the signed policy of the guard, not of the configuration of the
 | `GRD-006/a` | A permit was given and the network did not answer | The engine asks for a second permit for the same movement | Refused until the first has expired and the connector has signed that it was not executed |
 | `GRD-007/a` | The connector answered the name "Sara Bekele"; the engine showed the customer "Abebe Bikila" | The customer confirms | `CONTENT_DIFFERS`, because the hash of the name is not that of the payee statement |
 | `GRD-009/a` | Engine and operations portal are taken over; two members of finance were deceived into signing a payout of ETB 3,000,000 in the portal | The engine sends the instruction with both signatures and names class `S2` | `EVIDENCE_INVALID`: the amount is above the guard's own step and no signature comes from the console |
+| `GRD-009/b` | The module `settlement` is taken over; a batch for a merchant is worth ETB 40,000 | It submits ETB 2,900,000 with the class `rule` and no signature | `EVIDENCE_INVALID`; below the step the money could reach only the registered account of this merchant, up to its cap |
 | `GRD-011/a` | A person sets a new PIN through recovery at 10:00 | At 10:30 a transfer above the quiet cap is confirmed | `CAP_REACHED` with the time 72 h later; a small transfer succeeds |
 | `GRD-013/a` | A merchant's payout account is changed by a taken-over module without the merchant's confirmation | The entry reaches the guard | Refused with `EVIDENCE_INVALID`. With a genuine confirmation it waits 24 h and the merchant is told at once |
 | `GRD-020/a` | An intruder writes a journal of ETB 1,000,000 into the ledger for a wallet of his own | He confirms a transfer to another bank correctly on his own phone | The watch does not count the journal; the answer is `NOT_COVERED` |

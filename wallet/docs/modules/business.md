@@ -503,7 +503,7 @@ All rules whose conditions match are combined: the required total is the largest
 |---|---|---|---|---|
 | `BUS-100` | Company software **MUST** be authenticated with the same means as the merchant interface: a key held by the company, signed requests, allowed addresses, idempotency keys and replay refusal (`WLT-2180`). | S, C | High | SPEC |
 | `BUS-101` | A technical user **MUST** have own rights per service and account with a ceiling, **MUST NOT** approve or administer, and every payment it creates **MUST** need the approvals of persons, except under `BUS-102`. | S, U | High | SPEC |
-| `BUS-102` | Where a rule with `technical_auto` matches, a payment of a technical user below its amount band to an `active` supplier **MUST** be allowed without a person, up to `business.technicalDailyLimit`. The request **MUST** carry a signature of the technical user's key over the content, and rule, key, suppliers and daily amount **MUST** be in the register of the guard with the evidence of the administrators. A new supplier, changed details or a file **MUST NOT** use this way. | S, I | High | SPEC |
+| `BUS-102` | Where a rule with `technical_auto` matches, a payment of a technical user below its amount band to an `active` supplier **MUST** be allowed without a person, up to `business.technicalDailyLimit`. The request **MUST** carry the statement `wallet-software` of the technical user ([proofs](../contracts/proofs.md) §2.6), and rule, key, suppliers and daily amount **MUST** be in the register of the guard with the evidence of the administrators. A new supplier, changed details or a file **MUST NOT** use this way. | S, I | High | SPEC |
 
 ### 5.12 Security
 
@@ -522,7 +522,7 @@ All rules whose conditions match are combined: the required total is the largest
 |---|---|---|---|---|
 | `BUS-120` | As a `ClosureParticipant`, the module **MUST** list as obligations waiting and executing orders, files, invoices and collections with open amounts, and wallet balances; at closing it **MUST** withdraw waiting orders, stop deliveries, revoke technical users and users, and keep records for the retention time. | I, E | High | SPEC |
 | `BUS-121` | When an owner changes, the module **MUST** apply the new relations only after `onboarding` confirms them, remove the rights of the former owner, and return every waiting order created or approved by that person to `draft`. | I | High | SPEC |
-| `BUS-122` | On USSD the module **MUST** let an eligible approver approve or decline a waiting payment, showing masked supplier and amount and verifying the PIN with `identity.VerifyUssdPin`; files and salary orders **MUST NOT** be decidable there. If a USSD session ends before the PIN is verified, then no vote **MUST** be stored. | E, S, F | High | SPEC |
+| `BUS-122` | On USSD the module **MUST** let an eligible approver approve or decline a waiting payment, on the page of [proofs](../contracts/proofs.md) §2.5 and with a PIN proof for this page alone (`IDN-111`); files and salary orders **MUST NOT** be decidable there. If a USSD session ends before the PIN is verified, then no vote **MUST** be stored. | E, S, F | High | SPEC |
 
 ## 6. Operations
 
@@ -749,6 +749,7 @@ Specification: [business portal](../ui/business-portal.md). Staff pages: [operat
 | `BUS-073/a` | An invoice of ETB 1,000 | ETB 400 arrives with its reference, reported twice | State `partly_paid`, open ETB 600, one `business.invoicePaid` |
 | `BUS-074/a` | ETB 600 open | ETB 700 arrives | State `paid`, excess ETB 100 kept, refund offered |
 | `BUS-101/a` | A technical user creates a payment and no `technical_auto` rule matches | It is submitted | The order waits for persons |
+| `BUS-102/a` | A rule lets the software pay up to ETB 5,000.00 to active suppliers; the statement names ETB 4,000.00 for supplier A | A taken-over `business` submits the payment with the account of supplier B | Refused by the engine, and by the guard if the engine is taken over as well; the statement stays usable for supplier A until `exp` |
 | `BUS-122/a` | A waiting payment of ETB 2,000 | The approver enters a wrong PIN on USSD | No vote; the PIN error of `identity` is shown |
 | `BUS-015/a` | The single owner changes a rule at 10:00 | A payment is made at 11:00 | The old rule applies; the new one from 10:00 the next day |
 | `BUS-003/a` | An accountant leaves in anger at 16:00 | One administrator chooses "Suspend now" | Sessions end within 10 s; the removal waits for the second administrator; rules are unchanged |

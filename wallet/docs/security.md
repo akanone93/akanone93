@@ -252,6 +252,7 @@ A key has one purpose, one user and one cell. "Key service" means that the key i
 | K-10 | Look-up key | Keyed hashes of phone, identity and account numbers, HMAC-SHA-256 | Key service, persons | `people` | 3 years; a second hash is written beside the first, both are searched, then the first is removed |
 | K-11 | Pseudonym key | User ID given to the platform (`PLT-022`), HMAC-SHA-256 | Key service, persons | `identity` | Life of the app; exchanged only after a theft |
 | K-12 | File keys | One document or export, AES-256-GCM | Beside the file, wrapped by a key of the part that owns the file | The part that owns the file | Life of the file |
+| K-13 | Key of the operator's line | `wallet-ussd-input`, ES256 | Key service, cell | `ussd` | 90 d |
 
 **Money and exit**
 

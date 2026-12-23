@@ -44,7 +44,7 @@ The schema `settlement` holds IDs, references, codes and amounts. Names and acco
 | `cut_at`, `business_date` | instant, date | |
 | `gross`, `fees`, `taxes`, `refunds`, `chargebacks`, `corrections` | `Money` | Sums of the lines |
 | `carried_in`, `reserve_released`, `debt_recovered`, `reserve_kept`, `charge`, `payout`, `carried_out` | `Money` | §4.2. `payout` is never below zero |
-| `line_count`, `lines_hash` | integer, SHA-256 | |
+| `line_count`, `lines_hash` | integer, SHA-256 | Over the canonical form (RFC 8785) of the list of all lines in the order of `account_seq`; each line with `seq`, `kind`, `movement`, `amount` with its sign and `currency`, all as strings |
 | `warnings`, `change_id` | codes, `chg_` ID or empty | §4.4 |
 | `attempt`, `movement_id` | integer, `mov_` ID or empty | |
 | `state`, `closed_at`, `paid_at` | §3.1, instants | |
@@ -182,7 +182,7 @@ stateDiagram-v2
 1. At the cut-off, one job for each agreement notes the last `account_seq` of the ledger account of the counterparty. All lines since the last batch up to this number belong to the batch; every later line belongs to the next one.
 2. In the same database transaction reserve that is due is released, debts on `1320` are recovered, the new reserve is kept, sums and hash of the lines are fixed, and a hold is placed over the payout. From now on no refund or chargeback can use this money.
 3. The table of §4.4 says whether the rule is enough or two people must sign.
-4. The module submits `settlement_payout` with the proof class `rule`: version of the agreement, batch ID, range, sums and hash of the lines. The watch computes the amount again from these inputs.
+4. The module submits `settlement_payout` with the proof class `rule`: version of the agreement, batch ID, range, sums and hash of the lines. Where two people had to sign, their signatures travel with it, for a list also the path of the batch ([proofs](../contracts/proofs.md) §5). The watch computes the amount again from these inputs.
 5. A payout to the merchant wallet stays inside and is completed at once. A payout to an account needs the permit of the guard and goes only to the registered destination.
 6. When the movement is completed, the batch is `paid`, and `settlement.batchPaid` tells it once.
 

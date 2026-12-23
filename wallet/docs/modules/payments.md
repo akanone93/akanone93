@@ -426,7 +426,7 @@ The engine sends the payment to the biller. The module connects the movement to 
 | `pay` / `result` | Outcome, receipt, token | signed in | Pending; token coming |
 | `pay` / `saved` | Saved billers, reminders, automatic payment | signed in, `approve` to set up | Paused; upcoming with skip |
 | `pay` / `airtime` | Number, amount or bundle | signed in | Operator not found |
-| `pay` / `scan` | Merchant code, till number, picture | signed in | Camera refused; code not payable; personal code |
+| `pay` / `scan` | Merchant code, till number, picture | signed in | Camera refused; code not payable; receive code of a person |
 | `pay` / `mycode` | Code shown to a merchant | signed in, `approve` | Offline; lifetime ended; phone locked |
 
 **`pay` / `bill`.** Biller with logo and state; its fields with labels and example pictures (`WizardForm`); after the check a card with masked name, amount and due date, a link to report a mismatch; `AmountInput` within the rule; official fields such as student number or tax period as defined by the biller.

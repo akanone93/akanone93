@@ -502,7 +502,7 @@ Staff operations carry the permission of §10.
 
 **`dispute`.** `WizardForm` with at most 6 questions, `FileUploader`, then `StatusTimeline` with the deadline.
 
-**USSD:** menu "Block a card": choose by last four digits, confirm with PIN; the module calls `card.Replace` for loss or theft, or `card.Freeze`.
+**USSD:** menu "Block a card": choose by last four digits. The module calls `card.Freeze` at once, without a PIN, because a thief gains nothing from it. Unfreezing and a new card after loss or theft (`card.Replace`) are asked for in the app, at a branch or through the help line.
 
 ## 12. Portal pages
 

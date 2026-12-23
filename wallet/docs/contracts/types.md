@@ -56,6 +56,21 @@ An entity ID is a three-letter prefix, an underscore and 26 characters: a UUIDv7
 
 A **movement reference** is what people read, say and type: ten characters of Crockford Base32 and one check character, shown as `K7QM-4T2X-9PC`. It is unique within an institution. Entering it wrongly by one character or swapping two neighbours is detected.
 
+### 2.1 Codes that a camera reads
+
+| Code | Text in the picture | Made by | Read by |
+|---|---|---|---|
+| Till, payment at an online shop | EMVCo merchant-presented format. The template of the institution holds the `qrc_` or `lnk_` ID; a code for one payment also amount and reference | `merchants` (`MER-030`, `MER-031`, `MER-045`) | `pay`; apps of other banks |
+| Receive code of a person | `WR:<institution>:<number>`, with a chosen amount also `:<amount in smallest units>:<currency>` | `accounts` (`ACC-060`) | `send`, agents (`AGT-050`) |
+| Outlet of an agent | `WO:<institution>:<qrc_ ID>` | `agents` (`AGT-102`) | Page `cash_out` |
+| Payer code | `WP:<institution>:<random>` | `identity` (`IDN-083`) | Devices of agents and merchants |
+| Sign-in at a browser | `WS:<institution>:<random>` | `identity` (`IDN-090`) | Page `web_code` |
+| Confirmation in person | `WI:<institution>:<random>` | `identity` | Operations portal, device of an agent |
+| Receipt, letter | Web address of the institution with `<random>` at its end | `accounts` (`ACC-042`) | Every camera |
+| Payment link | Web address of the institution with the `lnk_` ID at its end | `merchants` (`MER-032`) | Every camera; opens the app or the checkout page |
+
+`<institution>` is its `code` ([configuration](../modules/configuration.md) §2.1). `<random>` is 128 random bits as 26 characters of Crockford Base32. The own codes are written in capitals, because QR codes hold capitals and digits in less space. A name never stands in a code: the page shows what the server answers.
+
 ## 3. Time
 
 | Type | Rules |
@@ -118,6 +133,7 @@ Every request is handled for one principal. Each part builds it itself from sour
 | `ARC-054` | A movement reference with one wrong character or two swapped neighbours **MUST** be reported as mistyped and never as another movement. | P | Medium | SPEC |
 | `ARC-055` | The rules for repeats in §6 **MUST** be implemented once, used by every operation that changes state, and hold for concurrent repeats on different instances. | P, I, F | High | SPEC |
 | `ARC-056` | Masked values **MUST** be computed on the server. An operation **MUST NOT** return a full value together with an instruction to hide it, except for the owner's own data on a page marked secure. | S | High | SPEC |
+| `ARC-057` | Every code made for a camera **MUST** have a form of §2.1. A page **MUST** accept only the forms named for it and refuse every other with the error of its module. The app **MUST NOT** open a web address that it has read from a code. | U, S, E | High | SPEC |
 
 ## 9. Acceptance examples
 
@@ -125,5 +141,6 @@ Every request is handled for one principal. Each part builds it itself from sour
 |---|---|---|---|
 | `ARC-051/a` | 100 minor units and three equal receivers | The amount is split | The parts are 34, 33 and 33 |
 | `ARC-052/a` | The text `12.505` and the currency ETB | It is converted to money | It is refused with `WLT-0002` |
+| `ARC-057/a` | The receive code `WR:DEMO:471930582684:50000:ETB` | It is read in `send`, in `pay` and by an agent | `send` offers ETB 500.00 to this number after the name check, `pay` refuses with `WLT-1868`, the agent sees the masked name |
 | `ARC-055/a` | Two identical transfer requests with one key reach two instances in the same millisecond | Both are processed | One movement exists and both callers receive the same movement ID |
 | `ARC-055/b` | A key was used for a transfer of ETB 100 | The same key arrives with ETB 200 | The answer is `WLT-0007` and no second movement exists |

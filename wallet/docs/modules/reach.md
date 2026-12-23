@@ -165,7 +165,7 @@ A plugin never holds a sentence; it holds a key. The app asks for the texts of o
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `RCH-050` | USSD **MUST** run the same plugins and operations as the app, shown by the platform as text menus from the `ussd_menu` document; no behaviour of money **MUST** exist only on USSD. | E, C | High | SPEC |
-| `RCH-051` | Every page **MUST** be at most 182 characters in GSM-7 or 70 in UCS-2 including navigation, with at most 6 choices; the check **MUST** test each text in every language with the longest values and fail with `WLT-2470`. | U, P | Medium | SPEC |
+| `RCH-051` | Every page **MUST** be at most 182 characters in GSM-7 or 70 in UCS-2 including navigation, with at most 6 choices; the check **MUST** test each text in every language with the longest values, also those of `ussd_page` ([proofs](../contracts/proofs.md) §2.5), and fail with `WLT-2470`. | U, P | Medium | SPEC |
 | `RCH-052` | Numbers of choices **MUST** stay stable between releases; `0` goes back, `00` to the start and `98` shows more; a removed choice leaves its number unused for 180 days. | U | Medium | SPEC |
 | `RCH-053` | The first input of send, pay, cash, balance, airtime and block a card **MUST** be reachable with at most 3 choices from the start menu. | U | Low | SPEC |
 | `RCH-054` | A page **MUST** be answered within `reach.ussdPageTime`; if the outcome is not known then, the module **MUST** end the session saying the result follows by SMS, and send it. | L, F | High | SPEC |
@@ -173,9 +173,9 @@ A plugin never holds a sentence; it holds a key. The app asks for the texts of o
 | `RCH-056` | If a session is interrupted and the same number returns within `reach.ussdResume`, the module **MUST** offer to continue from the step before the PIN, with a fresh quote and without private pages opened before; later it **MUST** start anew and say so with `WLT-2471`. | E, F | High | SPEC |
 | `RCH-057` | If the interruption was after the PIN, then the module **MUST NOT** ask the PIN again for the same movement; it **MUST** show the result and send it by SMS. | F, I | High | SPEC |
 | `RCH-058` | If the network delivers one input twice, then the module **MUST** answer with the same page and create at most one movement, using an idempotency key made from session and step. | P, F | High | SPEC |
-| `RCH-059` | A payment **MUST** show a confirmation page with amount, payee name (masked where the service requires), fee and total, then ask the PIN as the last step through `movement.ApproveWithPin`; result and SMS **MUST** carry the reference. | E, S | High | SPEC |
+| `RCH-059` | Every page that asks for a PIN **MUST** have the text that `ussd_page` writes ([proofs](../contracts/proofs.md) §2.5); the document `ussd_menu` **MUST NOT** hold a text for it. A payment, a payer code, a change and a loan offer **MUST** be confirmed on such a page, with the PIN as the last input. Result and SMS **MUST** carry the reference. | E, S | High | SPEC |
 | `RCH-060` | A direct code **MUST** only fill amount and receiver and lead to the confirmation page; the module **MUST** refuse a code containing a PIN or with wrong parts with `WLT-2472`, and never execute without confirmation. | S, E | High | SPEC |
-| `RCH-061` | Before the PIN, a page **MUST NOT** show a name in full, a balance, a history or an identity number; masked names of payees and the last four digits of a card are the only personal data allowed there. The PIN of a private page **MUST** open private pages for the rest of that session only and **MUST NOT** count as approval of any payment or change. | S | High | SPEC |
+| `RCH-061` | Before the PIN, a page **MUST NOT** show a name in full, a balance, a history or an identity number; masked names of payees, the number or account to which the person is about to pay, and the last four digits of a card are the only personal data allowed there. The PIN of a private page **MUST** open private pages for the rest of that session only and **MUST NOT** count as approval of any payment or change. | S | High | SPEC |
 | `RCH-062` | When `identity` reports a wrong PIN, the module **MUST** show the tries left and end the session when locked, with the way to recover; it **MUST NOT** count attempts itself. | S, E | High | SPEC |
 | `RCH-063` | A PIN **MUST NOT** be stored, logged, put in the form of the session or repeated on a page. | S | High | SPEC |
 | `RCH-064` | Where the country pack sets `ussd.channelAllowed` false or requires `ussd.optInRequired` and the customer has not opted in, the module **MUST** refuse with `WLT-2473` and show how to opt in; the limits of channel `ussd` in `pricing` **MUST** apply. | E, S | High | SPEC |
@@ -327,17 +327,19 @@ Languages and texts with length preview, USSD menu with simulator, Islamic produ
 
 ## 15. USSD menu tree
 
-The menu opens without a PIN for a registered number. Pages marked ● show private data: page `P` comes before the first of them in a session. Page `W` comes before the page with the PIN when the quote carries a warning (`TRS-047`). Pages that block or stop something need no PIN. Every page also offers `0` back and `00` start. Texts are the first-language defaults in English; `{…}` are values. Pages with "Enter PIN" end an action and ask for it every time.
+The menu opens without a PIN for a registered number. Pages marked ● show private data: page `P` comes before the first of them in a session. Page `W` comes before the page with the PIN when the quote carries a warning (`TRS-047`). Pages that block or stop something need no PIN. Every page also offers `0` back and `00` start. Texts are the first-language defaults in English; `{…}` are values. Pages with "Enter PIN" end an action and ask for it every time. Pages marked ▲ are written by `ussd_page` ([proofs](../contracts/proofs.md) §2.5); their text stands here only as an example.
 
 | Path | Text (first language, English) | Input | Module operation | Role |
 |---|---|---|---|---|
 | `0` (unregistered) | 1 Register 2 Fees and rates 3 Find an agent 4 Language | choice | — | customer |
 | `0.1` | Enter identity number | digits | `onboarding.Start` | customer |
 | `0.1.1` | Enter date of birth DDMMYYYY | digits | `onboarding.SubmitStep` | customer |
+| `0.1.2` | {masked name}? Terms by SMS. 1 Yes, I accept 2 No | choice | `onboarding.SubmitStep` | customer |
+| `0.1.3`, `N` ▲ | Choose a new PIN; next page: Enter the new PIN again | PIN | `identity.SetPin`, `identity.CompleteRecovery` | customer |
 | `0.2` | Fees and rates: {list} | choice | `pricing.GetFeeList` | customer |
 | `0.3` | Enter area name | text | `agent.FindOutlets` | customer |
 | `0.4` | Choose language: {list} | choice | `reach.GetLanguages` | customer |
-| `P` | Enter PIN to see this page | PIN | `identity.VerifyUssdPin` | customer, agent |
+| `P` ▲ | Enter PIN to see this page | PIN | `identity.VerifyUssdPin` | customer, agent |
 | `W` | {warning}. 1 Stop 2 Go on | choice | `trust.AnswerWarning` | customer |
 | `1` | 1 Send 2 Pay 3 Cash 4 Balance 5 Airtime 98 More | choice | `reach.StepUssdSession` | customer |
 | `1.1` | Send to: 1 Saved 2 Phone 3 Bank account | choice | `transfer.ListPayees` | customer |
@@ -345,32 +347,36 @@ The menu opens without a PIN for a registered number. Pages marked ● show priv
 | `1.1.2` | Enter phone number | phone | `transfer.CheckPayee` | customer |
 | `1.1.3` | Enter account number | text | `transfer.CheckPayee` | customer |
 | `1.1.A` | Enter amount | amount | `transfer.Prepare` | customer |
-| `1.1.C` | Send {amount} to {masked name}. Fee {fee}. Total {total}. Enter PIN | PIN | `movement.ApproveWithPin` | customer |
+| `1.1.C` ▲ | Send {amount} to {number} {masked name}. Fee {fee}. Total {total}. Enter PIN | PIN | `movement.ApproveWithPin` | customer |
 | `1.1.R` | Sent. Ref {reference} | end | `movement.Get` | customer |
 | `1.2` | 1 Bill 2 Merchant code 3 Saved billers | choice | `payment.ListBillers` | customer |
 | `1.2.1` | Enter bill number | text | `payment.GetBill` | customer |
 | `1.2.2` | Enter merchant code | digits | `payment.PrepareMerchant` | customer |
-| `1.2.C` | Pay {amount} to {name}. Fee {fee}. Enter PIN | PIN | `movement.ApproveWithPin` | customer |
+| `1.2.C` ▲ | Pay {amount} to {number of the till or biller} {name}. Fee {fee}. Total {total}. Enter PIN | PIN | `movement.ApproveWithPin` | customer |
 | `1.2.T` | Prepaid token: {token} | end | `payment.GetToken` | customer |
-| `1.3` | 1 Take cash 2 Find agent | choice | — | customer |
+| `1.3` | 1 Take cash 2 Code for cash 3 Find agent | choice | — | customer |
 | `1.3.1` | Enter agent number, then amount | digits | `agent.PrepareCashOut` | customer |
-| `1.3.C` | Take {amount} at {outlet}. Fee {fee}. Enter PIN | PIN | `movement.ApproveWithPin` | customer |
+| `1.3.C` ▲ | Take {amount} at {number of the outlet} {name}. Fee {fee}. Total {total}. Enter PIN | PIN | `movement.ApproveWithPin` | customer |
+| `1.3.2` | Enter largest amount, then agent number or 0 for any | amount, digits | `identity.PrepareApproval` | customer |
+| `1.3.2.C` ▲ | Code for cash, up to {amount}, at {number of the outlet}. Enter PIN | PIN | `identity.CreatePayerCode` | customer |
 | `1.4` ● | Balance {amount}. 1 Last movements 2 Statement by SMS | choice | `account.List` | customer |
 | `1.4.1` ● | {last movements} | choice | `account.ListEntries` | customer |
 | `1.4.2` ● | Statement sent by SMS | end | `account.RequestStatement` | customer |
 | `1.5` | 1 My number 2 Other number | choice | `payment.PrepareAirtime` | customer |
-| `1.5.C` | Airtime {amount} for {number}. Enter PIN | PIN | `movement.ApproveWithPin` | customer |
+| `1.5.C` ▲ | Airtime {amount} for {number}. Enter PIN | PIN | `movement.ApproveWithPin` | customer |
 | `1.98` | 1 Waiting approvals 2 Cards 3 Loans 4 Savings 5 Security 6 Help | choice | `reach.StepUssdSession` | customer |
-| `1.98.1` | {request} {amount}. Enter PIN to approve | PIN | `movement.ApproveWithPin` | customer |
+| `1.98.1` ● | {waiting requests}. Choose one | choice | `identity.ListOpenApprovals`, `business.ListWaiting` | customer |
+| `1.98.1.C` ▲ | Pay {amount} to {number} {name}. Fee {fee}. Total {total}. Enter PIN | PIN | `movement.ApproveWithPin`, `business.DecideApproval` | customer |
 | `1.98.2` | Block card: {list} | choice | `card.Freeze` | customer |
 | `1.98.3` ● | 1 Loan balance 2 Repay 3 Small loan | choice | `lending.GetLoan` | customer |
 | `1.98.3.2` | Enter amount to repay | amount | `lending.PrepareRepayment` | customer |
-| `1.98.3.3` | {offer}. 1 Accept 2 Terms by SMS | choice, PIN | `lending.AcceptOffer` | customer |
+| `1.98.3.2.C` ▲ | Repay {amount} for {number of the loan}. Enter PIN | PIN | `movement.ApproveWithPin` | customer |
+| `1.98.3.3` ▲ | Loan {amount}. Pay back {total} by {date}. Terms by SMS. Enter PIN | PIN | `lending.AcceptOffer` | customer |
 | `1.98.4` ● | 1 Goals 2 Groups | choice | `savings.ListHoldings` | customer |
-| `1.98.4.1` | Save {amount} to {goal}. Enter PIN | PIN | `savings.PrepareContribution` | customer |
-| `1.98.4.2` | Pay group {name} {amount}. Enter PIN | PIN | `savings.PrepareContribution` | customer |
+| `1.98.4.1`, `1.98.4.2` | Enter amount for {goal or group} | amount | `savings.PrepareContribution` | customer |
+| `1.98.4.C` ▲ | Save {amount} to {number} {goal or group}. Enter PIN | PIN | `movement.ApproveWithPin` | customer |
 | `1.98.5` | 1 Change PIN 2 Stop all 3 Limits 4 Language | choice | — | customer |
-| `1.98.5.1` | Old PIN, then new PIN twice | PIN | `identity.ChangePin` | customer |
+| `1.98.5.1` ▲ | Choose a new PIN; Enter the new PIN again; Enter the present PIN, one page each | PIN | `identity.ChangePin` | customer |
 | `1.98.5.2` | Stop all payments now? 1 Yes. With an active stop: Stopped since {time}. 1 Keep the stop | choice | `trust.SetEmergencyStop`, `trust.KeepStop` | customer |
 | `1.98.5.3` ● | {remaining limits} | end | `pricing.GetRemainingLimits` | customer |
 | `1.98.5.4` | Choose language: {list} | choice | `party.Update` | customer |
@@ -381,15 +387,21 @@ The menu opens without a PIN for a registered number. Pages marked ● show priv
 | `1.98.6.4` ● | Points {points} | end | `market.ListOffers` | customer |
 | `2` (agent start) | 1 Cash in 2 Cash out 3 Float 4 Register 5 Commission 98 More | choice | `reach.StepUssdSession` | agent |
 | `2.1` | Customer number, then amount | phone, amount | `agent.PrepareCashIn` | agent |
-| `2.1.C` | Cash in {amount} to {masked name}. Enter PIN | PIN | `movement.ApproveWithPin` | agent |
-| `2.2` | Customer number, then amount. Customer must approve | phone, amount | `agent.PrepareCashOut` | agent |
+| `2.1.C` ▲ | Cash in {amount} for {number} {masked name}. Enter PIN | PIN | `movement.ApproveWithPin` | agent |
+| `2.2` | 1 Customer confirms on own phone 2 Customer has a code | choice | `reach.StepUssdSession` | agent |
+| `2.2.1` | Customer number, then amount | phone, amount | `agent.PrepareCashOut` | agent |
+| `2.2.2` | Customer number, amount, then code | phone, amount, digits | `agent.PrepareCashOut` | agent |
+| `2.2.2.C` ▲ | Hand over cash {amount} to {number} {masked name}. Enter PIN | PIN | `movement.ApproveWithPin` | agent |
 | `2.2.W` | Waiting. Do not give cash until confirmed | end | `movement.Get` | agent |
+| `2.2.R` | Confirmed. Hand over {amount}. Ref {reference} | end | `movement.Get` | agent |
 | `2.3` ● | 1 Balance 2 Send float 3 Ask for float | choice | `agent.GetFloat` | agent |
-| `2.3.2` | Agent number, amount, then PIN | digits, PIN | `agent.PrepareFloatTransfer` | agent |
+| `2.3.2` | Agent number, then amount | digits, amount | `agent.PrepareFloatTransfer` | agent |
+| `2.3.2.C` ▲ | Send float {amount} to {number of the outlet} {name}. Enter PIN | PIN | `movement.ApproveWithPin` | agent |
 | `2.3.3` | Amount needed | amount | `agent.RequestFloat` | agent |
 | `2.4` | Customer number; customer continues on own phone | phone | `onboarding.StartAssisted` | agent |
 | `2.5` ● | Commission this month {amount} | end | `agent.GetCommission` | agent |
 | `2.98` | 1 Add assistant 2 Complaint for customer 3 Find payment 4 Help | choice | `reach.StepUssdSession` | agent |
-| `2.98.1` | Assistant number, then PIN | phone, PIN | `agent.AddAssistant` | agent |
+| `2.98.1` | Enter phone number of the assistant | phone | `identity.PrepareApproval` | agent |
+| `2.98.1.C` ▲ | New assistant {number}. Enter PIN | PIN | `agent.AddAssistant` | agent |
 | `2.98.2` | Customer number; customer confirms on own phone | phone | `support.OpenComplaintFor` | agent |
 | `2.98.3` ● | Enter reference | text | `movement.GetByReference` | agent |

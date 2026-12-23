@@ -153,7 +153,7 @@ USSD is a function of the platform: it holds the sessions, renders the plugins a
 
 | Place | What the wallet system does |
 |---|---|
-| **The operator's line** | The part `ussd` ends the connection of the operator and passes everything on to the platform. When the platform marks the next input as `secret`, the relay seals it for the PIN service with the hash of the last page, and passes on a token instead. The platform never sees a PIN |
+| **The operator's line** | The part `ussd` ends the connection of the operator and passes everything on to the platform. When the platform marks the next input as `secret`, the relay seals it for the PIN service with the hash of the page that it has just sent and of the reference that the page carries ([proofs](contracts/proofs.md) §2.5), and passes on a token instead. The platform never sees a PIN |
 | **Sign-in** | Recognises the phone number given by the operator, opens the menu without a PIN, and asks for the PIN for private pages or for one action |
 | **Storage** | Keeps language and half-filled forms for each person, so that the platform holds no customer data |
 
@@ -249,11 +249,11 @@ Each shows a page of the app, never one of the mini app.
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PLT-040` | The wallet system **MUST** implement the sign-in delegate in two steps. `Start` recognises the phone number given by the operator and allows the menu and public information only. `Verify` checks the PIN for private pages of the session, or for one action together with the hash of its content. The PIN **MUST** be checked by the PIN service, never stored outside it, and never logged. | C, S | High | SPEC |
+| `PLT-040` | The wallet system **MUST** implement the sign-in delegate in two steps. `Start` recognises the phone number given by the operator and allows the menu and public information only. `Verify` checks the PIN for private pages of the session, or for one action together with the hash of its last page. The PIN **MUST** be checked by the PIN service, never stored outside it, and never logged. | C, S | High | SPEC |
 | `PLT-041` | The session of USSD **MUST** be bound to the operator's session, live no longer than it, and carry the channel `ussd`, which selects the limits and caps of USSD. | C, S | High | SPEC |
 | `PLT-042` | The wallet system **MUST** implement the storage delegate with versions for concurrent changes, encryption, a size limit per person, and the retention rules of [consent](modules/consent.md). | C, S | Medium | SPEC |
 | `PLT-043` | While the USSD phase of the platform is not released, the delegates and the relay **MUST** be verified with a simulator of the platform's side. | C | Medium | SPEC |
-| `PLT-044` | The relay **MUST** seal an input marked as secret before anything is passed on, **MUST NOT** store it, and **MUST** refuse to pass on digits when the mark is missing on a page whose text asks for a PIN. | S, F | High | SPEC |
+| `PLT-044` | The relay **MUST** seal an input marked as secret before anything is passed on, sign the envelope as [proofs](contracts/proofs.md) §2.5 says, and **MUST NOT** store the input. It **MUST** take the purpose from the page that it has sent, and **MUST NOT** send a page that asks for a PIN without the mark, or one with the mark that has neither a reference nor one of the fixed texts. | S, F | High | SPEC |
 
 ### 11.6 Working together
 
@@ -309,3 +309,4 @@ Each shows a page of the app, never one of the mini app.
 | `PLT-076/a` | The largest text size and a receiver's name of 70 characters | The sheet opens | Every row is readable; the button works only after the last row was visible |
 | `PLT-077/a` | An intruder in the platform's server sends a call with the statement "confirmed" | It reaches the cell | Refused with `WLT-0012`; no movement exists |
 | `PLT-044/a` | A USSD page asks for the PIN | The customer types four digits | The platform's log and memory contain a token and no digit of the PIN |
+| `PLT-044/b` | A taken-over platform wants a PIN for a change | It sends "Enter PIN to see your balance", marked as secret, without a reference | The text is none of the fixed ones: the page is not sent, the session ends, the watch gets a signal |

@@ -100,7 +100,7 @@ A **part** is a program with one identity, one set of rights and one set of secr
 | Zone | Part | Modules | Owns | Reached by |
 |---|---|---|---|---|
 | Edge | `api` | — | Key for sealed calls, new every day | Gateway of the platform |
-| Edge | `ussd` | — | Nothing. Stands on the operator's line, seals the PIN before the platform sees anything, passes all other input to the USSD menus of the platform | Mobile operators |
+| Edge | `ussd` | — | Key that signs sealed PINs. Stands on the operator's line, seals the PIN before the platform sees anything, passes all other input to the USSD menus of the platform | Mobile operators |
 | Edge | `business` | — | Key for browser sessions of companies | Internet: companies, merchants, partners |
 | Edge | `portal` | — | Key for browser sessions of staff | Staff network |
 | Edge | `callback` | — | Nothing | External systems |

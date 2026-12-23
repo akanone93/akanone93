@@ -394,7 +394,7 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | `LND-121` | The day-end run of 1,000,000 loans **MUST** finish within 30 min on the reference installation. | L | High | SPEC |
 | `LND-130` | Once a month the module **MUST** send `credit_bureau` `SubmitRecords` for every loan of a party, once per loan and period, only where `consent` or the law permits. | C, I | High | SPEC |
 | `LND-131` | When a customer disputes a record, the module **MUST** mark it `disputed`, decide within `lending.bureauCorrectionTime` and send the correction; past the time it **MUST** alert staff. | E, F | High | SPEC |
-| `LND-140` | On USSD, the module **MUST** show eligibility, and for one offer the amount, total cost and due date on one screen before the PIN, send the fact sheet to the inbox, create no loan when the session ends before the PIN, and allow balance and repayment. | E | High | SPEC |
+| `LND-140` | On USSD, the module **MUST** show eligibility, and for one offer the amount, total cost and due date on one screen before the PIN ([proofs](../contracts/proofs.md) §2.5), send the fact sheet to the inbox and by SMS, count this screen as the opened fact sheet of `LND-033`, create no loan when the session ends before the PIN, and allow balance and repayment. | E | High | SPEC |
 
 ### 5.13 Closing and provider mirror
 
@@ -541,7 +541,7 @@ A customer value of `lending.protectedAmount` can only be higher than the instit
 
 **`offer`.** `MoneyText` for amount, payout, instalments and total cost; yearly cost in percent; schedule list; cancellation and late-payment card; `TermsViewer` for the contract; a button to approve that works only after the fact sheet was opened. The approval page is a host page.
 
-**`loan`.** Outstanding amount, next payment and date, `StatusTimeline` of payments, list of instalments, buttons Pay (amount due, settle today, other), Cancel loan within the period, Automatic repayment (switch with source), Get help.
+**`loan`.** Product with the six characters of the loan ([proofs](../contracts/proofs.md) §1.3), outstanding amount, next payment and date, `StatusTimeline` of payments, list of instalments, buttons Pay (amount due, settle today, other), Cancel loan within the period, Automatic repayment (switch with source), Get help.
 
 **USSD:** eligibility and offer for small loans, balance and next date, repay.
 
