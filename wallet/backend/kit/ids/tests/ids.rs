@@ -9,8 +9,9 @@
 )]
 
 use kit_ids::{
-    Clock, FixedClock, IdError, Instant, MovementId, MovementReference, PartyId, PayerCode, Random,
-    RandomToken, SeededRandom, ShortNumber, SystemClock, SystemRandom, WalletNumber,
+    Clock, ContainerId, FixedClock, IdError, Instant, MovementId, MovementReference, PartyId,
+    PayerCode, Random, RandomToken, SeededRandom, ShortNumber, StaffKeyListId, SystemClock,
+    SystemRandom, WalletNumber,
 };
 use proptest::prelude::*;
 
@@ -43,6 +44,38 @@ fn a_wrong_prefix_length_or_character_is_refused() {
         assert_eq!(PartyId::parse(&text), Err(IdError::Malformed), "{text}");
     }
     assert!(MovementId::parse(&id).is_err());
+}
+
+// Verifies: ARC-053.
+#[test]
+fn an_id_is_built_from_its_bytes_only_if_its_text_would_be_read() {
+    let id = PartyId::new(&clock(), &SeededRandom::new(1));
+    let bytes = id.to_bytes();
+    assert_eq!(PartyId::from_bytes(bytes), Ok(id));
+    let mut other_version = bytes;
+    other_version[6] = 0x40 | (bytes[6] & 0x0F);
+    let mut other_variant = bytes;
+    other_variant[8] = 0xC0 | (bytes[8] & 0x3F);
+    for wrong in [other_version, other_variant, [0; 16], [0xFF; 16]] {
+        assert_eq!(PartyId::from_bytes(wrong), Err(IdError::Malformed));
+    }
+}
+
+// Verifies: ARC-053.
+#[test]
+fn the_debug_text_of_an_id_is_the_id() {
+    let id = PartyId::new(&clock(), &SeededRandom::new(1));
+    assert_eq!(format!("{id:?}"), id.to_string());
+}
+
+// Verifies: ARC-053.
+#[test]
+fn ids_of_staff_key_lists_and_containers_have_their_prefix() {
+    let (clock, random) = (clock(), SeededRandom::new(1));
+    let list = StaffKeyListId::new(&clock, &random).to_string();
+    let container = ContainerId::new(&clock, &random).to_string();
+    assert!(list.starts_with("skl_") && container.starts_with("ctr_"));
+    assert!(StaffKeyListId::parse(&container).is_err());
 }
 
 // Verifies: VER-030.
@@ -131,6 +164,22 @@ proptest! {
         let at = FixedClock::new(Instant::from_unix_millis(millis).unwrap());
         let id = MovementId::new(&at, &SeededRandom::new(seed));
         prop_assert_eq!(MovementId::parse(&id.to_string()), Ok(id));
+        prop_assert_eq!(MovementId::from_bytes(id.to_bytes()), Ok(id));
+    }
+
+    // Verifies: ARC-053.
+    #[test]
+    fn bytes_become_an_id_exactly_if_its_text_does(mut bytes: [u8; 16], fit: bool) {
+        if fit {
+            bytes[6] = 0x70 | (bytes[6] & 0x0F);
+            bytes[8] = 0x80 | (bytes[8] & 0x3F);
+        }
+        let read = PartyId::from_bytes(bytes);
+        prop_assert!(read.is_ok() || !fit);
+        if let Ok(id) = read {
+            prop_assert_eq!(id.to_bytes(), bytes);
+            prop_assert_eq!(PartyId::parse(&id.to_string()), Ok(id));
+        }
     }
 
     #[test]
