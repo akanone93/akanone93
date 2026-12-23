@@ -54,6 +54,9 @@ const (
 	// RuntimeSyncServiceGetChannelKeysProcedure is the fully-qualified name of the RuntimeSyncService's
 	// GetChannelKeys RPC.
 	RuntimeSyncServiceGetChannelKeysProcedure = "/plux.internal.runtime.v1.RuntimeSyncService/GetChannelKeys"
+	// RuntimeSyncServiceGetConnectionSecretsProcedure is the fully-qualified name of the
+	// RuntimeSyncService's GetConnectionSecrets RPC.
+	RuntimeSyncServiceGetConnectionSecretsProcedure = "/plux.internal.runtime.v1.RuntimeSyncService/GetConnectionSecrets"
 )
 
 // RuntimeSyncServiceClient is a client for the plux.internal.runtime.v1.RuntimeSyncService service.
@@ -79,6 +82,10 @@ type RuntimeSyncServiceClient interface {
 	// hosted user data are sealed under keys derived from them. Every call is
 	// audited.
 	GetChannelKeys(context.Context, *connect.Request[runtimepb.GetChannelKeysRequest]) (*connect.Response[runtimepb.GetChannelKeysResponse], error)
+	// GetConnectionSecrets returns the secrets of a connection to an operator or
+	// to an institution. The rest of its configuration the runtime reads from
+	// the database, where its user cannot read them. Every call is audited.
+	GetConnectionSecrets(context.Context, *connect.Request[runtimepb.GetConnectionSecretsRequest]) (*connect.Response[runtimepb.GetConnectionSecretsResponse], error)
 }
 
 // NewRuntimeSyncServiceClient constructs a client for the
@@ -129,17 +136,24 @@ func NewRuntimeSyncServiceClient(httpClient connect.HTTPClient, baseURL string, 
 			connect.WithSchema(runtimeSyncServiceMethods.ByName("GetChannelKeys")),
 			connect.WithClientOptions(opts...),
 		),
+		getConnectionSecrets: connect.NewClient[runtimepb.GetConnectionSecretsRequest, runtimepb.GetConnectionSecretsResponse](
+			httpClient,
+			baseURL+RuntimeSyncServiceGetConnectionSecretsProcedure,
+			connect.WithSchema(runtimeSyncServiceMethods.ByName("GetConnectionSecrets")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // runtimeSyncServiceClient implements RuntimeSyncServiceClient.
 type runtimeSyncServiceClient struct {
-	listEnvironments *connect.Client[runtimepb.ListEnvironmentsRequest, runtimepb.ListEnvironmentsResponse]
-	getManifest      *connect.Client[runtimepb.GetManifestRequest, runtimepb.GetManifestResponse]
-	getControl       *connect.Client[runtimepb.GetControlRequest, runtimepb.GetControlResponse]
-	getMetadata      *connect.Client[runtimepb.GetMetadataRequest, runtimepb.GetMetadataResponse]
-	getBundle        *connect.Client[runtimepb.GetBundleRequest, runtimepb.GetBundleResponse]
-	getChannelKeys   *connect.Client[runtimepb.GetChannelKeysRequest, runtimepb.GetChannelKeysResponse]
+	listEnvironments     *connect.Client[runtimepb.ListEnvironmentsRequest, runtimepb.ListEnvironmentsResponse]
+	getManifest          *connect.Client[runtimepb.GetManifestRequest, runtimepb.GetManifestResponse]
+	getControl           *connect.Client[runtimepb.GetControlRequest, runtimepb.GetControlResponse]
+	getMetadata          *connect.Client[runtimepb.GetMetadataRequest, runtimepb.GetMetadataResponse]
+	getBundle            *connect.Client[runtimepb.GetBundleRequest, runtimepb.GetBundleResponse]
+	getChannelKeys       *connect.Client[runtimepb.GetChannelKeysRequest, runtimepb.GetChannelKeysResponse]
+	getConnectionSecrets *connect.Client[runtimepb.GetConnectionSecretsRequest, runtimepb.GetConnectionSecretsResponse]
 }
 
 // ListEnvironments calls plux.internal.runtime.v1.RuntimeSyncService.ListEnvironments.
@@ -172,6 +186,11 @@ func (c *runtimeSyncServiceClient) GetChannelKeys(ctx context.Context, req *conn
 	return c.getChannelKeys.CallUnary(ctx, req)
 }
 
+// GetConnectionSecrets calls plux.internal.runtime.v1.RuntimeSyncService.GetConnectionSecrets.
+func (c *runtimeSyncServiceClient) GetConnectionSecrets(ctx context.Context, req *connect.Request[runtimepb.GetConnectionSecretsRequest]) (*connect.Response[runtimepb.GetConnectionSecretsResponse], error) {
+	return c.getConnectionSecrets.CallUnary(ctx, req)
+}
+
 // RuntimeSyncServiceHandler is an implementation of the plux.internal.runtime.v1.RuntimeSyncService
 // service.
 type RuntimeSyncServiceHandler interface {
@@ -196,6 +215,10 @@ type RuntimeSyncServiceHandler interface {
 	// hosted user data are sealed under keys derived from them. Every call is
 	// audited.
 	GetChannelKeys(context.Context, *connect.Request[runtimepb.GetChannelKeysRequest]) (*connect.Response[runtimepb.GetChannelKeysResponse], error)
+	// GetConnectionSecrets returns the secrets of a connection to an operator or
+	// to an institution. The rest of its configuration the runtime reads from
+	// the database, where its user cannot read them. Every call is audited.
+	GetConnectionSecrets(context.Context, *connect.Request[runtimepb.GetConnectionSecretsRequest]) (*connect.Response[runtimepb.GetConnectionSecretsResponse], error)
 }
 
 // NewRuntimeSyncServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -241,6 +264,12 @@ func NewRuntimeSyncServiceHandler(svc RuntimeSyncServiceHandler, opts ...connect
 		connect.WithSchema(runtimeSyncServiceMethods.ByName("GetChannelKeys")),
 		connect.WithHandlerOptions(opts...),
 	)
+	runtimeSyncServiceGetConnectionSecretsHandler := connect.NewUnaryHandler(
+		RuntimeSyncServiceGetConnectionSecretsProcedure,
+		svc.GetConnectionSecrets,
+		connect.WithSchema(runtimeSyncServiceMethods.ByName("GetConnectionSecrets")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/plux.internal.runtime.v1.RuntimeSyncService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case RuntimeSyncServiceListEnvironmentsProcedure:
@@ -255,6 +284,8 @@ func NewRuntimeSyncServiceHandler(svc RuntimeSyncServiceHandler, opts ...connect
 			runtimeSyncServiceGetBundleHandler.ServeHTTP(w, r)
 		case RuntimeSyncServiceGetChannelKeysProcedure:
 			runtimeSyncServiceGetChannelKeysHandler.ServeHTTP(w, r)
+		case RuntimeSyncServiceGetConnectionSecretsProcedure:
+			runtimeSyncServiceGetConnectionSecretsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -286,4 +317,8 @@ func (UnimplementedRuntimeSyncServiceHandler) GetBundle(context.Context, *connec
 
 func (UnimplementedRuntimeSyncServiceHandler) GetChannelKeys(context.Context, *connect.Request[runtimepb.GetChannelKeysRequest]) (*connect.Response[runtimepb.GetChannelKeysResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.internal.runtime.v1.RuntimeSyncService.GetChannelKeys is not implemented"))
+}
+
+func (UnimplementedRuntimeSyncServiceHandler) GetConnectionSecrets(context.Context, *connect.Request[runtimepb.GetConnectionSecretsRequest]) (*connect.Response[runtimepb.GetConnectionSecretsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("plux.internal.runtime.v1.RuntimeSyncService.GetConnectionSecrets is not implemented"))
 }
