@@ -120,10 +120,34 @@ Checked on 2026-12-23 in the same way. GitHub's database was read at commit `c0f
 | Library, version | Published by, last release | Weaknesses, time to correct | `unsafe` | Crates | Audits, attack inputs, proofs | Verdict and reason |
 |---|---|---|---|---|---|---|
 | `icu_normalizer` 2.4.0 | robertbastian, 2026-10-22; owners are the release team of the Unicode organisation and one of its members | None in either database, for it or for a crate below it | 36, and 18 in its data: characters and UTF-8 that are known to be valid, pointers inside one UTF-16 text | 26, of them 9 only while building | Google up to 2.0.0-beta2, Mozilla up to 2.1.1, neither has read 2.4.0; `fuzz/`; private reports through GitHub | `use`, only in `proofs` |
+| `futures` 0.3.34 | taiki-e, 2026-08-11; owner is the Rust organisation | 4 of 2020 in its parts; 1 to 31 days | 0; its parts 237: tasks, wakers, shared state | 10 | Google up to 0.3.31; Mozilla and Bytecode Alliance have the step to 0.3.34 for itself or `futures-util` | `use`; §2.7 |
+| `postgres-types` 0.2.15 | paolobarbolini, 2026-12-03; 2 owners, `rust-postgres` | None of its own; its crate `postgres-protocol` 2 of 2026, corrected in 0.6.12 | 0 | 36 with `derive` | Embark has read 0.2.5 only | `use`; never with `postgres-protocol` below 0.6.12; §2.7 |
+| `buffa-types` 0.9.2 | Release job of `anthropics/buffa`, 2026-09-03; one owner | None of its own; `buffa` 2, see §2.1 | 0 | 21 with `json` | None found; `fuzz/` | `use with limits`: as `buffa`, §3.1 |
+| `protoc-gen-buffa`, `protoc-gen-buffa-packaging` 0.9.2 | As `buffa-types` | None | 0; below them `smoothutf8` 55 | 19 each | None found | `use with limits`: generator only |
+| `tonic` 0.14.9; 0.14.10 from 2026-12-24, 0.14.11 from 2026-12-30 | Release job of `grpc/grpc-rust`, 2026-12-16; owners at crates.io are two persons and the `hyperium` team | 1 of 2024; correction 5 days before the notice | 15: buffers and header names seen as another type | 57 with `tonic-prost` and `prost` | Google 0.8.1, Zcash up to 0.13.1, none has read 0.14; SECURITY.md | `use with limits`: §2.7 |
+| `tonic-prost` 0.14.9, as `tonic` | As `tonic` | None | 0 | Counted with `tonic` | Not found | `use`, always the version of `tonic` |
+| `prost` 0.14.6 | LucioFranco, 2026-11-12; owners one person and a team of `tokio-rs` | 2 (2020, and 2021 in `prost-types`); same day | 13: numbers read without a second bounds check, text bytes | 10 | Mozilla up to 0.14.6, Zcash 0.14.1; `fuzz/`, OSS-Fuzz | `use`. "Passively maintained": corrections, no new functions |
+| `krilla` 0.8.2 | LaurenzV, 2026-06-04; 2 owners, mostly one author | None | 0, forbidden | 48 | None found; no `fuzz/` seen | `use with limits`: §2.7 |
+| `parley` 0.14.0 | tomcur, 2026-12-02; 7 owners (Linebender) | None | 0; below it `memmap2` 111, `fontique` 66, `harfrust` 32 | 50 | None found; no `fuzz/` seen | `use with limits`: §2.7 |
 
 ### 2.6 `icu_normalizer`: how it is used
 
 Only the function `compiled_data`; `utf8_iter`, `utf16_iter`, `serde`, `datagen`, `icu_properties`, `harfbuzz_traits` and `write16` stay off (`utf8_iter` still arrives as a crate, because a crate below needs it). No function narrows the data to NFC: the data crate holds the tables of all forms, and the linker keeps what is used. So `proofs` calls only `ComposingNormalizerBorrowed::new_nfc`. It was built here with that call alone; the size of a program was not measured. The 48 published files of the library and its data equal the repository at the commit they name. A new Unicode version can change what is one stored form only for characters that were unassigned before, so `proofs` must go on refusing those.
+
+### 2.7 The other rows added later
+
+Sources as above. The published files equal the repository at the commit they name; for `futures`, `postgres-types` and `tonic` the README is the one at the root of the repository. `tonic` moved from `hyperium/tonic` to `grpc/grpc-rust`: both addresses answered with the same version tags here. No `SECURITY.md` was found for `futures`, `rust-postgres`, `prost`, `krilla` or `parley`; the settings pages of GitHub were not seen. No crate of these trees has an open notice in either database. The crates were built here with the functions named below; no program was written that calls them, apart from `icu_normalizer`.
+
+| Library | Limits |
+|---|---|
+| `futures` | Only `std`, `async-await`. No `executor` or `thread-pool`: the only run time is `tokio` |
+| `postgres-types` | Only `derive` (the generated code of `cornucopia` uses it), `with-uuid-1`, `with-serde_json-1`, `with-jiff-1` |
+| `tonic` | Only `codegen`, `server`, `channel`. No `router` (it brings `axum`), no compression, no `tls-*`: TLS is ended by `rustls`. The size of a message is set for each interface |
+| `prost` | Never `no-recursion-limit` |
+| `krilla` | Only in `worker`. No `raster-images` (it would bring picture readers, among them `zune-jpeg`), no `simple-text` (it brings crates marked unmaintained), no `pdf`. So no bitmap logo; drawings are vectors |
+| `parley` | Only in `worker`. No `system`: fonts are files of the program, never those of the machine. `complex-scripts` (line breaks in Thai, Lao, Khmer, Burmese) adds no crate |
+
+Generating code for `tonic` needs `tonic-prost-build` or `prost-build`. The ADR names neither, so neither was checked: that is needed before the first use of `tonic`.
 
 ## 3. Limits and replacements
 
@@ -145,13 +169,13 @@ For them: the published files equal the repository, both have several maintainer
 | No `axum`, `tls`, `websocket`, `gzip`, `zstd` | TLS is ended by `rustls` directly; compression multiplies input |
 | Identity and rate are checked in the layer before, not in an interceptor | An interceptor runs after the body has been read and unpacked |
 
-**Replacement:** `tonic` 0.14 with `tonic-prost` and `prost` 0.14, for the three folders above now, and everywhere after one more weakness that touches memory. Checked in the same way: first releases in 2018 and 2017, 1 notice each in all that time (2024 and 2020), 134 and 215 million downloads in 90 days, 50 crates, `prost` read by Mozilla up to 0.14.6 and in OSS-Fuzz. Against it: `prost` calls itself "passively maintained" (corrections yes, new functions no). `tonic` has no JSON; app, portals and partners would then need a small layer of our own on `hyper` and `serde_json`. Both speak gRPC, so a part with `tonic` can be called by a part with `connectrpc`. **Neither is in the ADR yet: they need a row there.**
+**Replacement:** `tonic` 0.14 with `tonic-prost` and `prost` 0.14, for the three folders above now, and everywhere after one more weakness that touches memory. Checked in the same way: first releases in 2018 and 2017, 1 notice each in all that time (2024 and 2020), 134 and 215 million downloads in 90 days, 50 crates, `prost` read by Mozilla up to 0.14.6 and in OSS-Fuzz. Against it: `prost` calls itself "passively maintained" (corrections yes, new functions no). `tonic` has no JSON; app, portals and partners would then need a small layer of our own on `hyper` and `serde_json`. Both speak gRPC, so a part with `tonic` can be called by a part with `connectrpc`. Both have their row in the ADR and their check in §2.5.
 
-The generated code also needs `buffa-types`, and generating needs `protoc-gen-buffa` and `protoc-gen-buffa-packaging` of the same repository. The ADR does not name them.
+The generated code also needs `buffa-types`, and generating needs `protoc-gen-buffa` and `protoc-gen-buffa-packaging` of the same repository (§2.5).
 
 ### 3.2 `cornucopia`: use with limits
 
-It runs only when code is generated: with a database of its own that holds nothing, without secrets and without network. The result is committed and read like own code. It is never a dependency of a crate. It brings `ar_archive_writer` under `Apache-2.0 WITH LLVM-exception`, which the ADR does not list; for a tool that is not delivered this is noted, not refused. Its generated crate asks for `futures` and `postgres-types`; both lack a row in the ADR.
+It runs only when code is generated: with a database of its own that holds nothing, without secrets and without network. The result is committed and read like own code. It is never a dependency of a crate. It brings `ar_archive_writer` under `Apache-2.0 WITH LLVM-exception`, which the ADR does not list; for a tool that is not delivered this is noted, not refused. Its generated crate asks for `futures` and `postgres-types` (§2.5).
 
 **Replacement:** statements written by hand on `tokio-postgres`, and one test per statement that prepares it against the real database. That costs little if the statements of a module lie in one file.
 
@@ -181,7 +205,7 @@ It reads only what the SPIRE agent of the same machine sends, not what a strange
 
 Version 0.15.1 is the newest and fixes `quick-xml` 0.38.4 below it, with RUSTSEC-2026-0194 and RUSTSEC-2026-0195 open since June 2026. They are reached only by reading citation styles, which our papers do not use. It also brings `bincode`, `paste`, `rustybuzz`, `ttf-parser`, `unsafe-libyaml` and `yaml-rust`, all marked as unmaintained, and `roman-numerals-rs` under `0BSD OR CC0-1.0`, which the ADR does not allow. 276 crates are the largest tree of a program.
 
-**Replacement:** `krilla` 0.8 (48 crates), the PDF writer that `typst-pdf` itself uses, with `parley` 0.14 (50 crates) for lines from right to left. Both trees passed `cargo-deny` on 2026-12-23; their own full check and a row in the ADR are missing. The step is late in the plan: look first whether a release of `typst` without these points has appeared.
+**Replacement:** `krilla` 0.8 (48 crates), the PDF writer that `typst-pdf` itself uses, with `parley` 0.14 (50 crates) for lines from right to left. Both trees passed `cargo-deny` on 2026-12-23; their check is in §2.5. The step is late in the plan: look first whether a release of `typst` without these points has appeared.
 
 ### 3.8 `object_store`: use with limits
 
@@ -212,7 +236,7 @@ All four read files that a stranger chose. Limits for each: only inside `worker`
 The maintainer approved the changes 1 to 3 on 2026-12-23. They stand in the ADR.
 
 1. Rows that fell: `hpke`, `typst`, `typst-pdf`, `russh`, `russh-sftp`. In their place: HPKE of `rustls`; `krilla` with `parley`; the program `sftp` of OpenSSH.
-2. Rows that were added: `tonic`, `tonic-prost`, `prost`; `buffa-types`, `protoc-gen-buffa`, `protoc-gen-buffa-packaging`; `futures`, `postgres-types`. Each of them, and `krilla` and `parley`, still needs its full check and its line in [approved.toml](approved.toml) before its first use.
+2. Rows that were added: `tonic`, `tonic-prost`, `prost`; `buffa-types`, `protoc-gen-buffa`, `protoc-gen-buffa-packaging`; `futures`, `postgres-types`. Each of them, and `krilla` and `parley`, has its check in §2.5 and its line in [approved.toml](approved.toml).
 3. Licences that were added: `MIT-0` (`jsonschema`), `Apache-2.0 WITH LLVM-exception` (`cornucopia`, only a tool).
 4. The versions of the ADR were read one day before this check. Eight are younger than 14 days, and no older release has the same number: `tokio` 1.55, `connectrpc` and `connectrpc-codegen` 0.10, `aws-lc-rs` 1.20, `spiffe` 0.20, `cornucopia` 1.1, `jsonschema` 0.67, `quick-xml` 0.43. They cannot enter the store before the days given above.
 5. SCR-101 compares with published weaknesses. RustSec alone would have missed both notices for `buffa`. `cargo-deny` reads only RustSec; the hourly comparison must read GitHub's database as well.

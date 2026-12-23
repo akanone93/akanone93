@@ -32,6 +32,7 @@ anstyle-wincon = { repository = "https://github.com/rust-cli/anstyle.git", publi
 anyhow = { repository = "https://github.com/dtolnay/anyhow", publishers = ["user:dtolnay"] }
 ar_archive_writer = { repository = "https://github.com/rust-lang/ar_archive_writer", publishers = ["job:rust-lang/ar_archive_writer", "user:bjorn3"] }
 arc-swap = { repository = "https://github.com/vorner/arc-swap", publishers = ["not recorded", "user:vorner"] }
+arrayref = { repository = "https://github.com/droundy/arrayref", publishers = ["not recorded", "user:droundy"] }
 arrayvec = { repository = "https://github.com/bluss/arrayvec", publishers = ["not recorded", "user:bluss"] }
 asn1-rs = { repository = "https://github.com/rusticata/asn1-rs.git", publishers = ["user:chifflier"] }
 asn1-rs-derive = { repository = "https://github.com/rusticata/asn1-rs.git", publishers = ["user:chifflier"] }
@@ -69,6 +70,7 @@ bs58 = { repository = "https://github.com/Nullus157/bs58-rs", publishers = ["not
 buffa = { repository = "https://github.com/anthropics/buffa", publishers = ["job:anthropics/buffa", "user:iainmcgin"] }
 buffa-codegen = { repository = "https://github.com/anthropics/buffa", publishers = ["job:anthropics/buffa", "user:iainmcgin"] }
 buffa-descriptor = { repository = "https://github.com/anthropics/buffa", publishers = ["job:anthropics/buffa", "user:iainmcgin"] }
+buffa-types = { repository = "https://github.com/anthropics/buffa", publishers = ["job:anthropics/buffa", "user:iainmcgin"] }
 bumpalo = { repository = "https://github.com/fitzgen/bumpalo", publishers = ["not recorded", "user:fitzgen"] }
 bytecount = { repository = "https://github.com/llogiq/bytecount", publishers = ["not recorded", "user:llogiq"] }
 bytemuck = { repository = "https://github.com/Lokathor/bytemuck", publishers = ["user:Lokathor"] }
@@ -166,10 +168,12 @@ filetime = { repository = "https://github.com/alexcrichton/filetime", publishers
 find-msvc-tools = { repository = "https://github.com/rust-lang/cc-rs", publishers = ["job:rust-lang/cc-rs", "user:cuviper"] }
 fixed_decimal = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
 flate2 = { repository = "https://github.com/rust-lang/flate2-rs", publishers = ["job:rust-lang/flate2-rs", "not recorded", "user:Byron", "user:alexcrichton", "user:joshtriplett", "user:rust-lang-owner"] }
+float-cmp = { repository = "https://github.com/mikedilger/float-cmp", publishers = ["not recorded", "user:mikedilger"] }
 fluent-uri = { repository = "https://github.com/yescallop/fluent-uri-rs", publishers = ["user:yescallop"] }
 fnv = { repository = "https://github.com/servo/rust-fnv", publishers = ["not recorded", "user:Manishearth"] }
 foldhash = { repository = "https://github.com/orlp/foldhash", publishers = ["user:orlp"] }
 font-types = { repository = "https://github.com/googlefonts/fontations", publishers = ["user:anthrotype", "user:cmyr", "user:dfrg", "user:drott", "user:rsheeter", "user:wmedrano"] }
+fontique = { repository = "https://github.com/linebender/parley", publishers = ["user:DJMcNab", "user:nicoburns", "user:tomcur", "user:xStrom", "user:xorgy"] }
 form_urlencoded = { repository = "https://github.com/servo/rust-url", publishers = ["user:Manishearth", "user:SimonSapin", "user:valenting"] }
 fs-set-times = { repository = "https://github.com/bytecodealliance/fs-set-times", publishers = ["user:sunfishcode"] }
 funty = { repository = "https://github.com/ferrilab/ferrilab", publishers = ["user:myrrlyn"] }
@@ -191,6 +195,7 @@ glob = { repository = "https://github.com/rust-lang/glob", publishers = ["not re
 guillotiere = { repository = "https://github.com/nical/guillotiere", publishers = ["user:nical"] }
 h2 = { repository = "https://github.com/hyperium/h2", publishers = ["not recorded", "user:seanmonstar"] }
 half = { repository = "https://github.com/VoidStarKat/half-rs", publishers = ["not recorded", "user:VoidStarKat"] }
+harfrust = { repository = "https://github.com/harfbuzz/harfrust", publishers = ["user:behdad", "user:dfrg", "user:drott"] }
 hashbrown = { repository = "https://github.com/rust-lang/hashbrown", publishers = ["job:rust-lang/hashbrown", "not recorded", "user:Amanieu", "user:rust-lang-owner"] }
 hayro = { repository = "https://github.com/LaurenzV/hayro", publishers = ["user:LaurenzV"] }
 hayro-ccitt = { repository = "https://github.com/LaurenzV/hayro", publishers = ["user:LaurenzV"] }
@@ -281,6 +286,7 @@ jsonschema-graph = { repository = "https://github.com/Stranger6667/jsonschema", 
 jsonschema-regex = { repository = "https://github.com/Stranger6667/jsonschema", publishers = ["user:Stranger6667"] }
 jsonschema-value = { repository = "https://github.com/Stranger6667/jsonschema", publishers = ["user:Stranger6667"] }
 keccak = { repository = "https://github.com/RustCrypto/sponges", publishers = ["job:RustCrypto/sponges", "not recorded", "user:newpavlov", "user:tarcieri"] }
+krilla = { repository = "https://github.com/LaurenzV/krilla", publishers = ["user:LaurenzV"] }
 kurbo = { repository = "https://github.com/linebender/kurbo", publishers = ["not recorded", "user:anthrotype", "user:cmyr", "user:dfrg", "user:raphlinus", "user:richard-uk1", "user:tomcur", "user:waywardmonkeys", "user:xorgy"] }
 landlock = { repository = "https://github.com/landlock-lsm/rust-landlock", publishers = ["user:l0kod"] }
 lazy_static = { repository = "https://github.com/rust-lang-nursery/lazy-static.rs", publishers = ["not recorded", "user:KodrAus", "user:LukasKalbertodt", "user:cuviper", "user:rust-lang-owner"] }
@@ -300,6 +306,7 @@ matchit = { repository = "https://github.com/ibraheemdev/matchit", publishers = 
 maybe-owned = { repository = "https://github.com/rustonaut/maybe-owned", publishers = ["not recorded", "user:rustonaut"] }
 md-5 = { repository = "https://github.com/RustCrypto/hashes", publishers = ["job:RustCrypto/hashes", "not recorded", "user:newpavlov", "user:tarcieri"] }
 memchr = { repository = "https://github.com/BurntSushi/memchr", publishers = ["not recorded", "user:BurntSushi"] }
+memmap2 = { repository = "https://github.com/RazrFalcon/memmap2-rs", publishers = ["user:RazrFalcon", "user:de-vri-es"] }
 micromap = { repository = "https://github.com/yegor256/micromap", publishers = ["user:yegor256"] }
 miette = { repository = "https://github.com/zkat/miette", publishers = ["user:zkat"] }
 miette-derive = { repository = "https://github.com/zkat/miette", publishers = ["user:zkat"] }
@@ -340,8 +347,14 @@ owo-colors = { repository = "https://github.com/owo-colors/owo-colors", publishe
 page_size = { repository = "https://github.com/Elzair/page_size_rs", publishers = ["not recorded", "user:Elzair"] }
 parking_lot = { repository = "https://github.com/Amanieu/parking_lot", publishers = ["not recorded", "user:Amanieu", "user:faern"] }
 parking_lot_core = { repository = "https://github.com/Amanieu/parking_lot", publishers = ["not recorded", "user:Amanieu", "user:faern"] }
+parlance = { repository = "https://github.com/linebender/parley", publishers = ["user:tomcur", "user:xStrom"] }
+parley = { repository = "https://github.com/linebender/parley", publishers = ["user:DJMcNab", "user:nicoburns", "user:tomcur", "user:xStrom", "user:xorgy"] }
+parley_data = { repository = "https://github.com/linebender/parley", publishers = ["user:nicoburns", "user:tomcur", "user:xStrom"] }
+parley_emoji = { repository = "https://github.com/linebender/parley", publishers = ["user:nicoburns", "user:tomcur"] }
+parley_engine = { repository = "https://github.com/linebender/parley", publishers = ["user:nicoburns", "user:tomcur"] }
 parse-display = { repository = "https://github.com/frozenlib/parse-display", publishers = ["user:frozenlib"] }
 parse-display-derive = { repository = "https://github.com/frozenlib/parse-display", publishers = ["user:frozenlib"] }
+pdf-writer = { repository = "https://github.com/typst/pdf-writer", publishers = ["user:laurmaedje", "user:reknih"] }
 pem = { repository = "https://github.com/jcreekmore/pem-rs.git", publishers = ["not recorded", "user:jcreekmore"] }
 peniko = { repository = "https://github.com/linebender/peniko", publishers = ["user:DJMcNab", "user:waywardmonkeys", "user:xorgy"] }
 percent-encoding = { repository = "https://github.com/servo/rust-url/", publishers = ["not recorded", "user:SimonSapin", "user:valenting"] }
@@ -359,6 +372,7 @@ png = { repository = "https://github.com/image-rs/image-png", publishers = ["not
 polycool = { repository = "https://github.com/linebender/kurbo", publishers = ["user:jneem"] }
 portable-atomic = { repository = "https://github.com/taiki-e/portable-atomic", publishers = ["job:taiki-e/portable-atomic", "user:taiki-e"] }
 portable-atomic-util = { repository = "https://github.com/taiki-e/portable-atomic-util", publishers = ["job:taiki-e/portable-atomic-util", "user:taiki-e"] }
+postgres-derive = { repository = "https://github.com/rust-postgres/rust-postgres", publishers = ["not recorded", "user:paolobarbolini", "user:sfackler"] }
 postgres-protocol = { repository = "https://github.com/rust-postgres/rust-postgres", publishers = ["not recorded", "user:paolobarbolini", "user:sfackler"] }
 postgres-types = { repository = "https://github.com/rust-postgres/rust-postgres", publishers = ["user:paolobarbolini", "user:sfackler"] }
 potential_utf = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:sffc"] }
@@ -373,6 +387,8 @@ proptest = { repository = "https://github.com/proptest-rs/proptest", publishers 
 prost = { repository = "https://github.com/tokio-rs/prost", publishers = ["not recorded", "user:LucioFranco", "user:caspermeijn", "user:danburkert", "user:neoeinstein"] }
 prost-derive = { repository = "https://github.com/tokio-rs/prost", publishers = ["not recorded", "user:LucioFranco", "user:caspermeijn", "user:danburkert", "user:neoeinstein"] }
 prost-types = { repository = "https://github.com/tokio-rs/prost", publishers = ["not recorded", "user:LucioFranco", "user:caspermeijn", "user:danburkert", "user:neoeinstein"] }
+protoc-gen-buffa = { repository = "https://github.com/anthropics/buffa", publishers = ["job:anthropics/buffa", "user:iainmcgin"] }
+protoc-gen-buffa-packaging = { repository = "https://github.com/anthropics/buffa", publishers = ["job:anthropics/buffa", "user:iainmcgin"] }
 psm = { repository = "https://github.com/rust-lang/stacker/", publishers = ["not recorded", "user:nagisa"] }
 pxfm = { repository = "https://github.com/awxkee/pxfm", publishers = ["user:awxkee"] }
 qrcode = { repository = "https://github.com/kennytm/qrcode-rust", publishers = ["not recorded", "user:kennytm"] }
@@ -459,12 +475,14 @@ spki = { repository = "https://github.com/RustCrypto/formats", publishers = ["jo
 sponge-cursor = { repository = "https://github.com/RustCrypto/utils", publishers = ["job:RustCrypto/utils", "user:newpavlov"] }
 stable_deref_trait = { repository = "https://github.com/storyyeller/stable_deref_trait", publishers = ["not recorded", "user:Storyyeller"] }
 stacker = { repository = "https://github.com/rust-lang/stacker", publishers = ["not recorded", "user:nagisa"] }
+strict-num = { repository = "https://github.com/RazrFalcon/strict-num", publishers = ["user:RazrFalcon"] }
 stringprep = { repository = "https://github.com/sfackler/rust-stringprep", publishers = ["not recorded", "user:sfackler"] }
 strsim = { repository = "https://github.com/rapidfuzz/strsim-rs", publishers = ["not recorded", "user:dguo", "user:maxbachmann"] }
 structmeta = { repository = "https://github.com/frozenlib/structmeta", publishers = ["user:frozenlib"] }
 structmeta-derive = { repository = "https://github.com/frozenlib/structmeta", publishers = ["user:frozenlib"] }
 strum = { repository = "https://github.com/Peternator7/strum", publishers = ["not recorded", "user:Peternator7"] }
 strum_macros = { repository = "https://github.com/Peternator7/strum", publishers = ["not recorded", "user:Peternator7"] }
+subsetter = { repository = "https://github.com/typst/subsetter", publishers = ["user:laurmaedje"] }
 subtle = { repository = "https://github.com/dalek-cryptography/subtle", publishers = ["not recorded", "user:hdevalence", "user:isislovecruft"] }
 supports-color = { repository = "https://github.com/zkat/supports-color", publishers = ["user:zkat"] }
 supports-hyperlinks = { repository = "https://github.com/zkat/supports-hyperlinks", publishers = ["user:zkat"] }
@@ -484,6 +502,7 @@ thread_local = { repository = "https://github.com/Amanieu/thread_local-rs", publ
 time = { repository = "https://github.com/time-rs/time", publishers = ["job:time-rs/time", "not recorded", "user:jhpratt"] }
 time-core = { repository = "https://github.com/time-rs/time", publishers = ["user:jhpratt"] }
 time-macros = { repository = "https://github.com/time-rs/time", publishers = ["job:time-rs/time", "user:jhpratt"] }
+tiny-skia-path = { repository = "https://github.com/linebender/tiny-skia/tree/master/path", publishers = ["user:RazrFalcon", "user:xStrom"] }
 tinystr = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
 tinytemplate = { repository = "https://github.com/bheisler/TinyTemplate", publishers = ["not recorded", "user:bheisler"] }
 tinyvec = { repository = "https://github.com/Lokathor/tinyvec", publishers = ["user:Lokathor"] }
@@ -574,11 +593,13 @@ windows_x86_64_msvc = { repository = "https://github.com/microsoft/windows-rs", 
 winnow = { repository = "https://github.com/winnow-rs/winnow", publishers = ["user:epage"] }
 winx = { repository = "https://github.com/sunfishcode/winx", publishers = ["user:alexcrichton", "user:fitzgen", "user:sunfishcode"] }
 wit-bindgen = { repository = "https://github.com/bytecodealliance/wit-bindgen", publishers = ["job:bytecodealliance/wit-bindgen", "user:alexcrichton", "user:peterhuene", "user:sunfishcode", "user:wasmtime-publish"] }
+write-fonts = { repository = "https://github.com/googlefonts/fontations", publishers = ["user:anthrotype", "user:cmyr", "user:dfrg", "user:drott", "user:rictic", "user:rsheeter", "user:wmedrano"] }
 write16 = { repository = "https://github.com/hsivonen/write16", publishers = ["user:hsivonen"] }
 writeable = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:dminor", "user:robertbastian", "user:sffc", "user:zbraniecki"] }
 wyz = { repository = "https://github.com/myrrlyn/wyz", publishers = ["user:myrrlyn"] }
 x509-parser = { repository = "https://github.com/rusticata/x509-parser.git", publishers = ["not recorded", "user:chifflier"] }
 xattr = { repository = "https://github.com/Stebalien/xattr", publishers = ["not recorded", "user:Stebalien"] }
+xmp-writer = { repository = "https://github.com/typst/xmp-writer", publishers = ["user:laurmaedje", "user:reknih"] }
 yasna = { repository = "https://github.com/qnighy/yasna.rs", publishers = ["not recorded", "user:est31"] }
 yoke = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }
 yoke-derive = { repository = "https://github.com/unicode-org/icu4x", publishers = ["user:Manishearth", "user:robertbastian", "user:sffc"] }

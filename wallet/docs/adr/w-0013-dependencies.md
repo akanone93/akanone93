@@ -15,7 +15,7 @@ The platform allows only listed dependencies ([dependencies](../../../docs/engin
 | `tokio`, `tokio-util`, `bytes` | 1.55, 0.7, 1.12 | MIT | Run time and buffers |
 | `hyper`, `hyper-util`, `http-body-util`, `tower`, `tower-http` | 1.13, 0.1, 0.1, 0.5, 0.7 | MIT | HTTP |
 | `connectrpc`, `buffa`, `buffa-types`; generators `connectrpc-codegen`, `protoc-gen-buffa`, `protoc-gen-buffa-packaging` | 0.10, 0.9, 0.9; 0.10, 0.9, 0.9 | Apache-2.0 | Interfaces and Protocol Buffers |
-| `tonic`, `tonic-prost`, `prost` | Set by the safety check | MIT, Apache-2.0 | gRPC to the programs of banks, and in place of `connectrpc` for guard, PIN and evidence |
+| `tonic`, `tonic-prost`, `prost` | 0.14, 0.14, 0.14 | MIT, Apache-2.0 | gRPC to the programs of banks, and in place of `connectrpc` for guard, PIN and evidence |
 | `rustls`, `tokio-rustls`, `rustls-webpki`, `aws-lc-rs` | 0.23, 0.26, 0.103, 1.20 | Apache-2.0 or MIT, ISC | TLS and all cryptography |
 | `x509-parser`, `ciborium` | 0.18, 0.2 | MIT or Apache-2.0 | Certificates, security keys. Sealing uses the HPKE that `rustls` contains, on top of `aws-lc-rs` |
 | `cryptoki` | 0.12 | Apache-2.0 | Key devices through PKCS#11 |
