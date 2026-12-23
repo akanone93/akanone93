@@ -98,6 +98,26 @@ describe("[STU-065] action graph model", () => {
     }
   });
 
+  test("a step with a branch for one outcome still has the port of its success, which new steps follow", () => {
+    const names = (action: string, input?: Record<string, unknown>) =>
+      portsOf(entryOf({ id: "s", action }, catalogue), { id: "s", action, ...(input ? { input } : {}) }).map(
+        (p) => p.name,
+      );
+    expect(names("submitForm")).toEqual(["onSuccess", "invalid", "onError"]);
+    expect(names("pickImage")).toEqual(["onSuccess", "cancelled", "onError"]);
+    expect(names("showSnackbar")).toEqual(["next", "action", "onError"]);
+    expect(names("forEach")).toEqual(["body", "next", "onError"]);
+    expect(names("parallel", { lanes: ["a", "b"] })).toEqual(["a", "b", "next", "onError"]);
+    for (const a of ["biometricAuth", "condition", "requestPermission", "switch", "validateForm"]) {
+      expect(names(a)).not.toContain("next");
+      expect(names(a)).not.toContain("onSuccess");
+    }
+    const doc = page();
+    addStepRecipe(inline, entry("submitForm"), "submitForm1", catalogue)(doc);
+    addStepRecipe(inline, entry("navigate"), "navigate1", catalogue, "submitForm1")(doc);
+    expect(stepsAt(doc, inline)[0]).toMatchObject({ onSuccess: "navigate1" });
+  });
+
   test("addStepRecipe creates the handler, fixes the preset and required inputs, and continues from the last step", () => {
     const doc = page();
     addStepRecipe(inline, entry("kvGet"), "kvGet1", catalogue)(doc);
