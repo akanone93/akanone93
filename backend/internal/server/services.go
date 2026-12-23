@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/nightCode42/plux3/backend/internal/compiler/media"
+	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
 	"github.com/nightCode42/plux3/backend/internal/storage/objects"
 	"github.com/nightCode42/plux3/backend/internal/updatemeta"
 
@@ -71,6 +72,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/releasereq"
 	"github.com/nightCode42/plux3/backend/internal/replay"
 	"github.com/nightCode42/plux3/backend/internal/rollout"
+	"github.com/nightCode42/plux3/backend/internal/runtimes"
 	"github.com/nightCode42/plux3/backend/internal/scheduler"
 	"github.com/nightCode42/plux3/backend/internal/schema"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
@@ -85,6 +87,8 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/telemetry"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 	"github.com/nightCode42/plux3/backend/internal/testrun"
+	"github.com/nightCode42/plux3/backend/internal/userdata"
+	"github.com/nightCode42/plux3/backend/internal/userdata/keyring"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
@@ -154,6 +158,9 @@ type Services struct {
 	// Connections keeps the connections to operators and says which serves a
 	// short code (USSD-002, USSD-010).
 	Connections *connections.Service
+	// Runtimes keeps the enrolled server runtimes, authenticates their calls
+	// and hands them the text-channel keys (USSD-031 to USSD-033).
+	Runtimes *runtimes.Service
 	// Notify delivers notifications and outbound webhooks (SRV-062,
 	// SRV-063); other services publish to it.
 	Notify *notify.Service
@@ -663,10 +670,10 @@ func (k *serviceKit) buildSupport(ctx context.Context, svc *Services) error {
 		return err
 	}
 	svc.BreakGlass, svc.Freezes, svc.Reports = governed.breakGlass, governed.freezes, governed.reports
-	if svc.ShortCodes, err = buildShortCodes(k.db, k.log, k.gen, svc.Tenancy, svc.Documents); err != nil {
+	if svc.Connections, err = buildConnections(k, svc.Tenancy); err != nil {
 		return err
 	}
-	if svc.Connections, err = buildConnections(k, svc.Tenancy); err != nil {
+	if svc.Runtimes, err = k.buildRuntimes(svc); err != nil {
 		return err
 	}
 	svc.Events, svc.Analytics, svc.EventConsumer, err = buildAnalytics(k.cfg, k.db, k.shared, k.set, k.gen, k.log, svc.Tenancy, svc.Notify, k.backend, k.work)
@@ -758,7 +765,7 @@ func (k *serviceKit) buildPublishing(svc *Services) error {
 		return fmt.Errorf("server: %w", err)
 	}
 	if svc.Shells, err = shellupdate.New(shellupdate.Options{
-		DB: k.db, Audit: k.log, IDs: k.gen, Limits: k.set, Queue: projectQueue{k.work.Queue}, Objects: k.work.Objects, Endpoint: k.cfg.Server.PublicBaseURL,
+		DB: k.db, Audit: k.log, IDs: k.gen, Limits: k.set, Queue: projectQueue{k.work.Queue}, Objects: k.work.Objects, Drafts: svc.Documents, Endpoint: k.cfg.Server.PublicBaseURL,
 		Keys: func(ctx context.Context, org, env string) ([]codegen.RootKey, error) {
 			return rootKeys(ctx, svc.Releases, org, env)
 		},
@@ -777,7 +784,9 @@ func (k *serviceKit) buildPublishing(svc *Services) error {
 		return err
 	}
 	svc.ReleaseRequests = k.buildReleaseRequests(svc)
-	return nil
+	// After the releases, which sign what a change of a code changes.
+	svc.ShortCodes, err = buildShortCodes(k.db, k.log, k.gen, svc.Tenancy, svc.Documents, svc.Releases)
+	return err
 }
 
 // buildOperations builds the services that depend on releases: audit
@@ -795,6 +804,9 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
 			return svc.Tenancy.Effective(ctx, tx, org, "", "") //nolint:wrapcheck // a domain error
 		},
+		UserData: userdata.NewSubjects(func(ctx context.Context, q *dbgen.Queries, org, app string) ([]userdata.Key, error) {
+			return keyring.Keys(ctx, q, k.backend, app) //nolint:wrapcheck // wrapped by the caller
+		}),
 	})
 	if err != nil {
 		return fmt.Errorf("server: %w", err)
@@ -1264,7 +1276,7 @@ func (s *Server) handlersFor(svc *Services, limiter api.RateLimiter) *api.Handle
 		Limiter: limiter, Limits: s.limits, Edition: s.edition,
 		InstallationState: installationReader{health: s.health, db: s.db, jobs: s.jobs, issuers: s.cfg.Auth.CI.Issuers}, Push: svc.Push, Approvals: svc.Approvals,
 		Emergencies: svc.BreakGlass, Freezes: svc.Freezes, Reports: svc.Reports, Library: svc.Library,
-		ShortCodes: svc.ShortCodes, Connections: svc.Connections,
+		ShortCodes: svc.ShortCodes, Connections: svc.Connections, Runtimes: svc.Runtimes,
 	}
 	if svc.AuditCheckpoints != nil {
 		h.AuditCheckpoints = svc.AuditCheckpoints
@@ -1306,6 +1318,9 @@ func coreRegistrations(h *api.Handlers, opts connect.HandlerOption) []func() (st
 		func() (string, http.Handler) { return pluxv1connect.NewUssdServiceHandler(h.Ussd(), opts) },
 		func() (string, http.Handler) {
 			return pluxv1connect.NewUssdAdapterServiceHandler(h.UssdAdapters(), opts)
+		},
+		func() (string, http.Handler) {
+			return pluxv1connect.NewServerRuntimeServiceHandler(h.ServerRuntime(), opts)
 		},
 		func() (string, http.Handler) { return pluxv1connect.NewFederationServiceHandler(h.Federation(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewAppServiceHandler(h.App(), opts) },

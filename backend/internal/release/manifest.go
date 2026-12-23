@@ -77,6 +77,10 @@ type SignedManifest struct {
 	// DevelopmentSession is present only in the manifest of a dev
 	// session's bundle, never in a release's (DEV-003, SEC-056).
 	DevelopmentSession *SignedDevelopmentSession `json:"developmentSession,omitempty"`
+	// Ussd is how to dial the app without a data connection; it is present
+	// only when the app hands off and an active short code leads to it
+	// (USSD-036).
+	Ussd *SignedUssd `json:"ussd,omitempty"`
 }
 
 // SignedDevelopmentSession names the dev session a development manifest
@@ -380,6 +384,9 @@ func (s *Service) manifestDocument(ctx context.Context, q *dbgen.Queries, ch dbg
 			return SignedManifest{}, err
 		}
 	}
+	if doc.Ussd, err = s.dialling(ctx, q, env, rel, appVersion); err != nil {
+		return SignedManifest{}, err
+	}
 	doc.Version = when.version
 	if lifetime := s.o.Metadata.Expiry.Targets; lifetime > 0 {
 		doc.Expires = updatemeta.FormatTime(when.at.Add(lifetime))
@@ -487,22 +494,43 @@ func (s *Service) EnqueueEnvironmentManifests(ctx context.Context, tx pgx.Tx, or
 	if err != nil {
 		return fmt.Errorf("release: %w", err)
 	}
-	if s.o.Jobs != nil {
-		channels, err := q.ListEnvironmentChannelIDs(ctx, env)
-		if err != nil {
-			return failure(err, "channel")
-		}
-		for _, c := range channels {
-			if err := s.o.Jobs.Enqueue(ctx, tx, ManifestJob{OrganizationID: organizationID, ChannelID: storage.ID(c)}); err != nil {
-				return fmt.Errorf("release: %w", err)
-			}
-		}
+	if err := s.enqueueEnvironmentChannels(ctx, tx, q, organizationID, env); err != nil {
+		return err
 	}
 	org, err := storage.UUID(organizationID)
 	if err != nil {
 		return fmt.Errorf("release: %w", err)
 	}
 	return s.resealEnvironment(ctx, q, org, env)
+}
+
+// RoutesChanged asks the worker to sign the manifests of an environment
+// whose short codes changed, in the transaction of the change, since they
+// say what to dial (USSD-036).
+func (s *Service) RoutesChanged(ctx context.Context, tx pgx.Tx, organizationID, environmentID string) error {
+	env, err := storage.UUID(environmentID)
+	if err != nil {
+		return fmt.Errorf("release: %w", err)
+	}
+	return s.enqueueEnvironmentChannels(ctx, tx, dbgen.New(tx), organizationID, env)
+}
+
+// enqueueEnvironmentChannels asks for the manifest of every channel of an
+// environment.
+func (s *Service) enqueueEnvironmentChannels(ctx context.Context, tx pgx.Tx, q *dbgen.Queries, organizationID string, env pgtype.UUID) error {
+	if s.o.Jobs == nil {
+		return nil
+	}
+	channels, err := q.ListEnvironmentChannelIDs(ctx, env)
+	if err != nil {
+		return failure(err, "channel")
+	}
+	for _, c := range channels {
+		if err := s.o.Jobs.Enqueue(ctx, tx, ManifestJob{OrganizationID: organizationID, ChannelID: storage.ID(c)}); err != nil {
+			return fmt.Errorf("release: %w", err)
+		}
+	}
+	return nil
 }
 
 // enqueueManifest asks the worker to sign a channel's manifest, in the

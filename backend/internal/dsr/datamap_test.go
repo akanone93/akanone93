@@ -96,7 +96,7 @@ func TestPersonalDataMap_Consistent_SEC_162(t *testing.T) {
 			t.Errorf("store %s is not a table of the schema", s.Name)
 			continue
 		}
-		for _, key := range []string{s.DeviceKey, s.UserKey} {
+		for _, key := range []string{s.DeviceKey, s.UserKey, s.EndUserKey} {
 			if key != "" && !cols[key] {
 				t.Errorf("store %s: key %s is not one of its columns", s.Name, key)
 			}
@@ -109,8 +109,8 @@ func TestPersonalDataMap_Consistent_SEC_162(t *testing.T) {
 		}
 	}
 	executed := map[string]bool{}
-	for _, kind := range []Kind{KindDevice, KindUser} {
-		for _, x := range executors(kind) {
+	for _, kind := range []Kind{KindDevice, KindUser, KindEndUser} {
+		for _, x := range executors(kind, nil) {
 			executed[x.store] = true
 			s, ok := byName[x.store]
 			switch {
@@ -118,7 +118,7 @@ func TestPersonalDataMap_Consistent_SEC_162(t *testing.T) {
 				t.Errorf("executor %s is not in the map", x.store)
 			case s.Erase != EraseDelete:
 				t.Errorf("executor %s is for a store the map does not erase", x.store)
-			case kind == KindDevice && s.DeviceKey == "", kind == KindUser && s.UserKey == "":
+			case kind == KindDevice && s.DeviceKey == "", kind == KindUser && s.UserKey == "", kind == KindEndUser && s.EndUserKey == "":
 				t.Errorf("executor %s has no key for a %s", x.store, kind)
 			}
 		}

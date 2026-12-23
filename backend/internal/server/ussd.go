@@ -22,6 +22,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/document"
 	"github.com/nightCode42/plux3/backend/internal/httpx"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
+	"github.com/nightCode42/plux3/backend/internal/release"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
@@ -34,9 +35,13 @@ import (
 // buildShortCodes builds the control plane of short codes and the channel's
 // settings (USSD-012 to USSD-014, CHN-024). The documents show it which
 // plugins and pages an app offers on the channel.
-func buildShortCodes(db *storage.DB, log *audit.Log, ids routing.IDs, ten *tenancy.Service, docs *document.Service) (*routing.Service, error) {
+func buildShortCodes(db *storage.DB, log *audit.Log, ids routing.IDs, ten *tenancy.Service, docs *document.Service, releases *release.Service) (*routing.Service, error) {
+	var changed func(context.Context, pgx.Tx, string, string) error
+	if releases != nil {
+		changed = releases.RoutesChanged
+	}
 	s, err := routing.New(routing.Options{
-		DB: db, Audit: log, IDs: ids, Drafts: docs,
+		DB: db, Audit: log, IDs: ids, Drafts: docs, Changed: changed,
 		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
 			return ten.Effective(ctx, tx, org, "", "") //nolint:wrapcheck // a domain error
 		},

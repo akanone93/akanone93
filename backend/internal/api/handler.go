@@ -43,6 +43,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/releasereq"
 	"github.com/nightCode42/plux3/backend/internal/replay"
 	"github.com/nightCode42/plux3/backend/internal/rollout"
+	"github.com/nightCode42/plux3/backend/internal/runtimes"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/search"
 	"github.com/nightCode42/plux3/backend/internal/seccfg"
@@ -87,6 +88,9 @@ type Handlers struct {
 	// Connections serves UssdAdapterService (USSD-002, USSD-010); nil leaves
 	// it unmounted.
 	Connections *connections.Service
+	// Runtimes serves ServerRuntimeService (USSD-031, USSD-032); nil leaves it
+	// unmounted.
+	Runtimes *runtimes.Service
 	// Reports serves ComplianceService (GOV-026); nil leaves it
 	// unmounted.
 	Reports *compliance.Service

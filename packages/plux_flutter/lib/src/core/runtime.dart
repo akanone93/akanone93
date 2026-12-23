@@ -1620,6 +1620,18 @@ final class PluxRuntime with WidgetsBindingObserver {
     );
   }
 
+  /// Ticks when a request fails for lack of a connection (USSD-036).
+  final ValueNotifier<int> connectionFailures = ValueNotifier(0);
+
+  /// Tells the host what became of an offer to continue over USSD on the
+  /// page [route]: never the code or anything of the page's state.
+  void ussdOffer(String action, String route) {
+    if (_hostEvents.isClosed) return;
+    _hostEvents.add(
+      PluxHostEvent('pluxUssdOffer', {'action': action, 'route': route}),
+    );
+  }
+
   /// Reports a problem to the diagnostics, telemetry and the host.
   void reportProblem(PluxException e) => _report(e);
 
@@ -2468,6 +2480,7 @@ final class PluxRuntime with WidgetsBindingObserver {
       telemetry.record('pin_failure', fields: {'host': e.details['host']});
     }
     config.onError?.call(e, null);
+    if (e.code == PluxErrorCode.dataNetworkFailed) connectionFailures.value++;
   }
 
   /// Stops the sync isolate and releases every mapping.

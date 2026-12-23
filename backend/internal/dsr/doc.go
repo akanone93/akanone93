@@ -2,8 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Package dsr serves data subject requests (SEC-162, spec section 15): the
-// export and the erasure of everything an organisation holds about a device
-// or a pseudonymous user, and the map of where personal data is stored.
+// export and the erasure of everything an organisation holds about a device,
+// a pseudonymous user or an end user of an app, and the map of where personal
+// data is stored.
+//
+// An end user is a person who uses an app over a text channel, named by the
+// app and the identity the institution gives them (CHN-018). What is kept for
+// them is sealed, so it is reached through UserData.
 //
 // The personal-data map (Map) is the declarative registry of every store
 // that holds, or by its column names could hold, personal data: its device
@@ -30,7 +35,8 @@
 //   - A subject is identified in tombstones, requests and audit entries by
 //     the SHA-256 of its organisation, kind and identifier, never by the
 //     identifier, so the chain and the tombstones cannot bring an erased
-//     subject back.
+//     subject back. For an end user, whose identity could be guessed, the
+//     identifier in it is a pseudonym under a key of the app.
 //   - Audit entries are never erased (SEC-140); they carry only pseudonymous
 //     identifiers, and the map says so.
 //   - Every query is bound to the caller's organisation twice, by row-level

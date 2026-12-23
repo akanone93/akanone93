@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -35,6 +36,8 @@ type Options struct {
 	IDs   IDs
 	// Limits reads an organisation's limits (dsr.exportBytes).
 	Limits LimitsFunc
+	// UserData reaches what is kept for the end users of the apps.
+	UserData UserData
 	// Now is the clock; nil uses time.Now.
 	Now func() time.Time
 }
@@ -47,8 +50,8 @@ type Service struct {
 
 // NewService returns the service.
 func NewService(o Options) (*Service, error) {
-	if o.DB == nil || o.Audit == nil || o.IDs == nil || o.Limits == nil {
-		return nil, errors.New("dsr: a database, an audit log, identifiers and limits are required")
+	if o.DB == nil || o.Audit == nil || o.IDs == nil || o.Limits == nil || o.UserData == nil {
+		return nil, errors.New("dsr: a database, an audit log, identifiers, limits and the user data are required")
 	}
 	now := o.Now
 	if now == nil {
@@ -111,7 +114,7 @@ func (s *Service) Erase(ctx context.Context, p auth.Principal, subject Subject) 
 	if err := p.Authorize(auth.DSRManage); err != nil {
 		return Erasure{}, fmt.Errorf("dsr: %w", err)
 	}
-	sub, err := resolve(p.OrganizationID, subject)
+	sub, err := s.resolve(ctx, p, subject)
 	if err != nil {
 		return Erasure{}, err
 	}
@@ -120,7 +123,7 @@ func (s *Service) Erase(ctx context.Context, p auth.Principal, subject Subject) 
 		return Erasure{}, fmt.Errorf("dsr: %w", err)
 	}
 	var out Erasure
-	for _, x := range executors(sub.kind) {
+	for _, x := range executors(sub.kind, s.o.UserData) {
 		n, err := s.eraseStore(ctx, p, sub, requestID, x)
 		if err != nil {
 			return Erasure{}, err
@@ -134,6 +137,34 @@ func (s *Service) Erase(ctx context.Context, p auth.Principal, subject Subject) 
 		return out, s.recordErasure(ctx, p, sub, requestID, out.Erased)
 	}
 	return out, s.reportNothingLeft(ctx, p, sub, &out)
+}
+
+// resolve validates a subject and computes the hash that names it from then
+// on. A plain hash of an end user's identity, which may be a customer number,
+// could be guessed, so theirs is made of a pseudonym under a key of the app.
+func (s *Service) resolve(ctx context.Context, p auth.Principal, subject Subject) (resolved, error) {
+	sub, err := resolve(p.OrganizationID, subject)
+	if err != nil || sub.kind != KindEndUser {
+		return sub, err
+	}
+	var name []byte
+	if err := s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
+		var err error
+		name, err = s.o.UserData.Pseudonym(ctx, dbgen.New(tx), p.OrganizationID, sub.app, sub.user)
+		return err //nolint:wrapcheck // wrapped below
+	}); err != nil {
+		return resolved{}, fmt.Errorf("dsr: find the end user: %w", err)
+	}
+	if name == nil {
+		return resolved{}, notFound(sub.kind)
+	}
+	sub.hash = subjectHash(sub.org, sub.kind, hex.EncodeToString(name))
+	return sub, nil
+}
+
+// notFound says that nothing is held about a subject of a kind.
+func notFound(kind Kind) error {
+	return plxerr.New(plxerr.SubjectNotFound, "no data is held about this %s", strings.ReplaceAll(string(kind), "_", " "))
 }
 
 // eraseStore deletes one store's rows of the subject in a transaction of
@@ -178,7 +209,7 @@ func (s *Service) reportNothingLeft(ctx context.Context, p auth.Principal, sub r
 			return fmt.Errorf("dsr: %w", err)
 		}
 		if n == 0 {
-			return plxerr.New(plxerr.SubjectNotFound, "no data is held about this %s", sub.kind)
+			return notFound(sub.kind)
 		}
 		out.AlreadyErased = true
 		return nil

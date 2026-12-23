@@ -1806,6 +1806,38 @@ type SecurityConfigVersion struct {
 	CreatedBy      string
 }
 
+type ServerRuntime struct {
+	ID               pgtype.UUID
+	Name             string
+	Status           string
+	WorkloadIdentity string
+	CreatedBy        string
+	CreatedAt        pgtype.Timestamptz
+	RevokedBy        string
+	RevokedReason    string
+	RevokedAt        pgtype.Timestamptz
+	LastSeenAt       pgtype.Timestamptz
+}
+
+type ServerRuntimeKey struct {
+	RuntimeID         pgtype.UUID
+	Generation        int32
+	ProofThumbprint   string
+	ProofKey          []byte
+	AgreementKey      []byte
+	CertificateSha256 []byte
+	Backend           string
+	CreatedAt         pgtype.Timestamptz
+	FirstUsedAt       pgtype.Timestamptz
+	RetiredAt         pgtype.Timestamptz
+}
+
+type ServerRuntimeScope struct {
+	RuntimeID      pgtype.UUID
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+}
+
 type Session struct {
 	ID            pgtype.UUID
 	UserID        pgtype.UUID
@@ -2017,6 +2049,21 @@ type TestRun struct {
 	CreatedAt      pgtype.Timestamptz
 }
 
+type TextChannelKey struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	Sealed         []byte
+	CreatedAt      pgtype.Timestamptz
+}
+
+type TextChannelKeyDelivery struct {
+	KeyID          pgtype.UUID
+	RuntimeID      pgtype.UUID
+	OrganizationID pgtype.UUID
+	AuditedAt      pgtype.Timestamptz
+}
+
 type TranslationLock struct {
 	DraftID         pgtype.UUID
 	Locale          string
@@ -2086,6 +2133,21 @@ type User struct {
 	CreatedAt           pgtype.Timestamptz
 	LastLoginAt         pgtype.Timestamptz
 	DisabledAt          pgtype.Timestamptz
+}
+
+type UserDatum struct {
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	UserHash       []byte
+	Collection     string
+	KeyHash        []byte
+	KeyID          pgtype.UUID
+	Record         []byte
+	Version        int64
+	Size           int32
+	UpdatedAt      pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
 }
 
 type UserIdentity struct {

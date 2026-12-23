@@ -498,6 +498,16 @@ var matrix = map[string]entry{
 		return &pluxv1.DeleteFreezeRequest{Id: unknownID}
 	})),
 
+	// ServerRuntimeService (USSD-031): every call needs ussd.runtimes.manage
+	// and an installation administrator, which the owner of the fixture is.
+	// The domain refuses each change after both are checked.
+	"ServerRuntimeService/EnrolServerRuntime":     atPerm(auth.USSDRuntimesManage, anyone(&pluxv1.EnrolServerRuntimeRequest{Name: "ussd"})),
+	"ServerRuntimeService/ListServerRuntimes":     atPerm(auth.USSDRuntimesManage, anyone(&pluxv1.ListServerRuntimesRequest{})),
+	"ServerRuntimeService/GetServerRuntime":       atPerm(auth.USSDRuntimesManage, anyone(&pluxv1.GetServerRuntimeRequest{ServerRuntimeId: unknownID})),
+	"ServerRuntimeService/SetServerRuntimeScopes": atPerm(auth.USSDRuntimesManage, anyone(&pluxv1.SetServerRuntimeScopesRequest{ServerRuntimeId: unknownID})),
+	"ServerRuntimeService/RotateServerRuntime":    atPerm(auth.USSDRuntimesManage, anyone(&pluxv1.RotateServerRuntimeRequest{ServerRuntimeId: unknownID})),
+	"ServerRuntimeService/RevokeServerRuntime":    atPerm(auth.USSDRuntimesManage, anyone(&pluxv1.RevokeServerRuntimeRequest{ServerRuntimeId: unknownID, Reason: "x"})),
+
 	// UssdService (USSD-012 to USSD-014, CHN-024): reading needs ussd.view,
 	// changing codes and routes ussd.shortcodes.manage and changing settings
 	// ussd.manage; confirming and deciding are for an installation

@@ -16,7 +16,7 @@ import (
 )
 
 // DataSubject serves DataSubjectService: the export and erasure of the data
-// of a device or a pseudonymous user (SEC-162).
+// of a device, a pseudonymous user or an end user of an app (SEC-162).
 type DataSubject struct {
 	pluxv1connect.UnimplementedDataSubjectServiceHandler
 	h *Handlers
@@ -36,7 +36,7 @@ func (s DataSubject) ExportSubject(ctx context.Context, req *connect.Request[plu
 		if err != nil {
 			return nil, err
 		}
-		subject, err := subjectOf(req.Msg.GetKind(), req.Msg.GetSubjectId())
+		subject, err := subjectOf(req.Msg)
 		if err != nil {
 			return nil, err
 		}
@@ -55,7 +55,7 @@ func (s DataSubject) EraseSubject(ctx context.Context, req *connect.Request[plux
 		if err != nil {
 			return nil, err
 		}
-		subject, err := subjectOf(req.Msg.GetKind(), req.Msg.GetSubjectId())
+		subject, err := subjectOf(req.Msg)
 		if err != nil {
 			return nil, err
 		}
@@ -123,7 +123,7 @@ func (s DataSubject) GetPersonalDataMap(ctx context.Context, req *connect.Reques
 		out := &pluxv1.GetPersonalDataMapResponse{}
 		for _, st := range stores {
 			out.Stores = append(out.Stores, &pluxv1.PersonalDataStore{
-				Name: st.Name, Description: st.Description, DeviceKey: st.DeviceKey, UserKey: st.UserKey,
+				Name: st.Name, Description: st.Description, DeviceKey: st.DeviceKey, UserKey: st.UserKey, EndUserKey: st.EndUserKey,
 				PersonalFields: st.Personal, Retention: st.Retention, Erase: string(st.Erase), Note: st.Note,
 			})
 		}
@@ -131,24 +131,37 @@ func (s DataSubject) GetPersonalDataMap(ctx context.Context, req *connect.Reques
 	})
 }
 
-// subjectOf converts the wire kind and identifier to a subject.
-func subjectOf(kind pluxv1.SubjectKind, id string) (dsr.Subject, error) {
-	switch kind {
+// subjectOf converts what a request names to a subject.
+func subjectOf(req interface {
+	GetKind() pluxv1.SubjectKind
+	GetSubjectId() string
+	GetAppId() string
+},
+) (dsr.Subject, error) {
+	s := dsr.Subject{ID: req.GetSubjectId(), AppID: req.GetAppId()}
+	switch req.GetKind() {
 	case pluxv1.SubjectKind_SUBJECT_KIND_DEVICE:
-		return dsr.Subject{Kind: dsr.KindDevice, ID: id}, nil
+		s.Kind = dsr.KindDevice
 	case pluxv1.SubjectKind_SUBJECT_KIND_USER:
-		return dsr.Subject{Kind: dsr.KindUser, ID: id}, nil
+		s.Kind = dsr.KindUser
+	case pluxv1.SubjectKind_SUBJECT_KIND_END_USER:
+		s.Kind = dsr.KindEndUser
 	default:
-		return dsr.Subject{}, plxerr.New(plxerr.InvalidFormat, "the subject kind must be device or user")
+		return dsr.Subject{}, plxerr.New(plxerr.InvalidFormat, "the subject kind must be device, user or end user")
 	}
+	return s, nil
 }
 
 // kindProto converts a subject kind for the wire.
 func kindProto(k dsr.Kind) pluxv1.SubjectKind {
-	if k == dsr.KindUser {
+	switch k {
+	case dsr.KindUser:
 		return pluxv1.SubjectKind_SUBJECT_KIND_USER
+	case dsr.KindEndUser:
+		return pluxv1.SubjectKind_SUBJECT_KIND_END_USER
+	default:
+		return pluxv1.SubjectKind_SUBJECT_KIND_DEVICE
 	}
-	return pluxv1.SubjectKind_SUBJECT_KIND_DEVICE
 }
 
 // storeCountsProto converts per-store row counts for the wire.

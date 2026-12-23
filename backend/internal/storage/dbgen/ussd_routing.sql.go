@@ -357,6 +357,54 @@ func (q *Queries) InsertUssdSettings(ctx context.Context, arg InsertUssdSettings
 	return i, err
 }
 
+const listAppDialRoutes = `-- name: ListAppDialRoutes :many
+SELECT c.code, r.kind, r.sub_code, r.plugin_key, r.route
+  FROM short_code_routes r JOIN short_codes c ON c.id = r.short_code_id
+ WHERE c.state = 'active' AND r.app_id = $1 AND r.environment_id = $2 AND NOT r.hidden
+ ORDER BY c.code, r.kind, r.sub_code, r.id
+`
+
+type ListAppDialRoutesParams struct {
+	AppID         pgtype.UUID
+	EnvironmentID pgtype.UUID
+}
+
+type ListAppDialRoutesRow struct {
+	Code      string
+	Kind      string
+	SubCode   string
+	PluginKey string
+	Route     string
+}
+
+// What the active codes of the organisation open of one app in one
+// environment, for the manifest the app signs (USSD-036).
+func (q *Queries) ListAppDialRoutes(ctx context.Context, arg ListAppDialRoutesParams) ([]ListAppDialRoutesRow, error) {
+	rows, err := q.db.Query(ctx, listAppDialRoutes, arg.AppID, arg.EnvironmentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAppDialRoutesRow{}
+	for rows.Next() {
+		var i ListAppDialRoutesRow
+		if err := rows.Scan(
+			&i.Code,
+			&i.Kind,
+			&i.SubCode,
+			&i.PluginKey,
+			&i.Route,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDialledRoutes = `-- name: ListDialledRoutes :many
 SELECT r.kind, r.sub_code, r.app_id, r.environment_id, r.plugin_key, r.route, r.label, a.name AS app_name
   FROM short_code_routes r JOIN apps a ON a.id = r.app_id
@@ -398,6 +446,31 @@ func (q *Queries) ListDialledRoutes(ctx context.Context, shortCodeID pgtype.UUID
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listShortCodeEnvironments = `-- name: ListShortCodeEnvironments :many
+SELECT DISTINCT environment_id FROM short_code_routes WHERE short_code_id = $1 ORDER BY environment_id
+`
+
+// The environments a code routes to; their manifests name it.
+func (q *Queries) ListShortCodeEnvironments(ctx context.Context, shortCodeID pgtype.UUID) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, listShortCodeEnvironments, shortCodeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []pgtype.UUID{}
+	for rows.Next() {
+		var environment_id pgtype.UUID
+		if err := rows.Scan(&environment_id); err != nil {
+			return nil, err
+		}
+		items = append(items, environment_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

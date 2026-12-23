@@ -135,6 +135,11 @@ type Tenant struct {
 	// Scope widens the policies of a few tables for one purpose: "" for
 	// none, ScopeAuthentication or ScopeInstallation.
 	Scope Scope
+	// AppID and EnvironmentID bind ScopeUSSD to the app and environment of
+	// one session: user data is open to it in no other (CHN-016). No other
+	// scope reads them.
+	AppID         string
+	EnvironmentID string
 }
 
 // Scope names a purpose for which row-level security admits more than
@@ -147,8 +152,9 @@ const (
 	// ScopeAuthentication lets a credential be found by its hash before
 	// its organisation is known.
 	ScopeAuthentication Scope = "authentication"
-	// ScopeInstallation reads and writes the audit entries that belong
-	// to no organisation, such as a sign-in.
+	// ScopeInstallation reads and writes what belongs to the installation
+	// and to no organisation: the audit entries of a sign-in, for example,
+	// and the enrolled server runtimes (USSD-031).
 	ScopeInstallation Scope = "installation"
 	// ScopeRegistration lets a registering device find its app and
 	// environment before its organisation is known.
@@ -184,6 +190,7 @@ const (
 	// the channel's settings of every organisation, and writes only the
 	// result of a dial that proves a code (USSD-012, ADR-0131). An
 	// installation administrator finds a code of any organisation with it.
+	// User data it reaches only for the app and environment the tenant names.
 	ScopeUSSD Scope = "ussd"
 )
 
@@ -227,8 +234,10 @@ func Rescope(ctx context.Context, tx pgx.Tx, t Tenant) error {
 	if _, err := tx.Exec(ctx,
 		`SELECT set_config('plux.organization_id', $1, true),
 		        set_config('plux.user_id', $2, true),
-		        set_config('plux.scope', $3, true)`,
-		t.OrganizationID, t.UserID, string(t.Scope)); err != nil {
+		        set_config('plux.scope', $3, true),
+		        set_config('plux.app_id', $4, true),
+		        set_config('plux.environment_id', $5, true)`,
+		t.OrganizationID, t.UserID, string(t.Scope), t.AppID, t.EnvironmentID); err != nil {
 		return fmt.Errorf("set the tenant: %w", err)
 	}
 	return nil
