@@ -8,7 +8,7 @@
  * widget shows, drawn at the bottom of its screen as the device shows it.
  */
 
-import { STEP_NAME, stepName } from "./links.ts";
+import { bridge, chain, STEP_NAME, stepName } from "./links.ts";
 import { COPY_MARK } from "./list-preview.ts";
 import { findNode } from "./select/edits.ts";
 import { variantArms } from "./variants.ts";
@@ -105,14 +105,6 @@ const stepsOf = (handler: unknown): unknown[] =>
 const namedStep = (step: Obj, steps: readonly unknown[]): string =>
   STEP_NAME.test(String(step["id"])) ? String(step["id"]) : stepName(steps, String(step["action"]));
 
-/** Points the last step of `steps` at `next`, unless it already goes somewhere. */
-function chain(steps: readonly unknown[], next: string): void {
-  const last = steps[steps.length - 1];
-  if (isObj(last) && last["next"] === undefined && typeof last["id"] === "string") {
-    last["next"] = next;
-  }
-}
-
 /** The recipe that gives node `id`'s `event` the step `step`: in place of its steps, or after them. */
 export function addStepRecipe(
   nodeId: string,
@@ -136,22 +128,6 @@ export function addStepRecipe(
     }
     node["events"] = events;
   };
-}
-
-/** Re-points the steps that went to `gone` where `gone` went. */
-function bridge(steps: readonly unknown[], gone: unknown): void {
-  if (!isObj(gone)) {
-    return;
-  }
-  for (const s of steps) {
-    if (isObj(s) && s["next"] === gone["id"]) {
-      if (gone["next"] === undefined) {
-        delete s["next"];
-      } else {
-        s["next"] = gone["next"];
-      }
-    }
-  }
 }
 
 /** The recipe that removes step `index` of node `id`'s `event`; an event left with none is removed. */

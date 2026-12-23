@@ -143,6 +143,8 @@ describe("[STU-061] left panels", () => {
     expect(chip.slots?.["label"]).toMatchObject({ type: "Text", props: { data: "Chip" } });
     const fab = buildNode(widget("FloatingActionButton") as NonNullable<ReturnType<typeof widget>>, undefined, starter);
     expect(Object.keys(fab.slots ?? {}).sort()).toEqual(["icon", "label"]);
+    const icon = buildNode(widget("IconButton") as NonNullable<ReturnType<typeof widget>>, undefined, starter);
+    expect(icon.slots?.["icon"]).toMatchObject({ type: "Icon", props: { icon: { name: "add" } } });
     const card = buildNode(widget("Card") as NonNullable<ReturnType<typeof widget>>, undefined, starter);
     expect(card.slots).toBeUndefined();
     const text = buildNode(widget("Text") as NonNullable<ReturnType<typeof widget>>, undefined, starter);
