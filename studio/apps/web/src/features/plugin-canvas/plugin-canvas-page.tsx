@@ -2595,6 +2595,7 @@ function PluginCanvasView({
                             onClose={overlays.hide}
                             {...graphOf}
                             documents={docs.data}
+                            appDocuments={appDocs.data}
                             screenOf={screenOf}
                             pathOf={pathOf}
                             validation={validation}

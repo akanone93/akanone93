@@ -437,12 +437,14 @@ export function ActionGraphOverlay(props: ActionGraphOverlayProps) {
   const problems = verdict.state === "done" ? verdict.problems : [];
   const byStep = useMemo(() => groupProblems(problems, prefix, steps), [problems, prefix, steps]);
   const pxlSource = usePxlSource(props.language, target);
-  // emitEvent names an event of the component whose widget is edited; nothing else has one to name (SCH-030).
+  // emitEvent names an event of the component whose widget is edited; nothing else has one to name (SCH-030). The app
+  // declares the ones emitHostEvent sends (HST-013).
   const names = useMemo(
     () => ({
       componentEvent: isObj(target.doc) && target.doc["kind"] === "component" ? declaredEvents(target.doc) : [],
+      hostEvent: props.extras.hostEvents,
     }),
-    [target.doc],
+    [target.doc, props.extras.hostEvents],
   );
   const applied = useRef(0);
 

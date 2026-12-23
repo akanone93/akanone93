@@ -125,7 +125,10 @@ function NameRow({ step, field, names }: { step: Step; field: StepField; names: 
   // A name nothing declares any more stays shown as it is.
   const options = now === "" || names.includes(now) ? names : [...names, now];
   return (
-    <Field label={`${field.name} (${g.m.required})`}>
+    <Field
+      label={`${field.name} (${g.m.required})`}
+      description={options.length === 0 ? g.m.declaredWhere(field.ref ?? "") : undefined}
+    >
       <Select
         label={field.name}
         value={now}

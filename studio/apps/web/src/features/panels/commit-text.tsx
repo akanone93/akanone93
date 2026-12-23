@@ -3,6 +3,7 @@
 
 import { Input } from "@plux/ui";
 import { type ReactElement, useEffect, useId, useRef, useState } from "react";
+import "./commit-text.css";
 
 /**
  * A text field that commits when it loses the focus or on Enter, and reverts on Escape: one undo step per change, and

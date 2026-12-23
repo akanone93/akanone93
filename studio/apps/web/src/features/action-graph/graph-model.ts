@@ -115,6 +115,8 @@ export interface Extras {
   readonly functions: readonly string[];
   /** The plugin's flows: action graph documents that name no page (ACT-061). */
   readonly flows: readonly string[];
+  /** The host events a plugin may send (HST-013); undefined while the app's document is not known. */
+  readonly hostEvents?: DeclaredNames[string];
 }
 
 export const noExtras: Extras = { custom: [], functions: [], flows: [] };
@@ -785,11 +787,30 @@ function grantedFunctions(doc: Obj): string[] {
   });
 }
 
+/** The host events an app declares for its plugins to send, each with its fields written as the payload's type (HST-013). */
+function sentHostEvents(app: Obj): NonNullable<DeclaredNames[string]> {
+  const events = Array.isArray(app["hostEvents"]) ? app["hostEvents"].filter(isObj) : [];
+  return events.flatMap((e) => {
+    if (typeof e["name"] !== "string" || e["direction"] === "toPlux") {
+      return [];
+    }
+    const fields = Array.isArray(e["fields"]) ? e["fields"].filter(isObj) : [];
+    const payload = fields.map((f) => `${String(f["name"])}: ${String(f["type"])}`).join(", ");
+    return [{ name: e["name"], ...(fields.length === 0 ? {} : { payload: `{ ${payload} }` }) }];
+  });
+}
+
 /** What a project offers besides the built-in actions: its plugin flows (graphs without a page, ACT-061) and the functions its capabilities grant (FN-012). */
 export function extrasOf(contents: readonly unknown[], custom: readonly CustomAction[]): Extras {
   const objects = contents.filter(isObj);
   const flows = objects.flatMap((d) =>
     d["kind"] === "actionGraph" && d["page"] === undefined && typeof d["key"] === "string" ? [d["key"]] : [],
   );
-  return { custom, functions: [...new Set(objects.flatMap(grantedFunctions))], flows };
+  const app = objects.find((d) => d["kind"] === "app");
+  return {
+    custom,
+    functions: [...new Set(objects.flatMap(grantedFunctions))],
+    flows,
+    ...(app === undefined ? {} : { hostEvents: sentHostEvents(app) }),
+  };
 }

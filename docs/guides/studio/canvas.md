@@ -110,6 +110,11 @@ Every change is saved at once and is one step of the app canvas's undo; what the
 **App canvas › Overview › App types…** lists the types the app declares for all its plugins, made and edited as a
 [plugin's own](#types).
 
+**App canvas › Overview › Host events…** lists the events the app and the host app around it send each other: a name,
+a **Direction**, and the fields the event carries, each with a type. An `emitHostEvent` step of any plugin then offers
+the ones that go to the host, and **App logic…** a handler for each. An event a plugin's step sends keeps its name and
+cannot be removed until the step is gone.
+
 How routes, links and shells behave on the device is in the [routing guide](../routing.md) §5 to §7.
 
 ## Edit a plugin

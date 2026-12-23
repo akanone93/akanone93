@@ -16,6 +16,8 @@ export interface ActionGraphHostProps {
   readonly open: boolean;
   readonly onClose: () => void;
   readonly documents: readonly GraphDocument[] | undefined;
+  /** The whole app's documents: its own one declares the host events (HST-013). */
+  readonly appDocuments?: readonly GraphDocument[] | undefined;
   /** The screen each node is in, and the document path of each screen: the selection names the page to open. */
   readonly screenOf: ReadonlyMap<string, string>;
   readonly pathOf: ReadonlyMap<string, string>;
@@ -35,13 +37,14 @@ export const ActionGraphHost = whileOpen(function ActionGraphHost(props: ActionG
   const custom = useNativeActions(app ?? "");
   const instances = useContext(InstancePreviewContext);
   const documents = props.documents ?? NO_DOCUMENTS;
+  const appDocument = props.appDocuments?.find((d) => d.path === "app.json");
   const extras = useMemo(
     () =>
       extrasOf(
-        documents.map((d) => documentJson(d)),
+        [...documents, ...(appDocument === undefined ? [] : [appDocument])].map((d) => documentJson(d)),
         custom,
       ),
-    [documents, custom],
+    [documents, appDocument, custom],
   );
   const screen = first === undefined ? undefined : props.screenOf.get(first);
   const pagePath = screen === undefined ? undefined : props.pathOf.get(screen);

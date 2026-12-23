@@ -118,7 +118,7 @@ export function setEventPayload(name: string, payload: string | undefined): Even
 }
 
 /** Every object in `value`, itself included. */
-function* objectsIn(value: unknown): Generator<Obj> {
+export function* objectsIn(value: unknown): Generator<Obj> {
   if (isObj(value)) {
     yield value;
   }
@@ -129,9 +129,9 @@ function* objectsIn(value: unknown): Generator<Obj> {
   }
 }
 
-/** Whether an object is a step that emits the event `name`. */
-const emits = (o: Obj, name: string): boolean =>
-  o["action"] === "emitEvent" && isObj(o["input"]) && o["input"]["event"] === name;
+/** The input of a step that runs `action` with the event `name`; undefined for any other object. */
+export const eventInput = (o: Obj, action: "emitEvent" | "emitHostEvent", name: string): Obj | undefined =>
+  o["action"] === action && isObj(o["input"]) && o["input"]["event"] === name ? o["input"] : undefined;
 
 /** Whether an object is a placed component `id` that handles the event `name`. */
 const handles = (o: Obj, id: string, name: string): boolean =>
@@ -142,25 +142,31 @@ export function namesEvent(doc: unknown, id: string, name: string): boolean {
   return (isObj(doc) && doc["id"] === id) || [...objectsIn(doc)].some((o) => handles(o, id, name));
 }
 
-/** Gives an event of the component `id` another name in one document: its declaration, the steps that emit it, its handlers. */
+/** The handlers of a component's instance with one under another name, in the order they had. */
+const renamed = (handlers: Obj, from: string, to: string): Obj =>
+  Object.fromEntries(Object.entries(handlers).map(([event, handler]) => [event === from ? to : event, handler]));
+
+/** Renames an event in the component that declares it: its declaration and the steps that emit it. */
+function renameOwn(doc: DocumentDraft, from: string, to: string): void {
+  const events = doc["events"];
+  const declared: unknown = Array.isArray(events) ? events[positionOf(events, from)] : undefined;
+  const steps = [...objectsIn(doc)].map((o) => eventInput(o, "emitEvent", from));
+  if (isObj(declared)) {
+    declared["name"] = to;
+  }
+  for (const input of steps.filter(isObj)) {
+    input["event"] = to;
+  }
+}
+
+/** Gives an event of the component `id` another name in one document: the component's own, or one that handles it. */
 export function renameEvent(id: string, from: string, to: string): EventRecipe {
   return (doc) => {
-    const own = doc["id"] === id;
-    const declared: unknown =
-      own && Array.isArray(doc["events"]) ? doc["events"][positionOf(doc["events"], from)] : null;
-    if (isObj(declared)) {
-      declared["name"] = to;
+    if (doc["id"] === id) {
+      renameOwn(doc, from, to);
     }
-    for (const o of [...objectsIn(doc)]) {
-      if (own && emits(o, from)) {
-        (o["input"] as Obj)["event"] = to;
-      }
-      if (handles(o, id, from)) {
-        // The handlers keep their order.
-        o["events"] = Object.fromEntries(
-          Object.entries(o["events"] as Obj).map(([event, handler]) => [event === from ? to : event, handler]),
-        );
-      }
+    for (const o of [...objectsIn(doc)].filter((x) => handles(x, id, from))) {
+      o["events"] = renamed(o["events"] as Obj, from, to);
     }
   };
 }

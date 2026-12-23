@@ -41,6 +41,15 @@ export function actionGraphMessages(i18n: I18n) {
       message: "No event is declared here",
       comment: "Shown in the list of events of a step that sends one, when there is none to choose.",
     }),
+    declaredWhere: (kind: string) =>
+      i18n._({
+        id: "actionGraph.declaredWhere",
+        message:
+          "{kind, select, hostEvent {Declare host events on the app canvas, under Overview.} other {Declare a component's events in the Editors pane, under Logic; only its own widgets can send them.}}",
+        values: { kind },
+        comment:
+          "Under an empty list of events in a step that sends one: where events are declared. Overview, Editors and Logic are names in Studio.",
+      }),
     noWidgets: i18n._({
       id: "actionGraph.noWidgets",
       message: "No widget of this component has events.",

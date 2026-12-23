@@ -514,6 +514,12 @@ msgstr "{delivery, select, bundled {Mit dem Release} other {Bei Bedarf}}"
 msgid "publish.evidence.sizeDelta"
 msgstr "{delta} KiB gegenüber der Vorversion"
 
+#. Who sends a host event: the app's plugins, the host app, or both.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.directionOption"
+msgstr "{direction, select, toHost {An die Host-App} toPlux {Von der Host-App} other {In beide Richtungen}}"
+
 #. Toast when the server refuses a save. The whole change is undone (in every document it touched), so nothing is half saved. reason is the server's explanation.
 #. js-lingui-explicit-id
 #: apps/web/src/features/editor/editor.messages.ts
@@ -771,6 +777,12 @@ msgstr "{kind, select, dialog {Dialog} bottomSheet {Bottom Sheet} fullscreenDial
 #: apps/web/src/features/panels/quick-actions.messages.ts
 msgid "quick.noPages"
 msgstr "{kind, select, dialog {Noch keine Dialogseite: Fügen Sie eine mit Neuer Bildschirm › Dialog hinzu.} other {Noch keine Blattseite: Fügen Sie eine mit Neuer Bildschirm › Unteres Blatt hinzu.}}"
+
+#. Under an empty list of events in a step that sends one: where events are declared. Overview, Editors and Logic are names in Studio.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.declaredWhere"
+msgstr "{kind, select, hostEvent {Host-Ereignisse deklarieren Sie auf der App-Canvas unter „Übersicht“.} other {Die Ereignisse einer Komponente deklarieren Sie im Bereich „Editoren“ unter „Logik“; nur ihre eigenen Widgets können sie senden.}}"
 
 #. Choice of the kind of gradient of a decoration.
 #. js-lingui-explicit-id
@@ -1732,6 +1744,12 @@ msgstr "Ein Pfad beginnt mit einem Schrägstrich. Seine Teile bestehen aus Buchs
 msgid "gateway.op.hint"
 msgstr "Ein Pfad unter einer Operation folgt deren Regeln. Ein Pfad ohne Operation folgt den Regeln des Upstreams."
 
+#. Under a host event that a step of a plugin sends.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.used"
+msgstr "Ein Plugin sendet dieses Ereignis, daher bleibt sein Name und es kann nicht entfernt werden."
+
 #. Why the reports step is blocked.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -2206,6 +2224,12 @@ msgstr "Prüfung hinzufügen"
 msgid "forms.addField"
 msgstr "Feld hinzufügen"
 
+#. Accessible name of the button that adds a value the host event {name} carries.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.addFieldTo"
+msgstr "Feld zu {name} hinzufügen"
+
 #. Button that adds a form to the page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/forms.messages.ts
@@ -2422,6 +2446,12 @@ msgstr "Feld hinzufügen"
 msgid "designers.source.connectAdd"
 msgstr "Feld hinzufügen"
 
+#. Button that adds a value a host event carries.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.addField"
+msgstr "Feld hinzufügen"
+
 #. Button that lists a host font.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -2451,6 +2481,12 @@ msgstr "Header hinzufügen"
 #: apps/web/src/features/app-canvas/app-navigation.messages.ts
 msgid "appNavigation.addHost"
 msgstr "Host hinzufügen"
+
+#. Button that declares another one.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.add"
+msgstr "Host-Ereignis hinzufügen"
 
 #. Button that appends an item to a list property.
 #. js-lingui-explicit-id
@@ -5220,6 +5256,12 @@ msgstr "Schließen"
 msgid "appCanvas.close"
 msgstr "Schließen"
 
+#. Accessible name of the button that closes the host events dialog.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.close"
+msgstr "Schließen"
+
 #. Accessible name of the button that closes the events dialog.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/component-events.messages.ts
@@ -7182,6 +7224,12 @@ msgstr "Richtung"
 msgid "style.direction"
 msgstr "Richtung"
 
+#. Label of the list that says who sends a host event.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.direction"
+msgstr "Richtung"
+
 #. D37 button: drop the unsaved changes.
 #. js-lingui-explicit-id
 #: apps/web/src/features/editor/lock.messages.ts
@@ -8351,6 +8399,12 @@ msgstr "Ereignisse"
 msgid "analytics.eventsColumn"
 msgstr "Ereignisse"
 
+#. Text under the title of the host events dialog. emitHostEvent is an action's name; do not translate it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.intro"
+msgstr "Ereignisse zwischen der App und der Host-App, in der sie läuft. Ein Schritt emitHostEvent sendet eines; ein Ereignis der Host-App behandelt die Logik der App."
+
 #. Title of the dialog with the events a component declares; {name} is the component's name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/component-events.messages.ts
@@ -8811,6 +8865,12 @@ msgstr "Feldname"
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
 msgid "designers.dbFieldName"
+msgstr "Feldname"
+
+#. Label of the name of a value a host event carries.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.fieldName"
 msgstr "Feldname"
 
 #. Label of the field that holds the type of a collection field.
@@ -9975,6 +10035,24 @@ msgstr "Host-Aktionen"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.hostFontsTitle"
 msgstr "Schriften der Host-App"
+
+#. Label of the field with a host event's name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.name"
+msgstr "Name des Host-Ereignisses"
+
+#. Title of the dialog with the events the app and the host app around it send each other.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.title"
+msgstr "Host-Ereignisse"
+
+#. Button in the app canvas's Overview: opens the events the app and the host app around it send each other (app.json).
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/app-canvas.messages.ts
+msgid "appCanvas.appHostEvents"
+msgstr "Host-Ereignisse…"
 
 #. Heading of the section that links to the host app's fonts.
 #. js-lingui-explicit-id
@@ -13546,6 +13624,12 @@ msgstr "Keine Wächter"
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.noHealth"
 msgstr "Es wurde noch keine Zustandsprüfung ausgeführt."
+
+#. Shown when the app declares no host event.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.none"
+msgstr "Noch keine Host-Ereignisse."
 
 #. Shown when the app lists no host fonts.
 #. js-lingui-explicit-id
@@ -17242,6 +17326,12 @@ msgstr "Feld entfernen"
 msgid "types.removeField"
 msgstr "Feld {name} entfernen"
 
+#. Accessible name of the button that removes a value a host event carries.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.removeField"
+msgstr "Feld {name} entfernen"
+
 #. Button that removes a group of conditions.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-values.messages.ts
@@ -17259,6 +17349,12 @@ msgstr "Wächter {name} entfernen"
 #: apps/web/src/features/app-canvas/app-navigation.messages.ts
 msgid "appNavigation.removeHost"
 msgstr "Host {host} entfernen"
+
+#. Accessible name of the button that removes a host event.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.remove"
+msgstr "Host-Ereignis {name} entfernen"
 
 #. Accessible name of the button that removes a list item.
 #. js-lingui-explicit-id
@@ -20361,6 +20457,12 @@ msgstr "Beginnen Sie mit einem Kleinbuchstaben und verwenden Sie nur Buchstaben 
 msgid "designers.source.baseUrlNameBad"
 msgstr "Beginnen Sie mit einem Kleinbuchstaben und verwenden Sie nur Buchstaben und Ziffern."
 
+#. Error under the name of a host event or of one of its fields. Do not translate the example.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.nameForm"
+msgstr "Beginnen Sie mit einem Kleinbuchstaben, zum Beispiel jobStarted; nur Buchstaben und Ziffern, höchstens 64 Zeichen."
+
 #. Error under an event's name. The word on is literal; do not translate it or the example.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/component-events.messages.ts
@@ -22185,6 +22287,12 @@ msgstr "Der Mock ist kein gültiges JSON."
 msgid "designers.dataMockHelp"
 msgstr "Der Mock wird auf der Leinwand gezeigt, solange keine echten Daten vorliegen."
 
+#. Error under the name of a host event, or of a field, that another one has.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.nameTaken"
+msgstr "Der Name {name} wird hier bereits verwendet."
+
 #. Caption of the account card on the profile page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/profile/profile.messages.ts
@@ -23960,6 +24068,12 @@ msgstr "Typ"
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.type"
+msgstr "Typ"
+
+#. Label of the type of a value a host event carries.
+#. js-lingui-explicit-id
+#: apps/web/src/features/app-canvas/host-events.messages.ts
+msgid "hostEvents.fieldType"
 msgstr "Typ"
 
 #. Column: the type of a state entry.

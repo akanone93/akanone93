@@ -1,0 +1,20 @@
+/* SPDX-FileCopyrightText: 2026 Plux contributors */
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+/* A field that commits on blur (PC-14), in the Page pane and wherever a declaration's name is edited. */
+.page-field {
+  display: flex;
+  min-inline-size: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page-field-error {
+  color: var(--destructive);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.page-field[data-mono] input {
+  font-family: var(--font-mono);
+}
