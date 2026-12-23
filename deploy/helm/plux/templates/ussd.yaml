@@ -1,0 +1,238 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: Apache-2.0
+
+# The ussd role (USSD-001, DEP-061): a deployment, account, service and
+# ingress of its own, off by default. It holds the URL of its own database
+# user plux_ussd (DEP-063), the Valkey URL and, with Vault, a token for the
+# server runtime's keys: no object-store credential and no key of another
+# role (L-8). No private key of the runtime is in a Secret (DEP-064).
+{{- if .Values.ussd.enabled }}
+{{- $u := .Values.ussd }}
+{{- $name := printf "%s-ussd" (include "plux.fullname" .) }}
+{{- $ctx := dict "root" . "role" "ussd" "v" $u }}
+{{- $pg := eq .Values.postgresql.mode "cnpg" }}
+{{- $scheme := ternary "HTTPS" "HTTP" (not (empty $u.tls.existingSecret)) }}
+{{- if .Values.serviceAccount.create }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "plux.ussdServiceAccountName" . }}
+  labels:
+    {{- include "plux.labels" (dict "root" . "component" "ussd") | nindent 4 }}
+  {{- with $u.serviceAccount.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+automountServiceAccountToken: false
+{{- end }}
+{{- if and $pg (not $u.database.passwordSecret) }}
+{{- $secret := include "plux.ussdDBSecretName" . }}
+---
+# CloudNativePG gives the role this password (postgresql.yaml, managed roles).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $secret }}
+  labels:
+    {{- include "plux.labels" (dict "root" . "component" "ussd") | nindent 4 }}
+    cnpg.io/reload: "true"
+type: kubernetes.io/basic-auth
+data:
+  username: {{ "plux_ussd" | b64enc }}
+  password: {{ include "plux.randomValue" (dict "root" . "name" $secret "key" "password") | b64enc }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "plux.labels" (dict "root" . "component" "ussd") | nindent 4 }}
+spec:
+  {{- if not $u.autoscaling.enabled }}
+  replicas: {{ $u.replicas }}
+  {{- end }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels:
+      {{- include "plux.selectorLabels" (dict "root" . "component" "ussd") | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include "plux.config.ussd" . | sha256sum }}
+        {{- include "plux.podAnnotations" $ctx | nindent 8 }}
+      labels:
+        {{- include "plux.labels" (dict "root" . "component" "ussd") | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "plux.ussdServiceAccountName" . }}
+      automountServiceAccountToken: false
+      # Running sessions are answered before the pod goes (DEP-061).
+      terminationGracePeriodSeconds: {{ include "plux.terminationGrace" . }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "plux.podSecurityContext" (dict "root" . "role" "ussd") | nindent 8 }}
+      {{- include "plux.scheduling" $ctx | nindent 6 }}
+      containers:
+        - name: plux
+          image: {{ include "plux.serverImage" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [serve, --config, /etc/plux/plux.yaml]
+          ports:
+            - {name: gateway, containerPort: 8447}
+          env:
+            {{- if $pg }}
+            - name: PLUX_USSD_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: {{ include "plux.ussdDBSecretName" . }}, key: password}
+            - name: PLUX_USSD_DATABASE_URL
+              value: "postgres://plux_ussd:$(PLUX_USSD_DB_PASSWORD)@{{ include "plux.pgName" . }}-rw.{{ .Release.Namespace }}.svc:5432/{{ .Values.postgresql.database }}?sslmode=verify-full&sslrootcert=/etc/plux/postgres/ca.crt"
+            {{- else }}
+            - name: PLUX_USSD_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "ussd.database.existingSecret is required when postgresql.mode is external" $u.database.existingSecret }}
+                  key: {{ $u.database.key }}
+            {{- end }}
+            {{- include "plux.valkeyEnv" . | nindent 12 }}
+            {{- include "plux.trustEnv" . | nindent 12 }}
+            {{- if eq .Values.signing.backend "vault" }}
+            - name: PLUX_SIGNING_VAULT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "ussd.vaultTokenSecret.name or signing.vault.tokenSecret.name is required when signing.backend is vault" (default .Values.signing.vault.tokenSecret.name $u.vaultTokenSecret.name) }}
+                  key: {{ if $u.vaultTokenSecret.name }}{{ $u.vaultTokenSecret.key }}{{ else }}{{ .Values.signing.vault.tokenSecret.key }}{{ end }}
+            {{- end }}
+            {{- with $u.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          # The role serves /livez and /readyz on the gateways' listener.
+          startupProbe:
+            httpGet: {path: /livez, port: gateway, scheme: {{ $scheme }}}
+            periodSeconds: 2
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: {path: /livez, port: gateway, scheme: {{ $scheme }}}
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: {path: /readyz, port: gateway, scheme: {{ $scheme }}}
+            periodSeconds: 5
+            failureThreshold: 2
+          lifecycle:
+            preStop:
+              sleep: {seconds: 5}
+          resources:
+            {{- toYaml $u.resources | nindent 12 }}
+          securityContext:
+            {{- include "plux.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            - {name: config, mountPath: /etc/plux/plux.yaml, subPath: plux.yaml, readOnly: true}
+            - {name: internal-tls, mountPath: /etc/plux/internal, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+            {{- if $u.tls.existingSecret }}
+            - {name: tls, mountPath: /etc/plux/tls, readOnly: true}
+            {{- end }}
+            {{- if $u.tls.clientCASecret }}
+            - {name: gateway-ca, mountPath: /etc/plux/gateway-ca, readOnly: true}
+            {{- end }}
+            {{- if eq .Values.signing.backend "file" }}
+            - {name: keys, mountPath: /var/lib/plux/keys}
+            {{- end }}
+            {{- include "plux.connectionMounts" . | nindent 12 }}
+            {{- with $u.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+        {{- with $u.extraContainers }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      volumes:
+        - name: config
+          configMap: {name: {{ $name }}}
+        - name: internal-tls
+          secret: {secretName: {{ include "plux.tlsSecretName" (dict "root" . "role" "ussd") }}}
+        - name: tmp
+          emptyDir: {sizeLimit: 256Mi}
+        {{- with $u.tls.existingSecret }}
+        - name: tls
+          secret: {secretName: {{ . }}}
+        {{- end }}
+        {{- with $u.tls.clientCASecret }}
+        - name: gateway-ca
+          secret: {secretName: {{ . }}, items: [{key: ca.crt, path: ca.crt}]}
+        {{- end }}
+        {{- if eq .Values.signing.backend "file" }}
+        - name: keys
+          emptyDir: {sizeLimit: 16Mi}
+        {{- end }}
+        {{- include "plux.connectionVolumes" . | nindent 8 }}
+        {{- with $u.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+---
+# The operators' gateways, apart from the API's service (DEP-061).
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "plux.labels" (dict "root" . "component" "ussd") | nindent 4 }}
+  {{- with $u.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ $u.service.type }}
+  {{- with $u.service.externalTrafficPolicy }}
+  externalTrafficPolicy: {{ . }}
+  {{- end }}
+  selector:
+    {{- include "plux.selectorLabels" (dict "root" . "component" "ussd") | nindent 4 }}
+  ports:
+    - {name: gateway, port: {{ $u.service.port }}, targetPort: gateway}
+---
+{{ include "plux.pdb" $ctx }}
+{{- if $u.autoscaling.enabled }}
+---
+{{ include "plux.hpa" $ctx }}
+{{- end }}
+{{- if $u.ingress.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "plux.labels" (dict "root" . "component" "ussd") | nindent 4 }}
+  {{- with $u.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with $u.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with $u.ingress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    {{- range $u.ingress.hosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          # The callbacks only: the probes are not for the gateways.
+          - path: {{ default "/ussd/v1/gateways" .path }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $name }}
+                port: {name: gateway}
+    {{- end }}
+{{- end }}
+{{- end }}

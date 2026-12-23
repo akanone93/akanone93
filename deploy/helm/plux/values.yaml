@@ -141,6 +141,7 @@ internalTLS:
     egress: ""
     builder: ""
     renderWorker: ""
+    ussd: ""
 
 # ── Server functions (FN-020) ──────────────────────────────────────────────
 functions:
@@ -485,6 +486,77 @@ renderWorker:
   podAnnotations: {}
   extraEnv: []
 
+# ── The ussd role: text channels (USSD-001, DEP-061) ───────────────────────
+# Off by default. docs/operations/ussd.md says how to switch it on.
+ussd:
+  enabled: false
+  # The enrolled server runtime this deployment is (USSD-031).
+  runtimeID: ""
+  # ISO 3166-1 code of the country the installation keeps its data in, such as
+  # "ET"; empty declares none (USSD-037, DEP-065).
+  dataResidencyRegion: ""
+  # Environment identifier to the SHA-256 of its first root file (SEC-051).
+  trustedRoots: {}
+  requireTrustedRoots: false
+  # Empty uses the api role's internal listener (mutual TLS, port 8443).
+  apiURL: ""
+  gatewayURL: ""
+  tls:
+    # A kubernetes.io/tls Secret for the listener the operators call; required
+    # in production.
+    existingSecret: ""
+    # A Secret with ca.crt: the authorities of the gateways' client
+    # certificates. They reach the role only past a TLS passthrough.
+    clientCASecret: ""
+  database:
+    # postgresql.mode cnpg: a kubernetes.io/basic-auth Secret (username
+    # plux_ussd, password); generated when empty.
+    passwordSecret: ""
+    # postgresql.mode external: a Secret with the connection URL of the role
+    # plux_ussd (postgres://plux_ussd:...?sslmode=verify-full).
+    existingSecret: ""
+    key: url
+  # The role's own Vault token, limited to the runtime's keys; empty uses
+  # signing.vault.tokenSecret.
+  vaultTokenSecret:
+    name: ""
+    key: token
+  # The operators' SMPP hosts the pods may connect to (DEP-062).
+  smpp: []
+  #  - cidr: 196.188.0.10/32
+  #    port: 2775
+  serviceAccount:
+    annotations: {}
+  replicas: 2
+  resources:
+    requests: {cpu: 250m, memory: 256Mi}
+    limits: {memory: 1Gi}
+  autoscaling: {enabled: false, minReplicas: 2, maxReplicas: 6, targetCPUUtilizationPercentage: 70}
+  podDisruptionBudget: {maxUnavailable: 1}
+  topologySpreadConstraints: []
+  affinity: {}
+  nodeSelector: {}
+  tolerations: []
+  podAnnotations: {}
+  extraEnv: []
+  config: {}
+  # A sidecar and its volumes, such as the PKCS#11 helper and its socket.
+  extraContainers: []
+  extraVolumes: []
+  extraVolumeMounts: []
+  # An operator's source address counts (USSD-011): a load balancer with
+  # externalTrafficPolicy Local keeps it, an HTTP proxy does not.
+  service: {type: ClusterIP, port: 8447, annotations: {}, externalTrafficPolicy: ""}
+  # Callbacks of the operators, apart from api.ingress. The role serves TLS, so
+  # tell the ingress class to speak HTTPS to it or to pass TLS through.
+  ingress:
+    enabled: false
+    className: ""
+    annotations: {}
+    hosts: []
+    #  - host: ussd.example.com
+    tls: []
+
 # ── Network isolation ──────────────────────────────────────────────────────
 networkPolicy:
   enabled: true
@@ -495,6 +567,10 @@ networkPolicy:
   # Who may reach the api role's public port. Empty allows any source, as a
   # public API must; set namespace or CIDR peers to narrow it.
   apiIngressFrom: []
+  # Who may reach the ussd role's gateway port: the ingress controller, or the
+  # operators' addresses when a load balancer keeps them. Empty allows nobody.
+  ussdIngressFrom:
+    - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: ingress-nginx}}
   # HTTPS from the api role and the worker to the internet (attestation
   # providers, OpenID Connect, Vault). Off by default so no data leaves the
   # installation (SEC-163); enable it explicitly with the egress list
@@ -508,6 +584,8 @@ networkPolicy:
   extraEgress:
     api: []
     worker: []
+    # The institution's delegates and the operators' HTTP endpoints.
+    ussd: []
     migrate: []
     # The PostgreSQL pods' backups to a store outside the cluster, and the
     # consistency marker Job (port 443 of a private S3 endpoint, for example).
