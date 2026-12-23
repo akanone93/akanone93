@@ -18,11 +18,11 @@ ON CONFLICT (app_id, environment_id, channel, day) DO UPDATE
        pushes = ussd_usage.pushes + EXCLUDED.pushes, sms_segments = ussd_usage.sms_segments + EXCLUDED.sms_segments;
 
 -- name: ListUsage :many
-SELECT u.*, e.name AS environment FROM ussd_usage u JOIN environments e ON e.id = u.environment_id
+SELECT u.*, e.key AS environment FROM ussd_usage u JOIN environments e ON e.id = u.environment_id
  WHERE u.organization_id = $1
    AND (sqlc.narg(app_id)::uuid IS NULL OR u.app_id = sqlc.narg(app_id)::uuid)
    AND u.day >= sqlc.arg(from_day)::date AND u.day <= sqlc.arg(to_day)::date
- ORDER BY u.day, u.app_id, e.name, u.channel
+ ORDER BY u.day, u.app_id, e.key, u.channel
  LIMIT sqlc.arg(row_limit);
 
 -- name: UpsertTestNumber :one

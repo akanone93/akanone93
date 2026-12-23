@@ -199,11 +199,11 @@ func (q *Queries) ListTestNumbers(ctx context.Context, arg ListTestNumbersParams
 }
 
 const listUsage = `-- name: ListUsage :many
-SELECT u.organization_id, u.app_id, u.environment_id, u.channel, u.day, u.sessions, u.screens, u.pushes, u.sms_segments, e.name AS environment FROM ussd_usage u JOIN environments e ON e.id = u.environment_id
+SELECT u.organization_id, u.app_id, u.environment_id, u.channel, u.day, u.sessions, u.screens, u.pushes, u.sms_segments, e.key AS environment FROM ussd_usage u JOIN environments e ON e.id = u.environment_id
  WHERE u.organization_id = $1
    AND ($2::uuid IS NULL OR u.app_id = $2::uuid)
    AND u.day >= $3::date AND u.day <= $4::date
- ORDER BY u.day, u.app_id, e.name, u.channel
+ ORDER BY u.day, u.app_id, e.key, u.channel
  LIMIT $5
 `
 
