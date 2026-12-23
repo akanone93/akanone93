@@ -11,3 +11,15 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[features]
+# Clock and random source that a test controls. Never enabled by a program.
+testing = []
+
+[dependencies]
+jiff = { version = "~1.1", default-features = false, features = ["std", "tzdb-bundle-always"] }
+uuid = { version = "~1.29", default-features = false, features = ["std", "v4"] }
+
+[dev-dependencies]
+kit-ids = { path = ".", features = ["testing"] }
+proptest = { version = "1", default-features = false, features = ["std"] }

@@ -1,0 +1,206 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Instants, business dates around midnight and summer time, and masks.
+#![allow(clippy::unwrap_used)]
+
+use kit_ids::{
+    BusinessDate, BusinessZone, CalendarDate, Clock, ClosingTime, FixedClock, IdError, Instant,
+    mask_account, mask_card, mask_name, mask_phone,
+};
+use proptest::prelude::*;
+
+fn date(zone: &str, closing: &str, at: &str) -> String {
+    let clock = FixedClock::new(Instant::parse(at).unwrap());
+    BusinessZone::parse(zone)
+        .unwrap()
+        .business_date(clock.now(), ClosingTime::parse(closing).unwrap())
+        .unwrap()
+        .to_string()
+}
+
+#[test]
+fn the_business_date_changes_at_midnight_or_closing_time_of_the_zone() {
+    let cases = [
+        (
+            "Africa/Addis_Ababa",
+            "00:00",
+            "2026-12-31T20:59:59.999Z",
+            "2026-12-31",
+        ),
+        (
+            "Africa/Addis_Ababa",
+            "00:00",
+            "2026-12-31T21:00:00.000Z",
+            "2027-01-01",
+        ),
+        (
+            "Africa/Addis_Ababa",
+            "18:00",
+            "2026-12-22T14:59:59.999Z",
+            "2026-12-22",
+        ),
+        (
+            "Africa/Addis_Ababa",
+            "18:00",
+            "2026-12-22T15:00:00.000Z",
+            "2026-12-23",
+        ),
+        (
+            "Asia/Kathmandu",
+            "00:00",
+            "2026-03-01T18:14:59.999Z",
+            "2026-03-01",
+        ),
+        (
+            "Asia/Kathmandu",
+            "00:00",
+            "2026-03-01T18:15:00.000Z",
+            "2026-03-02",
+        ),
+        (
+            "Pacific/Kiritimati",
+            "00:00",
+            "2026-03-01T10:00:00.000Z",
+            "2026-03-02",
+        ),
+        (
+            "America/New_York",
+            "00:00",
+            "2026-03-01T04:59:59.999Z",
+            "2026-02-28",
+        ),
+        // Summer time begins in London: 18:00 local is an hour earlier in UTC.
+        (
+            "Europe/London",
+            "18:00",
+            "2026-03-28T17:59:59.999Z",
+            "2026-03-28",
+        ),
+        (
+            "Europe/London",
+            "18:00",
+            "2026-03-29T17:00:00.000Z",
+            "2026-03-30",
+        ),
+        // The clock skips 01:00 to 02:00: a closing at 01:30 takes effect at 02:30 local.
+        (
+            "Europe/London",
+            "01:30",
+            "2026-03-29T01:29:59.999Z",
+            "2026-03-29",
+        ),
+        (
+            "Europe/London",
+            "01:30",
+            "2026-03-29T01:30:00.000Z",
+            "2026-03-30",
+        ),
+        // The clock shows 01:00 to 02:00 twice: the date changes once and does not go back.
+        (
+            "Europe/London",
+            "01:30",
+            "2026-10-25T00:29:59.999Z",
+            "2026-10-25",
+        ),
+        (
+            "Europe/London",
+            "01:30",
+            "2026-10-25T00:30:00.000Z",
+            "2026-10-26",
+        ),
+        (
+            "Europe/London",
+            "01:30",
+            "2026-10-25T01:10:00.000Z",
+            "2026-10-26",
+        ),
+    ];
+    for (zone, closing, at, want) in cases {
+        assert_eq!(date(zone, closing, at), want, "{zone} {closing} {at}");
+    }
+}
+
+#[test]
+fn unknown_zones_dates_and_times_are_refused() {
+    for name in ["", "Mars/Olympus", "europe/london", "+03:00", "Etc/Unknown"] {
+        assert_eq!(
+            BusinessZone::parse(name).err(),
+            Some(IdError::UnknownZone),
+            "{name}"
+        );
+    }
+    for text in [
+        "2026-12-22T09:15:04Z",
+        "2026-12-22T09:15:04.120+00:00",
+        "2026-12-22 09:15:04.120Z",
+        "2026-12-31T23:59:60.000Z",
+        "2026-02-29T00:00:00.000Z",
+    ] {
+        assert_eq!(Instant::parse(text), Err(IdError::Malformed), "{text}");
+    }
+    for text in ["2026-2-01", "2026-02-29", "20260201", "2026-02-01Z"] {
+        assert!(CalendarDate::parse(text).is_err() && BusinessDate::parse(text).is_err());
+    }
+    for text in ["24:00", "9:00", "09:00:00"] {
+        assert!(ClosingTime::parse(text).is_err(), "{text}");
+    }
+    assert_eq!(
+        CalendarDate::parse("2028-02-29").unwrap().to_string(),
+        "2028-02-29"
+    );
+}
+
+// Verifies: ARC-056.
+#[test]
+fn masks_have_the_documented_form_and_hide_short_values() {
+    let shown = |m: Result<kit_ids::Masked, IdError>| m.unwrap().to_string();
+    assert_eq!(shown(mask_phone("+251911223334")), "+251 91• ••• •34");
+    assert_eq!(shown(mask_phone("+12025550143")), "+1 20• ••• ••43");
+    assert_eq!(shown(mask_phone("+4412345678")), "+44 12• ••• 78");
+    assert_eq!(shown(mask_account("1000 2000 4821")), "•••• 4821");
+    assert_eq!(shown(mask_account("1234567")), "••••");
+    assert_eq!(shown(mask_card("4821")), "•••• 4821");
+    assert_eq!(shown(mask_name("Alemu  Bekele")), "Al• Be•");
+    assert_eq!(shown(mask_name("Al B \u{202E}Tesfaye")), "A• • Te•");
+}
+
+// Verifies: ARC-056.
+#[test]
+fn masks_refuse_what_they_do_not_know() {
+    for text in ["251911223334", "+0911223334", "+251 911223334", "+1234567"] {
+        assert!(mask_phone(text).is_err(), "{text}");
+    }
+    assert!(mask_account("").is_err() && mask_account("12/34").is_err());
+    assert!(mask_card("4111111111111111").is_err() && mask_card("482").is_err());
+    assert!(mask_name(" \u{200F} ").is_err());
+}
+
+proptest! {
+    #[test]
+    fn instants_round_trip(millis in 0_i64..4_000_000_000_000) {
+        let at = Instant::from_unix_millis(millis).unwrap();
+        prop_assert_eq!(Instant::parse(&at.to_string()), Ok(at));
+    }
+
+    #[test]
+    fn the_business_date_never_goes_back(
+        start in 1_700_000_000_000_i64..1_900_000_000_000, step in 0_i64..200_000_000,
+        hour in 0_u8..24, zone in prop::sample::select(vec![
+            "Europe/London", "Australia/Lord_Howe", "America/Santiago", "Africa/Casablanca",
+        ]),
+    ) {
+        let zone = BusinessZone::parse(zone).unwrap();
+        let closing = ClosingTime::parse(&format!("{hour:02}:30")).unwrap();
+        let at = |m| zone.business_date(Instant::from_unix_millis(m).unwrap(), closing).unwrap();
+        prop_assert!(at(start) <= at(start.saturating_add(step)));
+    }
+
+    // Verifies: ARC-056.
+    #[test]
+    fn a_masked_phone_keeps_at_most_four_digits_of_the_number(digits in "[1-9][0-9]{7,14}") {
+        let masked = mask_phone(&format!("+{digits}")).unwrap().to_string();
+        let national = masked.split_once(' ').unwrap().1;
+        prop_assert!(national.chars().filter(char::is_ascii_digit).count() <= 4);
+    }
+}
