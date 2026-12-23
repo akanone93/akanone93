@@ -33,11 +33,12 @@ import { routeOptions } from "../plugin-canvas/links.ts";
 import { LIST_TYPES } from "../plugin-canvas/list-preview.ts";
 import { setOverrideRecipe } from "../plugin-canvas/locale-overrides.ts";
 import { cubicPointsOf, setAnimationRecipe } from "../plugin-canvas/motion.ts";
-import { type Node, readPlugin } from "../plugin-canvas/plugin-model.ts";
+import { documentJson, type Node, readPlugin } from "../plugin-canvas/plugin-model.ts";
 import type { ScreenCost } from "../plugin-canvas/screen-costs.ts";
 import { uuidv7 } from "../plugin-canvas/screens.ts";
 import { type EditFn, type EditPageFn, findNode } from "../plugin-canvas/select/edits.ts";
 import { type NodeIndex, widgetCount } from "../plugin-canvas/select/tree.ts";
+import { stateTypes } from "../plugin-canvas/state-values.ts";
 import { setStyleRecipe } from "../plugin-canvas/theme-round-trip.ts";
 import type { PxlLanguage } from "../problems/use-validation.ts";
 import { rustEditorMessages } from "../rust-editor/rust-editor.messages.ts";
@@ -1805,6 +1806,16 @@ function ActionsPanel(p: DockProps & { ids: readonly string[] }) {
   const doc = id === undefined ? undefined : p.screenOf.get(id);
   const contents = useContents();
   const file = doc === undefined ? undefined : p.pathOf.get(doc);
+  const pageJson = file === undefined ? undefined : contents[file];
+  const states = useMemo(() => {
+    const plugin = p.documents?.find((d) => d.kind === "plugin");
+    const app = (p.sourceDocuments ?? p.appDocuments)?.find((d) => d.kind === "app");
+    return stateTypes({
+      app: app === undefined ? undefined : documentJson(app),
+      plugin: plugin === undefined ? undefined : (contents[plugin.path] ?? documentJson(plugin)),
+      page: pageJson,
+    });
+  }, [p.documents, p.sourceDocuments, p.appDocuments, contents, pageJson]);
   if (id === undefined || node === undefined || doc === undefined) {
     return <p className="text-body text-muted-foreground">{m.nothing}</p>;
   }
@@ -1816,7 +1827,8 @@ function ActionsPanel(p: DockProps & { ids: readonly string[] }) {
       routes={routes}
       canEdit={canEdit}
       apply={(recipe) => p.edit(doc, recipe)}
-      forms={formsOf(file === undefined ? undefined : contents[file]).map((f) => f.name)}
+      forms={formsOf(pageJson).map((f) => f.name)}
+      states={states}
     />
   );
 }
