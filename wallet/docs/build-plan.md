@@ -12,7 +12,7 @@ The plan has no state of its own: a requirement is finished when its row says `D
 | Packages | 84 |
 | Steps | 649 |
 | Requirements, with those of this file | 2,451 |
-| Operations | 1,020 |
+| Operations | 1,021 |
 | Movement types | 60 |
 | Page cards of portals and console | 222 |
 | Pages of the app | 154 |

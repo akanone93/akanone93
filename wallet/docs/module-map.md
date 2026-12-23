@@ -54,7 +54,7 @@ Each runs in its own process of the part `service`, or `staff` where noted.
 | [cards](modules/cards.md) | `CRD` | `card` | 1900–1949 | movement, wallets, connectors, parties, messages, reach (blocked categories) | Card life cycle, controls, online approval |
 | [lending](modules/lending.md) | `LND` | `lending` | 1950–1999 | movement, wallets, ledger, risk, consent, connectors, parties, messages | Loan products, application, schedule, collection |
 | [savings](modules/savings.md) | `SAV` | `savings` | 2000–2049 | movement, wallets, ledger, connectors, parties, messages | Goals, deposits, groups, insurance, investments view |
-| [agents](modules/agents.md) | `AGT` | `agent` | 2050–2099 | movement, wallets, parties, onboarding, risk, settlement, messages | Agent network, cash services, float, commission |
+| [agents](modules/agents.md) | `AGT` | `agent` | 2050–2099 | movement, wallets, parties, identity (payer codes for actions without money only), onboarding, risk, settlement, messages | Agent network, cash services, float, commission |
 | [merchants](modules/merchants.md) | `MER` | `merchant` | 2100–2149 | movement, wallets, parties, onboarding, risk, settlement, connectors, messages | Merchants, shops, tills, QR, links, refunds |
 | [business](modules/business.md) | `BUS` | `business` | 2150–2199 | movement, wallets, parties, identity, transfers, payments, guard, messages | Company users, approval rules, bulk payments, invoices |
 | [marketplace](modules/marketplace.md) | `MKT` | `market` | 2200–2249 | movement, wallets, ledger, merchants, consent, parties, messages | Partners, mini apps, offers, points |
@@ -64,7 +64,7 @@ Each runs in its own process of the part `service`, or `staff` where noted.
 | [reach](modules/reach.md) | `RCH` | `reach` | 2450–2499 | parties | Languages, accessibility, light mode, USSD, Islamic finance |
 | [operations](modules/operations.md) | `OPS` | `ops` (part `staff`) | 2500–2549 | every module of the cell, only with the pass of the staff person who asks | Staff work: search, queues, adjustments, approvals |
 | [reporting](modules/reporting.md) | `RPT` | `report` (part `staff`) | 2550–2599 | every module of the cell, only operations that return totals or rows without names | Regulatory, financial and management reports |
-| [migration](modules/migration.md) | `MIG` | `migration` (part `staff`) | 2600–2649 | parties, identity, wallets, ledger, movement, consent, transfers, connectors, messages. The program exists in the cell only from the first import to the end of hypercare | Import, linking, parallel use, launch |
+| [migration](modules/migration.md) | `MIG` | `migration` (part `staff`) | 2600–2649 | parties, identity, wallets, ledger, movement, consent, accounts, transfers, connectors, messages. The program exists in the cell only from the first import to the end of hypercare | Import, linking, parallel use, launch |
 
 ### Rules without a module of their own
 

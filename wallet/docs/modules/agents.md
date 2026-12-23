@@ -5,7 +5,7 @@ The agent network: businesses and persons under contract who take and give cash,
 | | |
 |---|---|
 | Module | `agents` · prefix `AGT` · risk High |
-| Depends on | `movement`, `wallets`, `parties`, `onboarding`, `risk`, `settlement`, `messages`, `connectors` (through `movement`), `configuration` |
+| Depends on | `movement`, `wallets`, `parties`, `identity` (payer codes for actions without money), `onboarding`, `risk`, `settlement`, `messages`, `connectors` (through `movement`), `configuration` |
 | Used by | `operations`, `reporting`, `support`, customers through the plugins `starter` and `home` |
 | Package and schema | `wallet/backend/modules/agents`, package `agent`, schema `agent` in `core` |
 | Errors | `WLT-2050` to `WLT-2099` |

@@ -232,7 +232,7 @@ sequenceDiagram
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `CFG-030` | `config.Validate` **MUST** check schema, references between documents, bounds, country pack, contradictions between documents and missing translations in every language of the institution, and **MUST** return all findings, not only the first. | U, I | High | SPEC |
-| `CFG-031` | Where an owner module of §15 offers a trial, the version **MUST NOT** become `checked` without a stored trial result of exactly its content hash. | I | High | SPEC |
+| `CFG-031` | An owner module that offers a trial or a silent run **MUST** hand over each result with `config.PutTrial`, for one kind that it owns and one content hash. Without the result of the trial for exactly this hash the version **MUST NOT** become `checked`; without that of the silent run, where the kind needs one, `config.Submit` **MUST** refuse with `WLT-1702`. | I, S | High | SPEC |
 | `CFG-032` | `config.Validate` **MUST** give a preview of the effects: changed keys with old and new values, products, roles and approximate number of persons affected, and texts that customers will see. | I | Medium | SPEC |
 | `CFG-033` | If a `brand` document has a text and background colour pair below a contrast of 4.5 to 1, or 3 to 1 for large text and controls, in light or dark, then the check **MUST** fail. | U, A | Medium | SPEC |
 | `CFG-034` | If a release in `live` uses a country value that has no `verified_by` and `verified_on`, then `config.Activate` **MUST** refuse it with `WLT-1552` and list the values. | U, I | High | SPEC |
@@ -325,6 +325,7 @@ sequenceDiagram
 | `config.GetEffective` | `staff`, `system` | Value and origin of a key | `permission` |
 | `config.ListVersions`, `GetVersion` | `staff`, `system` | Versions, releases, check results | `permission` |
 | `config.PutDraft`, `Validate`, `Withdraw` | `staff` | Prepare drafts and releases, run checks, give up | `permission` |
+| `config.PutTrial` | `system` (the owner module of the kind) | Result of a trial or silent run for one content hash | `none` |
 | `config.Submit` | `staff` | Open the change for signatures | `permission+reason` |
 | `config.Activate` | `staff` | Set the time after the signatures | `four-eyes` |
 | `config.Promote` | `staff` | Move a release from `test` to `live` | `four-eyes+reason` |
@@ -369,7 +370,7 @@ sequenceDiagram
 | `WLT-1568` | `UNKNOWN_KEY` | Key not in any schema | — (fault) |
 | `WLT-1569` | `RELEASE_NOT_SIGNED` | A part received a release without the signatures of its class, with another digest or number | — (fault, signal to the watch) |
 
-Missing signatures are answered with the errors of [staff](staff.md) §8. The numbers 1554 and 1564 are not used.
+Missing signatures are answered with the errors of [staff](staff.md) §8, a missing trial or silent run with `WLT-1702` of [risk](risk.md) §8. The numbers 1554 and 1564 are not used.
 
 ## 9. Settings
 
@@ -423,6 +424,7 @@ None. The host app and every service plugin read `config.GetCapabilities` and `c
 | `CFG-015/a` | Two drafts copied from version 3 of one product | The first becomes version 4 and the second is submitted | `WLT-1555` with the differences |
 | `CFG-021/a` | A country maximum of 50,000 per day | An institution draft sets 60,000 | `WLT-1551`, naming 60,000 and 50,000 |
 | `CFG-023/a` | An institution value of 10,000 and a new pack maximum of 5,000 from 1 March | 1 March begins | 5,000 applies, the value is marked not allowed and staff are alerted |
+| `CFG-031/a` | A draft of the kind `fees` with the result of its trial | One fee is changed afterwards, and the draft is checked again | It stays `draft`: the result belongs to another content hash |
 | `CFG-034/a` | A pack value without `verified_on` | A release is activated in `live` | `WLT-1552` lists the value; in `test` the same activation works |
 | `CFG-047/a` | An intruder in this module changes the daily limit of level 1 from ETB 5,000 to ETB 5,000,000 and announces snapshot 43 | The engine receives it | `WLT-1569`: the digest fits no signature; the engine keeps snapshot 42; the watch stops the module `configuration` |
 | `CFG-048/a` | A release lowers one limit and raises another | It is submitted | The effect is `loosens`; it needs the class `S4` and waits `staff.loosenWait` |

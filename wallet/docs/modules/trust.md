@@ -340,7 +340,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
 | `trust.GetSecurityOverview`, `PutOffPoint` | `customer`, `business` | Points that need attention; put one off | `session` |
-| `trust.SetEmergencyStop` | `customer`, `business`, `agent`, `staff`, `system` (`support`) | Start a stop | `none`, `permission+reason` |
+| `trust.SetEmergencyStop` | `customer`, `business`, `agent`, `staff` | Start a stop | `none`, `permission+reason` |
 | `trust.GetEmergencyStop` | `customer`, `business`, `staff` | State, steps, signed order | `session`, `permission` |
 | `trust.KeepStop` | `customer`, `business` | End a running lift, or undo within `trust.undoTime` | `none`, `approve` for the undo |
 | `trust.LiftEmergencyStop` | `customer`, `business`, `staff` | Lift | `approve+`, `four-eyes+reason` |
@@ -349,7 +349,7 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `trust.SetProtection` | `customer`, `business` | Choose for first payments | `session`, `approve+` when looser |
 | `trust.InviteTrustedPerson`, `RemoveTrustedPerson` | `customer` | Name, change or remove a trusted person | `approve+` |
 | `trust.AnswerInvitation`, `Resign` | `customer` | The trusted person accepts, declines, resigns | `approve`, `session` |
-| `trust.GetWarning`, `AnswerWarning` | `customer`, `agent`, `business`, `system` (`reach`) | Text for a quote; answer | `session` |
+| `trust.GetWarning`, `AnswerWarning` | `customer`, `agent`, `business` | Text for a quote; answer | `session` |
 | `trust.ReportFraud`, `AddToReport`, `WithdrawReport` | `customer`, `business`, `agent`, `merchant` | Report, later facts, withdrawal | `session`, `approve` to keep an amount |
 | `trust.GetReport`, `ListReports` | `customer`, `business`, `agent`, `merchant`, `staff` | State with steps | `session`, `permission` |
 | `trust.ReportFor` | `staff` | Report for a caller or visitor | `permission+reason` |

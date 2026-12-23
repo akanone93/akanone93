@@ -47,6 +47,14 @@ The separate review session for each step stays in both options. The core: `W0-0
 
 Latest ten, newest first; older notes move unchanged to `WORKLOG-archive.md`.
 
+### 2026-12-23 — Review along the critical paths
+
+- Followed through all documents: a payment, a change by staff, a new phone, a recovery, USSD, cash at an agent, a payout to a merchant.
+- Found and closed: what exactly a confirmation signs; who gives the second look; the text behind a PIN on USSD, its purpose and its maker; a new PIN tied to the present one; the exact amount with a payer code; two signatures at the guard for large payouts; the form of every code for a camera; payments by company software; the hand-over of a trial to `configuration`.
+- Every caller named in a table of operations is now compared with the [module map](docs/module-map.md) by computation; two entries were missing there, four callers were left over from an earlier design.
+- Reading test: six steps drawn at random name everything that is needed to build them, and all of it is defined.
+- Not proven: anything about running code.
+
 ### 2026-12-23 — Pages of all portals, build plan, consistency
 
 - Written: portal standard with extensions and a working sample, page cards of the operations portal, the business portal, the pages without a sign-in and the safety console; rights of staff, companies and shops tied to single operations; build plan with 9 waves, 84 packages and 649 steps.

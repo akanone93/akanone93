@@ -588,7 +588,7 @@ The screening of a payment has its own time limit, because the answer comes from
 | `risk.GetInformationRequest`, `AnswerInformationRequest` | `customer`, `agent`, `merchant`, `business` | Read and answer a request | `session` |
 | `risk.PutListEntry`, `ConfirmListEntry`, `EndListEntry` | `staff` | Block, allow and watch lists | `permission+reason`, `four-eyes+reason` |
 | `risk.FindListEntries` | `staff` | Search by ID or by the full account number, which is not shown back | `permission` |
-| `risk.TrialRules`, `StartSilentRun`, `StopSilentRun` | `staff`, `system` (`config`) | Trial and silent run of a checked version. Drafts, signatures and activation are operations of `config` for the kind `risk_rules` | `permission` |
+| `risk.TrialRules`, `StartSilentRun`, `StopSilentRun` | `staff` | Trial, and silent run of a checked version. Each result goes to `config.PutTrial`. Drafts, signatures and activation are operations of `config` for the kind `risk_rules` | `permission` |
 | `risk.GetRuleQuality` | `staff` | Report per rule | `permission` |
 | `risk.ApproveSuspicionReport` | `staff` | Second approval of a report of suspicion | `four-eyes+reason` |
 | `risk.GetSuspicionReport` | `staff`, `system` | Read; `reporting` takes it over and gives its report ID | `permission`, `none` |
