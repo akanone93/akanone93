@@ -5,7 +5,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { styleMessages } from "../style.messages.ts";
-import { all, i18n, labelled, mount, type } from "./harness.tsx";
+import { emptyValue } from "../value-defaults.ts";
+import { all, click, i18n, labelled, mount, type } from "./harness.tsx";
 
 const style = styleMessages(i18n);
 const offersToken = () => all(`[aria-label="${style.bindToken("v")}"]`).length > 0;
@@ -29,5 +30,17 @@ describe("[STU-062] what an editor offers, the compiler accepts", () => {
     const ed = await mount("duration", "v");
     type(labelled("v", "input"), "-3");
     expect(ed.value()).toBe(0);
+  });
+
+  test("a new list entry starts as a value of its type (E-A-p2-06)", async () => {
+    for (const [type, entry] of [
+      ["list<BarcodeFormat>", emptyValue("BarcodeFormat")],
+      ["list<list<string>>", []],
+    ] as const) {
+      const ed = await mount(type, "v");
+      click(all("button.prop-add")[0] as HTMLElement);
+      expect([type, ed.value()]).toEqual([type, [entry]]);
+      expect(entry).not.toBe("");
+    }
   });
 });

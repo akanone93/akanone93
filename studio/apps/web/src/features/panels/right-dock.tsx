@@ -95,6 +95,7 @@ import { ColorField, DecorationEditor, TextStyleEditor } from "./style-editors.t
 import { CodeTab, JsonTab, LocalisationTab, PerformanceTab } from "./tab-panels.tsx";
 import { tabMessages } from "./tabs.messages.ts";
 import { ThemeCard } from "./theme-card.tsx";
+import { emptyValue } from "./value-defaults.ts";
 import "./inspector.css";
 
 /** Milliseconds a PXL field waits after the last keystroke before the validator worker checks it (F9). */
@@ -485,7 +486,7 @@ function ListEditor(p: EditorProps) {
         className="prop-add"
         disabled={p.readOnly}
         onClick={() => {
-          set([...items, emptyItem(item)]);
+          set([...items, emptyValue(item)]);
           p.onEnd();
         }}
       >
@@ -494,12 +495,6 @@ function ListEditor(p: EditorProps) {
       </Button>
     </div>
   );
-}
-
-/** A new list item of `type`: an empty object for a value type, zero for a number, else an empty string. */
-function emptyItem(type: string): unknown {
-  const kind = editorKind(type, enumNames);
-  return kind === "object" ? {} : kind === "number" || kind === "int" ? 0 : kind === "bool" ? false : "";
 }
 
 /** A `WidgetState…` value: one state at a time, each edited as the type it holds (PC-21). */
