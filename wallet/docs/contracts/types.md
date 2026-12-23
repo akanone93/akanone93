@@ -57,6 +57,8 @@ An entity ID is a three-letter prefix, an underscore and 26 characters: a UUIDv7
 
 A **movement reference** is what people read, say and type: ten characters of Crockford Base32 and one check character, shown as `K7QM-4T2X-9PW`. It is unique within an institution. Entering it wrongly by one character or swapping two of them is detected.
 
+Short numbers that are only digits (for example of an outlet) never begin with 0 and end with a check digit by the method of Damm.
+
 The check character belongs to all codes of this kind (movement reference, receipt code, number of a complaint, reference of a company). Each character stands for its value from 0 to 31 in the alphabet `0123456789ABCDEFGHJKMNPQRSTVWXYZ`. Beginning with 0, for each character from left to right the sum is doubled and joined with the value by exclusive or. Doubling shifts by one bit to the left; if the result has six bits, it is joined with `100101` (binary) by exclusive or. The check character is the one that makes the sum over all characters 0.
 
 An entity without a prefix in the table is named by a plain UUIDv7.

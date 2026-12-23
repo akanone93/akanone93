@@ -35,6 +35,9 @@ pub mod __buffa {
         reg.register_json_any(super::__PPM_JSON_ANY);
         reg.register_json_any(super::__NAME_JSON_ANY);
         reg.register_json_any(super::__LOCATION_JSON_ANY);
+        reg.register_json_any(super::__FILE_PART_JSON_ANY);
+        reg.register_json_any(super::__FILE_HEAD_JSON_ANY);
+        reg.register_json_any(super::__CONFIRMATION_JSON_ANY);
         reg.register_json_ext(super::__buffa::ext::__DECLARATION_JSON_EXT);
     }
 }
@@ -64,5 +67,17 @@ pub use self::__buffa::view::NameOwnedView;
 pub use self::__buffa::view::LocationView;
 #[doc(inline)]
 pub use self::__buffa::view::LocationOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::FilePartView;
+#[doc(inline)]
+pub use self::__buffa::view::FilePartOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::FileHeadView;
+#[doc(inline)]
+pub use self::__buffa::view::FileHeadOwnedView;
+#[doc(inline)]
+pub use self::__buffa::view::ConfirmationView;
+#[doc(inline)]
+pub use self::__buffa::view::ConfirmationOwnedView;
 #[doc(inline)]
 pub use self::__buffa::register_types;

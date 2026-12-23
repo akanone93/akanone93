@@ -124,7 +124,7 @@ fn what_is_missing_unknown_or_malformed_is_refused_by_name() {
     );
     let failure = Failure::from(missing);
     assert_eq!(failure.code().to_string(), "WLT-0002");
-    assert_eq!(failure.values(), [("field", Shown::Term("wallet_id"))]);
+    assert_eq!(failure.values(), [("field", Shown::Field("wallet_id"))]);
 }
 
 // Verifies: ARC-007.
