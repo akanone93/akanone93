@@ -1,0 +1,14 @@
+{
+  "name": "@wallet/portal-operations",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "bun ../kit/tools/take.ts --check && bun ../kit/tools/policy.ts && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@wallet/portal-kit": "workspace:*",
+    "lucide-react": "1.94.0"
+  }
+}

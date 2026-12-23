@@ -20,7 +20,7 @@ Decisions, closed waves and the state of the specification. This file is changed
 
 | Packages | Session | Since |
 |---|---|---|
-| `W0-01`, `W0-02`, `W0-03` | Leading session with sub-agents, `claude/cool-cerf-suik3f` | 2026-12-23 |
+| `W0-01` to `W0-05`, `W0-10`, `W0-12`, `W0-13`, `W1-02` | Leading session with sub-agents, `claude/cool-cerf-suik3f` | 2026-12-23 |
 
 ## Decisions of the maintainer
 
@@ -30,6 +30,7 @@ Decisions, closed waves and the state of the specification. This file is changed
 | 2026-12-23 | Steps are merged into `plux3_cld` after checks and a separate review; the maintainer approves at the merge into `main` | `SCR-104`, [build plan](docs/build-plan.md) §3.4, §3.7 |
 | 2026-12-23 | The wallet sessions make the small entries in platform files themselves | CR-0001; CR-0002 without its part about CI |
 | 2026-12-23 | No CI for the wallet system until the maintainer says so | All checks run through `make`. Rows and parts of `W0-01.4` that need CI stay `WIP` |
+| 2026-12-23 | The paths of the wallet system and of the letter box may stand in the list of files that start no CI job | `ci/affected.json`; nothing else in CI |
 | 2026-12-23 | On USSD a small separate gateway, run by the institution, receives the typed PIN and encrypts it at once | CR-0007 is rewritten |
 | 2026-12-23 | Texts for customers come only from the translations of the platform; no package `wallet_identity` | CR-0009, CR-0010, contracts and modules are being adapted |
 

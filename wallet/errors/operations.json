@@ -1,0 +1,128 @@
+{
+  "module": "operations",
+  "range": [
+    2500,
+    2549
+  ],
+  "errors": [
+    {
+      "code": "WLT-2503",
+      "reason": "SEARCH_NOT_EXACT",
+      "when": "Value is not an accepted exact value",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2504",
+      "reason": "SEARCH_LIMIT",
+      "when": "Daily search limit reached",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2505",
+      "reason": "VIEW_REASON_INVALID",
+      "when": "No reason, or no matching open item",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2506",
+      "reason": "VIEW_EXPIRED",
+      "when": "View older than its lifetime",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2507",
+      "reason": "OWN_OR_RELATED_RECORD",
+      "when": "Own, relative or colleague record",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2508",
+      "reason": "PROTECTED_RECORD",
+      "when": "Protected person without the right",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2509",
+      "reason": "PROPOSAL_STALE",
+      "when": "Content or subject changed, or proposal lapsed",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2510",
+      "reason": "ITEM_CLAIMED",
+      "when": "Held by another person",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2511",
+      "reason": "OWN_DECISION",
+      "when": "Own subject, own earlier decision or self-approval",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2512",
+      "reason": "ADJUSTMENT_INVALID",
+      "when": "Pair, balance, evidence or case missing",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2513",
+      "reason": "ADJUSTMENT_FUNDS",
+      "when": "Available balance too low",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2514",
+      "reason": "USE_OTHER_CORRECTION",
+      "when": "Return, refund or reversal fits",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2516",
+      "reason": "NOTE_HAS_CUSTOMER_DATA",
+      "when": "Personal data in a shift note",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2517",
+      "reason": "TRAINING_NOT_HERE",
+      "when": "Training mode asked in `live`",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2518",
+      "reason": "EXPORT_NOT_AVAILABLE",
+      "when": "Expired or another person",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2519",
+      "reason": "CUSTOMER_NOT_PRESENT",
+      "when": "Assisted service without proof of presence",
+      "customer": "The request needs the person to be present with identification",
+      "note": null
+    },
+    {
+      "code": "WLT-2520",
+      "reason": "AMOUNT_NOT_CONFIRMED",
+      "when": "The own entry of the amount is missing, or the tries are used up",
+      "customer": null,
+      "note": "(staff)"
+    }
+  ]
+}

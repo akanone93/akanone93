@@ -703,8 +703,8 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-001` | Every requirement **MUST** be verified by each of its codes with the method of §1.1. The code of a test **MUST** follow from its file name or its marked step, so that one test counts for one code only. | U | Medium | SPEC |
-| `VER-002` | A test that proves a requirement **MUST** name its ID in the form of §1.2. Every acceptance example **MUST** be a test under its own ID with the values of the text. | U | Medium | SPEC |
+| `VER-001` | Every requirement **MUST** be verified by each of its codes with the method of §1.1. The code of a test **MUST** follow from its file name or its marked step, so that one test counts for one code only. | U | Medium | WIP |
+| `VER-002` | A test that proves a requirement **MUST** name its ID in the form of §1.2. Every acceptance example **MUST** be a test under its own ID with the values of the text. | U | Medium | WIP |
 | `VER-003` | Every test **MUST** create its own persons and data and **MUST** pass alone, beside all others and in any order. | U, I | Medium | SPEC |
 | `VER-004` | Suites under `wallet/test/` **MUST** use only published interfaces and `wallet/proofs`. A dependency on another crate **MUST** fail the build. | U | Medium | SPEC |
 | `VER-005` | Every error code that an operation can return **MUST** be caused by at least one test. A code that no test causes **MUST** fail the check. | U, C | Medium | SPEC |
@@ -713,10 +713,10 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-010` | `reqcheck` **MUST** judge by the results of a run on the same commit. A result without a commit, or of another commit, **MUST** count as missing. | U | High | SPEC |
-| `VER-011` | `reqcheck` **MUST** carry out every check of §3.2, write the output of §3.3 and end with its exit codes. | U | Medium | SPEC |
-| `VER-012` | A row **MUST** be accepted as `DONE` only if each of its codes has a passed test, or a review record for `R`. A skipped test, a test in quarantine and a test that did not run **MUST** count as missing. | U | High | SPEC |
-| `VER-013` | A row with the risk High **MUST** be accepted as `DONE` only with a review record of a separate session for this change and without an open finding. | U | High | SPEC |
+| `VER-010` | `reqcheck` **MUST** judge by the results of a run on the same commit. A result without a commit, or of another commit, **MUST** count as missing. | U | High | WIP |
+| `VER-011` | `reqcheck` **MUST** carry out every check of §3.2, write the output of §3.3 and end with its exit codes. | U | Medium | WIP |
+| `VER-012` | A row **MUST** be accepted as `DONE` only if each of its codes has a passed test, or a review record for `R`. A skipped test, a test in quarantine and a test that did not run **MUST** count as missing. | U | High | WIP |
+| `VER-013` | A row with the risk High **MUST** be accepted as `DONE` only with a review record of a separate session for this change and without an open finding. | U | High | WIP |
 | `VER-014` | For every check of §3.2 a faulty sample **MUST** exist, and a test **MUST** show that `reqcheck` finds its fault and nothing else. | U | Medium | SPEC |
 
 ### 16.3 Test data
@@ -732,7 +732,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-030` | Clock, random values and IDs **MUST** be given into every crate that uses them. A direct call outside the start of a program **MUST** fail the build. | U | Medium | SPEC |
+| `VER-030` | Clock, random values and IDs **MUST** be given into every crate that uses them. A direct call outside the start of a program **MUST** fail the build. | U | Medium | WIP |
 | `VER-031` | All programs, simulators and databases of a test installation **MUST** follow one simulated clock. When it is set forward, everything that falls due in between **MUST** happen in its order. | I, E | Medium | SPEC |
 | `VER-032` | A failed test **MUST** print its seed and simulated time, and **MUST** fail again when both are given to it. | U | Medium | SPEC |
 

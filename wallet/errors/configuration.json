@@ -1,0 +1,128 @@
+{
+  "module": "configuration",
+  "range": [
+    1550,
+    1599
+  ],
+  "errors": [
+    {
+      "code": "WLT-1550",
+      "reason": "DOCUMENT_INVALID",
+      "when": "Schema, reference or translation fault",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1551",
+      "reason": "BOUND_VIOLATED",
+      "when": "Less strict than a higher level",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1552",
+      "reason": "VALUE_UNVERIFIED",
+      "when": "Unverified legal value in `live`",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1553",
+      "reason": "VERSION_STATE",
+      "when": "The state does not allow the action",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1555",
+      "reason": "BASE_OUTDATED",
+      "when": "Based on a replaced version",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1556",
+      "reason": "ALREADY_SCHEDULED",
+      "when": "Another version of this document is scheduled",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1558",
+      "reason": "PACKAGE_INVALID",
+      "when": "Promotion package refused",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1559",
+      "reason": "CHECKLIST_INCOMPLETE",
+      "when": "Items open before `live`",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1560",
+      "reason": "INSTITUTION_STATE",
+      "when": "Transition not allowed",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1561",
+      "reason": "FUNCTION_SUSPENDED",
+      "when": "Function off during suspension or closing",
+      "customer": "This service is stopped at the moment. Money held can still be seen and withdrawn",
+      "note": null
+    },
+    {
+      "code": "WLT-1562",
+      "reason": "FEATURE_DEPENDENCY",
+      "when": "A needed feature or provider is missing",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1563",
+      "reason": "SECRET_IN_DOCUMENT",
+      "when": "A secret was put into a document",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1565",
+      "reason": "APP_UPDATE_REQUIRED",
+      "when": "App older than the minimum",
+      "customer": "Please update the app to continue",
+      "note": null
+    },
+    {
+      "code": "WLT-1566",
+      "reason": "BRAND_INCOMPLETE",
+      "when": "Asset missing or wrong for the build",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1567",
+      "reason": "INSTITUTION_EXISTS",
+      "when": "Code already used",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1568",
+      "reason": "UNKNOWN_KEY",
+      "when": "Key not in any schema",
+      "customer": null,
+      "note": "(fault)"
+    },
+    {
+      "code": "WLT-1569",
+      "reason": "RELEASE_NOT_SIGNED",
+      "when": "A part received a release without the signatures of its class, with another digest or number",
+      "customer": null,
+      "note": "(fault, signal to the watch)"
+    }
+  ]
+}

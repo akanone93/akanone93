@@ -1,0 +1,198 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+//! Entity IDs, references and numbers: round trips and refusals.
+#![allow(
+    clippy::unwrap_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects
+)]
+
+use kit_ids::{
+    Clock, FixedClock, IdError, Instant, MovementId, MovementReference, PartyId, PayerCode, Random,
+    RandomToken, SeededRandom, ShortNumber, SystemClock, SystemRandom, WalletNumber,
+};
+use proptest::prelude::*;
+
+const ALPHABET: &str = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+fn clock() -> FixedClock {
+    FixedClock::new(Instant::parse("2026-12-22T09:15:04.120Z").unwrap())
+}
+
+// Verifies: ARC-053.
+#[test]
+fn a_wrong_prefix_length_or_character_is_refused() {
+    let id = PartyId::new(&clock(), &SeededRandom::new(1)).to_string();
+    assert!(id.starts_with("pty_") && id.len() == 30);
+    let bad = [
+        id.replacen("pty", "mov", 1),
+        id.replacen('_', "-", 1),
+        id[..29].to_owned(),
+        format!("{id}0"),
+        id.to_ascii_uppercase(),
+        format!("pty_{}", id[4..].to_ascii_uppercase()),
+        format!("pty_{}i", &id[4..29]),
+        format!("pty_8{}", &id[5..]),
+        format!("pty_{}", "0".repeat(26)),
+        format!("{id} "),
+        String::new(),
+        "pty_é".to_owned(),
+    ];
+    for text in bad {
+        assert_eq!(PartyId::parse(&text), Err(IdError::Malformed), "{text}");
+    }
+    assert!(MovementId::parse(&id).is_err());
+}
+
+// Verifies: VER-030.
+#[test]
+fn ids_follow_only_the_given_clock_and_random_source() {
+    let make = || PartyId::new(&clock(), &SeededRandom::new(7));
+    assert_eq!(make(), make());
+    let early = FixedClock::new(Instant::from_unix_millis(1_000).unwrap());
+    assert!(PartyId::new(&early, &SeededRandom::new(9)) < make());
+    early.set(Instant::from_unix_millis(5_000).unwrap());
+    assert_eq!(early.now().unix_millis(), 5_000);
+}
+
+#[test]
+fn the_system_sources_give_time_and_differing_bytes() {
+    assert!(SystemClock.now().unix_millis() > 0);
+    let (mut a, mut b) = ([0_u8; 40], [0_u8; 40]);
+    SystemRandom.fill(&mut a);
+    SystemRandom.fill(&mut b);
+    assert_ne!(a, b);
+    assert_ne!(a[28..], [0_u8; 12]);
+}
+
+// Verifies: ARC-054.
+#[test]
+fn a_reference_is_shown_in_groups_and_read_in_either_case() {
+    let reference = MovementReference::new(&SeededRandom::new(3));
+    let shown = reference.to_string();
+    assert_eq!((shown.len(), &shown[4..5], &shown[9..10]), (13, "-", "-"));
+    for text in [
+        shown.clone(),
+        shown.replace('-', ""),
+        shown.to_ascii_lowercase(),
+    ] {
+        assert_eq!(MovementReference::parse(&text), Ok(reference));
+    }
+    for text in [
+        "",
+        "-",
+        &shown[..12],
+        &format!("-{shown}"),
+        &shown.replace('-', " "),
+    ] {
+        assert_eq!(MovementReference::parse(text), Err(IdError::Mistyped));
+    }
+}
+
+#[test]
+fn wallet_numbers_follow_the_documented_example_and_refuse_other_forms() {
+    let example = WalletNumber::parse("4719 3058 2684").unwrap();
+    assert_eq!(example.digits(), "471930582684");
+    assert_eq!(format!("{example:?}"), "WalletNumber(..)");
+    for text in [
+        "4719 30582684",
+        "04719305826",
+        "471930582684 ",
+        "47193058268a",
+    ] {
+        assert_eq!(WalletNumber::parse(text), Err(IdError::Malformed), "{text}");
+    }
+    assert_eq!(WalletNumber::parse("471930582685"), Err(IdError::Mistyped));
+}
+
+#[test]
+fn lengths_outside_the_forms_are_refused() {
+    let random = SeededRandom::new(1);
+    for length in [0, 5, 10] {
+        assert_eq!(ShortNumber::new(&random, length), Err(IdError::Length));
+    }
+    for length in [0, 5, 11] {
+        assert!(PayerCode::new(&random, length).is_err());
+    }
+    assert!(PayerCode::parse("12345").is_err() && PayerCode::parse("12345a").is_err());
+    let code = PayerCode::new(&random, 6).unwrap();
+    assert_eq!(
+        PayerCode::parse(code.reveal()).unwrap().reveal(),
+        code.reveal()
+    );
+    assert_eq!(format!("{code:?}"), "PayerCode(..)");
+}
+
+proptest! {
+    // Verifies: ARC-053.
+    #[test]
+    fn ids_round_trip(seed: u64, millis in 0_i64..4_000_000_000_000) {
+        let at = FixedClock::new(Instant::from_unix_millis(millis).unwrap());
+        let id = MovementId::new(&at, &SeededRandom::new(seed));
+        prop_assert_eq!(MovementId::parse(&id.to_string()), Ok(id));
+    }
+
+    #[test]
+    fn arbitrary_text_never_breaks_a_reader(text in ".{0,80}") {
+        let _ = (PartyId::parse(&text), MovementReference::parse(&text), WalletNumber::parse(&text));
+        let _ = (ShortNumber::parse(&text), RandomToken::parse(&text), Instant::parse(&text));
+    }
+
+    // Verifies: ARC-054.
+    #[test]
+    fn one_wrong_character_or_a_swap_is_mistyped(
+        seed: u64, place in 0_usize..11, other in 0_usize..32, second in 0_usize..11,
+    ) {
+        let reference = MovementReference::new(&SeededRandom::new(seed));
+        let text: Vec<char> = reference.to_string().chars().filter(|c| *c != '-').collect();
+        let read = |c: &[char]| MovementReference::parse(&c.iter().collect::<String>());
+        prop_assert_eq!(read(&text), Ok(reference));
+        let mut wrong = text.clone();
+        wrong[place] = ALPHABET.chars().nth(other).unwrap();
+        if wrong != text {
+            prop_assert_eq!(read(&wrong), Err(IdError::Mistyped));
+        }
+        let mut swapped = text.clone();
+        swapped.swap(place, second);
+        if swapped != text {
+            prop_assert_eq!(read(&swapped), Err(IdError::Mistyped));
+        }
+    }
+
+    #[test]
+    fn a_changed_or_swapped_digit_is_found(
+        seed: u64, length in 6_usize..=9, place in 0_usize..12, other in 0_u8..10,
+    ) {
+        let random = SeededRandom::new(seed);
+        let wallet = WalletNumber::new(&random);
+        let short = ShortNumber::new(&random, length).unwrap();
+        prop_assert_eq!(WalletNumber::parse(wallet.digits()), Ok(wallet.clone()));
+        prop_assert_eq!(ShortNumber::parse(short.digits()), Ok(short.clone()));
+        for (text, is_wallet) in [(wallet.digits(), true), (short.digits(), false)] {
+            let at = place % text.len();
+            let mut wrong = text.as_bytes().to_vec();
+            wrong[at] = b'0' + other;
+            let mut swapped = text.as_bytes().to_vec();
+            let left = place % (text.len() - 1);
+            swapped.swap(left, left + 1);
+            for changed in [wrong, swapped] {
+                if changed != text.as_bytes() {
+                    let changed = String::from_utf8(changed).unwrap();
+                    let refused = if is_wallet {
+                        WalletNumber::parse(&changed).is_err()
+                    } else {
+                        ShortNumber::parse(&changed).is_err()
+                    };
+                    prop_assert!(refused, "{}", changed);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn tokens_round_trip(seed: u64) {
+        let token = RandomToken::new(&SeededRandom::new(seed));
+        prop_assert_eq!(RandomToken::parse(&token.reveal()), Ok(token.clone()));
+    }
+}

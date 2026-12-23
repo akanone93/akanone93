@@ -57,8 +57,8 @@ A developer message in English is added only in the environment `test`.
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ARC-064` | A refusal because of a pass, statement, permit or certificate **MUST NOT** tell the caller which check failed. The details go to the records of the watch. | S | High | SPEC |
-| `ARC-060` | Every error **MUST** come from one registry in code, generated into a reference page and into the Dart and TypeScript clients. An unregistered code **MUST** fail the build. | U, C | Medium | SPEC |
+| `ARC-064` | A refusal because of a pass, statement, permit or certificate **MUST NOT** tell the caller which check failed. The details go to the records of the watch. | S | High | WIP |
+| `ARC-060` | Every error **MUST** come from one registry in code, generated into a reference page and into the Dart and TypeScript clients. An unregistered code **MUST** fail the build. | U, C | Medium | WIP |
 | `ARC-061` | Every error that a customer can meet **MUST** have a text in every language of the institution, with a next step. | U | Medium | SPEC |
 | `ARC-062` | An operation **MUST NOT** reveal whether a person, phone number, account or document exists to a caller who is not entitled to know it: the answer and its duration **MUST** be the same in both cases. | S | High | SPEC |
 | `ARC-063` | An error returned after money may have moved **MUST** carry the movement ID and **MUST** tell the caller to read its state. | F | High | SPEC |

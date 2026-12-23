@@ -1,0 +1,114 @@
+{
+  "module": "migration",
+  "range": [
+    2600,
+    2649
+  ],
+  "errors": [
+    {
+      "code": "WLT-2600",
+      "reason": "RUN_STATE",
+      "when": "Transition not allowed",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2601",
+      "reason": "TRIAL_MISSING",
+      "when": "No matching trials",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2602",
+      "reason": "RUN_ALREADY_ACTIVE",
+      "when": "Another run writes",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2603",
+      "reason": "REFERENCE_INVALID",
+      "when": "Missing or double source key",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2604",
+      "reason": "SOURCE_CHANGED",
+      "when": "Same key with other content",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2605",
+      "reason": "OLD_CODE_UNKNOWN",
+      "when": "Old code not in the table or expired",
+      "customer": "This code is no longer valid. Ask the merchant for the new one",
+      "note": null
+    },
+    {
+      "code": "WLT-2606",
+      "reason": "CARD_DATA_REFUSED",
+      "when": "A full card number in a file",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2607",
+      "reason": "BALANCE_MISMATCH",
+      "when": "Control totals differ",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2608",
+      "reason": "ROLLBACK_NOT_POSSIBLE",
+      "when": "Run accepted or customers already moved money",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2609",
+      "reason": "SWITCH_FAILED",
+      "when": "The switch did not finish",
+      "customer": "The move did not work. The old app still works. Try again later",
+      "note": null
+    },
+    {
+      "code": "WLT-2610",
+      "reason": "WAY_BACK_NOT_POSSIBLE",
+      "when": "Period passed or old system cannot take the movements",
+      "customer": "Going back is no longer possible. Contact the bank",
+      "note": null
+    },
+    {
+      "code": "WLT-2611",
+      "reason": "WAVE_NOT_READY",
+      "when": "Time, figure or checklist not met",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2612",
+      "reason": "MODE_CHANGE_DIFFERS",
+      "when": "Balances differ",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2613",
+      "reason": "DELETION_NOT_ALLOWED",
+      "when": "Retention or confirmation missing",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2614",
+      "reason": "SYSTEM_NOT_LEADING",
+      "when": "Action for a customer whose leading system is the other one",
+      "customer": "Please use the other app for this account",
+      "note": null
+    }
+  ]
+}

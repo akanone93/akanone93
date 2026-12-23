@@ -1,0 +1,156 @@
+{
+  "module": "cards",
+  "range": [
+    1900,
+    1949
+  ],
+  "errors": [
+    {
+      "code": "WLT-1900",
+      "reason": "CARD_STATE",
+      "when": "The state does not allow the action",
+      "customer": "This is not possible for this card now",
+      "note": null
+    },
+    {
+      "code": "WLT-1901",
+      "reason": "CARD_COUNT",
+      "when": "Too many live cards",
+      "customer": "The largest number of cards, with the list",
+      "note": null
+    },
+    {
+      "code": "WLT-1902",
+      "reason": "CARD_NOT_OFFERED",
+      "when": "Product, level or funding does not allow it",
+      "customer": "This card is not available, with how to qualify",
+      "note": null
+    },
+    {
+      "code": "WLT-1903",
+      "reason": "NAME_ON_CARD",
+      "when": "Name not one of the permitted forms",
+      "customer": "Choose one of the names shown",
+      "note": null
+    },
+    {
+      "code": "WLT-1904",
+      "reason": "DELIVERY_PLACE",
+      "when": "Address not verified or branch unknown",
+      "customer": "Choose a verified address or a branch",
+      "note": null
+    },
+    {
+      "code": "WLT-1905",
+      "reason": "ACTIVATION_FAILED",
+      "when": "Digits or card read do not match",
+      "customer": "The card could not be activated, with attempts left",
+      "note": null
+    },
+    {
+      "code": "WLT-1906",
+      "reason": "ACTIVATION_LOCKED",
+      "when": "Too many failures",
+      "customer": "Contact the bank to activate the card",
+      "note": null
+    },
+    {
+      "code": "WLT-1907",
+      "reason": "CARD_BLOCKED",
+      "when": "Freeze lifted on a blocked card",
+      "customer": "The bank blocked this card, with contact",
+      "note": null
+    },
+    {
+      "code": "WLT-1908",
+      "reason": "PROCESSOR_UNAVAILABLE",
+      "when": "No confirmation from the processor",
+      "customer": "The change was not made. Try again later",
+      "note": null
+    },
+    {
+      "code": "WLT-1909",
+      "reason": "SESSION_ENDED",
+      "when": "Secure session used or expired",
+      "customer": "Open the details again",
+      "note": null
+    },
+    {
+      "code": "WLT-1910",
+      "reason": "CARD_LIMIT_MAX",
+      "when": "Limit above the maximum",
+      "customer": "The largest limit",
+      "note": null
+    },
+    {
+      "code": "WLT-1911",
+      "reason": "SWITCH_ON_WAITING",
+      "when": "A switch-on is waiting",
+      "customer": "The time from which it applies, with cancel",
+      "note": null
+    },
+    {
+      "code": "WLT-1912",
+      "reason": "APPROVAL_CLOSED",
+      "when": "Online approval expired or answered",
+      "customer": "The payment was not confirmed. Start it again in the shop",
+      "note": null
+    },
+    {
+      "code": "WLT-1913",
+      "reason": "DISPUTE_NOT_ALLOWED",
+      "when": "Too late or payment not completed",
+      "customer": "This payment cannot be disputed, with contact",
+      "note": null
+    },
+    {
+      "code": "WLT-1914",
+      "reason": "DISPUTE_EXISTS",
+      "when": "A dispute is open",
+      "customer": "A dispute exists, with its state",
+      "note": null
+    },
+    {
+      "code": "WLT-1915",
+      "reason": "EVIDENCE_INVALID",
+      "when": "File type, size or count not accepted",
+      "customer": "The accepted files",
+      "note": null
+    },
+    {
+      "code": "WLT-1916",
+      "reason": "WALLET_PROVISIONING",
+      "when": "Card or phone cannot take the token",
+      "customer": "The card cannot be added on this phone",
+      "note": null
+    },
+    {
+      "code": "WLT-1917",
+      "reason": "OUTSIDE_CARD_REFUSED",
+      "when": "Name mismatch or card refused",
+      "customer": "This card cannot be used. A card in the own name is needed",
+      "note": null
+    },
+    {
+      "code": "WLT-1918",
+      "reason": "TOPUP_LIMIT",
+      "when": "A top-up limit would be exceeded",
+      "customer": "What is still possible, and from when more",
+      "note": null
+    },
+    {
+      "code": "WLT-1919",
+      "reason": "CARD_DEBT",
+      "when": "A new card or widening while a debt is open",
+      "customer": "The amount owed, with pay action",
+      "note": null
+    },
+    {
+      "code": "WLT-1920",
+      "reason": "GUARDIAN_ONLY",
+      "when": "A child widens a control",
+      "customer": "A parent or guardian must change this",
+      "note": null
+    }
+  ]
+}
