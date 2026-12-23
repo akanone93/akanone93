@@ -394,6 +394,34 @@ const (
 	USSDAdapterSwitched Action = "ussd.adapter_switched"
 )
 
+// The actions of the institution's side of a text channel and of what an app
+// permits there (USSD-020, USSD-025, USSD-026, ADR-0126, ADR-0127).
+const (
+	// USSDDelegateSet and USSDDelegateDeleted: a delegate of an app was
+	// configured, changed or removed. The entry names the fields that changed
+	// and never holds a secret (SEC-092).
+	USSDDelegateSet     Action = "ussd.delegate_set"
+	USSDDelegateDeleted Action = "ussd.delegate_deleted"
+	// USSDDelegateTested: someone made a test call. The entry says how it
+	// went and never which number was used.
+	USSDDelegateTested Action = "ussd.delegate_tested"
+	// USSDInstitutionKeyAdded and USSDInstitutionKeyRetired: a public key of
+	// the institution came into use or stops being used.
+	USSDInstitutionKeyAdded   Action = "ussd.institution_key_added"
+	USSDInstitutionKeyRetired Action = "ussd.institution_key_retired"
+	// USSDRiskLimitSet and USSDRiskLimitDeleted: what a sensitive action may
+	// move was changed or withdrawn.
+	USSDRiskLimitSet     Action = "ussd.risk_limit_set"
+	USSDRiskLimitDeleted Action = "ussd.risk_limit_deleted"
+	// USSDExceptionRequested, USSDExceptionApproved, USSDExceptionRevoked and
+	// USSDExceptionExpired: the life of an exception. One whose approval was
+	// refused counts as revoked.
+	USSDExceptionRequested Action = "ussd.exception_requested"
+	USSDExceptionApproved  Action = "ussd.exception_approved"
+	USSDExceptionRevoked   Action = "ussd.exception_revoked"
+	USSDExceptionExpired   Action = "ussd.exception_expired"
+)
+
 // The actions of server runtimes and of the keys they are given (USSD-031 to
 // USSD-033, ADR-0125). The first four are in the installation's own chain, the
 // others in the chain of the organisation whose key it is.

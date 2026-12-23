@@ -1206,6 +1206,19 @@ type InstallationSecret struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type InstitutionKey struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	DelegateID     pgtype.UUID
+	KeyUse         string
+	KeyID          string
+	PublicKey      []byte
+	NotBefore      pgtype.Timestamptz
+	RetiredAt      pgtype.Timestamptz
+	CreatedAt      pgtype.Timestamptz
+	CreatedBy      string
+}
+
 type LibraryAdoption struct {
 	AppID          pgtype.UUID
 	ItemID         pgtype.UUID
@@ -2175,6 +2188,74 @@ type UssdAdapterStatus struct {
 	Ready          bool
 	Problem        string
 	At             pgtype.Timestamptz
+}
+
+type UssdDelegate struct {
+	ID                pgtype.UUID
+	OrganizationID    pgtype.UUID
+	AppID             pgtype.UUID
+	EnvironmentID     pgtype.UUID
+	Purpose           string
+	Transport         string
+	Endpoint          string
+	FunctionName      string
+	ServerRoots       string
+	ClientCertificate string
+	Region            string
+	Enabled           bool
+	Version           int64
+	CreatedAt         pgtype.Timestamptz
+	UpdatedAt         pgtype.Timestamptz
+	CreatedBy         string
+	UpdatedBy         string
+}
+
+type UssdDelegateSecret struct {
+	DelegateID     pgtype.UUID
+	OrganizationID pgtype.UUID
+	Name           string
+	Ciphertext     []byte
+	WrappedKey     []byte
+	KeyID          string
+}
+
+type UssdException struct {
+	ID                   pgtype.UUID
+	OrganizationID       pgtype.UUID
+	AppID                pgtype.UUID
+	EnvironmentID        pgtype.UUID
+	Channel              string
+	Guards               []string
+	Factors              []string
+	AcceptUnknownSimSwap bool
+	Reason               string
+	ExpiresAt            pgtype.Timestamptz
+	State                string
+	ApprovalRequestID    pgtype.UUID
+	RequestedBy          string
+	RequestedAt          pgtype.Timestamptz
+	ApprovedBy           string
+	ApprovedAt           pgtype.Timestamptz
+	EndedBy              string
+	EndedReason          string
+	EndedAt              pgtype.Timestamptz
+	Version              int64
+}
+
+type UssdRiskLimit struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	Operation      *string
+	Currency       string
+	MaxAmount      string
+	MaxPerDay      int64
+	ReducedAmount  string
+	ReducedPerDay  int64
+	Version        int64
+	UpdatedAt      pgtype.Timestamptz
+	UpdatedBy      string
 }
 
 type UssdSetting struct {
