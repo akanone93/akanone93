@@ -310,7 +310,7 @@ fn a_free_movement_shows_what_is_waived_and_how_many_are_left() {
     let third = quote(&fees, 2);
     assert_eq!(third.free.as_ref().unwrap().left, 0);
     assert_eq!(line(&third, "transfer_fee", Payer::Source), Some(150));
-    assert!(third.waived.is_empty());
+    assert_eq!(third.waived, []);
     let taxed = quote(&with_free(true), 0);
     assert_eq!(taxed.waived[0].account, Some(code("5300")));
     assert_eq!(line(&taxed, "service", Payer::Institution), Some(26));

@@ -10,9 +10,11 @@
 mod calculate;
 mod choose;
 mod code;
+mod commission;
 mod condition;
 mod curve;
 mod error;
+mod exchange;
 mod facts;
 mod fee_list;
 mod fees;
@@ -27,8 +29,14 @@ pub use calculate::{
     FreeMovements, LineKind, Price, PriceLine, PriceRequest, Refund, WaivedCharge, give_back, price,
 };
 pub use code::Code;
+pub use commission::{
+    CheckedCommission, Commission, CommissionBase, CommissionLine, CommissionPlan,
+    CommissionRequest, CommissionRule, CommissionShares, PairSoFar, Receiver, Withheld,
+    Withholding, take_back,
+};
 pub use condition::{Condition, Truth};
 pub use error::{LimitRefusal, PricingError, PricingRefusal, Reached};
+pub use exchange::{CheckedMargins, ExchangeQuote, MarginRule, MarginSet, MidRate, exchange};
 pub use facts::{CodeField, Facts, NEVER, NumberField};
 pub use fee_list::{FeeList, FeeListEntry, FeeListTax, fee_list};
 pub use fees::{

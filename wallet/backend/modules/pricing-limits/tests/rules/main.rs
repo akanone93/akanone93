@@ -11,6 +11,8 @@
     reason = "tests may stop"
 )]
 
+mod commission;
+mod exchange;
 mod fees;
 mod price;
 mod support;

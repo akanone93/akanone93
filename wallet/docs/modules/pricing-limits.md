@@ -109,7 +109,7 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `PRL-010` | Commission **MUST** be calculated when the movement completes and booked in the same transaction, one line per receiver. | I | High | SPEC |
-| `PRL-011` | The shares of all receivers plus withholding tax **MUST** equal the total commission for every amount. | P | High | SPEC |
+| `PRL-011` | The shares of all receivers plus withholding tax **MUST** equal the total commission for every amount. | P | High | WIP |
 | `PRL-012` | If a movement is reversed, then its commission **MUST** be taken back as the plan states. If the receiver's balance is too low, the rest is deducted from later commission. | I, P | High | SPEC |
 | `PRL-013` | The plan **MUST** be able to exclude movements that look split to earn more commission: several movements of the same pair within a period count as one for the band. | U, I | High | SPEC |
 
@@ -117,9 +117,9 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRL-020` | A rate given in a quote **MUST** stay fixed until the quote expires and **MUST** show the rate, the margin or fee in money, and the amount received. | U, E | High | SPEC |
+| `PRL-020` | A rate given in a quote **MUST** stay fixed until the quote expires and **MUST** show the rate, the margin or fee in money, and the amount received. | U, E | High | WIP |
 | `PRL-021` | If the newest rate of a pair is older than `pricing.rateMaxAge`, or differs from the previous one by more than `pricing.rateMaxJump`, then quotes in this pair **MUST** be refused with `WLT-1205` until staff confirm or a normal rate arrives. | F, U | High | SPEC |
-| `PRL-022` | An inverse rate **MUST** be calculated from the same mid rate, so that changing money forth and back never gives a gain. | P | High | SPEC |
+| `PRL-022` | An inverse rate **MUST** be calculated from the same mid rate, so that changing money forth and back never gives a gain. | P | High | WIP |
 | `PRL-023` | The open position per currency **MUST** be shown to staff and **MUST** raise an alert above `pricing.positionLimit`. | I | Medium | SPEC |
 
 ### 5.4 Limits
