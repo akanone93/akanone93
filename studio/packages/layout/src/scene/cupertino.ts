@@ -377,11 +377,31 @@ function clearIds(box: RenderObject): void {
   box.visitChildren(clearIds);
 }
 
+/**
+ * The index of the segment a sliding control highlights, -1 for none: a document names it by its value among `values`,
+ * a scene by its index. A momentary control highlights none (`_Segment.shouldHighlightContent`).
+ */
+function highlightedSegment(props: SceneNode["props"]): number {
+  const grouped = props["groupValue"];
+  if (props["isMomentary"] === true) {
+    return -1;
+  }
+  if (Array.isArray(props["values"])) {
+    return grouped === undefined ? -1 : props["values"].indexOf(grouped);
+  }
+  return grouped === undefined ? 0 : typeof grouped === "number" ? grouped : -1;
+}
+
 function buildSlidingSegmentedControl(node: SceneNode, ctx: CupertinoContext): RenderBox {
-  const grouped = node.props["groupValue"];
-  const highlighted = grouped === undefined ? 0 : typeof grouped === "number" ? grouped : -1;
+  const highlighted = highlightedSegment(node.props);
   const segments = (node.children ?? []).map((child, index) => {
     const style = { fontSize: kSlidingSegmentFontSize };
+    // The copy that only holds the highlighted width is built first: a text is drawn in the style it was built in last.
+    const highlightedContent = ctx.build(
+      withDefaultText(child, { ...style, fontWeight: kSlidingSegmentHighlightedFontWeight }),
+      ctx.text,
+    );
+    clearIds(highlightedContent);
     const content = ctx.build(
       withDefaultText(child, {
         ...style,
@@ -389,11 +409,6 @@ function buildSlidingSegmentedControl(node: SceneNode, ctx: CupertinoContext): R
       }),
       ctx.text,
     );
-    const highlightedContent = ctx.build(
-      withDefaultText(child, { ...style, fontWeight: kSlidingSegmentHighlightedFontWeight }),
-      ctx.text,
-    );
-    clearIds(highlightedContent);
     return cupertinoSlidingSegment({ content, highlightedContent, textDirection: ctx.textDirection });
   });
   const padding = node.props["padding"];
