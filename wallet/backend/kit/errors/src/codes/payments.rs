@@ -63,6 +63,8 @@ impl Payments {
     pub const CODE_NOT_SUPPORTED: Self = Self(Registered::plain(Code::registered(1870, "CODE_NOT_SUPPORTED")));
     /// `WLT-1871` `TIP_NOT_ALLOWED`.
     pub const TIP_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1871, "TIP_NOT_ALLOWED")));
+    /// `WLT-1872` `DEBIT_NOT_RECLAIMABLE`.
+    pub const DEBIT_NOT_RECLAIMABLE: Self = Self(Registered::plain(Code::registered(1872, "DEBIT_NOT_RECLAIMABLE")));
 
     /// Every code of the module, by number.
     pub const ALL: &[Code] = &[
@@ -88,6 +90,7 @@ impl Payments {
         Code::registered(1869, "CODE_NOT_PAYABLE"),
         Code::registered(1870, "CODE_NOT_SUPPORTED"),
         Code::registered(1871, "TIP_NOT_ALLOWED"),
+        Code::registered(1872, "DEBIT_NOT_RECLAIMABLE"),
     ];
 
     /// The code without its values.

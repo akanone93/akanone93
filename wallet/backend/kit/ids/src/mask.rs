@@ -105,11 +105,16 @@ pub fn mask_card(last_four: &str) -> Result<Masked, IdError> {
     Ok(Masked(format!("•••• {last_four}")))
 }
 
-/// Characters that are not seen but can change how the rest is shown.
+/// Characters that are not seen but can take the place of others or change how they are shown: the
+/// default ignorable ones of Unicode, and control characters.
 fn invisible(c: char) -> bool {
     c.is_control()
-        || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}'
-            | '\u{2060}'..='\u{2069}' | '\u{FEFF}')
+        || matches!(c, '\u{AD}' | '\u{34F}' | '\u{61C}' | '\u{115F}' | '\u{1160}'
+            | '\u{17B4}' | '\u{17B5}' | '\u{180B}'..='\u{180F}' | '\u{200B}'..='\u{200F}'
+            | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{206F}' | '\u{3164}'
+            | '\u{FE00}'..='\u{FE0F}' | '\u{FEFF}' | '\u{FFA0}' | '\u{FFF0}'..='\u{FFF8}'
+            | '\u{1BCA0}'..='\u{1BCA3}' | '\u{1D173}'..='\u{1D17A}'
+            | '\u{E0000}'..='\u{E0FFF}')
 }
 
 /// Masks a name as `Al• Be•`: of each part at most two characters and never the whole part.

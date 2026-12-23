@@ -4,7 +4,7 @@
 //! Exchange rates.
 
 use crate::rounding::divide_half_even;
-use crate::{Currency, Money, MoneyError, decimal};
+use crate::{Currency, Instant, Money, MoneyError, decimal};
 
 const DECIMALS: u8 = 12;
 
@@ -16,12 +16,12 @@ pub struct Rate {
     quote: Currency,
     // The value multiplied by ten to the power of `DECIMALS`; always above zero.
     scaled: i128,
-    valid_until_unix_ms: i64,
+    valid_until: Instant,
 }
 
 impl Rate {
-    /// Reads a rate from its decimal text, for example `57.125`. The end is given in milliseconds
-    /// since 1970-01-01T00:00:00Z.
+    /// Reads a rate from its decimal text, for example `57.125`, and takes the moment at which
+    /// it ends.
     ///
     /// # Errors
     ///
@@ -32,7 +32,7 @@ impl Rate {
         base: Currency,
         quote: Currency,
         value: &str,
-        valid_until_unix_ms: i64,
+        valid_until: Instant,
     ) -> Result<Self, MoneyError> {
         if base == quote {
             return Err(MoneyError::CurrencyMismatch);
@@ -45,7 +45,7 @@ impl Rate {
             base,
             quote,
             scaled,
-            valid_until_unix_ms,
+            valid_until,
         })
     }
 
@@ -61,10 +61,10 @@ impl Rate {
         self.quote
     }
 
-    /// The end of the rate in milliseconds since 1970-01-01T00:00:00Z.
+    /// The moment at which the rate ends.
     #[must_use]
-    pub const fn valid_until_unix_ms(self) -> i64 {
-        self.valid_until_unix_ms
+    pub const fn valid_until(self) -> Instant {
+        self.valid_until
     }
 
     /// Writes the value as decimal text in its shortest form. Reading it again gives the same rate.
@@ -76,23 +76,23 @@ impl Rate {
 
     /// Whether the rate counts at the given moment. At the moment of its end it no longer does.
     #[must_use]
-    pub const fn is_valid_at(self, unix_ms: i64) -> bool {
-        unix_ms < self.valid_until_unix_ms
+    pub fn is_valid_at(self, at: Instant) -> bool {
+        at < self.valid_until
     }
 
-    /// Converts an amount of `base` into `quote`, rounded half to even once. `at_unix_ms` is the
-    /// moment for which the rate has to count.
+    /// Converts an amount of `base` into `quote`, rounded half to even once. `at` is the moment
+    /// for which the rate has to count.
     ///
     /// # Errors
     ///
     /// [`MoneyError::CurrencyMismatch`] if the amount is not in `base`,
     /// [`MoneyError::RateExpired`] from the end of the rate on, and [`MoneyError::Overflow`] if the
     /// result is too large.
-    pub fn convert(self, amount: Money, at_unix_ms: i64) -> Result<Money, MoneyError> {
+    pub fn convert(self, amount: Money, at: Instant) -> Result<Money, MoneyError> {
         if amount.currency() != self.base {
             return Err(MoneyError::CurrencyMismatch);
         }
-        if !self.is_valid_at(at_unix_ms) {
+        if !self.is_valid_at(at) {
             return Err(MoneyError::RateExpired);
         }
         let units = self
@@ -125,18 +125,22 @@ mod tests {
 
     const END: i64 = 1_000;
 
+    fn moment(unix_millis: i64) -> Instant {
+        Instant::from_unix_millis(unix_millis).unwrap()
+    }
+
     fn currency(code: &str) -> Currency {
         Currency::parse(code).unwrap()
     }
 
     fn rate(base: &str, quote: &str, value: &str) -> Result<Rate, MoneyError> {
-        Rate::parse(currency(base), currency(quote), value, END)
+        Rate::parse(currency(base), currency(quote), value, moment(END))
     }
 
     fn convert(base: &str, quote: &str, value: &str, units: i64) -> Result<i64, MoneyError> {
         let amount = Money::new(currency(base), units);
         rate(base, quote, value)?
-            .convert(amount, END - 1)
+            .convert(amount, moment(END - 1))
             .map(Money::minor_units)
     }
 
@@ -208,11 +212,17 @@ mod tests {
     fn another_currency_and_an_ended_rate_are_refused() {
         let rate = rate("USD", "ETB", "57.125").unwrap();
         let birr = Money::new(currency("ETB"), 100);
-        assert_eq!(rate.convert(birr, 0), Err(MoneyError::CurrencyMismatch));
+        assert_eq!(
+            rate.convert(birr, moment(0)),
+            Err(MoneyError::CurrencyMismatch)
+        );
         let dollars = Money::new(currency("USD"), 100);
-        assert!(rate.convert(dollars, END - 1).is_ok());
-        for moment in [END, END + 1, i64::MAX] {
-            assert_eq!(rate.convert(dollars, moment), Err(MoneyError::RateExpired));
+        assert!(rate.convert(dollars, moment(END - 1)).is_ok());
+        assert_eq!(rate.valid_until(), moment(END));
+        for late in [END, END + 1, 4_000_000_000_000] {
+            assert!(!rate.is_valid_at(moment(late)));
+            let answer = rate.convert(dollars, moment(late));
+            assert_eq!(answer, Err(MoneyError::RateExpired));
         }
     }
 
@@ -227,7 +237,7 @@ mod tests {
         #[test]
         fn writing_and_reading_gives_the_same_rate(value in "[1-9][0-9]{0,20}(\\.[0-9]{1,12})?") {
             let rate = rate("USD", "ETB", &value).unwrap();
-            let again = Rate::parse(rate.base(), rate.quote(), &rate.value_text(), END);
+            let again = Rate::parse(rate.base(), rate.quote(), &rate.value_text(), rate.valid_until());
             prop_assert_eq!(again, Ok(rate));
         }
 

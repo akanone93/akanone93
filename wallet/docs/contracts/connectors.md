@@ -187,7 +187,7 @@ A class that says "nothing was executed" needs certainty. Where the contract of 
 2. The program passes the key or the number on as the reference in the external system, so that enquiry, callback and statement can be matched, and the gate finds it at the registered place.
 3. A program makes one attempt per call and never repeats a request by itself. Repeats are started by the wallet system: without money after `not_sent` or `busy`, with money only after `not_sent` with nothing written.
 4. After `unknown` only enquiries follow. An enquiry names the request with `Enquiry` and never executes it. Sending the request again is not an enquiry, even if the external system would answer with the first result, because the repeat could execute a payment that has been given up.
-5. "The external system does not know this request" is proof only when `not_found_after` has passed since `last_sent_at`, `kept_for` has not passed since `first_sent_at`, and with money also `not_after` has passed or the external system can no longer execute it. The answer is then `not_sent` with `NOT_KNOWN`; otherwise `unknown` with `NOT_KNOWN_YET`, and always so if `was_accepted` is true.
+5. "The external system does not know this request" is proof only when `not_found_after` has passed since `last_sent_at`, with money since the later of `last_sent_at` and `not_after`, because the gate may let the request out until `not_after`; and when `kept_for` has not passed since `first_sent_at`. The answer is then `not_sent` with `NOT_KNOWN`; otherwise `unknown` with `NOT_KNOWN_YET`, and always so if `was_accepted` is true.
 6. An operation without an enquiry is declared `statement_only`. Its unknown requests wait for the statement, settlement report or delivery report.
 7. Some protocols, such as those of card switches, have no enquiry but a reversal that undoes a request whose answer was lost and that may be repeated until it is confirmed. The operation is then declared `reversal`. The confirmation proves that nothing stands, and the answer is `refused`; until then it is `unknown`.
 8. An enquiry about a finished request gives the same answer for `kept_for`, which is at least 24 h.
@@ -470,6 +470,7 @@ Operations, callbacks, time-outs, features and special values of each type stand
 | [24](connector-types.md#24-file_scan) | `file_scan` | Scanner for malware | `support`, `onboarding`, `business` |
 | [25](connector-types.md#25-assistant) | `assistant` | Language model | `support` |
 | [26](connector-types.md#26-file_delivery) | `file_delivery` | Servers of companies and authorities | `business`, `reporting` |
+| [27](connector-types.md#27-tax_documents) | `tax_documents` | Tax authority that registers invoices and receipts | `business`, `merchants` |
 
 ## 11. Which types an institution needs
 

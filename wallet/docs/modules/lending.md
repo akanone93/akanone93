@@ -273,6 +273,7 @@ where `D_k` are amounts paid to the borrower, `C_l` all amounts the borrower mus
 | `LND-004` | The module **MUST NOT** list or accept, on a channel named by a condition of `lending.appStoreRules`, a product whose yearly cost can exceed the condition's cost or whose whole amount can fall due within its days; it **MUST** offer the product on the other channels and answer `WLT-1971` to a direct call. | U, S, E | High | SPEC |
 | `LND-005` | A loan **MUST** keep the product version of its offer to the end, also when a newer version becomes active; withdrawing a product **MUST** stop new applications only. | I | High | SPEC |
 | `LND-006` | If an application, offer or loan would take a party's outstanding principal of an exposure group, or of all products, above the limit, then the module **MUST** reduce the offered amount to the rest, or refuse with `WLT-1953` when the rest is below the product minimum. | P, I | High | SPEC |
+| `LND-009` | The yearly cost **MUST** be worked out by the method that the pack names (`loans.yearlyCostMethod`: `effective` of §4.2, or `nominal`, the periodic rate times the periods of a year), and offer, contract and advertisement **MUST** name the method. | U, P | High | SPEC |
 | `LND-007` | When several offers or payouts of one party run at the same time, the module **MUST** reserve exposure under a lock of the party, so that the limits of `LND-006` are never exceeded. | P, I, F | High | SPEC |
 
 ### 5.2 Application

@@ -593,6 +593,7 @@ Deadlines are values of the country pack. The record of the incident computes ea
 | Central bank or supervisor | I1, and what the pack names | `incidents.supervisorHours` |
 | Payment networks, banks, card processor | What concerns their side | As the contract says; at once if money can still be stopped |
 | Fraud office or police | Fraud and break-in | `incidents.fraudReportHours` |
+| Any receiver of a further step, for example an interim or final report | The same incident | `incidents.steps` (`CNS-085`) |
 | Owner of the plugin platform, other institutions of the installation | Signs that concern them, without names of persons or institutions | 1 h |
 
 ### 8.4 Contact list

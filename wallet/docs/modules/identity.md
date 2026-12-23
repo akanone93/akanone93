@@ -704,6 +704,7 @@ Each question carries level and age of the phone, channel, city and country, met
 | `IDN-106` | `identity.ConfirmPerson` **MUST** need an identity document, the presence of the person and the code on the person's own phone, or the own number where there is no app. It is good once, within `identity.confirmationLifetime`. Agents **MUST** be accepted only as `identity.confirmers` and `identity.agentConfirmationsPerDay` allow. | S, E | High | SPEC |
 | `IDN-107` | A telephone call, a video call, a voice, a picture of a document or an e-mail **MUST NOT** count as a proof or lead to `review`. An operation that records one **MUST NOT** exist. | S, R | High | SPEC |
 | `IDN-130` | For a child with a guardian, every phone, the first PIN and a recovery **MUST** also need evidence from the guardian's app within `identity.requestLifetime`, which the PIN service checks as well (`WLT-1432`). | E, S | High | SPEC |
+| `IDN-131` | A way of proof that the pack forbids (`authentication.factorsForbidden`) **MUST NOT** be offered or accepted in sign-in, approval, enrolment or recovery. If no other permitted way remains for a purpose, then the pack **MUST** be refused at its check, not the customer at the moment of need. | U, E, S | High | SPEC |
 
 ### 5.9 Protection and faults
 
@@ -722,17 +723,17 @@ Each question carries level and age of the phone, channel, city and country, met
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `identity.StartSignIn`, `AddProof`, `CompleteSignIn` | `customer` | Begin a sign-in, hand in a proof of §4.6, finish | `none` |
-| `identity.SendCode` | `customer` | Code by SMS | `none` |
-| `identity.GetChallenge` | `customer` | One-time number and public key for an envelope, in the app and on USSD, or for a passkey | `none` |
+| `identity.StartSignIn`, `AddProof`, `CompleteSignIn` | `public` | Begin a sign-in, hand in a proof of §4.6, finish. When all proofs are right and `WLT-1371` stands in the way, the answer names the phones to choose from | `none` |
+| `identity.SendCode` | `public` | Code by SMS | `none` |
+| `identity.GetChallenge` | `public` | One-time number and public key for an envelope, in the app and on USSD, or for a passkey | `none` |
 | `identity.RenewToken`, `UnlockSession`, `SignOut` | `customer` | Next token; end of an app lock; end of the session | `session` |
 | `identity.WatchEnded` | `system` | Stream of ended sessions, persons and keys | `none` |
 | `identity.SwitchRole` | `customer` | New session for an outlet, shop, company or child, or for no one else | `session` |
-| `identity.RegisterDevice` | `customer` | Phone with its two keys | `none` |
+| `identity.RegisterDevice` | `public` | Phone with its two keys | `none` |
 | `identity.ReplaceKey` | `customer` | New approval key of this phone | `approve` |
 | `identity.ListDevices`, `ListSessions`, `ListSecurityEvents` | `customer`, `staff`, `system` (`trust`; `business` only for the sessions of one company) | Phones and passkeys, sessions, login history | `session`, `permission` |
 | `identity.RemoveDevice`, `EndSession` | `customer`, `staff`, `system` (`trust`, `business`) | Remove a phone; end one session, all others, or those for one company | `session`, `permission+reason` |
-| `identity.SetPin` | `customer` | First PIN in a registration or first access | `none` |
+| `identity.SetPin` | `public` | First PIN in a registration or first access | `none` |
 | `identity.ChangePin` | `customer` | New PIN with the present one | `session` |
 | `identity.AddPasskey` | `customer` | Passkey for the portal | `approve` |
 | `identity.RemovePasskey` | `customer` | End a passkey | `session` |
@@ -748,11 +749,11 @@ Each question carries level and age of the phone, channel, city and country, met
 | `identity.ScanWebCode` | `customer` | Connect the app with the browser that shows the code | `session` |
 | `identity.StartUssdSession`, `VerifyUssdPin` | `system` (`api`, for the USSD server of the platform) | §4.10 | `none` |
 | `identity.ChangePhone` | `customer` | Prove a new number and hand it to `parties` | `approve+` |
-| `identity.StartRecovery`, `StopRecovery`, `GetRecovery` | `customer`, `staff` | Begin, stop, state with missing proofs | `none`, `permission+reason` |
+| `identity.StartRecovery`, `StopRecovery`, `GetRecovery` | `public`, `staff` | Begin, stop, state with missing proofs | `none`, `permission+reason` |
 | `identity.ConfirmPerson` | `staff`, `agent` | Sign that the person is present | `four-eyes+reason`, `approve` |
 | `identity.DecideRecovery` | `staff` | Allow or refuse an item of `recovery_review` | `four-eyes+reason` |
-| `identity.CompleteRecovery` | `customer` | Set the new PIN and finish | `none` |
-| `identity.BlockAccess` | `customer`, `agent`, `staff`, `system` (`trust`, `onboarding`) | Stop all access, where needed with a date for reading | `none`, `permission+reason` |
+| `identity.CompleteRecovery` | `public` | Set the new PIN and finish | `none` |
+| `identity.BlockAccess` | `customer`, `agent`, `staff`, `system` (`trust`, `onboarding`) | Stop all access, where needed with a date for reading. Without a session a customer does this on USSD from the own number, with the stop code of `trust`, or through the contact centre | `none`, `permission+reason` |
 | `identity.UnblockAccess` | `staff` | Lift a block | `four-eyes+reason` |
 | `identity.ExpectPerson` | `system` (`migration`, `onboarding`) | Person who has money before the first PIN | `none` |
 | `identity.SetConfirmer` | `staff` | Enter or end an agent who may confirm persons | `four-eyes+reason` |

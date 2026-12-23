@@ -102,6 +102,7 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 | `PRL-006` | When a movement is refunded or reversed, the fee **MUST** be given back completely, in proportion or not at all, as the fee rule states; the tax follows the fee. | U, P | High | SPEC |
 | `PRL-007` | A customer **MUST** see every charge before approving, and the public list of fees **MUST** be produced from the active schedule, in every language of the institution. | E | High | SPEC |
 | `PRL-008` | Where a law sets the largest fee for a movement, the country pack **MUST** carry it, and a schedule above it **MUST** be refused. | U | High | SPEC |
+| `PRL-009` | A tax **MUST** be taken from the pack of the place that its key names (customer, outlet or seller), and a schedule in which a movement type costs more than the one it may not exceed (`fees.notAbove`) **MUST** be refused with `WLT-1210` and an example. | U, P | High | SPEC |
 
 ### 5.2 Commission
 
@@ -135,6 +136,7 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 | `PRL-037` | If a limit refuses, then the answer **MUST** name the limit, the amount still possible, and the time from which more is possible. | C, E | Medium | SPEC |
 | `PRL-038` | The reduced limits for a new device, after recovery, for USSD, for the assurance level `AL1` and for a young account **MUST** be ordinary limits with conditions, not special code. | U | High | SPEC |
 | `PRL-039` | A principal **MUST** be able to ask what is still possible, for each group of movements and period. | C | Low | SPEC |
+| `PRL-054` | A limit **MUST** be able to hold for hours of the day at the place of the customer (`limits.windows`), and where the pack allows it the customer **MUST** be able to choose the hours. A wider choice **MUST** act only after `devices.limitRaiseDelayMinimum`. | U, P | High | SPEC |
 
 ### 5.5 Own limits of customers
 

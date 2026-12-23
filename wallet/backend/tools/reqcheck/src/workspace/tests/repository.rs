@@ -8,7 +8,9 @@ use std::path::Path;
 
 use super::expected::{DISALLOWED, LINTS};
 use crate::workspace::listing::{Listing, list};
-use crate::workspace::{borders, exceptions, libraries, manifests, settings, toml};
+use crate::workspace::{
+    borders, exceptions, features, floats, libraries, manifests, settings, toml,
+};
 
 const NONE: Vec<String> = Vec::new();
 
@@ -119,6 +121,23 @@ fn every_disallowed_path_of_a_used_library_was_seen_to_work() {
 #[test]
 fn every_exception_from_a_lint_has_its_reason() {
     let findings = exceptions::exception_findings(&wallet_files(".rs"));
+    assert_eq!(findings, NONE);
+}
+
+// Verifies: VER-030.
+#[test]
+fn no_program_takes_its_time_or_random_values_from_a_test() {
+    let findings: Vec<String> = wallet_files("/Cargo.toml")
+        .iter()
+        .flat_map(|(path, text)| features::feature_findings(path, text))
+        .collect();
+    assert_eq!(findings, NONE);
+}
+
+// Verifies: ARC-050.
+#[test]
+fn no_crate_that_handles_money_uses_floating_point() {
+    let findings = floats::float_findings(&wallet_files(".rs"), &floats::PERMITTED);
     assert_eq!(findings, NONE);
 }
 

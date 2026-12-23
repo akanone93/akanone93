@@ -384,6 +384,7 @@ A connector program signs what it has seen outside. The statement goes with the 
 |---|---|---|---|
 | `inbound` | Money has come in | `amount`, `currency`, `to`, `from_hash`, `network_time` | §8.1 |
 | `payee` | The answer to a name check | `to_hash`, `name_hash`, `match` (`exact`, `close`, `none`, `not_checked`) | §8.2 |
+| `debit` | A payee charges an account | `payee`, `payee_id_hash`, `mandate_ref`, `account_hash`, `amount`, `currency`, `day` | — |
 | `outcome` | What became of an instruction | `instruction`, `permit`, `result` (`executed`, `not_executed`, `unknown`), `network_time` | §8.3 |
 | `hold` | Connected mode: the bank's system has reserved money | `account`, `movement`, `amount`, `currency`, `until` | — |
 | `card` | The processor asks for a card payment, or for the approval of an online one | `asks` (`payment`, `approval`), `card`, `amount`, `currency`, `merchant_code`, `merchant_hash` (SHA-256 of the name of the shop), `entry` (chip, contactless, online with or without check of the person) | — |
@@ -486,6 +487,7 @@ A class says whose word is needed before a movement counts as genuine. "Exit" ma
 | `mandate` | The mandate and its approval | §5 |
 | `code` | Approval that made the payer code; for cash also the confirmation of the agent | Purpose, ceiling, receiver, used once |
 | `inbound` | Inbound statement of the connector (§8.1) | Later the statement of the bank or network; until then the limits of [watch](../modules/watch.md) §4.3 |
+| `debit` | Statement `debit` of the network (§8) for a debit without a mandate of the customer. Only where law or scheme oblige the institution ([W-0020](../adr/w-0020-every-country.md)) | Switch in the policy of the guard; ceiling for each debit and day; block list of the person, signed by the person; payee and mandate reference |
 | `card` | Statement of the card connector for this request (§8) | Limits per card and institution; clearing file |
 | `origin` | Inbound statement of the original payment | Destination equals the origin, sum not above the original |
 | `rule` | Version of the signed rule and its inputs | Computed again by the watch; daily ceilings per type |
@@ -503,6 +505,8 @@ A class says whose word is needed before a movement counts as genuine. "Exit" ma
 | `cash_out` | `person` of the customer over the exact amount and outlet; or `code` of the customer with `person` of the agent over the exact amount | `cash` |
 | `bank_transfer_out`, `account_transfer`, `float_withdrawal` | `person`, `company`, `mandate` | `bank` |
 | `instant_out` | `person`, `company`, `mandate` | `network` |
+| `network_debit` | `mandate`; `debit` where the policy allows it | `network` |
+| `currency_replacement` | `rule`, with the pack that names the law | — |
 | `remit_out` | `person`, `company` | `abroad` |
 | `bill_payment`, `airtime_purchase`, `prepaid_purchase` | `person`, `company`, `mandate` | `biller` |
 | `partner_payment` | `person`, `mandate` | — |
@@ -511,7 +515,7 @@ A class says whose word is needed before a movement counts as genuine. "Exit" ma
 | `refund` | `person` or `company` of the merchant; outside in addition `origin` | `network` or `card` where outbound |
 | `loan_disbursement` | `person` for the contract, with `rule` or `staff` for the decision | `bank` or `settlement` where outbound |
 | `bank_transfer_in`, `float_topup` | `person` where the wallet system starts the debit, otherwise `inbound` | `bank` where it starts the debit |
-| `instant_in`, `remit_in`, `merchant_payment_in`, `card_topup`, `partner_payout`, `return`, `chargeback` | `inbound` | — |
+| `instant_in`, `remit_in`, `debit_collect`, `merchant_payment_in`, `card_topup`, `partner_payout`, `return`, `chargeback` | `inbound` | — |
 | `card_payment`, `card_withdrawal` | `card` | `card` |
 | `online_approval` (no movement: the holder approves an online card payment) | `person`, with the statement `card` of the request | `card` |
 | `fee`, `interest`, `loan_provision`, `commission_credit`, `commission_payout`, `promotion_credit`, `points_earn`, `dormancy_transfer`, `debt_recovery`, `probe` | `rule` | — |

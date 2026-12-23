@@ -9,6 +9,8 @@ A country pack is the set of values that the law, the regulator and the market o
 | [et.md](et.md) | Ethiopia: values, sources and evidence |
 | [ng.md](ng.md) | Nigeria: values, sources and evidence |
 | [xt.md](xt.md) | Testland: a fictional country used only by tests |
+| [xu.md](xu.md) | Unionland: a second fictional country with the opposite of Testland: regions, several time zones, direct debits, no agents, no USSD |
+| [markets.md](markets.md) | What markets on four continents demand, and where each demand is met |
 
 The delivered machine form of a pack is `wallet/countries/<code>/pack.json`, where `<code>` is the lower-case country code of ISO 3166-1 alpha-2 (`xt` is a user-assigned code). The Markdown files of this folder record where each value comes from. They are not read by the programme.
 
@@ -31,6 +33,31 @@ Each key has a direction that defines "stricter":
 | `min` | A lower level may only raise the number (retention, notice periods, ages, waiting times). |
 | `set` | A lower level may only remove permitted items or add required items; the group table says which. |
 | `fixed` | A lower level cannot change the value. |
+
+### 2.1 Places
+
+A cell has one home country and may serve further places ([W-0020](../adr/w-0020-every-country.md)). A place is a country, or a region of it by ISO 3166-2, for example a state. A pack holds the values of its regions in `places`, in the form of §3; a region without a value of its own takes that of its country.
+
+| Mark of a key | Which pack decides |
+|---|---|
+| `home` | The home country alone. For everything that belongs to the licence, the ledger and the cell: limits, safeguarding, reports, retention, place of data |
+| `customer` | The place of residence of the person, or the seat of the organisation. For consumer rights, deadlines of complaints, texts and languages, tax on interest, age |
+| `outlet` | The place of the outlet, shop or cash machine. For cash, opening hours, receipts and taxes on the service given there |
+| `seller` | The place of the merchant or company that sells. For taxes on sales and papers of the tax authority |
+
+| Mark | Keys of §6 |
+|---|---|
+| `customer` | `languages.*`, `levels.<n>.documents`, `registers.identity`, `limits.windows`, `loans.*` without `loans.licence`, `products.coolingOffDays`, `complaints.*`, `liability.*`, `debits.*`, `disclosure.required`, `texts.required`, `authentication.*`, `dormancy.*`, `ages.*`, `notices.*`, `fees.increaseNoticeDays`, `access.*`, `calendar.timeZone` as said below |
+| `outlet` | `agents.*`, `limits.cash*`, `money.cashStep` |
+| `seller` | `taxes.documents` |
+| Each entry by itself | `taxes.list`, `services.forbidden`, `holidays.list` |
+| `home` | All others |
+
+- Where the home country has a value for a key marked otherwise, the stricter of the two holds; for `fixed` keys that of the place.
+- A person who moves gets the values of the new place from the next business day. Running loans, disputes and complaints keep those with which they began.
+- `calendar.timeZone` is marked `customer` for everything that a person sees or feels: times shown, quiet hours, contact hours and limits by time of day. The business date, cut-off times and daily limits follow the time zone of the institution.
+- **Shared base.** A pack may name a base pack, for example of a monetary union whose members share currency, central bank and payment rules. A value that the pack does not hold is taken from the base; a value that it holds replaces it. The base is signed and confirmed like a pack.
+- An institution serves only places that its configuration lists. A person from another place cannot be registered.
 
 A temporary limit granted by staff stays within the country value (`PRL-043`). The pricing module refuses a configuration that is less strict than the pack (`PRL-031`, `PRL-008`).
 
@@ -70,6 +97,7 @@ A temporary limit granted by staff stays within the country value (`PRL-043`). T
 | `value` | String, number, boolean, list or object, as the unit requires. Money is a string of minor units. `"none"` states that no rule exists; `null` is not allowed. |
 | `unit` | `minor:<currency>`, `count`, `percent`, `hour`, `day`, `businessDay`, `month`, `year`, `date`, `time`, `code`, `text`, `bool`, `list` |
 | `direction` | As in section 2 |
+| `place` | `home` (when missing), `customer`, `outlet`, `seller` (§2.1) |
 | `evidence` | As in section 4 |
 | `source` | `title`, `section`, `address` |
 | `appliesFrom` | Date from which the rule applies, where known |
@@ -104,12 +132,17 @@ A pack **MUST** contain every key of section 6. A missing key is a fault of the 
 | Group and keys | Unit | Direction | Used by |
 |---|---|---|---|
 | `money.currencies`, `money.decimals` | list, count | `fixed` | config, ledger, pricing |
+| `money.cashStep` (by currency) | minor | `fixed` | agent, card, wallet |
+| `money.replacement` (old and new currency, rate, rounding, day, period of both amounts) | list | `fixed` | wallet, ledger, reach |
+| `services.forbidden` | list | `set` (may add) | config |
+| `levels.used` | list | `fixed` | onboarding, config |
 | `languages.list`, `languages.default`, `languages.legalMinimum` | list, code, list | `set` (may add) | config, reach, message |
 | `languages.scripts` | list | `fixed` | reach |
 | `calendar.timeZone`, `calendar.system`, `calendar.weekend` | code, code, list | `fixed` | config, report |
 | `calendar.dayClose` | time | `fixed` where the law sets it, else institution | ledger, settlement |
 | `calendar.businessHoursCutoff` | time | `max` | movement, settlement, support |
 | `holidays.list`, `holidays.movingConfirmedUntil` | list, date | `set` (may add) | config, movement, settlement |
+| `networks.holidays` (by network) | list | `fixed` | movement, settlement |
 | `phone.countryCode`, `phone.nationalLength`, `phone.mobilePrefixes` | code, list, list | `fixed` | party, identity, transfer |
 | `licences.types` | list | `fixed` | config, ops |
 | `levels.<n>.documents`, `levels.<n>.checks` | list | `set` (may add) | onboarding, party |
@@ -124,19 +157,32 @@ A pack **MUST** contain every key of section 6. A missing key is a fault of the 
 | `networks.instant`, `networks.switch`, `networks.qrStandard`, `networks.identityLookup` | code | `fixed` | connector, transfer, merchant |
 | `networks.batchTimes` | list | `fixed` | settlement |
 | `fees.max` (list by movement type and band), `fees.freeServices` | list | `max`, `set` (may add) | pricing |
+| `fees.notAbove` (movement type that must not cost more than another) | list | `set` (may add) | pricing |
 | `fees.increaseNoticeDays` | day | `min` | pricing, message |
 | `taxes.list` (name, base, rate or amount, threshold, payer, account) | list | `fixed` | pricing, ledger, report |
+| `taxes.documents` (kind of paper, registered before or after it is handed out, period to make up for a failure) | list | `fixed` | business, merchant, connector |
+| `taxes.residenceReports` (standard, day, receiver) | list | `set` (may add) | report, onboarding |
 | `complaints.ackHours`, `complaints.deadlines` (by category), `complaints.deadlineUnit` | hour, list, code | `max`, `max`, `fixed` | support |
+| `liability.reportDays`, `liability.customerMax` (by time of the report), `liability.creditDays`, `liability.creditMax` | day, list, businessDay, minor | `min`, `max`, `max`, `min` | support, card, trust |
+| `debits.allowed`, `debits.withoutConfirmation`, `debits.refundDays`, `debits.unauthorisedMonths`, `debits.noticeDays` | bool, bool, day, month, day | `fixed`, `fixed`, `min`, `min`, `min` | payment, business, guard |
 | `complaints.refundDays`, `complaints.reversalHours`, `complaints.fraudNotifyMinutes`, `complaints.escalationBody` | businessDay, hour, count, text | `max` (body `fixed`) | support, movement, trust |
 | `disclosure.required` | list | `set` (may add) | message, config, lending |
 | `texts.required` (terms, privacy notice, key facts, fee list, with languages) | list | `set` (may add) | consent, reach |
 | `authentication.pinRequired`, `.secondFactorAbove`, `.liveCheck` | bool, minor, list | `fixed` when true; amount `max` | identity |
+| `authentication.factorsForbidden` (for example codes by SMS) | list | `set` (may add) | identity |
+| `limits.windows` (hours of the day, group of movements, amount, choice of the customer) | list | `max`, Cust. | pricing |
 | `devices.maxActive`, `.newDeviceHours`, `.newDeviceMax`, `.limitRaiseDelayMinimum`, `.instantOptOut` | count, hour, minor, hour, bool | `max`, `min`, `max`, `min`, `fixed` when true | identity, pricing |
 | `sim.phoneChangeMaxLifetime`, `sim.swapCheckRequired`, `sim.coolingHours` | count, bool, hour | `max`, `fixed` when true, `min` | identity, party, risk |
 | `ussd.channelAllowed`, `ussd.optInRequired` | bool | `fixed` | reach |
+| `loans.yearlyCostMethod`, `loans.yearlyCostMax` | code, percent | `fixed`, `max` | lending |
+| `access.standard`, `access.required` (interface for third parties by law) | code, bool | `fixed` | marketplace, connector |
+| `products.coolingOffDays` (by kind of product other than a loan) | day | `min` | savings, marketplace, account |
+| `recalls.holdDays` (how long money is kept back after a report of fraud from a network) | day | `fixed` | transfer |
+| `names.paymentScript` (script of a second name that networks compare) | code | `fixed` | party, transfer |
 | `loans.coolingOffDays`, `.reviewDays`, `.keyFactsRequired`, `.rateChangeNoticeDays`, `.licence`, `.contactHours` | businessDay, day, bool, businessDay, text, list | `min`, `min`, `fixed`, `min`, `fixed`, `max` | lending |
 | `data.location`, `data.transferRule`, `data.law`, `data.authority` | code, text, text, text | `fixed` | consent, ops, configuration (bounds of the residency table) |
 | `incidents.dataBreachHours`, `incidents.supervisorHours`, `incidents.fraudReportHours` | hour | `max` | consent, risk, ops, watch |
+| `incidents.steps` (class of incident, receiver, start of the clock, deadline in hours, business days or `without_delay`, form) | list | `set` (may add) | consent, watch |
 | `retention.transactions`, `.identity`, `.logs`, `.complaints` | year | `min` | consent, ledger |
 | `aml.strHours`, `aml.cashReportThresholdPerson`, `aml.cashReportThresholdBusiness`, `aml.cashReportDays` | hour, minor, minor, day | `max` | risk, report |
 | `dormancy.inactiveMonths`, `.dormantMonths`, `.unclaimedYears`, `.transferTo`, `.noticeRule` | month, month, year, text, text | `max` (periods of the law are `fixed`) | wallet, account |

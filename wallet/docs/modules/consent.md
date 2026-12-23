@@ -122,7 +122,9 @@ The module stores party IDs, codes and references; free text of requests and inc
 | `filter` | list of field, operation, value | Finds the persons concerned in the records (`CNS-082`) |
 | `affected_ref` | object reference | `personal`; list of party IDs |
 | `description`, `measures` | text | `personal` |
-| `authority_deadline_at`, `authority_notified_at` | instant | |
+| `class` | code of [security](../security.md) §8.1 | Also incidents without personal data are recorded here |
+| `authority_deadline_at`, `authority_notified_at` | instant | The first step for the authority for data protection |
+| `steps` | list of receiver, form, `due_at`, `sent_at`, receipt | From `incidents.steps` of the country pack (`CNS-085`) |
 | `customer_text_id` | reference | |
 | `state` | `open`, `assessed`, `notified`, `closed` | §3.5 |
 
@@ -308,6 +310,7 @@ The last three are final.
 | `CNS-080` | A data incident **MUST** record time found, categories, persons, measures, and set `authority_deadline_at` from `consent.incidentNoticePeriod`. | I | High | SPEC |
 | `CNS-081` | The module **MUST** alert at half and at the end of the notice period while the authority notice is not recorded. | F | High | SPEC |
 | `CNS-082` | The list of persons concerned **MUST** be produced from audit records by the filter of the incident, encrypted, visible only with `wallet.consent.incident`. | I, S | High | SPEC |
+| `CNS-085` | When an incident is recorded or its class changes, the module **MUST** open every step of `incidents.steps` for the class with receiver, form and deadline, counted in hours or business days as the pack says, alert as in `CNS-081` for each, and keep what was sent with its receipt. A step with `without_delay` **MUST** be shown as due at once. An incident **MUST NOT** be closed while a step is open. | F, E | High | SPEC |
 | `CNS-083` | Marketing consent **MUST** be separate per channel group, off by default and never obtained by silence. | E | High | SPEC |
 | `CNS-084` | For every marketing message the sender **MUST** hold the record ID returned by `consent.Check` at sending time; a message without it **MUST NOT** be sent. | I, S | High | SPEC |
 
@@ -430,6 +433,7 @@ Consent records, privacy request queue, legal holds, retention reports, register
 | `CNS-061/a` | The category `location` has no period | The nightly job runs | The run is `failed` with `WLT-1506`; no item of any category is deleted |
 | `CNS-063/a` | A hold covers a party and its movements period has ended | The job runs | The item is counted as held and stays |
 | `CNS-073/a` | A party aged 15 | The minor gives marketing consent alone | `WLT-1508` |
+| `CNS-085/a` | Steps 4 h, 72 h and 1 month to the supervisor, `without_delay` to the persons | An incident of class I1 is recorded at 09:00 | Four open steps, the one to the persons due at once; closing is refused until all are recorded |
 | `CNS-081/a` | An incident found on 1 March at 09:00 with 72 h | No notice is recorded | Alerts on 2 March at 21:00 and 4 March at 09:00 |
 | `CNS-084/a` | A customer withdrew SMS marketing yesterday | A campaign sends to the customer | The message is not sent and no record ID is held |
 

@@ -340,6 +340,7 @@ The mini app never receives the result from the host as proof; it asks its own s
 | `MKT-034` | The module **MUST** ask `consent.Check` for each scope at each exchange and request, and give nothing when the answer is no or missing. | F, S | High | SPEC |
 | `MKT-036` | When `consent.withdrawn` for `partner_share` arrives, the module **MUST** refuse further use at once, tell the partner's server with the customer number within 10 s and require a confirmation of deletion within `market.deletionDays`. If the partner does not confirm deletion in time, then the module **MUST** alert staff, set the state `overdue` and be able to suspend the partner. | I, C, F | High | SPEC |
 | `MKT-038` | A partner **MUST NOT** receive balances, other movements, contacts, or access to the operating system beyond the approved list, through any operation or hook. | S | High | SPEC |
+| `MKT-125` | Where `access.required` of the pack is on, third parties with a licence **MUST** reach accounts and payments of a customer with the customer's consent and approval through a translator that speaks the standard of the place in front of the partner interface. The translator **MUST NOT** need a change in any module, holds no data and no right of its own, and passes the client certificate of the third party on. | C, S | High | SPEC |
 
 ### 5.5 Payments
 

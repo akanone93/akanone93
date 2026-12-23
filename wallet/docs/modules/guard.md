@@ -177,6 +177,7 @@ Caps are not product limits. A product limit is a promise to customers and is ap
 | `exit_hour` | One exit, 1 h | 3 times the highest hour of the last 28 days | 1 time |
 | `exit_day` | One exit, business day | 2 times the highest day of the last 28 days | 75% |
 | `rule_day` | One movement type of the class `rule`, day | 2 times the highest day of the last 28 days | 1 time |
+| `debit_single`, `debit_day` | Class `debit`: one debit; one payer, 24 h | 0: the class is off. Where it is on, the amount of `payment.debitMax` | 0 |
 | `staff_day` | Class `staff`, day | 0.1% of the safeguarded money | 0 |
 | `new_keys_hour` | New approval keys in the cell, 1 h | 5 times the highest hour of the last 28 days | 1 time |
 
@@ -283,6 +284,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | `GRD-025` | A refusal because of a person's cap **MUST** give the engine the time from which it is possible again, so that the app can show it. The refused instruction stays refused (`GRD-004`); a later try is a new one. | E | Medium | SPEC |
 | `GRD-026` | In connected mode the guard **MUST** give a permit for a posting only with the rules of §4.9, and **MUST** use the confirmation and the caps of the person once for all instructions of one movement. In native mode it **MUST** refuse every instruction for the exit `wallet`. | P, S, C | High | SPEC |
 | `GRD-027` | The approval of an online card payment **MUST** get a permit only if card, amount, currency and shop of the confirmed content equal the signed statement of the request, and at most once. | S, P | High | SPEC |
+| `GRD-078` | The class `debit` **MUST** be refused unless the policy of the guard switches it on. It **MUST** need the signed statement `debit` of the network, reach only the settlement account of this network, stay within the caps `debit_single` and `debit_day` of the payer, and be refused for a payer who has blocked the payee or switched debits off. | P, S | High | SPEC |
 
 ### 5.4 Policy
 
@@ -460,6 +462,7 @@ They are part of the signed policy of the guard, not of the configuration of the
 | `GRD-073/a` | The same program sends a message to the path for changing the settlement account | The path is not registered | Refused; alarm within 1 s |
 | `GRD-077/a` | The parts `service` and `engine` are taken over; an accomplice waits at an outlet that works on USSD | An SMS "Hand over ETB 20,000" is to go out under the sender name for cash | The gate finds no permit and sends nothing; the outlet has only the page and gives no cash |
 | `GRD-053/a` | The database is restored to a state one hour old | An instruction arrives whose confirmation was used 20 min ago | The guard has read the later uses from the watch and answers `ALREADY_USED` |
+| `GRD-078/a` | The class `debit` is off | A taken-over engine asks for a permit with an invented statement `debit` | Refused; alarm at the watch |
 
 ## 14. Decisions taken here
 

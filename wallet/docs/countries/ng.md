@@ -37,6 +37,9 @@ State of research: 2026-12-22. Every value has `verified` = `no` (see [README](R
 |---|---|---|---|---|
 | `money.currencies` | NGN | `read` | MMF §16 (amounts in naira) | Foreign currencies are outside this pack |
 | `money.decimals` | 2 (kobo) | `assumed` | ISO 4217, not opened | |
+| `money.cashStep` | "none" | `assumed` | none | No smallest cash amount above the minor unit is entered; to be confirmed |
+| `money.replacement` | "none" | `assumed` | none | To be confirmed |
+| `services.forbidden` | "none" | `assumed` | none | To be confirmed |
 | `languages.list` | `en-NG`, `ha-NG`, `yo-NG`, `ig-NG`, `pcm-NG` | `assumed` | none | Choice of the project |
 | `languages.default` | `en-NG` | `assumed` | none | |
 | `languages.legalMinimum` | `en-NG`; oral explanation in a language the customer understands on request or where needed | `read` | CPR 4.1.1 a, 4.1.2 | |
@@ -49,6 +52,8 @@ State of research: 2026-12-22. Every value has `verified` = `no` (see [README](R
 | `phone.countryCode` | +234 | `assumed` | none | |
 | `phone.nationalLength` | 10 digits after the trunk 0 is removed | `assumed` | none | |
 | `phone.mobilePrefixes` | 70, 80, 81, 90, 91 | `assumed` | none | The number plan is to be confirmed; new ranges are added |
+
+No region with own values and no base pack is entered (`assumed`, to be confirmed).
 
 ## 2. Regulator and licence types
 
@@ -64,11 +69,13 @@ Level mapping: `level1` = tier 1, `level2` = tier 2, `level3` = tier 3. `level0`
 
 | Key | Value | Evidence | Source and section | Remark |
 |---|---|---|---|---|
+| `levels.used` | `level0`, `level1`, `level2`, `level3` | `assumed` | none | As in this section; to be confirmed |
 | `levels.0.documents` | Phone number | `assumed` | none | No money |
 | `levels.1.documents` | BVN or NIN, verified against the register; name, date of birth, gender, phone from the register | `read` | T1 A.1, guidance note 2 | Mandatory since 2023-12-01. MML (2017) had not asked for a BVN at level 1; the later circular replaces this |
 | `levels.2.documents` | BVN and NIN | `read` | T1 A.2 | Further documents of the tiered KYC rules: `assumed`, proof of identity and address declared |
 | `levels.3.documents` | BVN and NIN; identity document and proof of address, verified | BVN and NIN `read`; rest `assumed` | T1 A.2 | |
 | `levels.<n>.checks` | Register data retrieved electronically; onboarding stops if it does not match; account profiled in the industry account database within 24 hours; liveness check for online opening and reactivation | `read` | T1 guidance 2 and 3; IP 4 | Liveness from 2026-07-01 |
+| `limits.level0.balanceMax` / `.dayMax` / `.paymentMax` | NGN 0 each | `assumed` | none | No money at this level; to be confirmed |
 | `limits.level1.dayMax` | NGN 50,000 cumulative outflow a day | `read` | MMF §16 ii; MML | Commercial guides of 2026 quote other figures; not used |
 | `limits.level1.balanceMax` | NGN 300,000 | `read` | MMF §16 ii; TKYC | |
 | `limits.level1.paymentMax` | NGN 50,000 (deposit) | `read` | TKYC | Single deposit limit of bank accounts |
@@ -86,6 +93,7 @@ Level mapping: `level1` = tier 1, `level2` = tier 2, `level3` = tier 3. `level0`
 | `limits.billDayMax` / `.billWeekMax` | NGN 100,000 / 100,000 (bill payments through agents) | `read` | AGB 11.0 ii | |
 | `limits.contactlessPaymentMax` / `.contactlessDayMax` | NGN 15,000 / 50,000 without further verification | `read` | CTL | |
 | `limits.ussdDayMax` | NGN 100,000 per customer a day; higher only with a documented indemnity | `read` | USSD 6.9 | Text of 2018; later change not checked |
+| `limits.windows` | "none" | `assumed` | none | To be confirmed |
 
 ## 4. Agents
 
@@ -114,6 +122,10 @@ Level mapping: `level1` = tier 1, `level2` = tier 2, `level3` = tier 3. `level0`
 | `networks.qrStandard` | EMV QR code specification for payment systems; national scheme NQR | `reported` | QR | The CBN may approve other standards |
 | `networks.identityLookup` | BVN (NIBSS) and NIN (NIMC) | `read` | T1 | |
 | `networks.batchTimes` | none | `assumed` | none | Batch systems are not used by the wallet |
+| `networks.holidays` | "none" | `assumed` | none | To be confirmed |
+| `names.paymentScript` | "none" | `assumed` | none | To be confirmed |
+| `recalls.holdDays` | 0 | `assumed` | none | Cautious value: money is not held back without a known rule; to be confirmed |
+| `access.standard`, `access.required` | "none"; false | `assumed` | none | To be confirmed |
 | Instant payment opt-out | Customer can switch instant payments off and on with two factors; default is on | `read` | IP 1 | From 2026-07-01 |
 | Fraud monitoring | Real-time monitoring of money in and out | `read` | IP 3 | From 2026-07-01 |
 
@@ -126,10 +138,13 @@ Level mapping: `level1` = tier 1, `level2` = tier 2, `level3` = tier 3. `level0`
 | `fees.max` (bill payment) | NGN 100 per transaction, paid by the sender | `read` | GTC 7.4 | Exposure draft |
 | `fees.max` (cash-out at the institution's own agent) | NGN 100 per NGN 20,000 | `read` | GTC 11.1.2 | Exposure draft; other agents may add a disclosed surcharge |
 | `fees.freeServices` | Cash-in at the institution's own agent; wallet opening; reactivation; e-mail alerts | `read` | GTC 3.2, 10.14.2, 11.1 | Exposure draft |
+| `fees.notAbove` | "none" | `assumed` | none | To be confirmed |
 | `fees.increaseNoticeDays` | 30 | `assumed` | none | CPR 3.2.5 requires notice of changes but the section read gives no period |
 | `taxes.list`: VAT | 7.5% on service fees | `reported` | TAX | |
 | `taxes.list`: stamp duty | NGN 50 on an electronic transfer of NGN 10,000 or more, paid by the sender; salary payments and transfers within one institution exempt | `reported` | TAX | From 2026-01-01; replaces the levy formerly taken from the receiver |
 | `taxes.list`: withholding tax on commission | 10% | `assumed` | none | Rate and base to be supplied |
+| `taxes.documents` | "none" | `assumed` | none | To be confirmed |
+| `taxes.residenceReports` | "none" | `assumed` | none | To be confirmed |
 
 ## 7. Customer protection
 
@@ -145,6 +160,10 @@ Level mapping: `level1` = tier 1, `level2` = tier 2, `level3` = tier 3. `level0`
 | `complaints.reversalHours` | 24 for a failed instant transfer | `reported` | <https://businesspost.ng/?p=38223> (circular of 2018) | No newer text read; cash machine timelines reported as instant to 48 hours |
 | `complaints.refundDays` (push payment fraud) | 16 working days from the first report; 48 hours after the investigation ends | `read` | APP 8.0 ii, vi | Exposure draft, not in force |
 | `complaints.fraudNotifyMinutes` | 30 to notify the other institutions | `read` | APP 8.0 iii | Exposure draft |
+| `liability.reportDays`, `liability.customerMax`, `liability.creditDays`, `liability.creditMax` | "none" | `assumed` | none | Without a value, no credit follows by rule and staff decide; to be confirmed |
+| `debits.allowed`, `debits.withoutConfirmation` | false; false | `assumed` | none | Cautious value: the function is off; to be confirmed |
+| `debits.refundDays`, `debits.unauthorisedMonths`, `debits.noticeDays` | "none" | `assumed` | none | Without effect while debits are off; to be confirmed |
+| `products.coolingOffDays` | "none" | `assumed` | none | To be confirmed |
 | Temporary watch-list of a BVN | at most 24 hours; the owner is contacted | `read` | BVN a | From 2026-05-01 |
 | `disclosure.required` | All terms, fees and charges; plain English; font at least 10; answers to enquiries within 5 working days | `read` | CPR 3.2.6, 4.1, 4.3.1 | |
 | `notices.customerChangeDays` | 30 | `assumed` | none | Interest rates: 10 working days for deposit money banks, 5 for others (CPR 4.4.7, `read`) |
@@ -156,6 +175,7 @@ Level mapping: `level1` = tier 1, `level2` = tier 2, `level3` = tier 3. `level0`
 | `authentication.pinRequired` | true | `read` | USSD 6.10; MMF §7 | |
 | `authentication.secondFactorAbove` | NGN 20,000 on USSD; all agent transactions use two factors | `read` | USSD 6.10, 6.11; AGB 10.5 xiv | The second factor is not sent to or shown on the registered phone line |
 | `authentication.liveCheck` | online opening and online reactivation; checked against BVN or NIN | `read` | IP 4 | From 2026-07-01 |
+| `authentication.factorsForbidden` | "none" | `assumed` | none | See the remark on the second factor above; to be confirmed |
 | `devices.maxActive` | 1 for mobile financial applications; moving to another device causes new activation and authentication | `read` | IP 5 i, ii | From 2026-07-01 |
 | `devices.newDeviceHours` | 24 | `read` | IP 5 iii, iv | From 2026-07-01 |
 | `devices.newDeviceMax` | at most NGN 20,000; the institution may set less. Money in and out for new accounts; money out for existing accounts | `read` | IP 5 iii, iv | From 2026-07-01 |
@@ -172,6 +192,8 @@ Level mapping: `level1` = tier 1, `level2` = tier 2, `level3` = tier 3. `level0`
 |---|---|---|---|---|
 | `loans.licence` | CBN-licensed institutions ask the FCCPC for a waiver of registration; other digital lenders register | `reported` | FCCPC | Registration date for existing lenders reported as 2026-01-05 |
 | `loans.keyFactsRequired` | true, with annual percentage rate | `read` | CPR 4.3.4, 4.4.3 d, annexures A and B | |
+| `loans.yearlyCostMethod` | `effective` | `assumed` | none | Shows the higher cost of the two methods; to be confirmed |
+| `loans.yearlyCostMax` | "none" | `assumed` | none | To be confirmed |
 | `loans.reviewDays` | 2 days to review the draft contract, unless waived in writing | `read` | CPR 4.3.5 | |
 | `loans.coolingOffDays` | 3 working days after signing, without penalty, unless waived in writing | `read` | CPR 4.3.6 | |
 | `loans.rateChangeNoticeDays` | 10 working days (deposit money bank), 5 (others) | `read` | CPR 4.4.7 | |
@@ -184,6 +206,7 @@ Level mapping: `level1` = tier 1, `level2` = tier 2, `level3` = tier 3. `level0`
 | `data.law`, `data.authority` | Nigeria Data Protection Act 2023 and GAID 2025; Nigeria Data Protection Commission | `reported` | NDP | GAID reported in force from 2025-09-19 |
 | `incidents.dataBreachHours` | 72 to the Commission; affected persons at once where the risk is high | `reported` | NDP (Act s. 40) | |
 | `incidents.supervisorHours` | 24 | `assumed` | none | The cybersecurity framework of the central bank names a period; its text was not read |
+| `incidents.steps` | data incident with a high risk: the persons concerned, `without_delay`; no other step | `assumed` | none | Cautious value, in line with the remark of `incidents.dataBreachHours`; to be confirmed |
 | `data.location` | Payment transaction data generated in Nigeria is stored and managed in Nigeria, including backups, logs and recovery copies | `read` | LOC 2; LOCQ 3, 7 | Applies from 2027-01-01 |
 | `data.transferRule` | Personal data leaves the country only on a basis of the Act; no transfer to third parties without express consent except by legal duty | Act `reported`; consent `read` | NDP; CPR 5.4.3 | |
 | Consent | Written consent for each purpose, can be withdrawn; customer informed of exchange with third parties | `read` | CPR 5.4.2, 5.4.4 | |
