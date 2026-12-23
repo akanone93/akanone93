@@ -149,32 +149,16 @@ func (w *walker) composite(x *shown) {
 		w.addText(x, screen.BlockText, strings.Repeat(maskSign, 4)) //nolint:mnd // The same for every length.
 		return
 	}
+	if kind, text, only := x.textOf(); only {
+		w.addText(x, kind, text)
+		return
+	}
 	s := w.s
-	amount := func(name string) string { return s.money(x.val(name), "", "") }
 	switch x.widget.Type {
-	case "Text", "SelectableText":
-		w.addText(x, screen.BlockText, x.str("data"))
-	case "RichText":
-		span, _ := x.widget.Prop("textSpan")
-		w.addText(x, screen.BlockText, spanText(x.object("TextSpan", x.node.prop(span.ID))))
 	case "Chip":
 		texts, rest := w.inner(x, "label")
 		w.addText(x, screen.BlockText, strings.Join(texts, " "))
 		w.out = append(w.out, rest...)
-	case "MoneyText":
-		w.addText(x, screen.BlockText, s.money(x.val("value"), x.enum("display"), x.enum("signDisplay")))
-	case "MaskedText":
-		w.addText(x, screen.BlockText, mask(x.str("value"), x.enum("mask"), max(0, x.num("visibleDigits"))))
-	case "PriceTag":
-		w.addText(x, screen.BlockText, s.withOriginal(amount("price"), amount("originalPrice"), x.str("wasLabel")))
-	case "AccountCard":
-		w.addText(x, screen.BlockItem, row(x.str("name")+" "+dots(x.str("maskedNumber")), amount("balance")))
-	case "PaymentCard":
-		brand := ""
-		if name := x.enum("brand"); name != "other" {
-			brand = strings.ToUpper(name) + " "
-		}
-		w.addText(x, screen.BlockItem, row(brand+dots(x.str("maskedNumber")), x.str("expiry"), x.str("holder")))
 	case "TransactionListItem":
 		w.tappable(x, "onTap", row(x.str("title"), x.str("subtitle"), s.money(x.val("amount"), "", "always"),
 			cmp.Or(x.str("statusLabel"), x.enum("status")), s.day(x.val("date"))), "")
@@ -182,12 +166,6 @@ func (w *walker) composite(x *shown) {
 		w.cart(x)
 	case "StatusTimeline":
 		w.timeline(x)
-	case "LiveEtaCard":
-		eta := ""
-		if x.val("etaMinutes") != nil {
-			eta = strconv.Itoa(x.num("etaMinutes")) + " " + x.str("minutesLabel")
-		}
-		w.addText(x, screen.BlockText, row(x.str("title"), eta, x.str("status")))
 	case "ProductCard":
 		title := x.str("title")
 		w.tappable(x, "onTap", row(title, s.withOriginal(x.str("price"), x.str("originalPrice"), ""), x.str("badge")), "")
@@ -199,16 +177,8 @@ func (w *walker) composite(x *shown) {
 		w.slot(x, "actions")
 	case "PromoBanner":
 		w.tappable(x, "onTap", row(x.str("title"), x.str("subtitle")), x.str("ctaLabel"))
-	case "RatingBar":
-		w.addText(x, screen.BlockText, row(x.str("semanticLabel"), s.number(x.val("value"))+" "+x.str("ofLabel")+" "+strconv.Itoa(x.num("max"))))
-	case "CountdownTimer":
-		w.addText(x, screen.BlockText, s.countdown(x.val("endsAt"), x.enum("format")))
 	case "EmptyState", "ErrorState":
-		w.addText(x, screen.BlockText, x.str("title"), x.str("message"))
-		if len(x.on("onRetry")) > 0 && x.str("retryLabel") != "" {
-			w.addOption(x, x.tap("retry", x.str("retryLabel"), "onRetry", nil))
-		}
-		w.slot(x, "action")
+		w.placeholder(x)
 	case "ExpansionTile":
 		texts, rest := w.inner(x, "title")
 		details, more := w.inner(x, "subtitle", "trailing")
@@ -231,6 +201,45 @@ func (w *walker) composite(x *shown) {
 	}
 }
 
+// textOf is what a widget says that is one text and nothing else.
+func (x *shown) textOf() (kind screen.BlockKind, text string, only bool) {
+	s := x.walker.s
+	amount := func(name string) string { return s.money(x.val(name), "", "") }
+	switch x.widget.Type {
+	case "Text", "SelectableText":
+		return screen.BlockText, x.str("data"), true
+	case "RichText":
+		span, _ := x.widget.Prop("textSpan")
+		return screen.BlockText, spanText(x.object("TextSpan", x.node.prop(span.ID))), true
+	case "MoneyText":
+		return screen.BlockText, s.money(x.val("value"), x.enum("display"), x.enum("signDisplay")), true
+	case "MaskedText":
+		return screen.BlockText, mask(x.str("value"), x.enum("mask"), max(0, x.num("visibleDigits"))), true
+	case "PriceTag":
+		return screen.BlockText, s.withOriginal(amount("price"), amount("originalPrice"), x.str("wasLabel")), true
+	case "AccountCard":
+		return screen.BlockItem, row(x.str("name")+" "+dots(x.str("maskedNumber")), amount("balance")), true
+	case "PaymentCard":
+		brand := ""
+		if name := x.enum("brand"); name != "other" {
+			brand = strings.ToUpper(name) + " "
+		}
+		return screen.BlockItem, row(brand+dots(x.str("maskedNumber")), x.str("expiry"), x.str("holder")), true
+	case "LiveEtaCard":
+		eta := ""
+		if x.val("etaMinutes") != nil {
+			eta = strconv.Itoa(x.num("etaMinutes")) + " " + x.str("minutesLabel")
+		}
+		return screen.BlockText, row(x.str("title"), eta, x.str("status")), true
+	case "RatingBar":
+		return screen.BlockText, row(x.str("semanticLabel"), s.number(x.val("value"))+" "+x.str("ofLabel")+" "+strconv.Itoa(x.num("max"))), true
+	case "CountdownTimer":
+		return screen.BlockText, s.countdown(x.val("endsAt"), x.enum("format")), true
+	default:
+		return screen.BlockText, "", false
+	}
+}
+
 // tappable shows a composite as an option when it can be tapped, else as a
 // text. A label for the option of its own keeps the text above it.
 func (w *walker) tappable(x *shown, event, text, label string) {
@@ -243,6 +252,16 @@ func (w *walker) tappable(x *shown, event, text, label string) {
 		text = label
 	}
 	w.addOption(x, x.tap("", text, event, nil))
+}
+
+// placeholder says what stands in for content that is empty or failed, and
+// offers the way on.
+func (w *walker) placeholder(x *shown) {
+	w.addText(x, screen.BlockText, x.str("title"), x.str("message"))
+	if len(x.on("onRetry")) > 0 && x.str("retryLabel") != "" {
+		w.addOption(x, x.tap("retry", x.str("retryLabel"), "onRetry", nil))
+	}
+	w.slot(x, "action")
 }
 
 func (s *Session) withOriginal(price, original, was string) string {
@@ -474,28 +493,29 @@ func plainInline(text string) string {
 			}
 		case '*', '`':
 		case '!', '[':
-			start := i
-			if c == '!' {
-				if i+1 >= len(text) || text[i+1] != '[' {
-					out.WriteByte(c)
-					continue
-				}
-				start++
-			}
-			label, rest, isLink := strings.Cut(text[start+1:], "](")
-			address, _, closed := strings.Cut(rest, ")")
-			if !isLink || !closed || strings.Contains(label, "[") {
-				out.WriteByte(c)
-				continue
-			}
-			out.WriteString(label)
-			if c == '[' && address != label {
-				out.WriteString(" (" + address + ")")
-			}
-			i = start + 1 + len(label) + 2 + len(address)
+			plain, length := plainLink(text[i:])
+			out.WriteString(plain)
+			i += length - 1
 		default:
 			out.WriteByte(c)
 		}
 	}
 	return out.String()
+}
+
+// plainLink gives a link, or a picture, at the start of a text as its label
+// and its address, and how long it was. Anything else is its first byte.
+func plainLink(text string) (plain string, length int) {
+	inner, isPicture := strings.CutPrefix(text, "!")
+	inner, opens := strings.CutPrefix(inner, "[")
+	label, rest, isLink := strings.Cut(inner, "](")
+	address, _, closed := strings.Cut(rest, ")")
+	if !opens || !isLink || !closed || strings.Contains(label, "[") {
+		return text[:1], 1
+	}
+	length = len(text) - len(rest) + len(address) + 1
+	if isPicture || address == label {
+		return label, length
+	}
+	return label + " (" + address + ")", length
 }

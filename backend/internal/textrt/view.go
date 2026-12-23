@@ -14,7 +14,6 @@ import (
 	"fmt"
 	"io"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -212,7 +211,25 @@ func (s *Session) screen() (screen.Screen, error) {
 	}
 	now := s.look()
 	v.Shown = now.seen
+	plainSpaces(&now.screen)
 	return now.screen, s.keepView()
+}
+
+// plainSpaces writes the spaces that keep an amount on one line as plain
+// ones. They are not in the GSM alphabet: a single one would halve what fits
+// on a screen.
+func plainSpaces(s *screen.Screen) {
+	plain := strings.NewReplacer("\u00a0", " ", "\u202f", " ")
+	s.Title, s.Error = plain.Replace(s.Title), plain.Replace(s.Error)
+	for i := range s.Body {
+		s.Body[i].Text = plain.Replace(s.Body[i].Text)
+	}
+	if q := s.Prompt; q != nil {
+		q.Label, q.Hint = plain.Replace(q.Label), plain.Replace(q.Hint)
+		for i := range q.Choices {
+			q.Choices[i].Label = plain.Replace(q.Choices[i].Label)
+		}
+	}
 }
 
 // look builds the screen without changing anything.
@@ -256,7 +273,7 @@ func (s *Session) controlLabels() map[string]string {
 	}
 	out := map[string]string{}
 	for name, v := range map[string]*valueModel{"more": c.more, "back": c.back, "home": c.home} {
-		if text, _ := s.evalText(v, s.app.view()); text != "" {
+		if text := s.evalText(v, s.app.view()); text != "" {
 			out[name] = text
 		}
 	}
@@ -266,17 +283,17 @@ func (s *Session) controlLabels() map[string]string {
 	return out
 }
 
-func (s *Session) evalText(v *valueModel, e evalEnv) (string, bool) {
+func (s *Session) evalText(v *valueModel, e evalEnv) string {
 	out, err := eval(v, e)
 	if err != nil {
 		s.reportOnce(err.Error(), err)
 	}
-	text, ok := out.(string)
-	return strings.TrimSpace(text), ok
+	text, _ := out.(string)
+	return strings.TrimSpace(text)
 }
 
 func (s *Session) titleOf(p *pageInstance, all []*element) string {
-	if title, _ := s.evalText(p.model.title, p.state.view()); title != "" {
+	if title := s.evalText(p.model.title, p.state.view()); title != "" {
 		return title
 	}
 	for _, e := range all {
@@ -487,7 +504,7 @@ func (s *Session) reply(ctx context.Context, r screen.Reply) error {
 		s.accept()
 	case r.Kind == screen.ReplyChoice && r.Index >= 0 && r.Index < len(now.options):
 		s.accept()
-		s.pick(ctx, now, now.options[r.Index])
+		now.options[r.Index].pick(ctx, now)
 	default:
 		v.Error = s.text(textChoose)
 	}
@@ -532,7 +549,7 @@ func (s *Session) answer(ctx context.Context, now *viewed, r screen.Reply) {
 
 // pick chooses an option of the page. One that submits a form again needs
 // the form's secret again, which was forgotten after the first time.
-func (s *Session) pick(ctx context.Context, now *viewed, o *option) {
+func (o *option) pick(ctx context.Context, now *viewed) {
 	again := false
 	for _, e := range now.all {
 		if e.input != nil && e.input.secret && o.submits(e.input.target) {
@@ -541,11 +558,12 @@ func (s *Session) pick(ctx context.Context, now *viewed, o *option) {
 		}
 	}
 	if !again {
-		s.take(ctx, now, o)
+		o.take(ctx, now)
 	}
 }
 
-func (s *Session) take(ctx context.Context, now *viewed, o *option) {
+// take chooses an option; one that needs the PIN asks for it first.
+func (o *option) take(ctx context.Context, now *viewed) {
 	if o.pin == nil {
 		o.do(ctx)
 		return
@@ -664,7 +682,7 @@ func (s *Session) finishSecret(ctx context.Context, now *viewed) {
 		// The page may offer something else now that it has the value.
 		if o := submitOption(s.elements(page), in.target); o != nil {
 			acted = true
-			s.take(ctx, now, o)
+			o.take(ctx, now)
 		}
 	}
 	if s.top() != page || s.asked() != nil {
@@ -741,6 +759,3 @@ func (o *option) submits(t *target) bool {
 		})
 	})
 }
-
-// GoString hides what a page shows from every form of print.
-func (v *viewed) GoString() string { return "screen of " + strconv.Itoa(len(v.all)) + " elements" }

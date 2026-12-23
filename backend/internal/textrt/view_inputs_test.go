@@ -87,7 +87,7 @@ func TestTypedValues_USSD_017(t *testing.T) {
 func TestInputWithoutHandlers_USSD_017(t *testing.T) {
 	t.Parallel()
 	pg := testPage{
-		state: arr{entryOf("", "word", "string", "old"), obj{"name": "key", "type": "string", "default": "", "sensitive": true}},
+		state: arr{entryOf("word", "string", "old"), obj{"name": "key", "type": "string", "default": "", "sensitive": true}},
 		forms: arr{obj{"name": "f", "fields": arr{formField("a", rule("length", obj{"max": 3}))}}},
 		root: column(
 			w("TextField", obj{"value": expr("page.word"), "decoration": obj{"labelText": "Word"}}),

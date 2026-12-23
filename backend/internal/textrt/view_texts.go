@@ -37,7 +37,6 @@ const (
 	textCharacters
 	textNumberBetween
 	textNumberStep
-	textNumber
 	textNoMatch
 	textBack
 	textClose
@@ -74,7 +73,6 @@ var viewTexts = [...]struct{ en, am string }{
 	textCharacters:    {"{n} characters", "{n} ቁምፊዎች"},
 	textNumberBetween: {"Enter a number from {min} to {max}.", "ከ{min} እስከ {max} ቁጥር ያስገቡ።"},
 	textNumberStep:    {"Enter a number from {min} to {max} in steps of {step}.", "ከ{min} እስከ {max} በ{step} ልዩነት ቁጥር ያስገቡ።"},
-	textNumber:        {"Enter a number.", "ቁጥር ያስገቡ።"},
 	textNoMatch:       {"Nothing matches that.", "የሚዛመድ ነገር የለም።"},
 	textBack:          {"Back", "ተመለስ"},
 	textClose:         {"Close", "ዝጋ"},

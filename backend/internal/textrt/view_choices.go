@@ -425,34 +425,8 @@ type entry struct{ key, label string }
 // allows it.
 func (w *walker) select1(x *shown) {
 	entries, prop, event, several := w.entries(x)
-	var current []string
-	for i, e := range entries {
-		if e.key == "" {
-			entries[i].key = strconv.Itoa(i)
-		}
-	}
-	switch v := x.val(prop).(type) {
-	case string:
-		current = []string{v}
-	case int64:
-		current = []string{strconv.FormatInt(v, 10)}
-	case pxl.List:
-		for _, item := range v {
-			if text, ok := item.(string); ok {
-				current = append(current, text)
-			}
-		}
-	}
-	if x.widget.Type == "FilterBar" {
-		current = nil
-		for _, m := range x.objects("filters") {
-			if m["selected"] == true {
-				current = append(current, field(m, "id"))
-			}
-		}
-	}
-	from := keySet(current)
-	current = keysOf(x.held(from))
+	from := keySet(x.chosen(prop))
+	current := keysOf(x.held(from))
 	texts, rest := w.inner(x, "label")
 	label := cmp.Or(x.ownLabel(), strings.Join(texts, " "), x.str("title"), x.str("hintText"), x.spoken())
 	if x.locked(event) {
@@ -473,6 +447,9 @@ func (w *walker) select1(x *shown) {
 			if several {
 				next = toggled(current, e.key)
 			}
+			if len(next) == 0 && x.widget.Type == "SegmentedButton" && x.val("emptySelectionAllowed") != true {
+				return // The last segment stays, as on a device.
+			}
 			x.hold(from, keySet(next))
 			x.fire(ctx, event, x.selection(e, next), x.node.masked)
 		}})
@@ -481,6 +458,52 @@ func (w *walker) select1(x *shown) {
 		w.add(x, &element{choice: c})
 	}
 	w.out = append(w.out, rest...)
+}
+
+// chosen are the keys of the entries a widget's prop says are chosen.
+func (x *shown) chosen(prop string) []string {
+	if x.widget.Type == "FilterBar" {
+		var out []string
+		for _, m := range x.objects(prop) {
+			if m["selected"] == true {
+				out = append(out, field(m, "id"))
+			}
+		}
+		return out
+	}
+	switch v := x.val(prop).(type) {
+	case string:
+		return []string{v}
+	case int64:
+		return []string{strconv.FormatInt(v, 10)}
+	default:
+		return x.strings(prop)
+	}
+}
+
+// strings are the texts of a prop that is a list.
+func (x *shown) strings(prop string) []string {
+	var out []string
+	all, _ := x.val(prop).(pxl.List)
+	for _, v := range all {
+		if text, ok := v.(string); ok {
+			out = append(out, text)
+		}
+	}
+	return out
+}
+
+// entriesOf are the entries of a prop that is a list of objects, whose field
+// key names them. One without a key is named by its index.
+func (x *shown) entriesOf(prop, key string) []entry {
+	var out []entry
+	for i, m := range x.objects(prop) {
+		if m["enabled"] != false {
+			id := cmp.Or(field(m, key), strconv.Itoa(i))
+			out = append(out, entry{key: id, label: cmp.Or(field(m, "label"), field(m, "tooltip"), id)})
+		}
+	}
+	return out
 }
 
 // selection is what a widget sends for a chosen entry.
@@ -532,42 +555,23 @@ func keysOf(set string) []string {
 // entries are what a list to choose from offers, the prop with the current
 // value and the event of a choice.
 func (w *walker) entries(x *shown) (out []entry, prop, event string, several bool) {
-	from := func(list, key string) []entry {
-		var out []entry
-		for _, m := range x.objects(list) {
-			if m["enabled"] != false {
-				out = append(out, entry{key: field(m, key), label: cmp.Or(field(m, "label"), field(m, "tooltip"), field(m, key))})
-			}
-		}
-		return out
-	}
-	texts := func(list string) []string {
-		var out []string
-		all, _ := x.val(list).(pxl.List)
-		for _, v := range all {
-			if text, ok := v.(string); ok {
-				out = append(out, text)
-			}
-		}
-		return out
-	}
 	switch x.widget.Type {
 	case "SegmentedButton":
-		return from("segments", "value"), "selected", "onSelectionChanged", x.val("multiSelectionEnabled") == true
+		return x.entriesOf("segments", "value"), "selected", "onSelectionChanged", x.val("multiSelectionEnabled") == true
 	case "DropdownMenu":
-		return from("dropdownMenuEntries", "value"), "initialSelection", "onSelected", false
+		return x.entriesOf("dropdownMenuEntries", "value"), "initialSelection", "onSelected", false
 	case "SortSheet":
-		return from("options", "id"), "selected", "onSelected", false
+		return x.entriesOf("options", "id"), "selected", "onSelected", false
 	case "FilterBar":
-		return from("filters", "id"), "filters", "onToggle", true
+		return x.entriesOf("filters", "id"), "filters", "onToggle", true
 	case "Autocomplete":
-		for _, text := range texts("options") {
+		for _, text := range x.strings("options") {
 			out = append(out, entry{key: text, label: text})
 		}
 		return out, "initialValue", "onSelected", false
 	case "CupertinoSlidingSegmentedControl":
-		labels, disabled := x.slotNodes("segments"), texts("disabledChildren")
-		for i, value := range texts("values") {
+		labels, disabled := x.slotNodes("segments"), x.strings("disabledChildren")
+		for i, value := range x.strings("values") {
 			if !slices.Contains(disabled, value) && i < len(labels) {
 				out = append(out, entry{key: value, label: cmp.Or(w.labelAt(x, labels[i]), value)})
 			}
@@ -581,7 +585,7 @@ func (w *walker) entries(x *shown) (out []entry, prop, event string, several boo
 	case "CountryPicker":
 		return w.countries(), "value", "onSelected", false
 	case "CurrencyPicker":
-		return w.currencies(texts("currencies")), "value", "onSelected", false
+		return w.currencies(x.strings("currencies")), "value", "onSelected", false
 	default:
 		return nil, "", "", false
 	}

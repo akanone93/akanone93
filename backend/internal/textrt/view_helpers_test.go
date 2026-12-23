@@ -57,14 +57,14 @@ func slot(name string, n any) obj   { return obj{"slots": obj{name: n}} }
 func on(event string, s ...any) obj { return obj{"events": obj{event: obj{"steps": s}}} }
 func ussd(settings obj) obj         { return obj{"channels": obj{"ussd": settings}} }
 func label(text string) obj         { return slot("child", txt(text)) }
-func txt(text any, more ...obj) obj { return w("Text", obj{"data": text}, more...) }
+func txt(text any) obj              { return w("Text", obj{"data": text}) }
 func column(nodes ...any) obj       { return w("Column", nil, kids(nodes...)) }
 func says(text any) obj {
 	return obj{"action": "showSnackbar", "id": "say", "input": obj{"message": text}}
 }
 
-func goes(route string) obj {
-	return obj{"action": "navigate", "id": "go", "input": obj{"route": route}}
+func goesNext() obj {
+	return obj{"action": "navigate", "id": "go", "input": obj{"route": "next"}}
 }
 
 func set(path string, value any) obj {
@@ -77,8 +77,8 @@ func writes(event, path string) obj { return on(event, set(path, expr("event")))
 // writesText is writes for an event whose text may be absent.
 func writesText(event, path string) obj { return on(event, set(path, expr(`event ?? ""`))) }
 
-func submit(form string, then ...any) obj {
-	steps := arr{obj{"action": "submitForm", "id": "submit", "input": obj{"form": form}}}
+func submitThen(then ...any) obj {
+	steps := arr{obj{"action": "submitForm", "id": "submit", "input": obj{"form": "send"}}}
 	if len(then) > 0 {
 		steps[0].(obj)["onSuccess"] = then[0].(obj)["id"]
 	}
@@ -116,7 +116,7 @@ func (g *ids) assign(v any, inFields bool) {
 			g.next++
 			x["id"] = fmt.Sprintf("01f0c450-6c00-7000-8000-0000000a%04x", g.next)
 		}
-		for _, key := range []string{"root", "children", "slots", "channels", "state", "forms", "variants", "alternative", "ussd"} {
+		for _, key := range []string{"root", "children", "slots", "channels", "state", "forms", "variants", "control", "alternative", "ussd"} {
 			g.assign(x[key], false)
 		}
 		if key := "slots"; x[key] != nil && !inFields {
@@ -267,6 +267,8 @@ type testRunner struct {
 	// fired are the payloads of the events, in order.
 	fired   []string
 	waiting *question
+	// fails makes a submitted form fail.
+	fails   bool
 	answers []string
 }
 
@@ -283,7 +285,7 @@ func (r *testRunner) answer(_ context.Context, a answer) {
 	r.waiting = nil
 }
 
-func (r *testRunner) fire(_ context.Context, h *handlerModel, env evalEnv, event pxl.Value, sensitive bool) {
+func (r *testRunner) fire(ctx context.Context, h *handlerModel, env evalEnv, event pxl.Value, sensitive bool) {
 	r.t.Helper()
 	payload := "secret"
 	if !sensitive {
@@ -297,11 +299,11 @@ func (r *testRunner) fire(_ context.Context, h *handlerModel, env evalEnv, event
 	env = env.with("event", event)
 	for at := 0; at >= 0 && at < len(h.graph.steps); {
 		st := h.graph.steps[at]
-		at = r.step(st, env, sensitive)
+		at = r.step(ctx, st, env, sensitive)
 	}
 }
 
-func (r *testRunner) step(st *stepModel, env evalEnv, sensitive bool) int {
+func (r *testRunner) step(ctx context.Context, st *stepModel, env evalEnv, sensitive bool) int {
 	input := func(action, name string) pxl.Value {
 		a, _ := registry.LookupAction(action)
 		in, _ := a.Input(name)
@@ -326,7 +328,7 @@ func (r *testRunner) step(st *stepModel, env evalEnv, sensitive bool) int {
 			r.t.Error("no such route")
 			return -1
 		}
-		if err := r.open(context.Background(), pg, pxl.Map{}, nil); err != nil {
+		if err := r.open(ctx, pg, pxl.Map{}, nil); err != nil {
 			r.t.Error(err)
 		}
 	case is("submitForm"):
@@ -337,6 +339,10 @@ func (r *testRunner) step(st *stepModel, env evalEnv, sensitive bool) int {
 		}
 		f := st1.form(name)
 		if errs := r.s.submitErrors(st1, f); len(errs) > 0 {
+			return st.onError
+		}
+		if r.fails {
+			st1.setForm(f, pxl.Map{formStatus: "failed"})
 			return st.onError
 		}
 		st1.setForm(f, pxl.Map{formStatus: "succeeded"})
@@ -426,17 +432,17 @@ func (p *player) typed(text string) screen.Screen {
 }
 
 // choose picks an option by its label.
-func (p *player) choose(label string) screen.Screen {
+func (p *player) choose(label string) {
 	p.t.Helper()
 	if p.now.Prompt != nil {
 		for i, c := range p.now.Prompt.Choices {
 			if c.Label == label {
-				return p.reply(screen.Reply{Kind: screen.ReplyChoice, Index: i})
+				p.reply(screen.Reply{Kind: screen.ReplyChoice, Index: i})
+				return
 			}
 		}
 	}
 	p.t.Fatalf("no option %q on\n%s", label, drawn(p.now))
-	return p.now
 }
 
 // drawn writes a screen as the golden files have it.

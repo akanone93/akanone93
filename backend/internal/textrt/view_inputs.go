@@ -115,6 +115,14 @@ func (t *target) optional() bool {
 	})
 }
 
+// sensitive reports whether the value is declared as one to protect.
+func (t *target) sensitive() bool {
+	if t == nil {
+		return false
+	}
+	return (t.field != nil && t.field.sensitive) || (t.entry != "" && t.scope.entry(t.entry).sensitive)
+}
+
 // touch lets the field's error show, as leaving the field does on a device.
 func (t *target) touch() {
 	if t == nil || t.field == nil {
@@ -172,35 +180,30 @@ func (w *walker) inputOf(x *shown, kind string) {
 	if p, ok := x.widget.Prop("decoration"); ok && p.Type == "InputDecoration" {
 		decoration = x.object(p.Type, x.node.prop(p.ID))
 	}
+	in := &input{x: x, kind: kind, target: x.target("value", changeEvents()...)}
 	hint := cmp.Or(field(decoration, "hintText"), x.str("placeholder"), x.str("hintText"), x.str("hint"))
-	helper := field(decoration, "helperText")
-	label := cmp.Or(x.ownLabel(), x.str("label"), field(decoration, "labelText"))
-	if label == "" {
-		label, hint = cmp.Or(x.spoken(), hint), ""
+	in.label = cmp.Or(x.ownLabel(), x.str("label"), field(decoration, "labelText"))
+	if in.label == "" {
+		in.label, hint = cmp.Or(x.spoken(), hint), ""
 	}
-	in := &input{x: x, kind: kind, label: label, hint: cmp.Or(helper, hint), target: x.target("value", changeEvents()...)}
+	in.hint = cmp.Or(field(decoration, "helperText"), hint)
 	secretKind := kind == registry.InputPIN || kind == registry.InputSecret || kind == registry.InputOTP
-	in.secret = secretKind || x.node.masked || x.val("obscureText") == true
-	if t := in.target; t != nil {
-		in.secret = in.secret || (t.field != nil && t.field.sensitive) || (t.entry != "" && t.scope.entry(t.entry).sensitive)
-	}
+	in.secret = secretKind || x.node.masked || x.val("obscureText") == true || in.target.sensitive()
 	in.optional = !secretKind && (in.target == nil || in.target.field == nil || in.target.optional())
 	if x.val("readOnly") == true || (x.has("enabled") && x.val("enabled") == false) || decoration["enabled"] == false {
 		value := w.s.show(x.val("value"))
 		if in.secret {
 			value = strings.Repeat(maskSign, 4) //nolint:mnd // The same for every length.
 		}
-		w.addText(x, screen.BlockItem, row(label, value))
+		w.addText(x, screen.BlockItem, row(in.label, value))
 		return
 	}
 	w.add(x, &element{input: in})
-	if picks := x.on("onSuggestionSelected"); len(picks) > 0 {
-		list, _ := x.val("suggestions").(pxl.List)
-		for _, v := range list {
-			if text, ok := v.(string); ok {
-				w.addOption(x, x.tap("suggestion:"+text, text, "onSuggestionSelected", text))
-			}
-		}
+	if len(x.on("onSuggestionSelected")) == 0 {
+		return
+	}
+	for _, text := range x.strings("suggestions") {
+		w.addOption(x, x.tap("suggestion:"+text, text, "onSuggestionSelected", text))
 	}
 }
 
@@ -335,10 +338,8 @@ func (in *input) readText(text string) (pxl.Value, string) {
 		return text, ""
 	}
 	// This widget only takes one of its suggestions.
-	list, _ := x.val("suggestions").(pxl.List)
 	var near []string
-	for _, v := range list {
-		option, _ := v.(string)
+	for _, option := range x.strings("suggestions") {
 		if strings.EqualFold(option, text) {
 			return option, ""
 		}

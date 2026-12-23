@@ -12,7 +12,7 @@ import (
 
 func money(amount string) obj { return obj{"amount": amount, "currency": "ETB"} }
 
-func entryOf(id, name string, typ string, def any) obj {
+func entryOf(name, typ string, def any) obj {
 	return obj{"name": name, "type": typ, "default": def}
 }
 
@@ -79,7 +79,7 @@ func mappingCases() map[string]struct {
 			w("BackButton", nil, on("onPressed", says("left"))),
 			w("ElevatedButton", nil, slot("child", w("SizedBox", nil)), on("onPressed", says("silent"))),
 		)}, steps: []string{"Pay", "Account: Savings, 250", "Dismiss", "Card Details", "Inner", "Open outer", "Chip", "Short", "Back"}},
-		"menu": {page: testPage{state: arr{entryOf("", "tab", "int", 1)}, root: w("Scaffold", nil,
+		"menu": {page: testPage{state: arr{entryOf("tab", "int", 1)}, root: w("Scaffold", nil,
 			slot("body", column(
 				w("PopupMenuButton", obj{"items": arr{obj{"value": "edit", "label": "Edit"}, obj{"value": "gone", "label": "Gone", "enabled": false}}}, on("onSelected", says(expr(`"menu " + event`)))),
 				w("SettingsList", obj{"sections": arr{obj{"title": "Profile", "count": 1}, obj{"title": "Safety", "count": 1}}}, kids(
@@ -91,7 +91,7 @@ func mappingCases() map[string]struct {
 				on("onDestinationSelected", set("page.tab", expr("event"))))),
 		)}, steps: []string{"Edit", "PIN", "Home"}},
 		"choice": {page: testPage{state: arr{
-			entryOf("", "size", "string", "m"), entryOf("", "news", "bool", false), entryOf("", "plan", "string", ""), entryOf("", "terms", "bool", false),
+			entryOf("size", "string", "m"), entryOf("news", "bool", false), entryOf("plan", "string", ""), entryOf("terms", "bool", false),
 		}, root: column(
 			txt("Which size?"),
 			w("RadioListTile", obj{"value": "s", "groupValue": expr("page.size")}, slot("title", txt("Small")), writesText("onChanged", "page.size")),
@@ -109,8 +109,8 @@ func mappingCases() map[string]struct {
 			w("BiometricButton", obj{"reason": "Show the card", "label": "Card"}, on("onSuccess", says("card"))),
 		)}, steps: []string{"Show", "!9999", "!0000", "!1234", "Card"}},
 		"input": {page: testPage{state: arr{
-			entryOf("", "sum", "money?", nil), entryOf("", "born", "date?", nil), entryOf("", "phone", "string", ""), entryOf("", "iban", "string", ""),
-			entryOf("", "n", "int", 1), entryOf("", "share", "double", 0.25), entryOf("", "name", "string", ""),
+			entryOf("sum", "money?", nil), entryOf("born", "date?", nil), entryOf("phone", "string", ""), entryOf("iban", "string", ""),
+			entryOf("n", "int", 1), entryOf("share", "double", 0.25), entryOf("name", "string", ""),
 		}, root: column(
 			txt("Send money"),
 			w("AmountInput", obj{"label": "Amount", "currency": "ETB", "value": expr("page.sum"), "min": money("10"), "max": money("5000")}, writes("onChanged", "page.sum")),
@@ -131,15 +131,15 @@ func mappingCases() map[string]struct {
 		"screen-tabs": {page: testPage{root: column(
 			w("TabBarView", obj{"index": 0}, kids(txt("First tab"), txt("Second tab")), on("onIndexChanged", says(expr(`"tab " + string(event)`)))),
 		)}, steps: []string{"Next", "Back"}},
-		"screen-tab-bar": {page: testPage{state: arr{entryOf("", "tab", "int", 0)}, root: column(
+		"screen-tab-bar": {page: testPage{state: arr{entryOf("tab", "int", 0)}, root: column(
 			w("TabBar", obj{"tabs": arr{obj{"label": "Chats"}, obj{"label": "Calls"}}, "selectedIndex": expr("page.tab")}, writes("onTap", "page.tab")),
 			w("TabBarView", obj{"index": expr("page.tab")}, kids(txt("First tab"), txt("Second tab"))),
 		)}, steps: []string{"Calls", "Chats"}},
-		"screen-stepper": {page: testPage{state: arr{entryOf("", "step", "int", 0)}, root: column(
+		"screen-stepper": {page: testPage{state: arr{entryOf("step", "int", 0)}, root: column(
 			w("Stepper", obj{"currentStep": expr("page.step"), "steps": arr{obj{"title": "Address"}, obj{"title": "Payment", "subtitle": "Card"}}}, kids(txt("Where to?"), txt("How to pay?")),
 				on("onStepContinue", set("page.step", 1)), on("onStepCancel", set("page.step", 0))),
 		)}, steps: []string{"Next", "Back"}},
-		"screen-stepper-steps": {page: testPage{state: arr{entryOf("", "step", "int", 0)}, root: column(
+		"screen-stepper-steps": {page: testPage{state: arr{entryOf("step", "int", 0)}, root: column(
 			w("Stepper", obj{"currentStep": expr("page.step"), "controls": "none", "steps": arr{obj{"title": "Address"}, obj{"title": "Payment"}}}, kids(txt("Where to?"), txt("How to pay?")), writes("onStepTapped", "page.step")),
 		)}, steps: []string{"Payment", "Address"}},
 		"screen-pager": {page: testPage{root: column(

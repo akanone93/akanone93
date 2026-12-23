@@ -45,7 +45,7 @@ func (s *Session) judge(e evalEnv, f *formModel, state pxl.Map) pxl.Map {
 // counts as touched, so that all errors show, and the names of the invalid
 // fields are returned in the form's order. None means that the form may be
 // submitted. Afterwards the view asks the first of them again (USSD-017).
-func (s *Session) submitErrors(st *scopeState, f *formModel) []string {
+func (*Session) submitErrors(st *scopeState, f *formModel) []string {
 	touched := pxl.Map{}
 	for _, x := range f.fields {
 		touched[x.name] = true

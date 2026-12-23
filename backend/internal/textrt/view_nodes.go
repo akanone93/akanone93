@@ -458,7 +458,10 @@ func (w *walker) fill(x *shown) {
 }
 
 func (w *walker) dataScope(x *shown) {
-	status, empty := x.enum("status"), false
+	status, empty := "", false
+	if x.has("status") {
+		status = x.enum("status")
+	}
 	if name := x.str("source"); name != "" {
 		source, _ := valueAt(x.env.dataRoot(), []string{name}).(pxl.Map)
 		if status == "" {
