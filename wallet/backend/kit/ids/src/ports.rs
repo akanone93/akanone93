@@ -22,6 +22,10 @@ pub trait Random: Send + Sync {
 pub struct SystemClock;
 
 impl Clock for SystemClock {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the one wrapper of the system clock"
+    )]
     fn now(&self) -> Instant {
         Instant::from_timestamp(jiff::Timestamp::now())
     }
@@ -32,6 +36,10 @@ impl Clock for SystemClock {
 pub struct SystemRandom;
 
 impl Random for SystemRandom {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the one wrapper of the random source"
+    )]
     fn fill(&self, buffer: &mut [u8]) {
         // A version 4 UUID is drawn from the operating system; bytes 6 and 8 hold the fixed
         // bits of version and variant and are left out.
