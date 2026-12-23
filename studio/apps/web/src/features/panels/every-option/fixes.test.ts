@@ -86,4 +86,10 @@ describe("[STU-062] what an editor offers, the compiler accepts", () => {
     await settle();
     expect(ed.value()).toEqual({ key1: true });
   });
+
+  test("a new destination has an icon the set holds (E-A-p2-09)", async () => {
+    const ed = await mount("list<Destination>", "v");
+    click(all("button.prop-add")[0] as HTMLElement);
+    expect(ed.value()).toEqual([{ label: "", icon: { name: "circle", set: "material" } }]);
+  });
 });

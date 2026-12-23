@@ -89,6 +89,7 @@ export async function mount(
   initial?: unknown,
   withApp = false,
   limits?: PropDescriptor["constraints"],
+  literal = false,
 ): Promise<Mounted> {
   cleanup();
   const log: unknown[] = [];
@@ -100,6 +101,7 @@ export async function mount(
       <BoundValueEditor
         type={type}
         limits={limits}
+        literal={literal}
         name={name}
         value={value}
         mixed={false}

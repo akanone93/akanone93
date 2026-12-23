@@ -131,6 +131,8 @@ export interface EditorProps {
   readonly unit: string;
   /** The descriptor's constraints on the value, where it has some. */
   readonly limits?: PropDescriptor["constraints"];
+  /** The property takes a written value only (`bindable: false`): no expression or translation key is offered. */
+  readonly literal?: boolean;
   readonly readOnly: boolean;
   readonly sources: Sources;
   readonly m: Messages;
@@ -300,13 +302,15 @@ function TextEditor(p: EditorProps) {
           />
         )}
         {shown === "expr" && <PxlField {...p} expr={b?.kind === "expr" ? b.text : ""} />}
-        <ModeMenu
-          label={p.m.modeOf(p.name, modes.find((x) => x.value === shown)?.label ?? "")}
-          shown={shown}
-          modes={modes}
-          disabled={p.readOnly}
-          onMode={(next) => setForced(next === mode ? null : next)}
-        />
+        {p.literal !== true && (
+          <ModeMenu
+            label={p.m.modeOf(p.name, modes.find((x) => x.value === shown)?.label ?? "")}
+            shown={shown}
+            modes={modes}
+            disabled={p.readOnly}
+            onMode={(next) => setForced(next === mode ? null : next)}
+          />
+        )}
       </div>
     </div>
   );
@@ -712,7 +716,8 @@ export function BoundValueEditor(p: EditorProps) {
   const kind = editorKind(p.type, enumNames);
   const b = bindingOf(p.value);
   const [forced, setForced] = useState<TextMode | null>(null);
-  if (!["number", "int", "bool", "enum", "list"].includes(kind) || (b !== null && b.kind !== "expr")) {
+  const literalOnly = p.literal === true && b === null;
+  if (literalOnly || !["number", "int", "bool", "enum", "list"].includes(kind) || (b !== null && b.kind !== "expr")) {
     return <ValueEditor {...p} />;
   }
   const mode: TextMode = b === null ? "literal" : "expr";
@@ -996,6 +1001,7 @@ function PropertyField(p: {
     >
       <BoundValueEditor
         limits={prop.constraints}
+        literal={prop.bindable === false}
         type={prop.type}
         name={prop.name}
         value={value}
@@ -1285,6 +1291,36 @@ function PropertySections(props: {
 }
 
 /** The rows the filter and "set only" leave, with the selection's shared value of each. */
+/** Whether a property's name, as written or as shown, holds the filter's text. */
+const names = (name: string, q: string): boolean =>
+  name.toLowerCase().includes(q) || propLabel(name).toLowerCase().includes(q);
+
+/** Whether a field of a value type, at any depth, is named by the filter: "label" finds `decoration.labelText`. */
+function fieldMatches(type: string, q: string, seen: ReadonlySet<string> = new Set()): boolean {
+  const bare = type.replace(/\?$/, "");
+  const item = /^list<(.*)>$/.exec(bare)?.[1] ?? bare;
+  if (seen.has(item)) {
+    return false;
+  }
+  const within = new Set([...seen, item]);
+  return fieldsOf(item).some((f) => names(f.name, q) || fieldMatches(f.type, q, within));
+}
+
+/** The inspector's sections for a selection: each property in one, narrowed by the filter and "set only". */
+export function inspectorSections(
+  props: readonly PropDescriptor[],
+  selected: readonly Obj[],
+  bp: Breakpoint,
+  q: string,
+  setOnly: boolean,
+): { readonly id: PropGroup; readonly rows: readonly PropRowData[] }[] {
+  const rows = shownRows(props, selected, bp, q, setOnly);
+  return propGroups(rows.map((r) => r.prop)).map((g) => ({
+    id: g.id,
+    rows: g.props.flatMap((pr) => rows.find((r) => r.prop === pr) ?? []),
+  }));
+}
+
 function shownRows(
   props: readonly PropDescriptor[],
   selected: readonly Obj[],
@@ -1295,9 +1331,7 @@ function shownRows(
   return props.flatMap((prop) => {
     const sv = sharedValue(selected, prop.name, bp);
     const set = !sv.mixed && sv.value !== undefined;
-    const shown =
-      (q === "" || prop.name.toLowerCase().includes(q) || propLabel(prop.name).toLowerCase().includes(q)) &&
-      (!setOnly || set || sv.mixed);
+    const shown = (q === "" || names(prop.name, q) || fieldMatches(prop.type, q)) && (!setOnly || set || sv.mixed);
     return shown ? [{ prop, sv, set }] : [];
   });
 }
@@ -1398,11 +1432,7 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
     other: m.groupOther,
   };
   const q = filter.trim().toLowerCase();
-  const rows = shownRows(props, selected, bp, q, setOnly);
-  const sections = propGroups(rows.map((r) => r.prop)).map((g) => ({
-    ...g,
-    rows: g.props.flatMap((pr) => rows.find((r) => r.prop === pr) ?? []),
-  }));
+  const sections = inspectorSections(props, selected, bp, q, setOnly);
   // One widget, unfiltered: its own panels and layout editors join the sections (MR-3).
   const single =
     ids.length === 1 && q === "" && !setOnly
@@ -1454,13 +1484,13 @@ function PropertiesTab(p: DockProps & { ids: readonly string[]; m: Messages }) {
         searching={q !== "" || setOnly}
         field={({ prop, sv, set }, openAtFirst) => (
           <PropertyField
-            key={prop.name}
+            key={q !== "" && !names(prop.name, q) ? `${prop.name}:found` : prop.name}
             prop={prop}
             sv={sv}
             set={set}
             bp={bp}
             canEdit={canEdit}
-            openAtFirst={openAtFirst}
+            openAtFirst={openAtFirst || (q !== "" && !names(prop.name, q))}
             extractable={l10n !== null && canEdit && ids.length === 1}
             m={m}
             extractLabel={lm.extract}
