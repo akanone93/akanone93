@@ -1,0 +1,50 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of fees, exchange and limits. The envelope is the same for
+// every event and stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/pricing_limits.proto";
+
+// pricing.limitReached: a limit refused or raised the approval level.
+message PricingLimitReached {
+  // The limit. Type: code.
+  string limit_code = 1;
+  // Whose counter it uses.
+  PricingScope scope = 2;
+  // Type of the movement. Type: code.
+  string movement_type = 3;
+}
+
+// pricing.ownLimitChanged: a limit of a customer changed or a raise was asked for.
+message PricingOwnLimitChanged {
+  // The customer. Type: pty_.
+  string party_id = 1;
+  // Group of movements; absent for all payments. Type: code.
+  optional string group = 2;
+  // Time from which it counts. Type: instant.
+  string starts_at = 3;
+}
+
+// pricing.rateSuspended: a pair was stopped.
+message PricingRateSuspended {
+  // Currency of which one unit is priced. Type: currency.
+  string base = 1;
+  // Currency in which the price is given. Type: currency.
+  string quote = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// pricing.rateResumed: a pair was restored.
+message PricingRateResumed {
+  // Currency of which one unit is priced. Type: currency.
+  string base = 1;
+  // Currency in which the price is given. Type: currency.
+  string quote = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}

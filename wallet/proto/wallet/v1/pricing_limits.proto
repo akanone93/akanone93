@@ -1,0 +1,990 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Fees, taxes, commission, exchange rates and limits. One place calculates what a
+// movement costs and whether a limit allows it. Every text field ends its comment with
+// "Type:" and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Calculates charges, commission and rates, and keeps the counters of all limits.
+service PricingService {
+  // Charges, taxes, commission and rate for a planned movement. The same input and
+  // versions always give the same answer.
+  rpc Calculate(PricingServiceCalculateRequest) returns (PricingServiceCalculateResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Whether the limits allow a movement. Reserves nothing.
+  rpc CheckLimits(PricingServiceCheckLimitsRequest) returns (PricingServiceCheckLimitsResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Reserves a movement in every counter that counts it, or refuses it in all.
+  rpc ReserveLimits(PricingServiceReserveLimitsRequest) returns (PricingServiceReserveLimitsResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["reserve_limits"]
+    };
+  }
+  // Turns what is reserved for a movement into what is used, with its final state.
+  rpc ConfirmLimits(PricingServiceConfirmLimitsRequest) returns (PricingServiceConfirmLimitsResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["confirm_limits"]
+    };
+  }
+  // Gives back what a movement has reserved or used, with its final state or its return.
+  rpc ReleaseLimits(PricingServiceReleaseLimitsRequest) returns (PricingServiceReleaseLimitsResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["release_limits"]
+    };
+  }
+  // What is still possible for each limit and period, with the own limits.
+  rpc GetRemainingLimits(PricingServiceGetRemainingLimitsRequest) returns (PricingServiceGetRemainingLimitsResponse) {
+    option (declaration) = {
+      permission: "wallet.pricing.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The public list of fees of the active schedule.
+  rpc GetFeeList(PricingServiceGetFeeListRequest) returns (PricingServiceGetFeeListResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The public rates.
+  rpc GetRates(PricingServiceGetRatesRequest) returns (PricingServiceGetRatesResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Sets an own limit: a lower one at once, a higher one after the delay.
+  rpc SetOwnLimit(PricingServiceSetOwnLimitRequest) returns (PricingServiceSetOwnLimitResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["set_own_limit"]
+    };
+  }
+  // Cancels a raise that waits.
+  rpc CancelLimitRaise(PricingServiceCancelLimitRaiseRequest) returns (PricingServiceCancelLimitRaiseResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["cancel_limit_raise"]
+    };
+  }
+  // Runs a draft over past movements and hands the result to the configuration.
+  rpc TrialRules(PricingServiceTrialRulesRequest) returns (PricingServiceTrialRulesResponse) {
+    option (declaration) = {
+      permission: "wallet.pricing.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "trial_rules",
+        "put_trial"
+      ]
+    };
+  }
+  // A higher limit for one customer and a set time, never above the country pack.
+  rpc GrantTemporaryLimit(PricingServiceGrantTemporaryLimitRequest) returns (PricingServiceGrantTemporaryLimitResponse) {
+    option (declaration) = {
+      permission: "wallet.pricing.exception"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["grant_temporary_limit"]
+    };
+  }
+  // Rates with source, margin and history, in pages.
+  rpc ListRates(PricingServiceListRatesRequest) returns (PricingServiceListRatesResponse) {
+    option (declaration) = {
+      permission: "wallet.pricing.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Confirms a rate that waits, so that it is used.
+  rpc ConfirmRate(PricingServiceConfirmRateRequest) returns (PricingServiceConfirmRateResponse) {
+    option (declaration) = {
+      permission: "wallet.pricing.rates"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["confirm_rate"]
+    };
+  }
+  // Enters a rate by hand.
+  rpc EnterRate(PricingServiceEnterRateRequest) returns (PricingServiceEnterRateResponse) {
+    option (declaration) = {
+      permission: "wallet.pricing.rates"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["enter_rate"]
+    };
+  }
+}
+
+// Which amount is given.
+enum PricingAmountMode {
+  // Not given; refused.
+  PRICING_AMOUNT_MODE_UNSPECIFIED = 0;
+  // What leaves.
+  PRICING_AMOUNT_MODE_SEND = 1;
+  // What arrives.
+  PRICING_AMOUNT_MODE_RECEIVE = 2;
+}
+
+// Who pays a charge.
+enum PricingPayer {
+  // Not given; refused.
+  PRICING_PAYER_UNSPECIFIED = 0;
+  // The side that sends.
+  PRICING_PAYER_SOURCE = 1;
+  // The side that receives.
+  PRICING_PAYER_RECEIVER = 2;
+  // The institution.
+  PRICING_PAYER_INSTITUTION = 3;
+}
+
+// What a line of charges is.
+enum PricingChargeKind {
+  // Not given; refused.
+  PRICING_CHARGE_KIND_UNSPECIFIED = 0;
+  // A fee.
+  PRICING_CHARGE_KIND_FEE = 1;
+  // A tax; always a line of its own.
+  PRICING_CHARGE_KIND_TAX = 2;
+}
+
+// Who gets a share of a commission.
+enum PricingReceiver {
+  // Not given; refused.
+  PRICING_RECEIVER_UNSPECIFIED = 0;
+  // The agent.
+  PRICING_RECEIVER_AGENT = 1;
+  // The assistant.
+  PRICING_RECEIVER_ASSISTANT = 2;
+  // The super agent.
+  PRICING_RECEIVER_SUPER_AGENT = 3;
+  // The partner.
+  PRICING_RECEIVER_PARTNER = 4;
+}
+
+// What the limits ask for.
+enum PricingEffect {
+  // Not given; refused.
+  PRICING_EFFECT_UNSPECIFIED = 0;
+  // Nothing.
+  PRICING_EFFECT_PASS = 1;
+  // A stronger approval.
+  PRICING_EFFECT_APPROVE_PLUS = 2;
+  // A decision by staff.
+  PRICING_EFFECT_HOLD = 3;
+}
+
+// What a limit measures.
+enum PricingMeasure {
+  // Not given; refused.
+  PRICING_MEASURE_UNSPECIFIED = 0;
+  // Sum of the amounts.
+  PRICING_MEASURE_AMOUNT = 1;
+  // Number of movements.
+  PRICING_MEASURE_COUNT = 2;
+  // Balance.
+  PRICING_MEASURE_BALANCE = 3;
+  // Number of different receivers.
+  PRICING_MEASURE_RECEIVERS = 4;
+}
+
+// Whose counter a limit uses.
+enum PricingScope {
+  // Not given; refused.
+  PRICING_SCOPE_UNSPECIFIED = 0;
+  // The party.
+  PRICING_SCOPE_PARTY = 1;
+  // The wallet.
+  PRICING_SCOPE_WALLET = 2;
+  // The device.
+  PRICING_SCOPE_DEVICE = 3;
+  // The outlet.
+  PRICING_SCOPE_OUTLET = 4;
+  // The agent.
+  PRICING_SCOPE_AGENT = 5;
+  // The merchant.
+  PRICING_SCOPE_MERCHANT = 6;
+  // The channel.
+  PRICING_SCOPE_CHANNEL = 7;
+  // Sender and receiver together.
+  PRICING_SCOPE_PAIR = 8;
+  // The institution.
+  PRICING_SCOPE_INSTITUTION = 9;
+}
+
+// The period of a limit, in the time zone of the institution.
+enum PricingPeriod {
+  // Not given; refused.
+  PRICING_PERIOD_UNSPECIFIED = 0;
+  // One movement.
+  PRICING_PERIOD_MOVEMENT = 1;
+  // An hour.
+  PRICING_PERIOD_HOUR = 2;
+  // A day.
+  PRICING_PERIOD_DAY = 3;
+  // A week.
+  PRICING_PERIOD_WEEK = 4;
+  // A month.
+  PRICING_PERIOD_MONTH = 5;
+  // A year.
+  PRICING_PERIOD_YEAR = 6;
+  // The last 24 hours.
+  PRICING_PERIOD_ROLLING_24H = 7;
+  // The last 30 days.
+  PRICING_PERIOD_ROLLING_30D = 8;
+  // Without an end.
+  PRICING_PERIOD_ALWAYS = 9;
+}
+
+// How a fee is calculated.
+enum PricingFeeKind {
+  // Not given; refused.
+  PRICING_FEE_KIND_UNSPECIFIED = 0;
+  // A fixed amount.
+  PRICING_FEE_KIND_FIXED = 1;
+  // A share of the amount.
+  PRICING_FEE_KIND_SHARE = 2;
+  // By the band of the amount.
+  PRICING_FEE_KIND_BANDS = 3;
+}
+
+// What a tax is calculated from.
+enum PricingTaxBase {
+  // Not given; refused.
+  PRICING_TAX_BASE_UNSPECIFIED = 0;
+  // The fee.
+  PRICING_TAX_BASE_FEE = 1;
+  // The amount.
+  PRICING_TAX_BASE_AMOUNT = 2;
+}
+
+// The kinds of rules.
+enum PricingRuleKind {
+  // Not given; refused.
+  PRICING_RULE_KIND_UNSPECIFIED = 0;
+  // Fee schedules.
+  PRICING_RULE_KIND_FEES = 1;
+  // Commission plans.
+  PRICING_RULE_KIND_COMMISSION = 2;
+  // Limits.
+  PRICING_RULE_KIND_LIMITS = 3;
+  // Rate margins.
+  PRICING_RULE_KIND_RATES = 4;
+}
+
+// Whether a rate is used.
+enum PricingRateState {
+  // Not given; refused.
+  PRICING_RATE_STATE_UNSPECIFIED = 0;
+  // It is used.
+  PRICING_RATE_STATE_ACTIVE = 1;
+  // It jumped too far; staff must confirm it.
+  PRICING_RATE_STATE_WAITING = 2;
+  // It is too old.
+  PRICING_RATE_STATE_OUTDATED = 3;
+  // A newer one is used.
+  PRICING_RATE_STATE_REPLACED = 4;
+}
+
+// The direction of an exchange, as the customer sees it.
+enum PricingDirection {
+  // Not given; refused.
+  PRICING_DIRECTION_UNSPECIFIED = 0;
+  // The customer buys the base currency.
+  PRICING_DIRECTION_BUY = 1;
+  // The customer sells the base currency.
+  PRICING_DIRECTION_SELL = 2;
+}
+
+// The version of a document that a calculation has used.
+message PricingVersion {
+  // Kind of the document.
+  PricingRuleKind kind = 1;
+  // Its code. Type: code.
+  string code = 2;
+  // Its version.
+  uint32 version = 3;
+}
+
+// What the conditions of the rules can ask for. The caller states the facts; this module
+// looks nothing up.
+message PricingFacts {
+  // Type of the movement. Type: code.
+  string movement_type = 1;
+  // Channel. Type: code.
+  string channel = 2;
+  // Role. Type: code.
+  string role = 3;
+  // Level of the party. Type: code.
+  optional string level = 4;
+  // Segment of the party. Type: code.
+  optional string segment = 5;
+  // Chosen network. Type: code.
+  optional string route = 6;
+  // Kind of the payee. Type: code.
+  optional string payee_kind = 7;
+  // Class of the agent. Type: code.
+  optional string agent_class = 8;
+  // Region of the agent. Type: code.
+  optional string region = 9;
+  // Party that pays, for its free movements. Type: pty_.
+  optional string party_id = 10;
+  // Outlet, for movements that count as one for the commission. Type: agt_.
+  optional string agent_id = 11;
+  // Other party of the pair, for the same rule. Type: pty_.
+  optional string counterparty_id = 12;
+}
+
+// A line of charges.
+message PricingCharge {
+  // Its code. Type: code.
+  string code = 1;
+  // Fee or tax.
+  PricingChargeKind kind = 2;
+  // What is charged.
+  Money amount = 3;
+  // What a free movement or promotion has waived.
+  optional Money waived = 4;
+  // Who pays it.
+  PricingPayer payer = 5;
+  // Account of the tax in the chart; only for a tax. Type: code.
+  optional string account_code = 6;
+}
+
+// The share of one receiver in a commission.
+message PricingShare {
+  // Who gets it.
+  PricingReceiver receiver = 1;
+  // What the receiver gets.
+  Money amount = 2;
+  // Tax that is kept back from it.
+  Money withheld = 3;
+}
+
+// A commission. Shares and withheld taxes add up to the total.
+message PricingCommission {
+  // The whole commission.
+  Money total = 1;
+  // One line for each receiver.
+  repeated PricingShare shares = 2;
+}
+
+// An exchange of one currency into another.
+message PricingExchange {
+  // Rate for the customer, with the end of its validity.
+  Rate rate = 1;
+  // Margin in money.
+  Money margin = 2;
+}
+
+// The movement that is refunded or reversed, as it was booked.
+message PricingOriginal {
+  // Its whole amount.
+  Money amount = 1;
+  // Its charges.
+  repeated PricingCharge charges = 2;
+  // Its commission.
+  optional PricingCommission commission = 3;
+  // The versions it has used.
+  repeated PricingVersion versions = 4;
+}
+
+// A movement as the limits see it. The caller states the facts; this module looks nothing
+// up.
+message PricingUse {
+  // Type of the movement. Type: code.
+  string movement_type = 1;
+  // Amount above zero.
+  Money amount = 2;
+  // Channel. Type: code.
+  string channel = 3;
+  // Role. Type: code.
+  string role = 4;
+  // Level of the party. Type: code.
+  optional string level = 5;
+  // Assurance level of the device. Type: code.
+  optional string assurance = 6;
+  // Party that pays. Type: pty_.
+  optional string party_id = 7;
+  // Wallet that pays. Type: wal_.
+  optional string wallet_id = 8;
+  // Device. Type: code.
+  optional string device_id = 9;
+  // Outlet. Type: agt_.
+  optional string agent_id = 10;
+  // Merchant. Type: mer_.
+  optional string merchant_id = 11;
+  // Age of the relation in days.
+  optional uint32 relation_days = 12;
+  // Days since the last security event; absent if there was none.
+  optional uint32 security_event_days = 13;
+  // Party that receives. Type: pty_.
+  optional string receiver_party_id = 14;
+  // Wallet that receives. Type: wal_.
+  optional string receiver_wallet_id = 15;
+  // Level of the receiver. Type: code.
+  optional string receiver_level = 16;
+  // Balance of the receiver before the movement.
+  optional Money receiver_balance = 17;
+}
+
+// What one limit still allows.
+message PricingRemaining {
+  // The limit. Type: code.
+  string limit_code = 1;
+  // What it measures.
+  PricingMeasure measure = 2;
+  // Its period.
+  PricingPeriod period = 3;
+  // Types that count. Type: code.
+  repeated string movement_types = 4;
+  // Largest amount; for amounts and balances.
+  optional Money maximum_amount = 5;
+  // Largest number; for movements and receivers.
+  optional uint32 maximum_count = 6;
+  // What is still possible.
+  optional Money possible_amount = 7;
+  // How many are still possible.
+  optional uint32 possible_count = 8;
+  // Time from which more is possible; absent without a period. Type: instant.
+  optional string resets_at = 9;
+}
+
+// An own limit of a customer.
+message PricingOwnLimit {
+  // Group of movements; absent for all payments. Type: code.
+  optional string group = 1;
+  // One movement or a day.
+  PricingPeriod period = 2;
+  // What counts now; absent while the first one waits.
+  optional Money maximum = 3;
+  // Higher limit that waits.
+  optional Money raised_to = 4;
+  // Time from which the higher limit counts. Type: instant.
+  optional string starts_at = 5;
+}
+
+// A band of a fee.
+message PricingBand {
+  // Smallest amount of the band.
+  Money from_amount = 1;
+  // Largest amount; absent for the last band.
+  optional Money to_amount = 2;
+  // Fixed part.
+  optional Money fixed = 3;
+  // Share of the amount.
+  optional Ppm share = 4;
+}
+
+// A fee of the public list.
+message PricingFeeCharge {
+  // Its code. Type: code.
+  string code = 1;
+  // How it is calculated.
+  PricingFeeKind kind = 2;
+  // Fixed amount.
+  optional Money fixed = 3;
+  // Share of the amount.
+  optional Ppm share = 4;
+  // Bands, from the smallest amount.
+  repeated PricingBand bands = 5;
+  // Smallest fee.
+  optional Money minimum = 6;
+  // Largest fee.
+  optional Money maximum = 7;
+  // Who pays it.
+  PricingPayer payer = 8;
+}
+
+// A tax of the public list.
+message PricingFeeTax {
+  // Its code. Type: code.
+  string code = 1;
+  // Share of its base.
+  Ppm share = 2;
+  // What it is calculated from.
+  PricingTaxBase base = 3;
+  // Who pays it.
+  PricingPayer payer = 4;
+}
+
+// What movements under one condition cost.
+message PricingFeeRule {
+  // Type of the movement. Type: code.
+  string movement_type = 1;
+  // Only in this channel. Type: code.
+  optional string channel = 2;
+  // Only for this role. Type: code.
+  optional string role = 3;
+  // Only for this level. Type: code.
+  optional string level = 4;
+  // Only for this segment. Type: code.
+  optional string segment = 5;
+  // Only by this network. Type: code.
+  optional string route = 6;
+  // Only to this kind of payee. Type: code.
+  optional string payee_kind = 7;
+  // Only from this amount.
+  optional Money from_amount = 8;
+  // Only up to this amount.
+  optional Money to_amount = 9;
+  // The fees.
+  repeated PricingFeeCharge charges = 10;
+  // The taxes.
+  repeated PricingFeeTax taxes = 11;
+  // Free movements in a period.
+  optional uint32 free_count = 12;
+  // That period.
+  optional PricingPeriod free_period = 13;
+}
+
+// A public rate.
+message PricingPublicRate {
+  // Currency of which one unit is priced. Type: currency.
+  string base = 1;
+  // Currency in which the price is given. Type: currency.
+  string quote = 2;
+  // Direction.
+  PricingDirection direction = 3;
+  // The rate; absent while the pair is stopped.
+  optional Rate rate = 4;
+}
+
+// A margin on the mid rate.
+message PricingMargin {
+  // Only for this segment. Type: code.
+  optional string segment = 1;
+  // Only from this amount.
+  optional Money from_amount = 2;
+  // Direction.
+  PricingDirection direction = 3;
+  // The margin.
+  Ppm share = 4;
+}
+
+// A rate as staff see it.
+message PricingRate {
+  // Currency of which one unit is priced. Type: currency.
+  string base = 1;
+  // Currency in which the price is given. Type: currency.
+  string quote = 2;
+  // Mid rate. Type: decimal.
+  string mid = 3;
+  // Connector, or by hand. Type: code.
+  string source = 4;
+  // When it was read. Type: instant.
+  string read_at = 5;
+  // Whether it is used.
+  PricingRateState state = 6;
+  // Margins that count for the pair.
+  repeated PricingMargin margins = 7;
+}
+
+// A sum in one currency before and after a change of rules.
+message PricingChange {
+  // With the active version.
+  Money before = 1;
+  // With the draft.
+  Money after = 2;
+}
+
+// The result of a trial run.
+message PricingTrial {
+  // The draft. Type: cfg_.
+  string draft_id = 1;
+  // Hash of its content. Type: hash.
+  string content_hash = 2;
+  // First day of the movements. Type: business date.
+  string from_date = 3;
+  // Last day of the movements. Type: business date.
+  string to_date = 4;
+  // Whether reference data stood in for too few movements.
+  bool reference_data = 5;
+  // Movements that were calculated.
+  uint64 movements = 6;
+  // Movements with another result.
+  uint64 affected = 7;
+  // Movements that would be refused now.
+  uint64 new_refusals = 8;
+  // Income, for each currency.
+  repeated PricingChange income = 9;
+  // Commission, for each currency.
+  repeated PricingChange commission = 10;
+}
+
+// A case for which a set of rules does not give exactly one answer.
+message PricingCase {
+  // Type of the movement. Type: code.
+  string movement_type = 1;
+  // Channel. Type: code.
+  optional string channel = 2;
+  // Role. Type: code.
+  optional string role = 3;
+  // Level. Type: code.
+  optional string level = 4;
+  // Amount.
+  optional Money amount = 5;
+}
+
+// A higher limit for one customer and a set time.
+message PricingGrant {
+  // The customer. Type: pty_.
+  string party_id = 1;
+  // The limit. Type: code.
+  string limit_code = 2;
+  // Largest amount; for amounts and balances.
+  optional Money maximum_amount = 3;
+  // Largest number; for movements and receivers.
+  optional uint32 maximum_count = 4;
+  // Start. Type: instant.
+  string starts_at = 5;
+  // End. Type: instant.
+  string ends_at = 6;
+}
+
+// Request of Calculate.
+message PricingServiceCalculateRequest {
+  // The facts.
+  PricingFacts facts = 1;
+  // Which amount is given.
+  PricingAmountMode amount_mode = 2;
+  // That amount.
+  Money amount = 3;
+  // Currency of the other side, where it differs. Type: currency.
+  optional string other_currency = 4;
+  // Versions of a quote that must be used; the active ones if empty.
+  repeated PricingVersion versions = 5;
+  // Movement that is refunded or reversed; absent for every other one.
+  optional PricingOriginal original = 6;
+}
+
+// Answer of Calculate.
+message PricingServiceCalculateResponse {
+  // What leaves without the charges.
+  Money amount = 1;
+  // What leaves with the charges that the source pays.
+  Money total = 2;
+  // What arrives.
+  Money received = 3;
+  // Fees and taxes; for a refund or reversal what is given back.
+  repeated PricingCharge charges = 4;
+  // Commission; for a reversal what is taken back.
+  optional PricingCommission commission = 5;
+  // Rate and margin, where the currencies differ.
+  optional PricingExchange exchange = 6;
+  // Free movements left in the period; absent without an allowance.
+  optional uint32 free_left = 7;
+  // The versions that were used.
+  repeated PricingVersion versions = 8;
+}
+
+// Request of CheckLimits.
+message PricingServiceCheckLimitsRequest {
+  // The movement.
+  PricingUse use = 1;
+}
+
+// Answer of CheckLimits.
+message PricingServiceCheckLimitsResponse {
+  // What the strictest limit asks for.
+  PricingEffect effect = 1;
+  // Limits that ask for it. Type: code.
+  repeated string limit_codes = 2;
+}
+
+// Request of ReserveLimits.
+message PricingServiceReserveLimitsRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // What it uses.
+  PricingUse use = 2;
+}
+
+// Answer of ReserveLimits.
+message PricingServiceReserveLimitsResponse {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // What the strictest limit asks for.
+  PricingEffect effect = 2;
+  // Limits that ask for it. Type: code.
+  repeated string limit_codes = 3;
+}
+
+// Request of ConfirmLimits.
+message PricingServiceConfirmLimitsRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Part that is used; everything reserved if absent.
+  optional Money amount = 2;
+}
+
+// Answer of ConfirmLimits.
+message PricingServiceConfirmLimitsResponse {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+}
+
+// Request of ReleaseLimits.
+message PricingServiceReleaseLimitsRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Part that is given back; everything if absent.
+  optional Money amount = 2;
+}
+
+// Answer of ReleaseLimits.
+message PricingServiceReleaseLimitsResponse {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+}
+
+// Request of GetRemainingLimits.
+message PricingServiceGetRemainingLimitsRequest {
+  // The party; needed for staff, for a customer always the own. Type: pty_.
+  optional string party_id = 1;
+  // Only limits that count this type. Type: code.
+  optional string movement_type = 2;
+}
+
+// Answer of GetRemainingLimits.
+message PricingServiceGetRemainingLimitsResponse {
+  // The limits.
+  repeated PricingRemaining limits = 1;
+  // The own limits.
+  repeated PricingOwnLimit own_limits = 2;
+  // Time of the counters. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetFeeList.
+message PricingServiceGetFeeListRequest {
+  // Only this type. Type: code.
+  optional string movement_type = 1;
+}
+
+// Answer of GetFeeList.
+message PricingServiceGetFeeListResponse {
+  // Start of the active schedule. Type: instant.
+  string effective_from = 1;
+  // What movements cost.
+  repeated PricingFeeRule rules = 2;
+}
+
+// Request of GetRates.
+message PricingServiceGetRatesRequest {
+  // Only this currency. Type: currency.
+  optional string base = 1;
+}
+
+// Answer of GetRates.
+message PricingServiceGetRatesResponse {
+  // The rates.
+  repeated PricingPublicRate rates = 1;
+  // Time of the rates. Type: instant.
+  string as_of = 2;
+}
+
+// Request of SetOwnLimit.
+message PricingServiceSetOwnLimitRequest {
+  // Group of movements; all payments if absent. Type: code.
+  optional string group = 1;
+  // One movement or a day; others are refused.
+  PricingPeriod period = 2;
+  // The new limit.
+  Money maximum = 3;
+}
+
+// Answer of SetOwnLimit.
+message PricingServiceSetOwnLimitResponse {
+  // The limit after the change.
+  PricingOwnLimit own_limit = 1;
+}
+
+// Request of CancelLimitRaise.
+message PricingServiceCancelLimitRaiseRequest {
+  // Group of movements; all payments if absent. Type: code.
+  optional string group = 1;
+  // One movement or a day.
+  PricingPeriod period = 2;
+}
+
+// Answer of CancelLimitRaise.
+message PricingServiceCancelLimitRaiseResponse {
+  // The limit without the raise.
+  PricingOwnLimit own_limit = 1;
+}
+
+// Request of TrialRules.
+message PricingServiceTrialRulesRequest {
+  // The draft. Type: cfg_.
+  string draft_id = 1;
+  // Its kind.
+  PricingRuleKind kind = 2;
+  // Hash of the content that is tried. Type: hash.
+  string content_hash = 3;
+}
+
+// Answer of TrialRules.
+message PricingServiceTrialRulesResponse {
+  // The result.
+  PricingTrial trial = 1;
+}
+
+// Request of GrantTemporaryLimit.
+message PricingServiceGrantTemporaryLimitRequest {
+  // The customer. Type: pty_.
+  string party_id = 1;
+  // The limit. Type: code.
+  string limit_code = 2;
+  // Largest amount; for amounts and balances.
+  optional Money maximum_amount = 3;
+  // Largest number; for movements and receivers.
+  optional uint32 maximum_count = 4;
+  // End. Type: instant.
+  string ends_at = 5;
+  // Reason. Type: code.
+  string reason_code = 6;
+}
+
+// Answer of GrantTemporaryLimit.
+message PricingServiceGrantTemporaryLimitResponse {
+  // The exception.
+  PricingGrant grant = 1;
+}
+
+// Request of ListRates.
+message PricingServiceListRatesRequest {
+  // Only this currency. Type: currency.
+  optional string base = 1;
+  // Only in this currency. Type: currency.
+  optional string quote = 2;
+  // Only this state.
+  optional PricingRateState state = 3;
+  // Not read before. Type: instant.
+  optional string from = 4;
+  // Not read after. Type: instant.
+  optional string to = 5;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 6;
+  // Token of the answer before. Type: token.
+  optional string page_token = 7;
+}
+
+// Answer of ListRates.
+message PricingServiceListRatesResponse {
+  // The rates of this page, newest first.
+  repeated PricingRate rates = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ConfirmRate.
+message PricingServiceConfirmRateRequest {
+  // Currency of which one unit is priced. Type: currency.
+  string base = 1;
+  // Currency in which the price is given. Type: currency.
+  string quote = 2;
+  // When the rate was read; names the one that is confirmed. Type: instant.
+  string read_at = 3;
+}
+
+// Answer of ConfirmRate.
+message PricingServiceConfirmRateResponse {
+  // The rate that is used now.
+  PricingRate rate = 1;
+}
+
+// Request of EnterRate.
+message PricingServiceEnterRateRequest {
+  // Currency of which one unit is priced. Type: currency.
+  string base = 1;
+  // Currency in which the price is given. Type: currency.
+  string quote = 2;
+  // Mid rate above zero. Type: decimal.
+  string mid = 3;
+}
+
+// Answer of EnterRate.
+message PricingServiceEnterRateResponse {
+  // The rate that is used now.
+  PricingRate rate = 1;
+}
