@@ -2983,7 +2983,7 @@ msgstr "Erlaubte Methoden"
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/condition-panel.messages.ts
 msgid "condition.visiblePlaceholder"
-msgstr "Immer (z. B. page.items.isNotEmpty)"
+msgstr "Immer (z. B. !isEmpty(page.items))"
 
 #. Shown next to approval and security types that cannot be muted.
 #. js-lingui-explicit-id

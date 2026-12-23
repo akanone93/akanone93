@@ -350,8 +350,8 @@ loading view** and **Add an error view** give the list a view for that state fro
 again** reloads the list's source — which you then design like any widget. Conditions are drawn the way the device
 would decide them now: an `If` draws its **then** or **else** branch, a `Match` the branch of its value (or
 **otherwise**), a `ForEach` one copy of its template per item, and a widget whose **Visible when** is false is left
-out. The canvas works out comparisons (`page.count > 0`, `params.tab == "paid"`), negations, `isEmpty` and
-`isNotEmpty`, joined by `&&` or `||`, from the same design-time values as bindings; anything else the PXL engine works
+out. The canvas works out comparisons (`page.count > 0`, `params.tab == "paid"`), negations and
+`isEmpty(page.items)`, joined by `&&` or `||`, from the same design-time values as bindings; anything else the PXL engine works
 out, and only what it cannot draws the first branch and keeps the widget. Select a widget to edit its **Visible when** under **Conditions**, see what it is now
 (**Now true**, **Now false**, or **Only the device can work this out**), and pick what the canvas draws — **From
 data**, a branch, **Shown** or **Hidden** — to design a branch the data does not show. A page's forms are edited under **Page › Forms**: **Add a form**, name it
