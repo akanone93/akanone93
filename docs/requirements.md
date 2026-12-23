@@ -1,7 +1,7 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.37.0
+**Version:** 1.38.0
 **Status:** Draft — living document, revised as implementation proceeds
 **Date:** 2026-12-23
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
@@ -360,7 +360,7 @@ flowchart LR
 | **P9** | **Enterprise and operations** | Teams, roles and custom roles; SSO (OIDC, SAML) and SCIM; generic approval engine with four-eyes and step-up; break-glass; change freezes; environments and promotion; staged rollouts, targeting, scheduling, health-based auto-pause and rollback; kill switch; experiment and feature-flag engine; telemetry ingestion and dashboards; observability stack; Helm chart; HA; backups; air-gapped install; license files. | A self-hosted HA install passes a scripted regulated-industry audit walkthrough: approvals, rollout, kill switch, rollback, audit export and "what did the user see" reconstruction. |
 | **P10** | **Dev app and live debugging** | The ten-minute quick start (`HST-034`, `DX-001`); Plux Dev app; QR pairing; live draft push with incremental compile; streaming of logs, action traces (process flow), state, network, function calls, sync and performance; on-device inspect mode; mocks and network simulation; `plux_devtools` for developers' own host apps (debug builds only). | Edit-to-device latency target met; a Studio-less developer can debug a flow using the CLI viewer; devtools proven absent from release builds. |
 | **P11** | **Plux Studio** | Studio shell, design system and themes; **Plux Canvas** (WebGL design surface with a Flutter-compatible layout engine and conformance suite); apps grid; plugin graph with bundled arrows; plugin canvas with ghost screens; no-code project generation and shell-update detection; screen editor with panels, full-screen overlays and bottom drawer; multi-device frames; components and templates; release, approval, experiment, function, localisation, design system, data, analytics, device and admin screens. | A complete app is built in Studio alone, previewed on a paired device, approved and released; Studio performance targets met. |
-| **P12** | **AI generation** | Provider-agnostic AI adapter with structured JSON output; prompt → page/plugin/flow; screenshot → page; edit selection; actions, translations, mock data and function scaffolds; review-before-apply; evaluation suite; MCP server. | ≥ 95% of the evaluation prompts produce schema-valid, publishable output with a supported free provider. **Plux 1.0 is tagged at the end of P12.** |
+| **P12** | **AI generation** | Provider-agnostic AI adapter with structured JSON output; prompt → page/plugin/flow; screenshot → page; edit selection; actions, translations, mock data and function scaffolds; review-before-apply; evaluation suite; MCP server. | ≥ 95% of the evaluation prompts produce schema-valid, publishable output with a supported free model (`AI-007`). **Plux 1.0 is tagged at the end of P12.** |
 | **P16** | **Super-app and partner mini-apps** | Mini-app mode: one host binary runs several Plux apps and web-based mini-apps, each isolated with its own bundles, state, storage, theme and host-approved capabilities, deeply integrated with the host's plugin system. Partner organisations are invited as accounts with a detailed permission model, build and maintain their own (native-widget or web-based) mini-apps, submit them for the host's review, and publish into the super-app only after the host approves. | A partner organisation builds, submits and, after the host's review, publishes a mini-app into a host super-app, isolated from the host's and other mini-apps' state, storage and events. |
 
 ### 5.2 Milestones
@@ -1892,7 +1892,7 @@ AI is a first-class authoring method in Plux 1.0. It is **provider-agnostic**, d
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
 | `AI-001` | P12 | MUST | AI access **MUST** use the **OpenAI-compatible chat completions API** as its primary interface, because most providers and local servers speak it (Ollama, vLLM, LM Studio, Groq, OpenRouter, Google Gemini's compatibility endpoint and others); native adapters are added only where a needed feature is missing. Providers and models are configured per installation and organisation; AI is disabled until configured. | SPEC |
-| `AI-007` | P12 | MUST | Documentation and setup **MUST** recommend two free defaults — a local Ollama model (private, no data leaves the installation) and a free hosted model through any OpenAI-compatible provider — while allowing operators to configure any paid provider. | SPEC |
+| `AI-007` | P12 | MUST | Documentation and setup **MUST** recommend two free defaults — a local Ollama model (private, no data leaves the installation) and an open-weight model hosted by any OpenAI-compatible provider — while allowing operators to configure any paid provider. In this specification a model is **free** when its weights are open and it can be self-hosted at no licence cost; a host may charge for running it (ADR-0133). | SPEC |
 | `AI-002` | P12 | MUST | Requests **MUST** use the provider's structured-output (JSON Schema) mode where available and JSON mode plus schema instructions otherwise. Every response **MUST** be validated by the same structural and semantic validators as human edits. | SPEC |
 | `AI-003` | P12 | MUST | Invalid output **MUST** trigger an automatic repair loop that sends the validator's diagnostics back to the model, up to 3 attempts, before reporting failure. | SPEC |
 | `AI-004` | P12 | MUST | Prompts **MUST** be grounded in the organisation's own context: compact widget descriptors, design tokens, available components and templates, state and data-source schemas, translation keys and functions, selected by relevance to fit the model's context window, so that output uses the organisation's design system. | SPEC |
@@ -1904,7 +1904,7 @@ AI is a first-class authoring method in Plux 1.0. It is **provider-agnostic**, d
 | `AI-030` | P12 | MUST | AI **MUST** offer translation suggestions honouring the organisation's glossary and do-not-translate list (`I18N-013`), and accessibility fix suggestions for diagnostics. | SPEC |
 | `AI-040` | P12 | MUST | Before sending context to an external provider, secrets and fields tagged `sensitive` **MUST** be removed; organisations **MUST** be able to restrict AI to local providers only or disable it; the metadata of every AI request (user, provider, model, token counts, purpose) **MUST** be audited. | SPEC |
 | `AI-041` | P12 | MUST | Quotas and rate limits **MUST** apply per user and organisation, with usage visible in Admin. | SPEC |
-| `AI-050` | P12 | MUST | An evaluation suite of at least 100 prompts across page types **MUST** run nightly against configured providers and **MUST** achieve ≥ 95% schema-valid, publishable output after repair on at least one supported free provider; results are tracked over time. | SPEC |
+| `AI-050` | P12 | MUST | An evaluation suite of at least 100 prompts across page types **MUST** run nightly against configured providers and **MUST** achieve ≥ 95% schema-valid, publishable output after repair on at least one supported free model as `AI-007` defines it; in CI, a hosted API of that model may stand in for a self-hosted copy (ADR-0133). Results are tracked over time. | SPEC |
 | `AI-051` | P12 | MUST | Prompt templates **MUST** be versioned in the repository and covered by the evaluation suite. | SPEC |
 | `AI-060` | P12 | SHOULD | Plux **SHOULD** expose a Model Context Protocol (MCP) server so that external AI agents can read apps and propose changes through the same validated, reviewable path. | SPEC |
 
@@ -2151,7 +2151,7 @@ Significant decisions are recorded as ADRs in `docs/adr/` using MADR. These ADRs
 | 0014 | Studio on Bun with a backend-for-frontend; React and shadcn/ui | P11 |
 | 0015 | Single draft with snapshots and exclusive plugin locks instead of branching (to be superseded by CRDTs in P14) | P2 |
 | 0016 | Local database adapter model with Drift as default (recorded as ADR-0049) | P5 |
-| 0017 | AI provider abstraction with structured output and validation-driven repair | P12 |
+| 0017 | AI generation: any OpenAI-compatible model, edit operations and validation-driven repair | P12 |
 | 0018 | Unified error model with registered reasons and Plux error codes | P1 |
 | 0019 | Approvals bound to artifact content hashes | P9 |
 | 0020 | Build-once-promote app releases as the unit of activation | P2 |
@@ -2172,6 +2172,10 @@ Significant decisions are recorded as ADRs in `docs/adr/` using MADR. These ADRs
 | 0071 | Catalogue completion: the widget catch-up, widget packages and `catalogue-check` | P8 |
 | 0072 | P9 scope: Phase P16 for mini-apps; `SEC-191` to P12; `DX-005` and `DEP-060` withdrawn | P9 |
 | 0132 | Phases P13, P14 and P15 are parked, to be reviewed; `SAAS-001` to P16 | P11 |
+| 0133 | A free model is one with open weights, and what the evaluation gate proves | P12 |
+| 0134 | The `ai` role: no listener, no signer, and providers reached only through `egress` | P12 |
+| 0135 | AI output is a proposal that a person accepts, change by change | P12 |
+| 0136 | The MCP server is a local command that reads and proposes | P12 |
 
 ---
 
@@ -2250,7 +2254,7 @@ plux/
 | Functions toolchain | Rust (`wasm32-wasip1`) with `wasm-opt`: modules are far smaller and faster than Go's, as measured in plan p7 §2.3, and the full standard library and the crate ecosystem remain available. Go and TinyGo were rejected for module size and start time. | ADR-0011 |
 | Function placement | Each function runs on the `server` or on the `device`, never both implicitly. | ADR-0011 |
 | Studio canvas | Plux Canvas: a TypeScript WebGL2 design surface with a Flutter-compatible layout engine and a conformance suite; no Flutter Web build. The device is the source of truth. | ADR-0013 |
-| Default AI provider | OpenAI-compatible API as the primary interface; recommended free defaults are a local Ollama model and a free hosted model; any paid provider can be configured. | ADR-0017 |
+| Default AI provider | OpenAI-compatible API as the primary interface; recommended free defaults are a local Ollama model and a hosted open-weight model; any paid provider can be configured. | ADR-0017, ADR-0133 |
 | Analytics store | PostgreSQL by default; ClickHouse as the supported alternative above roughly 10 million events per day. | ANL-010 |
 | Name and brand | "Plux" with the wordmark and tokens of Appendix J. | Appendix J |
 
@@ -2281,7 +2285,7 @@ Candidate enterprise-edition features are SSO/SCIM, advanced approval policies, 
 | Scope size for a small team | High | Strict phasing; each phase demonstrable; Studio last; `SHOULD`/`MAY` deferrable. |
 | Flutter breaking changes | Medium | Pinned SDK, coverage table, quarterly upgrades, compatibility tests (`QA-010`). |
 | Performance claims not met on low-end devices | High | Benchmarks from P3 on real low-end devices; budgets enforced at compile time. |
-| Free AI tiers become unavailable | Low | Local Ollama path; OpenAI-compatible interface. |
+| A free AI model or its host becomes unavailable | Low | Free means open weights (`AI-007`), so another host or a local copy serves the same model; OpenAI-compatible interface. |
 | Canvas layout diverges from device rendering | Medium | Layout conformance suite in CI (`STU-005`); device preview is authoritative. |
 | On-device interpreter too slow for heavy functions | Medium | Performance target `FN-056`; heavy logic stays server-placed. |
 
@@ -3167,10 +3171,11 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.37.0 |
+| Version | 1.38.0 |
 | Status | Draft (living document) |
 | Date | 2026-12-23 |
-| Supersedes | 1.35.0 |
+| Supersedes | 1.37.0 |
+| 1.38.0 | 2026-12-23 | `AI-007` defines a free AI model as one with open weights that can be self-hosted at no licence cost, and `AI-050` measures on such a model, for which a hosted API may stand in in CI (maintainer, 2026-10-29, P12 decision record OQ-1; ADR-0133). §5.1, §34.1 and §34.3 follow; §32 lists ADR-0017 with its final title and ADR-0133 to ADR-0136. |
 | 1.37.0 | 2026-12-23 | Phases P13 (Payments), P14 (Collaboration) and P15 (Multi-tenant operation) are parked, to be reviewed (maintainer, 2026-12-23; ADR-0132): §5.5 (new) lists them, §4.3 says what parking means, and §5, §5.2, §24–§26 and Appendix K no longer count them. P16 follows P12, and `SAAS-001` moves from P15 to P16. No requirement is withdrawn. Version 1.36.0 is Phase P17 (USSD), prepared on its own branch. |
 | 1.35.0 | 2026-12-20 | `STU-117` (new): Studio lists, adds, edits and removes each environment's variables in a form, a name and a value per environment, validated as the server validates them; the JSON editor stays available (maintainer, 2026-12-18, build log row 501: an environment's variables could be edited only as JSON). |
 | 1.34.0 | 2026-12-16 | `AST-005` (new): video and audio are assets, and an asset may be delivered on demand — fetched from Plux storage when a widget first shows it, verified against its signed hash, kept — instead of with every sync; media widgets take `asset:<key>` (maintainer, 2026-12-16, build log rows 428 and 446; ADR-0122). |
