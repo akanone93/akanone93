@@ -1770,3 +1770,24 @@ describe("a laid-out text says the scale it was measured at (build log row 514) 
     expect([...boxesAt(1).values()].filter((b) => "textScale" in b)).toEqual([]);
   });
 });
+
+describe("SettingsList [STU-006] [CMPN-010]", () => {
+  test("draws its rows under their section headers, and rows beyond the counts after them", () => {
+    const root: WidgetNode = {
+      id: "list",
+      type: "SettingsList",
+      props: {
+        sections: [
+          { title: "Reading", count: 1 },
+          { title: "Account", count: 1 },
+        ],
+      },
+      children: [text("digest", "Morning digest"), text("out", "Sign out"), text("extra", "Version")],
+    };
+    const { boxes } = layoutScreen(root, { engine, theme });
+    const top = (id: string) => boxes.find((b) => b.id === id)?.y ?? Number.NaN;
+    expect(top("digest")).toBeGreaterThan(0);
+    expect(top("out")).toBeGreaterThan(top("digest") + 16);
+    expect(top("extra")).toBeGreaterThan(top("out"));
+  });
+});
