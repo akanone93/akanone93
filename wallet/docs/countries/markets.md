@@ -85,3 +85,103 @@ Lines of each market: 1 payments in daily use; 2 consumer protection; 3 internal
 | WA2 | PI-SPI, how it works (secondary) | https://erooamba.com/posts/pi-spi-bceao-paiement-instantane-uemoa-2026 | 2026-12-23 |
 | WA3 | Tax on mobile money in Senegal (press) | https://www.osiris.sn/taxe-mobile-money-au-senegal-le-gouvernement-des-fiscalistes-rate-t-il-le.html | 2026-12-23 |
 | WA4 | UMOA banking cybersecurity rule enters into force (press) | https://www.osiris.sn/umoa-la-nouvelle-reglementation-sur-la-cybersecurite-bancaire-entre-en-vigueur.html | 2026-12-23 |
+
+## European Union (euro area)
+
+1. SEPA instant credit transfer, credit transfer and direct debit; a payee is addressed by IBAN. Since 2025-10-09 the payer's provider must check the payee's name against the IBAN before the payer approves, with the answer match, close match, no match or other; instant may not cost more than an ordinary transfer. Request-to-pay rules not researched. `reported` [EU1]
+2. Payment services directive (PSD2): commonly, loss cap of 50 euros and two months' notice of changes; these two were not seen in a source here. A new payment regulation and directive (PSD3) were agreed, adoption dates differ between sources. Direct debit refund periods not found. `reported` [EU2, EU3]
+3. National law differs inside the area, above all in cash rounding and tax; several time zones.
+4. Euro. Some states round cash to 5 cents (for example by law in Lithuania and Estonia), others do not; card and electronic amounts are not rounded. `reported` [EU4]
+5. Tax on payments, fiscal receipts and tax-residence reporting not researched.
+6. Member states offer a digital identity wallet from 2026-12-24. Private firms that must use strong authentication, banks among them, have to accept it on the user's request from about 2027-12-24 (date computed by sources). `reported` [EU5]
+7. Two factors (strong customer authentication), with exemptions, for example contactless up to 50 euros with a counter of at most five payments or 150 euros. Data breach to the authority within 72 hours. Major IT incident (DORA): first notice within 4 hours of classing it and 24 hours of detection; further report 72 hours later. `reported` [EU6, EU7, EU8]
+8. European Accessibility Act applies to payment accounts, e-money, terminals and cash machines since 2025-06-28, with transition to 2030. Language duties are national, not researched. `reported` [EU9]
+
+| Code | Title | Address | Date |
+|---|---|---|---|
+| EU1 | Instant Payments Regulation (ECB) | https://www.ecb.europa.eu/paym/retail/instant_payments/html/instant_payments_regulation.fi.html | 2026-12-23 |
+| EU2 | PSD3 and PSR (Norton Rose Fulbright) | https://nortonrosefulbright.com/en/insights/publications/2026/03/psd3-and-psr-from-provisional-agreement-to-2026-readiness | 2026-12-23 |
+| EU3 | Directive 2015/2366, article 97 (EBA rulebook) | https://eba.europa.eu/regulation-and-policy/single-rulebook/interactive-single-rulebook/16226 | 2026-12-23 |
+| EU4 | Cash rounding rules in Lithuania | https://www.vatupdate.com/2025/02/11/cash-payment-rounding-rules-in-lithuania | 2026-12-23 |
+| EU5 | EUDI wallets: what relying parties must do (press) | https://securityboulevard.com/2026/12/eudi-wallets-arrive-24-december-2026-what-relying-parties-must-do-and-the-openid4vp-flow-to-build/ | 2026-12-23 |
+| EU6 | Delegated Regulation 2018/389, chapter III | https://www.legislation.gov.uk/eur/2018/389/chapter/III | 2026-12-23 |
+| EU7 | GDPR article 33 | https://gdpr-info.eu/art-33/ | 2026-12-23 |
+| EU8 | DORA, ICT-related incidents (Austrian FMA) | https://www.fma.gv.at/en/dora-ict-related-incidents/ | 2026-12-23 |
+| EU9 | European Accessibility Act and financial services (Bird & Bird) | https://www.twobirds.com/en/insights/2025/european-accessibility-act-focus-on-financial-services | 2026-12-23 |
+
+## United Kingdom
+
+1. Faster Payments; direct debit with a guarantee of refund. A scam victim who was tricked into paying is repaid up to GBP 85,000, the firm may keep GBP 100, cost shared by sending and receiving firms. Name checking of the payee not found in this research. `reported` [UK1, UK2]
+2. Unauthorised payment refunded by the end of the next business day; report within 13 months; customer bears at most GBP 35 where a lost or stolen card was not reported. Cooling-off and notice of fee changes not found. `reported` [UK2, UK3]
+3. Payment law is national; differences of the four nations not researched.
+4. Pound sterling. Other points not researched.
+5. Not researched.
+6. Not researched.
+7. From 2027-03-18 operational incidents are reported to the regulator on a set route, first report within 24 hours of a threshold being met; one source gives 4 hours for payment providers. Two factors as in the EU rules kept in UK law. `reported` [UK4, UK5]
+8. Not researched.
+
+| Code | Title | Address | Date |
+|---|---|---|---|
+| UK1 | APP fraud reimbursement protections (PSR) | https://www.psr.org.uk/information-for-consumers/app-fraud-reimbursement-protections | 2026-12-23 |
+| UK2 | Unauthorised payments (FCA) | https://www.fca.org.uk/consumers/unauthorised-payments-account | 2026-12-23 |
+| UK3 | Payment Services Regulations 2017, regulation 76 | https://www.legislation.gov.uk/uksi/2017/752/regulation/76/made | 2026-12-23 |
+| UK4 | PS26/2 Operational incident and third party reporting (FCA) | https://www.fca.org.uk/publications/policy-statements/ps26-2-operational-incident-third-party-reporting | 2026-12-23 |
+| UK5 | Delegated Regulation 2018/389 as kept in UK law | https://www.legislation.gov.uk/eur/2018/389/chapter/III | 2026-12-23 |
+
+## Switzerland
+
+1. SIC instant payments, all banks from 2026; QR-bill with structured address, mandatory from November 2026; e-bill. The LSV+ direct debit ends on 2028-09-30. Payee addressing by phone app not researched. `reported` [CH1, CH2, CH3]
+2. Periods for unauthorised payments, loss cap, cooling-off: not found.
+3. Cantonal differences not researched.
+4. Swiss franc; QR-bills also in euros. Rounding of cash not found. `reported` [CH4]
+5. Withholding tax on interest not found by this research.
+6. Not researched.
+7. Banks report certain cyber attacks to the supervisor (FINMA) within 24 hours, full report in 72 hours; critical operators to the national cyber centre within 24 hours since 2025-04-01. Data breach with high risk: to the data commissioner as soon as possible. `reported` [CH5]
+8. Not found.
+
+| Code | Title | Address | Date |
+|---|---|---|---|
+| CH1 | Payment standardisation in Switzerland (SIX) | https://www.six-group.com/en/products-services/banking-services/payment-standardization.html | 2026-12-23 |
+| CH2 | Discontinuation of LSV+/BDD (SME portal of the Confederation) | https://www.kmu.admin.ch/en/discontinuation-of-the-direct-debit-procedures-lsvbdd-as-of-30-september-2028 | 2026-12-23 |
+| CH3 | Consultation report SPS 2026 (SIX) | https://www.six-group.com/dam/download/banking-services/standardization/consultation/consultation-report-sps2026-en.pdf | 2026-12-23 |
+| CH4 | QR-bill in euros (SIX) | https://www.six-group.com/dam/download/banking-services/standardization/qr-bill/factsheet-qr-bill-euros-large-companies-public-administration-en.pdf | 2026-12-23 |
+| CH5 | Cybersecurity 2026, Switzerland (Chambers) | https://chambers.com/practice-guides/guides/cybersecurity-2026/switzerland/law-and-practice | 2026-12-23 |
+
+## United States
+
+1. FedNow and RTP instant networks, both with requests for payment; person-to-person apps sit in front; direct debit by the automated clearing house not researched. `reported` [US1]
+2. Regulation E: loss cap USD 50 if a lost device is reported within two business days, else USD 500; unauthorised items reported within 60 days of the statement. Error: decide in 10 business days, or 45 days with a temporary credit by day 10 (USD 50 may be held back). 21 days' notice before higher fees or liability. `reported` [US2]
+3. States differ: a breach notice law in every state, money transmitter licences (not researched), unclaimed property periods, cash rounding laws. Several time zones. `reported` [US3, US4, US5]
+4. US dollar. The penny is no longer minted; some states let or require cash totals to be rounded to 5 cents, card amounts not; a federal law was reported as signed in November 2026 by one source. `reported` [US4]
+5. Tax reporting of payments and tax residence not researched.
+6. No national electronic identity found; not researched further.
+7. Banks tell their federal regulator of a serious computer incident within 36 hours. State breach laws differ in data covered, time and receiver. An open-banking rule (section 1033) is blocked and being rewritten. `reported` [US3, US6, US7]
+8. Accessibility and language not researched.
+
+| Code | Title | Address | Date |
+|---|---|---|---|
+| US1 | FedNow Service Operating Procedures | https://www.frbservices.org/wp-content/uploads/121526-fednow-service-operating-procedures.pdf | 2026-12-23 |
+| US2 | Regulation E, 12 CFR 1005.6, 1005.8, 1005.11 | https://www.ecfr.gov/current/title-12/chapter-X/part-1005/subpart-A/section-1005.11 | 2026-12-23 |
+| US3 | State data breach notification laws (Foley) | https://www.foley.com/insights/publications/2026/03/state-data-breach-notification-laws/ | 2026-12-23 |
+| US4 | States respond with rounding legislation (Holland & Knight) | https://www.hklaw.com/en/insights/publications/2026/08/states-respond-to-penny-pinching-with-rounding-legislation | 2026-12-23 |
+| US5 | Unclaimed funds reporting, New York | https://www.osc.ny.gov/unclaimed-funds/reporters | 2026-12-23 |
+| US6 | Computer-security incident notification rule | https://www.govinfo.gov/content/pkg/FR-2021-11-23/html/2021-25510.htm | 2026-12-23 |
+| US7 | Section 1033 compliance date (Cozen O'Connor) | https://www.cozen.com/news-resources/publications/2026/section-1033-compliance-date-open-banking-rule-enjoined-and-under-reconsideration | 2026-12-23 |
+
+## Canada
+
+1. Real-Time Rail launched in November 2026, participants admitted in waves into 2027, with central fraud controls and payee confirmation. Interac e-Transfer by e-mail or phone was not researched. `reported` [CA1]
+2. Debit cards: under a voluntary code no liability for losses beyond the holder's control; credit cards: at most CAD 50 by law at federally regulated firms. `reported` [CA2]
+3. Provinces (notably Quebec, French contracts) not found by this research; several time zones.
+4. Canadian dollar. Cash totals are rounded to 5 cents after tax (guideline, not binding); card and electronic amounts are not. `reported` [CA3]
+5. Not researched.
+6. Not researched.
+7. A consumer-driven (open) banking law of 2026 with draft rules, run by the central bank, mostly not yet in force. Incident and breach deadlines not found. `reported` [CA4]
+8. Not found.
+
+| Code | Title | Address | Date |
+|---|---|---|---|
+| CA1 | Payments Canada launches instant payments system | https://www.advisor.ca/news/payments-canada-launches-long-delayed-instant-payments-system/ | 2026-12-23 |
+| CA2 | Unauthorised credit and debit transactions (FCAC) | https://www.canada.ca/en/financial-consumer-agency/services/rights-responsibilities/protection-unauthorized-transactions | 2026-12-23 |
+| CA3 | Phasing out the penny (Canada Revenue Agency) | https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/gi-131/phasing-penny.html | 2026-12-23 |
+| CA4 | Consumer-Driven Banking Regulations, draft (Canada Gazette) | https://gazette.gc.ca/rp-pr/p1/2026/2026-06-27/html/reg3-eng.html | 2026-12-23 |
