@@ -141,6 +141,10 @@ fn listed(tree: &Tree) -> Vec<(&'static str, String, String, usize)> {
         };
         for (line, cells) in &table.rows {
             let cell = at(cells, column);
+            // `a`, `b` / page extends pages that stand in their own rows.
+            if kind == "App pages" && cell.split('/').next().is_some_and(|p| p.contains(',')) {
+                continue;
+            }
             let mut names = marks(cell);
             if kind == "App pages" && names.len() > 1 {
                 let plugin = names.remove(0);
