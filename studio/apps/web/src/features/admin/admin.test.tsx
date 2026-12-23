@@ -652,6 +652,75 @@ describe("[STU-116] organisation administration", () => {
     expect(screen.getByRole("button", { name: "Export CSV" })).toBeTruthy();
   });
 
+  /** An audit log of `count` entries, one a day from 1 January 2026 on, read in pages of `size`. */
+  const auditLog = (count: number, size: number): Upstream => ({
+    admin: {
+      calls: [],
+      auditPageSize: size,
+      audit: Array.from({ length: count }, (_, i) => ({
+        id: `a${i + 1}`,
+        action: "role.create",
+        actor: "Grace",
+        targetKind: "role",
+        targetId: `role-${i + 1}`,
+        atMs: Date.UTC(2026, 0, 1 + i, 12),
+      })),
+    },
+  });
+  const auditReads = (state: Upstream) => calls(state).filter((c) => c.startsWith("listAuditEntries")).length;
+
+  test("O27 reads on through the log until the chosen dates are covered [SEC-140]", async () => {
+    const state = auditLog(12, 2);
+    open("/audit?from=2026-01-04&to=2026-01-05", state);
+    expect(await screen.findByRole("cell", { name: "role role-5" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "role role-4" })).toBeTruthy();
+    expect(screen.queryByRole("cell", { name: "role role-6" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    // 12 to 11, 10 to 9, 8 to 7, 6 to 5 and 4 to 3, whose last entry is older than the range: the last page is not read.
+    expect(auditReads(state)).toBe(5);
+  });
+
+  test("O27 exports every entry of the filters, not only the loaded rows [SEC-140]", async () => {
+    const files: Blob[] = [];
+    const created = spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      files.push(blob as Blob);
+      return "blob:audit";
+    });
+    try {
+      open("/audit?actor=grace", auditLog(450, 100));
+      await screen.findByRole("cell", { name: "role role-450" });
+      expect(screen.queryByRole("cell", { name: "role role-1" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+      await waitFor(() => expect(files.length).toBe(1));
+      const rows = (await files[0]?.text())?.split("\r\n") ?? [];
+      expect(rows.length).toBe(451);
+      expect(rows.at(-1)).toContain('"role role-1"');
+      expect(screen.queryByText(/The file is not complete/)).toBeNull();
+    } finally {
+      created.mockRestore();
+    }
+  });
+
+  test("O27 says so when a search or an export stops before the end of the log [SEC-140]", async () => {
+    const created = spyOn(URL, "createObjectURL").mockReturnValue("blob:audit");
+    try {
+      const state = auditLog(500, 1);
+      open("/audit?to=2026-01-01", state);
+      expect(await screen.findByText(/The search stopped before the end of the log/)).toBeTruthy();
+      expect(auditReads(state)).toBe(200);
+      fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+      expect(await screen.findByText(/The file is not complete/)).toBeTruthy();
+      expect(auditReads(state)).toBe(400);
+      fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+      await waitFor(() => expect(auditReads(state)).toBe(600));
+      fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+      expect(await screen.findByRole("cell", { name: "role role-1" })).toBeTruthy();
+      expect(screen.queryByText(/The search stopped before the end of the log/)).toBeNull();
+    } finally {
+      created.mockRestore();
+    }
+  });
+
   test("O27 says why the export destinations are not shown instead of showing none", async () => {
     open("/audit", {
       admin: {

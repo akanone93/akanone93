@@ -22059,6 +22059,12 @@ msgstr "Die Datei ist kein .plux-Archiv."
 msgid "l10n.area.importMalformed"
 msgstr "Die Datei ist keine gültige Datei dieses Formats."
 
+#. Audit log: after a CSV export that ended at its bound; “To (date)” is the label of a field.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.auditExportCut"
+msgstr "Die Datei ist nicht vollständig: Der Export endete vor dem Ende des Protokolls. Um die älteren Einträge zu exportieren, geben Sie das Datum des letzten Eintrags der Datei in „Bis (Datum)“ ein und exportieren Sie erneut."
+
 #. Error when the DTCG text does not parse.
 #. js-lingui-explicit-id
 #: apps/web/src/features/design/design.messages.ts
@@ -22634,6 +22640,12 @@ msgstr "Die neue Position des Bildschirms konnte nicht gespeichert werden. Er st
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.failed"
 msgstr "Die Bildschirme konnten nicht geladen werden."
+
+#. Audit log: under the entries, when a search of the log ended at its bound; Load more is a button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.auditSearchCut"
+msgstr "Die Suche endete vor dem Ende des Protokolls, deshalb können ältere Einträge fehlen. Wählen Sie „Mehr laden“, um weiterzusuchen."
 
 #. Error when the step-up cannot start.
 #. js-lingui-explicit-id
