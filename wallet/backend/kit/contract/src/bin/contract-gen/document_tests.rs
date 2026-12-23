@@ -72,7 +72,7 @@ fn operations_carry_callers_and_approvals() {
     let get = document.operations.last().unwrap();
     let system = get.access.last().unwrap();
     assert_eq!(system.condition.as_deref(), Some("after a request"));
-    assert!(system.only.is_empty());
+    assert_eq!(system.only, Vec::<String>::new());
 }
 
 // Verifies: DLV-004.

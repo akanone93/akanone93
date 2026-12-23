@@ -406,10 +406,10 @@ with the correction, which another session writes.
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `DLV-004` | The interface of a module, with its errors, settings, rights, sample events and fake, **MUST** be merged before any behaviour of the module. | U, R | Medium | SPEC |
+| `DLV-004` | The interface of a module, with its errors, settings, rights, sample events and fake, **MUST** be merged before any behaviour of the module. | U, R | Medium | WIP |
 | `DLV-005` | An interface **MUST** only grow. If a name, a field or a meaning has to change, then the module file **MUST** be changed first, the new form is added beside the old one, and the old form **MUST** be removed only when no caller is left. Callers on the other side of a check are changed by a session of that side. | U, R | Medium | SPEC |
-| `DLV-006` | The fake and the real program of an interface **MUST** pass the same suite. | C | Medium | SPEC |
-| `DLV-007` | A program of a release **MUST NOT** contain a fake. A crate whose name ends in `-fake` in the list of components **MUST** fail the build of the release. | U, S | High | SPEC |
+| `DLV-006` | The fake and the real program of an interface **MUST** pass the same suite. | C | Medium | WIP |
+| `DLV-007` | A program of a release **MUST NOT** contain a fake. A crate whose name ends in `-fake` in the list of components **MUST** fail the build of the release. | U, S | High | WIP |
 
 ### 8.3 Steps
 

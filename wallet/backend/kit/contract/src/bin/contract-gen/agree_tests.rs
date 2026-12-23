@@ -33,7 +33,7 @@ fn sample() -> Value {
     let main = json!({
         "name": "wallet/v1/notes.proto",
         "messageType": [
-            { "name": "NoteServiceWriteRequest", "field": [text("wallet_id"), state] },
+            { "name": "NoteServiceWriteRequest", "nestedType": [], "field": [text("wallet_id"), state] },
             { "name": "NoteServiceWriteResponse", "field": [] },
             { "name": "NoteAuthor", "field": [text("name")] },
         ],
@@ -161,7 +161,6 @@ fn what_has_no_plain_type_is_refused() {
         (format!("{method}/options"), json!({}), "no declaration"),
     ] {
         let mut image = sample();
-        image["file"][0]["messageType"][0]["nestedType"] = json!([]);
         *image.pointer_mut(&place).unwrap() = value;
         let found = image::read(&image.to_string()).unwrap_err();
         assert!(found.contains(wanted), "{place}: {found}");
@@ -195,7 +194,8 @@ fn an_event_with_personal_data_is_refused_however_deep() {
 /// the image is left out.
 fn findings(text: &str, place: &str, value: Value) -> String {
     let mut image = sample();
-    image["file"].as_array_mut().unwrap().truncate(1);
+    let files = image.pointer_mut("/file").and_then(Value::as_array_mut);
+    files.unwrap().truncate(1);
     *image.pointer_mut(place).unwrap() = value;
     let interfaces = image::read(&image.to_string()).unwrap();
     let document = document::read("notes", "notes.md", text, MAP).unwrap();
