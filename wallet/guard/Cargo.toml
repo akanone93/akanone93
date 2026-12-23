@@ -46,6 +46,10 @@ print_stdout = "deny"
 debug = "line-tables-only"
 overflow-checks = true
 
+# The storage form of a PIN is slow on purpose. Without optimisation its tests take minutes.
+[profile.dev.package.wallet-pin]
+opt-level = 2
+
 [profile.release]
 overflow-checks = true
 lto = "fat"
