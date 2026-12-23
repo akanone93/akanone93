@@ -173,8 +173,22 @@ function card(props: Obj, r: Rect, theme: PaintTheme): Painted {
   };
 }
 
-function scaffold(props: Obj, r: Rect, theme: PaintTheme): Painted {
-  return { boxes: [{ ...r, fill: resolveColor(props["backgroundColor"], theme) ?? roleColor(theme, "surface") }] };
+/** A scaffold's background, and its persistent footer's decoration: by default a divider at the footer's top. */
+function scaffold(props: Obj, r: Rect, theme: PaintTheme, part: (name: string) => Rect | undefined): Painted {
+  const at = part("footer");
+  const divider = { color: roleColor(theme, "outlineVariant"), width: 1 };
+  const footer: BoxPaint | undefined =
+    at === undefined
+      ? undefined
+      : props["persistentFooterDecoration"] === undefined
+        ? { ...at, border: { kind: "sides", top: divider } }
+        : decorationPaint(props["persistentFooterDecoration"], at, theme);
+  return {
+    boxes: [
+      { ...r, fill: resolveColor(props["backgroundColor"], theme) ?? roleColor(theme, "surface") },
+      ...(footer === undefined ? [] : [footer]),
+    ],
+  };
 }
 
 /** Material 3's divider: a line of `thickness` (1) in `outlineVariant`, centred in its height, with its indents. */
@@ -555,8 +569,10 @@ function iconOf(props: Obj, theme: PaintTheme, context: IconContext): IconPaint 
   };
 }
 
+/** A widget's children with their slots, in the order they are painted: an app bar's flexible space is under the rest. */
 function slotEntries(node: PaintNode): [string | undefined, PaintNode][] {
-  const slots = Object.entries(node.slots ?? {}).flatMap(([name, s]) =>
+  const { flexibleSpace, ...rest } = node.slots ?? {};
+  const slots = Object.entries(flexibleSpace === undefined ? rest : { flexibleSpace, ...rest }).flatMap(([name, s]) =>
     (Array.isArray(s) ? s : [s as PaintNode]).map((c): [string | undefined, PaintNode] => [name, c]),
   );
   return [...(node.children ?? []).map((c): [string | undefined, PaintNode] => [undefined, c]), ...slots].filter(
@@ -580,6 +596,7 @@ const MEDIA_TYPES: ReadonlySet<string> = new Set([
   "LineChart",
   "Sparkline",
   "PieChart",
+  "StatusTimeline",
   "MapView",
   "OrderTrackerMap",
   "QrScanner",
@@ -623,8 +640,8 @@ function partsPaintOf(
   if (node.type === "SearchBar" || node.type === "SearchAnchor") {
     return searchBarPaint(node.props ?? {}, r, theme);
   }
-  const texts = { title: rectOf(`${node.id}#p0`), axis: rectOf(`${node.id}#axis`) };
-  return barPainters.get(node.type ?? "")?.(node, r, theme, rectOf) ?? mediaPaint(node, r, theme, texts);
+  const part = (name: string) => rectOf(`${node.id}#${name}`);
+  return barPainters.get(node.type ?? "")?.(node, r, theme, rectOf) ?? mediaPaint(node, r, theme, part);
 }
 
 /** `Colors.black54`: the scrim under a drawer or a modal route (Material's `DrawerThemeData` and `ModalBarrier`). */

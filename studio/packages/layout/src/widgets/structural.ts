@@ -239,9 +239,7 @@ const wrapperTypes: readonly string[] = [
   "ScaleTransition",
   "SlideTransition",
   "AnimatedRotation",
-  "AnimatedScale",
   "AnimatedSize",
-  "AnimatedSlide",
   "AnimatedSwitcher",
   "Timeline",
 ];
