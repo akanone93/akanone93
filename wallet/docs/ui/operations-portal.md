@@ -117,7 +117,7 @@ As in [extensions](portal-ui-extensions.md) §11 to §14. Help for the page open
 | Products | Offers OP-31 | — |
 | Service | Conversations OP-72 | — |
 | Service | Complaints and disputes OP-76 | New OP-75, Measures OP-83 |
-| Service | Messages OP-79 | Templates OP-81, Campaigns OP-82 |
+| Service | Messages OP-79 | Message rules OP-81, Campaigns OP-82 |
 | Service | Help and notices OP-77 | Service notices OP-78, Announcements to staff OP-108 |
 | Control | Risk OP-84 | Cases OP-85, Rules OP-88, Lists OP-89, Screening OP-90, Reports of suspicion OP-91, Links of staff OP-92, Fraud OP-93 |
 | Control | Privacy OP-95 | Holds OP-96, Retention OP-97, Register OP-98, Incidents OP-99 |
@@ -126,7 +126,7 @@ As in [extensions](portal-ui-extensions.md) §11 to §14. Help for the page open
 | Control | Audit log OP-107 | — |
 | Set-up | Configuration OP-109 | Releases OP-110, Effective value OP-111, Country pack OP-112 |
 | Set-up | Fees and limits OP-113 | — |
-| Set-up | Texts OP-116 | USSD OP-117, Journeys OP-118, Insights and access OP-119 |
+| Set-up | Texts OP-116 | Journeys OP-118, Insights and access OP-119 |
 | Set-up | Features OP-114 | — |
 | Set-up | Institution OP-115 | — |
 | System | State OP-120 | Jobs OP-121, Sign-in OP-122 |
@@ -270,7 +270,7 @@ An ID whose page the person cannot open is plain text. IDs of the guard and the 
 | OP-78 | Service notices | `/service/notices` | List |
 | OP-79 | Deliveries | `/messages`, `/messages/deliveries` | Overview |
 | OP-80 | Document | `/documents/:id` | Record |
-| OP-81 | Templates | `/messages/templates`, `/messages/templates/:key` | Editor |
+| OP-81 | Message rules | `/messages/templates`, `/messages/templates/:key` | Editor |
 | OP-82 | Campaigns | `/messages/campaigns`, `/messages/campaigns/:id` | Record |
 | OP-83 | Measures of the service | `/service/measures` | Overview |
 
@@ -320,8 +320,7 @@ An ID whose page the person cannot open is plain text. IDs of the guard and the 
 | OP-113 | Fees, commission, limits | `/setup/prices`, `/setup/prices/:kind/:name` | Editor |
 | OP-114 | Features and maintenance | `/setup/features` | List |
 | OP-115 | Institution | `/setup/institution` | Steps |
-| OP-116 | Languages and texts | `/setup/texts` | Editor |
-| OP-117 | USSD menu | `/setup/ussd` | Editor |
+| OP-116 | Languages, releases and their texts | `/setup/texts` | Editor |
 | OP-118 | Journeys | `/setup/journeys`, `/setup/journeys/:id` | Editor |
 | OP-119 | Rules of the insights and access measures | `/setup/insights`, `/setup/access` | Overview |
 

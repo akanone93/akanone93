@@ -126,7 +126,7 @@ A customer opens only after a reason has been chosen (`OPS-013`): the box leads 
 | **Record** | One movement, journal, batch, card, call | Title with number, state and actions; hero with the main fact; proofs; two columns 1.35 : 1 with facts, checks, history; links onward | One column |
 | **Dossier** | Customer, agent, merchant, company, partner | `SubjectBar` that stays under the header; tabs; sections with their own right | Subject bar in two lines; tabs scroll |
 | **Change** | Everything that needs a signature | Title with `NeedNote` and state; `StateTrack`; what changes; what it would have done; checks; signatures; reason; dock | One column; signatures before the trial run |
-| **Editor** | Configuration documents, texts, templates | Standard §13.4: list of sections 200 px, sticky bar with the number of changes, rows with origin and default; result beside it from 1280 px | Sections as a rail; result as a tab |
+| **Editor** | Configuration documents, releases and their texts, message rules | Standard §13.4: list of sections 200 px, sticky bar with the number of changes, rows with origin and default; result beside it from 1280 px | Sections as a rail; result as a tab |
 | **Steps** | Long forms: application, new institution, import, restore | List of steps on the left with their state; one step per page; a step can be left and continued | Step as "2 of 6" above the title |
 | **Wall** | Large screen in the operations room | No navigation, no person, no action, no personal data; 1920 × 1080 without scrolling | Not offered |
 | **Safety** | Pages of the console | `SafetyFrame`; otherwise Overview, Record or Change | Works from 360 px; stopping and looking must be possible from a phone |

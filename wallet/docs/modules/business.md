@@ -85,7 +85,7 @@ Service and action together are the name of the right, for example `company.paym
 | `account_id`, `creator_id` | | |
 | `kind` | `payment`, `file`, `mandate` | `mandate`: standing order, automatic payment and every other permission for repeated payments |
 | `movement_id`, `file_id` or `mandate_id` | `mov_`, `blk_`, `mnd_` | |
-| `content_hash`, `content_version` | hash, integer | Hash of the content that every approver confirms: the `approval_summary` of the movement or container |
+| `content_hash`, `content_version` | hash, integer | Hash of the content that every approver confirms: the `content` of the movement or container |
 | `requirement` | copy of the required approvers and order | Fixed when the order enters `waiting` |
 | `state`, `result` | §3.3 | `result`: `completed`, `failed`, `refused`, `partly` |
 | `urgent` | boolean | |
@@ -514,7 +514,7 @@ All rules whose conditions match are combined: the required total is the largest
 | `BUS-113` | Once per `business.userReviewPeriod` the module **MUST** ask administrators to confirm each user; users not confirmed within `business.userReviewGrace` **MUST** be `suspended`, never the last administrator. | I, F | Medium | SPEC |
 | `BUS-114` | The module **MUST** record every action of users and technical users with actor, content and time, show it to administrators and export it; nobody **MUST** be able to change or delete it. Administrators **MUST** see for each user the places and kinds of device of the sign-ins for this company (`business.ListSignIns`), never a web address or an ID of a device. | I, E, S | High | SPEC |
 | `BUS-115` | `business.ConfirmUsers` **MUST** confirm the access of users for the review of `BUS-113`. Nobody **MUST** be able to confirm the own access while another administrator is active. | U, S | Medium | SPEC |
-| `BUS-116` | For a user with `company.manage`, `business.GetAccount` **MUST** also name what needs attention, most important first, each with one sentence and one action: a requirement that too few persons can meet (`BUS-017`), a person who can pay an own new supplier alone (`BUS-025`), a sign-in of the last 7 days from a country that is new for the user, a user without a sign-in for 90 days, a review that is due, a key of company software that is unused for 90 days or older than a year, a statement that was not delivered. It **MUST NOT** return a score. | U, E | Medium | SPEC |
+| `BUS-116` | For a user with `company.manage`, `business.GetAccount` **MUST** also name what needs attention, most important first, each as a code with its values and one action: a requirement that too few persons can meet (`BUS-017`), a person who can pay an own new supplier alone (`BUS-025`), a sign-in of the last 7 days from a country that is new for the user, a user without a sign-in for 90 days, a review that is due, a key of company software that is unused for 90 days or older than a year, a statement that was not delivered. It **MUST NOT** return a score. | U, E | Medium | SPEC |
 
 ### 5.13 Closing, owner and access by phone
 
@@ -522,7 +522,7 @@ All rules whose conditions match are combined: the required total is the largest
 |---|---|---|---|---|
 | `BUS-120` | As a `ClosureParticipant`, the module **MUST** list as obligations waiting and executing orders, files, invoices and collections with open amounts, and wallet balances; at closing it **MUST** withdraw waiting orders, stop deliveries, revoke technical users and users, and keep records for the retention time. | I, E | High | SPEC |
 | `BUS-121` | When an owner changes, the module **MUST** apply the new relations only after `onboarding` confirms them, remove the rights of the former owner, and return every waiting order created or approved by that person to `draft`. | I | High | SPEC |
-| `BUS-122` | On USSD the module **MUST** let an eligible approver approve or decline a waiting payment, on the page of [proofs](../contracts/proofs.md) §2.5 and with a PIN proof for this page alone (`IDN-111`); files and salary orders **MUST NOT** be decidable there. If a USSD session ends before the PIN is verified, then no vote **MUST** be stored. | E, S, F | High | SPEC |
+| `BUS-122` | On USSD the module **MUST** let an eligible approver approve or decline a waiting payment, on the page of [proofs](../contracts/proofs.md) §2.5 and with a PIN proof for this payment alone (`IDN-111`); files and salary orders **MUST NOT** be decidable there. If a USSD session ends before the PIN is verified, then no vote **MUST** be stored. | E, S, F | High | SPEC |
 
 ## 6. Operations
 
@@ -697,7 +697,7 @@ The main place is the business portal. The plugin `business_tools` covers approv
 
 **Approvals.** A tab bar "Waiting" and "Done"; an `InfiniteList` of cards with amount (`MoneyText`), masked receiver, creator, urgency mark and time left. A tap opens the order.
 
-**Order.** Amount, receiver (`MaskedText`), charges, warnings, comments, approvers so far on a `StatusTimeline`. Actions "Approve" (host screen of `wallet_identity`) and "Decline" with a reason. A changed or expired order shows its state and no actions. A salary file without the `salary` right shows only number and total.
+**Order.** Amount, receiver (`MaskedText`), charges, warnings, comments, approvers so far on a `StatusTimeline`. Actions "Approve" (confirmation of the platform) and "Decline" with a reason. A changed or expired order shows its state and no actions. A salary file without the `salary` right shows only number and total.
 
 **Invoices.** `WizardForm` with customer, lines and due date (`DualCalendarDatePicker`); then a preview and "Send" with a `QrCodeView` and a link.
 

@@ -22,13 +22,12 @@ The system is built for the day on which an attacker is inside. Attackers use ar
 ```mermaid
 flowchart TB
   subgraph Phone
-    PL[Plugins of the bank and mini apps] --- RT[Platform runtime: device trust, confirmation, WebAssembly]
-    RT --- WI[wallet_identity: sign-in, PIN, sealed calls]
+    PL[Plugins of the bank and mini apps] --- RT[Platform runtime: device trust, keys, sealed calls, session, PIN input, confirmation, WebAssembly]
   end
   subgraph Platform["Plugin platform (neutral)"]
     ST[Studio] --> PS[Build, sign, roll out, compare plugins]
     GW[Gateway: routes sealed calls]
-    UM[USSD menus]
+    UM[USSD menus and sessions]
   end
   subgraph Cell["Wallet cell: one institution, one environment"]
     subgraph Edge
@@ -54,7 +53,9 @@ flowchart TB
   REL[Release line: two builders, signatures]
   OUT[Bank core, networks, card processor, billers]
   PS -. signed plugins .-> RT
-  WI == sealed ==> GW ==> API
+  RT == sealed ==> GW ==> API
+  USSD <-- pages, sealed PIN --> UM
+  UM --> API
   API --> SVC --> ENG --> GRD
   API --> IDN --> PIN
   SVC --> PPL
@@ -71,25 +72,25 @@ The platform is a tool for any application: banking, shopping or taking notes. I
 
 1. **Build and deliver.** Compile, sign and release plugins, with approvals of releases, gradual rollout, comparison of variants (A/B) and an immediate stop.
 2. **Run.** Render plugins as native screens, run their logic as sandboxed WebAssembly written in Rust, show the same plugins on USSD, and host mini apps.
-3. **Protect what it touches**, as strongly as the security level of the app asks: signed bundles, hardware keys with DPoP, attestation of the device, signed confirmation, sealed calls.
+3. **Protect what it touches**, as strongly as the security level of the app asks: signed bundles, hardware keys with DPoP, attestation of the device, signed confirmation, sealed calls, session of the application, secret input.
 4. **Route.** Carry the calls of an app to the system they are meant for.
 
 The wallet system uses this tool at its highest security level and plugs into it in layers:
 
 | Layer of the platform | What the wallet system plugs in |
 |---|---|
-| App shell | The package `wallet_identity`: sign-in, PIN, sealed calls |
-| Sign-in delegate | Session of the customer |
-| Plugins | The service plugins of the bank |
+| Runtime in the app | Only settings: way `sealed`, request key, session of the application, secret input, permitted releases, second address ([ADR W-0019](adr/w-0019-functions-of-the-platform.md)) |
+| Plugins | The service plugins of the bank, among them `access` for sign-in and recovery |
 | WebAssembly functions | Rust code shared with the backend: formats, checks of input, QR codes, previews. The same source checks a form on the phone and on the server; only the server decides |
-| Confirmation | The content that the person confirms |
+| Confirmation | The content that the person confirms, in codes and values |
+| Translations | Every word that a customer reads, in the app and, as a text pack, in messages, documents and on USSD |
 | Gateway | One address: the cell of the institution |
 | Releases | Approval, rollout, comparison and stop of the service plugins |
-| USSD | Relay for the PIN on the operator's line, sign-in, storage |
+| USSD | Sign-in, and the place in which the USSD gateway of the platform runs |
 | Mini apps | Partners, consents, the payment sheet |
 | Look | Brand of the institution |
 
-The platform stays in Go, in its own installation, and is developed by its own sessions. For the wallet system it is necessary for the service, but never a witness for money: whatever arrives through it is checked again. If it is taken over, it can refuse to carry and it can deny the service; it cannot read a sealed call, confirm for a customer or start a payment. The contract is [platform integration](platform-integration.md).
+The platform stays in Go, in its own installation, and is developed by its own sessions. For the wallet system it is necessary for the service, but never a witness for money: whatever arrives through it is checked again. If it is taken over, it can refuse to carry and it can deny the service; it cannot read a sealed call, see a PIN, confirm for a customer, start a payment or switch a protection off. The contract is [platform integration](platform-integration.md).
 
 Everything else is part of the wallet system, is new, and is written in Rust ([ADR W-0014](adr/w-0014-backend-in-rust.md)). An endpoint that is needed only so that both can work together is built on the side of the wallet system, in Rust; the platform is changed only where a general function is missing there.
 
@@ -99,17 +100,17 @@ A **part** is a program with one identity, one set of rights and one set of secr
 
 | Zone | Part | Modules | Owns | Reached by |
 |---|---|---|---|---|
-| Edge | `api` | — | Key for sealed calls, new every day | Gateway of the platform |
-| Edge | `ussd` | — | Key that signs sealed PINs. Stands on the operator's line, seals the PIN before the platform sees anything, passes all other input to the USSD menus of the platform | Mobile operators |
+| Edge | `api` | — | Key for sealed calls, new every day | Gateway and USSD server of the platform; phones through the second address |
+| Edge | `ussd` | — | Key that signs starts and sealed PINs. The USSD gateway: a program of the platform that the institution runs. Stands on the operator's line, writes and checks each page that asks for a PIN, seals the PIN, and passes all other pages and inputs between operator and platform | Mobile operators, USSD server of the platform |
 | Edge | `business` | — | Key for browser sessions of companies | Internet: companies, merchants, partners |
 | Edge | `portal` | — | Key for browser sessions of staff | Staff network |
 | Edge | `callback` | — | Nothing | External systems |
-| Work | `service`, one process per module | accounts, transfers, payments, cards, lending, savings, agents, merchants, business, marketplace, onboarding, insights, support, trust, messages, reach | The tables of its own module | `api`, `ussd`, `business`, `staff` (operations), and modules named in the module map |
+| Work | `service`, one process per module | accounts, transfers, payments, cards, lending, savings, agents, merchants, business, marketplace, onboarding, insights, support, trust, messages, reach | The tables of its own module | `api`, `business`, `staff` (operations), and modules named in the module map |
 | Work | `risk` | risk | Its tables | `engine`, `identity`, services |
 | Work | `staff`, one process per module | staff, operations, configuration, reporting, migration | The tables of its own module; the module `staff` also the signed lists of staff keys and rights | `portal` |
 | Work | `worker` | — | Nothing: no network, no database. Reads and writes files of foreign origin | The part that hands it one file |
 | Persons | `people` | parties, consent | Personal data | Parts with a stated purpose |
-| Persons | `identity` | identity | Sessions; token key | `api`, `ussd`, `business`; `engine` (check of confirmations); services named in the module map |
+| Persons | `identity` | identity | Sessions; token key | `api`, `business`; `engine` (check of confirmations); services named in the module map |
 | Persons | `pin` | PIN service of [identity](modules/identity.md) | PIN verifiers; PIN keys | `identity` |
 | Money | `engine` | ledger, wallets, movement, pricing-limits, settlement | The ledger; instruction key, chain key | Services, `risk` (kept amounts), `staff`, `connector` |
 | Exit | `guard` | [guard](modules/guard.md) | Register of approval keys, used approvals, counters; permit key | `engine`; for its registers `identity`, `pin`, `business`, `staff` (`GRD-042`) |
@@ -389,7 +390,7 @@ A card with a fee as an example:
 | Encryption | `rustls` with `aws-lc-rs` | Memory-safe TLS; a validated module is available |
 | Identity of programs | SPIFFE, issued by SPIRE | Open standard, short-lived certificates, proof of the machine |
 | Keys | PKCS#11 devices, cloud key services | One interface |
-| App | Flutter host of the platform, service plugins, package `wallet_identity` | The platform is the application layer |
+| App | Runtime of the platform and service plugins; no package of the wallet system | The platform is the application layer |
 | Portals | React, Vite, Tailwind CSS, Base UI as fixed in [ui/portal-ui-standard.md](ui/portal-ui-standard.md); Bun as toolchain | The supplied portal standard |
 | Machines | Image that cannot be changed, with verified start, for Kubernetes or single servers | Replaced instead of repaired |
 | Telemetry | OpenTelemetry traces, Prometheus metrics, structured logs, separate from the records of the watch | Diagnosis and evidence are two things |
@@ -419,7 +420,7 @@ wallet/
 ├── connectors/<name>/        # connector programs
 ├── models/                   # formal models of movement, settlement, guard, stop orders, replay
 ├── plugins/<plugin>/         # platform documents of the service plugins
-├── app/{wallet_identity,superapp}/
+├── app/superapp/             # the app itself with its configuration
 ├── portal/{kit,operations,business}/   # parts of ui/portal-ui-extensions.md §4 and the two portals
 ├── countries/<code>/         # country packs
 ├── movements/<type>.json     # movement definitions with posting rules

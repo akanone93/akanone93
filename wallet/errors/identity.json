@@ -118,6 +118,13 @@
       "note": null
     },
     {
+      "code": "WLT-1366",
+      "reason": "PIN_ENTRIES_DIFFER",
+      "when": "`IDN-115`",
+      "customer": "The two entries are not the same. Choose the PIN again",
+      "note": null
+    },
+    {
       "code": "WLT-1370",
       "reason": "DEVICE_NOT_TRUSTED",
       "when": "Not registered for this person, or `IDN-040`",
