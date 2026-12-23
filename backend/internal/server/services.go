@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/nightCode42/plux3/backend/internal/compiler/media"
+	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
 	"github.com/nightCode42/plux3/backend/internal/storage/objects"
 	"github.com/nightCode42/plux3/backend/internal/updatemeta"
 
@@ -85,6 +86,8 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/telemetry"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 	"github.com/nightCode42/plux3/backend/internal/testrun"
+	"github.com/nightCode42/plux3/backend/internal/userdata"
+	"github.com/nightCode42/plux3/backend/internal/userdata/keyring"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -788,6 +791,9 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
 			return svc.Tenancy.Effective(ctx, tx, org, "", "") //nolint:wrapcheck // a domain error
 		},
+		UserData: userdata.NewSubjects(func(ctx context.Context, q *dbgen.Queries, org, app string) ([]userdata.Key, error) {
+			return keyring.Keys(ctx, q, k.backend, org, app) //nolint:wrapcheck // wrapped by the caller
+		}),
 	})
 	if err != nil {
 		return fmt.Errorf("server: %w", err)

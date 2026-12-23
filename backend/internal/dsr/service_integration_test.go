@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"strconv"
 	"testing"
 	"time"
 
@@ -18,8 +19,13 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/schema/uuid7"
+	"github.com/nightCode42/plux3/backend/internal/signing"
 	"github.com/nightCode42/plux3/backend/internal/storage"
+	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
 	"github.com/nightCode42/plux3/backend/internal/storage/storagetest"
+	"github.com/nightCode42/plux3/backend/internal/textrt"
+	"github.com/nightCode42/plux3/backend/internal/userdata"
+	"github.com/nightCode42/plux3/backend/internal/userdata/keyring"
 )
 
 // ids adapts the UUID generator to the identifier interface of the service.
@@ -48,17 +54,33 @@ type world struct {
 	ids    ids
 	budget int64
 	a, b   tenant
+	// users is the store the records of the end users are in.
+	users *userdata.Hosted
 }
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	g := ids{g: uuid7.NewGenerator(time.Now, rand.Reader)}
 	w := &world{t: t, db: storagetest.Open(t), ids: g, budget: limits.Defaults().Get(limits.DsrExportBytes)}
+	signer, err := signing.NewFile(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ring, err := keyring.New(w.db, signer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w.users, err = userdata.New(userdata.Options{DB: w.db, Keys: ring, Limits: func(context.Context, string, string) (limits.Set, error) { return limits.Defaults(), nil }}); err != nil {
+		t.Fatal(err)
+	}
 	svc, err := dsr.NewService(dsr.Options{
 		DB: w.db, Audit: audit.NewLog(g, nil), IDs: g,
 		Limits: func(context.Context, pgx.Tx, string) (limits.Set, error) {
 			return limits.Defaults().Tighten(limits.DsrExportBytes, limits.ScopeOrganization, w.budget)
 		},
+		UserData: userdata.NewSubjects(func(ctx context.Context, q *dbgen.Queries, org, app string) ([]userdata.Key, error) {
+			return keyring.Keys(ctx, q, signer, org, app)
+		}),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -356,8 +378,116 @@ func TestExport_RefusesPastTheLimit_SEC_162(t *testing.T) {
 // Verifies: SEC-162.
 func TestRequests_RejectMalformedSubjects_SEC_162(t *testing.T) {
 	w := newWorld(t)
-	for _, s := range []dsr.Subject{{Kind: "team", ID: w.id()}, {Kind: dsr.KindDevice, ID: "not-an-id"}} {
+	for _, s := range []dsr.Subject{
+		{Kind: "team", ID: w.id()},
+		{Kind: dsr.KindDevice, ID: "not-an-id"},
+		{Kind: dsr.KindUser, ID: w.id(), AppID: w.a.app},
+		{Kind: dsr.KindEndUser, ID: "", AppID: w.a.app},
+		{Kind: dsr.KindEndUser, ID: "customer-1"},
+	} {
 		_, err := w.svc.Erase(context.Background(), w.a.admin, s)
 		wantCode(t, err, plxerr.InvalidFormat)
+	}
+}
+
+// seedEndUser keeps n records for a person in each of the environments of a
+// tenant's app.
+func (w *world) seedEndUser(x tenant, user string, n int, environments ...string) {
+	w.t.Helper()
+	for _, env := range environments {
+		s, err := w.users.For(userdata.Scope{Organization: x.org, App: x.app, Environment: env, User: user})
+		if err != nil {
+			w.t.Fatal(err)
+		}
+		for i := range n {
+			if _, err := s.Put(context.Background(), "wallet/notes", textrt.Record{Key: strconv.Itoa(i), Value: json.RawMessage(`"a note"`)}); err != nil {
+				w.t.Fatal(err)
+			}
+		}
+	}
+}
+
+// TestEndUser_ExportAndErase_SEC_162 checks that the records of an end user
+// are exported and erased over all environments of the app, that both are
+// recorded and audited without saying who the person is, and that nobody
+// else is touched.
+//
+// Verifies: SEC-162, CHN-016.
+func TestEndUser_ExportAndErase_SEC_162(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	const person, neighbour = "customer-4711", "customer-0815"
+	subject := dsr.Subject{Kind: dsr.KindEndUser, ID: person, AppID: w.a.app}
+	_, err := w.svc.Export(ctx, w.a.admin, subject)
+	wantCode(t, err, plxerr.SubjectNotFound)
+
+	staging := w.id()
+	w.exec(w.a.org, `INSERT INTO environments (id, organization_id, app_id, key, name, production) VALUES ($1, $2, $3, 'staging', 'Staging', false)`,
+		storage.MustUUID(staging), storage.MustUUID(w.a.org), storage.MustUUID(w.a.app))
+	w.seedEndUser(w.a, person, 2, w.a.env, staging)
+	w.seedEndUser(w.a, neighbour, 1, w.a.env)
+	w.seedEndUser(w.b, person, 1, w.b.env)
+
+	archive, err := w.svc.Export(ctx, w.a.admin, subject)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Subject  struct{ Kind, ID, AppID string }
+		Sections map[string][]struct {
+			Collection, Key, EnvironmentID string
+			Value                          string
+		}
+	}
+	if err := json.Unmarshal(archive.JSON, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if doc.Subject.ID != person || doc.Subject.AppID != w.a.app || doc.Subject.Kind != "end_user" {
+		t.Error("the archive does not say whose it is")
+	}
+	if records := doc.Sections["user_data"]; archive.Rows != 4 || len(records) != 4 || records[0].Value != "a note" || records[0].Collection != "wallet/notes" {
+		t.Errorf("the archive has %d rows, want the 4 records opened", archive.Rows)
+	}
+
+	_, err = w.svc.Erase(ctx, w.b.admin, subject)
+	wantCode(t, err, plxerr.SubjectNotFound)
+	erased, err := w.svc.Erase(ctx, w.a.admin, subject)
+	if err != nil || len(erased.Erased) != 1 || erased.Erased[0] != (dsr.StoreCount{Store: "user_data", Rows: 4}) {
+		t.Fatalf("the erasure is %+v, %v", erased, err)
+	}
+	request, err := w.svc.Get(ctx, w.a.admin, erased.RequestID)
+	if err != nil || request.Kind != dsr.KindEndUser || len(request.Tombstones) != 1 {
+		t.Errorf("the request is %+v, %v", request, err)
+	}
+	again, err := w.svc.Erase(ctx, w.a.admin, subject)
+	if err != nil || !again.AlreadyErased {
+		t.Errorf("a second erasure is %+v, %v", again, err)
+	}
+	_, err = w.svc.Export(ctx, w.a.admin, subject)
+	wantCode(t, err, plxerr.SubjectNotFound)
+	if archive, err := w.svc.Export(ctx, w.a.admin, dsr.Subject{Kind: dsr.KindEndUser, ID: neighbour, AppID: w.a.app}); err != nil || archive.Rows != 1 {
+		t.Errorf("another person has %d records, %v", archive.Rows, err)
+	}
+	if archive, err := w.svc.Export(ctx, w.b.admin, dsr.Subject{Kind: dsr.KindEndUser, ID: person, AppID: w.b.app}); err != nil || archive.Rows != 1 {
+		t.Errorf("the person has %d records with another organisation, %v", archive.Rows, err)
+	}
+
+	var audited int
+	if err := w.db.InTx(ctx, storage.Tenant{OrganizationID: w.a.org}, func(ctx context.Context, tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM audit_log WHERE target_kind = 'data_subject_end_user' AND target_id = $1`, request.SubjectHash).Scan(&audited); err != nil {
+			return err //nolint:wrapcheck // a test
+		}
+		var told int
+		err := tx.QueryRow(ctx, `SELECT (SELECT count(*) FROM audit_log a WHERE strpos(a::text, $1) > 0) + (SELECT count(*) FROM dsr_requests r WHERE strpos(r::text, $1) > 0)
+			+ (SELECT count(*) FROM dsr_tombstones d WHERE strpos(d::text, $1) > 0)`, person).Scan(&told)
+		if told != 0 {
+			t.Errorf("%d records of the requests say who the person is", told)
+		}
+		return err //nolint:wrapcheck // a test
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if audited != 2 {
+		t.Errorf("%d audit entries name the person's hash, want the export and the erasure", audited)
 	}
 }

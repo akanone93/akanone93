@@ -7,6 +7,7 @@ import (
 	"context"
 	"slices"
 
+	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
 )
 
@@ -24,13 +25,45 @@ type executor struct {
 	erase  eraseFunc
 }
 
+// UserData is the access to what is kept for the end users of the apps. An
+// end user is found by hashes under keys of their app, which this package
+// does not have. Each method runs in the caller's transaction.
+type UserData interface {
+	// Pseudonym names an end user without saying who they are, always the
+	// same; it is nil when the app holds nothing about anybody.
+	Pseudonym(ctx context.Context, q *dbgen.Queries, organization, app, user string) ([]byte, error)
+	// Export returns at most limit records of an end user as JSON.
+	Export(ctx context.Context, q *dbgen.Queries, organization, app, user string, limit int32) ([][]byte, error)
+	// Erase deletes the records of an end user and returns how many.
+	Erase(ctx context.Context, q *dbgen.Queries, organization, app, user string) (int64, error)
+}
+
 // executors returns the executors of a kind of subject, in the fixed order
 // erasure follows. A device's record comes last, after its credentials.
-func executors(kind Kind) []executor {
-	if kind == KindUser {
+func executors(kind Kind, users UserData) []executor {
+	switch kind {
+	case KindEndUser:
+		return endUserExecutors(users)
+	case KindUser:
 		return userExecutors()
+	default:
+		return deviceExecutors()
 	}
-	return deviceExecutors()
+}
+
+// endUserExecutors are the stores keyed by an end user of an app.
+func endUserExecutors(users UserData) []executor {
+	return []executor{
+		{
+			store: "user_data",
+			export: func(ctx context.Context, q *dbgen.Queries, s resolved, limit int32) ([][]byte, error) {
+				return users.Export(ctx, q, storage.ID(s.org), s.app, s.user, limit)
+			},
+			erase: func(ctx context.Context, q *dbgen.Queries, s resolved) (int64, error) {
+				return users.Erase(ctx, q, storage.ID(s.org), s.app, s.user)
+			},
+		},
+	}
 }
 
 // deviceExecutors are the stores keyed by a device.

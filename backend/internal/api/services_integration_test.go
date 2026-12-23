@@ -72,6 +72,8 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/telemetry"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 	"github.com/nightCode42/plux3/backend/internal/testrun"
+	"github.com/nightCode42/plux3/backend/internal/userdata"
+	"github.com/nightCode42/plux3/backend/internal/userdata/keyring"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -408,6 +410,9 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
 			return tenancyService.Effective(ctx, tx, org, "", "")
 		},
+		UserData: userdata.NewSubjects(func(ctx context.Context, q *dbgen.Queries, org, app string) ([]userdata.Key, error) {
+			return keyring.Keys(ctx, q, backend, org, app)
+		}),
 	})
 	if err != nil {
 		t.Fatal(err)
