@@ -166,7 +166,7 @@ async fn a_blocked_side_and_a_closed_account_refuse_every_line() {
             "WLT-1002 ACCOUNT_BLOCKED",
         ),
     ];
-    for (status, going, coming) in cases {
+    for (status, of_debit, of_credit) in cases {
         let (wallet, bank) = world.funded(100).await;
         assert_eq!(
             world.set("risk", wallet, status).await.unwrap().status,
@@ -174,7 +174,7 @@ async fn a_blocked_side_and_a_closed_account_refuse_every_line() {
         );
         let out = world.transfer(&format!("out/{wallet}"), wallet, bank, 1);
         let back = world.transfer(&format!("in/{wallet}"), bank, wallet, 1);
-        for (posting, expected) in [(out, going), (back, coming)] {
+        for (posting, expected) in [(out, of_debit), (back, of_credit)] {
             let before = world.stored();
             match world.post(&posting).await {
                 Ok(_) => assert_eq!(expected, "", "{status:?}"),
