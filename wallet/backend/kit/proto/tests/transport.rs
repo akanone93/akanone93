@@ -70,6 +70,10 @@ async fn serve() -> SocketAddr {
         .with_max_request_body_size(MESSAGE_LIMIT)
         .with_max_message_size(MESSAGE_LIMIT);
     let service = ConnectRpcService::new(router).with_limits(limits);
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the server of the sample ends with the run time of its test"
+    )]
     tokio::spawn(Server::from_listener(listener).serve_with_service(service));
     address
 }

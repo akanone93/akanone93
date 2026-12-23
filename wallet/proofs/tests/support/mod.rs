@@ -67,6 +67,10 @@ pub const STRANGER: TestKey = TestKey {
 };
 
 impl TestKey {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the library asks for a random source to sign; the vectors check the result"
+    )]
     pub fn sign(&self, bytes: &[u8]) -> [u8; 64] {
         let (private, public) = (unhex(self.private), unhex(self.public));
         let signature = match self.alg {
