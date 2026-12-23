@@ -146,22 +146,26 @@ export function placeIn(model: PanelModel, id: string, type?: string, depth = 0)
 
 /**
  * Where a new widget of `type` goes in the slot whose row a person chose in Layers: last in a list slot, or in a single
- * slot while it is empty. Null when the slot is taken or Flutter would not build the widget there.
+ * slot while it is empty. The reason when the slot is taken or Flutter would not build the widget there; null when the
+ * widget has no such slot.
  */
 export function slotPlace(
   model: PanelModel,
   into: { readonly parent: string; readonly slot: string },
   type: string,
-): Place | null {
+): Place | Refusal | null {
   const node = model.nodes.get(into.parent);
   const declared = widget(node?.type ?? "")?.slots.find((d) => d.name === into.slot);
   const held = (node?.slots as Readonly<Record<string, unknown>> | undefined)?.[into.slot];
-  if (node?.type === undefined || declared === undefined || (!declared.list && held !== undefined)) {
+  if (node?.type === undefined || declared === undefined) {
     return null;
+  }
+  if (!declared.list && held !== undefined) {
+    return "full";
   }
   const p = placement(node.type, into.slot, type);
   if (typeof p === "string") {
-    return null;
+    return p;
   }
   const index = Array.isArray(held) ? held.length : 0;
   const wrap = p.wrap === undefined ? {} : { wrap: p.wrap };

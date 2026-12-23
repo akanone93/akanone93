@@ -2983,7 +2983,7 @@ msgstr "الطرق المسموح بها"
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/condition-panel.messages.ts
 msgid "condition.visiblePlaceholder"
-msgstr "دائمًا (مثل page.items.isNotEmpty)"
+msgstr "دائمًا (مثل !isEmpty(page.items))"
 
 #. Shown next to approval and security types that cannot be muted.
 #. js-lingui-explicit-id
@@ -4913,6 +4913,12 @@ msgstr "اختيار ملف من التطبيق للخاصية {field}"
 #: apps/web/src/features/action-graph/action-graph.messages.ts
 msgid "actionGraph.chooseFlow"
 msgstr "اختر تدفقًا"
+
+#. Placeholder of the list of the functions the plugin may call, in an invokeFunction step.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.chooseFunction"
+msgstr "اختر دالة"
 
 #. Placeholder of a list of the app's pages.
 #. js-lingui-explicit-id
@@ -23517,6 +23523,18 @@ msgstr "هذه الإضافة"
 #: apps/web/src/features/action-graph/flows.messages.ts
 msgid "flows.nameTaken"
 msgstr "تحتوي هذه الإضافة بالفعل على مخطط إجراءات باسم {name}."
+
+#. Shown in an invokeFunction step's list of functions when the plugin may call none.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.noFunctions"
+msgstr "لا يمكن لهذه الإضافة استدعاء أي دالة"
+
+#. Under the actions and in an invokeFunction step when the plugin may call no function. plux fn deploy is a command and stays as it is.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.noFunctionsHow"
+msgstr "لا يمكن لهذه الإضافة استدعاء أي دالة بعد. انشر دالة بالأمر plux fn deploy، ثم اسمح بها في قدرات الإضافة باستخدام محرر JSON."
 
 #. D35 title: someone or something saved this plugin while you were editing it.
 #. js-lingui-explicit-id

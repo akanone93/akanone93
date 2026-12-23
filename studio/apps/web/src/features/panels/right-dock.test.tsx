@@ -84,6 +84,21 @@ describe("S2.6 right dock on the plugin canvas", () => {
     await waitFor(() => expect((screen.getByRole("textbox", { name: "data" }) as HTMLInputElement).value).toBe("Hi"));
   });
 
+  test("the filter finds the fields of the conditions and motion sections (E-A-w2-07) [STU-062]", async () => {
+    renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface({ current: ["t1"] }) });
+    pick(await screen.findByLabelText("Plugin canvas"), false);
+    const filter = await screen.findByRole("textbox", { name: "Filter properties" });
+    fireEvent.change(filter, { target: { value: "visible" } });
+    expect(await screen.findByRole("textbox", { name: "Visible when" })).toBeDefined();
+    expect(screen.queryByRole("textbox", { name: "Hero tag" }) === null).toBe(true);
+    expect(screen.queryByText("No property matches.") === null).toBe(true);
+    fireEvent.change(filter, { target: { value: "enter" } });
+    expect(await screen.findByRole("combobox", { name: "Enter" })).toBeDefined();
+    expect(screen.queryByRole("textbox", { name: "Visible when" }) === null).toBe(true);
+    fireEvent.change(filter, { target: { value: "zzz" } });
+    expect(await screen.findByText("No property matches.")).toBeDefined();
+  });
+
   test("a multi-selection with different values shows Mixed", async () => {
     const hits = { current: ["t1"] };
     renderApp(path, { permissions: ["plugin.edit"], documents, surface: surface(hits) });
