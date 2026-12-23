@@ -51,7 +51,7 @@ that closes its row. Run [setup](../00-setup.md) first.
 | SRV-024 | No Studio test names it |
 | SYN-010 | Range resume and parallel downloads untested |
 | WGT-005, GOV-032 | No test names them |
-| RT-060 | Waits for `plux_payments` (P13) |
+| RT-060 | Listed `plux_payments` (P13), which is parked and no longer awaited |
 | DAT-001 | The runtime has no function or static source kind |
 | DB-003 | Adapters deferred, or a specification change |
 | SYN-014 | No host app turns background sync on |
