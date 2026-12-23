@@ -113,6 +113,7 @@ service PricingService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: "change:pricing_own_limit:amount"
       effect: EFFECT_WRITES
       steps: ["set_own_limit"]
     };
@@ -125,6 +126,7 @@ service PricingService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: "change:pricing_limit_raise:amount"
       effect: EFFECT_WRITES
       steps: ["cancel_limit_raise"]
     };

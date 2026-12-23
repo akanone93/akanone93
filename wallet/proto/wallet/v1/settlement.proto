@@ -66,6 +66,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL2
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: "change:settlement_payout_now:amount"
       effect: EFFECT_ACTS
       steps: [
         "close_batch",
@@ -82,6 +83,7 @@ service SettlementService {
       feature: ""
       assurance: ASSURANCE_LEVEL_AL0
       approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: "change:settlement_payout_account:account"
       effect: EFFECT_ACTS
       steps: ["register_destination"]
     };

@@ -1,0 +1,1445 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Every instruction that moves money, from the quote to the final state. An outcome that
+// is not known yet is a state of the movement, never a refusal. Every text field ends its
+// comment with "Type:" and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Prices, checks, carries out and undoes movements of money.
+service MovementService {
+  // Prices and checks a planned movement. Nothing is reserved. The first refusal that
+  // applies is given.
+  rpc Quote(MovementServiceQuoteRequest) returns (MovementServiceQuoteResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check_payee",
+        "store_quote"
+      ]
+    };
+  }
+  // Carries out a quote with the proof of its confirmation. The level that the quote
+  // names is checked here: a weaker proof is refused.
+  rpc Submit(MovementServiceSubmitRequest) returns (MovementServiceSubmitResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      act: "payment"
+      effect: EFFECT_ACTS
+      steps: [
+        "store_movement",
+        "check_movement",
+        "reserve_money",
+        "get_permit",
+        "send_request",
+        "complete_movement"
+      ]
+    };
+  }
+  // Submits a quote with a sealed PIN instead of finished evidence.
+  rpc ApproveWithPin(MovementServiceApproveWithPinRequest) returns (MovementServiceApproveWithPinResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: "payment"
+      effect: EFFECT_ACTS
+      steps: [
+        "check_pin",
+        "store_movement",
+        "check_movement",
+        "reserve_money",
+        "get_permit",
+        "send_request",
+        "complete_movement"
+      ]
+    };
+  }
+  // State and details of a movement. The receiver does not see charges of the sender.
+  rpc Get(MovementServiceGetRequest) returns (MovementServiceGetResponse) {
+    option (declaration) = {
+      permission: "wallet.movement.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // As Get, by the reference on the receipt.
+  rpc GetByReference(MovementServiceGetByReferenceRequest) returns (MovementServiceGetByReferenceResponse) {
+    option (declaration) = {
+      permission: "wallet.movement.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // State, outcome and reason of a movement for the module that asked for its quote.
+  rpc GetState(MovementServiceGetStateRequest) returns (MovementServiceGetStateResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Movements of the caller, for staff by one filter, in pages.
+  rpc List(MovementServiceListRequest) returns (MovementServiceListResponse) {
+    option (declaration) = {
+      permission: "wallet.movement.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Stops a movement before it is sent. Where a service is being given, its module
+  // decides.
+  rpc Cancel(MovementServiceCancelRequest) returns (MovementServiceCancelResponse) {
+    option (declaration) = {
+      permission: "wallet.movement.cancel"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "ask_owner",
+        "cancel_movement"
+      ]
+    };
+  }
+  // Approves, declines or claims what waits for another person. Declining needs no
+  // approval; the other two are refused without one.
+  rpc DecideApproval(MovementServiceDecideApprovalRequest) returns (MovementServiceDecideApprovalResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      act: "payment"
+      effect: EFFECT_ACTS
+      steps: [
+        "store_decision",
+        "check_movement",
+        "reserve_money",
+        "get_permit",
+        "send_request",
+        "complete_movement"
+      ]
+    };
+  }
+  // Settles an unknown outcome with evidence from the external system.
+  rpc Resolve(MovementServiceResolveRequest) returns (MovementServiceResolveResponse) {
+    option (declaration) = {
+      permission: "wallet.movement.resolve"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["resolve_movement"]
+    };
+  }
+  // Undoes a completed movement by a new one, linked to it.
+  rpc Reverse(MovementServiceReverseRequest) returns (MovementServiceReverseResponse) {
+    option (declaration) = {
+      permission: "wallet.movement.reverse"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: [
+        "store_movement",
+        "check_movement",
+        "complete_movement"
+      ]
+    };
+  }
+  // Hands over many movements with one confirmation over number, total and root of the
+  // items.
+  rpc SubmitContainer(MovementServiceSubmitContainerRequest) returns (MovementServiceSubmitContainerResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: "payment_file"
+      effect: EFFECT_ACTS
+      steps: [
+        "store_container",
+        "send_items"
+      ]
+    };
+  }
+  // Number and sum of the items of a container for each state.
+  rpc GetContainer(MovementServiceGetContainerRequest) returns (MovementServiceGetContainerResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Takes over a mandate with the evidence of its confirmation. It is active once the
+  // guard has entered it.
+  rpc PutMandate(MovementServicePutMandateRequest) returns (MovementServicePutMandateResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: "mandate"
+      effect: EFFECT_ACTS
+      steps: [
+        "check_evidence",
+        "store_mandate",
+        "register_mandate"
+      ]
+    };
+  }
+  // Ends a mandate at once. Never refused.
+  rpc EndMandate(MovementServiceEndMandateRequest) returns (MovementServiceEndMandateResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "end_mandate",
+        "end_at_guard"
+      ]
+    };
+  }
+  // Takes the result of an external system or of the module that gives a service.
+  rpc ReportResult(MovementServiceReportResultRequest) returns (MovementServiceReportResultResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["store_result"]
+    };
+  }
+  // Takes an incoming payment with the signed statement of the connector, once for each
+  // network reference.
+  rpc ReceivePayment(MovementServiceReceivePaymentRequest) returns (MovementServiceReceivePaymentResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: [
+        "check_statement",
+        "store_movement",
+        "check_movement",
+        "complete_movement"
+      ]
+    };
+  }
+  // Sends the approval of an online card payment. Nothing is booked.
+  rpc ApproveOnlineCard(MovementServiceApproveOnlineCardRequest) returns (MovementServiceApproveOnlineCardResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      act: "card_online"
+      effect: EFFECT_ACTS
+      steps: [
+        "check_evidence",
+        "sign_instruction",
+        "get_permit",
+        "send_approval"
+      ]
+    };
+  }
+  // Applies a proven movement again with its old ID, reference, times and state, exactly
+  // once.
+  rpc Replay(MovementServiceReplayRequest) returns (MovementServiceReplayResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["replay_movement"]
+    };
+  }
+}
+
+// The states of a movement.
+enum MovementState {
+  // Not given; refused.
+  MOVEMENT_STATE_UNSPECIFIED = 0;
+  // Stored with its key; nothing is checked yet.
+  MOVEMENT_STATE_RECEIVED = 1;
+  // Rights, limits, risk and funds are being checked.
+  MOVEMENT_STATE_CHECKING = 2;
+  // Another person must approve, accept or claim.
+  MOVEMENT_STATE_AWAITING_APPROVAL = 3;
+  // Stopped for a decision by staff; the money is reserved.
+  MOVEMENT_STATE_HELD = 4;
+  // All checks passed; the money is reserved.
+  MOVEMENT_STATE_AUTHORISED = 5;
+  // Given to an external system; no answer yet.
+  MOVEMENT_STATE_DISPATCHED = 6;
+  // The external system has it, or the outcome is unknown.
+  MOVEMENT_STATE_PENDING = 7;
+  // The money has moved. Final.
+  MOVEMENT_STATE_COMPLETED = 8;
+  // A rule, limit or decision said no. Final.
+  MOVEMENT_STATE_REFUSED = 9;
+  // It could not be carried out. Final.
+  MOVEMENT_STATE_FAILED = 10;
+  // Stopped by a person before it was sent. Final.
+  MOVEMENT_STATE_CANCELLED = 11;
+  // Its time ran out. Final.
+  MOVEMENT_STATE_EXPIRED = 12;
+}
+
+// Whether the result is known.
+enum MovementOutcome {
+  // Not given; refused.
+  MOVEMENT_OUTCOME_UNSPECIFIED = 0;
+  // It is known.
+  MOVEMENT_OUTCOME_KNOWN = 1;
+  // An external system has not given a clear answer. Read the state again; never send
+  // again.
+  MOVEMENT_OUTCOME_UNKNOWN = 2;
+}
+
+// Which amount is given.
+enum MovementAmountMode {
+  // Not given; refused.
+  MOVEMENT_AMOUNT_MODE_UNSPECIFIED = 0;
+  // What leaves.
+  MOVEMENT_AMOUNT_MODE_SEND = 1;
+  // What arrives.
+  MOVEMENT_AMOUNT_MODE_RECEIVE = 2;
+}
+
+// What a quote needs before it can be submitted.
+enum MovementApprovalLevel {
+  // Not given; refused.
+  MOVEMENT_APPROVAL_LEVEL_UNSPECIFIED = 0;
+  // A signed-in person.
+  MOVEMENT_APPROVAL_LEVEL_SESSION = 1;
+  // An approval of exactly this content.
+  MOVEMENT_APPROVAL_LEVEL_APPROVE = 2;
+  // An approval and a second factor or a second person.
+  MOVEMENT_APPROVAL_LEVEL_APPROVE_PLUS = 3;
+}
+
+// How a movement belongs to its parent.
+enum MovementRelation {
+  // Not given; refused.
+  MOVEMENT_RELATION_UNSPECIFIED = 0;
+  // The network sent the money of the parent back.
+  MOVEMENT_RELATION_RETURNS = 1;
+  // The institution undid the parent.
+  MOVEMENT_RELATION_REVERSES = 2;
+  // The receiver gave back all or part of the parent.
+  MOVEMENT_RELATION_REFUNDS = 3;
+  // A card scheme or decision took the money of the parent back.
+  MOVEMENT_RELATION_CHARGES_BACK = 4;
+  // A fee taken apart from the parent.
+  MOVEMENT_RELATION_CHARGES = 5;
+  // One item of a container.
+  MOVEMENT_RELATION_ITEM_OF = 6;
+  // An adjustment that repairs the effect of the parent.
+  MOVEMENT_RELATION_CORRECTS = 7;
+}
+
+// What a source or destination is.
+enum MovementEndpointKind {
+  // Not given; refused.
+  MOVEMENT_ENDPOINT_KIND_UNSPECIFIED = 0;
+  // A wallet.
+  MOVEMENT_ENDPOINT_KIND_WALLET = 1;
+  // A linked account at the institution.
+  MOVEMENT_ENDPOINT_KIND_LINKED_ACCOUNT = 2;
+  // An account at another institution.
+  MOVEMENT_ENDPOINT_KIND_EXTERNAL_ACCOUNT = 3;
+  // A phone number, e-mail address or national alias, resolved before the quote.
+  MOVEMENT_ENDPOINT_KIND_ALIAS = 4;
+  // Cash at an agent.
+  MOVEMENT_ENDPOINT_KIND_OUTLET = 5;
+  // A biller.
+  MOVEMENT_ENDPOINT_KIND_BILLER = 6;
+  // A shop, till, QR code or link.
+  MOVEMENT_ENDPOINT_KIND_MERCHANT = 7;
+  // A partner.
+  MOVEMENT_ENDPOINT_KIND_PARTNER = 8;
+  // A card.
+  MOVEMENT_ENDPOINT_KIND_CARD = 9;
+  // A loan.
+  MOVEMENT_ENDPOINT_KIND_LOAN = 10;
+  // Savings.
+  MOVEMENT_ENDPOINT_KIND_SAVINGS = 11;
+  // A group.
+  MOVEMENT_ENDPOINT_KIND_GROUP = 12;
+  // Points.
+  MOVEMENT_ENDPOINT_KIND_POINTS = 13;
+  // An account of the institution.
+  MOVEMENT_ENDPOINT_KIND_SYSTEM = 14;
+}
+
+// Who pays a charge.
+enum MovementPayer {
+  // Not given; refused.
+  MOVEMENT_PAYER_UNSPECIFIED = 0;
+  // The side that sends.
+  MOVEMENT_PAYER_SOURCE = 1;
+  // The side that receives.
+  MOVEMENT_PAYER_RECEIVER = 2;
+  // The institution.
+  MOVEMENT_PAYER_INSTITUTION = 3;
+}
+
+// Whose word a movement rests on.
+enum MovementProofClass {
+  // Not given; refused.
+  MOVEMENT_PROOF_CLASS_UNSPECIFIED = 0;
+  // The paying person.
+  MOVEMENT_PROOF_CLASS_PERSON = 1;
+  // As many users of the company as its rule asks for, or its software.
+  MOVEMENT_PROOF_CLASS_COMPANY = 2;
+  // A mandate and its approval.
+  MOVEMENT_PROOF_CLASS_MANDATE = 3;
+  // The approval that made a payer code.
+  MOVEMENT_PROOF_CLASS_CODE = 4;
+  // The connector that reports an incoming payment.
+  MOVEMENT_PROOF_CLASS_INBOUND = 5;
+  // The connector of the card scheme.
+  MOVEMENT_PROOF_CLASS_CARD = 6;
+  // The statement of the original payment.
+  MOVEMENT_PROOF_CLASS_ORIGIN = 7;
+  // A signed rule and its inputs.
+  MOVEMENT_PROOF_CLASS_RULE = 8;
+  // Two staff members.
+  MOVEMENT_PROOF_CLASS_STAFF = 9;
+}
+
+// How a person has confirmed.
+enum MovementEvidenceMethod {
+  // Not given; refused.
+  MOVEMENT_EVIDENCE_METHOD_UNSPECIFIED = 0;
+  // With the approval key of the phone.
+  MOVEMENT_EVIDENCE_METHOD_SIGNATURE = 1;
+  // With the PIN.
+  MOVEMENT_EVIDENCE_METHOD_PIN = 2;
+}
+
+// What started a movement.
+enum MovementInitiatorKind {
+  // Not given; refused.
+  MOVEMENT_INITIATOR_KIND_UNSPECIFIED = 0;
+  // A person.
+  MOVEMENT_INITIATOR_KIND_PERSON = 1;
+  // Staff.
+  MOVEMENT_INITIATOR_KIND_STAFF = 2;
+  // A module or connector.
+  MOVEMENT_INITIATOR_KIND_SYSTEM = 3;
+}
+
+// A proof in the order in which staff see them.
+enum MovementRecordKind {
+  // Not given; refused.
+  MOVEMENT_RECORD_KIND_UNSPECIFIED = 0;
+  // The confirmation of the person.
+  MOVEMENT_RECORD_KIND_CONFIRMATION = 1;
+  // The instruction of the engine.
+  MOVEMENT_RECORD_KIND_INSTRUCTION = 2;
+  // The permit of the guard.
+  MOVEMENT_RECORD_KIND_PERMIT = 3;
+  // The refusal of the guard.
+  MOVEMENT_RECORD_KIND_PERMIT_REFUSAL = 4;
+  // The statement of the gate.
+  MOVEMENT_RECORD_KIND_GATE_STATEMENT = 5;
+  // The statement of the bank or network.
+  MOVEMENT_RECORD_KIND_NETWORK_STATEMENT = 6;
+  // The verdict of the watch.
+  MOVEMENT_RECORD_KIND_VERDICT = 7;
+}
+
+// What the other person decides.
+enum MovementDecision {
+  // Not given; refused.
+  MOVEMENT_DECISION_UNSPECIFIED = 0;
+  // Approves.
+  MOVEMENT_DECISION_APPROVE = 1;
+  // Declines.
+  MOVEMENT_DECISION_DECLINE = 2;
+  // Claims the money.
+  MOVEMENT_DECISION_CLAIM = 3;
+}
+
+// What an external system or a module reports.
+enum MovementResult {
+  // Not given; refused.
+  MOVEMENT_RESULT_UNSPECIFIED = 0;
+  // It was carried out.
+  MOVEMENT_RESULT_CONFIRMED = 1;
+  // It was refused.
+  MOVEMENT_RESULT_REFUSED = 2;
+  // It is not known; the hold stays.
+  MOVEMENT_RESULT_UNKNOWN = 3;
+  // An amount is taken.
+  MOVEMENT_RESULT_CAPTURED = 4;
+  // An amount is given free.
+  MOVEMENT_RESULT_RELEASED = 5;
+}
+
+// What happens with the part that the receiver no longer has.
+enum MovementReversalRest {
+  // Not given; refused.
+  MOVEMENT_REVERSAL_REST_UNSPECIFIED = 0;
+  // It is blocked as soon as it is there.
+  MOVEMENT_REVERSAL_REST_BLOCK = 1;
+  // A claim is opened.
+  MOVEMENT_REVERSAL_REST_CLAIM = 2;
+}
+
+// The states of a mandate.
+enum MovementMandateState {
+  // Not given; refused.
+  MOVEMENT_MANDATE_STATE_UNSPECIFIED = 0;
+  // Another person must approve, or the guard has not entered it yet.
+  MOVEMENT_MANDATE_STATE_WAITING = 1;
+  // It can be used.
+  MOVEMENT_MANDATE_STATE_ACTIVE = 2;
+  // It has ended. Final.
+  MOVEMENT_MANDATE_STATE_ENDED = 3;
+}
+
+// How often a mandate may be used.
+enum MovementRhythm {
+  // Not given; refused.
+  MOVEMENT_RHYTHM_UNSPECIFIED = 0;
+  // Once.
+  MOVEMENT_RHYTHM_ONCE = 1;
+  // Each day.
+  MOVEMENT_RHYTHM_DAILY = 2;
+  // Each week.
+  MOVEMENT_RHYTHM_WEEKLY = 3;
+  // Every two weeks.
+  MOVEMENT_RHYTHM_BIWEEKLY = 4;
+  // Each month.
+  MOVEMENT_RHYTHM_MONTHLY = 5;
+  // Each year.
+  MOVEMENT_RHYTHM_YEARLY = 6;
+  // Without a fixed rhythm.
+  MOVEMENT_RHYTHM_ANY = 7;
+}
+
+// A source or destination. Accounts of outsiders are named by the ID of their entry in
+// the vault.
+message MovementEndpoint {
+  // What it is.
+  MovementEndpointKind kind = 1;
+  // Its ID; absent for an account outside and an account of the institution. Type:
+  // entity.
+  optional string reference = 2;
+  // Account outside, resolved alias or customer number. Type: xac_.
+  optional string account_id = 3;
+  // Account in the chart; only for an account of the institution. Type: code.
+  optional string account_code = 4;
+}
+
+// A named part of the amount, for example principal and interest.
+message MovementPart {
+  // Name from the definition of the type. Type: code.
+  string name = 1;
+  // The part.
+  Money amount = 2;
+}
+
+// A fee or tax line.
+message MovementCharge {
+  // Its code. Type: code.
+  string code = 1;
+  // What is charged.
+  Money amount = 2;
+  // Who pays it.
+  MovementPayer payer = 3;
+}
+
+// Why other persons must approve.
+message MovementSecondPerson {
+  // The rule. Type: code.
+  string rule = 1;
+  // How many must approve.
+  uint32 approvers = 2;
+  // The definition, or the module that handed the rule over. Type: code.
+  string set_by = 3;
+}
+
+// The version of a document that a quote uses.
+message MovementVersion {
+  // Kind of the document. Type: code.
+  string kind = 1;
+  // Its code. Type: code.
+  string code = 2;
+  // Its version.
+  uint32 version = 3;
+}
+
+// One row of a content.
+message MovementContentRow {
+  // What the row says. Type: code.
+  string key = 1;
+  // Type of the value. Type: code.
+  string type = 2;
+  // The value in its signed form. Type: personal.
+  string value = 3;
+}
+
+// What a person confirms, member by member, in codes and values. Its canonical form gives
+// the signed bytes.
+message MovementContent {
+  // Version of the form. Type: code.
+  string v = 1;
+  // What happens. Type: code.
+  string act = 2;
+  // All rows in the order in which they are shown.
+  repeated MovementContentRow rows = 3;
+  // What it is about; used once. Type: entity.
+  string ref = 4;
+  // Hash of a document, file or tree of items, where there is one. Type: hash.
+  optional string hash = 5;
+  // Time after which it is void. Type: instant.
+  string until = 6;
+}
+
+// What the phone has shown.
+message MovementShown {
+  // Digest of the release of the plugin. Type: hash.
+  string release = 1;
+  // Language. Type: language.
+  string language = 2;
+  // Hash of the lines on the screen. Type: hash.
+  string lines = 3;
+}
+
+// The confirmation of a person, handed on unchanged.
+message MovementEvidence {
+  // How.
+  MovementEvidenceMethod method = 1;
+  // What was confirmed.
+  MovementContent content = 2;
+  // What was shown.
+  MovementShown shown = 3;
+  // What ties the signature to the cell and the purpose. Type: base64.
+  string challenge = 4;
+  // Signature over the signed bytes; absent on USSD. Type: base64.
+  optional string signature = 5;
+  // Thumbprint of the key; absent on USSD. Type: token.
+  optional string key = 6;
+  // Device ID of the platform. Type: code.
+  optional string device = 7;
+  // Statement of the PIN service, with the method PIN; absent where a sealed PIN stands
+  // beside it. Type: base64.
+  optional string pin_proof = 8;
+  // Name of a payee in full; only on USSD. Type: personal.
+  optional string to_name = 9;
+}
+
+// One execution of a mandate.
+message MovementMandateUse {
+  // The mandate. Type: mnd_.
+  string mandate_id = 1;
+  // Number of the execution, from 1.
+  uint32 execution = 2;
+}
+
+// One input of a rule.
+message MovementRuleInput {
+  // Name. Type: code.
+  string key = 1;
+  // Value. Type: code.
+  string value = 2;
+}
+
+// A signed rule of the institution with its inputs. The watch computes the result again.
+message MovementRule {
+  // The rule. Type: code.
+  string code = 1;
+  // Its version.
+  uint32 version = 2;
+  // Its inputs.
+  repeated MovementRuleInput inputs = 3;
+}
+
+// The signature of a staff member, handed on unchanged.
+message MovementStaffSignature {
+  // Content in canonical form. Type: base64.
+  string content = 1;
+  // Random part of the challenge. Type: base64.
+  string nonce = 2;
+  // ID of the key. Type: token.
+  string credential = 3;
+  // Data of the authenticator. Type: base64.
+  string authenticator_data = 4;
+  // Data of the browser. Type: base64.
+  string client_data_json = 5;
+  // Signature. Type: base64.
+  string signature = 6;
+}
+
+// The place of an item in a signed list.
+message MovementItemPath {
+  // Number of the item, from 1.
+  uint32 number = 1;
+  // Random part of the leaf. Type: base64.
+  string salt = 2;
+  // Hashes from the leaf to the root. Type: hash.
+  repeated string path = 3;
+  // Root that was signed. Type: hash.
+  string root = 4;
+}
+
+// A proof that a movement rests on.
+message MovementProof {
+  // Exactly one kind.
+  oneof proof {
+    // Confirmation of a person.
+    MovementEvidence evidence = 1;
+    // Signed statement of the software of a company. Type: base64.
+    string software = 2;
+    // Execution of a mandate.
+    MovementMandateUse mandate = 3;
+    // Signed statement of a connector. Type: base64.
+    string statement = 4;
+    // Rule with its inputs.
+    MovementRule rule = 5;
+    // Signature of a staff member.
+    MovementStaffSignature staff = 6;
+    // Place in a list that staff have signed.
+    MovementItemPath item = 7;
+  }
+}
+
+// A fixed price. It stays valid until it expires, whatever changes meanwhile.
+message MovementQuote {
+  // Quote ID. Type: qte_.
+  string quote_id = 1;
+  // Type of the movement. Type: code.
+  string movement_type = 2;
+  // Source.
+  MovementEndpoint source = 3;
+  // Destination.
+  MovementEndpoint destination = 4;
+  // Which amount was given.
+  MovementAmountMode amount_mode = 5;
+  // What leaves without the charges.
+  Money amount = 6;
+  // What arrives.
+  Money received = 7;
+  // Fee and tax lines.
+  repeated MovementCharge charges = 8;
+  // What leaves the source.
+  Money total = 9;
+  // Rate, where the currencies differ.
+  optional Rate rate = 10;
+  // Chosen network. Type: code.
+  optional string route = 11;
+  // Earliest arrival. Type: instant.
+  string arrives_from = 12;
+  // Latest arrival. Type: instant.
+  string arrives_to = 13;
+  // Day of the execution, where it is not today. Type: business date.
+  optional string executes_on = 14;
+  // What it needs.
+  MovementApprovalLevel approval_level = 15;
+  // What the person confirms; absent where no approval is needed.
+  optional MovementContent content = 16;
+  // Expected commission; only for the agent and staff.
+  optional Money commission = 17;
+  // Why others must approve.
+  optional MovementSecondPerson second_person = 18;
+  // Whether a module must first say that the service was given.
+  bool service_step = 19;
+  // Invoice, payer or order number. Type: code.
+  optional string structured_reference = 20;
+  // Warnings. Type: code.
+  repeated string warnings = 21;
+  // Versions that it uses.
+  repeated MovementVersion versions = 22;
+  // End of its validity. Type: instant.
+  string expires_at = 23;
+}
+
+// Who started a movement, without personal data.
+message MovementInitiator {
+  // Person, staff or system.
+  MovementInitiatorKind kind = 1;
+  // The person. Type: pty_.
+  optional string party_id = 2;
+  // Role of the person. Type: code.
+  optional string role = 3;
+  // Party or outlet for which the person acts. Type: entity.
+  optional string acting_for = 4;
+  // The staff member; only for staff. Type: stf_.
+  optional string staff_id = 5;
+  // The module or connector. Type: code.
+  optional string module = 6;
+  // Device; only for the person and staff. Type: dev_.
+  optional string device_id = 7;
+  // Channel. Type: code.
+  string channel = 8;
+}
+
+// A movement as its reader may see it.
+message Movement {
+  // Movement ID. Type: mov_.
+  string movement_id = 1;
+  // Reference on the receipt. Type: movement reference.
+  string reference = 2;
+  // Type. Type: code.
+  string movement_type = 3;
+  // Version of the definition.
+  uint32 definition_version = 4;
+  // State.
+  MovementState state = 5;
+  // Code of the error catalogue; for a movement that did not succeed. Type: code.
+  optional string reason = 6;
+  // Whether the result is known.
+  MovementOutcome outcome = 7;
+  // Who started it.
+  MovementInitiator initiator = 8;
+  // Source.
+  MovementEndpoint source = 9;
+  // Destination.
+  MovementEndpoint destination = 10;
+  // Amount.
+  Money amount = 11;
+  // What arrives.
+  Money received = 12;
+  // What leaves the source; not for the receiver.
+  optional Money total = 13;
+  // Charges; for the receiver only the own ones.
+  repeated MovementCharge charges = 14;
+  // Rate, where the currencies differ.
+  optional Rate rate = 15;
+  // Its quote; absent where none was made, as for an incoming payment. Type: qte_.
+  optional string quote_id = 16;
+  // Its approval. Type: apr_.
+  optional string approval_id = 17;
+  // Its hold. Type: hld_.
+  optional string hold_id = 18;
+  // Whose word it rests on.
+  MovementProofClass proof_class = 19;
+  // Hash of the evidence; absent until it is authorised. Type: hash.
+  optional string proof_hash = 20;
+  // Mandate of a repeated payment. Type: mnd_.
+  optional string mandate_id = 21;
+  // Number of the execution.
+  optional uint32 execution = 22;
+  // Network. Type: code.
+  optional string route = 23;
+  // Reference given by the network. Type: code.
+  optional string network_ref = 24;
+  // Movement that it belongs to. Type: mov_.
+  optional string parent_id = 25;
+  // How it belongs to it.
+  optional MovementRelation relation = 26;
+  // Invoice, payer or order number. Type: code.
+  optional string structured_reference = 27;
+  // Private note in the vault. Type: nte_.
+  optional string note_ref = 28;
+  // When it was stored. Type: instant.
+  string created_at = 29;
+  // When it was submitted. Type: instant.
+  optional string submitted_at = 30;
+  // When it became final. Type: instant.
+  optional string final_at = 31;
+  // When its present step ends. Type: instant.
+  optional string deadline_at = 32;
+}
+
+// One change of state.
+message MovementTransition {
+  // State before; absent for the first.
+  optional MovementState from = 1;
+  // State after.
+  MovementState to = 2;
+  // Time. Type: instant.
+  string at = 3;
+  // Cause of the change; only for staff. Type: cau_.
+  optional string cause_id = 4;
+  // Who caused it; only for staff. Type: code.
+  optional string actor = 5;
+}
+
+// A movement that belongs to another one.
+message MovementLink {
+  // The other movement. Type: mov_.
+  string movement_id = 1;
+  // How they belong together.
+  MovementRelation relation = 2;
+  // Whether the other one is the parent.
+  bool is_parent = 3;
+  // State of the other one.
+  MovementState state = 4;
+  // Its amount.
+  Money amount = 5;
+}
+
+// A proof of a movement. One that is missing or cannot be reached is named.
+message MovementRecord {
+  // What it is.
+  MovementRecordKind kind = 1;
+  // Whether it is missing or cannot be reached.
+  bool missing = 2;
+  // Its time. Type: instant.
+  optional string at = 3;
+  // Thumbprint of the key that signed. Type: token.
+  optional string key = 4;
+  // Its result. Type: code.
+  optional string result = 5;
+}
+
+// Everything a reader may know about a movement.
+message MovementDetails {
+  // The movement.
+  Movement movement = 1;
+  // Its changes of state, oldest first.
+  repeated MovementTransition history = 2;
+  // Movements that belong to it.
+  repeated MovementLink links = 3;
+  // When the final state is expected. Type: instant.
+  optional string expected_at = 4;
+  // Its proofs in their order; only for staff.
+  repeated MovementRecord records = 5;
+}
+
+// How a module names a movement whose quote it asked for.
+message MovementLookup {
+  // Exactly one.
+  oneof by {
+    // By movement. Type: mov_.
+    string movement_id = 1;
+    // By quote. Type: qte_.
+    string quote_id = 2;
+    // By key of the submission. Type: uuid.
+    string key = 3;
+  }
+}
+
+// Where a movement stands.
+message MovementStanding {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // State.
+  MovementState state = 2;
+  // Whether the result is known.
+  MovementOutcome outcome = 3;
+  // Code of the error catalogue. Type: code.
+  optional string reason = 4;
+}
+
+// What waits for another person.
+message MovementWaiting {
+  // Exactly one.
+  oneof waiting {
+    // A movement. Type: mov_.
+    string movement_id = 1;
+    // A mandate of a company. Type: mnd_.
+    string mandate_id = 2;
+  }
+}
+
+// One item of a container. Its leaf in the tree is made from number, amount, destination,
+// name and salt.
+message MovementItem {
+  // Number of the item, from 1.
+  uint32 number = 1;
+  // Type of the movement. Type: code.
+  string movement_type = 2;
+  // Destination.
+  MovementEndpoint destination = 3;
+  // Amount.
+  Money amount = 4;
+  // Name of the receiver as confirmed. Type: personal.
+  string to_name = 5;
+  // Random part of the leaf. Type: base64.
+  string salt = 6;
+  // Invoice, payer or order number. Type: code.
+  optional string structured_reference = 7;
+}
+
+// The items of a container in one state.
+message MovementItemSum {
+  // State.
+  MovementState state = 1;
+  // How many.
+  uint32 count = 2;
+  // Their sum.
+  Money sum = 3;
+}
+
+// A container of movements.
+message MovementContainer {
+  // Container ID. Type: blk_.
+  string container_id = 1;
+  // The movement of the container; its items are linked to it. Type: mov_.
+  string movement_id = 2;
+  // State of the container.
+  MovementState state = 3;
+  // Number of all items.
+  uint32 count = 4;
+  // Sum of all items.
+  Money total = 5;
+  // Items for each state.
+  repeated MovementItemSum items = 6;
+}
+
+// What a person has allowed.
+message MovementMandateTerms {
+  // Who gets the money.
+  MovementEndpoint destination = 1;
+  // Largest amount of one execution.
+  Money most = 2;
+  // How often.
+  MovementRhythm rhythm = 3;
+  // Largest number of executions.
+  optional uint32 executions = 4;
+  // Last day. Type: business date.
+  optional string last_day = 5;
+}
+
+// A mandate as the engine keeps it.
+message MovementMandate {
+  // Mandate ID. Type: mnd_.
+  string mandate_id = 1;
+  // Who confirmed it. Type: pty_.
+  string party_id = 2;
+  // Company for which the person acted. Type: entity.
+  optional string acting_for = 3;
+  // The only module that may use it. Type: code.
+  string owner = 4;
+  // State.
+  MovementMandateState state = 5;
+  // Number of the last execution.
+  uint32 last_execution = 6;
+}
+
+// Request of Quote.
+message MovementServiceQuoteRequest {
+  // Type of the movement. Type: code.
+  string movement_type = 1;
+  // Source.
+  MovementEndpoint source = 2;
+  // Destination.
+  MovementEndpoint destination = 3;
+  // Which amount is given.
+  MovementAmountMode amount_mode = 4;
+  // That amount.
+  Money amount = 5;
+  // Parts of the amount, where the type has them.
+  repeated MovementPart parts = 6;
+  // Invoice, payer or order number; no personal data. Type: code.
+  optional string structured_reference = 7;
+  // Need for other persons, from a module. It is only added.
+  optional MovementSecondPerson second_person = 8;
+  // Whether the module must first say that the service was given.
+  bool service_step = 9;
+  // Movement that it belongs to. Type: mov_.
+  optional string parent_id = 10;
+  // How it belongs to it.
+  optional MovementRelation relation = 11;
+  // Execution of a mandate.
+  optional MovementMandateUse mandate = 12;
+}
+
+// Answer of Quote.
+message MovementServiceQuoteResponse {
+  // The quote.
+  MovementQuote quote = 1;
+}
+
+// Request of Submit.
+message MovementServiceSubmitRequest {
+  // The quote. Type: qte_.
+  string quote_id = 1;
+  // Proofs of the class of the type; empty only where the session is enough.
+  repeated MovementProof proofs = 2;
+  // Whether a possible duplicate is wanted.
+  bool confirm_duplicate = 3;
+  // Private note in the vault. Type: nte_.
+  optional string note_ref = 4;
+}
+
+// Answer of Submit.
+message MovementServiceSubmitResponse {
+  // The movement in its present state, which need not be final.
+  Movement movement = 1;
+  // Permit of the guard; only where an agent may hand over cash with it. Type: base64.
+  optional string permit = 2;
+}
+
+// Request of ApproveWithPin.
+message MovementServiceApproveWithPinRequest {
+  // The quote. Type: qte_.
+  string quote_id = 1;
+  // What was confirmed and shown, without the statement of the PIN service.
+  MovementEvidence evidence = 2;
+  // Sealed PIN. Type: base64.
+  string envelope = 3;
+  // Statement of the USSD gateway about the envelope; needed on USSD. Type: base64.
+  optional string input_statement = 4;
+  // Whether a possible duplicate is wanted.
+  bool confirm_duplicate = 5;
+}
+
+// Answer of ApproveWithPin.
+message MovementServiceApproveWithPinResponse {
+  // The movement in its present state, which need not be final.
+  Movement movement = 1;
+  // Permit of the guard; only where an agent may hand over cash with it. Type: base64.
+  optional string permit = 2;
+}
+
+// Request of Get.
+message MovementServiceGetRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+}
+
+// Answer of Get.
+message MovementServiceGetResponse {
+  // The movement.
+  MovementDetails details = 1;
+}
+
+// Request of GetByReference.
+message MovementServiceGetByReferenceRequest {
+  // Reference on the receipt. Type: movement reference.
+  string reference = 1;
+}
+
+// Answer of GetByReference.
+message MovementServiceGetByReferenceResponse {
+  // The movement.
+  MovementDetails details = 1;
+}
+
+// Request of GetState.
+message MovementServiceGetStateRequest {
+  // Which movement.
+  MovementLookup lookup = 1;
+}
+
+// Answer of GetState.
+message MovementServiceGetStateResponse {
+  // Where it stands; absent if there is no movement.
+  optional MovementStanding standing = 1;
+  // Whether a movement can still follow; false once there is one or the quote has ended.
+  bool may_follow = 2;
+}
+
+// Request of List.
+message MovementServiceListRequest {
+  // Only of this quote. Type: qte_.
+  optional string quote_id = 1;
+  // Only with this invoice, payer or order number. Type: code.
+  optional string structured_reference = 2;
+  // Only with this reference of a network. Type: code.
+  optional string network_ref = 3;
+  // Only of this party; for staff. Type: pty_.
+  optional string party_id = 4;
+  // Only from or to this endpoint. Type: entity.
+  optional string endpoint = 5;
+  // Only this type. Type: code.
+  optional string movement_type = 6;
+  // Only in this state.
+  optional MovementState state = 7;
+  // Not less than this amount.
+  optional Money from_amount = 8;
+  // Not more than this amount.
+  optional Money to_amount = 9;
+  // Not before. Type: instant.
+  optional string from = 10;
+  // Not after. Type: instant.
+  optional string to = 11;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 12;
+  // Token of the answer before. Type: token.
+  optional string page_token = 13;
+}
+
+// Answer of List.
+message MovementServiceListResponse {
+  // The movements of this page, newest first.
+  repeated Movement movements = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of Cancel.
+message MovementServiceCancelRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // Reason; needed for staff. Type: code.
+  optional string reason_code = 2;
+  // Emergency stop of the person; needed for a module. Type: stp_.
+  optional string stop_id = 3;
+}
+
+// Answer of Cancel.
+message MovementServiceCancelResponse {
+  // The movement. While a service is being given it stays as it is until its module has
+  // decided.
+  Movement movement = 1;
+}
+
+// Request of DecideApproval.
+message MovementServiceDecideApprovalRequest {
+  // What is decided.
+  MovementWaiting waiting = 1;
+  // The decision.
+  MovementDecision decision = 2;
+  // Confirmations of the persons who decide; needed to approve and to claim.
+  repeated MovementEvidence evidence = 3;
+  // Wallet that gets the money; only to claim. Type: wal_.
+  optional string wallet_id = 4;
+}
+
+// Answer of DecideApproval.
+message MovementServiceDecideApprovalResponse {
+  // The movement in its present state.
+  optional Movement movement = 1;
+  // The mandate in its present state.
+  optional MovementMandate mandate = 2;
+}
+
+// Request of Resolve.
+message MovementServiceResolveRequest {
+  // The movement with an unknown outcome. Type: mov_.
+  string movement_id = 1;
+  // Confirmed or refused; others are refused.
+  MovementResult result = 2;
+  // References of the proof from the external system. Type: code.
+  repeated string evidence = 3;
+  // Reference given by the network. Type: code.
+  optional string network_ref = 4;
+  // Reason. Type: code.
+  string reason_code = 5;
+}
+
+// Answer of Resolve.
+message MovementServiceResolveResponse {
+  // The movement in its final state.
+  Movement movement = 1;
+}
+
+// Request of Reverse.
+message MovementServiceReverseRequest {
+  // The completed movement. Type: mov_.
+  string movement_id = 1;
+  // Part that is undone; everything if absent.
+  optional Money amount = 2;
+  // What happens with the part that the receiver no longer has.
+  optional MovementReversalRest rest = 3;
+  // Reason. Type: code.
+  string reason_code = 4;
+}
+
+// Answer of Reverse.
+message MovementServiceReverseResponse {
+  // The new movement.
+  Movement movement = 1;
+  // Part that was not undone.
+  optional Money rest = 2;
+}
+
+// Request of SubmitContainer.
+message MovementServiceSubmitContainerRequest {
+  // The container that was confirmed. Type: blk_.
+  string container_id = 1;
+  // Source of all items.
+  MovementEndpoint source = 2;
+  // Sum of all items.
+  Money total = 3;
+  // Root of the tree of all items. Type: hash.
+  string root = 4;
+  // All items.
+  repeated MovementItem items = 5;
+  // Confirmations of as many persons as the rule of the company asks for.
+  repeated MovementEvidence evidence = 6;
+}
+
+// Answer of SubmitContainer.
+message MovementServiceSubmitContainerResponse {
+  // The container.
+  MovementContainer container = 1;
+}
+
+// Request of GetContainer.
+message MovementServiceGetContainerRequest {
+  // The container. Type: blk_.
+  string container_id = 1;
+}
+
+// Answer of GetContainer.
+message MovementServiceGetContainerResponse {
+  // The container.
+  MovementContainer container = 1;
+}
+
+// Request of PutMandate.
+message MovementServicePutMandateRequest {
+  // ID that the person has confirmed. Type: mnd_.
+  string mandate_id = 1;
+  // Who has confirmed it. Type: pty_.
+  string party_id = 2;
+  // Company for which the person acts. Type: entity.
+  optional string acting_for = 3;
+  // What is allowed.
+  MovementMandateTerms terms = 4;
+  // Confirmations, unchanged.
+  repeated MovementEvidence evidence = 5;
+  // Need for other persons of a company.
+  optional MovementSecondPerson second_person = 6;
+  // Former mandate, which ends with this one. Type: mnd_.
+  optional string replaces = 7;
+}
+
+// Answer of PutMandate.
+message MovementServicePutMandateResponse {
+  // The mandate.
+  MovementMandate mandate = 1;
+}
+
+// Request of EndMandate.
+message MovementServiceEndMandateRequest {
+  // The mandate. Type: mnd_.
+  string mandate_id = 1;
+}
+
+// Answer of EndMandate.
+message MovementServiceEndMandateResponse {
+  // The mandate, ended.
+  MovementMandate mandate = 1;
+}
+
+// Request of ReportResult.
+message MovementServiceReportResultRequest {
+  // The movement. Type: mov_.
+  string movement_id = 1;
+  // The result.
+  MovementResult result = 2;
+  // Amount that is taken or given free.
+  optional Money amount = 3;
+  // Whether nothing more is taken afterwards.
+  bool last = 4;
+  // Reason of a refusal, translated. Type: code.
+  optional string reason_code = 5;
+  // Reference given by the network. Type: code.
+  optional string network_ref = 6;
+  // Signed statement; needed from a connector. Type: base64.
+  optional string statement = 7;
+}
+
+// Answer of ReportResult.
+message MovementServiceReportResultResponse {
+  // Where the movement stands. A result that contradicts a final state changes nothing
+  // here.
+  MovementStanding standing = 1;
+}
+
+// Request of ReceivePayment.
+message MovementServiceReceivePaymentRequest {
+  // Signed statement of the connector. Amounts, accounts and references are read only
+  // from it. Type: base64.
+  string statement = 1;
+}
+
+// Answer of ReceivePayment.
+message MovementServiceReceivePaymentResponse {
+  // Where the movement of this payment stands.
+  MovementStanding standing = 1;
+}
+
+// Request of ApproveOnlineCard.
+message MovementServiceApproveOnlineCardRequest {
+  // The card. Type: crd_.
+  string card_id = 1;
+  // Signed statement of the connector about the request. Type: base64.
+  string statement = 2;
+  // Confirmation of the holder.
+  MovementEvidence evidence = 3;
+}
+
+// Answer of ApproveOnlineCard.
+message MovementServiceApproveOnlineCardResponse {
+  // The instruction. Type: itr_.
+  string instruction_id = 1;
+  // The permit. Type: prm_.
+  string permit_id = 2;
+  // Whether the connector has confirmed that it was sent.
+  MovementOutcome outcome = 3;
+}
+
+// Request of Replay.
+message MovementServiceReplayRequest {
+  // The movement as it was.
+  Movement movement = 1;
+  // Its changes of state, oldest first.
+  repeated MovementTransition history = 2;
+  // Parts of the amount, where the type has them.
+  repeated MovementPart parts = 3;
+  // Versions that it used.
+  repeated MovementVersion versions = 4;
+  // Its genuine proofs.
+  repeated MovementProof proofs = 5;
+  // Reason. Type: code.
+  string reason_code = 6;
+}
+
+// Answer of Replay.
+message MovementServiceReplayResponse {
+  // Where the movement stands.
+  MovementStanding standing = 1;
+  // Whether it was there already; then nothing has changed.
+  bool existed = 2;
+}
