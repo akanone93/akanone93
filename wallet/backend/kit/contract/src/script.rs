@@ -15,7 +15,8 @@ use crate::refusal::{general, is_fault, unknown_code};
 use crate::samples::{Case, RefusalCase, UnknownCase, read};
 use crate::wire::member;
 use crate::{
-    Admitted, ContractError, Declared, Effect, Halt, Operation, Refusal, Scope, Wire, registered,
+    Admitted, CommitWith, Commits, ContractError, Declared, Effect, Halt, Operation, Refusal,
+    Scope, Wire, registered,
 };
 
 /// Why a script cannot be used: its text, or a request that it does not foresee.
@@ -149,7 +150,7 @@ impl Script {
         admitted: &Admitted<O>,
         request: &O::Request,
     ) -> Result<O::Answer, Refusal<E>> {
-        match self.reply(admitted, request)? {
+        match self.reply(admitted, request)?.0 {
             Reply::Answer(answer) => Ok(answered::<O>(answer)?),
             Reply::Refusal(refusal) => Err(refused(refusal)?),
             Reply::Unknown(_) => Err(unusable("only an operation that acts".to_owned()).into()),
@@ -165,38 +166,66 @@ impl Script {
         admitted: &Admitted<O>,
         request: &O::Request,
     ) -> Result<O::Answer, Halt<E>> {
-        match self.reply(admitted, request)? {
-            Reply::Answer(answer) => Ok(answered::<O>(answer)?),
-            Reply::Refusal(refusal) => Err(refused::<E>(refusal)?.into()),
-            Reply::Unknown(UnknownCase { code, movement_id }) => {
-                let movement = MovementId::parse(&movement_id).ok();
-                let known = unknown_code(&code).zip(movement);
-                let (code, movement) = known.ok_or_else(|| unusable(format!("no {code}")))?;
-                Err(Unresolved::new(code, movement).into())
-            }
+        ended::<O, E>(self.reply(admitted, request)?.0)
+    }
+
+    /// Answers one request of an operation that acts, and runs the changes of its caller with
+    /// the first answer. If they fail, nothing was carried out.
+    ///
+    /// # Errors
+    /// The refusal or the unknown result of the script, or the failure of the changes.
+    pub async fn commit<S, O, E, W>(
+        &self,
+        ctx: &mut S::Context,
+        admitted: &Admitted<O>,
+        request: &O::Request,
+        with: &W,
+    ) -> Result<O::Answer, Halt<E>>
+    where
+        S: Commits,
+        O: Declared,
+        E: ContractError,
+        W: CommitWith<S, O::Answer>,
+    {
+        let (reply, is_first) = self.reply(admitted, request)?;
+        let answer = ended::<O, E>(reply)?;
+        if is_first && let Err(failure) = S::commit(ctx, &answer, with).await {
+            self.take_back(admitted, request);
+            return Err(failure.into());
+        }
+        Ok(answer)
+    }
+
+    /// Forgets the change that was carried out for this key.
+    fn take_back<O: Declared>(&self, admitted: &Admitted<O>, request: &O::Request) {
+        let mut memory = self.memory.lock().unwrap_or_else(PoisonError::into_inner);
+        let place = place(admitted, &request.write());
+        if place.is_some_and(|place| memory.first.remove(&place).is_some()) {
+            memory.effects = memory.effects.saturating_sub(1);
+            let name = O::OPERATION.name;
+            let last = memory.carried_out.iter().rposition(|done| done == name);
+            last.map(|last| memory.carried_out.remove(last));
         }
     }
 
-    /// The reply of the script. A change is kept by its key: a repeat gets the first reply,
-    /// other content is refused with `WLT-0007`. A general refusal and an unknown result are
-    /// not kept, so that a lost answer can be followed by the result.
+    /// The reply of the script, and whether it is the first one for its key. A change is kept by
+    /// its key: a repeat gets the first reply, other content is refused with `WLT-0007`. A
+    /// general refusal and an unknown result are not kept, so that a lost answer can be followed
+    /// by the result.
     fn reply<O: Declared>(
         &self,
         admitted: &Admitted<O>,
         request: &O::Request,
-    ) -> Result<Reply, Failure> {
+    ) -> Result<(Reply, bool), Failure> {
         let operation = O::OPERATION;
         let content = request.write();
         let mut memory = self.memory.lock().unwrap_or_else(PoisonError::into_inner);
-        let position = member(&content, operation.part)
-            .map(|part| part.get("position").and_then(Value::as_u64).unwrap_or(0));
-        let place = admitted.scope().map(|scope| (scope, position));
-        let place = place.filter(|_| operation.changes());
+        let place = place(admitted, &content);
         if let Some((first, reply)) = place.as_ref().and_then(|p| memory.first.get(p)) {
             if *first != content {
                 return Err(GeneralError::KeyReused.into());
             }
-            return Ok(reply.clone());
+            return Ok((reply.clone(), false));
         }
         let reply = self.next(&mut memory, admitted, &content)?;
         memory.carried_out.push(operation.name.to_owned());
@@ -206,7 +235,7 @@ impl Script {
         if let Some(place) = place.filter(|_| reply.lasts()) {
             memory.first.insert(place, (content, reply.clone()));
         }
-        Ok(reply)
+        Ok((reply, true))
     }
 
     fn next<O: Declared>(
@@ -247,6 +276,29 @@ impl Script {
         *turn = turn.saturating_add(1);
         let reply = case.and_then(|case| Reply::of(case));
         reply.ok_or_else(|| unusable(format!("no case for this request of {name} by {caller}")))
+    }
+}
+
+/// Where the first reply to a change is kept; nothing for an operation that only reads.
+fn place<O: Declared>(admitted: &Admitted<O>, content: &Value) -> Option<Place> {
+    let operation = O::OPERATION;
+    let position = member(content, operation.part)
+        .map(|part| part.get("position").and_then(Value::as_u64).unwrap_or(0));
+    let scope = admitted.scope().filter(|_| operation.changes());
+    scope.map(|scope| (scope, position))
+}
+
+/// The end of an operation that acts.
+fn ended<O: Declared, E: ContractError>(reply: Reply) -> Result<O::Answer, Halt<E>> {
+    match reply {
+        Reply::Answer(answer) => Ok(answered::<O>(answer)?),
+        Reply::Refusal(refusal) => Err(refused::<E>(refusal)?.into()),
+        Reply::Unknown(UnknownCase { code, movement_id }) => {
+            let movement = MovementId::parse(&movement_id).ok();
+            let known = unknown_code(&code).zip(movement);
+            let (code, movement) = known.ok_or_else(|| unusable(format!("no {code}")))?;
+            Err(Unresolved::new(code, movement).into())
+        }
     }
 }
 

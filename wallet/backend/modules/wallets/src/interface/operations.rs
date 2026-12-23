@@ -366,44 +366,6 @@ pub(super) const CLOSE: Operation = Operation {
     takes_id: true,
 };
 
-/// `wallet.ListObligations`.
-#[rustfmt::skip]
-pub(super) const LIST_OBLIGATIONS: Operation = Operation {
-    name: "ListObligations",
-    full_name: "wallet.ListObligations",
-    effect: Effect::Reads,
-    access: &[
-        Access::modules(&[Module::Accounts, Module::Agents, Module::Business, Module::Cards, Module::Lending, Module::Marketplace, Module::Merchants, Module::Migration, Module::Movement, Module::Onboarding, Module::Payments, Module::Reporting, Module::Risk, Module::Savings, Module::Settlement, Module::Transfers, Module::Wallets], &[Approval::None]),
-    ],
-    permissions: &[],
-    feature: "",
-    assurance: Assurance::Al0,
-    steps: &[],
-    acts: &[],
-    confirmation: "",
-    part: "",
-    takes_id: true,
-};
-
-/// `wallet.CloseAll`.
-#[rustfmt::skip]
-pub(super) const CLOSE_ALL: Operation = Operation {
-    name: "CloseAll",
-    full_name: "wallet.CloseAll",
-    effect: Effect::Acts,
-    access: &[
-        Access::modules(&[Module::Accounts, Module::Agents, Module::Business, Module::Cards, Module::Lending, Module::Marketplace, Module::Merchants, Module::Migration, Module::Movement, Module::Onboarding, Module::Payments, Module::Risk, Module::Savings, Module::Settlement, Module::Transfers, Module::Wallets], &[Approval::None]),
-    ],
-    permissions: &[],
-    feature: "",
-    assurance: Assurance::Al0,
-    steps: &["close_wallets"],
-    acts: &[],
-    confirmation: "",
-    part: "",
-    takes_id: true,
-};
-
 /// `wallet.PutStatement`.
 #[rustfmt::skip]
 pub(super) const PUT_STATEMENT: Operation = Operation {

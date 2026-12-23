@@ -27,8 +27,6 @@ kit_contract::fake! {
         reads GetUnclaimed fn get_unclaimed(GetUnclaimedRequest) -> GetUnclaimedResponse;
         reads GetEstate fn get_estate(GetEstateRequest) -> GetEstateResponse;
         acts Close fn close(CloseRequest) -> CloseResponse;
-        reads ListObligations fn list_obligations(ListObligationsRequest) -> ListObligationsResponse;
-        acts CloseAll fn close_all(CloseAllRequest) -> CloseAllResponse;
         writes PutStatement fn put_statement(PutStatementRequest) -> PutStatementResponse;
         reads GetSafeguarding fn get_safeguarding(GetSafeguardingRequest) -> GetSafeguardingResponse;
         acts RunSafeguarding fn run_safeguarding(RunSafeguardingRequest) -> RunSafeguardingResponse;

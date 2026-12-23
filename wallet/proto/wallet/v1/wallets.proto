@@ -206,25 +206,6 @@ service WalletService {
       steps: ["close_wallet"]
     };
   }
-  // What keeps the wallets of a party from being closed.
-  rpc ListObligations(WalletServiceListObligationsRequest) returns (WalletServiceListObligationsResponse) {
-    option (declaration) = {
-      feature: ""
-      assurance: ASSURANCE_LEVEL_AL0
-      approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_READS
-    };
-  }
-  // Closes all wallets of a party.
-  rpc CloseAll(WalletServiceCloseAllRequest) returns (WalletServiceCloseAllResponse) {
-    option (declaration) = {
-      feature: ""
-      assurance: ASSURANCE_LEVEL_AL0
-      approval: APPROVAL_REQUIREMENT_NONE
-      effect: EFFECT_ACTS
-      steps: ["close_wallets"]
-    };
-  }
   // Hands over balance and items of one version of a bank statement.
   rpc PutStatement(WalletServicePutStatementRequest) returns (WalletServicePutStatementResponse) {
     option (declaration) = {
@@ -1198,32 +1179,6 @@ message WalletServiceCloseRequest {
 message WalletServiceCloseResponse {
   // The closed wallet.
   Wallet wallet = 1;
-}
-
-// Request of ListObligations.
-message WalletServiceListObligationsRequest {
-  // The party. Type: pty_.
-  string party_id = 1;
-}
-
-// Answer of ListObligations.
-message WalletServiceListObligationsResponse {
-  // Every obstacle; empty if there is none.
-  repeated WalletObstacle obligations = 1;
-}
-
-// Request of CloseAll.
-message WalletServiceCloseAllRequest {
-  // The party. Type: pty_.
-  string party_id = 1;
-  // Reason. Type: code.
-  string reason_code = 2;
-}
-
-// Answer of CloseAll.
-message WalletServiceCloseAllResponse {
-  // The closed wallets. Type: wal_.
-  repeated string wallet_ids = 1;
 }
 
 // Request of PutStatement.

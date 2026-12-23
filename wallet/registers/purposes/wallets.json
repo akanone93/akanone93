@@ -384,62 +384,6 @@
       "condition": null,
       "connectors": [],
       "modules": [
-        "movement",
-        "settlement",
-        "risk",
-        "onboarding",
-        "accounts",
-        "transfers",
-        "payments",
-        "cards",
-        "lending",
-        "savings",
-        "agents",
-        "merchants",
-        "business",
-        "marketplace",
-        "migration",
-        "wallets"
-      ],
-      "operation": "wallet.ListObligations",
-      "purpose": "`ClosureParticipant`",
-      "readers": [
-        "reporting"
-      ]
-    },
-    {
-      "caller": "system",
-      "condition": null,
-      "connectors": [],
-      "modules": [
-        "movement",
-        "settlement",
-        "risk",
-        "onboarding",
-        "accounts",
-        "transfers",
-        "payments",
-        "cards",
-        "lending",
-        "savings",
-        "agents",
-        "merchants",
-        "business",
-        "marketplace",
-        "migration",
-        "wallets"
-      ],
-      "operation": "wallet.CloseAll",
-      "purpose": "`ClosureParticipant`",
-      "readers": [
-        "reporting"
-      ]
-    },
-    {
-      "caller": "system",
-      "condition": null,
-      "connectors": [],
-      "modules": [
         "settlement"
       ],
       "operation": "wallet.PutStatement",
@@ -522,8 +466,6 @@
     "wallet.GetUnclaimed",
     "wallet.GetEstate",
     "wallet.Close",
-    "wallet.ListObligations",
-    "wallet.CloseAll",
     "wallet.PutStatement",
     "wallet.GetSafeguarding",
     "wallet.RunSafeguarding"

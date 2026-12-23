@@ -67,8 +67,6 @@ pub(crate) fn render(document: &Document, files: &mut Files) -> Result<(), Strin
         .collect();
     let operations = document.operations.iter();
     let called: Vec<Value> = operations.flat_map(|o| called(package, o)).collect();
-    let own = document.operations.iter();
-    let purposes: Vec<String> = own.map(|o| format!("{package}.{}", o.name)).collect();
     let registers = [
         (
             "settings",
@@ -86,7 +84,7 @@ pub(crate) fn render(document: &Document, files: &mut Files) -> Result<(), Strin
             "purposes",
             json!({
                 "module": document.module,
-                "purposes": purposes,
+                "purposes": document.purposes,
                 "callers": callers,
                 "operations": called,
             }),

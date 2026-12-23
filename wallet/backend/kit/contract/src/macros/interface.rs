@@ -11,7 +11,9 @@
 /// - `writes`: `fn(&self, tx, admitted, request) -> Result<Answer, Refusal<E>>`, inside the
 ///   transaction of the caller;
 /// - `acts`: `fn(&self, ctx, admitted, request) -> Result<Answer, Halt<E>>`, whose result can be
-///   unknown.
+///   unknown;
+/// - `commits`: the same with a fourth part, the changes of the caller that become final
+///   together with the answer ([`CommitWith`](crate::CommitWith)).
 #[macro_export]
 macro_rules! interface {
     ($(#[$meta:meta])* pub trait $api:ident, $door:ident, $error:ty {
@@ -68,13 +70,28 @@ macro_rules! interface {
                 async move {
                     $(if operation == <op::$op as $crate::Declared>::OPERATION.name {
                         let (admitted, request) = $crate::enter::<op::$op>(call, request)?;
-                        let answer = self.0.$method(&mut (), &admitted, request).await?;
+                        let answer = $crate::interface_call! {
+                            $effect self.0, $method(&mut (), &admitted, request)
+                        };
                         return Ok($crate::leave(&answer));
                     })+
                     Err($crate::unknown_operation())
                 }
             }
         }
+    };
+}
+
+/// Calls one function of an interface by the effect of its operation, without changes of the
+/// caller.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! interface_call {
+    (commits $this:expr, $method:ident($($part:expr),+)) => {
+        $this.$method($($part),+, &()).await?
+    };
+    ($effect:ident $this:expr, $method:ident($($part:expr),+)) => {
+        $this.$method($($part),+).await?
     };
 }
 
@@ -115,6 +132,18 @@ macro_rules! interface_function {
             Output = ::core::result::Result<$answer, $crate::Halt<$error>>,
         > + Send;
     };
+    (commits $(#[$about:meta])* fn $method:ident($op:ty, $request:ty) -> $answer:ty, $error:ty) => {
+        $(#[$about])*
+        fn $method<W: $crate::CommitWith<Self::Store, $answer>>(
+            &self,
+            ctx: &mut <Self::Store as $crate::Store>::Context,
+            admitted: &$crate::Admitted<$op>,
+            request: $request,
+            with: &W,
+        ) -> impl ::core::future::Future<
+            Output = ::core::result::Result<$answer, $crate::Halt<$error>>,
+        > + Send;
+    };
 }
 
 /// Declares the fake of an interface: every operation answers from a [`Script`](crate::Script).
@@ -123,7 +152,7 @@ macro_rules! interface_function {
 #[cfg(feature = "fake")]
 #[macro_export]
 macro_rules! fake {
-    ($(#[$meta:meta])* pub struct $fake:ident for $module:ident $(:: $inner:ident)?: $api:ident($error:ty);
+    ($(#[$meta:meta])* pub struct $fake:ident for $module:ident $(:: $inner:ident)*: $api:ident($error:ty);
         $($effect:ident $op:ident fn $method:ident($request:ty) -> $answer:ty;)+
     ) => {
         $(#[$meta])*
@@ -138,7 +167,7 @@ macro_rules! fake {
             /// # Errors
             /// The place at which the script cannot be read.
             pub fn new(script: &str) -> ::core::result::Result<Self, $crate::ScriptFault> {
-                let script = $crate::Script::read(script, $module$(::$inner)?::OPERATIONS)?;
+                let script = $crate::Script::read(script, $module$(::$inner)*::OPERATIONS)?;
                 Ok(Self { script, store: ::core::marker::PhantomData })
             }
 
@@ -147,7 +176,7 @@ macro_rules! fake {
             /// # Errors
             /// The place at which the samples cannot be read.
             pub fn samples(given: &str) -> ::core::result::Result<Self, $crate::ScriptFault> {
-                let mut fake = Self::new($module$(::$inner)?::CASES)?;
+                let mut fake = Self::new($module$(::$inner)*::CASES)?;
                 fake.script = fake.script.only(given);
                 Ok(fake)
             }
@@ -155,7 +184,7 @@ macro_rules! fake {
             /// The same fake for callers with this store, such as an open transaction of
             /// `kit-db`. It answers the same and leaves the store alone.
             #[must_use]
-            pub fn with_store<S: $crate::Store>(self) -> $fake<S> {
+            pub fn with_store<S: $crate::Commits>(self) -> $fake<S> {
                 $fake { script: self.script, store: ::core::marker::PhantomData }
             }
         }
@@ -176,9 +205,9 @@ macro_rules! fake {
         }
 
         const _: () = {
-            use $module$(::$inner)?::*;
+            use $module$(::$inner)*::*;
 
-            impl<S: $crate::Store> $module$(::$inner)?::$api for $fake<S> {
+            impl<S: $crate::Commits> $module$(::$inner)*::$api for $fake<S> {
                 type Store = S;
 
                 $($crate::fake_function! {
@@ -228,6 +257,17 @@ macro_rules! fake_function {
             Output = ::core::result::Result<$answer, $crate::Halt<$error>>,
         > + Send {
             ::core::future::ready(self.script.act(admitted, &request))
+        }
+    };
+    (commits fn $method:ident($op:ty, $request:ty) -> $answer:ty, $error:ty) => {
+        async fn $method<W: $crate::CommitWith<S, $answer>>(
+            &self,
+            ctx: &mut <S as $crate::Store>::Context,
+            admitted: &$crate::Admitted<$op>,
+            request: $request,
+            with: &W,
+        ) -> ::core::result::Result<$answer, $crate::Halt<$error>> {
+            self.script.commit::<S, $op, $error, W>(ctx, admitted, &request, with).await
         }
     };
 }

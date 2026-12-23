@@ -5,7 +5,7 @@
 
 use core::fmt;
 
-use kit_errors::{Code, Failure, GeneralError, ModuleError, codes};
+use kit_errors::{Code, Failure, GeneralError, ModuleError, Registered, Statement, codes};
 
 use crate::{Misfit, Object, Wire};
 
@@ -33,6 +33,49 @@ pub trait ContractError: ModuleError {
 
     /// The values of the variant.
     fn details(&self) -> Object;
+}
+
+/// No error: for an interface that many modules implement. Each passes its own errors on with
+/// [`Refusal::pass`], so that the caller has one form for all of them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoError {}
+
+impl fmt::Display for NoError {
+    fn fmt(&self, _: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match *self {}
+    }
+}
+
+impl core::error::Error for NoError {}
+
+impl ModuleError for NoError {
+    type Code = Registered;
+
+    fn statement(&self) -> Statement<Registered> {
+        match *self {}
+    }
+}
+
+impl ContractError for NoError {
+    fn codes() -> Vec<Code> {
+        Vec::new()
+    }
+
+    fn documented() -> &'static [Code] {
+        &[]
+    }
+
+    fn build(_: Code, _: Object) -> Result<Option<Self>, Misfit> {
+        Ok(None)
+    }
+
+    fn below(_: Code, _: Object) -> Result<Option<Refused>, Misfit> {
+        Ok(None)
+    }
+
+    fn details(&self) -> Object {
+        match *self {}
+    }
 }
 
 /// Why an operation was not carried out, for certain. An unknown result has no place here.

@@ -3,6 +3,8 @@
 
 //! What the file of a module says about its interface.
 
+use kit_contract::shared;
+
 use crate::access::{self, Access};
 use crate::map::{Map, Neighbour};
 use crate::tables::{Row, headers, parts, rows, terms, without_links};
@@ -48,6 +50,8 @@ pub(crate) struct Grant {
 pub(crate) struct Document {
     pub(crate) module: String,
     pub(crate) package: String,
+    /// Full names of all operations, those of shared interfaces included.
+    pub(crate) purposes: Vec<String>,
     pub(crate) operations: Vec<Operation>,
     pub(crate) events: Vec<Event>,
     pub(crate) settings: Vec<Setting>,
@@ -69,12 +73,28 @@ fn names(package: &str, cell: &str) -> Vec<String> {
         .collect()
 }
 
+/// The shared interface that a row implements: its purpose is nothing but the name of one.
+fn shared(row: &Row) -> Option<&'static str> {
+    let purpose = row.cell(2).trim();
+    let name = purpose.strip_prefix('`')?.strip_suffix('`')?;
+    shared::NAMES.iter().copied().find(|known| *known == name)
+}
+
+/// The operations of a row; none for a shared interface, which `kit-contract` declares.
 fn operations(module: &str, package: &str, map: &Map, row: &Row) -> Result<Vec<Operation>, String> {
-    let access = access::read(module, row.cell(1), row.cell(3), map)?;
     let names = names(package, row.cell(0));
     if names.is_empty() {
         return Err("no operation in this row".to_owned());
     }
+    if let Some(name) = shared(row) {
+        let known = row.cell(1) == "`system`" && row.cell(3) == "`none`";
+        return if known {
+            Ok(Vec::new())
+        } else {
+            Err(format!("{name} is called by `system` with `none`"))
+        };
+    }
+    let access = access::read(module, row.cell(1), row.cell(3), map)?;
     let one = |name| Operation {
         name,
         purpose: without_links(row.cell(2)),
@@ -173,6 +193,7 @@ pub(crate) fn read(module: &str, file: &str, text: &str, map: &Map) -> Result<Do
         permissions: grants("Permission")?,
         rights: grants("Right")?,
         callers: map.callers(module),
+        purposes: purposes(&package, file, text)?,
         module: module.to_owned(),
         package,
         operations,

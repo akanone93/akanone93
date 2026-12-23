@@ -84,6 +84,26 @@ fn operations_carry_callers_and_approvals() {
 
 // Verifies: DLV-004.
 #[test]
+fn a_shared_interface_does_not_stand_in_the_interface_of_the_module() {
+    let row = "| `note.ListObligations`, `Close` | `system` | `ClosureParticipant` | `none` |\n";
+    let after = "| `note.Get` | `customer`, `system` | Read | `session` |\n";
+    let with = |row: &str| note(&FILE.replace(after, &format!("{after}{row}")));
+    let operations = with(row).unwrap().operations;
+    assert!(operations.iter().all(|o| !o.name.contains("Close")));
+    assert_eq!(operations.len(), 3);
+    for wrong in [
+        row.replace("`none`", "`session`"),
+        row.replace("`system`", "`system`, `staff`"),
+    ] {
+        let refused = with(&wrong).unwrap_err();
+        assert!(refused.contains("ClosureParticipant"), "{refused}");
+    }
+    let other = with(&row.replace("`ClosureParticipant`", "Closes, see `ClosureParticipant`"));
+    assert_eq!(other.unwrap().operations.len(), 5);
+}
+
+// Verifies: DLV-004.
+#[test]
 fn events_settings_permissions_and_callers_are_read() {
     let document = note(FILE).unwrap();
     let event = document.events.first().unwrap();
@@ -173,7 +193,7 @@ fn the_files_of_ledger_and_wallets_are_read() {
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs");
     let map = std::fs::read_to_string(docs.join("module-map.md")).unwrap();
     let map = Map::read(&map).unwrap();
-    for (module, operations, events) in [("ledger", 20, 9), ("wallets", 23, 12)] {
+    for (module, operations, events) in [("ledger", 20, 9), ("wallets", 21, 12)] {
         let file = docs.join(format!("modules/{module}.md"));
         let text = std::fs::read_to_string(file).unwrap();
         let document = read(module, module, &text, &map).unwrap();

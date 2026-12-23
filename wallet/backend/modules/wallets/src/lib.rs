@@ -9,6 +9,7 @@
 //! `proto/wallet/v1/wallets.proto`.
 
 mod interface;
+pub mod provider;
 
 pub use interface::*;
 
@@ -18,6 +19,9 @@ use kit_money::Money;
 
 /// The samples of every operation and refusal: cases of the suite and script of the fake.
 pub const CASES: &str = include_str!("../cases.json");
+
+/// The samples with which the wallets pass the suite of a participant of a closure.
+pub const CLOSURE_CASES: &str = include_str!("../closure.json");
 
 kit_contract::module_errors! {
     /// Why the wallets refuse. Nothing is stored when they do.
@@ -61,19 +65,36 @@ pub mod suite {
 
     use crate::{CASES, OPERATIONS, WalletError};
 
-    /// Codes that holds, postings and the watch give, and no operation of the table.
+    /// Codes that no operation of the table gives: those of a hold or posting, whose samples
+    /// stand in `provider.json`, and that of the watch, which no operation can cause.
     const ELSEWHERE: &[Wallets] = &[
         Wallets::WALLET_RESTRICTED,
         Wallets::WALLET_DORMANT,
         Wallets::WALLET_PENDING,
         Wallets::MINIMUM_BALANCE,
-        Wallets::OWNER_FIXED,
         Wallets::HOLD_NOT_PROVEN,
+        Wallets::OWNER_FIXED,
     ];
 
     /// Runs all checks and returns what was found; an empty list is a pass.
     pub async fn run(bench: &impl Bench) -> Vec<String> {
         let elsewhere: Vec<_> = ELSEWHERE.iter().map(|code| code.code()).collect();
         run_all::<_, WalletError>(bench, OPERATIONS, CASES, &elsewhere).await
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::{ELSEWHERE, Wallets};
+        use crate::provider::suite::OWN;
+
+        // Verifies: DLV-004.
+        #[test]
+        fn every_code_that_the_table_leaves_out_has_a_sample_with_the_provider() {
+            let left: Vec<_> = ELSEWHERE
+                .iter()
+                .filter(|code| !OWN.contains(code))
+                .collect();
+            assert_eq!(left, [&Wallets::OWNER_FIXED]);
+        }
     }
 }

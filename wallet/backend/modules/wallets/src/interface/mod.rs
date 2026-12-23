@@ -51,10 +51,6 @@ kit_contract::interface! {
         reads GetEstate(operations::GET_ESTATE) fn get_estate(GetEstateRequest) -> GetEstateResponse;
         /// Closes an empty wallet that nothing uses.
         acts Close(operations::CLOSE) fn close(CloseRequest) -> CloseResponse;
-        /// What keeps the wallets of a party from being closed.
-        reads ListObligations(operations::LIST_OBLIGATIONS) fn list_obligations(ListObligationsRequest) -> ListObligationsResponse;
-        /// Closes all wallets of a party.
-        acts CloseAll(operations::CLOSE_ALL) fn close_all(CloseAllRequest) -> CloseAllResponse;
         /// Hands over balance and items of one version of a bank statement.
         writes PutStatement(operations::PUT_STATEMENT) fn put_statement(PutStatementRequest) -> PutStatementResponse;
         /// A proof that the money of customers is covered.

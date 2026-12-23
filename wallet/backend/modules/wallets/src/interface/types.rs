@@ -836,28 +836,6 @@ kit_contract::message! {
         /// The closed wallet.
         wallet: super::Wallet,
     }
-    /// Request of `ListObligations`.
-    pub struct ListObligationsRequest {
-        /// The party.
-        party_id: kit_ids::PartyId,
-    }
-    /// Answer of `ListObligations`.
-    pub struct ListObligationsResponse {
-        /// Every obstacle; empty if there is none.
-        obligations: Vec<super::WalletObstacle>,
-    }
-    /// Request of `CloseAll`.
-    pub struct CloseAllRequest {
-        /// The party.
-        party_id: kit_ids::PartyId,
-        /// Reason.
-        reason_code: kit_contract::Code,
-    }
-    /// Answer of `CloseAll`.
-    pub struct CloseAllResponse {
-        /// The closed wallets.
-        wallet_ids: Vec<kit_ids::WalletId>,
-    }
     /// Request of `PutStatement`.
     pub struct PutStatementRequest {
         /// The statement.

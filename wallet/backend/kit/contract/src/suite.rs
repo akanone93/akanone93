@@ -15,7 +15,7 @@ use serde_json::Value;
 
 use crate::samples::{Case, read};
 use crate::testing::Ask;
-use crate::{Body, Call, Caller, ContractError, Door, Halted, Operation};
+use crate::{Body, Call, Caller, ContractError, Declared, Door, Halted, Operation, Wire};
 
 mod callers;
 mod compare;
@@ -74,6 +74,35 @@ pub async fn run<B: Bench, E: ContractError>(
         findings.extend(named.map(|finding| format!("{}: {finding}", operation.full_name)));
     }
     findings
+}
+
+/// The request of the sample with this name; nothing if there is none or if it cannot be read.
+#[must_use]
+pub fn request<O: Declared>(cases: &str, name: &str) -> Option<O::Request> {
+    let cases = read(cases).ok()?;
+    let own = |c: &&Case| c.operation == O::OPERATION.name && c.name == name;
+    cases
+        .iter()
+        .find(own)
+        .and_then(|case| O::Request::read(request_of(case)).ok())
+}
+
+/// Every sample of an operation whose request or answer does not fit its type. For samples that
+/// stand ready before there is an implementation.
+#[must_use]
+pub fn forms<O: Declared>(cases: &str) -> Vec<String> {
+    let cases = match read(cases) {
+        Ok(cases) => cases,
+        Err(fault) => return vec![fault],
+    };
+    let own = |c: &&Case| c.operation == O::OPERATION.name;
+    let misfit = |case: &Case| {
+        let request = O::Request::read(request_of(case)).err();
+        let answer = case.answer.clone().and_then(|a| O::Answer::read(a).err());
+        let misfit = request.or(answer)?;
+        Some(format!("{}: {misfit:?}", case.name))
+    };
+    cases.iter().filter(own).filter_map(misfit).collect()
 }
 
 /// The caller of a sample, with the approval that the sample names.

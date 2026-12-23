@@ -10,7 +10,9 @@
 //! - [`Principal`], [`Call`], [`Operation`]: who calls what, with which [`Evidence`];
 //! - [`Admitted`]: the proof that a call was checked, which every operation takes;
 //! - [`Refusal`] and [`Halt`]: how an operation ends without an answer;
-//! - [`Store`]: the database that an implementation needs from its caller;
+//! - [`Store`] and [`CommitWith`]: the database that an implementation needs from its caller,
+//!   and the changes that become final with its answer;
+//! - [`shared`]: the interfaces that many modules implement;
 //! - [`Door`]: an interface that is called by name with JSON, for suites and plain HTTP.
 
 mod acts;
@@ -31,6 +33,7 @@ pub mod registry;
 mod samples;
 #[cfg(feature = "fake")]
 mod script;
+pub mod shared;
 mod shared_messages;
 mod store;
 #[cfg(feature = "suite")]
@@ -55,14 +58,16 @@ pub use modules::Module;
 pub use operation::{Access, Approval, Assurance, Effect, Heavier, Operation};
 #[doc(hidden)]
 pub use refusal::detail;
-pub use refusal::{ContractError, Refusal, Refused, registered};
+pub use refusal::{ContractError, NoError, Refusal, Refused, registered};
 #[cfg(feature = "fake")]
 pub use script::{Script, ScriptFault};
 pub use serde_json::Value;
 pub use shared_messages::{Confirmation, ConfirmationMethod, FileHead, FilePart};
+#[cfg(feature = "fake")]
+pub use store::Commits;
 #[cfg(feature = "database")]
 pub use store::DbStore;
-pub use store::{NoStore, Store};
+pub use store::{CommitWith, NoStore, Store};
 pub use text::{
     Base64, Code, Country, Decimal, Duration, EntityRef, Hash, Language, Malformed, Masked,
     PartContent, PersonalNote, PersonalText, Token, UuidText, WebAddress,
