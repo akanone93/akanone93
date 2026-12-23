@@ -187,6 +187,65 @@ describe("layoutScreen [STU-005] [STU-006]", () => {
     expect(below?.y ?? 0).toBeGreaterThanOrEqual(200);
   });
 
+  describe("a SliverAppBar's header is as high as the device's, its `bottom` included [STU-005]", () => {
+    const paint = { scheme: colorSchemeFromSeed(0xff6750a4, false) };
+    const tabs: WidgetNode = {
+      id: "tabs",
+      type: "TabBar",
+      props: { tabs: [{ label: "Active" }, { label: "Past" }] },
+    };
+    const painted = (props: Record<string, unknown>, slots: Record<string, unknown>, top = 0) =>
+      layoutScreen(
+        {
+          id: "s",
+          type: "Scaffold",
+          slots: {
+            body: {
+              id: "scroll",
+              type: "CustomScrollView",
+              slots: {
+                slivers: [
+                  { id: "bar", type: "SliverAppBar", props, slots: { title: text("title", "Passes"), ...slots } },
+                  { id: "box", type: "SliverToBoxAdapter", slots: { child: text("below", "Below") } },
+                ],
+              },
+            },
+          },
+          // A list slot (`slivers`) holds an array, which the node type does not spell out.
+        } as unknown as WidgetNode,
+        { engine, theme, paint, viewPadding: { left: 0, top, right: 0, bottom: 0 } },
+      );
+    const y = (of: ReturnType<typeof painted>, id: string) => of.boxes.find((b) => b.id === id)?.y;
+
+    test("the tabs stand at the end of a header one toolbar taller, over a flexible space too (E-A-c3-01)", () => {
+      // `SliverAppBar.build`: the toolbar's 56 and the bottom's, which the runtime's `preferredSizeSlot` makes 56.
+      for (const slots of [
+        { bottom: tabs },
+        { bottom: tabs, flexibleSpace: { id: "space", type: "Container", props: { color: "#4f46e5" } } },
+      ]) {
+        const page = painted({ pinned: true }, slots);
+        expect(page.unbuilt).toBeUndefined();
+        expect(y(page, "below")).toBe(56 + 56);
+        // `AppBar` puts the space between the toolbar and the bottom, so the 48 of the tabs end with the header.
+        expect(y(page, "tabs")).toBe(56 + 56 - 48);
+      }
+    });
+
+    test("an expanded height holds the bottom, a collapsed height is added to it", () => {
+      expect(y(painted({ expandedHeight: 200 }, { bottom: tabs }), "below")).toBe(200);
+      expect(y(painted({ collapsedHeight: 80 }, { bottom: tabs }), "below")).toBe(80 + 56);
+      // Pinned and floating, the toolbar scrolls away over the bottom: only a given collapsed height counts.
+      expect(y(painted({ pinned: true, floating: true }, { bottom: tabs }), "below")).toBe(56 + 56);
+    });
+
+    test("a primary bar's header is higher by the status bar, a bar that is not primary is not", () => {
+      expect(y(painted({}, {}, 24), "below")).toBe(24 + 56);
+      expect(y(painted({}, { bottom: tabs }, 24), "below")).toBe(24 + 56 + 56);
+      expect(y(painted({ expandedHeight: 200 }, {}, 24), "below")).toBe(24 + 200);
+      expect(y(painted({ primary: false }, {}, 24), "below")).toBe(56);
+    });
+  });
+
   describe("a value that is not evaluated yet leaves the widget at its default, not undrawn [ADR-0112] (row 520)", () => {
     const paint = { scheme: colorSchemeFromSeed(0xff6750a4, false) };
     const layoutOf = (root: WidgetNode) => layoutScreen(root, { engine, theme, paint });

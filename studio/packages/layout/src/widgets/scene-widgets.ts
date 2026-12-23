@@ -35,6 +35,7 @@ import {
 import type { ParagraphEngine } from "../text/paragraph-engine.ts";
 import { FontStyle } from "../text/paragraph-engine.ts";
 import { layer2Types } from "./layer2.ts";
+import { preferredHeightOf } from "./page-scaffold.ts";
 import type { PlacedText, WidgetBuilder, WidgetContext, WidgetNode } from "./screen.ts";
 import { layoutTextStyle, paintedTextOf } from "./screen.ts";
 import { placeholder } from "./structural.ts";
@@ -382,8 +383,8 @@ const toolbarProps = [
 
 /**
  * A SliverAppBar as the scene draws it: a persistent header whose one child is its toolbar, an AppBar built from the
- * document's `leading`, `title` and `actions`, over its `flexibleSpace` when it has one (the AppBar then transparent,
- * so the space shows through). Without this a document's SliverAppBar, which has those parts as slots, failed to
+ * document's `leading`, `title`, `actions` and `bottom`, over its `flexibleSpace` when it has one (the AppBar then
+ * transparent, so the space shows through); its header knows the height of the bottom and of the status bar above. Without this a document's SliverAppBar, which has those parts as slots, failed to
  * build and its whole scroll view was drawn as a placeholder (build log #79).
  */
 function sliverAppBarScene(node: WidgetNode, bridge: Bridge): SceneNode {
@@ -398,7 +399,9 @@ function sliverAppBarScene(node: WidgetNode, bridge: Bridge): SceneNode {
     type: "AppBar",
     props: flexible === undefined ? barProps : { ...barProps, backgroundColor: "#00000000", elevation: 0 },
     slots: Object.fromEntries(
-      (["leading", "title", "actions"] as const).flatMap((k) => (slots[k] === undefined ? [] : [[k, slots[k]]])),
+      (["leading", "title", "actions", "bottom"] as const).flatMap((k) =>
+        slots[k] === undefined ? [] : [[k, slots[k]]],
+      ),
     ) as WidgetNode["slots"],
   };
   const content: WidgetNode =
@@ -422,7 +425,17 @@ function sliverAppBarScene(node: WidgetNode, bridge: Bridge): SceneNode {
       ([k]) => k === "toolbarHeight" || !(toolbarProps as readonly string[]).includes(k),
     ),
   );
-  return { id: node.id, type: "SliverAppBar", props: header, children: [convert(content, bridge, true)] };
+  const bottom = Array.isArray(slots["bottom"]) ? slots["bottom"][0] : slots["bottom"];
+  const extents = {
+    ...(bottom === undefined ? {} : { bottomHeight: preferredHeightOf(bottom) }),
+    topPadding: raw["primary"] === false ? 0 : (bridge.ctx.viewPadding?.top ?? 0),
+  };
+  return {
+    id: node.id,
+    type: "SliverAppBar",
+    props: { ...header, ...extents },
+    children: [convert(content, bridge, true)],
+  };
 }
 
 /** The scene node of `node`, its descendants converted or built by the screen. */

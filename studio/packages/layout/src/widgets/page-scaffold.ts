@@ -349,10 +349,10 @@ export function buildPageScaffold(
 
 /**
  * The preferred height the runtime gives a widget in a `PreferredSizeWidget` slot (the scaffold's `appBar`, an app
- * bar's `bottom`): its `preferredSizeSlot` keeps an `AppBar`'s own (`AppBar.preferredHeightFor`: the toolbar and the
+ * bar's or a sliver app bar's `bottom`): its `preferredSizeSlot` keeps an `AppBar`'s own (`AppBar.preferredHeightFor`: the toolbar and the
  * bottom's) and gives any other widget the toolbar height, a `TabBar` included (its node builds no PreferredSizeWidget).
  */
-function preferredHeightOf(node: WidgetNode): number {
+export function preferredHeightOf(node: WidgetNode): number {
   if (node.type !== "AppBar") {
     return kToolbarHeight;
   }

@@ -976,16 +976,29 @@ function onlyBoxChild(node: SceneNode, textDirection: TextDirection, text: Scene
   return singleChild(node, boxChildren(node, textDirection, text));
 }
 
+/**
+ * The extents of a SliverAppBar's header (`SliverAppBar.build` and its delegate): the collapsed height or the toolbar's,
+ * with the bottom's and the status bar's; expanded, the expanded height (which holds the bottom) or the toolbar's and
+ * the bottom's. Pinned and floating over a bottom, the toolbar scrolls away: only a given collapsed height stays.
+ */
+function sliverAppBarExtents(props: SceneNode["props"]): { minExtent: number; maxExtent: number } {
+  const toolbar = optionalNum(props, "toolbarHeight") ?? 56;
+  const bottom = optionalNum(props, "bottomHeight");
+  const top = optionalNum(props, "topPadding") ?? 0;
+  const scrollsAway = field(props, "pinned") === true && field(props, "floating") === true && bottom !== null;
+  const collapsed = optionalNum(props, "collapsedHeight") ?? (scrollsAway ? 0 : toolbar);
+  const minExtent = collapsed + (bottom ?? 0) + top;
+  const expanded = optionalNum(props, "expandedHeight") ?? toolbar + (bottom ?? 0);
+  return { minExtent, maxExtent: Math.max(top + expanded, minExtent) };
+}
+
 /** SliverPersistentHeader and SliverAppBar: the header kind follows `pinned` and `floating`. */
 function buildHeader(node: SceneNode, textDirection: TextDirection, text: SceneText | null): RenderSliver {
   const props = node.props;
   let minExtent: number;
   let maxExtent: number;
   if (node.type === "SliverAppBar") {
-    // SliverAppBar's delegate: collapsedHeight or toolbarHeight when collapsed, expandedHeight or toolbarHeight expanded.
-    const toolbarHeight = optionalNum(props, "toolbarHeight") ?? 56;
-    minExtent = optionalNum(props, "collapsedHeight") ?? toolbarHeight;
-    maxExtent = Math.max(optionalNum(props, "expandedHeight") ?? toolbarHeight, minExtent);
+    ({ minExtent, maxExtent } = sliverAppBarExtents(props));
   } else {
     minExtent = num(field(props, "minExtent"), "minExtent");
     maxExtent = num(field(props, "maxExtent"), "maxExtent");

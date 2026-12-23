@@ -193,6 +193,8 @@ const extraStates: Readonly<Record<string, readonly Extra[]>> = {
     { forceElevated: true, shadowColor: "#000000FF" },
     { toolbarHeight: 10 },
     { drawers: true, without: ["leading"] },
+    // A bar is never lower than its toolbar and its bottom: a small expanded height shows with a low toolbar alone.
+    { toolbarHeight: 10, without: ["bottom"] },
   ],
   CupertinoSlider: [{ value: 5 }],
   CupertinoButton: [
