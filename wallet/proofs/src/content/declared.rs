@@ -72,7 +72,6 @@ impl Word for Subject {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, reason = "a test stops at the first surprise")]
 mod tests {
     use super::{Document, Subject};
     use crate::content::row::{RowType, RowValue};

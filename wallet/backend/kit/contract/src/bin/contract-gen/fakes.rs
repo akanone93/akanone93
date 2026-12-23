@@ -3,9 +3,10 @@
 
 //! Refuses a program that contains a fake (`DLV-007`), from the output of `cargo metadata`.
 //!
-//! Every crate of a workspace is taken as a program with all of its features, alone: `cargo`
-//! joins the features of a whole workspace, and there a test switches the fakes on. Followed
-//! are the dependencies that a program is built from, never those of tests.
+//! Every crate of a workspace is taken alone, a program with all of its features and a library
+//! with its ordinary ones: `cargo` joins the features of a whole workspace, and there a test
+//! switches the fakes on. Followed are the dependencies that a crate is built from, never those
+//! of tests.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -79,14 +80,20 @@ impl<'a> Workspace<'a> {
         all
     }
 
-    /// The features of a crate that is taken as a program: all, but only the ordinary ones of
-    /// the crate that declares those of the tests.
-    fn of_program(&self, id: &str) -> BTreeSet<String> {
-        let table = self.packages.get(id).and_then(|p| p.get("features"));
-        let table = table.and_then(Value::as_object);
+    /// The features with which a crate is taken: a program with all, so that none of them can
+    /// bring a fake in; a library with the ordinary ones, because its feature for the suite is
+    /// switched on by tests alone. The crate that declares the features of the tests has a
+    /// generator and counts as a library.
+    fn taken_with(&self, id: &str) -> BTreeSet<String> {
+        let package = self.packages.get(id);
+        let targets = package.map_or(&[][..], |package| list(package, "targets"));
+        let mut kinds = targets.iter().flat_map(|target| list(target, "kind"));
+        let is_program = kinds.any(|kind| kind == "bin") && self.name(id) != KIT;
+        let table = package
+            .and_then(|p| p.get("features"))
+            .and_then(Value::as_object);
         let names = table.into_iter().flat_map(|table| table.keys().cloned());
-        let is_kit = self.name(id) == KIT;
-        self.closed(id, names.filter(|name| !is_kit || name == "default"))
+        self.closed(id, names.filter(|name| is_program || name == "default"))
     }
 
     /// The crates that this one is built from, each with the features that it asks for.
@@ -130,7 +137,7 @@ impl<'a> Workspace<'a> {
     /// Everything that a program contains.
     fn contents(&self, program: &'a str) -> Enabled<'a> {
         let mut all = Enabled::new();
-        let mut open = vec![(program, self.of_program(program))];
+        let mut open = vec![(program, self.taken_with(program))];
         while let Some((id, features)) = open.pop() {
             let known = all.contains_key(id);
             let own = all.entry(id).or_default();
@@ -158,13 +165,11 @@ fn findings(metadata: &str) -> Result<Vec<String>, String> {
         for (id, features) in workspace.contents(program) {
             let name = workspace.name(id);
             if is_fake(name) {
-                found.push(format!("the program {own} contains the fake {name}"));
+                found.push(format!("{own} contains the fake {name}"));
             }
             for feature in FOR_TESTS.iter().filter(|_| name == KIT) {
                 if features.contains(*feature) {
-                    found.push(format!(
-                        "the program {own} contains {KIT} with the feature {feature}"
-                    ));
+                    found.push(format!("{own} contains {KIT} with the feature {feature}"));
                 }
             }
         }

@@ -11,7 +11,11 @@ use serde_json::json;
 use super::findings;
 
 fn package(name: &str, dependencies: &Value, features: &Value) -> Value {
-    json!({ "id": name, "name": name, "dependencies": dependencies, "features": features })
+    let kind = if name == "engine" { "bin" } else { "lib" };
+    json!({
+        "id": name, "name": name, "dependencies": dependencies, "features": features,
+        "targets": [{ "kind": [kind] }],
+    })
 }
 
 /// A workspace with one program, a library and the two crates that no program may contain.
@@ -31,7 +35,7 @@ fn workspace(program: &Value, of_program: &Value, library: &Value) -> String {
             package("risk-fake", &on_kit, &json!({})),
             package("kit-contract", &json!([]), &features),
         ],
-        "workspace_members": ["engine", "risk-fake", "kit-contract"],
+        "workspace_members": ["engine", "library", "risk-fake", "kit-contract"],
         "resolve": { "nodes": [node("engine"), node("library"), node("risk-fake")] },
     })
     .to_string()
@@ -46,8 +50,8 @@ fn a_program_that_contains_a_fake_is_named_with_the_crate() {
     assert_eq!(
         found,
         [
-            "the program engine contains kit-contract with the feature fake",
-            "the program engine contains the fake risk-fake",
+            "engine contains kit-contract with the feature fake",
+            "engine contains the fake risk-fake",
         ]
     );
 }
@@ -70,15 +74,27 @@ fn a_fake_is_found_however_it_comes_in() {
         (&library, &json!({ "demo": ["library/tools"] }), &optional),
     ] {
         let found = findings(&workspace(program, features, inner)).unwrap();
-        let wanted = "the program engine contains the fake risk-fake".to_owned();
+        let wanted = "engine contains the fake risk-fake".to_owned();
         assert!(found.contains(&wanted), "{program} {features}: {found:?}");
     }
     let kit = json!([{ "name": "kit-contract", "kind": null, "features": ["suite"] }]);
     let found = findings(&workspace(&kit, &none, &json!([]))).unwrap();
     assert_eq!(
         found,
-        ["the program engine contains kit-contract with the feature suite"]
+        ["engine contains kit-contract with the feature suite"]
     );
+}
+
+// Verifies: DLV-007.
+#[test]
+fn a_library_is_checked_too_but_not_with_the_feature_of_its_suite() {
+    let none = json!({});
+    let on_fake = json!([{ "name": "risk-fake", "kind": null }]);
+    let found = findings(&workspace(&json!([]), &none, &on_fake)).unwrap();
+    assert!(found.contains(&"library contains the fake risk-fake".to_owned()));
+    let optional = json!([{ "name": "risk-fake", "kind": null, "optional": true }]);
+    let found = findings(&workspace(&json!([]), &none, &optional)).unwrap();
+    assert_eq!(found, Vec::<String>::new());
 }
 
 // Verifies: DLV-007.
