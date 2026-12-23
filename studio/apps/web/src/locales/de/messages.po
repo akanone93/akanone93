@@ -952,7 +952,7 @@ msgstr "{n, plural, one {# Plugin ausgewählt} other {# Plugins ausgewählt}}"
 msgid "appCanvas.screens"
 msgstr "{n, plural, one {# Bildschirm} other {# Bildschirme}}"
 
-#. How many widgets of the plugin's pages show the asset (PC-36).
+#. How many widgets of the plugin's pages show the asset, or that the plugin lists it for its expressions (PC-36).
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.uses"
@@ -1046,7 +1046,7 @@ msgstr "{name} ist {size} groß, mehr als die {max}, die eine Datei haben darf (
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.usedElsewhere"
-msgstr "{name} wird auch außerhalb dieses Plugins verwendet: {places}. Wenn du es löschst, fehlt dort das Bild."
+msgstr "{name} wird auch außerhalb dieses Plugins verwendet: {places}. Wenn du es löschst, fehlt dort die Datei."
 
 #. A file dropped on the icon upload that is not an SVG.
 #. js-lingui-explicit-id
@@ -1094,7 +1094,7 @@ msgstr "{name} ist sensibel, und ein Bundle enthält kein Geheimnis: Legen Sie d
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.deleteUsed"
-msgstr "{name} wird von {n, plural, one {# Widget} other {# Widgets}} dieses Plugins angezeigt. Löschen lässt sie ohne Bild, bis du ein anderes wählst."
+msgstr "{name} wird von {n, plural, one {# Widget} other {# Widgets}} dieses Plugins angezeigt. Löschen lässt sie ohne ihre Datei, bis du eine andere wählst."
 
 #. Error under the name of a type.
 #. js-lingui-explicit-id
@@ -1131,6 +1131,12 @@ msgstr "{name} wurde erstellt"
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.deleteFailed"
 msgstr "{name} wurde nicht gelöscht."
+
+#. Shown when Replace uploaded the new file and the asset index was not changed; a reason follows.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.replaceFailed"
+msgstr "{name} wurde hochgeladen, hat aber den Schlüssel der alten Datei nicht übernommen; noch zeigt nichts die neue Datei."
 
 #. Accessible name of one device in the device matrix.
 #. js-lingui-explicit-id
@@ -17554,6 +17560,12 @@ msgstr "Bisheriges ersetzen"
 msgid "assets.replace"
 msgstr "Ersetzen…"
 
+#. Explains what Replace does to an asset that is named by its key, as asset:key.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.replaceKeyHint"
+msgstr "Ersetzen lässt die Verwendungen in diesem Plugin auf die neue Datei zeigen und gibt ihr den Schlüssel der alten, sodass jedes Plugin, das den Schlüssel nennt, sie anzeigt. Die alte Datei bleibt, bis du sie löschst."
+
 #. Explains what Replace does.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -23344,6 +23356,12 @@ msgstr "Dieses Plugin hat noch keine Bildschirme."
 msgid "state.none"
 msgstr "Dieses Plugin hat noch keine Statuseinträge."
 
+#. Delete confirmation of an asset no widget names, whose key the plugin lists. dynamicAssets is a field name and stays as it is.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/assets.messages.ts
+msgid "assets.deleteListed"
+msgstr "Dieses Plugin führt {name} in dynamicAssets auf, ein Ausdruck kann die Datei also anzeigen. Nach dem Löschen schlägt das Veröffentlichen fehl, bis du ihren Schlüssel aus dieser Liste nimmst."
+
 #. Shown while a plugin has no function grant.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -24016,7 +24034,7 @@ msgstr "Unsicher: Das Gateway könnte dann das eigene Netz des Servers erreichen
 msgid "apps.settings.unsaved"
 msgstr "Ungespeicherte Änderungen"
 
-#. Badge: no widget of the plugin's pages shows the asset.
+#. Badge: no widget of the plugin's pages shows the asset, and the plugin does not list it.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.unused"

@@ -99,7 +99,7 @@ import { designScopes, formKey } from "./design-scope.ts";
 import { DeviceBayHost } from "./device-bay-host.tsx";
 import { useDeviceFonts } from "./device-fonts.ts";
 import { DropThrough } from "./drop-through.tsx";
-import { dynamicAssetsOf } from "./dynamic-assets.ts";
+import { assetIdsByKey, dynamicAssetsOf } from "./dynamic-assets.ts";
 import { ExtraOverlays } from "./extra-overlays.tsx";
 import { GhostLeaveDialog } from "./ghost-dialog.tsx";
 import {
@@ -1982,22 +1982,28 @@ function PluginCanvasView({
   }, [appSession, screenRoots, store, look.theme]);
   // The Assets tab knows where each asset is used, selects its uses and moves them to a replacement (PC-36).
   const elsewhere = useAssetElsewhere(params.app, params.plugin, appDocs.data);
-  const assetsTab = useMemo(
-    () => ({
+  const assetIds = useMemo(() => assetIdsByKey(appDocs.data ?? []), [appDocs.data]);
+  const manifest = useMemo(() => jsonOf(live, "plugin")[0], [live]);
+  const assetsTab = useMemo(() => {
+    const uses = assetUses(screens, assetIds, manifest);
+    return {
       ...assets,
-      uses: assetUses(screens),
+      uses,
       elsewhere,
       onSelectUses: (ids: readonly string[]) => store.set({ ids, anchor: ids[0] ?? null, scope: null }),
-      onReplaceUses: (from: string, to: string) => {
+      // An asset named by its key moves with the key: data and expressions Studio cannot rewrite may name it too.
+      onReplaceUses: async (from: string, to: string) => {
+        if (uses.get(from)?.some((u) => u.byKey) === true) {
+          await assets.delivery.moveKey(from, to);
+        }
         for (const s of screens) {
           if (assetUses([s]).has(from)) {
             edit(s.id, replaceAssetRecipe(from, to), { group: `replace-asset:${from}:${to}` });
           }
         }
       },
-    }),
-    [assets, screens, store, edit, elsewhere],
-  );
+    };
+  }, [assets, screens, assetIds, manifest, store, edit, elsewhere]);
   // Component instances (PC-37): drawn as their components, marked, isolated and opened from the inspector.
   const components = useMemo(() => componentsOf(allDocs), [allDocs]);
   const instanceMarksById = useKept(

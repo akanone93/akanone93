@@ -444,12 +444,15 @@ drag an image from **Assets** onto a screen to add it, or pick one for an image 
 **Url** of a video player, an audio player, a Lottie or a Rive view, **Choose a file of the app for url** lists the
 app's files that widget plays, or uploads one: it writes `asset:<key>` and lists the key in the plugin's
 `dynamicAssets` in one step, so one undo takes both back. In **Assets** each file shows how many
-places use it (or **Unused**): the plugin's widgets, the app icon, `app.json` and other plugins' documents; deleting a
+places use it (or **Unused**): the plugin's widgets, by the file itself or by its key (`asset:<key>`), a key the plugin
+only lists in `dynamicAssets`, the app icon, `app.json` and other plugins' documents; deleting a
 file that is used says where, and a delete the server refuses says why, and a meter shows what the plugin's used files weigh against the limit
 publish enforces (`plugin.assetBytes`, amber from 80 %); a file above `asset.fileSize` is refused before it is sent.
 Choose a file for its details — preview, type, pixels, bytes, content hash, processing and variants, the server's
 findings — then **Select its uses** on the canvas or **Replace…** it: the new file is uploaded and the plugin's uses
-point at it, the old file staying until you delete it. An image, Lottie or Rive file's **Delivery** is **With the
+point at it, the old file staying until you delete it. Where a use names the file by its key, the new file takes that
+key, so the `asset:<key>` urls, the listing and your API's answers stay as they are, and every plugin that names the
+key shows the new file. An image, Lottie or Rive file's **Delivery** is **With the
 release** or **On demand**, downloaded the first time a widget shows it; video and audio (MP4, MP3, filed under
 `media/`) are always on demand, and files delivered on demand do not count against the meter
 ([data guide](../data.md#media-from-plux-storage)). Deleting a file the plugin uses says how many widgets lose

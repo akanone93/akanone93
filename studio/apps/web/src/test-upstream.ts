@@ -1174,7 +1174,11 @@ export function createUpstream(state: UpstreamData) {
         return { uploadId: `up-${req.name}`, chunkSize: 1n << 20n };
       },
       uploadAssetChunk: (req) => ({ received: req.offset + BigInt(req.chunk.length) }),
-      finishAssetUpload: () => ({}),
+      finishAssetUpload: (req) => {
+        const name = req.uploadId.replace(/^up-/, "");
+        const i = (state.svgAssets ?? []).findIndex((a) => a.name === name);
+        return i < 0 ? {} : { asset: { id: `svg-${i}`, name } };
+      },
     });
     service(DocumentService, {
       validateDraft: () => ({

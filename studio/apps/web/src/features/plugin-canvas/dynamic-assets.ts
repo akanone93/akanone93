@@ -69,6 +69,27 @@ export function playableAssets(appDocs: readonly DocLike[], kinds: readonly stri
 /** The `url` that names the listed asset of `key`. */
 export const assetUrl = (key: string): string => `${ASSET_SCHEME}${key}`;
 
+/** Each `asset:<key>` in a text: a whole url, or a literal inside an expression. */
+const NAMED = /(?<![\w:-])asset:([a-z][a-z0-9]*(?:-[a-z0-9]+)*)/g;
+
+/** The keys a text names as `asset:<key>`. */
+export const keysNamedIn = (text: string): readonly string[] => [...text.matchAll(NAMED)].map((m) => m[1] ?? "");
+
+/** The keys a plugin document lists in `dynamicAssets`; none for any other document. */
+export function listedKeys(plugin: unknown): readonly string[] {
+  const listed = isObj(plugin) ? plugin["dynamicAssets"] : undefined;
+  return Array.isArray(listed)
+    ? listed.flatMap((d) => (isObj(d) && typeof d["key"] === "string" ? [d["key"]] : []))
+    : [];
+}
+
+/** The ID of each of the app's assets by its key, from the asset index among `appDocs`. */
+export function assetIdsByKey(appDocs: readonly DocLike[]): ReadonlyMap<string, string> {
+  return new Map(
+    [...assetsByKey(appDocs)].flatMap(([key, a]) => (typeof a["id"] === "string" ? [[key, a["id"]] as const] : [])),
+  );
+}
+
 /** The recipe that lists the asset of `key` in the plugin's `dynamicAssets`, once. */
 export function listAssetRecipe(key: string): (plugin: Obj) => void {
   return (plugin) => {
