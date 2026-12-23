@@ -45,8 +45,8 @@ Canvas, and you can drive both from the keyboard.
      owner, version and state — search it, or show only **Unpublished**, **With errors** or
      **Archived** ones; choose a row to select the plugin and bring it into view, double-click to
      open it. **Frames** lists the frames to rename or resize them, and **Overview** counts the
-     plugins, screens, frames and problems and names the entry plugin. Fold the dock away with its
-     arrow;
+     plugins, screens, frames and problems and names the entry plugin; its **App navigation…** opens
+     the [app's navigation](#the-apps-navigation) in a form. Fold the dock away with its arrow;
    - on the end side, the plugin's **detail panel**;
    - bottom left, **Zoom out**, the zoom (choose it to go back to 100%), **Zoom in** and **Zoom to
      fit**, and above them a map of the whole canvas with a frame on the part in view: drag the frame,
@@ -93,6 +93,21 @@ Canvas, and you can drive both from the keyboard.
 The canvas follows the light, dark and contrast themes.
 
 Positions are read-only while someone else is editing the app.
+
+
+### The app's navigation
+
+**App canvas › Overview › App navigation…** edits the `navigation` of the app document in a form, under the app lock.
+Every change is saved at once and is one step of the app canvas's undo; what the compiler finds shows beside its field.
+
+- **Not-found page**: the page an unknown route opens, instead of Plux's own or the host app's.
+- **Deep links**: the hosts whose `https` links open the app, its own schemes, and the paths that open a page. A path
+  names the page's parameters in braces, as in `/places/{name}`; the list under the page says which it has.
+- **Tabbed shells**: **Add shell** makes one of the app's first two pages, since a shell has at least two tabs. Each
+  tab has a page, a key for the `switchTab` action, a label (text, a translated text or a PXL expression) and an icon;
+  the arrows put it earlier or later. The host app shows a shell with `PluxShell('<key>')`.
+
+How routes, links and shells behave on the device is in the [routing guide](../routing.md) §5 to §7.
 
 ## Edit a plugin
 
