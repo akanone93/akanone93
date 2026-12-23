@@ -5862,6 +5862,12 @@ msgstr "Aus Quelle kopieren"
 msgid "admin.secretNote"
 msgstr "Kopiere es jetzt. Es wird nicht noch einmal angezeigt."
 
+#. Button that copies the invitation link.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.copyLink"
+msgstr "Link kopieren"
+
 #. D35 button: copy your version of the document to the clipboard before choosing.
 #. js-lingui-explicit-id
 #: apps/web/src/features/editor/editor.messages.ts
@@ -10430,7 +10436,7 @@ msgstr "Ungültige Daten"
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.inviteLink"
-msgstr "Einladung (wird einmal angezeigt)"
+msgstr "Einladungslink (wird nur einmal angezeigt)"
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -11566,6 +11572,12 @@ msgstr "Verknüpfung {title}"
 #: apps/web/src/features/plugin-canvas/links.messages.ts
 msgid "links.cancelled"
 msgstr "Link abgebrochen"
+
+#. Shown after the invitation link was copied to the clipboard.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.linkCopied"
+msgstr "Link kopiert"
 
 #. Accessible name of the handle on the selected widget that starts a link by dragging or by keyboard.
 #. js-lingui-explicit-id
@@ -19220,6 +19232,12 @@ msgstr "Datei senden"
 #: apps/web/src/features/designers/source-request.messages.ts
 msgid "designers.source.auth"
 msgstr "Anmeldung des Benutzers mitsenden"
+
+#. Under the invitation link that the invitation form returns.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.inviteNote"
+msgstr "Senden Sie diesen Link an die eingeladene Person: Er öffnet die Seite, auf der sie Namen und Passwort festlegt. Kopieren Sie ihn jetzt, er wird nie wieder angezeigt."
 
 #. Title of the dialog that opens a screen on a paired device.
 #. js-lingui-explicit-id

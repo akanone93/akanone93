@@ -118,7 +118,7 @@ action.
 
 | Page | Use it to |
 |---|---|
-| Settings, Members, Teams | Rename the organisation, invite people: you choose the role, an address that is already a member changes nothing, and the invitation link is shown once, group them |
+| Settings, Members, Teams | Rename the organisation, invite people: you choose the role, an address that is already a member changes nothing, and the invitation link to send to them is shown once, with a button to copy it, group them |
 | Roles, Restrictions | Define roles; add restrictions that remove permissions whatever the grants (the last owner always keeps the ability to manage members and policies) |
 | Explain access | Choose a person, a permission and, optionally, an app and one of its environments, and see why the person holds or lacks the permission: the grants it rests on (role, where, and the team it comes through) and the restrictions that remove it (patterns, where, reason) |
 | SSO and SCIM | Identity providers and SCIM tokens |

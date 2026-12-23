@@ -168,18 +168,30 @@ export function SecretPanel({
   secret,
   dismiss,
   onDismiss,
+  copy,
 }: {
   readonly heading: string;
   readonly note: string;
   readonly secret: string;
   readonly dismiss: string;
   readonly onDismiss: () => void;
+  /** Offers a button that copies the secret to the clipboard, and says so once it has. */
+  readonly copy?: { readonly label: string; readonly done: string };
 }): ReactElement {
+  const [copied, setCopied] = useState<string>();
   return (
     <div role="status" className="flex flex-col gap-2 rounded-sm border border-hairline p-3">
       <h2 className="text-label font-medium">{heading}</h2>
       <output className="font-mono text-data break-all">{secret}</output>
       <p className="text-caption text-muted-foreground">{note}</p>
+      {copy !== undefined && (
+        <>
+          <Button size="sm" onClick={() => void navigator.clipboard.writeText(secret).then(() => setCopied(secret))}>
+            {copy.label}
+          </Button>
+          {copied === secret && <p className="text-caption">{copy.done}</p>}
+        </>
+      )}
       <Button variant="secondary" size="sm" onClick={onDismiss}>
         {dismiss}
       </Button>

@@ -5862,6 +5862,12 @@ msgstr "نسخ من المصدر"
 msgid "admin.secretNote"
 msgstr "انسخه الآن. لن يُعرض مرة أخرى."
 
+#. Button that copies the invitation link.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.copyLink"
+msgstr "نسخ الرابط"
+
 #. D35 button: copy your version of the document to the clipboard before choosing.
 #. js-lingui-explicit-id
 #: apps/web/src/features/editor/editor.messages.ts
@@ -10430,7 +10436,7 @@ msgstr "بيانات غير صالحة"
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.inviteLink"
-msgstr "الدعوة (تُعرض مرة واحدة)"
+msgstr "رابط الدعوة (يُعرض مرة واحدة)"
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
@@ -11566,6 +11572,12 @@ msgstr "الرابط {title}"
 #: apps/web/src/features/plugin-canvas/links.messages.ts
 msgid "links.cancelled"
 msgstr "أُلغي الرابط"
+
+#. Shown after the invitation link was copied to the clipboard.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.linkCopied"
+msgstr "تم نسخ الرابط"
 
 #. Accessible name of the handle on the selected widget that starts a link by dragging or by keyboard.
 #. js-lingui-explicit-id
@@ -19220,6 +19232,12 @@ msgstr "إرسال الملف"
 #: apps/web/src/features/designers/source-request.messages.ts
 msgid "designers.source.auth"
 msgstr "إرسال تسجيل دخول المستخدم"
+
+#. Under the invitation link that the invitation form returns.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.inviteNote"
+msgstr "أرسل هذا الرابط إلى الشخص الذي دعوته: فهو يفتح الصفحة التي يختار فيها اسمه وكلمة المرور. انسخه الآن، فلن يُعرض مرة أخرى."
 
 #. Title of the dialog that opens a screen on a paired device.
 #. js-lingui-explicit-id

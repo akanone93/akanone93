@@ -5,7 +5,7 @@ import { useLingui } from "@lingui/react";
 import { GovernanceService, IdentityService, OrgService } from "@plux/api";
 import { Button } from "@plux/ui";
 import { buttonVariants } from "@plux/ui/components/button";
-import { Link, useParams } from "@tanstack/react-router";
+import { Link, useParams, useRouter } from "@tanstack/react-router";
 import { type ReactElement, useState } from "react";
 import { TypeConfirmDialog } from "../../components/dialogs/index.ts";
 import { adminMessages } from "./admin.messages.ts";
@@ -20,6 +20,7 @@ export function MembersPage(): ReactElement {
   const org = (useParams({ strict: false }) as { org?: string }).org ?? "";
   const orgApi = useRpc(OrgService);
   const governance = useRpc(GovernanceService);
+  const router = useRouter();
   const can = useCan("members.manage");
   const { run, failed, error: saveError } = useRun();
   const [invitation, setInvitation] = useState<string>();
@@ -123,8 +124,12 @@ export function MembersPage(): ReactElement {
       {invitation !== undefined && (
         <SecretPanel
           heading={m.inviteLink}
-          note={m.secretNote}
-          secret={invitation}
+          note={m.inviteNote}
+          secret={new URL(
+            router.buildLocation({ to: "/invite/$token", params: { token: invitation } }).href,
+            window.location.origin,
+          ).toString()}
+          copy={{ label: m.copyLink, done: m.linkCopied }}
           dismiss={m.dismiss}
           onDismiss={() => setInvitation(undefined)}
         />
