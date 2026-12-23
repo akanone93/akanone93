@@ -1547,3 +1547,1140 @@ impl ::serde::Serialize for LocationOwnedView {
         ::serde::Serialize::serialize(&self.0, __s)
     }
 }
+/// One part of a file, as contracts/types.md §5.1 hands it over: one call for
+/// each part, all with the same idempotency key.
+#[derive(Clone, Debug, Default)]
+pub struct FilePartView<'a> {
+    /// Place of the part, beginning with 0.
+    ///
+    /// Field 1: `position`
+    pub position: u32,
+    /// At most 1 MiB in Base64.
+    ///
+    /// Field 2: `content`
+    pub content: &'a str,
+    /// What the file is; stands in the first part and in no other.
+    ///
+    /// Field 3: `head`
+    pub head: ::buffa::MessageFieldView<super::super::__buffa::view::FileHeadView<'a>>,
+    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::buffa::MessageView<'a> for FilePartView<'a> {
+    type Owned = super::super::FilePart;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.position = ::buffa::types::decode_uint32(&mut cur)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.content = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                match view.head.as_mut() {
+                    Some(existing) => {
+                        ::buffa::MessageView::merge_into_view(existing, sub, __sub_ctx)?
+                    }
+                    None => {
+                        view.head = ::buffa::MessageFieldView::set(
+                            <super::super::__buffa::view::FileHeadView as ::buffa::MessageView>::decode_view_ctx(
+                                sub,
+                                __sub_ctx,
+                            )?,
+                        );
+                    }
+                }
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                let span_len = before_tag.len() - cur.len();
+                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<super::super::FilePart, ::buffa::DecodeError> {
+        self.to_owned_from_source(None)
+    }
+    #[allow(clippy::useless_conversion, clippy::needless_update)]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<super::super::FilePart, ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        ::core::result::Result::Ok(super::super::FilePart {
+            position: self.position,
+            content: self.content.to_string(),
+            head: match self.head.as_option() {
+                Some(v) => {
+                    ::buffa::MessageField::<
+                        super::super::FileHead,
+                        ::buffa::Inline<super::super::FileHead>,
+                    >::some(v.to_owned_from_source(__buffa_src)?)
+                }
+                None => ::buffa::MessageField::none(),
+            },
+            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
+            ..::core::default::Default::default()
+        })
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for FilePartView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, __cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if self.position != 0u32 {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(self.position) as u64;
+        }
+        if !self.content.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.content) as u64;
+        }
+        if self.head.is_set() {
+            let __slot = __cache.reserve();
+            let inner_size = self.head.compute_size(__cache);
+            __cache.set(__slot, inner_size);
+            size
+                += 1u64 + ::buffa::encoding::varint_len(inner_size as u64) as u64
+                    + inner_size as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        __cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if self.position != 0u32 {
+            ::buffa::types::put_uint32_field(1u32, self.position, buf);
+        }
+        if !self.content.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.content, buf);
+        }
+        if self.head.is_set() {
+            ::buffa::types::put_len_delimited_header(
+                3u32,
+                u64::from(__cache.consume_next()),
+                buf,
+            );
+            self.head.write_to(__cache, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+}
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for FilePartView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if !::buffa::json_helpers::skip_if::is_zero_u32(&self.position) {
+            __map
+                .serialize_entry(
+                    "position",
+                    &::buffa::json_helpers::ProtoJson(&self.position),
+                )?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.content) {
+            __map.serialize_entry("content", self.content)?;
+        }
+        {
+            if let ::core::option::Option::Some(__v) = self.head.as_option() {
+                __map.serialize_entry("head", __v)?;
+            }
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for FilePartView<'a> {
+    const PACKAGE: &'static str = "wallet.v1";
+    const NAME: &'static str = "FilePart";
+    const FULL_NAME: &'static str = "wallet.v1.FilePart";
+    const TYPE_URL: &'static str = "type.googleapis.com/wallet.v1.FilePart";
+}
+::buffa::impl_default_view_instance!(FilePartView);
+::buffa::impl_view_reborrow!(FilePartView);
+/** Self-contained, `'static` owned view of a `FilePart` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`FilePartView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`FilePartView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+#[derive(Clone, Debug)]
+pub struct FilePartOwnedView(::buffa::OwnedView<FilePartView<'static>>);
+impl FilePartOwnedView {
+    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+    ///
+    /// The view borrows directly from the buffer's data; the buffer is
+    /// retained inside the returned handle.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+    /// protobuf data.
+    pub fn decode(
+        bytes: ::buffa::bytes::Bytes,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(FilePartOwnedView(::buffa::OwnedView::decode(bytes)?))
+    }
+    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+    /// max message size).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+    /// exceeds the configured limits.
+    pub fn decode_with_options(
+        bytes: ::buffa::bytes::Bytes,
+        opts: &::buffa::DecodeOptions,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            FilePartOwnedView(::buffa::OwnedView::decode_with_options(bytes, opts)?),
+        )
+    }
+    /// Build from an owned message via an encode → decode round-trip.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+    /// message's encoded size exceeds the 2 GiB protobuf limit, or
+    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+    /// somehow invalid (should not happen for well-formed messages).
+    pub fn from_owned(
+        msg: &super::super::FilePart,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            FilePartOwnedView(::buffa::OwnedView::from_owned(msg)?),
+        )
+    }
+    /// Borrow the full [`FilePartView`] with its lifetime tied to `&self`.
+    #[must_use]
+    pub fn view(&self) -> &FilePartView<'_> {
+        self.0.reborrow()
+    }
+    /// Convert to the owned message type.
+    ///
+    /// Infallible: this type's constructors wire-decode their
+    /// buffer, and a view produced by wire decoding always
+    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+    /// whose contract also governs handles converted from a raw
+    /// [`::buffa::OwnedView`].
+    #[must_use]
+    pub fn to_owned_message(&self) -> super::super::FilePart {
+        self.0.to_owned_message()
+    }
+    /// The underlying bytes buffer.
+    #[must_use]
+    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+        self.0.bytes()
+    }
+    /// Consume the handle, returning the underlying bytes buffer.
+    #[must_use]
+    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+        self.0.into_bytes()
+    }
+    /// Place of the part, beginning with 0.
+    ///
+    /// Field 1: `position`
+    #[must_use]
+    pub fn position(&self) -> u32 {
+        self.0.reborrow().position
+    }
+    /// At most 1 MiB in Base64.
+    ///
+    /// Field 2: `content`
+    #[must_use]
+    pub fn content(&self) -> &'_ str {
+        self.0.reborrow().content
+    }
+    /// What the file is; stands in the first part and in no other.
+    ///
+    /// Field 3: `head`
+    #[must_use]
+    pub fn head(
+        &self,
+    ) -> &::buffa::MessageFieldView<super::super::__buffa::view::FileHeadView<'_>> {
+        &self.0.reborrow().head
+    }
+}
+impl ::core::convert::From<::buffa::OwnedView<FilePartView<'static>>>
+for FilePartOwnedView {
+    fn from(inner: ::buffa::OwnedView<FilePartView<'static>>) -> Self {
+        FilePartOwnedView(inner)
+    }
+}
+impl ::core::convert::From<FilePartOwnedView>
+for ::buffa::OwnedView<FilePartView<'static>> {
+    fn from(wrapper: FilePartOwnedView) -> Self {
+        wrapper.0
+    }
+}
+impl ::core::convert::AsRef<::buffa::OwnedView<FilePartView<'static>>>
+for FilePartOwnedView {
+    fn as_ref(&self) -> &::buffa::OwnedView<FilePartView<'static>> {
+        &self.0
+    }
+}
+impl ::buffa::HasMessageView for super::super::FilePart {
+    type View<'a> = FilePartView<'a>;
+    type ViewHandle = FilePartOwnedView;
+}
+impl ::serde::Serialize for FilePartOwnedView {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(&self.0, __s)
+    }
+}
+/// What the first part of a file says about the whole file.
+#[derive(Clone, Debug, Default)]
+pub struct FileHeadView<'a> {
+    /// Kind of file, as the operation that takes it lists them.
+    ///
+    /// Field 1: `kind`
+    pub kind: &'a str,
+    /// Media type, such as "image/jpeg".
+    ///
+    /// Field 2: `media_type`
+    pub media_type: &'a str,
+    /// Size of the whole file in bytes.
+    ///
+    /// Field 3: `size_bytes`
+    pub size_bytes: u64,
+    /// SHA-256 of the whole file in lower-case hexadecimal.
+    ///
+    /// Field 4: `sha256`
+    pub sha256: &'a str,
+    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::buffa::MessageView<'a> for FileHeadView<'a> {
+    type Owned = super::super::FileHead;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.kind = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.media_type = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.size_bytes = ::buffa::types::decode_uint64(&mut cur)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.sha256 = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                let span_len = before_tag.len() - cur.len();
+                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<super::super::FileHead, ::buffa::DecodeError> {
+        self.to_owned_from_source(None)
+    }
+    #[allow(clippy::useless_conversion, clippy::needless_update)]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<super::super::FileHead, ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        ::core::result::Result::Ok(super::super::FileHead {
+            kind: self.kind.to_string(),
+            media_type: self.media_type.to_string(),
+            size_bytes: self.size_bytes,
+            sha256: self.sha256.to_string(),
+            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
+            ..::core::default::Default::default()
+        })
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for FileHeadView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        if !self.kind.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.kind) as u64;
+        }
+        if !self.media_type.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.media_type) as u64;
+        }
+        if self.size_bytes != 0u64 {
+            size += 1u64 + ::buffa::types::uint64_encoded_len(self.size_bytes) as u64;
+        }
+        if !self.sha256.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.sha256) as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        if !self.kind.is_empty() {
+            ::buffa::types::put_string_field(1u32, &self.kind, buf);
+        }
+        if !self.media_type.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.media_type, buf);
+        }
+        if self.size_bytes != 0u64 {
+            ::buffa::types::put_uint64_field(3u32, self.size_bytes, buf);
+        }
+        if !self.sha256.is_empty() {
+            ::buffa::types::put_string_field(4u32, &self.sha256, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+}
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for FileHeadView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.kind) {
+            __map.serialize_entry("kind", self.kind)?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.media_type) {
+            __map.serialize_entry("mediaType", self.media_type)?;
+        }
+        if !::buffa::json_helpers::skip_if::is_zero_u64(&self.size_bytes) {
+            __map
+                .serialize_entry(
+                    "sizeBytes",
+                    &::buffa::json_helpers::ProtoJson(&self.size_bytes),
+                )?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.sha256) {
+            __map.serialize_entry("sha256", self.sha256)?;
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for FileHeadView<'a> {
+    const PACKAGE: &'static str = "wallet.v1";
+    const NAME: &'static str = "FileHead";
+    const FULL_NAME: &'static str = "wallet.v1.FileHead";
+    const TYPE_URL: &'static str = "type.googleapis.com/wallet.v1.FileHead";
+}
+::buffa::impl_default_view_instance!(FileHeadView);
+::buffa::impl_view_reborrow!(FileHeadView);
+/** Self-contained, `'static` owned view of a `FileHead` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`FileHeadView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`FileHeadView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+#[derive(Clone, Debug)]
+pub struct FileHeadOwnedView(::buffa::OwnedView<FileHeadView<'static>>);
+impl FileHeadOwnedView {
+    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+    ///
+    /// The view borrows directly from the buffer's data; the buffer is
+    /// retained inside the returned handle.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+    /// protobuf data.
+    pub fn decode(
+        bytes: ::buffa::bytes::Bytes,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(FileHeadOwnedView(::buffa::OwnedView::decode(bytes)?))
+    }
+    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+    /// max message size).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+    /// exceeds the configured limits.
+    pub fn decode_with_options(
+        bytes: ::buffa::bytes::Bytes,
+        opts: &::buffa::DecodeOptions,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            FileHeadOwnedView(::buffa::OwnedView::decode_with_options(bytes, opts)?),
+        )
+    }
+    /// Build from an owned message via an encode → decode round-trip.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+    /// message's encoded size exceeds the 2 GiB protobuf limit, or
+    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+    /// somehow invalid (should not happen for well-formed messages).
+    pub fn from_owned(
+        msg: &super::super::FileHead,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            FileHeadOwnedView(::buffa::OwnedView::from_owned(msg)?),
+        )
+    }
+    /// Borrow the full [`FileHeadView`] with its lifetime tied to `&self`.
+    #[must_use]
+    pub fn view(&self) -> &FileHeadView<'_> {
+        self.0.reborrow()
+    }
+    /// Convert to the owned message type.
+    ///
+    /// Infallible: this type's constructors wire-decode their
+    /// buffer, and a view produced by wire decoding always
+    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+    /// whose contract also governs handles converted from a raw
+    /// [`::buffa::OwnedView`].
+    #[must_use]
+    pub fn to_owned_message(&self) -> super::super::FileHead {
+        self.0.to_owned_message()
+    }
+    /// The underlying bytes buffer.
+    #[must_use]
+    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+        self.0.bytes()
+    }
+    /// Consume the handle, returning the underlying bytes buffer.
+    #[must_use]
+    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+        self.0.into_bytes()
+    }
+    /// Kind of file, as the operation that takes it lists them.
+    ///
+    /// Field 1: `kind`
+    #[must_use]
+    pub fn kind(&self) -> &'_ str {
+        self.0.reborrow().kind
+    }
+    /// Media type, such as "image/jpeg".
+    ///
+    /// Field 2: `media_type`
+    #[must_use]
+    pub fn media_type(&self) -> &'_ str {
+        self.0.reborrow().media_type
+    }
+    /// Size of the whole file in bytes.
+    ///
+    /// Field 3: `size_bytes`
+    #[must_use]
+    pub fn size_bytes(&self) -> u64 {
+        self.0.reborrow().size_bytes
+    }
+    /// SHA-256 of the whole file in lower-case hexadecimal.
+    ///
+    /// Field 4: `sha256`
+    #[must_use]
+    pub fn sha256(&self) -> &'_ str {
+        self.0.reborrow().sha256
+    }
+}
+impl ::core::convert::From<::buffa::OwnedView<FileHeadView<'static>>>
+for FileHeadOwnedView {
+    fn from(inner: ::buffa::OwnedView<FileHeadView<'static>>) -> Self {
+        FileHeadOwnedView(inner)
+    }
+}
+impl ::core::convert::From<FileHeadOwnedView>
+for ::buffa::OwnedView<FileHeadView<'static>> {
+    fn from(wrapper: FileHeadOwnedView) -> Self {
+        wrapper.0
+    }
+}
+impl ::core::convert::AsRef<::buffa::OwnedView<FileHeadView<'static>>>
+for FileHeadOwnedView {
+    fn as_ref(&self) -> &::buffa::OwnedView<FileHeadView<'static>> {
+        &self.0
+    }
+}
+impl ::buffa::HasMessageView for super::super::FileHead {
+    type View<'a> = FileHeadView<'a>;
+    type ViewHandle = FileHeadOwnedView;
+}
+impl ::serde::Serialize for FileHeadOwnedView {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(&self.0, __s)
+    }
+}
+/// The confirmation of one content by a person (contracts/proofs.md §2.2). Bytes
+/// are Base64. Whoever acts on it computes the content again and checks all of
+/// it; no part relies on the check of another.
+#[derive(Clone, Debug, Default)]
+pub struct ConfirmationView<'a> {
+    /// How the person has confirmed.
+    ///
+    /// Field 1: `method`
+    pub method: ::buffa::EnumValue<super::super::ConfirmationMethod>,
+    /// The exact bytes of the content that were confirmed.
+    ///
+    /// Field 2: `content`
+    pub content: &'a str,
+    /// The exact bytes of release, language and digest of the lines shown.
+    ///
+    /// Field 3: `shown`
+    pub shown: &'a str,
+    /// 32 bytes that tie the signature to one cell and to this purpose.
+    ///
+    /// Field 4: `challenge`
+    pub challenge: &'a str,
+    /// 64 bytes, ES256 over the signed bytes. Empty on USSD.
+    ///
+    /// Field 5: `signature`
+    pub signature: &'a str,
+    /// Thumbprint (RFC 7638) of the key that signed.
+    ///
+    /// Field 6: `key`
+    pub key: &'a str,
+    /// Device ID of the platform.
+    ///
+    /// Field 7: `device`
+    pub device: &'a str,
+    /// With the method PIN: the statement of the PIN service.
+    ///
+    /// Field 8: `pin_proof`
+    pub pin_proof: &'a str,
+    pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
+}
+impl<'a> ::buffa::MessageView<'a> for ConfirmationView<'a> {
+    type Owned = super::super::Confirmation;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.method = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.content = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.shown = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            4u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.challenge = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            5u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.signature = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.key = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            7u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.device = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            8u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.pin_proof = ::buffa::types::borrow_str(&mut cur)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
+                let span_len = before_tag.len() - cur.len();
+                view.__buffa_unknown_fields.push_record(before_tag, span_len, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<super::super::Confirmation, ::buffa::DecodeError> {
+        self.to_owned_from_source(None)
+    }
+    #[allow(clippy::useless_conversion, clippy::needless_update)]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<super::super::Confirmation, ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        ::core::result::Result::Ok(super::super::Confirmation {
+            method: self.method,
+            content: self.content.to_string(),
+            shown: self.shown.to_string(),
+            challenge: self.challenge.to_string(),
+            signature: self.signature.to_string(),
+            key: self.key.to_string(),
+            device: self.device.to_string(),
+            pin_proof: self.pin_proof.to_string(),
+            __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
+            ..::core::default::Default::default()
+        })
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for ConfirmationView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        {
+            let val = self.method.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        if !self.content.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.content) as u64;
+        }
+        if !self.shown.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.shown) as u64;
+        }
+        if !self.challenge.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.challenge) as u64;
+        }
+        if !self.signature.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.signature) as u64;
+        }
+        if !self.key.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.key) as u64;
+        }
+        if !self.device.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.device) as u64;
+        }
+        if !self.pin_proof.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.pin_proof) as u64;
+        }
+        size += self.__buffa_unknown_fields.encoded_len() as u64;
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        {
+            let val = self.method.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(1u32, val, buf);
+            }
+        }
+        if !self.content.is_empty() {
+            ::buffa::types::put_string_field(2u32, &self.content, buf);
+        }
+        if !self.shown.is_empty() {
+            ::buffa::types::put_string_field(3u32, &self.shown, buf);
+        }
+        if !self.challenge.is_empty() {
+            ::buffa::types::put_string_field(4u32, &self.challenge, buf);
+        }
+        if !self.signature.is_empty() {
+            ::buffa::types::put_string_field(5u32, &self.signature, buf);
+        }
+        if !self.key.is_empty() {
+            ::buffa::types::put_string_field(6u32, &self.key, buf);
+        }
+        if !self.device.is_empty() {
+            ::buffa::types::put_string_field(7u32, &self.device, buf);
+        }
+        if !self.pin_proof.is_empty() {
+            ::buffa::types::put_string_field(8u32, &self.pin_proof, buf);
+        }
+        self.__buffa_unknown_fields.write_to(buf);
+    }
+}
+/// Serializes this view as protobuf JSON.
+///
+/// Implicit-presence fields with default values are omitted, `required`
+/// fields are always emitted, explicit-presence (`optional`) fields are
+/// emitted only when set, bytes fields are base64-encoded, and enum
+/// values are their proto name strings.
+///
+/// This impl uses `serialize_map(None)` because the number of emitted
+/// fields depends on default-omission rules; serializers that require
+/// known map lengths (e.g. `bincode`) will return a runtime error.
+/// Use the owned message type for those formats.
+impl<'__a> ::serde::Serialize for ConfirmationView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        use ::serde::ser::SerializeMap as _;
+        let mut __map = __s.serialize_map(::core::option::Option::None)?;
+        if !::buffa::json_helpers::skip_if::is_default_enum_value(&self.method) {
+            __map.serialize_entry("method", &self.method)?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.content) {
+            __map.serialize_entry("content", self.content)?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.shown) {
+            __map.serialize_entry("shown", self.shown)?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.challenge) {
+            __map.serialize_entry("challenge", self.challenge)?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.signature) {
+            __map.serialize_entry("signature", self.signature)?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.key) {
+            __map.serialize_entry("key", self.key)?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.device) {
+            __map.serialize_entry("device", self.device)?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.pin_proof) {
+            __map.serialize_entry("pinProof", self.pin_proof)?;
+        }
+        __map.end()
+    }
+}
+impl<'a> ::buffa::MessageName for ConfirmationView<'a> {
+    const PACKAGE: &'static str = "wallet.v1";
+    const NAME: &'static str = "Confirmation";
+    const FULL_NAME: &'static str = "wallet.v1.Confirmation";
+    const TYPE_URL: &'static str = "type.googleapis.com/wallet.v1.Confirmation";
+}
+::buffa::impl_default_view_instance!(ConfirmationView);
+::buffa::impl_view_reborrow!(ConfirmationView);
+/** Self-contained, `'static` owned view of a `Confirmation` message.
+
+ Wraps [`::buffa::OwnedView`]`<`[`ConfirmationView`]`<'static>>`: the decoded view and the [`::buffa::bytes::Bytes`] buffer it borrows from travel together, so the handle is `'static` and `Send + Sync` — suitable for async handlers, spawned tasks, and anywhere a `'static` bound is required.
+
+ Field accessors return borrows tied to `&self`. Use [`Self::view`] to get the full [`ConfirmationView`] when you need struct patterns, iteration helpers, or to pass the view to lifetime-parameterised code.*/
+#[derive(Clone, Debug)]
+pub struct ConfirmationOwnedView(::buffa::OwnedView<ConfirmationView<'static>>);
+impl ConfirmationOwnedView {
+    /// Decode an owned view from a [`::buffa::bytes::Bytes`] buffer.
+    ///
+    /// The view borrows directly from the buffer's data; the buffer is
+    /// retained inside the returned handle.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer contains invalid
+    /// protobuf data.
+    pub fn decode(
+        bytes: ::buffa::bytes::Bytes,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ConfirmationOwnedView(::buffa::OwnedView::decode(bytes)?),
+        )
+    }
+    /// Decode with custom [`::buffa::DecodeOptions`] (recursion limit,
+    /// max message size).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError`] if the buffer is invalid or
+    /// exceeds the configured limits.
+    pub fn decode_with_options(
+        bytes: ::buffa::bytes::Bytes,
+        opts: &::buffa::DecodeOptions,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ConfirmationOwnedView(::buffa::OwnedView::decode_with_options(bytes, opts)?),
+        )
+    }
+    /// Build from an owned message via an encode → decode round-trip.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`::buffa::DecodeError::MessageTooLarge`] if the
+    /// message's encoded size exceeds the 2 GiB protobuf limit, or
+    /// another [`::buffa::DecodeError`] if the re-encoded bytes are
+    /// somehow invalid (should not happen for well-formed messages).
+    pub fn from_owned(
+        msg: &super::super::Confirmation,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        ::core::result::Result::Ok(
+            ConfirmationOwnedView(::buffa::OwnedView::from_owned(msg)?),
+        )
+    }
+    /// Borrow the full [`ConfirmationView`] with its lifetime tied to `&self`.
+    #[must_use]
+    pub fn view(&self) -> &ConfirmationView<'_> {
+        self.0.reborrow()
+    }
+    /// Convert to the owned message type.
+    ///
+    /// Infallible: this type's constructors wire-decode their
+    /// buffer, and a view produced by wire decoding always
+    /// converts. Delegates to [`::buffa::OwnedView::to_owned_message`],
+    /// whose contract also governs handles converted from a raw
+    /// [`::buffa::OwnedView`].
+    #[must_use]
+    pub fn to_owned_message(&self) -> super::super::Confirmation {
+        self.0.to_owned_message()
+    }
+    /// The underlying bytes buffer.
+    #[must_use]
+    pub fn bytes(&self) -> &::buffa::bytes::Bytes {
+        self.0.bytes()
+    }
+    /// Consume the handle, returning the underlying bytes buffer.
+    #[must_use]
+    pub fn into_bytes(self) -> ::buffa::bytes::Bytes {
+        self.0.into_bytes()
+    }
+    /// How the person has confirmed.
+    ///
+    /// Field 1: `method`
+    #[must_use]
+    pub fn method(&self) -> ::buffa::EnumValue<super::super::ConfirmationMethod> {
+        self.0.reborrow().method
+    }
+    /// The exact bytes of the content that were confirmed.
+    ///
+    /// Field 2: `content`
+    #[must_use]
+    pub fn content(&self) -> &'_ str {
+        self.0.reborrow().content
+    }
+    /// The exact bytes of release, language and digest of the lines shown.
+    ///
+    /// Field 3: `shown`
+    #[must_use]
+    pub fn shown(&self) -> &'_ str {
+        self.0.reborrow().shown
+    }
+    /// 32 bytes that tie the signature to one cell and to this purpose.
+    ///
+    /// Field 4: `challenge`
+    #[must_use]
+    pub fn challenge(&self) -> &'_ str {
+        self.0.reborrow().challenge
+    }
+    /// 64 bytes, ES256 over the signed bytes. Empty on USSD.
+    ///
+    /// Field 5: `signature`
+    #[must_use]
+    pub fn signature(&self) -> &'_ str {
+        self.0.reborrow().signature
+    }
+    /// Thumbprint (RFC 7638) of the key that signed.
+    ///
+    /// Field 6: `key`
+    #[must_use]
+    pub fn key(&self) -> &'_ str {
+        self.0.reborrow().key
+    }
+    /// Device ID of the platform.
+    ///
+    /// Field 7: `device`
+    #[must_use]
+    pub fn device(&self) -> &'_ str {
+        self.0.reborrow().device
+    }
+    /// With the method PIN: the statement of the PIN service.
+    ///
+    /// Field 8: `pin_proof`
+    #[must_use]
+    pub fn pin_proof(&self) -> &'_ str {
+        self.0.reborrow().pin_proof
+    }
+}
+impl ::core::convert::From<::buffa::OwnedView<ConfirmationView<'static>>>
+for ConfirmationOwnedView {
+    fn from(inner: ::buffa::OwnedView<ConfirmationView<'static>>) -> Self {
+        ConfirmationOwnedView(inner)
+    }
+}
+impl ::core::convert::From<ConfirmationOwnedView>
+for ::buffa::OwnedView<ConfirmationView<'static>> {
+    fn from(wrapper: ConfirmationOwnedView) -> Self {
+        wrapper.0
+    }
+}
+impl ::core::convert::AsRef<::buffa::OwnedView<ConfirmationView<'static>>>
+for ConfirmationOwnedView {
+    fn as_ref(&self) -> &::buffa::OwnedView<ConfirmationView<'static>> {
+        &self.0
+    }
+}
+impl ::buffa::HasMessageView for super::super::Confirmation {
+    type View<'a> = ConfirmationView<'a>;
+    type ViewHandle = ConfirmationOwnedView;
+}
+impl ::serde::Serialize for ConfirmationOwnedView {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        __s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(&self.0, __s)
+    }
+}

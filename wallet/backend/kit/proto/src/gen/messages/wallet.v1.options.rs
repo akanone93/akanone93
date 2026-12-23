@@ -572,17 +572,30 @@ pub struct Declaration {
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
     )]
     pub effect: ::buffa::EnumValue<Effect>,
-    /// What a person confirms (contracts/proofs.md §2.1): `payment` where the act
-    /// follows from the movement type, another act of the list, or
-    /// `change:<subject>:<type>`; empty where no person approves.
+    /// What a person confirms (contracts/proofs.md §2.1), each act that is
+    /// accepted: `payment` where the act follows from the movement type, another
+    /// act of the list, or `change:<subject>:<type>`; empty where no person
+    /// approves.
     ///
     /// Field 8: `act`
     #[serde(
         rename = "act",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_vec",
+        deserialize_with = "::buffa::json_helpers::null_as_default"
+    )]
+    pub act: ::buffa::alloc::vec::Vec<::buffa::alloc::string::String>,
+    /// For an operation that only modules call: the field of the request, of the
+    /// type Confirmation, that carries the confirmation of a person which the
+    /// module hands on. It is checked as if the person had called. Empty
+    /// everywhere else.
+    ///
+    /// Field 9: `confirmation`
+    #[serde(
+        rename = "confirmation",
         with = "::buffa::json_helpers::proto_string",
         skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_str"
     )]
-    pub act: ::buffa::alloc::string::String,
+    pub confirmation: ::buffa::alloc::string::String,
     #[serde(skip)]
     #[doc(hidden)]
     pub __buffa_unknown_fields: ::buffa::UnknownFields,
@@ -598,6 +611,7 @@ impl ::core::fmt::Debug for Declaration {
             .field("steps", &self.steps)
             .field("effect", &self.effect)
             .field("act", &self.act)
+            .field("confirmation", &self.confirmation)
             .finish()
     }
 }
@@ -690,8 +704,11 @@ impl ::buffa::Message for Declaration {
                 size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
             }
         }
-        if !self.act.is_empty() {
-            size += 1u64 + ::buffa::types::string_encoded_len(&self.act) as u64;
+        for v in &self.act {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if !self.confirmation.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.confirmation) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -733,8 +750,11 @@ impl ::buffa::Message for Declaration {
                 ::buffa::types::put_int32_field(7u32, val, buf);
             }
         }
-        if !self.act.is_empty() {
-            ::buffa::types::put_string_field(8u32, &self.act, buf);
+        for v in &self.act {
+            ::buffa::types::put_string_field(8u32, v, buf);
+        }
+        if !self.confirmation.is_empty() {
+            ::buffa::types::put_string_field(9u32, &self.confirmation, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -824,7 +844,18 @@ impl ::buffa::Message for Declaration {
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                ::buffa::types::merge_string(&mut self.act, buf)?;
+                let __elem = ::buffa::types::decode_string(buf)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                self.act.push(__elem);
+            }
+            9u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                ::buffa::types::merge_string(&mut self.confirmation, buf)?;
             }
             _ => {
                 self.__buffa_unknown_fields
@@ -842,6 +873,7 @@ impl ::buffa::Message for Declaration {
         self.steps.clear();
         self.effect = ::buffa::EnumValue::from(0);
         self.act.clear();
+        self.confirmation.clear();
         self.__buffa_unknown_fields.clear();
     }
 }

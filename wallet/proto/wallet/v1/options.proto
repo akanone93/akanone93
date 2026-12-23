@@ -67,10 +67,16 @@ message Declaration {
   repeated string steps = 6;
   // What the operation does.
   Effect effect = 7;
-  // What a person confirms (contracts/proofs.md §2.1): `payment` where the act
-  // follows from the movement type, another act of the list, or
-  // `change:<subject>:<type>`; empty where no person approves.
-  string act = 8;
+  // What a person confirms (contracts/proofs.md §2.1), each act that is
+  // accepted: `payment` where the act follows from the movement type, another
+  // act of the list, or `change:<subject>:<type>`; empty where no person
+  // approves.
+  repeated string act = 8;
+  // For an operation that only modules call: the field of the request, of the
+  // type Confirmation, that carries the confirmation of a person which the
+  // module hands on. It is checked as if the person had called. Empty
+  // everywhere else.
+  string confirmation = 9;
 }
 
 extend google.protobuf.MethodOptions {

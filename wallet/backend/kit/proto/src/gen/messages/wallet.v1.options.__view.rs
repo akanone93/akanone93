@@ -33,12 +33,20 @@ pub struct DeclarationView<'a> {
     ///
     /// Field 7: `effect`
     pub effect: ::buffa::EnumValue<super::super::Effect>,
-    /// What a person confirms (contracts/proofs.md §2.1): `payment` where the act
-    /// follows from the movement type, another act of the list, or
-    /// `change:<subject>:<type>`; empty where no person approves.
+    /// What a person confirms (contracts/proofs.md §2.1), each act that is
+    /// accepted: `payment` where the act follows from the movement type, another
+    /// act of the list, or `change:<subject>:<type>`; empty where no person
+    /// approves.
     ///
     /// Field 8: `act`
-    pub act: &'a str,
+    pub act: ::buffa::RepeatedView<'a, &'a str>,
+    /// For an operation that only modules call: the field of the request, of the
+    /// type Confirmation, that carries the confirmation of a person which the
+    /// module hands on. It is checked as if the person had called. Empty
+    /// everywhere else.
+    ///
+    /// Field 9: `confirmation`
+    pub confirmation: &'a str,
     pub __buffa_unknown_fields: ::buffa::UnknownFieldsView<'a>,
 }
 impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
@@ -119,12 +127,12 @@ impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
                     ::buffa::types::decode_int32(&mut cur)?,
                 );
             }
-            8u32 => {
+            9u32 => {
                 ::buffa::encoding::check_wire_type(
                     tag,
                     ::buffa::encoding::WireType::LengthDelimited,
                 )?;
-                view.act = ::buffa::types::borrow_str(&mut cur)?;
+                view.confirmation = ::buffa::types::borrow_str(&mut cur)?;
             }
             6u32 => {
                 ::buffa::encoding::check_wire_type(
@@ -136,6 +144,17 @@ impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
                     ::buffa::__private::element_footprint(&__elem),
                 )?;
                 view.steps.push(__elem);
+            }
+            8u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __elem = ::buffa::types::borrow_str(&mut cur)?;
+                ctx.register_element_memory(
+                    ::buffa::__private::element_footprint(&__elem),
+                )?;
+                view.act.push(__elem);
             }
             _ => {
                 ::buffa::encoding::skip_field_depth(tag, &mut cur, ctx.depth())?;
@@ -166,7 +185,8 @@ impl<'a> ::buffa::MessageView<'a> for DeclarationView<'a> {
             approval: self.approval,
             steps: self.steps.iter().map(|s| s.to_string()).collect(),
             effect: self.effect,
-            act: self.act.to_string(),
+            act: self.act.iter().map(|s| s.to_string()).collect(),
+            confirmation: self.confirmation.to_string(),
             __buffa_unknown_fields: self.__buffa_unknown_fields.to_owned()?.into(),
             ..::core::default::Default::default()
         })
@@ -208,8 +228,11 @@ impl<'a> ::buffa::ViewEncode<'a> for DeclarationView<'a> {
                 size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
             }
         }
-        if !self.act.is_empty() {
-            size += 1u64 + ::buffa::types::string_encoded_len(&self.act) as u64;
+        for v in &self.act {
+            size += 1u64 + ::buffa::types::string_encoded_len(v) as u64;
+        }
+        if !self.confirmation.is_empty() {
+            size += 1u64 + ::buffa::types::string_encoded_len(&self.confirmation) as u64;
         }
         size += self.__buffa_unknown_fields.encoded_len() as u64;
         ::buffa::saturate_size(size)
@@ -252,8 +275,11 @@ impl<'a> ::buffa::ViewEncode<'a> for DeclarationView<'a> {
                 ::buffa::types::put_int32_field(7u32, val, buf);
             }
         }
-        if !self.act.is_empty() {
-            ::buffa::types::put_string_field(8u32, &self.act, buf);
+        for v in &self.act {
+            ::buffa::types::put_string_field(8u32, v, buf);
+        }
+        if !self.confirmation.is_empty() {
+            ::buffa::types::put_string_field(9u32, &self.confirmation, buf);
         }
         self.__buffa_unknown_fields.write_to(buf);
     }
@@ -297,8 +323,11 @@ impl<'__a> ::serde::Serialize for DeclarationView<'__a> {
         if !::buffa::json_helpers::skip_if::is_default_enum_value(&self.effect) {
             __map.serialize_entry("effect", &self.effect)?;
         }
-        if !::buffa::json_helpers::skip_if::is_empty_str(self.act) {
-            __map.serialize_entry("act", self.act)?;
+        if !self.act.is_empty() {
+            __map.serialize_entry("act", &*self.act)?;
+        }
+        if !::buffa::json_helpers::skip_if::is_empty_str(self.confirmation) {
+            __map.serialize_entry("confirmation", self.confirmation)?;
         }
         __map.end()
     }
@@ -440,14 +469,25 @@ impl DeclarationOwnedView {
     pub fn effect(&self) -> ::buffa::EnumValue<super::super::Effect> {
         self.0.reborrow().effect
     }
-    /// What a person confirms (contracts/proofs.md §2.1): `payment` where the act
-    /// follows from the movement type, another act of the list, or
-    /// `change:<subject>:<type>`; empty where no person approves.
+    /// What a person confirms (contracts/proofs.md §2.1), each act that is
+    /// accepted: `payment` where the act follows from the movement type, another
+    /// act of the list, or `change:<subject>:<type>`; empty where no person
+    /// approves.
     ///
     /// Field 8: `act`
     #[must_use]
-    pub fn act(&self) -> &'_ str {
-        self.0.reborrow().act
+    pub fn act(&self) -> &::buffa::RepeatedView<'_, &'_ str> {
+        &self.0.reborrow().act
+    }
+    /// For an operation that only modules call: the field of the request, of the
+    /// type Confirmation, that carries the confirmation of a person which the
+    /// module hands on. It is checked as if the person had called. Empty
+    /// everywhere else.
+    ///
+    /// Field 9: `confirmation`
+    #[must_use]
+    pub fn confirmation(&self) -> &'_ str {
+        self.0.reborrow().confirmation
     }
 }
 impl ::core::convert::From<::buffa::OwnedView<DeclarationView<'static>>>
