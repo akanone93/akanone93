@@ -502,6 +502,12 @@ msgstr "{d, select, none {No line} underline {Underline} lineThrough {Strikethro
 msgid "layout.distributionOf"
 msgstr "{d, select, packed {Packed} spaceBetween {Space between} spaceAround {Space around} spaceEvenly {Space evenly} other {Packed}}"
 
+#. How long a data class is kept, under the heading 'Kept for'.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.keptFor"
+msgstr "{days, plural, =0 {No limit} one {# day} other {# days}}"
+
 #. An option of the Delivery choice: 'With the release' downloads the file with every sync; 'On demand' downloads it from Plux storage the first time a widget shows it.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -825,6 +831,12 @@ msgstr "{kind, select, roundedRectangle {Rounded rectangle} stadium {Pill} circl
 #: apps/web/src/features/panels/motion-panel.messages.ts
 msgid "motion.reduceKind"
 msgstr "{kind, select, skip {Skip} shorten {Shorten} ignore {Play as declared} other {Default}}"
+
+#. Where a device keeps its private key. StrongBox and Secure Enclave are product names.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.keyStorageOf"
+msgstr "{kind, select, software {Software, readable by the app} tee {Trusted execution environment (TEE)} strongbox {StrongBox secure element} secureEnclave {Secure Enclave} other {Not known}}"
 
 #. The kind of an audit export destination; the protocol names stay as they are.
 #. js-lingui-explicit-id
@@ -1581,6 +1593,24 @@ msgstr "{type} selected"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.limits.usage-text"
 msgstr "{used} of {limit}"
+
+#. State of the installation's enterprise licence.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.licenseStateOf"
+msgstr "{value, select, absent {No licence} valid {Valid} grace {Expired, still accepted for a grace period} expired {Expired} invalid {Not valid} other {{value}}}"
+
+#. The kinds of data a retention period is set for; rollups are the totals computed from raw events.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.dataClass"
+msgstr "{value, select, raw_events {Raw events} rollups {Rollups} audit_production {Production audit log} other {{value}}}"
+
+#. State of a change of a retention period.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.retentionState"
+msgstr "{value, select, scheduled {Scheduled} applied {Applied} cancelled {Cancelled} other {{value}}}"
 
 #. An image's size in pixels.
 #. js-lingui-explicit-id
@@ -3782,6 +3812,12 @@ msgstr "Assurance level of the operation"
 msgid "home.pulse.label"
 msgstr "At a glance"
 
+#. Help text under the new-password field, shown before anything is typed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.password-rule"
+msgstr "At least 12 characters."
+
 #. Badge on a limit whose usage has reached the limit in force.
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
@@ -4153,12 +4189,6 @@ msgstr "Brand name"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.brandsHeading"
 msgstr "Brand overlays"
-
-#. Title of the dialog asking why emergency access is used.
-#. js-lingui-explicit-id
-#: apps/web/src/components/dialogs/dialogs.messages.ts
-msgid "dialog.justification.title"
-msgstr "Break-glass justification"
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/notifications/notification-kinds.ts
@@ -6477,14 +6507,8 @@ msgstr "Day"
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
-msgid "admin.colDays"
-msgstr "Days"
-
-#. Text in the organisation administration area.
-#. js-lingui-explicit-id
-#: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.setDays"
-msgstr "Days to keep"
+msgstr "Days to keep (0: no limit)"
 
 #. Button in the right panel that opens the DB schema designer.
 #. js-lingui-explicit-id
@@ -9640,6 +9664,12 @@ msgstr "Go to home"
 msgid "cmd.nav.profile"
 msgstr "Go to profile"
 
+#. Link to the sign-in page, shown once the invitation is accepted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.sign-in"
+msgstr "Go to sign-in"
+
 #. Link on the page shown for an address no page answers.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/shell-chrome.messages.ts
@@ -10546,6 +10576,12 @@ msgstr "Installation audit chain"
 msgid "installation.healthTitle"
 msgstr "Installation health"
 
+#. Label of the number of the release a device runs.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.installedRelease"
+msgstr "Installed release"
+
 #. Heading: the selected widget is an instance of this component.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/instance-card.messages.ts
@@ -10986,6 +11022,12 @@ msgstr "Keep request"
 msgid "editor.conflict.would-drop"
 msgstr "Keeping yours cannot apply these changes"
 
+#. Column heading over how long a data class is kept; the cells read '395 days' or 'No limit'.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.colDays"
+msgstr "Kept for"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -11320,7 +11362,7 @@ msgstr "Largest asset file"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.crashFreeDrop"
-msgstr "Largest drop in crash-free sessions (basis points, 0: off)"
+msgstr "Largest drop in crash-free sessions (%, 0: off)"
 
 #. Label of the switch that reverses the sort order.
 #. js-lingui-explicit-id
@@ -11338,25 +11380,25 @@ msgstr "Largest plugin bundle"
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.actionErrorRateIncrease"
-msgstr "Largest rise in action error rate (basis points, 0: off)"
+msgstr "Largest rise in action error rate (%, 0: off)"
 
 #. Label of the error rate threshold.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.errorRateIncrease"
-msgstr "Largest rise in error rate (basis points, 0: off)"
+msgstr "Largest rise in error rate (%, 0: off)"
 
 #. Label of the function error rate threshold.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.functionErrorRateIncrease"
-msgstr "Largest rise in function error rate (basis points, 0: off)"
+msgstr "Largest rise in function error rate (%, 0: off)"
 
 #. Label of the custom gate threshold.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.customMax"
-msgstr "Largest rise per session (basis points)"
+msgstr "Largest rise per session (%)"
 
 #. Sort option: newest publish first.
 #. js-lingui-explicit-id
@@ -14117,6 +14159,12 @@ msgstr "None"
 msgid "shell.router.none"
 msgstr "None"
 
+#. Shown for a device that has no release installed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.noRelease"
+msgstr "None"
+
 #. Shown for an empty list.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -14872,6 +14920,12 @@ msgstr "Open another plugin?"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.card.open-canvas"
 msgstr "Open app"
+
+#. Link after a text that says a change waits for approval; opens the app's approval requests.
+#. js-lingui-explicit-id
+#: apps/web/src/components/refusal.messages.ts
+msgid "refusal.approvals-link"
+msgstr "Open Approvals"
 
 #. Command title.
 #. js-lingui-explicit-id
@@ -18214,6 +18268,12 @@ msgstr "Revoked"
 msgid "admin.stateRevoked"
 msgstr "Revoked"
 
+#. Label of the time a device was revoked.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.revokedAt"
+msgstr "Revoked on"
+
 #. Edge inset on the right.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/panels.messages.ts
@@ -20012,6 +20072,12 @@ msgstr "Sign in again"
 #: apps/web/src/components/dialogs/dialogs.messages.ts
 msgid "dialog.signedout.signin"
 msgstr "Sign in again"
+
+#. Under the heading 'Your account is ready'; {email} is the address the person was invited with.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.done-text"
+msgstr "Sign in as {email} with the password you just chose."
 
 #. Command title.
 #. js-lingui-explicit-id
@@ -24940,6 +25006,12 @@ msgstr "Version"
 msgid "gateway.col.version"
 msgstr "Version"
 
+#. Column heading over the version of a function, or of a library it is built with.
+#. js-lingui-explicit-id
+#: apps/web/src/features/functions/functions.messages.ts
+msgid "functions.colOneVersion"
+msgstr "Version"
+
 #. Label of the field that holds a collection's schema version.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
@@ -25702,11 +25774,23 @@ msgstr "You need the permission to manage policies."
 msgid "lock.lost.title"
 msgstr "You no longer hold the editing lock"
 
+#. Under the heading of the invitation page. The page does not know the address or the organisation.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.intro"
+msgstr "You were invited to Plux Studio. Choose your name and a password. You then sign in with that password and the email address you were invited with."
+
 #. Example shown inside the empty email field of the sign-in page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.field.email-placeholder"
 msgstr "you@company.com"
+
+#. Heading of the invitation page once the invitation is accepted.
+#. js-lingui-explicit-id
+#: apps/web/src/features/auth/auth.messages.ts
+msgid "auth.invite.done"
+msgstr "Your account is ready"
 
 #. Caption under the profile heading.
 #. js-lingui-explicit-id

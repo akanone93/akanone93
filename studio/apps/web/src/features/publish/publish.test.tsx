@@ -362,10 +362,10 @@ describe("[STU-100] rollout plan form ([REL-050] to [REL-053])", () => {
     typeInto("Start (empty: at once)", 0, "2031-03-01T10:00");
     typeInto("End (empty: when complete)", 0, "2031-03-02T10:00");
     typeInto("Fewest sessions before a verdict", 0, "200");
-    typeInto("Largest drop in crash-free sessions (basis points, 0: off)", 0, "150");
+    typeInto("Largest drop in crash-free sessions (%, 0: off)", 0, "1.5");
     press("Add custom gate");
     typeInto("Event name", 0, "checkout_failed");
-    typeInto("Largest rise per session (basis points)", 0, "300");
+    typeInto("Largest rise per session (%)", 0, "3");
     press("Continue");
     await waitFor(() => expect(release.plan !== undefined).toBe(true));
     expect(release.plan).toEqual({
@@ -459,9 +459,7 @@ describe("[STU-100] rollout plan form ([REL-050] to [REL-053])", () => {
     expect((screen.getAllByLabelText("Share of devices (%)")[0] as HTMLInputElement).value).toBe("10");
     expect((screen.getAllByLabelText("Duration (minutes)")[0] as HTMLInputElement).value).toBe("120");
     expect((screen.getByLabelText("Comparison window (minutes, 0: six hours)") as HTMLInputElement).value).toBe("60");
-    expect((screen.getByLabelText("Largest rise in error rate (basis points, 0: off)") as HTMLInputElement).value).toBe(
-      "40",
-    );
+    expect((screen.getByLabelText("Largest rise in error rate (%, 0: off)") as HTMLInputElement).value).toBe("0.4");
     expect((screen.getAllByLabelText("Share of devices (%)")[0] as HTMLInputElement).readOnly).toBe(true);
     expect(screen.queryByRole("button", { name: "Add stage" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
