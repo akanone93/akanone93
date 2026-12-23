@@ -39,7 +39,7 @@ import {
   monthName,
   secondaryTitle,
 } from "./calendar.ts";
-import { chartDrawing } from "./scaled-parts.ts";
+import { chartDrawing, part } from "./scaled-parts.ts";
 import type { WidgetBuilder, WidgetContext, WidgetNode } from "./screen.ts";
 
 function text(node: WidgetNode, name: string): string | undefined {
@@ -149,12 +149,12 @@ function button(ctx: WidgetContext, kind: ButtonKind, label: string): RenderBox 
   });
 }
 
-/** One entry of a chart's key: a 10 px dot, 6 px, then the label in `bodySmall`. */
-function keyEntry(ctx: WidgetContext, label: string): RenderBox {
+/** One entry of a chart's key: a 10 px dot (`#dot<i>`), 6 px, then the label in `bodySmall`. */
+function keyEntry(node: WidgetNode, ctx: WidgetContext, label: string, index: number): RenderBox {
   return row(
     ctx,
     [
-      sized(10, 10),
+      part(node, ctx, `dot${index}`, sized(10, 10)),
       new RenderConstrainedBox({ additionalConstraints: BoxConstraints.tightFor({ width: 6 }) }),
       flexible(line(ctx, label, "bodySmall")),
     ],
@@ -163,7 +163,7 @@ function keyEntry(ctx: WidgetContext, label: string): RenderBox {
 }
 
 /** A chart's key: 8 below the drawing, its entries wrapping 16 apart and 4 between runs. */
-function key(ctx: WidgetContext, labels: string[]): RenderBox {
+function key(node: WidgetNode, ctx: WidgetContext, labels: string[]): RenderBox {
   return padded(
     ctx,
     EdgeInsets.only({ top: 8 }),
@@ -171,7 +171,7 @@ function key(ctx: WidgetContext, labels: string[]): RenderBox {
       spacing: 16,
       runSpacing: 4,
       textDirection: direction(ctx),
-      children: labels.map((label) => keyEntry(ctx, label)),
+      children: labels.map((label, i) => keyEntry(node, ctx, label, i)),
     }),
   );
 }
@@ -196,6 +196,7 @@ const lineChart: WidgetBuilder = (node, ctx) => {
       ...(series.length > 1
         ? [
             key(
+              node,
               ctx,
               series.map((s) => field(s, "name")),
             ),
@@ -211,8 +212,13 @@ const pieChart: WidgetBuilder = (node, ctx) =>
     node,
     column(ctx, [
       ...chartTitle(node, ctx, "title"),
-      new RenderPositionedBox({ alignment: Alignment.center, textDirection: direction(ctx), child: sized(180, 180) }),
+      new RenderPositionedBox({
+        alignment: Alignment.center,
+        textDirection: direction(ctx),
+        child: part(node, ctx, "drawing", sized(180, 180)),
+      }),
       key(
+        node,
         ctx,
         structs(node, "slices").map((s) => field(s, "label")),
       ),

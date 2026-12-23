@@ -29,7 +29,11 @@ const scaled = (ctx: WidgetContext): boolean => ctx.paint !== undefined && (ctx.
 
 const direction = (ctx: WidgetContext): TextDirection => ctx.textDirection ?? TextDirection.ltr;
 
-function part<T extends RenderBox>(node: WidgetNode, name: string, box: T): T {
+/** `box` as the part `<id>#<name>` of `node`, which its painter draws in: on a painted screen only. */
+export function part<T extends RenderBox>(node: WidgetNode, ctx: WidgetContext, name: string, box: T): T {
+  if (ctx.paint === undefined) {
+    return box;
+  }
   box.debugId = `${node.id}#${name}`;
   return box;
 }
@@ -44,27 +48,32 @@ function sized(width: number, height: number, child: RenderBox | null = null): R
 }
 
 /**
- * The drawing of a `BarChart` or `LineChart`, 220 high. At another text scale its foot holds `#axis`: as wide as the
+ * The drawing of a `BarChart` or `LineChart` (`#drawing`), 220 high. At another text scale its foot holds `#axis`: as wide as the
  * longest of the chart's labels and as high as one, both of which the runtime's painter fits its plot to.
  */
 export function chartDrawing(node: WidgetNode, ctx: WidgetContext): RenderBox {
   const given = node.props?.["labels"];
   const labels = Array.isArray(given) ? given.filter((l): l is string => typeof l === "string") : [];
   if (!scaled(ctx) || labels.length === 0) {
-    return sized(0, 220);
+    return part(node, ctx, "drawing", sized(0, 220));
   }
   const lines = labels.map((l) => line(ctx, l, "labelSmall", { maxLines: 1 }));
   const width = Math.max(...lines.map((l) => l.getMaxIntrinsicWidth(Number.POSITIVE_INFINITY)));
   const height = Math.max(...lines.map((l) => l.getMaxIntrinsicHeight(Number.POSITIVE_INFINITY)));
   const scale = lines[0]?.textScaler.textScaleFactor ?? 1;
-  const axis = part(node, "axis", new TextScaledBox(BoxConstraints.tightFor({ width, height }), scale));
-  return sized(0, 220, new RenderPositionedBox({ alignment: Alignment.bottomLeft, child: axis }));
+  const axis = part(node, ctx, "axis", new TextScaledBox(BoxConstraints.tightFor({ width, height }), scale));
+  return part(
+    node,
+    ctx,
+    "drawing",
+    sized(0, 220, new RenderPositionedBox({ alignment: Alignment.bottomLeft, child: axis })),
+  );
 }
 
 /** A key of a `SecurePinPad`, 80 by 60 whatever the text scale: `#key`, which says the scale its digit is drawn at. */
 export function pinKey(node: WidgetNode, ctx: WidgetContext): RenderBox {
   return scaled(ctx)
-    ? part(node, "key", new TextScaledBox(BoxConstraints.tightFor({ width: 80, height: 60 }), ctx.textScale ?? 1))
+    ? part(node, ctx, "key", new TextScaledBox(BoxConstraints.tightFor({ width: 80, height: 60 }), ctx.textScale ?? 1))
     : sized(80, 60);
 }
 
@@ -74,9 +83,9 @@ function pickerField(node: WidgetNode, ctx: WidgetContext): RenderBox {
   const field = buildInputDecorator({
     // A space keeps one line's height and draws nothing under the hint.
     input: new RenderEditableLine(line(ctx, " ", "bodyLarge")),
-    prefixIcon: decoratorIcon(part(node, "icon", sized(24, 24)), VisualDensity.standard),
+    prefixIcon: decoratorIcon(part(node, ctx, "icon", sized(24, 24)), VisualDensity.standard),
     suffixIcon: null,
-    hint: part(node, "hint", line(ctx, pickerHint(node.props ?? {}), "bodyLarge", options)),
+    hint: part(node, ctx, "hint", line(ctx, pickerHint(node.props ?? {}), "bodyLarge", options)),
     isEmpty: true,
     subtext: null,
     outline: false,
@@ -88,7 +97,7 @@ function pickerField(node: WidgetNode, ctx: WidgetContext): RenderBox {
     density: VisualDensity.standard,
     textDirection: direction(ctx),
   });
-  return part(node, "field", field);
+  return part(node, ctx, "field", field);
 }
 
 /** A picker's rows: a two-line list tile for each entry, the selected one with a check. */
@@ -97,16 +106,16 @@ function pickerRows(node: WidgetNode, ctx: WidgetContext): RenderBox[] {
   const kind = node.type === "CurrencyPicker" ? "currency" : "country";
   return pickerEntries(props, kind).map((entry, i) => {
     const tile = buildListTile({
-      leading: part(node, `lead${i}`, line(ctx, entry.lead, "labelSmall")),
-      title: part(node, `name${i}`, line(ctx, entry.name, "bodyLarge")),
-      subtitle: part(node, `code${i}`, line(ctx, entry.code, "bodyMedium")),
-      trailing: entry.code === props["value"] ? part(node, `check${i}`, sized(24, 24)) : null,
+      leading: part(node, ctx, `lead${i}`, line(ctx, entry.lead, "labelSmall")),
+      title: part(node, ctx, `name${i}`, line(ctx, entry.name, "bodyLarge")),
+      subtitle: part(node, ctx, `code${i}`, line(ctx, entry.code, "bodyMedium")),
+      trailing: entry.code === props["value"] ? part(node, ctx, `check${i}`, sized(24, 24)) : null,
       isDense: false,
       isThreeLine: false,
       visualDensity: VisualDensity.standard,
       textDirection: direction(ctx),
     });
-    return part(node, `row${i}`, tile);
+    return part(node, ctx, `row${i}`, tile);
   });
 }
 

@@ -596,6 +596,7 @@ const MEDIA_TYPES: ReadonlySet<string> = new Set([
   "LineChart",
   "Sparkline",
   "PieChart",
+  "StatusTimeline",
   "MapView",
   "OrderTrackerMap",
   "QrScanner",
@@ -639,8 +640,8 @@ function partsPaintOf(
   if (node.type === "SearchBar" || node.type === "SearchAnchor") {
     return searchBarPaint(node.props ?? {}, r, theme);
   }
-  const texts = { title: rectOf(`${node.id}#p0`), axis: rectOf(`${node.id}#axis`) };
-  return barPainters.get(node.type ?? "")?.(node, r, theme, rectOf) ?? mediaPaint(node, r, theme, texts);
+  const part = (name: string) => rectOf(`${node.id}#${name}`);
+  return barPainters.get(node.type ?? "")?.(node, r, theme, rectOf) ?? mediaPaint(node, r, theme, part);
 }
 
 /** `Colors.black54`: the scrim under a drawer or a modal route (Material's `DrawerThemeData` and `ModalBarrier`). */

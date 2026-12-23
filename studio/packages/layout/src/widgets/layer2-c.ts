@@ -19,7 +19,7 @@ import type { RenderBox } from "../flutter/render-box.ts";
 import { RenderPadding } from "../flutter/shifted-box.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
 import { formatMoney, moneyOf } from "./layer2.ts";
-import { pinKey } from "./scaled-parts.ts";
+import { part, pinKey } from "./scaled-parts.ts";
 import type { WidgetBuilder, WidgetContext, WidgetNode } from "./screen.ts";
 
 function num(node: WidgetNode, name: string): number | undefined {
@@ -171,21 +171,28 @@ const sortSheet: WidgetBuilder = (node, ctx) => {
   return named(node, stack(ctx, [...head, ...rows]));
 };
 
-/** `StatusTimeline`: per step a 24 px marker beside the label and detail, 16 below. */
+/** `StatusTimeline`: per step a 24 px marker (`#marker<i>`) beside the label, bold when current, and detail, 16 below. */
 const statusTimeline: WidgetBuilder = (node, ctx) => {
-  const steps = structs(node, "steps").map((step) => {
+  const steps = structs(node, "steps").map((step, i) => {
     const detail = field(step, "detail");
-    const texts = [line(ctx, field(step, "label") ?? "", "titleSmall")];
+    const label = role(ctx, "titleSmall");
+    const texts = [
+      ctx.paragraph(field(step, "label") ?? "", step["state"] === "current" ? { ...label, fontWeight: 700 } : label),
+    ] as RenderBox[];
     if (detail !== undefined) {
       texts.push(line(ctx, detail, "bodySmall"));
     }
     const body = padded(ctx, EdgeInsets.only({ bottom: 16 }), stack(ctx, texts, CrossAxisAlignment.start));
+    const marker = new RenderPadding({
+      padding: EdgeInsets.symmetric({ horizontal: 8 }),
+      child: part(node, ctx, `marker${i}`, box(24, 24)),
+    });
     return new RenderFlex({
       direction: Axis.horizontal,
       mainAxisSize: MainAxisSize.max,
       crossAxisAlignment: CrossAxisAlignment.start,
       textDirection: direction(ctx),
-      children: [box(40, 24), expanded(body)],
+      children: [box(40, 24, marker), expanded(body)],
     });
   });
   return named(node, stack(ctx, steps));
