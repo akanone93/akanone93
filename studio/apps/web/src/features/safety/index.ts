@@ -12,6 +12,7 @@ export {
   redirectIncoming,
   redirectPluginIncoming,
   removeOutgoing,
+  renameFlow,
   undoStep,
 } from "./change-set.ts";
 export { loadedDocs, type PluginRef, pluginRefs } from "./loaded.ts";
@@ -21,6 +22,7 @@ export {
   buildWhereUsed,
   camel,
   checkEntityDelete,
+  checkFlowDelete,
   checkPluginDelete,
   checkScreenDelete,
   checkStateDelete,

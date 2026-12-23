@@ -183,6 +183,18 @@ describe("[SRV-030] [STU-004] autosave pipeline", () => {
     expect(session.store.getState().docs[path]).toMatchObject({ revision: 3n, content: { props: { padding: 4 } } });
   });
 
+  test("a document a change set deleted is forgotten, so its path is free again; one with edits of its own stays", async () => {
+    const { session, set } = setup();
+    set("padding", 12);
+    session.forget(path);
+    expect(session.store.getState().docs[path]).toBeDefined();
+    session.flushAll();
+    await settle();
+    session.forget(path);
+    expect(session.store.getState().docs[path]).toBeUndefined();
+    expect(await session.create(path, base)).toEqual({ ok: true });
+  });
+
   test("one save in flight; edits meanwhile coalesce and go with the confirmed revision", async () => {
     const { clock, server, session, confirmed, firstEdits, set } = setup();
     server.state.hold = true;

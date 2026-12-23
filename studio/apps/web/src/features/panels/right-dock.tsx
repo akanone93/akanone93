@@ -798,6 +798,9 @@ interface DockProps {
   readonly onOpenOverlay?: ((id: "data" | "db" | "theme") => void) | undefined;
   /** Opens the full-screen action graph editor (STU-065); the button shows only when given. */
   readonly onOpenGraph?: (() => void) | undefined;
+  /** The plugin's named flows, listed under Logic in the Editors pane, and what opens one in the graph editor. */
+  readonly flows?: React.ReactNode;
+  readonly onOpenFlow?: ((path: string) => void) | undefined;
   readonly onOpenRust?: (() => void) | undefined;
   /** Opens the Rust editor on the named function (Code tab, FN-033). */
   readonly onOpenFunction?: ((name: string) => void) | undefined;
@@ -1817,8 +1820,19 @@ const editorGroups: readonly { readonly id: "data" | "logic" | "content"; readon
   { id: "logic", tools: ["graph", "rust"] },
 ];
 
-/** The Editors pane: every full-screen editor as a row with its mark, name and what it edits, in three groups. */
-function EditorsPane({ tools, m }: { readonly tools: readonly Tool[]; readonly m: Messages }) {
+/**
+ * The Editors pane: every full-screen editor as a row with its mark, name and what it edits, in three groups; the
+ * plugin's named flows follow the logic editors.
+ */
+function EditorsPane({
+  tools,
+  flows,
+  m,
+}: {
+  readonly tools: readonly Tool[];
+  readonly flows: React.ReactNode;
+  readonly m: Messages;
+}) {
   const heads = { data: m.editorGroupData, logic: m.editorGroupLogic, content: m.editorGroupContent };
   return (
     <div className="editors-pane">
@@ -1840,6 +1854,7 @@ function EditorsPane({ tools, m }: { readonly tools: readonly Tool[]; readonly m
                 <Icon name="arrow-up-right" size="pill" className="editor-launch-go" />
               </button>
             ))}
+            {g.id === "logic" && flows}
           </section>
         );
       })}
@@ -1925,6 +1940,7 @@ export const RightDock = memo(function RightDock(props: DockProps) {
           onOpenState={props.onOpenState}
           onOpenData={props.onOpenOverlay === undefined ? undefined : () => props.onOpenOverlay?.("data")}
           onOpenGraph={props.onOpenGraph}
+          onOpenFlow={props.onOpenFlow}
         />
       ),
     },
@@ -1933,7 +1949,7 @@ export const RightDock = memo(function RightDock(props: DockProps) {
       label: m.editorsTab,
       icon: "stack",
       meta: String(tools.filter((t) => t.open !== undefined).length),
-      panel: <EditorsPane tools={tools} m={m} />,
+      panel: <EditorsPane tools={tools} flows={props.flows} m={m} />,
     },
     {
       value: "actions",

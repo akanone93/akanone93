@@ -5,6 +5,9 @@ import { useLingui } from "@lingui/react";
 import { Button, Icon, type IconName, Input, Select } from "@plux/ui";
 import { Switch } from "@plux/ui/components/switch";
 import { type ReactElement, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
+import { FlowDialog } from "../action-graph/flow-dialog.tsx";
+import { createFlow, type FlowUse, graphKeys } from "../action-graph/flow-model.ts";
+import { flowsMessages } from "../action-graph/flows.messages.ts";
 import { useCanEdit, useContents, useEditSession } from "../editor/editor-provider.tsx";
 import { pluginCanvasMessages } from "../plugin-canvas/plugin-canvas.messages.ts";
 import { documentJson } from "../plugin-canvas/plugin-model.ts";
@@ -394,15 +397,42 @@ function LifecycleSection(p: {
   );
 }
 
+/** The guard select's option that makes a flow: no document ID, which is a UUID. */
+const NEW_FLOW = "new";
+
+/** A guard by its graph's name, which opens it in the action graph editor where the graph is known. */
+function GuardName(p: {
+  readonly name: string;
+  readonly path: string | undefined;
+  readonly label: string;
+  readonly onOpen: ((path: string) => void) | undefined;
+}): ReactElement {
+  const { path, onOpen } = p;
+  return path === undefined || onOpen === undefined ? (
+    <span className="font-mono">{p.name}</span>
+  ) : (
+    <Button variant="ghost" size="sm" aria-label={p.label} onClick={() => onOpen(path)}>
+      <span className="font-mono">{p.name}</span>
+    </Button>
+  );
+}
+
 function RouteSection(p: {
   readonly page: PageSettings;
   readonly m: Messages;
   readonly canEdit: boolean;
   readonly change: Change;
-  readonly graphs: readonly { readonly id: string; readonly key: string }[];
+  readonly graphs: readonly { readonly id: string; readonly key: string; readonly path: string }[];
+  /** Opens a guard's graph in the action graph editor. */
+  readonly onOpenFlow?: ((path: string) => void) | undefined;
+  /** Makes a new flow and guards the page with it. */
+  readonly onNewFlow: () => void;
 }): ReactElement {
   const { page, m, canEdit, change } = p;
-  const keyOf = (id: string) => p.graphs.find((g) => g.id === id)?.key ?? id;
+  const { onOpenFlow } = p;
+  const fm = flowsMessages(useLingui().i18n);
+  const graphOf = (id: string) => p.graphs.find((g) => g.id === id);
+  const keyOf = (id: string) => graphOf(id)?.key ?? id;
   const free = p.graphs.filter((g) => !page.guards.includes(g.id));
   return (
     <Section
@@ -440,7 +470,7 @@ function RouteSection(p: {
         <ul>
           {page.guards.map((g) => (
             <li key={g} className="page-line">
-              <span className="font-mono">{keyOf(g)}</span>
+              <GuardName name={keyOf(g)} path={graphOf(g)?.path} onOpen={onOpenFlow} label={fm.open(keyOf(g))} />
               <Button
                 variant="ghost"
                 size="sm"
@@ -453,13 +483,13 @@ function RouteSection(p: {
             </li>
           ))}
         </ul>
-        {free.length > 0 && canEdit && (
+        {canEdit && (
           <Select
             label={m.addGuard}
             value=""
             placeholder={m.addGuard}
-            options={free.map((g) => ({ value: g.id, label: g.key }))}
-            onValueChange={(v) => change(setGuard(v, true), `guard:${v}`)}
+            options={[...free.map((g) => ({ value: g.id, label: g.key })), { value: NEW_FLOW, label: fm.newOption }]}
+            onValueChange={(v) => (v === NEW_FLOW ? p.onNewFlow() : change(setGuard(v, true), `guard:${v}`))}
           />
         )}
       </div>
@@ -569,6 +599,7 @@ export function PageSettingsTab(props: {
   readonly onOpenState?: (() => void) | undefined;
   readonly onOpenData?: (() => void) | undefined;
   readonly onOpenGraph?: (() => void) | undefined;
+  readonly onOpenFlow?: ((path: string) => void) | undefined;
 }): ReactElement {
   const { i18n } = useLingui();
   const m = pageSettingsMessages(i18n);
@@ -582,6 +613,7 @@ export function PageSettingsTab(props: {
   const path = screen === undefined ? undefined : props.pathOf.get(screen);
   const page = readPage(docs.find((d) => d.path === path)?.json);
   const burst = useRef(0);
+  const [naming, setNaming] = useState(false);
   if (page === undefined || path === undefined) {
     return <p className="page-note p-3">{m.none}</p>;
   }
@@ -634,7 +666,22 @@ export function PageSettingsTab(props: {
       }
     },
   };
-  const graphs = graphsOf(docs.map((d) => d.json));
+  const graphs = graphsOf(docs);
+  const newGuard = async (key: string, use: FlowUse) => {
+    const pm = pluginCanvasMessages(i18n);
+    if (plugin === undefined) {
+      return pm.writeFailed;
+    }
+    // The flow and the guard that names it are one undo step.
+    const step = crypto.randomUUID();
+    const made = await createFlow(session, plugin.path, key, use, step);
+    if (!made.ok) {
+      return made.reason === "offline" ? pm.offline : pm.writeFailed;
+    }
+    session.edit(path, (d) => setGuard(made.id, true)(d as Obj), { step });
+    setNaming(false);
+    return undefined;
+  };
   const pageJson = docs.find((d) => d.path === path)?.json;
   return (
     <FoldList scope="page" first="page">
@@ -660,7 +707,18 @@ export function PageSettingsTab(props: {
         <ParamsSection page={page} m={m} canEdit={canEdit} change={change} />
         <DataSection page={page} m={m} onOpenState={props.onOpenState} onOpenData={props.onOpenData} />
         <LifecycleSection page={page} m={m} onOpenGraph={props.onOpenGraph} />
-        <RouteSection page={page} m={m} canEdit={canEdit} change={change} graphs={graphs} />
+        <RouteSection
+          page={page}
+          m={m}
+          canEdit={canEdit}
+          change={change}
+          graphs={graphs}
+          onOpenFlow={props.onOpenFlow}
+          onNewFlow={() => setNaming(true)}
+        />
+        {naming && (
+          <FlowDialog use="guard" taken={graphKeys(docs)} onConfirm={newGuard} onClose={() => setNaming(false)} />
+        )}
         <SecuritySection page={page} m={m} canEdit={canEdit} change={change} />
         <Section
           id="forms"

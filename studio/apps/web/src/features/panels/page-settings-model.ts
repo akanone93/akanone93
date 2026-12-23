@@ -308,11 +308,13 @@ export function retarget(value: unknown, from: string, to: string): number {
   return changed;
 }
 
-/** The action graphs of the documents a page can name as a guard: their id and key. */
-export function graphsOf(documents: readonly unknown[]): { readonly id: string; readonly key: string }[] {
-  return documents.flatMap((d) =>
+/** The action graphs of the documents a page can name as a guard: their id, their key and where they are. */
+export function graphsOf(
+  documents: readonly { readonly path: string; readonly json: unknown }[],
+): { readonly id: string; readonly key: string; readonly path: string }[] {
+  return documents.flatMap(({ path, json: d }) =>
     isObj(d) && d["kind"] === "actionGraph" && typeof d["id"] === "string"
-      ? [{ id: d["id"], key: typeof d["key"] === "string" ? d["key"] : d["id"] }]
+      ? [{ id: d["id"], key: typeof d["key"] === "string" ? d["key"] : d["id"], path }]
       : [],
   );
 }
