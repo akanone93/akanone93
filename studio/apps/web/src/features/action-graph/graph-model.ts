@@ -234,24 +234,28 @@ export interface Port {
   readonly type: string;
 }
 
-/** The actions that run their branches and then continue; every other branching action takes one path. */
-const JOINS: ReadonlySet<string> = new Set(["forEach", "parallel"]);
+/** The actions that always take one of their branches, so nothing follows the step itself. */
+const CHOOSES: ReadonlySet<string> = new Set([
+  "condition",
+  "switch",
+  "biometricAuth",
+  "validateForm",
+  "requestPermission",
+]);
 
 /**
  * The ports of a step (§5): a step with branches has one per branch, a step with an output continues on
  * `onSuccess`, any other on `next`; every step has `onError`. Branches that the step's list input names
- * (`branchesFrom`) come from the document. `forEach` and `parallel` join their branches and then continue
- * on `next` (ACT-005).
+ * (`branchesFrom`) come from the document. A step whose branches are optional also continues after them,
+ * on `next` or `onSuccess` (ACT-005).
  */
 export function portsOf(entry: CatalogueEntry | undefined, step: Step): readonly Port[] {
   const named = branchNames(entry, step);
   const out = entry?.output ?? "";
-  const first: Port[] =
-    named.length > 0
-      ? named.map((name) => ({ name, kind: "branch", type: "" }))
-      : [{ name: out === "" ? "next" : "onSuccess", kind: out === "" ? "next" : "onSuccess", type: out }];
-  if (JOINS.has(step.action)) {
-    first.push({ name: "next", kind: "next", type: "" });
+  const first: Port[] = named.map((name) => ({ name, kind: "branch", type: "" }));
+  if (named.length === 0 || !CHOOSES.has(step.action)) {
+    const kind = out === "" ? "next" : "onSuccess";
+    first.push({ name: kind, kind, type: out });
   }
   return [...first, { name: "onError", kind: "onError", type: "" }];
 }

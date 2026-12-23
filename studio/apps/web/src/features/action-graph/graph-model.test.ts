@@ -81,14 +81,17 @@ describe("[STU-065] action graph model", () => {
     expect(entryOf({ id: "c", action: "navigate" }, catalogue)?.key).toBe("navigate");
   });
 
-  test("a step that joins its branches also continues on next (ACT-005)", () => {
+  test("a step whose branches are optional also continues after them (ACT-005)", () => {
     const names = (action: string, input?: Record<string, unknown>) => {
       const step = { id: "s", action, ...(input ? { input } : {}) };
       return portsOf(entryOf(step, catalogue), step).map((p) => p.name);
     };
     expect(names("forEach")).toEqual(["body", "next", "onError"]);
     expect(names("parallel", { lanes: ["lights", "heat"] })).toEqual(["lights", "heat", "next", "onError"]);
+    expect(names("showSnackbar")).toEqual(["action", "next", "onError"]);
+    expect(names("capturePhoto")).toEqual(["cancelled", "onSuccess", "onError"]);
     expect(names("condition")).not.toContain("next");
+    expect(names("switch")).not.toContain("next");
   });
 
   test("ports follow §5: named branches, or onSuccess when the action returns a value, or next; onError always", () => {
