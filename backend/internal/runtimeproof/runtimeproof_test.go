@@ -4,11 +4,13 @@
 package runtimeproof_test
 
 import (
+	"bytes"
 	"context"
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/base64"
@@ -428,6 +430,49 @@ func TestVerify_Refuses_USSD_031(t *testing.T) {
 	}
 	if _, err := runtimeproof.Verify(signed(header, payload), public.Proof, expect, now); err != nil {
 		t.Fatalf("the statement the cases start from: %v", err)
+	}
+}
+
+// A proof that covers a body is refused for another body, for a call that does
+// not look at the body, and the reverse: a proof without the claim is refused
+// where the body must be covered.
+//
+// Verifies: USSD-022.
+func TestVerify_Body_USSD_022(t *testing.T) {
+	t.Parallel()
+	keys, public := newKeys(t)
+	body, other := sha256.Sum256([]byte("a message")), sha256.Sum256([]byte("another message"))
+	prove := func(hash []byte) string {
+		proof, err := runtimeproof.NewProof(t.Context(), keys, runtimeproof.Claims{RuntimeID: runtimeID, Procedure: procedure, Session: "s", BodyHash: hash}, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return proof
+	}
+	for _, tc := range []struct {
+		name         string
+		proven, sent []byte
+		refused      bool
+	}{
+		{"the body it covers", body[:], body[:], false},
+		{"no body on either side", nil, nil, false},
+		{"another body", body[:], other[:], true},
+		{"a proof that covers none", nil, body[:], true},
+		{"a call that checks none", body[:], nil, true},
+	} {
+		e := expect
+		e.BodyHash = tc.sent
+		c, err := runtimeproof.Verify(prove(tc.proven), public.Proof, e, now)
+		if tc.refused {
+			wantRefusal(t, err, "body")
+			continue
+		}
+		if err != nil || !bytes.Equal(c.BodyHash, tc.sent) {
+			t.Errorf("%s: %v, %v", tc.name, c, err)
+		}
+	}
+	if _, err := runtimeproof.NewProof(t.Context(), keys, runtimeproof.Claims{RuntimeID: runtimeID, Procedure: procedure, BodyHash: []byte("short")}, now); err == nil {
+		t.Error("a hash that is no SHA-256 was signed")
 	}
 }
 

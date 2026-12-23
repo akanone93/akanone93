@@ -9,6 +9,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/hex"
@@ -659,6 +660,34 @@ func TestAuthenticate_Refuses_USSD_031(t *testing.T) {
 			t.Fatal("the log holds a proof, a key or a fingerprint")
 		}
 	}
+}
+
+// A call that acts for a person is accepted for the message its proof covers
+// only, and says which key and session it was proven with.
+//
+// Verifies: USSD-022.
+func TestAuthenticateBody_USSD_022(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, 0)
+	h, e := f.enrol(t, "nairobi", runtimeproof.BackendVault)
+	body := sha256.Sum256([]byte("a message"))
+	prove := func() string {
+		proof, err := runtimeproof.NewProof(f.ctx, h.keys, runtimeproof.Claims{RuntimeID: e.ID, Procedure: procedure, Session: "session-1", BodyHash: body[:]}, f.Now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return proof
+	}
+	rt, err := f.svc.AuthenticateBody(f.ctx, e.ID, h.cert, prove(), procedure, body)
+	if err != nil || rt.Session != "session-1" || rt.ProofKey != h.thumbprint(t) {
+		t.Fatalf("the call: session %q, %v", rt.Session, err)
+	}
+	_, err = f.svc.AuthenticateBody(f.ctx, e.ID, h.cert, prove(), procedure, sha256.Sum256([]byte("another message")))
+	wantRefused(t, err, "another message")
+	_, err = f.svc.AuthenticateBody(f.ctx, e.ID, h.cert, h.proof(t, e.ID, f.Now), procedure, body)
+	wantRefused(t, err, "a proof without a body")
+	_, err = f.svc.Authenticate(f.ctx, e.ID, h.cert, prove(), procedure)
+	wantRefused(t, err, "a proof of a body nobody looks at")
 }
 
 // Verifies: USSD-031.

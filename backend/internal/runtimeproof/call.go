@@ -7,6 +7,8 @@ import (
 	"context"
 	"crypto/ecdsa"
 	"crypto/rand"
+	"crypto/sha256"
+	"errors"
 	"fmt"
 	"time"
 
@@ -36,6 +38,9 @@ type Claims struct {
 	Procedure string
 	// Session is the text-channel session the call is made for, or "".
 	Session string
+	// BodyHash is the SHA-256 of the request message as it is sent, for a call
+	// whose proof covers its body; nil for one whose does not.
+	BodyHash []byte
 	// ID identifies the proof, for the replay check, and IssuedAt is when it
 	// was made. NewProof sets both.
 	ID       string
@@ -46,6 +51,10 @@ type Claims struct {
 type Expect struct {
 	RuntimeID string
 	Procedure string
+	// BodyHash is the SHA-256 of the message that was received. When it is
+	// set, the proof must cover that message; when it is nil, the proof must
+	// not claim to cover one, because nobody would check it.
+	BodyHash []byte
 }
 
 // Refusal is every failure of Verify and KeyID. They all read the same, so
@@ -75,11 +84,15 @@ type callClaims struct {
 	IAT int64  `json:"iat"`
 	JTI string `json:"jti"`
 	SID string `json:"sid,omitempty"`
+	BDH string `json:"bdh,omitempty"`
 }
 
 // NewProof returns the proof of one call. It draws a fresh identifier, so a
 // call that is sent again needs a new proof.
 func NewProof(ctx context.Context, keys signing.RuntimeKeys, c Claims, now time.Time) (string, error) {
+	if c.BodyHash != nil && len(c.BodyHash) != sha256.Size {
+		return "", errors.New("runtimeproof: the hash of a body is a SHA-256")
+	}
 	public, err := keys.PublicKeys(ctx)
 	if err != nil {
 		return "", fmt.Errorf("runtimeproof: read the public keys: %w", err)
@@ -94,7 +107,7 @@ func NewProof(ctx context.Context, keys signing.RuntimeKeys, c Claims, now time.
 	}
 	return sign(ctx, keys, public.ProofID,
 		callHeader{Typ: callType, Alg: algorithm, Kid: kid},
-		callClaims{RID: c.RuntimeID, HTM: c.Procedure, IAT: now.Unix(), JTI: encoding.EncodeToString(id), SID: c.Session})
+		callClaims{RID: c.RuntimeID, HTM: c.Procedure, IAT: now.Unix(), JTI: encoding.EncodeToString(id), SID: c.Session, BDH: encoding.EncodeToString(c.BodyHash)})
 }
 
 // KeyID returns the thumbprint of the key a proof says it is signed with, so
@@ -146,6 +159,9 @@ func Verify(proof string, key *ecdsa.PublicKey, e Expect, now time.Time) (Claims
 	if e.Procedure == "" || c.HTM != e.Procedure {
 		return Claims{}, refuse("procedure")
 	}
+	if c.BDH != encoding.EncodeToString(e.BodyHash) {
+		return Claims{}, refuse("body")
+	}
 	if id, err := encoding.DecodeString(c.JTI); err != nil || len(id) != idSize {
 		return Claims{}, refuse("identifier")
 	}
@@ -156,5 +172,5 @@ func Verify(proof string, key *ecdsa.PublicKey, e Expect, now time.Time) (Claims
 	if now.Sub(issued).Abs() > Window {
 		return Claims{}, refuse("time")
 	}
-	return Claims{RuntimeID: c.RID, Procedure: c.HTM, Session: c.SID, ID: c.JTI, IssuedAt: issued}, nil
+	return Claims{RuntimeID: c.RID, Procedure: c.HTM, Session: c.SID, BodyHash: e.BodyHash, ID: c.JTI, IssuedAt: issued}, nil
 }
