@@ -24,7 +24,8 @@ func TestLayering_USSD_001(t *testing.T) {
 	const module = "github.com/nightCode42/plux3/backend/internal/"
 	// The control plane of short codes shares a package with the resolver of
 	// the data plane and appends to the audit log, whose package signs
-	// checkpoints. So signing is allowed there and nowhere else.
+	// checkpoints. So signing is allowed there, and where a runtime uses its
+	// own keys, and nowhere else.
 	role := []string{module + "pkcs11", module + "gateway", module + "release", module + "document", module + "api"}
 	text := append([]string{module + "signing", module + "storage", module + "ussd", "github.com/jackc/pgx"}, role...)
 	for _, tc := range []struct {
@@ -35,6 +36,9 @@ func TestLayering_USSD_001(t *testing.T) {
 	}{
 		{"the role and its adapters", []string{module + "ussd", module + "ussd/adapter/..."}, append([]string{module + "signing"}, role...), 50},
 		{"the short codes", []string{module + "ussd/routing"}, role, 50},
+		// The runtime's own keys come from signing, whose RuntimeKeys cannot
+		// sign for a customer.
+		{"the sync of a server runtime", []string{module + "ussd/release"}, role, 50},
 		{"the text runtime", []string{module + "textrt/..."}, append([]string{"net/http"}, text...), 10},
 		// Its metrics bring net/http along; the engine itself opens nothing.
 		{"the session engine", []string{module + "textchan/..."}, text, 10},
