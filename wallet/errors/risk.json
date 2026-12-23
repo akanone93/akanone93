@@ -1,0 +1,107 @@
+{
+  "module": "risk",
+  "range": [
+    1700,
+    1749
+  ],
+  "errors": [
+    {
+      "code": "WLT-1700",
+      "reason": "DECISION_NOT_AVAILABLE",
+      "when": "No decision within `risk.decisionDeadline`",
+      "customer": null,
+      "note": "(the asking module acts as §4.1 says)"
+    },
+    {
+      "code": "WLT-1701",
+      "reason": "RULE_SET_INVALID",
+      "when": "A check of `RSK-020` failed; rule and condition are named",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1702",
+      "reason": "RULES_NOT_READY",
+      "when": "Trial result or silent run is missing; the earliest time is named",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1703",
+      "reason": "ACT_NOT_POSSIBLE",
+      "when": "`refuse` for an act that is not a movement",
+      "customer": "This is not possible at the moment. Contact the bank and give the reference",
+      "note": null
+    },
+    {
+      "code": "WLT-1704",
+      "reason": "LIST_ENTRY_INVALID",
+      "when": "Subject, reason, owner or end is missing, or the end is too far ahead",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1705",
+      "reason": "CONFLICT_OF_INTEREST",
+      "when": "Own case, case of a relation, or an act prepared by the same person",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1706",
+      "reason": "ACT_IN_REVIEW",
+      "when": "`hold` for an act that is not a movement",
+      "customer": "The request is being checked. A message follows by the time shown",
+      "note": null
+    },
+    {
+      "code": "WLT-1707",
+      "reason": "CASE_NOT_ASSIGNED",
+      "when": "The person decides a case that they have not claimed",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1708",
+      "reason": "REASONING_MISSING",
+      "when": "Reasoning or evidence that the kind needs is missing",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1709",
+      "reason": "SCREENING_NOT_CLEAR",
+      "when": "Release of a payment whose screening is not decided",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1710",
+      "reason": "FILE_NOT_ACCEPTED",
+      "when": "Wrong type, too large, or harmful content found",
+      "customer": "This file cannot be used. Allowed are PDF, JPEG and PNG up to the size shown",
+      "note": null
+    },
+    {
+      "code": "WLT-1711",
+      "reason": "REQUEST_CLOSED",
+      "when": "An answer to a request that has ended",
+      "customer": "This request is closed. Nothing more is needed",
+      "note": null
+    },
+    {
+      "code": "WLT-1712",
+      "reason": "AMOUNT_NOT_KEPT",
+      "when": "A condition of `RSK-098` is missing",
+      "customer": null,
+      "note": "(the report goes on without it)"
+    },
+    {
+      "code": "WLT-1713",
+      "reason": "EVIDENCE_MISSING",
+      "when": "Less protection without valid evidence",
+      "customer": null,
+      "note": "(a security signal)"
+    }
+  ]
+}

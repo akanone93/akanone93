@@ -1,0 +1,170 @@
+{
+  "module": "transfers",
+  "range": [
+    1800,
+    1849
+  ],
+  "errors": [
+    {
+      "code": "WLT-1800",
+      "reason": "RECEIVER_NOT_REACHABLE",
+      "when": "Unknown, hidden or blocking receiver",
+      "customer": "This number cannot be reached in this way, with the other ways",
+      "note": null
+    },
+    {
+      "code": "WLT-1801",
+      "reason": "ACCOUNT_NUMBER_INVALID",
+      "when": "Check digits or bank wrong",
+      "customer": "The account number is not correct",
+      "note": null
+    },
+    {
+      "code": "WLT-1802",
+      "reason": "TOO_MANY_LOOKUPS",
+      "when": "Look-up limit reached",
+      "customer": "Too many searches. Try again later",
+      "note": null
+    },
+    {
+      "code": "WLT-1803",
+      "reason": "CODE_NOT_SUPPORTED",
+      "when": "QR code of another kind or with a web address",
+      "customer": "This code cannot be used to send money",
+      "note": null
+    },
+    {
+      "code": "WLT-1804",
+      "reason": "NAME_CONFIRMATION_NEEDED",
+      "when": "Close match or no match not confirmed",
+      "customer": "The name does not match, with the question to continue",
+      "note": null
+    },
+    {
+      "code": "WLT-1805",
+      "reason": "NAME_CHECK_UNAVAILABLE",
+      "when": "Time-out with setting `stop`",
+      "customer": "The name cannot be checked now. Nothing was sent",
+      "note": null
+    },
+    {
+      "code": "WLT-1806",
+      "reason": "PAYEE_NOT_USABLE",
+      "when": "Removed or blocked",
+      "customer": "This payee cannot be used",
+      "note": null
+    },
+    {
+      "code": "WLT-1807",
+      "reason": "CLAIM_NOT_OPEN",
+      "when": "Claimed, returned or cancelled already",
+      "customer": "This money is no longer waiting",
+      "note": null
+    },
+    {
+      "code": "WLT-1808",
+      "reason": "INSTANT_SWITCHED_OFF",
+      "when": "The customer has switched instant payments off",
+      "customer": "Instant payments are switched off, with the way to switch them on",
+      "note": null
+    },
+    {
+      "code": "WLT-1810",
+      "reason": "CORRIDOR_NOT_AVAILABLE",
+      "when": "Closed or switched off",
+      "customer": "Sending to this country is not possible now",
+      "note": null
+    },
+    {
+      "code": "WLT-1811",
+      "reason": "SENDER_RECEIVER_DATA_MISSING",
+      "when": "Required data absent",
+      "customer": "The fields are marked",
+      "note": null
+    },
+    {
+      "code": "WLT-1812",
+      "reason": "ALREADY_PAID_OUT",
+      "when": "Cancel after payment",
+      "customer": "The money has already been collected",
+      "note": null
+    },
+    {
+      "code": "WLT-1820",
+      "reason": "SCHEDULE_APPROVAL_NEEDED",
+      "when": "Missing approval or outside it",
+      "customer": "Please approve the schedule again",
+      "note": null
+    },
+    {
+      "code": "WLT-1821",
+      "reason": "RUN_ALREADY_SENT",
+      "when": "Cancel after submission",
+      "customer": "This payment has already been sent; later ones are stopped",
+      "note": null
+    },
+    {
+      "code": "WLT-1822",
+      "reason": "SCHEDULE_INVALID",
+      "when": "Past date, bad rule or end before start",
+      "customer": "The field is marked",
+      "note": null
+    },
+    {
+      "code": "WLT-1830",
+      "reason": "REQUEST_NOT_OPEN",
+      "when": "Final request",
+      "customer": "This request is no longer open",
+      "note": null
+    },
+    {
+      "code": "WLT-1831",
+      "reason": "REQUEST_BEING_PAID",
+      "when": "Payment in preparation or running",
+      "customer": "A payment for this request is already in progress",
+      "note": null
+    },
+    {
+      "code": "WLT-1832",
+      "reason": "REQUEST_LIMIT",
+      "when": "Too many requests",
+      "customer": "No more requests can be sent today",
+      "note": null
+    },
+    {
+      "code": "WLT-1833",
+      "reason": "REMINDER_LIMIT",
+      "when": "Reminder too soon or too many",
+      "customer": "A reminder cannot be sent now",
+      "note": null
+    },
+    {
+      "code": "WLT-1834",
+      "reason": "SPLIT_INVALID",
+      "when": "People or sum wrong",
+      "customer": "The shares must add up to the total",
+      "note": null
+    },
+    {
+      "code": "WLT-1840",
+      "reason": "RETURN_EXCEEDS_RECEIVED",
+      "when": "More than received",
+      "customer": "The largest amount that can be sent back",
+      "note": null
+    },
+    {
+      "code": "WLT-1841",
+      "reason": "RECALL_NOT_POSSIBLE",
+      "when": "Too late, not completed or already open",
+      "customer": "A return can no longer be asked for this payment",
+      "note": null
+    },
+    {
+      "code": "WLT-1842",
+      "reason": "NOTE_TOO_LONG",
+      "when": "More than 140 characters",
+      "customer": "The note is too long",
+      "note": null
+    }
+  ]
+}

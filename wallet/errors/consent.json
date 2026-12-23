@@ -1,0 +1,107 @@
+{
+  "module": "consent",
+  "range": [
+    1500,
+    1549
+  ],
+  "errors": [
+    {
+      "code": "WLT-1500",
+      "reason": "NOT_WITHDRAWABLE",
+      "when": "Withdrawal of an acceptance",
+      "customer": "Terms cannot be withdrawn. The account can be closed",
+      "note": null
+    },
+    {
+      "code": "WLT-1501",
+      "reason": "TEXT_OUTDATED",
+      "when": "An old text version was shown",
+      "customer": "The text has changed. Read it again",
+      "note": null
+    },
+    {
+      "code": "WLT-1502",
+      "reason": "PROOF_INVALID",
+      "when": "Approval or proof wrong or used",
+      "customer": "The confirmation did not work. Try again",
+      "note": null
+    },
+    {
+      "code": "WLT-1503",
+      "reason": "TERMS_NOT_ACCEPTED",
+      "when": "`must_accept` date passed",
+      "customer": "Accept the new terms to continue",
+      "note": null
+    },
+    {
+      "code": "WLT-1504",
+      "reason": "IDENTITY_NOT_CONFIRMED",
+      "when": "Requester not proven",
+      "customer": "The identity could not be confirmed",
+      "note": null
+    },
+    {
+      "code": "WLT-1505",
+      "reason": "REQUEST_ALREADY_OPEN",
+      "when": "Same type is open",
+      "customer": "A request of this kind is already in progress",
+      "note": null
+    },
+    {
+      "code": "WLT-1506",
+      "reason": "RETENTION_INCOMPLETE",
+      "when": "A category has no full rule",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-1507",
+      "reason": "LOCATION_NOT_ALLOWED",
+      "when": "Receiver outside the allowed places",
+      "customer": null,
+      "note": "(configuration)"
+    },
+    {
+      "code": "WLT-1508",
+      "reason": "GUARDIAN_REQUIRED",
+      "when": "Consent of a minor without guardian",
+      "customer": "A parent or guardian must agree",
+      "note": null
+    },
+    {
+      "code": "WLT-1509",
+      "reason": "CONSENT_MISSING",
+      "when": "A module refuses a use for want of consent",
+      "customer": "Allow this use in Data and consents",
+      "note": null
+    },
+    {
+      "code": "WLT-1510",
+      "reason": "RECORD_NOT_FOUND",
+      "when": "Unknown record or request, or of another party",
+      "customer": "Not found",
+      "note": null
+    },
+    {
+      "code": "WLT-1511",
+      "reason": "HOLD_ACTIVE",
+      "when": "Deletion against a legal hold",
+      "customer": "Some data must be kept by law",
+      "note": null
+    },
+    {
+      "code": "WLT-1512",
+      "reason": "ILLEGAL_STATE_CHANGE",
+      "when": "Change outside §3",
+      "customer": null,
+      "note": "(fault)"
+    },
+    {
+      "code": "WLT-1513",
+      "reason": "FILE_EXPIRED",
+      "when": "Copy file no longer kept",
+      "customer": "The file has expired. Ask for a new copy",
+      "note": null
+    }
+  ]
+}

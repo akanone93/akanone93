@@ -1,0 +1,114 @@
+{
+  "module": "guard",
+  "range": [
+    2650,
+    2699
+  ],
+  "errors": [
+    {
+      "code": "WLT-2650",
+      "reason": "INSTRUCTION_INVALID",
+      "when": "Signature, form, time or cell of the instruction is wrong",
+      "customer": null,
+      "note": "(alarm)"
+    },
+    {
+      "code": "WLT-2651",
+      "reason": "STOPPED",
+      "when": "A stop order applies",
+      "customer": "This service is paused for safety. The money is still in the account",
+      "note": null
+    },
+    {
+      "code": "WLT-2652",
+      "reason": "CLASS_NOT_ALLOWED",
+      "when": "The evidence is not of a class for this type and exit",
+      "customer": null,
+      "note": "(alarm)"
+    },
+    {
+      "code": "WLT-2653",
+      "reason": "EVIDENCE_INVALID",
+      "when": "Signature, key, PIN proof, mandate, rule or staff signature is not valid",
+      "customer": "The payment could not be confirmed. Please confirm it again",
+      "note": null
+    },
+    {
+      "code": "WLT-2654",
+      "reason": "CONTENT_DIFFERS",
+      "when": "The confirmed content is not what the instruction says",
+      "customer": null,
+      "note": "(alarm)"
+    },
+    {
+      "code": "WLT-2655",
+      "reason": "ALREADY_USED",
+      "when": "The confirmation was used before",
+      "customer": null,
+      "note": "(alarm)"
+    },
+    {
+      "code": "WLT-2656",
+      "reason": "NOT_OWNER",
+      "when": "The account does not belong to the payer",
+      "customer": null,
+      "note": "(alarm)"
+    },
+    {
+      "code": "WLT-2657",
+      "reason": "NOT_COVERED",
+      "when": "Not enough proven money",
+      "customer": "The money received has not been confirmed yet. Try again at the time shown",
+      "note": null
+    },
+    {
+      "code": "WLT-2658",
+      "reason": "CAP_REACHED",
+      "when": "A cap is reached",
+      "customer": "Not possible at the moment, with the time from which it is possible",
+      "note": null
+    },
+    {
+      "code": "WLT-2659",
+      "reason": "KEY_UNKNOWN",
+      "when": "The approval key is not in the register",
+      "customer": "This phone must be confirmed with the PIN first",
+      "note": null
+    },
+    {
+      "code": "WLT-2660",
+      "reason": "KEY_WAITING",
+      "when": "Too many new keys; this one waits",
+      "customer": "This phone will be ready at the time shown",
+      "note": null
+    },
+    {
+      "code": "WLT-2661",
+      "reason": "DESTINATION_WAITING",
+      "when": "A payout account is not active yet",
+      "customer": "This account can be used from the time shown",
+      "note": null
+    },
+    {
+      "code": "WLT-2662",
+      "reason": "ENROLMENT_INVALID",
+      "when": "The enrolment has no valid PIN proof for this key",
+      "customer": "Please confirm the phone again",
+      "note": null
+    },
+    {
+      "code": "WLT-2663",
+      "reason": "POLICY_REFUSED",
+      "when": "Outside the hard bounds, or a signature is missing",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2664",
+      "reason": "GUARD_UNAVAILABLE",
+      "when": "The guard cannot decide now",
+      "customer": "The payment will be sent shortly",
+      "note": null
+    }
+  ]
+}
