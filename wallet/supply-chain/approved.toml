@@ -62,6 +62,8 @@ csv = { versions = ["1.4"], at = "program" }
 uuid = { versions = ["1.29"], at = "program" }
 jiff = { versions = ["1.1"], at = "program" }
 icu = { versions = ["2.4"], at = "program" }
+# NFC only; guard, PIN and tap get it through `proofs` (README.md §2.6)
+icu_normalizer = { versions = ["2.4"], at = "program", only_in = ["proofs"], no_features = ["utf8_iter", "utf16_iter", "serde", "datagen", "icu_properties", "harfbuzz_traits", "write16"] }
 thiserror = { versions = ["2.0"], at = "program" }
 arc-swap = { versions = ["1.9"], at = "program" }
 
@@ -110,7 +112,7 @@ russh-sftp = "start the `sftp` program of OpenSSH as a process of its own"
 # The shorter lists of ADR W-0013 §5. A folder named here may use only these
 # libraries, and those of `at = "test"` in its tests.
 [folders.proofs]
-only = ["aws-lc-rs", "ciborium", "zeroize", "subtle"]
+only = ["aws-lc-rs", "ciborium", "zeroize", "subtle", "icu_normalizer"]
 
 [folders.guard]
 only = [
