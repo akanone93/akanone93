@@ -914,6 +914,18 @@ export function adminMessages(i18n: I18n) {
       message: "Load more",
       comment: "Text in the organisation administration area.",
     }),
+    auditSearchCut: i18n._({
+      id: "admin.auditSearchCut",
+      message:
+        "The search stopped before the end of the log, so older entries may be missing. Choose Load more to search on.",
+      comment: "Audit log: under the entries, when a search of the log ended at its bound; Load more is a button.",
+    }),
+    auditExportCut: i18n._({
+      id: "admin.auditExportCut",
+      message:
+        "The file is not complete: the export stopped before the end of the log. To export the older entries, enter the date of the file's last entry in “To (date)” and export again.",
+      comment: "Audit log: after a CSV export that ended at its bound; “To (date)” is the label of a field.",
+    }),
     complianceTitle: i18n._({
       id: "admin.complianceTitle",
       message: "Compliance reports",

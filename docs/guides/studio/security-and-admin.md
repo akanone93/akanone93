@@ -125,7 +125,7 @@ action.
 | SSO and SCIM | Identity providers and SCIM tokens |
 | Environments and secrets | The environments of an app and their secrets, whose values are never shown again. The page opens on the app in use; the address keeps the app and environment you choose, and the sidebar follows |
 | Tokens, Sessions | API and CI tokens, workload identities, and active sessions you can revoke |
-| Audit log | Search by date, actor, action and resource; **Export CSV**; export destinations, and **Add destination** to export the log to a SIEM: syslog (RFC 5424) always, CEF, OTLP logs and signed webhooks with a licence that includes them. A client key or signing secret is sent once and never shown again; a private or local address is refused unless allowed, which is for development |
+| Audit log | Search by date, actor, action and resource; **Export CSV** saves every entry the filters match, not only the rows shown. One search and one export read at most 200 pages of the log, newest first, and the page says when that was not enough; export destinations, and **Add destination** to export the log to a SIEM: syslog (RFC 5424) always, CEF, OTLP logs and signed webhooks with a licence that includes them. A client key or signing secret is sent once and never shown again; a private or local address is refused unless allowed, which is for development |
 | Compliance, Retention | Signed reports of changes in a period; how long each data class is kept |
 | Licence, Limits | The enterprise licence (verified offline) and the organisation's limits and usage |
 
