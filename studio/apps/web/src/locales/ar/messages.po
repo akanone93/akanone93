@@ -2661,6 +2661,12 @@ msgstr "المبلغ"
 msgid "design.unreadIconTokensNote"
 msgstr "حفظت نسخة سابقة من هذه الصفحة الأيقونات كرموز تصميم. لا تقرؤها أي أداة؛ أزلها."
 
+#. Shown when the experiment key is not a valid name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/experiments/experiments.messages.ts
+msgid "experiments.invalidKey"
+msgstr "يبدأ مفتاح التجربة بحرف صغير ولا يحتوي إلا على حروف وأرقام."
+
 #. Placeholder of a link parameter's value field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/navigation.messages.ts

@@ -1983,6 +1983,9 @@ function experimentsServices(
     getExperiment: (req) => ({ experiment: view(find(req.id) ?? { id: req.id, key: "", state: 1 }) }),
     createExperiment: (req) => {
       const doc = JSON.parse(new TextDecoder().decode(req.document)) as { key: string };
+      if (doc.key === "taken") {
+        throw new ConnectError('PLX-1101: the environment already has an experiment "taken"', Code.AlreadyExists);
+      }
       data.calls?.push(`create:${doc.key}:${new TextDecoder().decode(req.document)}`);
       return { experiment: view({ id: "exp-new", key: doc.key, state: 1 }) };
     },

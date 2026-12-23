@@ -15,8 +15,9 @@ and the command line are in [Rollouts and experiments](../rollouts-and-experimen
    selection**, or open **Experiments** and choose **New experiment**.
 2. Walk the steps **Target**, **Variants**, **Allocation**, **Targeting**, **Metrics** and
    **Schedule**:
-   - *Target*: the experiment key and its subject: a **Page**, a **Component subtree**, a **Prop
-     value**, a **Flow** or a **Plugin version**.
+   - *Target*: the experiment key (a lower-case letter, then letters and digits, such as
+     `ctaLabel`) and its subject: a **Page**, a **Component subtree**, a **Prop value**, a **Flow**
+     or a **Plugin version**.
    - *Variants*: exactly one **Control** and any number of others. *Allocation*: shares in percent
      that add up to 100, and a **Holdout in percent**.
    - *Targeting*: **Audience segments** and **Attribute conditions**.

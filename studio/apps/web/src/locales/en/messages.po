@@ -2661,6 +2661,12 @@ msgstr "Amount"
 msgid "design.unreadIconTokensNote"
 msgstr "An earlier version of this page saved icons as design tokens. No widget reads them; remove them."
 
+#. Shown when the experiment key is not a valid name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/experiments/experiments.messages.ts
+msgid "experiments.invalidKey"
+msgstr "An experiment key starts with a lower-case letter and has only letters and digits."
+
 #. Placeholder of a link parameter's value field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/navigation.messages.ts
