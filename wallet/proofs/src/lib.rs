@@ -70,12 +70,63 @@
 //! }
 //! ```
 //!
+//! A content cannot be written by hand, and neither can an approval:
+//!
+//! ```compile_fail,E0451
+//! fn forge(act: proofs::ActCode, binding: proofs::Binding) -> proofs::Content {
+//!     proofs::Content { act, rows: Vec::new(), binding, hash: None }
+//! }
+//! ```
+//!
+//! ```compile_fail,E0451
+//! use proofs::{Approved, Content, Hash, PartyId, Payment, Shown};
+//! fn forge(
+//!     facts: Payment, content: Content, shown: Shown, person: PartyId, signed_hash: Hash,
+//! ) -> Approved<Payment> {
+//!     Approved { facts, content, shown, person, signed_hash }
+//! }
+//! ```
+//!
+//! A confirmation that still waits for the register of used ones does not pass for an approval,
+//! and cannot be copied to be used twice:
+//!
+//! ```compile_fail,E0308
+//! use proofs::{Approved, Payment, Unspent};
+//! fn pay(_: &Approved<Payment>) {}
+//! fn hurry(waiting: &Unspent<Payment>) {
+//!     pay(waiting);
+//! }
+//! ```
+//!
+//! ```compile_fail,E0599
+//! fn twice(waiting: proofs::Unspent<proofs::Payment>) {
+//!     let copy = waiting.clone();
+//! }
+//! ```
+//!
+//! An approval of one act does not pass for another:
+//!
+//! ```compile_fail,E0308
+//! use proofs::{Approved, Mandate, Payment};
+//! fn pay(_: &Approved<Payment>) {}
+//! fn swap(mandate: &Approved<Mandate>) {
+//!     pay(mandate);
+//! }
+//! ```
+//!
 //! The same uses are accepted once the check has been passed:
 //!
 //! ```
 //! use proofs::{Checked, Permit, Statement};
 //! fn amount(checked: &Statement<Checked<Permit>>) -> u64 {
 //!     checked.body().amount.minor_units()
+//! }
+//! ```
+//!
+//! ```
+//! use proofs::{Approved, Payment};
+//! fn amount(approved: &Approved<Payment>) -> u64 {
+//!     approved.facts().amount.minor_units()
 //! }
 //! ```
 
@@ -91,6 +142,7 @@ mod base64url;
 mod canonical;
 mod content;
 mod draft;
+mod evidence;
 mod instant;
 mod key;
 mod kinds;
@@ -111,6 +163,9 @@ pub use content::reference::Reference;
 pub use content::row::{Code, Row, RowKey, RowType, RowValue};
 pub use content::{Binding, Content, content};
 pub use draft::Draft;
+pub use evidence::keys::{Enrolled, PersonKey};
+pub use evidence::shown::{Language, Release, Releases, Shown};
+pub use evidence::{Approved, Evidence, Known, Method, SignedBytes, Unspent};
 pub use instant::Instant;
 pub use key::{Algorithm, Key, Keys};
 pub use kinds::connector::{

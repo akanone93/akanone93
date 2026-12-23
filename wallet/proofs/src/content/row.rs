@@ -7,7 +7,7 @@ use super::declared;
 use crate::value::calendar::{Date, Schedule};
 use crate::value::codes::{CodePurpose, Country, NameCheck};
 use crate::value::money::{Money, Percent, Rate};
-use crate::value::place::{Account, Phone, Shown};
+use crate::value::place::{Account, Phone, ToAccount};
 use crate::value::text::{Line, Name};
 use crate::words::{Hash, Word};
 use crate::{Instant, Object, Refusal};
@@ -214,11 +214,11 @@ impl RowValue {
     }
 }
 
-impl From<Shown> for RowValue {
-    fn from(shown: Shown) -> Self {
+impl From<ToAccount> for RowValue {
+    fn from(shown: ToAccount) -> Self {
         match shown {
-            Shown::Phone(phone) => Self::Phone(phone),
-            Shown::Account(account) => Self::Account(account),
+            ToAccount::Phone(phone) => Self::Phone(phone),
+            ToAccount::Account(account) => Self::Account(account),
         }
     }
 }

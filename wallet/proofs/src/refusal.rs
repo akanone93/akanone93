@@ -39,6 +39,11 @@ codes! {
         Channel = "channel",
         /// A person has confirmed something else than what is about to be done.
         Differs = "differs",
+        /// The release is not approved, is stopped, or does not have the language.
+        Release = "release",
+        /// The PIN proof is missing where one is needed, or belongs to another person, purpose,
+        /// channel, device or content.
+        Proof = "proof",
     }
 }
 

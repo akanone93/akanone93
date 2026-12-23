@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! Keys, samples and makers of wrong statements for the tests. The keys are the published ones of
-//! RFC 6979 A.2.5 and RFC 8032 §7.1, so nobody can take them for real ones.
+//! RFC 6979 A.2.5, RFC 7515 A.3 and RFC 8032 §7.1, so nobody can take them for real ones.
 
 #![allow(
     dead_code,
@@ -13,6 +13,7 @@
 )]
 
 pub mod confirm;
+pub mod evidence;
 pub mod person;
 
 use std::path::PathBuf;
@@ -53,6 +54,14 @@ pub const P256: TestKey = TestKey {
     private: "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721",
     public: "0460fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb6\
              7903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299",
+};
+
+pub const OTHER_P256: TestKey = TestKey {
+    kid: "test-only-other-p256",
+    alg: Algorithm::Es256,
+    private: "8e9b109e719098bf980487df1f5d77e9cb29606ebed2263b5f57c213df84f4b2",
+    public: "047fcdce2770f6c45d4183cbee6fdb4b7b580733357be9ef13bacf6e3c7bd15445\
+             c7f144cd1bbd9b7e872cdfedb9eeb9f4b3695d6ea90b24ad8a4623288588e5ad",
 };
 
 pub const ED25519: TestKey = TestKey {

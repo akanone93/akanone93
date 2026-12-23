@@ -224,7 +224,7 @@ pub struct Payee {
 }
 
 /// What stands in the row `to_account`.
-pub(crate) enum Shown {
+pub(crate) enum ToAccount {
     Phone(Phone),
     Account(Account),
 }
@@ -265,9 +265,9 @@ impl Payee {
         }
     }
 
-    pub(crate) fn shown(&self) -> Result<Shown, Refusal> {
+    pub(crate) fn shown(&self) -> Result<ToAccount, Refusal> {
         let account = match (&self.to, &self.label) {
-            (Destination::Phone(phone), None) => return Ok(Shown::Phone(phone.clone())),
+            (Destination::Phone(phone), None) => return Ok(ToAccount::Phone(phone.clone())),
             (Destination::Number(number), None)
             | (Destination::Merchant(..) | Destination::Agent(_), Some(number)) => number.0.clone(),
             (Destination::Held(held), None) => last_six(&held.write())?,
@@ -278,11 +278,11 @@ impl Payee {
             }
             (Destination::Wallet(provider, phone), None) => format!("{} {}", provider.0, phone.0),
             (Destination::Card(_), Some(last_four)) => {
-                return Account::card(last_four).map(Shown::Account);
+                return Account::card(last_four).map(ToAccount::Account);
             }
             _ => return Err(Refusal::Content),
         };
-        Account::read(&account).map(Shown::Account)
+        Account::read(&account).map(ToAccount::Account)
     }
 }
 
