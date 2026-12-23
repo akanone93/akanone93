@@ -147,8 +147,9 @@ const (
 	// ScopeAuthentication lets a credential be found by its hash before
 	// its organisation is known.
 	ScopeAuthentication Scope = "authentication"
-	// ScopeInstallation reads and writes the audit entries that belong
-	// to no organisation, such as a sign-in.
+	// ScopeInstallation reads and writes what belongs to the installation
+	// and to no organisation: the audit entries of a sign-in, for example,
+	// and the enrolled server runtimes (USSD-031).
 	ScopeInstallation Scope = "installation"
 	// ScopeRegistration lets a registering device find its app and
 	// environment before its organisation is known.

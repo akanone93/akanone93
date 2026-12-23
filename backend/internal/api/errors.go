@@ -230,6 +230,14 @@ var codes = map[plxerr.Code]connect.Code{
 	plxerr.SocketTicketInvalid:             connect.CodeUnauthenticated,
 	plxerr.DevSessionDeviceLimit:           connect.CodeResourceExhausted,
 
+	// A server runtime that is not enrolled, or not for this (USSD-031).
+	plxerr.ServerRuntimeRefused: connect.CodePermissionDenied,
+	// Configuring short codes and their operators.
+	plxerr.ShortCodeConflict:       connect.CodeAlreadyExists,
+	plxerr.RouteTargetInvalid:      connect.CodeInvalidArgument,
+	plxerr.OwnershipProofFailed:    connect.CodeFailedPrecondition,
+	plxerr.GatewayNotAuthenticated: connect.CodeFailedPrecondition,
+
 	// The server failed.
 	plxerr.InternalServerError: connect.CodeInternal,
 	plxerr.UpstreamUnavailable: connect.CodeUnavailable,

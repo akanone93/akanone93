@@ -15574,6 +15574,253 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.UpdateUpstreamResponse'
+  /plux.v1.ServerRuntimeService/EnrolServerRuntime:
+    post:
+      tags:
+        - plux.v1.ServerRuntimeService
+      summary: EnrolServerRuntime
+      description: |-
+        EnrolServerRuntime lets a runtime serve the apps in its scopes. PLX-6309
+         when an environment of one of them does not accept where the runtime's keys
+         are (runtimeKeyBackend); PLX-8032 when the name or the key was enrolled
+         before.
+      operationId: plux.v1.ServerRuntimeService.EnrolServerRuntime
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.EnrolServerRuntimeRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.EnrolServerRuntimeResponse'
+  /plux.v1.ServerRuntimeService/GetServerRuntime:
+    post:
+      tags:
+        - plux.v1.ServerRuntimeService
+      summary: GetServerRuntime
+      description: GetServerRuntime returns one runtime.
+      operationId: plux.v1.ServerRuntimeService.GetServerRuntime
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.GetServerRuntimeRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.GetServerRuntimeResponse'
+  /plux.v1.ServerRuntimeService/ListServerRuntimes:
+    post:
+      tags:
+        - plux.v1.ServerRuntimeService
+      summary: ListServerRuntimes
+      description: |-
+        ListServerRuntimes lists the runtimes, revoked ones included, in the order
+         they were enrolled.
+      operationId: plux.v1.ServerRuntimeService.ListServerRuntimes
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListServerRuntimesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListServerRuntimesResponse'
+  /plux.v1.ServerRuntimeService/RevokeServerRuntime:
+    post:
+      tags:
+        - plux.v1.ServerRuntimeService
+      summary: RevokeServerRuntime
+      description: |-
+        RevokeServerRuntime ends a runtime for good, within seconds. Its name and
+         keys are never enrolled again.
+      operationId: plux.v1.ServerRuntimeService.RevokeServerRuntime
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.RevokeServerRuntimeRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.RevokeServerRuntimeResponse'
+  /plux.v1.ServerRuntimeService/RotateServerRuntime:
+    post:
+      tags:
+        - plux.v1.ServerRuntimeService
+      summary: RotateServerRuntime
+      description: |-
+        RotateServerRuntime gives a runtime new keys and a new certificate. The
+         keys before stop working with the first call that uses the new ones, or
+         after 24 hours.
+      operationId: plux.v1.ServerRuntimeService.RotateServerRuntime
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.RotateServerRuntimeRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.RotateServerRuntimeResponse'
+  /plux.v1.ServerRuntimeService/SetServerRuntimeScopes:
+    post:
+      tags:
+        - plux.v1.ServerRuntimeService
+      summary: SetServerRuntimeScopes
+      description: |-
+        SetServerRuntimeScopes replaces what a runtime may serve. What is added is
+         checked as at the enrolment.
+      operationId: plux.v1.ServerRuntimeService.SetServerRuntimeScopes
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.SetServerRuntimeScopesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.SetServerRuntimeScopesResponse'
   /plux.v1.StudioEventsService/Watch: {}
   /plux.v1.TelemetryService/IngestEvents:
     post:
@@ -23632,6 +23879,41 @@ components:
           description: sca_jkt is the RFC 7638 thumbprint of the stored key.
       title: EnrolScaKeyResponse
       additionalProperties: false
+    plux.v1.EnrolServerRuntimeRequest:
+      type: object
+      properties:
+        request:
+          type: string
+          title: request
+          description: |-
+            request is the enrolment request the role wrote to its log. It holds
+             public data only.
+        name:
+          type: string
+          title: name
+          description: name is 1 to 64 lower-case letters, digits and hyphens.
+        workloadIdentity:
+          type: string
+          title: workload_identity
+          description: |-
+            workload_identity is one of the URI and DNS names of the request's
+             certificate; with it, a renewed certificate needs no rotation.
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.ServerRuntimeScope'
+          title: scopes
+      title: EnrolServerRuntimeRequest
+      additionalProperties: false
+    plux.v1.EnrolServerRuntimeResponse:
+      type: object
+      properties:
+        serverRuntime:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.ServerRuntime'
+          title: server_runtime
+      title: EnrolServerRuntimeResponse
+      additionalProperties: false
     plux.v1.EnrollTotpRequest:
       type: object
       properties:
@@ -27138,6 +27420,23 @@ components:
           title: metadata_xml
           format: byte
       title: GetSamlMetadataResponse
+      additionalProperties: false
+    plux.v1.GetServerRuntimeRequest:
+      type: object
+      properties:
+        serverRuntimeId:
+          type: string
+          title: server_runtime_id
+      title: GetServerRuntimeRequest
+      additionalProperties: false
+    plux.v1.GetServerRuntimeResponse:
+      type: object
+      properties:
+        serverRuntime:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.ServerRuntime'
+          title: server_runtime
+      title: GetServerRuntimeResponse
       additionalProperties: false
     plux.v1.GetSettingsRequest:
       type: object
@@ -30719,6 +31018,29 @@ components:
             - $ref: '#/components/schemas/plux.v1.PageResult'
           title: page
       title: ListSecretsResponse
+      additionalProperties: false
+    plux.v1.ListServerRuntimesRequest:
+      type: object
+      properties:
+        page:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.Page'
+          title: page
+      title: ListServerRuntimesRequest
+      additionalProperties: false
+    plux.v1.ListServerRuntimesResponse:
+      type: object
+      properties:
+        serverRuntimes:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.ServerRuntime'
+          title: server_runtimes
+        page:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.PageResult'
+          title: page
+      title: ListServerRuntimesResponse
       additionalProperties: false
     plux.v1.ListSessionsRequest:
       type: object
@@ -34570,6 +34892,27 @@ components:
       type: object
       title: RevokeScimTokenResponse
       additionalProperties: false
+    plux.v1.RevokeServerRuntimeRequest:
+      type: object
+      properties:
+        serverRuntimeId:
+          type: string
+          title: server_runtime_id
+        reason:
+          type: string
+          title: reason
+          description: reason is kept with the runtime; it is not part of the audit entry.
+      title: RevokeServerRuntimeRequest
+      additionalProperties: false
+    plux.v1.RevokeServerRuntimeResponse:
+      type: object
+      properties:
+        serverRuntime:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.ServerRuntime'
+          title: server_runtime
+      title: RevokeServerRuntimeResponse
+      additionalProperties: false
     plux.v1.RevokeSessionRequest:
       type: object
       properties:
@@ -34966,6 +35309,29 @@ components:
           description: previous is the rotated-away token, with the time it stops working.
       title: RotateScimTokenResponse
       additionalProperties: false
+    plux.v1.RotateServerRuntimeRequest:
+      type: object
+      properties:
+        serverRuntimeId:
+          type: string
+          title: server_runtime_id
+        request:
+          type: string
+          title: request
+          description: |-
+            request is a new enrolment request of the runtime. Its certificate carries
+             the runtime's workload identity, when it has one.
+      title: RotateServerRuntimeRequest
+      additionalProperties: false
+    plux.v1.RotateServerRuntimeResponse:
+      type: object
+      properties:
+        serverRuntime:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.ServerRuntime'
+          title: server_runtime
+      title: RotateServerRuntimeResponse
+      additionalProperties: false
     plux.v1.RotateWebhookSecretRequest:
       type: object
       properties:
@@ -35066,6 +35432,17 @@ components:
                 - required:
                     - result
       title: RunTestsResponse
+    plux.v1.RuntimeKeyBackend:
+      type: string
+      title: RuntimeKeyBackend
+      enum:
+        - RUNTIME_KEY_BACKEND_UNSPECIFIED
+        - RUNTIME_KEY_BACKEND_FILE
+        - RUNTIME_KEY_BACKEND_VAULT
+        - RUNTIME_KEY_BACKEND_PKCS11
+      description: |-
+        RuntimeKeyBackend is the signing backend a runtime's keys are in, as the
+         runtime states it in its request.
     plux.v1.SamlProviderConfig:
       type: object
       properties:
@@ -35409,6 +35786,125 @@ components:
           title: plugins
       title: SelectionStep
       additionalProperties: false
+    plux.v1.ServerRuntime:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        name:
+          type: string
+          title: name
+          description: name is unique, also among the revoked runtimes.
+        status:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.ServerRuntimeStatus'
+          title: status
+        workloadIdentity:
+          type: string
+          title: workload_identity
+          description: |-
+            workload_identity is the URI or DNS name every certificate of the runtime
+             carries. When it is empty, only the certificate a key was enrolled with
+             identifies the runtime.
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.ServerRuntimeScope'
+          title: scopes
+        keys:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.ServerRuntimeKey'
+          title: keys
+          description: keys are the key generations, the newest first.
+        createdBy:
+          type: string
+          title: created_by
+        createdAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: created_at
+        revokedBy:
+          type: string
+          title: revoked_by
+        revokedReason:
+          type: string
+          title: revoked_reason
+        revokedAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: revoked_at
+        lastSeenAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: last_seen_at
+          description: last_seen_at is when the runtime last made a call, to the minute.
+      title: ServerRuntime
+      additionalProperties: false
+      description: ServerRuntime is an enrolled runtime.
+    plux.v1.ServerRuntimeKey:
+      type: object
+      properties:
+        generation:
+          type: integer
+          title: generation
+          format: int32
+        thumbprint:
+          type: string
+          title: thumbprint
+          description: thumbprint names the proof key (RFC 7638).
+        certificateSha256:
+          type: string
+          title: certificate_sha256
+          description: certificate_sha256 is the hex SHA-256 of the client certificate.
+        backend:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.RuntimeKeyBackend'
+          title: backend
+        createdAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: created_at
+        firstUsedAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: first_used_at
+        retiredAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: retired_at
+          description: |-
+            retired_at is when the generation stops, or stopped, working; unset while
+             no other has replaced it.
+      title: ServerRuntimeKey
+      additionalProperties: false
+      description: |-
+        ServerRuntimeKey is one generation of a runtime's keys. It holds public data
+         only.
+    plux.v1.ServerRuntimeScope:
+      type: object
+      properties:
+        orgId:
+          type: string
+          title: org_id
+        appId:
+          type: string
+          title: app_id
+          description: |-
+            app_id is one app, or empty for every app of the organisation, those
+             created later included.
+      title: ServerRuntimeScope
+      additionalProperties: false
+      description: ServerRuntimeScope is what a runtime may serve.
+    plux.v1.ServerRuntimeStatus:
+      type: string
+      title: ServerRuntimeStatus
+      enum:
+        - SERVER_RUNTIME_STATUS_UNSPECIFIED
+        - SERVER_RUNTIME_STATUS_ACTIVE
+        - SERVER_RUNTIME_STATUS_REVOKED
+      description: ServerRuntimeStatus says whether a runtime may call.
     plux.v1.Session:
       type: object
       properties:
@@ -35982,6 +36478,28 @@ components:
           format: int64
           description: version is the new configuration version.
       title: SetSecurityConfigResponse
+      additionalProperties: false
+    plux.v1.SetServerRuntimeScopesRequest:
+      type: object
+      properties:
+        serverRuntimeId:
+          type: string
+          title: server_runtime_id
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.ServerRuntimeScope'
+          title: scopes
+      title: SetServerRuntimeScopesRequest
+      additionalProperties: false
+    plux.v1.SetServerRuntimeScopesResponse:
+      type: object
+      properties:
+        serverRuntime:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.ServerRuntime'
+          title: server_runtime
+      title: SetServerRuntimeScopesResponse
       additionalProperties: false
     plux.v1.SetShellSettingsRequest:
       type: object
@@ -39099,6 +39617,15 @@ tags:
        channel's devices (REL-050 to REL-053, ADR-0078). Every call needs the
        rollout.manage permission on the app, and on the environment for calls that
        name one.
+  - name: plux.v1.ServerRuntimeService
+    description: |-
+      ServerRuntimeService keeps the server runtimes of the installation: the
+       deployments of the ussd role that may receive releases and keys and serve
+       the apps in their scopes (USSD-031, USSD-032, ADR-0125).
+
+       Runtimes belong to the installation. Every call needs an installation
+       administrator who holds ussd.runtimes.manage in the organisation the call
+       acts in, with a step-up. Each change is audited.
   - name: plux.v1.SearchService
     description: SearchService searches the apps the caller may read (SRV-061, ADR-0082).
   - name: plux.v1.StudioEventsService

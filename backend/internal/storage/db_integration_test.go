@@ -246,6 +246,8 @@ var nonTenantTables = map[string]string{ //nolint:gosec // table names, not cred
 	"plux_migrations":       "schema bookkeeping",
 	"public_objects":        "hashes anyone may download, and no organisation, app or release they belong to (ADR-0117)",
 	"object_access":         "since when the installation refuses downloads, one row",
+	"server_runtimes":       "a server runtime belongs to the installation; its scopes name organisations (USSD-031)",
+	"server_runtime_keys":   "the public keys of a server runtime, which belongs to the installation (USSD-031)",
 }
 
 // Verifies: SRV-022.
