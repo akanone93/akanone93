@@ -15,7 +15,8 @@
 
 [libraries]
 # Run time and buffers
-tokio = { versions = ["1.55"], at = "program" }
+# 1.54 until 1.55 is 14 days old (2027-01-03)
+tokio = { versions = ["1.54", "1.55"], at = "program" }
 tokio-util = { versions = ["0.7"], at = "program" }
 bytes = { versions = ["1.12"], at = "program" }
 

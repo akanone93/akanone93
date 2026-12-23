@@ -70,7 +70,7 @@ BIN_DIR       := bin
 FLATC_DIR     ?= $(HOME)/.cache/plux/flatc-$(FLATC_VERSION)
 FLATC         ?= $(FLATC_DIR)/flatc
 
-MK_FRAGMENTS := go codecs functions dart bench studio stack helm iac device repo l10n wallet wallet-errors wallet-portal wallet-proto
+MK_FRAGMENTS := go codecs functions dart bench studio stack helm iac device repo l10n wallet wallet-errors wallet-portal wallet-proto wallet-db wallet-supply
 
 .PHONY: help setup hooks-install check check-changed test build gen-check clean \
 	install-prerequisites install-go-tools install-golangci-lint install-govulncheck install-gitleaks install-actionlint install-buf install-sqlc install-helm-tools install-tofu install-python-tools install-flatc \

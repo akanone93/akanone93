@@ -35,6 +35,18 @@ Decisions, closed waves and the state of the specification. This file is changed
 | 2026-12-23 | On USSD a small separate gateway, run by the institution, receives the typed PIN and encrypts it at once | [ADR W-0019](docs/adr/w-0019-functions-of-the-platform.md) point 4, CR-0007 |
 | 2026-12-23 | Texts for customers come only from the translations of the platform; no package of the wallet system in the app | [ADR W-0019](docs/adr/w-0019-functions-of-the-platform.md), CR-0007, CR-0009, CR-0010, CR-0012 |
 
+## Settled while building
+
+Small gaps and contradictions of the documents that the leading session has closed. Each stands until the maintainer objects.
+
+| Date | Point | Settled |
+|---|---|---|
+| 2026-12-23 | `ARC-063` asks for the movement ID in an error, the form of errors had no field for it | Field `movement_id` and the value `read_state` of `retry` ([errors](docs/contracts/errors.md) §1) |
+| 2026-12-23 | The tables of errors name no retry advice, class and next step for each code | Each module must state them in code; the compiler refuses a forgotten one |
+| 2026-12-23 | Codes for the watch would tell a caller which check has failed (`ARC-064`) | They never leave a program by name |
+| 2026-12-23 | The form `async \|tx\|` cannot be used in a server with several threads | `transaction_boxed` and `read_boxed` ([Rust standards](docs/rust-standards.md) §5) |
+| 2026-12-23 | `tokio` 1.55 is younger than 14 days | 1.54 until 2027-01-03 |
+
 ## Waiting for the maintainer
 
 | # | Point | Where | Holds up |
