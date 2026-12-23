@@ -11699,6 +11699,208 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/plux.v1.GetSignedControlResponse'
+  /plux.v1.MessagingService/GetSmsSettings:
+    post:
+      tags:
+        - plux.v1.MessagingService
+      summary: GetSmsSettings
+      description: GetSmsSettings returns how an app sends messages in an environment.
+      operationId: plux.v1.MessagingService.GetSmsSettings
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.GetSmsSettingsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.GetSmsSettingsResponse'
+  /plux.v1.MessagingService/ListSmsMessages:
+    post:
+      tags:
+        - plux.v1.MessagingService
+      summary: ListSmsMessages
+      description: |-
+        ListSmsMessages lists what became of recent messages, without text or
+         number.
+      operationId: plux.v1.MessagingService.ListSmsMessages
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListSmsMessagesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListSmsMessagesResponse'
+  /plux.v1.MessagingService/ListSmsTemplates:
+    post:
+      tags:
+        - plux.v1.MessagingService
+      summary: ListSmsTemplates
+      description: ListSmsTemplates lists the templates of the app's live release.
+      operationId: plux.v1.MessagingService.ListSmsTemplates
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.ListSmsTemplatesRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.ListSmsTemplatesResponse'
+  /plux.v1.MessagingService/SendSms:
+    post:
+      tags:
+        - plux.v1.MessagingService
+      summary: SendSms
+      description: |-
+        SendSms sends a template of a plugin to the person's own verified number,
+         or to another one where the app allows it. A device calls it with its
+         proof (DPoP); it names a template and its parameters, never a text.
+      operationId: plux.v1.MessagingService.SendSms
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.SendSmsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.SendSmsResponse'
+  /plux.v1.MessagingService/UpdateSmsSettings:
+    post:
+      tags:
+        - plux.v1.MessagingService
+      summary: UpdateSmsSettings
+      description: |-
+        UpdateSmsSettings chooses the adapter, the sender and the switched-off
+         templates.
+      operationId: plux.v1.MessagingService.UpdateSmsSettings
+      parameters:
+        - name: Connect-Protocol-Version
+          in: header
+          description: Define the version of the Connect protocol
+          schema:
+            $ref: '#/components/schemas/connect-protocol-version'
+          example: 1
+        - name: Connect-Timeout-Ms
+          in: header
+          description: Define the timeout, in ms
+          schema:
+            $ref: '#/components/schemas/connect-timeout-header'
+          example: 1000
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/plux.v1.UpdateSmsSettingsRequest'
+        required: true
+      responses:
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/connect.error'
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/plux.v1.UpdateSmsSettingsResponse'
   /plux.v1.NativeCatalogueService/GetNativeCatalogue:
     post:
       tags:
@@ -28020,6 +28222,26 @@ components:
           description: signed is the control document file a device verifies.
       title: GetSignedControlResponse
       additionalProperties: false
+    plux.v1.GetSmsSettingsRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environmentId:
+          type: string
+          title: environment_id
+      title: GetSmsSettingsRequest
+      additionalProperties: false
+    plux.v1.GetSmsSettingsResponse:
+      type: object
+      properties:
+        settings:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.SmsSettings'
+          title: settings
+      title: GetSmsSettingsResponse
+      additionalProperties: false
     plux.v1.GetSnapshotRequest:
       type: object
       properties:
@@ -31656,6 +31878,56 @@ components:
             $ref: '#/components/schemas/plux.v1.SignInProvider'
           title: providers
       title: ListSignInProvidersResponse
+      additionalProperties: false
+    plux.v1.ListSmsMessagesRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environmentId:
+          type: string
+          title: environment_id
+        page:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.Page'
+          title: page
+      title: ListSmsMessagesRequest
+      additionalProperties: false
+    plux.v1.ListSmsMessagesResponse:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.SmsMessage'
+          title: messages
+        page:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.PageResult'
+          title: page
+      title: ListSmsMessagesResponse
+      additionalProperties: false
+    plux.v1.ListSmsTemplatesRequest:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environmentId:
+          type: string
+          title: environment_id
+      title: ListSmsTemplatesRequest
+      additionalProperties: false
+    plux.v1.ListSmsTemplatesResponse:
+      type: object
+      properties:
+        templates:
+          type: array
+          items:
+            $ref: '#/components/schemas/plux.v1.SmsTemplateInfo'
+          title: templates
+      title: ListSmsTemplatesResponse
       additionalProperties: false
     plux.v1.ListSnapshotsRequest:
       type: object
@@ -36534,6 +36806,57 @@ components:
           title: plugins
       title: SelectionStep
       additionalProperties: false
+    plux.v1.SendSmsRequest:
+      type: object
+      properties:
+        plugin:
+          type: string
+          title: plugin
+          description: plugin is the key of the plugin whose template it is.
+        pluginVersion:
+          type: string
+          title: plugin_version
+          format: int64
+          description: plugin_version is the version the device runs.
+        template:
+          type: string
+          title: template
+          description: template is the template's key.
+        paramsJson:
+          type: string
+          title: params_json
+          format: byte
+          description: params_json is a JSON object of the template's parameters.
+        to:
+          type: string
+          title: to
+          description: to is another recipient than the person, in E.164.
+        locale:
+          type: string
+          title: locale
+          description: locale is the language the device shows (BCP 47).
+        idempotencyKey:
+          type: string
+          title: idempotency_key
+          description: idempotency_key makes a repeated call send one message (SRV-005).
+        userToken:
+          type: string
+          title: user_token
+          description: |-
+            user_token is the end user's token, bound to this device and to the
+             audience `plux:messaging`. Its claims phone_number and
+             phone_number_verified name the recipient. It is never stored or logged.
+      title: SendSmsRequest
+      additionalProperties: false
+    plux.v1.SendSmsResponse:
+      type: object
+      properties:
+        messageId:
+          type: string
+          title: message_id
+          description: message_id names the message in ListSmsMessages.
+      title: SendSmsResponse
+      additionalProperties: false
     plux.v1.ServerRuntime:
       type: object
       properties:
@@ -37826,6 +38149,121 @@ components:
       title: SimulatedRequirement
       additionalProperties: false
       description: SimulatedRequirement is what one matching policy asks of the approvers.
+    plux.v1.SmsMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          title: id
+        plugin:
+          type: string
+          title: plugin
+        template:
+          type: string
+          title: template
+        channel:
+          type: string
+          title: channel
+        state:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.SmsState'
+          title: state
+        reason:
+          type: string
+          title: reason
+          description: reason is the operator's code of a failure.
+        segments:
+          type: integer
+          title: segments
+          format: int32
+        createdAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: created_at
+        updatedAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: updated_at
+      title: SmsMessage
+      additionalProperties: false
+      description: |-
+        SmsMessage is the record of a message. It holds neither its text nor its
+         number (USSD-030).
+    plux.v1.SmsSettings:
+      type: object
+      properties:
+        appId:
+          type: string
+          title: app_id
+        environmentId:
+          type: string
+          title: environment_id
+        adapterId:
+          type: string
+          title: adapter_id
+          description: adapter_id is the connection that sends; empty means none does.
+        sender:
+          type: string
+          title: sender
+          description: sender is the name or number shown as the sender.
+        disabledTemplates:
+          type: array
+          items:
+            type: string
+          title: disabled_templates
+          description: disabled_templates are switched off, each as "plugin/template".
+        version:
+          type: string
+          title: version
+          format: int64
+        updatedAt:
+          allOf:
+            - $ref: '#/components/schemas/google.protobuf.Timestamp'
+          title: updated_at
+      title: SmsSettings
+      additionalProperties: false
+      description: SmsSettings is how an app sends messages in one environment.
+    plux.v1.SmsState:
+      type: string
+      title: SmsState
+      enum:
+        - SMS_STATE_UNSPECIFIED
+        - SMS_STATE_QUEUED
+        - SMS_STATE_SENT
+        - SMS_STATE_DELIVERED
+        - SMS_STATE_FAILED
+        - SMS_STATE_EXPIRED
+      description: SmsState is what became of a message.
+    plux.v1.SmsTemplateInfo:
+      type: object
+      properties:
+        plugin:
+          type: string
+          title: plugin
+        template:
+          type: string
+          title: template
+        description:
+          type: string
+          title: description
+        texts:
+          type: object
+          title: texts
+          additionalProperties:
+            type: string
+            title: value
+          description: texts are the message by language, with its parameters by name.
+        params:
+          type: array
+          items:
+            type: string
+          title: params
+        enabled:
+          type: boolean
+          title: enabled
+      title: SmsTemplateInfo
+      additionalProperties: false
+      description: SmsTemplateInfo is a template of the live release.
     plux.v1.Snapshot:
       type: object
       properties:
@@ -39016,6 +39454,25 @@ components:
             - $ref: '#/components/schemas/plux.v1.RoleDefinition'
           title: role
       title: UpdateRoleResponse
+      additionalProperties: false
+    plux.v1.UpdateSmsSettingsRequest:
+      type: object
+      properties:
+        settings:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.SmsSettings'
+          title: settings
+          description: settings.version is the version the change was made on.
+      title: UpdateSmsSettingsRequest
+      additionalProperties: false
+    plux.v1.UpdateSmsSettingsResponse:
+      type: object
+      properties:
+        settings:
+          allOf:
+            - $ref: '#/components/schemas/plux.v1.SmsSettings'
+          title: settings
+      title: UpdateSmsSettingsResponse
       additionalProperties: false
     plux.v1.UpdateTeamRequest:
       type: object
@@ -40512,6 +40969,10 @@ tags:
        (REL-030–REL-033). The manifest is also served over plain HTTP with an
        ETag, so an unchanged manifest costs one conditional request and a 304
        (REL-031); this service is the typed form of the same document.
+  - name: plux.v1.MessagingService
+    description: |-
+      MessagingService sends declared SMS templates and manages how an app's
+       messages leave (CHN-027, USSD-030, ADR-0130).
   - name: plux.v1.NativeCatalogueService
     description: |-
       NativeCatalogueService stores the native catalogue of each build of the

@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -20,11 +21,16 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/audit"
 	"github.com/nightCode42/plux3/backend/internal/config"
 	"github.com/nightCode42/plux3/backend/internal/document"
+	"github.com/nightCode42/plux3/backend/internal/gateway"
 	"github.com/nightCode42/plux3/backend/internal/httpx"
+	"github.com/nightCode42/plux3/backend/internal/messaging"
+	"github.com/nightCode42/plux3/backend/internal/messaging/keyring"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/release"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
+	"github.com/nightCode42/plux3/backend/internal/security/settings"
 	"github.com/nightCode42/plux3/backend/internal/storage"
+	"github.com/nightCode42/plux3/backend/internal/storage/objects"
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 	"github.com/nightCode42/plux3/backend/internal/ussd"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
@@ -86,6 +92,70 @@ func buildIdentities(k *serviceKit, ten *tenancy.Service, drafts registry.Drafts
 	return s, nil
 }
 
+// messagingAudience is the audience of the user token a device sends an SMS
+// with (CHN-027). An upstream's name never holds a colon and a function's
+// audience starts with function:, so no token for one of them is accepted.
+const messagingAudience = "plux:messaging"
+
+// buildMessaging builds the service that decides on SMS and queues them
+// (CHN-027, USSD-030). The ussd role sends them. Devices are answered where
+// the process runs the gateway, which knows their users.
+func buildMessaging(k *serviceKit, svc *Services) (*messaging.Service, error) {
+	o := messaging.Options{
+		DB: k.db, Audit: k.log, IDs: k.gen, Counter: k.shared, Keys: keyring.Keys{DB: k.db, Crypter: k.backend}, Documents: svc.Documents,
+		Limits: func(ctx context.Context, tx pgx.Tx, s messaging.Scope) (limits.Set, error) {
+			return svc.Tenancy.Effective(ctx, tx, s.Organization, s.App, "") //nolint:wrapcheck // a domain error
+		},
+		AnyRecipient: func(ctx context.Context, s messaging.Scope) (string, error) {
+			values, _, err := svc.SecurityConfig.Effective(ctx, s.App, s.Environment)
+			if err != nil {
+				return "", err //nolint:wrapcheck // a domain error
+			}
+			return values.Get(settings.SmsAnyRecipient).Text(), nil
+		},
+	}
+	if store := k.work.Objects; store != nil {
+		o.Bundle = func(ctx context.Context, hash []byte) ([]byte, error) {
+			key, err := objects.Key(objects.KindBundle, hex.EncodeToString(hash))
+			if err != nil {
+				return nil, fmt.Errorf("server: %w", err)
+			}
+			data, _, err := store.Get(ctx, key)
+			return data, err //nolint:wrapcheck // the service adds its context
+		}
+	}
+	if g := svc.Gateway; g != nil && g.Exchange != nil {
+		o.Claims = messagingUsers{tokens: g.Exchange.Tokens, production: svc.Devices.EnvironmentIsProduction}.claims
+	}
+	s, err := messaging.New(o)
+	if err != nil {
+		return nil, fmt.Errorf("server: %w", err)
+	}
+	return s, nil
+}
+
+// messagingUsers verifies the user token a device sends an SMS with. The
+// token is bound to the device, the app, the environment and
+// messagingAudience (SEC-026).
+type messagingUsers struct {
+	tokens     *gateway.UserTokens
+	production func(ctx context.Context, environmentID string) (bool, error)
+}
+
+func (u messagingUsers) claims(ctx context.Context, d messaging.Device, token string) (map[string]any, error) {
+	production, err := u.production(ctx, d.Environment)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // a domain error
+	}
+	user, err := u.tokens.Verify(ctx, token, gateway.BoundTo{
+		DeviceID: d.ID, AppID: d.App, EnvironmentID: d.Environment, Upstream: messagingAudience, Production: production,
+	})
+	if err != nil {
+		return nil, err //nolint:wrapcheck // a domain error
+	}
+	return user.Claims, nil
+}
+
 // openUSSD connects the ussd role with its own database user. Without one the
 // role shares the connections of the process, which only a process that also
 // runs the api role may do. It returns nil when the process does not run the
@@ -127,9 +197,16 @@ func (s *Server) buildUSSD(db *storage.DB) error {
 	if s.metrics != nil {
 		reg = s.metrics.Registry()
 	}
+	// Without the connections and the keys of the messages, which the engine
+	// brings, the sender hands nothing over: it ends what expires and records
+	// the operators' reports.
+	sender, err := messaging.NewSender(messaging.SenderOptions{DB: db, Log: s.log.With("component", "sms")})
+	if err != nil {
+		return fmt.Errorf("server: ussd: %w", err)
+	}
 	role, err := ussd.New(ussd.Options{
 		Listen: u.Listen, TLS: tlsConfig,
-		Handler: noSessions{routes: routes}, Adapters: noAdapters{},
+		Handler: noSessions{routes: routes, reports: sender}, Adapters: noAdapters{},
 		DrainTimeout: u.DrainTimeout.Duration(),
 		// The customers' APIs have their time on top of Plux's own (USSD-019).
 		ResponseBudget: time.Duration(s.limits.Get(limits.UssdResponseBudget)+s.limits.Get(limits.UssdAPIBudget)) * time.Millisecond,
@@ -145,7 +222,7 @@ func (s *Server) buildUSSD(db *storage.DB) error {
 		s.health.Register("ussdPostgres", db.Ping)
 	}
 	s.health.Register("ussd", role.Ready)
-	s.components = append(s.components, role)
+	s.components = append(s.components, role, sender)
 	return nil
 }
 
@@ -196,7 +273,11 @@ func (noAdapters) Adapters(context.Context) ([]ussd.Configured, error) { return 
 
 // noSessions records a dial that proves a short code and ends every session
 // with PLX-4501, for which an adapter shows its neutral text.
-type noSessions struct{ routes *routing.Resolver }
+type noSessions struct {
+	routes *routing.Resolver
+	// reports takes the operators' reports on SMS; nil refuses them.
+	reports *messaging.Sender
+}
 
 // HandleUSSD ends the session.
 func (h noSessions) HandleUSSD(ctx context.Context, e adapter.Event) (adapter.Reply, error) {
@@ -208,9 +289,12 @@ func (h noSessions) HandleUSSD(ctx context.Context, e adapter.Event) (adapter.Re
 	return adapter.Reply{}, unavailableSession()
 }
 
-// HandleDelivery refuses the report of a message nobody sent.
-func (noSessions) HandleDelivery(context.Context, adapter.DeliveryReport) error {
-	return unavailableSession()
+// HandleDelivery records what became of an SMS (USSD-030).
+func (h noSessions) HandleDelivery(ctx context.Context, r adapter.DeliveryReport) error {
+	if h.reports == nil {
+		return unavailableSession()
+	}
+	return h.reports.Report(ctx, r.Adapter, r) //nolint:wrapcheck // a domain error
 }
 
 // unavailableSession is the refusal of a process without a session engine.

@@ -40,6 +40,8 @@ var DeviceProcedures = map[string]bool{
 	pluxv1connect.ScaServiceCreateTransactionChallengeProcedure: true,
 	pluxv1connect.TokenServiceExchangeUserTokenProcedure:        true,
 	pluxv1connect.DeviceServiceEnrolScaKeyProcedure:             true,
+	// A device names an SMS template and presents its user's token (CHN-027).
+	pluxv1connect.MessagingServiceSendSmsProcedure: true,
 	// A device invokes a server function with its token and proof (FN-020).
 	pluxv1connect.FunctionServiceInvokeProcedure: true,
 	// A device pairs with a dev session using the pairing token and its

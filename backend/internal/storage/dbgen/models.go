@@ -1949,6 +1949,42 @@ type ShortCodeStandby struct {
 	AdapterID      pgtype.UUID
 }
 
+type SmsMessage struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	Plugin         string
+	Template       string
+	Channel        string
+	AdapterID      pgtype.UUID
+	State          string
+	Reason         string
+	Segments       int32
+	NumberHash     []byte
+	Sealed         []byte
+	KeyID          pgtype.UUID
+	ProviderID     string
+	Attempts       int32
+	NextAttemptAt  pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
+	IdempotencyKey string
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type SmsSetting struct {
+	AppID             pgtype.UUID
+	EnvironmentID     pgtype.UUID
+	OrganizationID    pgtype.UUID
+	AdapterID         pgtype.UUID
+	Sender            string
+	DisabledTemplates []string
+	Version           int64
+	UpdatedAt         pgtype.Timestamptz
+	UpdatedBy         string
+}
+
 type Snapshot struct {
 	ID              pgtype.UUID
 	OrganizationID  pgtype.UUID

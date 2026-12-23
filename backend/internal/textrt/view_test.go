@@ -261,7 +261,7 @@ func TestRowsHaveTheirOwnInputs_CHN_003(t *testing.T) {
 			w("ListView", obj{"items": expr("page.words")}, slot("item", w("TextButton", nil, label2(expr(`item + string(index)`)), on("onPressed", says(expr("item")))))),
 		))),
 		w("ListView", obj{"items": expr("page.none")}, slot("item", txt("row")), slot("empty", txt("No rows"))),
-		w("GridView", obj{"items": expr("page.words"), "status": "loading"}, slot("item", txt("row")), slot("loading", txt("Wait"))),
+		w("GridView", obj{"items": expr("page.words"), "status": "loading", "crossAxisCount": 2}, slot("item", txt("row")), slot("loading", txt("Wait"))),
 		txt(expr("page.said")),
 	)}
 	pg.state = append(pg.state, entryOf("none", "list<string>", arr{}))

@@ -6,6 +6,7 @@ package compiler
 import (
 	"bytes"
 	"slices"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -160,13 +161,13 @@ func TestChannelStepPageAndAppSettings_CHN_007(t *testing.T) {
 		d["channels"] = raw(t, `{"ussd":{"only":true,"title":"Only here"}}`)
 	})
 	edit(t, m, expPage, func(d map[string]any) {
-		d["state"] = raw(t, `[{"id":"01f0c450-6c00-7000-8000-000000000806","name":"pin","type":"string","default":"","sensitive":true}]`)
+		d["state"] = raw(t, `[{"id":"01f0c450-6c00-7000-8000-000000000806","name":"friend","type":"string","default":"","sensitive":true}]`)
 		step := at(t, d, "lifecycle/onEnter/steps/0")
 		step["channels"] = raw(t, `{"ussd":{"alternative":{"action":"sendSms",
-			"input":{"template":"receipt","params":{"code":{"$expr":"page.pin"}}}}}}`)
+			"input":{"template":"receipt","to":{"$expr":"page.friend"},"params":{"code":"2"}}}}}`)
 	})
 	edit(t, m, chPlugin, func(d map[string]any) {
-		d["capabilities"] = raw(t, `{"messaging":["sms"],"networkDomains":["api.example.com"]}`)
+		d["capabilities"] = raw(t, `{"messaging":["sms","sms.anyRecipient"],"networkDomains":["api.example.com"]}`)
 		d["dataSources"] = raw(t, `[{"id":"01f0c450-6c00-7000-8000-000000000807","name":"api","kind":"rest","type":"list<string>","mock":[],
 			"config":{"baseUrl":"apiBaseUrl","path":"/items","operations":{"pay":{"method":"POST","path":"/pay"}}}}]`)
 	})
@@ -205,13 +206,59 @@ func TestChannelStepPageAndAppSettings_CHN_007(t *testing.T) {
 			for j := range g.StepsLength() {
 				g.Steps(&st, j)
 				if st.Channels(&sc, 0) {
-					found = sc.Action() != 0 && sc.InputLength() == 2 && sc.RedactLength() == 1 && st.RedactLength() == 0
+					found = sc.Action() != 0 && sc.InputLength() == 3 && sc.RedactLength() == 1 && st.RedactLength() == 0
 				}
 			}
 		}
 	}
 	if !found {
 		t.Error("the step alternative or its redaction is missing")
+	}
+}
+
+// Verifies: CHN-027, SCH-012.
+// An SMS stays readable with operators and on phones, so its parameters read
+// no sensitive value, on the device and in the step's alternative on USSD.
+func TestSensitiveSMS_CHN_027(t *testing.T) {
+	t.Parallel()
+	const step = "/lifecycle/onEnter/steps/0"
+	code := func(expr string) any {
+		return map[string]any{"template": "receipt", "params": map[string]any{"code": map[string]any{"$expr": expr}}}
+	}
+	for _, tc := range []struct {
+		name, expr string
+		ussd       bool
+	}{
+		{name: "page state", expr: "page.pin"},
+		{name: "a part of a text", expr: `"PIN " + page.pin`},
+		{name: "user context", expr: `user.fullName ?? ""`},
+		{name: "the alternative on USSD", expr: "page.pin", ussd: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			m := channelProject(t, true, true)
+			edit(t, m, chApp, func(d map[string]any) {
+				d["userContext"] = append(d["userContext"].([]any), raw(t, `{"name":"fullName","type":"string","sensitive":true}`))
+			})
+			edit(t, m, expPage, func(d map[string]any) {
+				d["state"] = raw(t, `[{"id":"01f0c450-6c00-7000-8000-000000000806","name":"pin","type":"string","default":"","sensitive":true},
+					{"id":"01f0c450-6c00-7000-8000-000000000809","name":"shown","type":"string","default":""}]`)
+				at(t, d, strings.TrimPrefix(step, "/"))["input"] = code("page.shown")
+			})
+			compileOK(t, m)
+			ptr := step + "/input/params"
+			edit(t, m, expPage, func(d map[string]any) {
+				if !tc.ussd {
+					at(t, d, strings.TrimPrefix(step, "/"))["input"] = code(tc.expr)
+					return
+				}
+				ptr = step + "/channels/ussd/alternative/input/params"
+				at(t, d, strings.TrimPrefix(step, "/"))["channels"] = map[string]any{
+					"ussd": map[string]any{"alternative": map[string]any{"action": "sendSms", "input": code(tc.expr)}},
+				}
+			})
+			wantDiag(t, compileFS(m), plxerr.SMSTemplateInvalid, expPage, ptr)
+		})
 	}
 }
 

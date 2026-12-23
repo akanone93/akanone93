@@ -61,6 +61,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/jobs"
 	"github.com/nightCode42/plux3/backend/internal/library"
 	"github.com/nightCode42/plux3/backend/internal/localisation"
+	"github.com/nightCode42/plux3/backend/internal/messaging"
 	"github.com/nightCode42/plux3/backend/internal/notify"
 	"github.com/nightCode42/plux3/backend/internal/observability"
 	"github.com/nightCode42/plux3/backend/internal/pluxv1/pluxv1connect"
@@ -162,6 +163,9 @@ type Services struct {
 	// Identities keeps the delegates and keys of institutions and the
 	// exceptions of apps on a text channel (USSD-020, USSD-026).
 	Identities *registry.Service
+	// Messaging decides on the SMS of apps and queues them for the ussd role
+	// (CHN-027, USSD-030).
+	Messaging *messaging.Service
 	// Runtimes keeps the enrolled server runtimes, authenticates their calls
 	// and hands them the text-channel keys (USSD-031 to USSD-033).
 	Runtimes *runtimes.Service
@@ -823,6 +827,9 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 	}
 	// After the rollouts, which carry out a request's rollout plan.
 	svc.ReleaseRequests = k.buildReleaseRequests(svc)
+	if svc.Messaging, err = buildMessaging(k, svc); err != nil {
+		return err
+	}
 	svc.Experiments, err = buildExperiments(k.db, k.log, k.gen, svc.Tenancy, svc.Documents, svc.Releases, k.approvals)
 	if err != nil {
 		return err
@@ -1291,6 +1298,7 @@ func (s *Server) handlersFor(svc *Services, limiter api.RateLimiter) *api.Handle
 		InstallationState: installationReader{health: s.health, db: s.db, jobs: s.jobs, issuers: s.cfg.Auth.CI.Issuers}, Push: svc.Push, Approvals: svc.Approvals,
 		Emergencies: svc.BreakGlass, Freezes: svc.Freezes, Reports: svc.Reports, Library: svc.Library,
 		ShortCodes: svc.ShortCodes, Connections: svc.Connections, Identities: svc.Identities, Runtimes: svc.Runtimes,
+		Messaging: svc.Messaging,
 	}
 	if svc.AuditCheckpoints != nil {
 		h.AuditCheckpoints = svc.AuditCheckpoints
@@ -1339,6 +1347,7 @@ func coreRegistrations(h *api.Handlers, opts connect.HandlerOption) []func() (st
 		func() (string, http.Handler) {
 			return pluxv1connect.NewServerRuntimeServiceHandler(h.ServerRuntime(), opts)
 		},
+		func() (string, http.Handler) { return pluxv1connect.NewMessagingServiceHandler(h.MessagingAPI(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewFederationServiceHandler(h.Federation(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewAppServiceHandler(h.App(), opts) },
 		func() (string, http.Handler) { return pluxv1connect.NewPluginServiceHandler(h.Plugin(), opts) },
@@ -1622,6 +1631,11 @@ func (w *maintenanceWorker) sweepOrganization(ctx context.Context, org string, t
 	}
 	if w.svc.Functions != nil {
 		if _, err := w.svc.Functions.PurgeObservations(ctx, org); err != nil {
+			return err //nolint:wrapcheck // a domain error
+		}
+	}
+	if w.svc.Messaging != nil {
+		if _, err := w.svc.Messaging.Sweep(ctx, org); err != nil {
 			return err //nolint:wrapcheck // a domain error
 		}
 	}
