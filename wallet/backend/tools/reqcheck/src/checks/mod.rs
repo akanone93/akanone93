@@ -9,6 +9,7 @@ mod layout;
 mod links;
 mod names;
 mod rows;
+mod sides;
 mod words;
 
 use crate::docs::Documents;
@@ -58,6 +59,8 @@ pub fn run(tree: &Tree, docs: &Documents, evidence: &Evidence, strict: bool) -> 
     layout::check(tree, &mut found);
     words::check(tree, &mut found);
     gate::check(docs, evidence, strict, &mut found);
+    let plan = crate::plan::read(tree);
+    sides::check(tree, docs, &plan, &mut found);
     found.sort();
     found.dedup();
     found

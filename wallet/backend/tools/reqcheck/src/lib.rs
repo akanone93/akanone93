@@ -7,6 +7,8 @@ pub mod checks;
 pub mod cli;
 pub mod docs;
 pub mod evidence;
+pub mod notes;
+pub mod plan;
 pub mod report;
 pub mod tree;
 pub mod workspace;
