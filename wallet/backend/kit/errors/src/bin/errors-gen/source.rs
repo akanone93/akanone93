@@ -8,6 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
+use crate::lists::{self, Listed};
+
 /// One row of an error table.
 #[derive(Debug, serde::Serialize)]
 pub(crate) struct Row {
@@ -20,6 +22,22 @@ pub(crate) struct Row {
     pub(crate) customer: Option<String>,
     /// What stands after the dash, for staff pages.
     pub(crate) note: Option<String>,
+    /// Whether the cell for the customer describes a text instead of giving it.
+    pub(crate) described: bool,
+    /// The values that the text needs.
+    pub(crate) values: Vec<Listed>,
+    /// Whether the code only raises an alarm and never leaves a program by name.
+    pub(crate) alarm: bool,
+    /// Whether the code is only for an unknown outcome.
+    #[serde(skip)]
+    pub(crate) unknown: bool,
+}
+
+impl Row {
+    /// The English text for a person; nothing where the table only describes it.
+    pub(crate) fn fallback(&self) -> Option<&str> {
+        self.customer.as_deref().filter(|_| !self.described)
+    }
 }
 
 /// The errors of one module.
@@ -36,6 +54,8 @@ pub(crate) struct Module {
 
 const HEADER: [&str; 4] = ["Code", "Reason", "When", "Customer sees"];
 const GENERAL: &str = "general";
+/// What a cell says when the code only raises an alarm.
+const ALARM: &str = "(alarm)";
 
 /// The cells of a table line, or nothing if the line is no closed table line.
 fn cells(line: &str) -> Option<Vec<String>> {
@@ -99,7 +119,11 @@ fn row(line: &str) -> Result<Row, &'static str> {
         reason: reason.to_owned(),
         when: without_links(when),
         customer,
+        alarm: note.as_deref() == Some(ALARM),
         note: note.filter(|text| !text.is_empty()),
+        described: false,
+        values: Vec::new(),
+        unknown: false,
     })
 }
 
@@ -110,16 +134,21 @@ pub(crate) fn rows(file: &str, text: &str) -> Result<Vec<(usize, Row)>, String> 
     for (line, content) in (1_usize..).zip(text.lines()) {
         let at = |fault: &str| format!("{file}:{line}: {fault}");
         let first = cells(content);
+        let start = content.trim_start();
+        let barred = start.starts_with('|');
         if first.as_ref().is_some_and(|c| c.iter().eq(HEADER.iter())) {
             in_table = true;
-        } else if in_table && content.trim_start().starts_with('|') {
+        } else if in_table && barred {
             if !content.chars().all(|c| "|-: ".contains(c)) {
                 found.push((line, row(content).map_err(at)?));
             }
+        } else if in_table && !start.is_empty() {
+            // Readers of the document see such a line as a row of the table.
+            return Err(at("a row without its first bar"));
         } else {
             in_table = false;
-            let start = content.trim_start().trim_start_matches('|').trim_start();
-            if content.trim_start().starts_with('|') && start.starts_with("`WLT-") {
+            let first = start.trim_start_matches('|').trim_start();
+            if first.starts_with("`WLT-") && content.contains('|') {
                 return Err(at("a code outside an error table"));
             }
         }
@@ -234,7 +263,13 @@ pub(crate) fn read(root: &Path) -> Result<Vec<Module>, String> {
         sources.push((name, file, text));
     }
     sources.sort();
-    assemble(&ranges, &sources)
+    let mut register = assemble(&ranges, &sources)?;
+    for list in [lists::UNKNOWN, lists::DESCRIPTIONS, lists::VALUES] {
+        let text = load(root, &format!("backend/kit/errors/register/{list}"))?;
+        lists::apply(&mut register, list, &text)?;
+    }
+    lists::check_descriptions(&register)?;
+    Ok(register)
 }
 
 #[cfg(test)]

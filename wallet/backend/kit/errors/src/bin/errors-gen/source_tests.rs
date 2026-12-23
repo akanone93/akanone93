@@ -45,6 +45,24 @@ fn unreadable_rows_are_refused_with_file_and_line() {
 
 // Verifies: ARC-060.
 #[test]
+fn a_row_without_its_first_bar_is_refused() {
+    let good = "| `WLT-0001` | `X` | w | t |\n";
+    for lost in ["`WLT-0002` | `Y` | w | t |\n", "WLT-0002 | `Y` | w | t\n"] {
+        for after in ["", good] {
+            let fault = refusal(&[source("a", &format!("{good}{lost}{after}")), source("b", B)]);
+            assert!(fault.starts_with("a.md:4: "), "{fault}");
+        }
+    }
+    let stray = (
+        "a".to_owned(),
+        "a.md".to_owned(),
+        "`WLT-0001` | x |\n".to_owned(),
+    );
+    assert_eq!(refusal(&[stray]), "a.md:1: a code outside an error table");
+}
+
+// Verifies: ARC-060.
+#[test]
 fn missing_text_is_refused() {
     for bad in [
         "| `WLT-0001` | `X` |  | t |\n",

@@ -5,13 +5,13 @@
 
 //! Codes of `pricing-limits`.
 
-use crate::Code;
+use crate::{Code, Registered, Value};
 
-/// A code of `pricing-limits`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct PricingLimits(Code);
+/// A code of `pricing-limits`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PricingLimits(Registered);
 
-impl From<PricingLimits> for Code {
+impl From<PricingLimits> for Registered {
     fn from(code: PricingLimits) -> Self {
         code.0
     }
@@ -20,37 +20,52 @@ impl From<PricingLimits> for Code {
 #[rustfmt::skip]
 impl PricingLimits {
     /// `WLT-1200` `LIMIT_PER_PAYMENT`.
-    pub const LIMIT_PER_PAYMENT: Self = Self(Code::registered(1200, "LIMIT_PER_PAYMENT"));
+    #[must_use]
+    pub const fn limit_per_payment(largest: kit_money::Money) -> Self {
+        Self(Registered::with(Code::registered(1200, "LIMIT_PER_PAYMENT"), [Some(("largest", Value::Amount(largest))), None, None]))
+    }
     /// `WLT-1201` `LIMIT_PERIOD_AMOUNT`.
-    pub const LIMIT_PERIOD_AMOUNT: Self = Self(Code::registered(1201, "LIMIT_PERIOD_AMOUNT"));
+    #[must_use]
+    pub const fn limit_period_amount(remaining: kit_money::Money, resets_at: kit_ids::Instant) -> Self {
+        Self(Registered::with(Code::registered(1201, "LIMIT_PERIOD_AMOUNT"), [Some(("remaining", Value::Amount(remaining))), Some(("resets_at", Value::Instant(resets_at))), None]))
+    }
     /// `WLT-1202` `LIMIT_PERIOD_COUNT`.
-    pub const LIMIT_PERIOD_COUNT: Self = Self(Code::registered(1202, "LIMIT_PERIOD_COUNT"));
+    #[must_use]
+    pub const fn limit_period_count(allowed: u32, resets_at: kit_ids::Instant) -> Self {
+        Self(Registered::with(Code::registered(1202, "LIMIT_PERIOD_COUNT"), [Some(("allowed", Value::Count(allowed))), Some(("resets_at", Value::Instant(resets_at))), None]))
+    }
     /// `WLT-1203` `BALANCE_LIMIT`.
-    pub const BALANCE_LIMIT: Self = Self(Code::registered(1203, "BALANCE_LIMIT"));
+    pub const BALANCE_LIMIT: Self = Self(Registered::plain(Code::registered(1203, "BALANCE_LIMIT")));
     /// `WLT-1204` `RECEIVER_LIMIT`.
-    pub const RECEIVER_LIMIT: Self = Self(Code::registered(1204, "RECEIVER_LIMIT"));
+    pub const RECEIVER_LIMIT: Self = Self(Registered::plain(Code::registered(1204, "RECEIVER_LIMIT")));
     /// `WLT-1205` `RATE_NOT_AVAILABLE`.
-    pub const RATE_NOT_AVAILABLE: Self = Self(Code::registered(1205, "RATE_NOT_AVAILABLE"));
+    pub const RATE_NOT_AVAILABLE: Self = Self(Registered::plain(Code::registered(1205, "RATE_NOT_AVAILABLE")));
     /// `WLT-1207` `NO_FEE_RULE`.
-    pub const NO_FEE_RULE: Self = Self(Code::registered(1207, "NO_FEE_RULE"));
+    pub const NO_FEE_RULE: Self = Self(Registered::plain(Code::registered(1207, "NO_FEE_RULE")));
     /// `WLT-1208` `OWN_LIMIT`.
-    pub const OWN_LIMIT: Self = Self(Code::registered(1208, "OWN_LIMIT"));
+    pub const OWN_LIMIT: Self = Self(Registered::plain(Code::registered(1208, "OWN_LIMIT")));
     /// `WLT-1209` `RAISE_WAITING`.
-    pub const RAISE_WAITING: Self = Self(Code::registered(1209, "RAISE_WAITING"));
+    pub const RAISE_WAITING: Self = Self(Registered::plain(Code::registered(1209, "RAISE_WAITING")));
     /// `WLT-1210` `RULE_SET_INVALID`.
-    pub const RULE_SET_INVALID: Self = Self(Code::registered(1210, "RULE_SET_INVALID"));
+    pub const RULE_SET_INVALID: Self = Self(Registered::plain(Code::registered(1210, "RULE_SET_INVALID")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::LIMIT_PER_PAYMENT,
-        Self::LIMIT_PERIOD_AMOUNT,
-        Self::LIMIT_PERIOD_COUNT,
-        Self::BALANCE_LIMIT,
-        Self::RECEIVER_LIMIT,
-        Self::RATE_NOT_AVAILABLE,
-        Self::NO_FEE_RULE,
-        Self::OWN_LIMIT,
-        Self::RAISE_WAITING,
-        Self::RULE_SET_INVALID,
+    pub const ALL: &[Code] = &[
+        Code::registered(1200, "LIMIT_PER_PAYMENT"),
+        Code::registered(1201, "LIMIT_PERIOD_AMOUNT"),
+        Code::registered(1202, "LIMIT_PERIOD_COUNT"),
+        Code::registered(1203, "BALANCE_LIMIT"),
+        Code::registered(1204, "RECEIVER_LIMIT"),
+        Code::registered(1205, "RATE_NOT_AVAILABLE"),
+        Code::registered(1207, "NO_FEE_RULE"),
+        Code::registered(1208, "OWN_LIMIT"),
+        Code::registered(1209, "RAISE_WAITING"),
+        Code::registered(1210, "RULE_SET_INVALID"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

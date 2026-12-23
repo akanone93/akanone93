@@ -5,13 +5,13 @@
 
 //! Codes of `watch`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `watch`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Watch(Code);
+/// A code of `watch`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Watch(Registered);
 
-impl From<Watch> for Code {
+impl From<Watch> for Registered {
     fn from(code: Watch) -> Self {
         code.0
     }
@@ -20,34 +20,40 @@ impl From<Watch> for Code {
 #[rustfmt::skip]
 impl Watch {
     /// `WLT-2701` `SECOND_SIGNATURE_MISSING`.
-    pub const SECOND_SIGNATURE_MISSING: Self = Self(Code::registered(2701, "SECOND_SIGNATURE_MISSING"));
+    pub const SECOND_SIGNATURE_MISSING: Self = Self(Registered::plain(Code::registered(2701, "SECOND_SIGNATURE_MISSING")));
     /// `WLT-2702` `LIFT_WAITING`.
-    pub const LIFT_WAITING: Self = Self(Code::registered(2702, "LIFT_WAITING"));
+    pub const LIFT_WAITING: Self = Self(Registered::plain(Code::registered(2702, "LIFT_WAITING")));
     /// `WLT-2703` `SIGNER_NOT_ALLOWED`.
-    pub const SIGNER_NOT_ALLOWED: Self = Self(Code::registered(2703, "SIGNER_NOT_ALLOWED"));
+    pub const SIGNER_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(2703, "SIGNER_NOT_ALLOWED")));
     /// `WLT-2704` `CONTENT_CHANGED`.
-    pub const CONTENT_CHANGED: Self = Self(Code::registered(2704, "CONTENT_CHANGED"));
+    pub const CONTENT_CHANGED: Self = Self(Registered::plain(Code::registered(2704, "CONTENT_CHANGED")));
     /// `WLT-2705` `CHAIN_REFUSED`.
-    pub const CHAIN_REFUSED: Self = Self(Code::registered(2705, "CHAIN_REFUSED"));
+    pub const CHAIN_REFUSED: Self = Self(Registered::plain(Code::registered(2705, "CHAIN_REFUSED")));
     /// `WLT-2706` `RANGE_NOT_AVAILABLE`.
-    pub const RANGE_NOT_AVAILABLE: Self = Self(Code::registered(2706, "RANGE_NOT_AVAILABLE"));
+    pub const RANGE_NOT_AVAILABLE: Self = Self(Registered::plain(Code::registered(2706, "RANGE_NOT_AVAILABLE")));
     /// `WLT-2707` `ORDER_UNKNOWN`.
-    pub const ORDER_UNKNOWN: Self = Self(Code::registered(2707, "ORDER_UNKNOWN"));
+    pub const ORDER_UNKNOWN: Self = Self(Registered::plain(Code::registered(2707, "ORDER_UNKNOWN")));
     /// `WLT-2708` `REPORT_RUNNING`.
-    pub const REPORT_RUNNING: Self = Self(Code::registered(2708, "REPORT_RUNNING"));
+    pub const REPORT_RUNNING: Self = Self(Registered::plain(Code::registered(2708, "REPORT_RUNNING")));
     /// `WLT-2709` `STOP_LIMIT_REACHED`.
-    pub const STOP_LIMIT_REACHED: Self = Self(Code::registered(2709, "STOP_LIMIT_REACHED"));
+    pub const STOP_LIMIT_REACHED: Self = Self(Registered::plain(Code::registered(2709, "STOP_LIMIT_REACHED")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::SECOND_SIGNATURE_MISSING,
-        Self::LIFT_WAITING,
-        Self::SIGNER_NOT_ALLOWED,
-        Self::CONTENT_CHANGED,
-        Self::CHAIN_REFUSED,
-        Self::RANGE_NOT_AVAILABLE,
-        Self::ORDER_UNKNOWN,
-        Self::REPORT_RUNNING,
-        Self::STOP_LIMIT_REACHED,
+    pub const ALL: &[Code] = &[
+        Code::registered(2701, "SECOND_SIGNATURE_MISSING"),
+        Code::registered(2702, "LIFT_WAITING"),
+        Code::registered(2703, "SIGNER_NOT_ALLOWED"),
+        Code::registered(2704, "CONTENT_CHANGED"),
+        Code::registered(2705, "CHAIN_REFUSED"),
+        Code::registered(2706, "RANGE_NOT_AVAILABLE"),
+        Code::registered(2707, "ORDER_UNKNOWN"),
+        Code::registered(2708, "REPORT_RUNNING"),
+        Code::registered(2709, "STOP_LIMIT_REACHED"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

@@ -5,13 +5,13 @@
 
 //! Codes of `reach`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `reach`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Reach(Code);
+/// A code of `reach`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Reach(Registered);
 
-impl From<Reach> for Code {
+impl From<Reach> for Registered {
     fn from(code: Reach) -> Self {
         code.0
     }
@@ -20,40 +20,46 @@ impl From<Reach> for Code {
 #[rustfmt::skip]
 impl Reach {
     /// `WLT-2450` `LANGUAGE_NOT_OFFERED`.
-    pub const LANGUAGE_NOT_OFFERED: Self = Self(Code::registered(2450, "LANGUAGE_NOT_OFFERED"));
+    pub const LANGUAGE_NOT_OFFERED: Self = Self(Registered::plain(Code::registered(2450, "LANGUAGE_NOT_OFFERED")));
     /// `WLT-2451` `TEXT_INCOMPLETE`.
-    pub const TEXT_INCOMPLETE: Self = Self(Code::registered(2451, "TEXT_INCOMPLETE"));
+    pub const TEXT_INCOMPLETE: Self = Self(Registered::plain(Code::registered(2451, "TEXT_INCOMPLETE")));
     /// `WLT-2460` `CONTRACT_APPROVAL_MISSING`.
-    pub const CONTRACT_APPROVAL_MISSING: Self = Self(Code::registered(2460, "CONTRACT_APPROVAL_MISSING"));
+    pub const CONTRACT_APPROVAL_MISSING: Self = Self(Registered::plain(Code::registered(2460, "CONTRACT_APPROVAL_MISSING")));
     /// `WLT-2461` `CATEGORY_NOT_PERMITTED`.
-    pub const CATEGORY_NOT_PERMITTED: Self = Self(Code::registered(2461, "CATEGORY_NOT_PERMITTED"));
+    pub const CATEGORY_NOT_PERMITTED: Self = Self(Registered::plain(Code::registered(2461, "CATEGORY_NOT_PERMITTED")));
     /// `WLT-2462` `WINDOW_SWITCH_BLOCKED`.
-    pub const WINDOW_SWITCH_BLOCKED: Self = Self(Code::registered(2462, "WINDOW_SWITCH_BLOCKED"));
+    pub const WINDOW_SWITCH_BLOCKED: Self = Self(Registered::plain(Code::registered(2462, "WINDOW_SWITCH_BLOCKED")));
     /// `WLT-2470` `MENU_TOO_LONG`.
-    pub const MENU_TOO_LONG: Self = Self(Code::registered(2470, "MENU_TOO_LONG"));
+    pub const MENU_TOO_LONG: Self = Self(Registered::plain(Code::registered(2470, "MENU_TOO_LONG")));
     /// `WLT-2471` `USSD_SESSION_EXPIRED`.
-    pub const USSD_SESSION_EXPIRED: Self = Self(Code::registered(2471, "USSD_SESSION_EXPIRED"));
+    pub const USSD_SESSION_EXPIRED: Self = Self(Registered::plain(Code::registered(2471, "USSD_SESSION_EXPIRED")));
     /// `WLT-2472` `USSD_CODE_INVALID`.
-    pub const USSD_CODE_INVALID: Self = Self(Code::registered(2472, "USSD_CODE_INVALID"));
+    pub const USSD_CODE_INVALID: Self = Self(Registered::plain(Code::registered(2472, "USSD_CODE_INVALID")));
     /// `WLT-2473` `USSD_NOT_ENABLED`.
-    pub const USSD_NOT_ENABLED: Self = Self(Code::registered(2473, "USSD_NOT_ENABLED"));
+    pub const USSD_NOT_ENABLED: Self = Self(Registered::plain(Code::registered(2473, "USSD_NOT_ENABLED")));
     /// `WLT-2474` `USSD_INPUT_INVALID`.
-    pub const USSD_INPUT_INVALID: Self = Self(Code::registered(2474, "USSD_INPUT_INVALID"));
+    pub const USSD_INPUT_INVALID: Self = Self(Registered::plain(Code::registered(2474, "USSD_INPUT_INVALID")));
     /// `WLT-2475` `USSD_NOT_AVAILABLE`.
-    pub const USSD_NOT_AVAILABLE: Self = Self(Code::registered(2475, "USSD_NOT_AVAILABLE"));
+    pub const USSD_NOT_AVAILABLE: Self = Self(Registered::plain(Code::registered(2475, "USSD_NOT_AVAILABLE")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::LANGUAGE_NOT_OFFERED,
-        Self::TEXT_INCOMPLETE,
-        Self::CONTRACT_APPROVAL_MISSING,
-        Self::CATEGORY_NOT_PERMITTED,
-        Self::WINDOW_SWITCH_BLOCKED,
-        Self::MENU_TOO_LONG,
-        Self::USSD_SESSION_EXPIRED,
-        Self::USSD_CODE_INVALID,
-        Self::USSD_NOT_ENABLED,
-        Self::USSD_INPUT_INVALID,
-        Self::USSD_NOT_AVAILABLE,
+    pub const ALL: &[Code] = &[
+        Code::registered(2450, "LANGUAGE_NOT_OFFERED"),
+        Code::registered(2451, "TEXT_INCOMPLETE"),
+        Code::registered(2460, "CONTRACT_APPROVAL_MISSING"),
+        Code::registered(2461, "CATEGORY_NOT_PERMITTED"),
+        Code::registered(2462, "WINDOW_SWITCH_BLOCKED"),
+        Code::registered(2470, "MENU_TOO_LONG"),
+        Code::registered(2471, "USSD_SESSION_EXPIRED"),
+        Code::registered(2472, "USSD_CODE_INVALID"),
+        Code::registered(2473, "USSD_NOT_ENABLED"),
+        Code::registered(2474, "USSD_INPUT_INVALID"),
+        Code::registered(2475, "USSD_NOT_AVAILABLE"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

@@ -5,13 +5,13 @@
 
 //! Codes of `insights`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `insights`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Insights(Code);
+/// A code of `insights`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Insights(Registered);
 
-impl From<Insights> for Code {
+impl From<Insights> for Registered {
     fn from(code: Insights) -> Self {
         code.0
     }
@@ -20,31 +20,37 @@ impl From<Insights> for Code {
 #[rustfmt::skip]
 impl Insights {
     /// `WLT-2350` `CONSENT_REQUIRED`.
-    pub const CONSENT_REQUIRED: Self = Self(Code::registered(2350, "CONSENT_REQUIRED"));
+    pub const CONSENT_REQUIRED: Self = Self(Registered::plain(Code::registered(2350, "CONSENT_REQUIRED")));
     /// `WLT-2351` `NOT_READY`.
-    pub const NOT_READY: Self = Self(Code::registered(2351, "NOT_READY"));
+    pub const NOT_READY: Self = Self(Registered::plain(Code::registered(2351, "NOT_READY")));
     /// `WLT-2352` `BUDGET_CONFLICT`.
-    pub const BUDGET_CONFLICT: Self = Self(Code::registered(2352, "BUDGET_CONFLICT"));
+    pub const BUDGET_CONFLICT: Self = Self(Registered::plain(Code::registered(2352, "BUDGET_CONFLICT")));
     /// `WLT-2353` `SPLIT_INVALID`.
-    pub const SPLIT_INVALID: Self = Self(Code::registered(2353, "SPLIT_INVALID"));
+    pub const SPLIT_INVALID: Self = Self(Registered::plain(Code::registered(2353, "SPLIT_INVALID")));
     /// `WLT-2354` `BUREAU_CONSENT_REQUIRED`.
-    pub const BUREAU_CONSENT_REQUIRED: Self = Self(Code::registered(2354, "BUREAU_CONSENT_REQUIRED"));
+    pub const BUREAU_CONSENT_REQUIRED: Self = Self(Registered::plain(Code::registered(2354, "BUREAU_CONSENT_REQUIRED")));
     /// `WLT-2355` `SCORE_LIMIT`.
-    pub const SCORE_LIMIT: Self = Self(Code::registered(2355, "SCORE_LIMIT"));
+    pub const SCORE_LIMIT: Self = Self(Registered::plain(Code::registered(2355, "SCORE_LIMIT")));
     /// `WLT-2356` `RULES_BELOW_QUALITY`.
-    pub const RULES_BELOW_QUALITY: Self = Self(Code::registered(2356, "RULES_BELOW_QUALITY"));
+    pub const RULES_BELOW_QUALITY: Self = Self(Registered::plain(Code::registered(2356, "RULES_BELOW_QUALITY")));
     /// `WLT-2357` `SCORE_UNAVAILABLE`.
-    pub const SCORE_UNAVAILABLE: Self = Self(Code::registered(2357, "SCORE_UNAVAILABLE"));
+    pub const SCORE_UNAVAILABLE: Self = Self(Registered::plain(Code::registered(2357, "SCORE_UNAVAILABLE")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::CONSENT_REQUIRED,
-        Self::NOT_READY,
-        Self::BUDGET_CONFLICT,
-        Self::SPLIT_INVALID,
-        Self::BUREAU_CONSENT_REQUIRED,
-        Self::SCORE_LIMIT,
-        Self::RULES_BELOW_QUALITY,
-        Self::SCORE_UNAVAILABLE,
+    pub const ALL: &[Code] = &[
+        Code::registered(2350, "CONSENT_REQUIRED"),
+        Code::registered(2351, "NOT_READY"),
+        Code::registered(2352, "BUDGET_CONFLICT"),
+        Code::registered(2353, "SPLIT_INVALID"),
+        Code::registered(2354, "BUREAU_CONSENT_REQUIRED"),
+        Code::registered(2355, "SCORE_LIMIT"),
+        Code::registered(2356, "RULES_BELOW_QUALITY"),
+        Code::registered(2357, "SCORE_UNAVAILABLE"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

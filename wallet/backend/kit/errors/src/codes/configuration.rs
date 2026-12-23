@@ -5,13 +5,13 @@
 
 //! Codes of `configuration`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `configuration`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Configuration(Code);
+/// A code of `configuration`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Configuration(Registered);
 
-impl From<Configuration> for Code {
+impl From<Configuration> for Registered {
     fn from(code: Configuration) -> Self {
         code.0
     }
@@ -20,58 +20,64 @@ impl From<Configuration> for Code {
 #[rustfmt::skip]
 impl Configuration {
     /// `WLT-1550` `DOCUMENT_INVALID`.
-    pub const DOCUMENT_INVALID: Self = Self(Code::registered(1550, "DOCUMENT_INVALID"));
+    pub const DOCUMENT_INVALID: Self = Self(Registered::plain(Code::registered(1550, "DOCUMENT_INVALID")));
     /// `WLT-1551` `BOUND_VIOLATED`.
-    pub const BOUND_VIOLATED: Self = Self(Code::registered(1551, "BOUND_VIOLATED"));
+    pub const BOUND_VIOLATED: Self = Self(Registered::plain(Code::registered(1551, "BOUND_VIOLATED")));
     /// `WLT-1552` `VALUE_UNVERIFIED`.
-    pub const VALUE_UNVERIFIED: Self = Self(Code::registered(1552, "VALUE_UNVERIFIED"));
+    pub const VALUE_UNVERIFIED: Self = Self(Registered::plain(Code::registered(1552, "VALUE_UNVERIFIED")));
     /// `WLT-1553` `VERSION_STATE`.
-    pub const VERSION_STATE: Self = Self(Code::registered(1553, "VERSION_STATE"));
+    pub const VERSION_STATE: Self = Self(Registered::plain(Code::registered(1553, "VERSION_STATE")));
     /// `WLT-1555` `BASE_OUTDATED`.
-    pub const BASE_OUTDATED: Self = Self(Code::registered(1555, "BASE_OUTDATED"));
+    pub const BASE_OUTDATED: Self = Self(Registered::plain(Code::registered(1555, "BASE_OUTDATED")));
     /// `WLT-1556` `ALREADY_SCHEDULED`.
-    pub const ALREADY_SCHEDULED: Self = Self(Code::registered(1556, "ALREADY_SCHEDULED"));
+    pub const ALREADY_SCHEDULED: Self = Self(Registered::plain(Code::registered(1556, "ALREADY_SCHEDULED")));
     /// `WLT-1558` `PACKAGE_INVALID`.
-    pub const PACKAGE_INVALID: Self = Self(Code::registered(1558, "PACKAGE_INVALID"));
+    pub const PACKAGE_INVALID: Self = Self(Registered::plain(Code::registered(1558, "PACKAGE_INVALID")));
     /// `WLT-1559` `CHECKLIST_INCOMPLETE`.
-    pub const CHECKLIST_INCOMPLETE: Self = Self(Code::registered(1559, "CHECKLIST_INCOMPLETE"));
+    pub const CHECKLIST_INCOMPLETE: Self = Self(Registered::plain(Code::registered(1559, "CHECKLIST_INCOMPLETE")));
     /// `WLT-1560` `INSTITUTION_STATE`.
-    pub const INSTITUTION_STATE: Self = Self(Code::registered(1560, "INSTITUTION_STATE"));
+    pub const INSTITUTION_STATE: Self = Self(Registered::plain(Code::registered(1560, "INSTITUTION_STATE")));
     /// `WLT-1561` `FUNCTION_SUSPENDED`.
-    pub const FUNCTION_SUSPENDED: Self = Self(Code::registered(1561, "FUNCTION_SUSPENDED"));
+    pub const FUNCTION_SUSPENDED: Self = Self(Registered::plain(Code::registered(1561, "FUNCTION_SUSPENDED")));
     /// `WLT-1562` `FEATURE_DEPENDENCY`.
-    pub const FEATURE_DEPENDENCY: Self = Self(Code::registered(1562, "FEATURE_DEPENDENCY"));
+    pub const FEATURE_DEPENDENCY: Self = Self(Registered::plain(Code::registered(1562, "FEATURE_DEPENDENCY")));
     /// `WLT-1563` `SECRET_IN_DOCUMENT`.
-    pub const SECRET_IN_DOCUMENT: Self = Self(Code::registered(1563, "SECRET_IN_DOCUMENT"));
+    pub const SECRET_IN_DOCUMENT: Self = Self(Registered::plain(Code::registered(1563, "SECRET_IN_DOCUMENT")));
     /// `WLT-1565` `APP_UPDATE_REQUIRED`.
-    pub const APP_UPDATE_REQUIRED: Self = Self(Code::registered(1565, "APP_UPDATE_REQUIRED"));
+    pub const APP_UPDATE_REQUIRED: Self = Self(Registered::plain(Code::registered(1565, "APP_UPDATE_REQUIRED")));
     /// `WLT-1566` `BRAND_INCOMPLETE`.
-    pub const BRAND_INCOMPLETE: Self = Self(Code::registered(1566, "BRAND_INCOMPLETE"));
+    pub const BRAND_INCOMPLETE: Self = Self(Registered::plain(Code::registered(1566, "BRAND_INCOMPLETE")));
     /// `WLT-1567` `INSTITUTION_EXISTS`.
-    pub const INSTITUTION_EXISTS: Self = Self(Code::registered(1567, "INSTITUTION_EXISTS"));
+    pub const INSTITUTION_EXISTS: Self = Self(Registered::plain(Code::registered(1567, "INSTITUTION_EXISTS")));
     /// `WLT-1568` `UNKNOWN_KEY`.
-    pub const UNKNOWN_KEY: Self = Self(Code::registered(1568, "UNKNOWN_KEY"));
+    pub const UNKNOWN_KEY: Self = Self(Registered::plain(Code::registered(1568, "UNKNOWN_KEY")));
     /// `WLT-1569` `RELEASE_NOT_SIGNED`.
-    pub const RELEASE_NOT_SIGNED: Self = Self(Code::registered(1569, "RELEASE_NOT_SIGNED"));
+    pub const RELEASE_NOT_SIGNED: Self = Self(Registered::plain(Code::registered(1569, "RELEASE_NOT_SIGNED")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::DOCUMENT_INVALID,
-        Self::BOUND_VIOLATED,
-        Self::VALUE_UNVERIFIED,
-        Self::VERSION_STATE,
-        Self::BASE_OUTDATED,
-        Self::ALREADY_SCHEDULED,
-        Self::PACKAGE_INVALID,
-        Self::CHECKLIST_INCOMPLETE,
-        Self::INSTITUTION_STATE,
-        Self::FUNCTION_SUSPENDED,
-        Self::FEATURE_DEPENDENCY,
-        Self::SECRET_IN_DOCUMENT,
-        Self::APP_UPDATE_REQUIRED,
-        Self::BRAND_INCOMPLETE,
-        Self::INSTITUTION_EXISTS,
-        Self::UNKNOWN_KEY,
-        Self::RELEASE_NOT_SIGNED,
+    pub const ALL: &[Code] = &[
+        Code::registered(1550, "DOCUMENT_INVALID"),
+        Code::registered(1551, "BOUND_VIOLATED"),
+        Code::registered(1552, "VALUE_UNVERIFIED"),
+        Code::registered(1553, "VERSION_STATE"),
+        Code::registered(1555, "BASE_OUTDATED"),
+        Code::registered(1556, "ALREADY_SCHEDULED"),
+        Code::registered(1558, "PACKAGE_INVALID"),
+        Code::registered(1559, "CHECKLIST_INCOMPLETE"),
+        Code::registered(1560, "INSTITUTION_STATE"),
+        Code::registered(1561, "FUNCTION_SUSPENDED"),
+        Code::registered(1562, "FEATURE_DEPENDENCY"),
+        Code::registered(1563, "SECRET_IN_DOCUMENT"),
+        Code::registered(1565, "APP_UPDATE_REQUIRED"),
+        Code::registered(1566, "BRAND_INCOMPLETE"),
+        Code::registered(1567, "INSTITUTION_EXISTS"),
+        Code::registered(1568, "UNKNOWN_KEY"),
+        Code::registered(1569, "RELEASE_NOT_SIGNED"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

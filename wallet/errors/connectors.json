@@ -10,161 +10,230 @@
       "reason": "CONNECTOR_UNKNOWN",
       "when": "No connector with this ID or of this type",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1601",
       "reason": "CONNECTOR_CLOSED",
       "when": "`closed`, `paused` or `draining`; with the next opening time",
       "customer": "This service is not available at the moment. Nothing was changed",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1602",
       "reason": "CONNECTOR_BUSY",
       "when": "Slots and queue are full, or the registered number for a minute is reached",
       "customer": "This service is busy. Try again in a moment",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1603",
       "reason": "OPERATION_NOT_SUPPORTED",
       "when": "Not covered by manifest and document",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1604",
       "reason": "OUTCOME_UNKNOWN",
       "when": "A direct call with an effect ended without a clear answer",
       "customer": "The result is not known yet. It is shown as soon as it is clear",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1605",
       "reason": "EXTERNAL_REFUSED",
       "when": "Refused without a more precise reason",
       "customer": "The request was declined by the other side",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1606",
       "reason": "NO_ANSWER",
       "when": "A reading got no usable answer in time",
       "customer": "The service does not answer. Try again later",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1607",
       "reason": "PERMIT_INVALID",
       "when": "Program or gate refused instruction or permit",
       "customer": null,
-      "note": "(alarm)"
+      "note": "(alarm)",
+      "described": false,
+      "values": [],
+      "alarm": true
     },
     {
       "code": "WLT-1608",
       "reason": "SIGNATURE_MISSING",
       "when": "A registration or change of a credential without valid signatures, or with another digest",
       "customer": null,
-      "note": "(alarm)"
+      "note": "(alarm)",
+      "described": false,
+      "values": [],
+      "alarm": true
     },
     {
       "code": "WLT-1610",
       "reason": "REPORT_MISSING",
       "when": "No passed report for this build and these settings, too old, or wrongly signed",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1611",
       "reason": "CONNECTOR_DOCUMENT_INVALID",
       "when": "A check of §15.2 failed; with every finding",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1612",
       "reason": "CONSENT_REFERENCE_MISSING",
       "when": "An operation that needs a consent came without its ID",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1613",
       "reason": "ILLEGAL_STATE",
       "when": "The state of connector, call, file, credential or item forbids the action",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1614",
       "reason": "SIMULATOR_IN_LIVE",
       "when": "A simulator was registered in `live`",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1615",
       "reason": "CREDENTIAL_REFUSED",
       "when": "The test with the new credential failed; the old one stays",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1616",
       "reason": "OPEN_WORK",
       "when": "Retired too early; with the number of open calls, callbacks and files",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1617",
       "reason": "ADDRESS_NOT_ALLOWED",
       "when": "Host, port or resolved address is not registered",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1618",
       "reason": "CONTENT_NOT_REDACTED",
       "when": "A text for the model of a supplier still holds personal data",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1619",
       "reason": "TARGET_NOT_ACTIVE",
       "when": "The target of a file delivery is not known, not tested or removed",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1620",
       "reason": "SENDER_NOT_PROVEN",
       "when": "A message or program is not proven to come from its sender",
       "customer": null,
-      "note": "(alarm)"
+      "note": "(alarm)",
+      "described": false,
+      "values": [],
+      "alarm": true
     },
     {
       "code": "WLT-1630",
       "reason": "FILE_INVALID",
       "when": "A file failed a check; with line numbers and codes",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1631",
       "reason": "FILE_CHANGED",
       "when": "A processed file came again with other content",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1632",
       "reason": "FILE_OUT_OF_SEQUENCE",
       "when": "An earlier file is missing",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

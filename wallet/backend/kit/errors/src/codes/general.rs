@@ -5,13 +5,13 @@
 
 //! Codes of `general`.
 
-use crate::Code;
+use crate::{Code, Registered, Value};
 
-/// A code of `general`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct General(Code);
+/// A code of `general`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct General(Registered);
 
-impl From<General> for Code {
+impl From<General> for Registered {
     fn from(code: General) -> Self {
         code.0
     }
@@ -20,61 +20,70 @@ impl From<General> for Code {
 #[rustfmt::skip]
 impl General {
     /// `WLT-0001` `INTERNAL`.
-    pub const INTERNAL: Self = Self(Code::registered(1, "INTERNAL"));
+    pub const INTERNAL: Self = Self(Registered::plain(Code::registered(1, "INTERNAL")));
     /// `WLT-0002` `INVALID_REQUEST`.
-    pub const INVALID_REQUEST: Self = Self(Code::registered(2, "INVALID_REQUEST"));
+    #[must_use]
+    pub const fn invalid_request(field: &'static str) -> Self {
+        Self(Registered::with(Code::registered(2, "INVALID_REQUEST"), [Some(("field", Value::Field(field))), None, None]))
+    }
     /// `WLT-0003` `NOT_AUTHENTICATED`.
-    pub const NOT_AUTHENTICATED: Self = Self(Code::registered(3, "NOT_AUTHENTICATED"));
+    pub const NOT_AUTHENTICATED: Self = Self(Registered::plain(Code::registered(3, "NOT_AUTHENTICATED")));
     /// `WLT-0004` `NOT_FOUND`.
-    pub const NOT_FOUND: Self = Self(Code::registered(4, "NOT_FOUND"));
+    pub const NOT_FOUND: Self = Self(Registered::plain(Code::registered(4, "NOT_FOUND")));
     /// `WLT-0005` `NOT_ALLOWED`.
-    pub const NOT_ALLOWED: Self = Self(Code::registered(5, "NOT_ALLOWED"));
+    pub const NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(5, "NOT_ALLOWED")));
     /// `WLT-0006` `CHANGED_MEANWHILE`.
-    pub const CHANGED_MEANWHILE: Self = Self(Code::registered(6, "CHANGED_MEANWHILE"));
+    pub const CHANGED_MEANWHILE: Self = Self(Registered::plain(Code::registered(6, "CHANGED_MEANWHILE")));
     /// `WLT-0007` `KEY_REUSED`.
-    pub const KEY_REUSED: Self = Self(Code::registered(7, "KEY_REUSED"));
+    pub const KEY_REUSED: Self = Self(Registered::plain(Code::registered(7, "KEY_REUSED")));
     /// `WLT-0008` `STILL_RUNNING`.
-    pub const STILL_RUNNING: Self = Self(Code::registered(8, "STILL_RUNNING"));
+    pub const STILL_RUNNING: Self = Self(Registered::plain(Code::registered(8, "STILL_RUNNING")));
     /// `WLT-0009` `TOO_MANY_REQUESTS`.
-    pub const TOO_MANY_REQUESTS: Self = Self(Code::registered(9, "TOO_MANY_REQUESTS"));
+    pub const TOO_MANY_REQUESTS: Self = Self(Registered::plain(Code::registered(9, "TOO_MANY_REQUESTS")));
     /// `WLT-0010` `DEPENDENCY_UNAVAILABLE`.
-    pub const DEPENDENCY_UNAVAILABLE: Self = Self(Code::registered(10, "DEPENDENCY_UNAVAILABLE"));
+    pub const DEPENDENCY_UNAVAILABLE: Self = Self(Registered::plain(Code::registered(10, "DEPENDENCY_UNAVAILABLE")));
     /// `WLT-0011` `DEADLINE_EXCEEDED`.
-    pub const DEADLINE_EXCEEDED: Self = Self(Code::registered(11, "DEADLINE_EXCEEDED"));
+    pub const DEADLINE_EXCEEDED: Self = Self(Registered::plain(Code::registered(11, "DEADLINE_EXCEEDED")));
     /// `WLT-0012` `APPROVAL_REQUIRED`.
-    pub const APPROVAL_REQUIRED: Self = Self(Code::registered(12, "APPROVAL_REQUIRED"));
+    pub const APPROVAL_REQUIRED: Self = Self(Registered::plain(Code::registered(12, "APPROVAL_REQUIRED")));
     /// `WLT-0013` `FEATURE_DISABLED`.
-    pub const FEATURE_DISABLED: Self = Self(Code::registered(13, "FEATURE_DISABLED"));
+    pub const FEATURE_DISABLED: Self = Self(Registered::plain(Code::registered(13, "FEATURE_DISABLED")));
     /// `WLT-0014` `MAINTENANCE`.
-    pub const MAINTENANCE: Self = Self(Code::registered(14, "MAINTENANCE"));
+    pub const MAINTENANCE: Self = Self(Registered::plain(Code::registered(14, "MAINTENANCE")));
     /// `WLT-0015` `ASSURANCE_TOO_LOW`.
-    pub const ASSURANCE_TOO_LOW: Self = Self(Code::registered(15, "ASSURANCE_TOO_LOW"));
+    pub const ASSURANCE_TOO_LOW: Self = Self(Registered::plain(Code::registered(15, "ASSURANCE_TOO_LOW")));
     /// `WLT-0016` `STAFF_APPROVAL_PENDING`.
-    pub const STAFF_APPROVAL_PENDING: Self = Self(Code::registered(16, "STAFF_APPROVAL_PENDING"));
+    pub const STAFF_APPROVAL_PENDING: Self = Self(Registered::plain(Code::registered(16, "STAFF_APPROVAL_PENDING")));
     /// `WLT-0017` `REDUCED_SERVICE`.
-    pub const REDUCED_SERVICE: Self = Self(Code::registered(17, "REDUCED_SERVICE"));
+    pub const REDUCED_SERVICE: Self = Self(Registered::plain(Code::registered(17, "REDUCED_SERVICE")));
     /// `WLT-0018` `STOPPED_FOR_SAFETY`.
-    pub const STOPPED_FOR_SAFETY: Self = Self(Code::registered(18, "STOPPED_FOR_SAFETY"));
+    pub const STOPPED_FOR_SAFETY: Self = Self(Registered::plain(Code::registered(18, "STOPPED_FOR_SAFETY")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::INTERNAL,
-        Self::INVALID_REQUEST,
-        Self::NOT_AUTHENTICATED,
-        Self::NOT_FOUND,
-        Self::NOT_ALLOWED,
-        Self::CHANGED_MEANWHILE,
-        Self::KEY_REUSED,
-        Self::STILL_RUNNING,
-        Self::TOO_MANY_REQUESTS,
-        Self::DEPENDENCY_UNAVAILABLE,
-        Self::DEADLINE_EXCEEDED,
-        Self::APPROVAL_REQUIRED,
-        Self::FEATURE_DISABLED,
-        Self::MAINTENANCE,
-        Self::ASSURANCE_TOO_LOW,
-        Self::STAFF_APPROVAL_PENDING,
-        Self::REDUCED_SERVICE,
-        Self::STOPPED_FOR_SAFETY,
+    pub const ALL: &[Code] = &[
+        Code::registered(1, "INTERNAL"),
+        Code::registered(2, "INVALID_REQUEST"),
+        Code::registered(3, "NOT_AUTHENTICATED"),
+        Code::registered(4, "NOT_FOUND"),
+        Code::registered(5, "NOT_ALLOWED"),
+        Code::registered(6, "CHANGED_MEANWHILE"),
+        Code::registered(7, "KEY_REUSED"),
+        Code::registered(8, "STILL_RUNNING"),
+        Code::registered(9, "TOO_MANY_REQUESTS"),
+        Code::registered(10, "DEPENDENCY_UNAVAILABLE"),
+        Code::registered(11, "DEADLINE_EXCEEDED"),
+        Code::registered(12, "APPROVAL_REQUIRED"),
+        Code::registered(13, "FEATURE_DISABLED"),
+        Code::registered(14, "MAINTENANCE"),
+        Code::registered(15, "ASSURANCE_TOO_LOW"),
+        Code::registered(16, "STAFF_APPROVAL_PENDING"),
+        Code::registered(17, "REDUCED_SERVICE"),
+        Code::registered(18, "STOPPED_FOR_SAFETY"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

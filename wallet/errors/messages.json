@@ -10,105 +10,150 @@
       "reason": "TEMPLATE_UNKNOWN",
       "when": "No active template",
       "customer": null,
-      "note": "(fault)"
+      "note": "(fault)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2251",
       "reason": "PLACEHOLDER_INVALID",
       "when": "Value missing or wrong type",
       "customer": null,
-      "note": "(fault)"
+      "note": "(fault)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2252",
       "reason": "NO_CHANNEL",
       "when": "No address for an outside channel",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2253",
       "reason": "CODE_LIMIT",
       "when": "Too many codes for a number",
       "customer": "Too many codes were requested. Try again at the time shown",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2254",
       "reason": "CHOICE_NOT_ALLOWED",
       "when": "A required notice would be switched off",
       "customer": "This notice cannot be switched off",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2255",
       "reason": "MARKETING_CONSENT_MISSING",
       "when": "Offer without consent",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2256",
       "reason": "EMAIL_CODE_INVALID",
       "when": "Wrong, old or used up",
       "customer": "The code is not valid. Request a new one",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2257",
       "reason": "DOCUMENT_UNAVAILABLE",
       "when": "Missing or damaged file",
       "customer": "The document is not available at the moment",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2258",
       "reason": "DELIVERY_UNAVAILABLE",
       "when": "A code could not be handed over",
       "customer": "The message could not be sent. Try again",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2259",
       "reason": "CAMPAIGN_STATE",
       "when": "Action not allowed in this state",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2260",
       "reason": "BUDGET_EXHAUSTED",
       "when": "Monthly budget used for bulk or offers",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2261",
       "reason": "TEST_RECIPIENT_NOT_STAFF",
       "when": "Test to a number that is not of staff",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2262",
       "reason": "DOMAIN_NOT_AUTHENTICATED",
       "when": "Email records missing",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2263",
       "reason": "UNSAFE_TEXT",
       "when": "Link in SMS or request for a secret",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2264",
       "reason": "NOT_SENT_AGAIN",
       "when": "Limit reached, code, offer or closed party",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

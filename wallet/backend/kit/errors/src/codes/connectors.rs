@@ -5,13 +5,13 @@
 
 //! Codes of `connectors`.
 
-use crate::Code;
+use crate::{Code, Registered, UnknownCode};
 
-/// A code of `connectors`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Connectors(Code);
+/// A code of `connectors`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Connectors(Registered);
 
-impl From<Connectors> for Code {
+impl From<Connectors> for Registered {
     fn from(code: Connectors) -> Self {
         code.0
     }
@@ -20,76 +20,82 @@ impl From<Connectors> for Code {
 #[rustfmt::skip]
 impl Connectors {
     /// `WLT-1600` `CONNECTOR_UNKNOWN`.
-    pub const CONNECTOR_UNKNOWN: Self = Self(Code::registered(1600, "CONNECTOR_UNKNOWN"));
+    pub const CONNECTOR_UNKNOWN: Self = Self(Registered::plain(Code::registered(1600, "CONNECTOR_UNKNOWN")));
     /// `WLT-1601` `CONNECTOR_CLOSED`.
-    pub const CONNECTOR_CLOSED: Self = Self(Code::registered(1601, "CONNECTOR_CLOSED"));
+    pub const CONNECTOR_CLOSED: Self = Self(Registered::plain(Code::registered(1601, "CONNECTOR_CLOSED")));
     /// `WLT-1602` `CONNECTOR_BUSY`.
-    pub const CONNECTOR_BUSY: Self = Self(Code::registered(1602, "CONNECTOR_BUSY"));
+    pub const CONNECTOR_BUSY: Self = Self(Registered::plain(Code::registered(1602, "CONNECTOR_BUSY")));
     /// `WLT-1603` `OPERATION_NOT_SUPPORTED`.
-    pub const OPERATION_NOT_SUPPORTED: Self = Self(Code::registered(1603, "OPERATION_NOT_SUPPORTED"));
+    pub const OPERATION_NOT_SUPPORTED: Self = Self(Registered::plain(Code::registered(1603, "OPERATION_NOT_SUPPORTED")));
     /// `WLT-1604` `OUTCOME_UNKNOWN`.
-    pub const OUTCOME_UNKNOWN: Self = Self(Code::registered(1604, "OUTCOME_UNKNOWN"));
+    pub const OUTCOME_UNKNOWN: UnknownCode = UnknownCode::registered(Code::registered(1604, "OUTCOME_UNKNOWN"));
     /// `WLT-1605` `EXTERNAL_REFUSED`.
-    pub const EXTERNAL_REFUSED: Self = Self(Code::registered(1605, "EXTERNAL_REFUSED"));
+    pub const EXTERNAL_REFUSED: Self = Self(Registered::plain(Code::registered(1605, "EXTERNAL_REFUSED")));
     /// `WLT-1606` `NO_ANSWER`.
-    pub const NO_ANSWER: Self = Self(Code::registered(1606, "NO_ANSWER"));
+    pub const NO_ANSWER: Self = Self(Registered::plain(Code::registered(1606, "NO_ANSWER")));
     /// `WLT-1607` `PERMIT_INVALID`.
-    pub const PERMIT_INVALID: Self = Self(Code::registered(1607, "PERMIT_INVALID"));
+    pub const PERMIT_INVALID: Self = Self(Registered::plain(Code::alarm(1607, "PERMIT_INVALID")));
     /// `WLT-1608` `SIGNATURE_MISSING`.
-    pub const SIGNATURE_MISSING: Self = Self(Code::registered(1608, "SIGNATURE_MISSING"));
+    pub const SIGNATURE_MISSING: Self = Self(Registered::plain(Code::alarm(1608, "SIGNATURE_MISSING")));
     /// `WLT-1610` `REPORT_MISSING`.
-    pub const REPORT_MISSING: Self = Self(Code::registered(1610, "REPORT_MISSING"));
+    pub const REPORT_MISSING: Self = Self(Registered::plain(Code::registered(1610, "REPORT_MISSING")));
     /// `WLT-1611` `CONNECTOR_DOCUMENT_INVALID`.
-    pub const CONNECTOR_DOCUMENT_INVALID: Self = Self(Code::registered(1611, "CONNECTOR_DOCUMENT_INVALID"));
+    pub const CONNECTOR_DOCUMENT_INVALID: Self = Self(Registered::plain(Code::registered(1611, "CONNECTOR_DOCUMENT_INVALID")));
     /// `WLT-1612` `CONSENT_REFERENCE_MISSING`.
-    pub const CONSENT_REFERENCE_MISSING: Self = Self(Code::registered(1612, "CONSENT_REFERENCE_MISSING"));
+    pub const CONSENT_REFERENCE_MISSING: Self = Self(Registered::plain(Code::registered(1612, "CONSENT_REFERENCE_MISSING")));
     /// `WLT-1613` `ILLEGAL_STATE`.
-    pub const ILLEGAL_STATE: Self = Self(Code::registered(1613, "ILLEGAL_STATE"));
+    pub const ILLEGAL_STATE: Self = Self(Registered::plain(Code::registered(1613, "ILLEGAL_STATE")));
     /// `WLT-1614` `SIMULATOR_IN_LIVE`.
-    pub const SIMULATOR_IN_LIVE: Self = Self(Code::registered(1614, "SIMULATOR_IN_LIVE"));
+    pub const SIMULATOR_IN_LIVE: Self = Self(Registered::plain(Code::registered(1614, "SIMULATOR_IN_LIVE")));
     /// `WLT-1615` `CREDENTIAL_REFUSED`.
-    pub const CREDENTIAL_REFUSED: Self = Self(Code::registered(1615, "CREDENTIAL_REFUSED"));
+    pub const CREDENTIAL_REFUSED: Self = Self(Registered::plain(Code::registered(1615, "CREDENTIAL_REFUSED")));
     /// `WLT-1616` `OPEN_WORK`.
-    pub const OPEN_WORK: Self = Self(Code::registered(1616, "OPEN_WORK"));
+    pub const OPEN_WORK: Self = Self(Registered::plain(Code::registered(1616, "OPEN_WORK")));
     /// `WLT-1617` `ADDRESS_NOT_ALLOWED`.
-    pub const ADDRESS_NOT_ALLOWED: Self = Self(Code::registered(1617, "ADDRESS_NOT_ALLOWED"));
+    pub const ADDRESS_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1617, "ADDRESS_NOT_ALLOWED")));
     /// `WLT-1618` `CONTENT_NOT_REDACTED`.
-    pub const CONTENT_NOT_REDACTED: Self = Self(Code::registered(1618, "CONTENT_NOT_REDACTED"));
+    pub const CONTENT_NOT_REDACTED: Self = Self(Registered::plain(Code::registered(1618, "CONTENT_NOT_REDACTED")));
     /// `WLT-1619` `TARGET_NOT_ACTIVE`.
-    pub const TARGET_NOT_ACTIVE: Self = Self(Code::registered(1619, "TARGET_NOT_ACTIVE"));
+    pub const TARGET_NOT_ACTIVE: Self = Self(Registered::plain(Code::registered(1619, "TARGET_NOT_ACTIVE")));
     /// `WLT-1620` `SENDER_NOT_PROVEN`.
-    pub const SENDER_NOT_PROVEN: Self = Self(Code::registered(1620, "SENDER_NOT_PROVEN"));
+    pub const SENDER_NOT_PROVEN: Self = Self(Registered::plain(Code::alarm(1620, "SENDER_NOT_PROVEN")));
     /// `WLT-1630` `FILE_INVALID`.
-    pub const FILE_INVALID: Self = Self(Code::registered(1630, "FILE_INVALID"));
+    pub const FILE_INVALID: Self = Self(Registered::plain(Code::registered(1630, "FILE_INVALID")));
     /// `WLT-1631` `FILE_CHANGED`.
-    pub const FILE_CHANGED: Self = Self(Code::registered(1631, "FILE_CHANGED"));
+    pub const FILE_CHANGED: Self = Self(Registered::plain(Code::registered(1631, "FILE_CHANGED")));
     /// `WLT-1632` `FILE_OUT_OF_SEQUENCE`.
-    pub const FILE_OUT_OF_SEQUENCE: Self = Self(Code::registered(1632, "FILE_OUT_OF_SEQUENCE"));
+    pub const FILE_OUT_OF_SEQUENCE: Self = Self(Registered::plain(Code::registered(1632, "FILE_OUT_OF_SEQUENCE")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::CONNECTOR_UNKNOWN,
-        Self::CONNECTOR_CLOSED,
-        Self::CONNECTOR_BUSY,
-        Self::OPERATION_NOT_SUPPORTED,
-        Self::OUTCOME_UNKNOWN,
-        Self::EXTERNAL_REFUSED,
-        Self::NO_ANSWER,
-        Self::PERMIT_INVALID,
-        Self::SIGNATURE_MISSING,
-        Self::REPORT_MISSING,
-        Self::CONNECTOR_DOCUMENT_INVALID,
-        Self::CONSENT_REFERENCE_MISSING,
-        Self::ILLEGAL_STATE,
-        Self::SIMULATOR_IN_LIVE,
-        Self::CREDENTIAL_REFUSED,
-        Self::OPEN_WORK,
-        Self::ADDRESS_NOT_ALLOWED,
-        Self::CONTENT_NOT_REDACTED,
-        Self::TARGET_NOT_ACTIVE,
-        Self::SENDER_NOT_PROVEN,
-        Self::FILE_INVALID,
-        Self::FILE_CHANGED,
-        Self::FILE_OUT_OF_SEQUENCE,
+    pub const ALL: &[Code] = &[
+        Code::registered(1600, "CONNECTOR_UNKNOWN"),
+        Code::registered(1601, "CONNECTOR_CLOSED"),
+        Code::registered(1602, "CONNECTOR_BUSY"),
+        Code::registered(1603, "OPERATION_NOT_SUPPORTED"),
+        Code::registered(1604, "OUTCOME_UNKNOWN"),
+        Code::registered(1605, "EXTERNAL_REFUSED"),
+        Code::registered(1606, "NO_ANSWER"),
+        Code::alarm(1607, "PERMIT_INVALID"),
+        Code::alarm(1608, "SIGNATURE_MISSING"),
+        Code::registered(1610, "REPORT_MISSING"),
+        Code::registered(1611, "CONNECTOR_DOCUMENT_INVALID"),
+        Code::registered(1612, "CONSENT_REFERENCE_MISSING"),
+        Code::registered(1613, "ILLEGAL_STATE"),
+        Code::registered(1614, "SIMULATOR_IN_LIVE"),
+        Code::registered(1615, "CREDENTIAL_REFUSED"),
+        Code::registered(1616, "OPEN_WORK"),
+        Code::registered(1617, "ADDRESS_NOT_ALLOWED"),
+        Code::registered(1618, "CONTENT_NOT_REDACTED"),
+        Code::registered(1619, "TARGET_NOT_ACTIVE"),
+        Code::alarm(1620, "SENDER_NOT_PROVEN"),
+        Code::registered(1630, "FILE_INVALID"),
+        Code::registered(1631, "FILE_CHANGED"),
+        Code::registered(1632, "FILE_OUT_OF_SEQUENCE"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

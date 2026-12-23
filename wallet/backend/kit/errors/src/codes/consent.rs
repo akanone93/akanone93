@@ -5,13 +5,13 @@
 
 //! Codes of `consent`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `consent`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Consent(Code);
+/// A code of `consent`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Consent(Registered);
 
-impl From<Consent> for Code {
+impl From<Consent> for Registered {
     fn from(code: Consent) -> Self {
         code.0
     }
@@ -20,49 +20,55 @@ impl From<Consent> for Code {
 #[rustfmt::skip]
 impl Consent {
     /// `WLT-1500` `NOT_WITHDRAWABLE`.
-    pub const NOT_WITHDRAWABLE: Self = Self(Code::registered(1500, "NOT_WITHDRAWABLE"));
+    pub const NOT_WITHDRAWABLE: Self = Self(Registered::plain(Code::registered(1500, "NOT_WITHDRAWABLE")));
     /// `WLT-1501` `TEXT_OUTDATED`.
-    pub const TEXT_OUTDATED: Self = Self(Code::registered(1501, "TEXT_OUTDATED"));
+    pub const TEXT_OUTDATED: Self = Self(Registered::plain(Code::registered(1501, "TEXT_OUTDATED")));
     /// `WLT-1502` `PROOF_INVALID`.
-    pub const PROOF_INVALID: Self = Self(Code::registered(1502, "PROOF_INVALID"));
+    pub const PROOF_INVALID: Self = Self(Registered::plain(Code::registered(1502, "PROOF_INVALID")));
     /// `WLT-1503` `TERMS_NOT_ACCEPTED`.
-    pub const TERMS_NOT_ACCEPTED: Self = Self(Code::registered(1503, "TERMS_NOT_ACCEPTED"));
+    pub const TERMS_NOT_ACCEPTED: Self = Self(Registered::plain(Code::registered(1503, "TERMS_NOT_ACCEPTED")));
     /// `WLT-1504` `IDENTITY_NOT_CONFIRMED`.
-    pub const IDENTITY_NOT_CONFIRMED: Self = Self(Code::registered(1504, "IDENTITY_NOT_CONFIRMED"));
+    pub const IDENTITY_NOT_CONFIRMED: Self = Self(Registered::plain(Code::registered(1504, "IDENTITY_NOT_CONFIRMED")));
     /// `WLT-1505` `REQUEST_ALREADY_OPEN`.
-    pub const REQUEST_ALREADY_OPEN: Self = Self(Code::registered(1505, "REQUEST_ALREADY_OPEN"));
+    pub const REQUEST_ALREADY_OPEN: Self = Self(Registered::plain(Code::registered(1505, "REQUEST_ALREADY_OPEN")));
     /// `WLT-1506` `RETENTION_INCOMPLETE`.
-    pub const RETENTION_INCOMPLETE: Self = Self(Code::registered(1506, "RETENTION_INCOMPLETE"));
+    pub const RETENTION_INCOMPLETE: Self = Self(Registered::plain(Code::registered(1506, "RETENTION_INCOMPLETE")));
     /// `WLT-1507` `LOCATION_NOT_ALLOWED`.
-    pub const LOCATION_NOT_ALLOWED: Self = Self(Code::registered(1507, "LOCATION_NOT_ALLOWED"));
+    pub const LOCATION_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1507, "LOCATION_NOT_ALLOWED")));
     /// `WLT-1508` `GUARDIAN_REQUIRED`.
-    pub const GUARDIAN_REQUIRED: Self = Self(Code::registered(1508, "GUARDIAN_REQUIRED"));
+    pub const GUARDIAN_REQUIRED: Self = Self(Registered::plain(Code::registered(1508, "GUARDIAN_REQUIRED")));
     /// `WLT-1509` `CONSENT_MISSING`.
-    pub const CONSENT_MISSING: Self = Self(Code::registered(1509, "CONSENT_MISSING"));
+    pub const CONSENT_MISSING: Self = Self(Registered::plain(Code::registered(1509, "CONSENT_MISSING")));
     /// `WLT-1510` `RECORD_NOT_FOUND`.
-    pub const RECORD_NOT_FOUND: Self = Self(Code::registered(1510, "RECORD_NOT_FOUND"));
+    pub const RECORD_NOT_FOUND: Self = Self(Registered::plain(Code::registered(1510, "RECORD_NOT_FOUND")));
     /// `WLT-1511` `HOLD_ACTIVE`.
-    pub const HOLD_ACTIVE: Self = Self(Code::registered(1511, "HOLD_ACTIVE"));
+    pub const HOLD_ACTIVE: Self = Self(Registered::plain(Code::registered(1511, "HOLD_ACTIVE")));
     /// `WLT-1512` `ILLEGAL_STATE_CHANGE`.
-    pub const ILLEGAL_STATE_CHANGE: Self = Self(Code::registered(1512, "ILLEGAL_STATE_CHANGE"));
+    pub const ILLEGAL_STATE_CHANGE: Self = Self(Registered::plain(Code::registered(1512, "ILLEGAL_STATE_CHANGE")));
     /// `WLT-1513` `FILE_EXPIRED`.
-    pub const FILE_EXPIRED: Self = Self(Code::registered(1513, "FILE_EXPIRED"));
+    pub const FILE_EXPIRED: Self = Self(Registered::plain(Code::registered(1513, "FILE_EXPIRED")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::NOT_WITHDRAWABLE,
-        Self::TEXT_OUTDATED,
-        Self::PROOF_INVALID,
-        Self::TERMS_NOT_ACCEPTED,
-        Self::IDENTITY_NOT_CONFIRMED,
-        Self::REQUEST_ALREADY_OPEN,
-        Self::RETENTION_INCOMPLETE,
-        Self::LOCATION_NOT_ALLOWED,
-        Self::GUARDIAN_REQUIRED,
-        Self::CONSENT_MISSING,
-        Self::RECORD_NOT_FOUND,
-        Self::HOLD_ACTIVE,
-        Self::ILLEGAL_STATE_CHANGE,
-        Self::FILE_EXPIRED,
+    pub const ALL: &[Code] = &[
+        Code::registered(1500, "NOT_WITHDRAWABLE"),
+        Code::registered(1501, "TEXT_OUTDATED"),
+        Code::registered(1502, "PROOF_INVALID"),
+        Code::registered(1503, "TERMS_NOT_ACCEPTED"),
+        Code::registered(1504, "IDENTITY_NOT_CONFIRMED"),
+        Code::registered(1505, "REQUEST_ALREADY_OPEN"),
+        Code::registered(1506, "RETENTION_INCOMPLETE"),
+        Code::registered(1507, "LOCATION_NOT_ALLOWED"),
+        Code::registered(1508, "GUARDIAN_REQUIRED"),
+        Code::registered(1509, "CONSENT_MISSING"),
+        Code::registered(1510, "RECORD_NOT_FOUND"),
+        Code::registered(1511, "HOLD_ACTIVE"),
+        Code::registered(1512, "ILLEGAL_STATE_CHANGE"),
+        Code::registered(1513, "FILE_EXPIRED"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

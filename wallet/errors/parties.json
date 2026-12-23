@@ -10,147 +10,210 @@
       "reason": "PARTY_NOT_FOUND",
       "when": "Unknown or erased party",
       "customer": "The person was not found",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1301",
       "reason": "FIELD_INVALID",
       "when": "Format or range wrong",
       "customer": "Check the marked field",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1302",
       "reason": "STATE_NOT_ALLOWED",
       "when": "Change outside §3 or action not allowed in the state",
       "customer": "This is not possible at the moment",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1303",
       "reason": "CALLER_NOT_ALLOWED",
       "when": "Level set by another caller",
       "customer": null,
-      "note": "(fault)"
+      "note": "(fault)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1304",
       "reason": "SEARCH_TOO_BROAD",
       "when": "Partial name or no date of birth",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1305",
       "reason": "KEY_SERVICE_UNAVAILABLE",
       "when": "Data key cannot be unwrapped",
       "customer": "The service is not available at the moment. Try again later",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1306",
       "reason": "ERASURE_NOT_ALLOWED",
       "when": "State or legal hold",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1307",
       "reason": "NUMBER_IN_USE",
       "when": "Number belongs to another party",
       "customer": "This number needs a check. The bank will contact the applicant",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1308",
       "reason": "CHANGE_ALREADY_OPEN",
       "when": "A change of number is open",
       "customer": "A change is already waiting, with its date",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1309",
       "reason": "IDENTITY_ALREADY_REGISTERED",
       "when": "Identity number held by another party",
       "customer": "A registration exists. Sign in or use account recovery",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1310",
       "reason": "DUPLICATE_UNDER_REVIEW",
       "when": "Level blocked by an open case",
       "customer": "The application is being checked",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1311",
       "reason": "SECOND_PERSON_REQUIRED",
       "when": "Same person proposes and approves",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1312",
       "reason": "FIELD_NOT_PERMITTED",
       "when": "Field or purpose not registered",
       "customer": null,
-      "note": "(fault)"
+      "note": "(fault)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1313",
       "reason": "REVEAL_LIMIT_REACHED",
       "when": "Daily limit of full views",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1314",
       "reason": "VERIFIED_FIELD_LOCKED",
       "when": "Customer changes a verified field",
       "customer": "This detail can be changed only with a new document, at a branch or in the identity check",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1315",
       "reason": "RELATION_NOT_VALID",
       "when": "Self, double or cycle",
       "customer": "This link cannot be made",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1316",
       "reason": "CONTACT_MATCHING_NOT_ALLOWED",
       "when": "No consent",
       "customer": "Allow contact matching in Data and consents",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1317",
       "reason": "CONTACT_MATCHING_LIMIT",
       "when": "Daily or call limit",
       "customer": "Too many contacts were checked today. Try again tomorrow",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1318",
       "reason": "NO_RIGHT_TO_ACT",
       "when": "No active relation with the right",
       "customer": "This account cannot be used for this action",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1319",
       "reason": "PROOF_MISSING",
       "when": "Phone or evidence not proven",
       "customer": "The number or document has not been confirmed",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1320",
       "reason": "PRIVATE_VALUE_NOT_FOUND",
       "when": "Outside account or text is deleted, erased or unknown",
       "customer": "The details are no longer stored",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

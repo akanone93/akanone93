@@ -5,13 +5,13 @@
 
 //! Codes of `operations`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `operations`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Operations(Code);
+/// A code of `operations`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Operations(Registered);
 
-impl From<Operations> for Code {
+impl From<Operations> for Registered {
     fn from(code: Operations) -> Self {
         code.0
     }
@@ -20,58 +20,64 @@ impl From<Operations> for Code {
 #[rustfmt::skip]
 impl Operations {
     /// `WLT-2503` `SEARCH_NOT_EXACT`.
-    pub const SEARCH_NOT_EXACT: Self = Self(Code::registered(2503, "SEARCH_NOT_EXACT"));
+    pub const SEARCH_NOT_EXACT: Self = Self(Registered::plain(Code::registered(2503, "SEARCH_NOT_EXACT")));
     /// `WLT-2504` `SEARCH_LIMIT`.
-    pub const SEARCH_LIMIT: Self = Self(Code::registered(2504, "SEARCH_LIMIT"));
+    pub const SEARCH_LIMIT: Self = Self(Registered::plain(Code::registered(2504, "SEARCH_LIMIT")));
     /// `WLT-2505` `VIEW_REASON_INVALID`.
-    pub const VIEW_REASON_INVALID: Self = Self(Code::registered(2505, "VIEW_REASON_INVALID"));
+    pub const VIEW_REASON_INVALID: Self = Self(Registered::plain(Code::registered(2505, "VIEW_REASON_INVALID")));
     /// `WLT-2506` `VIEW_EXPIRED`.
-    pub const VIEW_EXPIRED: Self = Self(Code::registered(2506, "VIEW_EXPIRED"));
+    pub const VIEW_EXPIRED: Self = Self(Registered::plain(Code::registered(2506, "VIEW_EXPIRED")));
     /// `WLT-2507` `OWN_OR_RELATED_RECORD`.
-    pub const OWN_OR_RELATED_RECORD: Self = Self(Code::registered(2507, "OWN_OR_RELATED_RECORD"));
+    pub const OWN_OR_RELATED_RECORD: Self = Self(Registered::plain(Code::registered(2507, "OWN_OR_RELATED_RECORD")));
     /// `WLT-2508` `PROTECTED_RECORD`.
-    pub const PROTECTED_RECORD: Self = Self(Code::registered(2508, "PROTECTED_RECORD"));
+    pub const PROTECTED_RECORD: Self = Self(Registered::plain(Code::registered(2508, "PROTECTED_RECORD")));
     /// `WLT-2509` `PROPOSAL_STALE`.
-    pub const PROPOSAL_STALE: Self = Self(Code::registered(2509, "PROPOSAL_STALE"));
+    pub const PROPOSAL_STALE: Self = Self(Registered::plain(Code::registered(2509, "PROPOSAL_STALE")));
     /// `WLT-2510` `ITEM_CLAIMED`.
-    pub const ITEM_CLAIMED: Self = Self(Code::registered(2510, "ITEM_CLAIMED"));
+    pub const ITEM_CLAIMED: Self = Self(Registered::plain(Code::registered(2510, "ITEM_CLAIMED")));
     /// `WLT-2511` `OWN_DECISION`.
-    pub const OWN_DECISION: Self = Self(Code::registered(2511, "OWN_DECISION"));
+    pub const OWN_DECISION: Self = Self(Registered::plain(Code::registered(2511, "OWN_DECISION")));
     /// `WLT-2512` `ADJUSTMENT_INVALID`.
-    pub const ADJUSTMENT_INVALID: Self = Self(Code::registered(2512, "ADJUSTMENT_INVALID"));
+    pub const ADJUSTMENT_INVALID: Self = Self(Registered::plain(Code::registered(2512, "ADJUSTMENT_INVALID")));
     /// `WLT-2513` `ADJUSTMENT_FUNDS`.
-    pub const ADJUSTMENT_FUNDS: Self = Self(Code::registered(2513, "ADJUSTMENT_FUNDS"));
+    pub const ADJUSTMENT_FUNDS: Self = Self(Registered::plain(Code::registered(2513, "ADJUSTMENT_FUNDS")));
     /// `WLT-2514` `USE_OTHER_CORRECTION`.
-    pub const USE_OTHER_CORRECTION: Self = Self(Code::registered(2514, "USE_OTHER_CORRECTION"));
+    pub const USE_OTHER_CORRECTION: Self = Self(Registered::plain(Code::registered(2514, "USE_OTHER_CORRECTION")));
     /// `WLT-2516` `NOTE_HAS_CUSTOMER_DATA`.
-    pub const NOTE_HAS_CUSTOMER_DATA: Self = Self(Code::registered(2516, "NOTE_HAS_CUSTOMER_DATA"));
+    pub const NOTE_HAS_CUSTOMER_DATA: Self = Self(Registered::plain(Code::registered(2516, "NOTE_HAS_CUSTOMER_DATA")));
     /// `WLT-2517` `TRAINING_NOT_HERE`.
-    pub const TRAINING_NOT_HERE: Self = Self(Code::registered(2517, "TRAINING_NOT_HERE"));
+    pub const TRAINING_NOT_HERE: Self = Self(Registered::plain(Code::registered(2517, "TRAINING_NOT_HERE")));
     /// `WLT-2518` `EXPORT_NOT_AVAILABLE`.
-    pub const EXPORT_NOT_AVAILABLE: Self = Self(Code::registered(2518, "EXPORT_NOT_AVAILABLE"));
+    pub const EXPORT_NOT_AVAILABLE: Self = Self(Registered::plain(Code::registered(2518, "EXPORT_NOT_AVAILABLE")));
     /// `WLT-2519` `CUSTOMER_NOT_PRESENT`.
-    pub const CUSTOMER_NOT_PRESENT: Self = Self(Code::registered(2519, "CUSTOMER_NOT_PRESENT"));
+    pub const CUSTOMER_NOT_PRESENT: Self = Self(Registered::plain(Code::registered(2519, "CUSTOMER_NOT_PRESENT")));
     /// `WLT-2520` `AMOUNT_NOT_CONFIRMED`.
-    pub const AMOUNT_NOT_CONFIRMED: Self = Self(Code::registered(2520, "AMOUNT_NOT_CONFIRMED"));
+    pub const AMOUNT_NOT_CONFIRMED: Self = Self(Registered::plain(Code::registered(2520, "AMOUNT_NOT_CONFIRMED")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::SEARCH_NOT_EXACT,
-        Self::SEARCH_LIMIT,
-        Self::VIEW_REASON_INVALID,
-        Self::VIEW_EXPIRED,
-        Self::OWN_OR_RELATED_RECORD,
-        Self::PROTECTED_RECORD,
-        Self::PROPOSAL_STALE,
-        Self::ITEM_CLAIMED,
-        Self::OWN_DECISION,
-        Self::ADJUSTMENT_INVALID,
-        Self::ADJUSTMENT_FUNDS,
-        Self::USE_OTHER_CORRECTION,
-        Self::NOTE_HAS_CUSTOMER_DATA,
-        Self::TRAINING_NOT_HERE,
-        Self::EXPORT_NOT_AVAILABLE,
-        Self::CUSTOMER_NOT_PRESENT,
-        Self::AMOUNT_NOT_CONFIRMED,
+    pub const ALL: &[Code] = &[
+        Code::registered(2503, "SEARCH_NOT_EXACT"),
+        Code::registered(2504, "SEARCH_LIMIT"),
+        Code::registered(2505, "VIEW_REASON_INVALID"),
+        Code::registered(2506, "VIEW_EXPIRED"),
+        Code::registered(2507, "OWN_OR_RELATED_RECORD"),
+        Code::registered(2508, "PROTECTED_RECORD"),
+        Code::registered(2509, "PROPOSAL_STALE"),
+        Code::registered(2510, "ITEM_CLAIMED"),
+        Code::registered(2511, "OWN_DECISION"),
+        Code::registered(2512, "ADJUSTMENT_INVALID"),
+        Code::registered(2513, "ADJUSTMENT_FUNDS"),
+        Code::registered(2514, "USE_OTHER_CORRECTION"),
+        Code::registered(2516, "NOTE_HAS_CUSTOMER_DATA"),
+        Code::registered(2517, "TRAINING_NOT_HERE"),
+        Code::registered(2518, "EXPORT_NOT_AVAILABLE"),
+        Code::registered(2519, "CUSTOMER_NOT_PRESENT"),
+        Code::registered(2520, "AMOUNT_NOT_CONFIRMED"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

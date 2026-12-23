@@ -10,91 +10,130 @@
       "reason": "JOURNAL_UNBALANCED",
       "when": "Debits and credits differ",
       "customer": null,
-      "note": "(fault, alerted)"
+      "note": "(fault, alerted)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1001",
       "reason": "ACCOUNT_NOT_FOUND",
       "when": "No such ledger account",
       "customer": null,
-      "note": "(fault)"
+      "note": "(fault)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1002",
       "reason": "ACCOUNT_BLOCKED",
       "when": "The side is blocked",
       "customer": "This account cannot be used at the moment. Contact the bank",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1003",
       "reason": "INSUFFICIENT_FUNDS",
       "when": "Available balance too low",
       "customer": "Not enough money, with the available amount and a way to add money",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1004",
       "reason": "ACCOUNT_CLOSED",
       "when": "The account is closed",
       "customer": "This account is closed",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1005",
       "reason": "CURRENCY_MISMATCH",
       "when": "Line currency differs from the account",
       "customer": null,
-      "note": "(fault)"
+      "note": "(fault)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1006",
       "reason": "HOLD_NOT_ACTIVE",
       "when": "The hold is captured, released or expired",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1007",
       "reason": "HOLD_EXCEEDED",
       "when": "Capture above the rest of the hold",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1008",
       "reason": "DAY_CLOSED",
       "when": "Journal for a day that is no longer open",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1009",
       "reason": "ALREADY_REVERSED",
       "when": "Second reversal of a journal",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1010",
       "reason": "ACCOUNT_NOT_EMPTY",
       "when": "Closing with a balance or a hold",
       "customer": "Move the remaining money first",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1011",
       "reason": "UNKNOWN_ACCOUNT_CODE",
       "when": "Code not in the chart",
       "customer": null,
-      "note": "(configuration)"
+      "note": "(configuration)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1012",
       "reason": "TOO_MANY_LINES",
       "when": "Journal above the maximum",
       "customer": null,
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

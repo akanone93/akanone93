@@ -5,13 +5,13 @@
 
 //! Codes of `agents`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `agents`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Agents(Code);
+/// A code of `agents`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Agents(Registered);
 
-impl From<Agents> for Code {
+impl From<Agents> for Registered {
     fn from(code: Agents) -> Self {
         code.0
     }
@@ -20,64 +20,70 @@ impl From<Agents> for Code {
 #[rustfmt::skip]
 impl Agents {
     /// `WLT-2050` `AGENT_ALREADY_BOUND`.
-    pub const AGENT_ALREADY_BOUND: Self = Self(Code::registered(2050, "AGENT_ALREADY_BOUND"));
+    pub const AGENT_ALREADY_BOUND: Self = Self(Registered::plain(Code::registered(2050, "AGENT_ALREADY_BOUND")));
     /// `WLT-2051` `APPROVAL_INCOMPLETE`.
-    pub const APPROVAL_INCOMPLETE: Self = Self(Code::registered(2051, "APPROVAL_INCOMPLETE"));
+    pub const APPROVAL_INCOMPLETE: Self = Self(Registered::plain(Code::registered(2051, "APPROVAL_INCOMPLETE")));
     /// `WLT-2052` `TRAINING_REQUIRED`.
-    pub const TRAINING_REQUIRED: Self = Self(Code::registered(2052, "TRAINING_REQUIRED"));
+    pub const TRAINING_REQUIRED: Self = Self(Registered::plain(Code::registered(2052, "TRAINING_REQUIRED")));
     /// `WLT-2053` `DEVICE_NOT_BOUND`.
-    pub const DEVICE_NOT_BOUND: Self = Self(Code::registered(2053, "DEVICE_NOT_BOUND"));
+    pub const DEVICE_NOT_BOUND: Self = Self(Registered::plain(Code::registered(2053, "DEVICE_NOT_BOUND")));
     /// `WLT-2054` `OUTSIDE_PREMISES`.
-    pub const OUTSIDE_PREMISES: Self = Self(Code::registered(2054, "OUTSIDE_PREMISES"));
+    pub const OUTSIDE_PREMISES: Self = Self(Registered::plain(Code::registered(2054, "OUTSIDE_PREMISES")));
     /// `WLT-2055` `LOCATION_NOT_USABLE`.
-    pub const LOCATION_NOT_USABLE: Self = Self(Code::registered(2055, "LOCATION_NOT_USABLE"));
+    pub const LOCATION_NOT_USABLE: Self = Self(Registered::plain(Code::registered(2055, "LOCATION_NOT_USABLE")));
     /// `WLT-2056` `FLOAT_TOO_LOW`.
-    pub const FLOAT_TOO_LOW: Self = Self(Code::registered(2056, "FLOAT_TOO_LOW"));
+    pub const FLOAT_TOO_LOW: Self = Self(Registered::plain(Code::registered(2056, "FLOAT_TOO_LOW")));
     /// `WLT-2057` `REQUEST_TAKEN`.
-    pub const REQUEST_TAKEN: Self = Self(Code::registered(2057, "REQUEST_TAKEN"));
+    pub const REQUEST_TAKEN: Self = Self(Registered::plain(Code::registered(2057, "REQUEST_TAKEN")));
     /// `WLT-2058` `CUSTOMER_CANNOT_RECEIVE`.
-    pub const CUSTOMER_CANNOT_RECEIVE: Self = Self(Code::registered(2058, "CUSTOMER_CANNOT_RECEIVE"));
+    pub const CUSTOMER_CANNOT_RECEIVE: Self = Self(Registered::plain(Code::registered(2058, "CUSTOMER_CANNOT_RECEIVE")));
     /// `WLT-2059` `DEPOSIT_BY_OTHERS_OFF`.
-    pub const DEPOSIT_BY_OTHERS_OFF: Self = Self(Code::registered(2059, "DEPOSIT_BY_OTHERS_OFF"));
+    pub const DEPOSIT_BY_OTHERS_OFF: Self = Self(Registered::plain(Code::registered(2059, "DEPOSIT_BY_OTHERS_OFF")));
     /// `WLT-2060` `SELF_DEALING`.
-    pub const SELF_DEALING: Self = Self(Code::registered(2060, "SELF_DEALING"));
+    pub const SELF_DEALING: Self = Self(Registered::plain(Code::registered(2060, "SELF_DEALING")));
     /// `WLT-2061` `CASH_NOT_DUE`.
-    pub const CASH_NOT_DUE: Self = Self(Code::registered(2061, "CASH_NOT_DUE"));
+    pub const CASH_NOT_DUE: Self = Self(Registered::plain(Code::registered(2061, "CASH_NOT_DUE")));
     /// `WLT-2062` `ASSISTANT_LIMIT`.
-    pub const ASSISTANT_LIMIT: Self = Self(Code::registered(2062, "ASSISTANT_LIMIT"));
+    pub const ASSISTANT_LIMIT: Self = Self(Registered::plain(Code::registered(2062, "ASSISTANT_LIMIT")));
     /// `WLT-2063` `SHIFT_REQUIRED`.
-    pub const SHIFT_REQUIRED: Self = Self(Code::registered(2063, "SHIFT_REQUIRED"));
+    pub const SHIFT_REQUIRED: Self = Self(Registered::plain(Code::registered(2063, "SHIFT_REQUIRED")));
     /// `WLT-2064` `OUTLET_UNKNOWN`.
-    pub const OUTLET_UNKNOWN: Self = Self(Code::registered(2064, "OUTLET_UNKNOWN"));
+    pub const OUTLET_UNKNOWN: Self = Self(Registered::plain(Code::registered(2064, "OUTLET_UNKNOWN")));
     /// `WLT-2065` `OUTLET_CODE_VOID`.
-    pub const OUTLET_CODE_VOID: Self = Self(Code::registered(2065, "OUTLET_CODE_VOID"));
+    pub const OUTLET_CODE_VOID: Self = Self(Registered::plain(Code::registered(2065, "OUTLET_CODE_VOID")));
     /// `WLT-2066` `OUTLET_NOT_AVAILABLE`.
-    pub const OUTLET_NOT_AVAILABLE: Self = Self(Code::registered(2066, "OUTLET_NOT_AVAILABLE"));
+    pub const OUTLET_NOT_AVAILABLE: Self = Self(Registered::plain(Code::registered(2066, "OUTLET_NOT_AVAILABLE")));
     /// `WLT-2067` `SERVICE_NOT_IN_CLASS`.
-    pub const SERVICE_NOT_IN_CLASS: Self = Self(Code::registered(2067, "SERVICE_NOT_IN_CLASS"));
+    pub const SERVICE_NOT_IN_CLASS: Self = Self(Registered::plain(Code::registered(2067, "SERVICE_NOT_IN_CLASS")));
     /// `WLT-2068` `REBALANCE_LIMIT`.
-    pub const REBALANCE_LIMIT: Self = Self(Code::registered(2068, "REBALANCE_LIMIT"));
+    pub const REBALANCE_LIMIT: Self = Self(Registered::plain(Code::registered(2068, "REBALANCE_LIMIT")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::AGENT_ALREADY_BOUND,
-        Self::APPROVAL_INCOMPLETE,
-        Self::TRAINING_REQUIRED,
-        Self::DEVICE_NOT_BOUND,
-        Self::OUTSIDE_PREMISES,
-        Self::LOCATION_NOT_USABLE,
-        Self::FLOAT_TOO_LOW,
-        Self::REQUEST_TAKEN,
-        Self::CUSTOMER_CANNOT_RECEIVE,
-        Self::DEPOSIT_BY_OTHERS_OFF,
-        Self::SELF_DEALING,
-        Self::CASH_NOT_DUE,
-        Self::ASSISTANT_LIMIT,
-        Self::SHIFT_REQUIRED,
-        Self::OUTLET_UNKNOWN,
-        Self::OUTLET_CODE_VOID,
-        Self::OUTLET_NOT_AVAILABLE,
-        Self::SERVICE_NOT_IN_CLASS,
-        Self::REBALANCE_LIMIT,
+    pub const ALL: &[Code] = &[
+        Code::registered(2050, "AGENT_ALREADY_BOUND"),
+        Code::registered(2051, "APPROVAL_INCOMPLETE"),
+        Code::registered(2052, "TRAINING_REQUIRED"),
+        Code::registered(2053, "DEVICE_NOT_BOUND"),
+        Code::registered(2054, "OUTSIDE_PREMISES"),
+        Code::registered(2055, "LOCATION_NOT_USABLE"),
+        Code::registered(2056, "FLOAT_TOO_LOW"),
+        Code::registered(2057, "REQUEST_TAKEN"),
+        Code::registered(2058, "CUSTOMER_CANNOT_RECEIVE"),
+        Code::registered(2059, "DEPOSIT_BY_OTHERS_OFF"),
+        Code::registered(2060, "SELF_DEALING"),
+        Code::registered(2061, "CASH_NOT_DUE"),
+        Code::registered(2062, "ASSISTANT_LIMIT"),
+        Code::registered(2063, "SHIFT_REQUIRED"),
+        Code::registered(2064, "OUTLET_UNKNOWN"),
+        Code::registered(2065, "OUTLET_CODE_VOID"),
+        Code::registered(2066, "OUTLET_NOT_AVAILABLE"),
+        Code::registered(2067, "SERVICE_NOT_IN_CLASS"),
+        Code::registered(2068, "REBALANCE_LIMIT"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

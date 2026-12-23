@@ -5,13 +5,13 @@
 
 //! Codes of `payments`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `payments`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Payments(Code);
+/// A code of `payments`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Payments(Registered);
 
-impl From<Payments> for Code {
+impl From<Payments> for Registered {
     fn from(code: Payments) -> Self {
         code.0
     }
@@ -20,73 +20,79 @@ impl From<Payments> for Code {
 #[rustfmt::skip]
 impl Payments {
     /// `WLT-1850` `BILLER_NOT_AVAILABLE`.
-    pub const BILLER_NOT_AVAILABLE: Self = Self(Code::registered(1850, "BILLER_NOT_AVAILABLE"));
+    pub const BILLER_NOT_AVAILABLE: Self = Self(Registered::plain(Code::registered(1850, "BILLER_NOT_AVAILABLE")));
     /// `WLT-1851` `REFERENCE_FORMAT`.
-    pub const REFERENCE_FORMAT: Self = Self(Code::registered(1851, "REFERENCE_FORMAT"));
+    pub const REFERENCE_FORMAT: Self = Self(Registered::plain(Code::registered(1851, "REFERENCE_FORMAT")));
     /// `WLT-1852` `REFERENCE_UNKNOWN`.
-    pub const REFERENCE_UNKNOWN: Self = Self(Code::registered(1852, "REFERENCE_UNKNOWN"));
+    pub const REFERENCE_UNKNOWN: Self = Self(Registered::plain(Code::registered(1852, "REFERENCE_UNKNOWN")));
     /// `WLT-1853` `NOTHING_TO_PAY`.
-    pub const NOTHING_TO_PAY: Self = Self(Code::registered(1853, "NOTHING_TO_PAY"));
+    pub const NOTHING_TO_PAY: Self = Self(Registered::plain(Code::registered(1853, "NOTHING_TO_PAY")));
     /// `WLT-1854` `BILLER_NO_ANSWER`.
-    pub const BILLER_NO_ANSWER: Self = Self(Code::registered(1854, "BILLER_NO_ANSWER"));
+    pub const BILLER_NO_ANSWER: Self = Self(Registered::plain(Code::registered(1854, "BILLER_NO_ANSWER")));
     /// `WLT-1855` `BILL_CHECK_EXPIRED`.
-    pub const BILL_CHECK_EXPIRED: Self = Self(Code::registered(1855, "BILL_CHECK_EXPIRED"));
+    pub const BILL_CHECK_EXPIRED: Self = Self(Registered::plain(Code::registered(1855, "BILL_CHECK_EXPIRED")));
     /// `WLT-1856` `TOO_MANY_CHECKS`.
-    pub const TOO_MANY_CHECKS: Self = Self(Code::registered(1856, "TOO_MANY_CHECKS"));
+    pub const TOO_MANY_CHECKS: Self = Self(Registered::plain(Code::registered(1856, "TOO_MANY_CHECKS")));
     /// `WLT-1857` `AMOUNT_NOT_ALLOWED`.
-    pub const AMOUNT_NOT_ALLOWED: Self = Self(Code::registered(1857, "AMOUNT_NOT_ALLOWED"));
+    pub const AMOUNT_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1857, "AMOUNT_NOT_ALLOWED")));
     /// `WLT-1858` `ALREADY_BEING_PAID`.
-    pub const ALREADY_BEING_PAID: Self = Self(Code::registered(1858, "ALREADY_BEING_PAID"));
+    pub const ALREADY_BEING_PAID: Self = Self(Registered::plain(Code::registered(1858, "ALREADY_BEING_PAID")));
     /// `WLT-1859` `RESEND_LIMIT`.
-    pub const RESEND_LIMIT: Self = Self(Code::registered(1859, "RESEND_LIMIT"));
+    pub const RESEND_LIMIT: Self = Self(Registered::plain(Code::registered(1859, "RESEND_LIMIT")));
     /// `WLT-1860` `TOKEN_NOT_READY`.
-    pub const TOKEN_NOT_READY: Self = Self(Code::registered(1860, "TOKEN_NOT_READY"));
+    pub const TOKEN_NOT_READY: Self = Self(Registered::plain(Code::registered(1860, "TOKEN_NOT_READY")));
     /// `WLT-1861` `CONFIRMATION_NEEDED`.
-    pub const CONFIRMATION_NEEDED: Self = Self(Code::registered(1861, "CONFIRMATION_NEEDED"));
+    pub const CONFIRMATION_NEEDED: Self = Self(Registered::plain(Code::registered(1861, "CONFIRMATION_NEEDED")));
     /// `WLT-1862` `AUTOPAY_NOT_POSSIBLE`.
-    pub const AUTOPAY_NOT_POSSIBLE: Self = Self(Code::registered(1862, "AUTOPAY_NOT_POSSIBLE"));
+    pub const AUTOPAY_NOT_POSSIBLE: Self = Self(Registered::plain(Code::registered(1862, "AUTOPAY_NOT_POSSIBLE")));
     /// `WLT-1863` `AUTOPAY_APPROVAL_NEEDED`.
-    pub const AUTOPAY_APPROVAL_NEEDED: Self = Self(Code::registered(1863, "AUTOPAY_APPROVAL_NEEDED"));
+    pub const AUTOPAY_APPROVAL_NEEDED: Self = Self(Registered::plain(Code::registered(1863, "AUTOPAY_APPROVAL_NEEDED")));
     /// `WLT-1864` `RUN_ALREADY_SENT`.
-    pub const RUN_ALREADY_SENT: Self = Self(Code::registered(1864, "RUN_ALREADY_SENT"));
+    pub const RUN_ALREADY_SENT: Self = Self(Registered::plain(Code::registered(1864, "RUN_ALREADY_SENT")));
     /// `WLT-1865` `OPERATOR_NOT_FOUND`.
-    pub const OPERATOR_NOT_FOUND: Self = Self(Code::registered(1865, "OPERATOR_NOT_FOUND"));
+    pub const OPERATOR_NOT_FOUND: Self = Self(Registered::plain(Code::registered(1865, "OPERATOR_NOT_FOUND")));
     /// `WLT-1866` `PRODUCT_CHANGED`.
-    pub const PRODUCT_CHANGED: Self = Self(Code::registered(1866, "PRODUCT_CHANGED"));
+    pub const PRODUCT_CHANGED: Self = Self(Registered::plain(Code::registered(1866, "PRODUCT_CHANGED")));
     /// `WLT-1867` `IRREVERSIBLE_CONFIRMATION`.
-    pub const IRREVERSIBLE_CONFIRMATION: Self = Self(Code::registered(1867, "IRREVERSIBLE_CONFIRMATION"));
+    pub const IRREVERSIBLE_CONFIRMATION: Self = Self(Registered::plain(Code::registered(1867, "IRREVERSIBLE_CONFIRMATION")));
     /// `WLT-1868` `PERSONAL_CODE`.
-    pub const PERSONAL_CODE: Self = Self(Code::registered(1868, "PERSONAL_CODE"));
+    pub const PERSONAL_CODE: Self = Self(Registered::plain(Code::registered(1868, "PERSONAL_CODE")));
     /// `WLT-1869` `CODE_NOT_PAYABLE`.
-    pub const CODE_NOT_PAYABLE: Self = Self(Code::registered(1869, "CODE_NOT_PAYABLE"));
+    pub const CODE_NOT_PAYABLE: Self = Self(Registered::plain(Code::registered(1869, "CODE_NOT_PAYABLE")));
     /// `WLT-1870` `CODE_NOT_SUPPORTED`.
-    pub const CODE_NOT_SUPPORTED: Self = Self(Code::registered(1870, "CODE_NOT_SUPPORTED"));
+    pub const CODE_NOT_SUPPORTED: Self = Self(Registered::plain(Code::registered(1870, "CODE_NOT_SUPPORTED")));
     /// `WLT-1871` `TIP_NOT_ALLOWED`.
-    pub const TIP_NOT_ALLOWED: Self = Self(Code::registered(1871, "TIP_NOT_ALLOWED"));
+    pub const TIP_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1871, "TIP_NOT_ALLOWED")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::BILLER_NOT_AVAILABLE,
-        Self::REFERENCE_FORMAT,
-        Self::REFERENCE_UNKNOWN,
-        Self::NOTHING_TO_PAY,
-        Self::BILLER_NO_ANSWER,
-        Self::BILL_CHECK_EXPIRED,
-        Self::TOO_MANY_CHECKS,
-        Self::AMOUNT_NOT_ALLOWED,
-        Self::ALREADY_BEING_PAID,
-        Self::RESEND_LIMIT,
-        Self::TOKEN_NOT_READY,
-        Self::CONFIRMATION_NEEDED,
-        Self::AUTOPAY_NOT_POSSIBLE,
-        Self::AUTOPAY_APPROVAL_NEEDED,
-        Self::RUN_ALREADY_SENT,
-        Self::OPERATOR_NOT_FOUND,
-        Self::PRODUCT_CHANGED,
-        Self::IRREVERSIBLE_CONFIRMATION,
-        Self::PERSONAL_CODE,
-        Self::CODE_NOT_PAYABLE,
-        Self::CODE_NOT_SUPPORTED,
-        Self::TIP_NOT_ALLOWED,
+    pub const ALL: &[Code] = &[
+        Code::registered(1850, "BILLER_NOT_AVAILABLE"),
+        Code::registered(1851, "REFERENCE_FORMAT"),
+        Code::registered(1852, "REFERENCE_UNKNOWN"),
+        Code::registered(1853, "NOTHING_TO_PAY"),
+        Code::registered(1854, "BILLER_NO_ANSWER"),
+        Code::registered(1855, "BILL_CHECK_EXPIRED"),
+        Code::registered(1856, "TOO_MANY_CHECKS"),
+        Code::registered(1857, "AMOUNT_NOT_ALLOWED"),
+        Code::registered(1858, "ALREADY_BEING_PAID"),
+        Code::registered(1859, "RESEND_LIMIT"),
+        Code::registered(1860, "TOKEN_NOT_READY"),
+        Code::registered(1861, "CONFIRMATION_NEEDED"),
+        Code::registered(1862, "AUTOPAY_NOT_POSSIBLE"),
+        Code::registered(1863, "AUTOPAY_APPROVAL_NEEDED"),
+        Code::registered(1864, "RUN_ALREADY_SENT"),
+        Code::registered(1865, "OPERATOR_NOT_FOUND"),
+        Code::registered(1866, "PRODUCT_CHANGED"),
+        Code::registered(1867, "IRREVERSIBLE_CONFIRMATION"),
+        Code::registered(1868, "PERSONAL_CODE"),
+        Code::registered(1869, "CODE_NOT_PAYABLE"),
+        Code::registered(1870, "CODE_NOT_SUPPORTED"),
+        Code::registered(1871, "TIP_NOT_ALLOWED"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }
