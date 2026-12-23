@@ -38,6 +38,23 @@ type UserData interface {
 	Erase(ctx context.Context, q *dbgen.Queries, organization, app, user string) (int64, error)
 }
 
+// StorageDelegates names, in an archive and in the tombstones, what an
+// institution keeps for the end users of an app itself. It is not in the
+// personal-data map, which lists the tables of Plux.
+const StorageDelegates = "storage_delegates"
+
+// Institutions is the access to what institutions keep for the end users of
+// their apps (CHN-017). It answers over the network, so its methods run
+// outside a transaction.
+type Institutions interface {
+	// Export returns the records of an end user as JSON. It may stop once
+	// they are over the budget in bytes, never before.
+	Export(ctx context.Context, organization, app, user string, budget int64) ([][]byte, error)
+	// Erase has the records of an end user deleted and returns how many the
+	// institutions say there were, also beside an error.
+	Erase(ctx context.Context, organization, app, user string) (int64, error)
+}
+
 // executors returns the executors of a kind of subject, in the fixed order
 // erasure follows. A device's record comes last, after its credentials.
 func executors(kind Kind, users UserData) []executor {

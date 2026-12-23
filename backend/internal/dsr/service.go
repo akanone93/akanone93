@@ -38,6 +38,9 @@ type Options struct {
 	Limits LimitsFunc
 	// UserData reaches what is kept for the end users of the apps.
 	UserData UserData
+	// Institutions reaches what the institutions keep for them. It is nil
+	// where no app has a storage delegate.
+	Institutions Institutions
 	// Now is the clock; nil uses time.Now.
 	Now func() time.Time
 }
@@ -123,6 +126,16 @@ func (s *Service) Erase(ctx context.Context, p auth.Principal, subject Subject) 
 		return Erasure{}, fmt.Errorf("dsr: %w", err)
 	}
 	var out Erasure
+	// The institution comes first: one that does not answer stops the
+	// erasure while Plux still holds its part, so that repeating it leaves
+	// one complete request.
+	n, err := s.eraseInstitutions(ctx, p, sub, requestID)
+	if err != nil {
+		return Erasure{}, err
+	}
+	if n > 0 {
+		out.Erased = append(out.Erased, StoreCount{Store: StorageDelegates, Rows: n})
+	}
 	for _, x := range executors(sub.kind, s.o.UserData) {
 		n, err := s.eraseStore(ctx, p, sub, requestID, x)
 		if err != nil {
@@ -178,15 +191,44 @@ func (s *Service) eraseStore(ctx context.Context, p auth.Principal, sub resolved
 		if n, err = x.erase(ctx, q, sub); err != nil {
 			return fmt.Errorf("dsr: erase %s: %w", x.store, err)
 		}
-		if n == 0 {
-			return nil
-		}
-		return q.InsertDsrTombstone(ctx, dbgen.InsertDsrTombstoneParams{
-			OrganizationID: sub.org, RequestID: storage.MustUUID(requestID), SubjectKind: string(sub.kind),
-			SubjectHash: sub.hash, Store: x.store, RowCount: n, ErasedAt: storage.Timestamp(s.now()),
-		})
+		return s.bury(ctx, q, sub, requestID, x.store, n)
 	})
 	return n, err
+}
+
+// bury writes the tombstone of a store that lost n rows.
+func (s *Service) bury(ctx context.Context, q *dbgen.Queries, sub resolved, requestID, store string, n int64) error {
+	if n == 0 {
+		return nil
+	}
+	if err := q.InsertDsrTombstone(ctx, dbgen.InsertDsrTombstoneParams{
+		OrganizationID: sub.org, RequestID: storage.MustUUID(requestID), SubjectKind: string(sub.kind),
+		SubjectHash: sub.hash, Store: store, RowCount: n, ErasedAt: storage.Timestamp(s.now()),
+	}); err != nil {
+		return fmt.Errorf("dsr: tombstone of %s: %w", store, err)
+	}
+	return nil
+}
+
+// eraseInstitutions passes the erasure of an end user on to the institution
+// and records its answer as a tombstone, also that of a part of its
+// delegates when another part fails.
+func (s *Service) eraseInstitutions(ctx context.Context, p auth.Principal, sub resolved, requestID string) (int64, error) {
+	if s.o.Institutions == nil || sub.kind != KindEndUser {
+		return 0, nil
+	}
+	n, failed := s.o.Institutions.Erase(ctx, p.OrganizationID, sub.app, sub.user)
+	if n > 0 {
+		if err := s.inOrg(ctx, p, func(ctx context.Context, tx pgx.Tx) error {
+			return s.bury(ctx, dbgen.New(tx), sub, requestID, StorageDelegates, n)
+		}); err != nil {
+			return 0, err
+		}
+	}
+	if failed != nil {
+		return 0, fmt.Errorf("dsr: erase %s: %w", StorageDelegates, failed)
+	}
+	return n, nil
 }
 
 // recordErasure writes the request and its audit entry.
