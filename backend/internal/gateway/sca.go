@@ -17,6 +17,7 @@ import (
 	"io"
 	"maps"
 	"math/big"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -26,6 +27,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/pxl/decimal"
 	"github.com/nightCode42/plux3/backend/internal/schema/jcs"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/delegate"
 )
 
 const (
@@ -68,6 +70,9 @@ type SCA struct {
 	Cache cache.Cache
 	// Keys finds the device's SCA key.
 	Keys SCAKeys
+	// Approvals finds the keys institutions approve the transactions of text
+	// sessions with (USSD-027); nil refuses those transactions.
+	Approvals ApprovalKeys
 	// Now is the clock; nil uses time.Now.
 	Now func() time.Time
 	// Random supplies challenges; nil uses crypto/rand.
@@ -92,7 +97,16 @@ type DisplayedValue struct {
 	Label, Value string
 }
 
-// record is what the cache keeps of a challenge.
+// answer is what a call brings to confirm a transaction: a device's signature,
+// or an institution's approval for a text session.
+type answer struct {
+	challengeID string
+	signature   []byte
+	approval    *delegate.WireApproval
+}
+
+// record is what the cache keeps of a challenge. Device is the subject of the
+// caller, which is a session for a text channel.
 type record struct {
 	Device    string `json:"d"`
 	App       string `json:"a"`
@@ -125,24 +139,58 @@ func (s *SCA) Create(ctx context.Context, d device.Identity, u Upstream, op Oper
 // user is shown: bound holds their text by key, and the challenge
 // remembers it so that a change before execution is noticed (DAT-093).
 func (s *SCA) CreateBound(ctx context.Context, d device.Identity, u Upstream, op Operation, summary []byte, bound map[string]string, lifetime time.Duration) (Challenge, error) {
+	return s.create(ctx, DeviceCaller(d), u, op, summary, bound, lifetime)
+}
+
+// create is CreateBound for either kind of caller.
+func (s *SCA) create(ctx context.Context, c Caller, u Upstream, op Operation, summary []byte, bound map[string]string, lifetime time.Duration) (Challenge, error) {
 	if op.Transaction == nil {
 		return Challenge{}, plxerr.New(plxerr.InvalidFormat, "operation %q is not a transaction", op.Name)
 	}
-	if _, err := s.Keys.SCAKey(ctx, d); err != nil {
-		if code, _ := plxerr.CodeOf(err); code == plxerr.ResourceNotFound {
-			return Challenge{}, plxerr.New(plxerr.PreconditionFailed, "the device has no SCA key; enrol one first")
-		}
-		return Challenge{}, err //nolint:wrapcheck // a domain error
+	if err := s.canConfirm(ctx, c); err != nil {
+		return Challenge{}, err
 	}
 	if _, err := parseSummary(summary, *op.Transaction); err != nil {
 		return Challenge{}, err
 	}
-	return s.issue(ctx, d, u.Name, op.Name, summary, bound, lifetime)
+	return s.issue(ctx, c, u.Name, op.Name, summary, bound, lifetime)
 }
 
-// issue stores a single-use challenge for the device, bound to what it is
+// canConfirm refuses a challenge to a caller who could not answer it: a device
+// without an SCA key, or a session of an app whose institution has registered
+// no key to approve with.
+func (s *SCA) canConfirm(ctx context.Context, c Caller) error {
+	if c.text != nil {
+		keys, err := s.approvalKeys(ctx, c)
+		if err == nil && len(keys) == 0 {
+			err = plxerr.New(plxerr.PreconditionFailed, "the institution has registered no key to approve transactions with")
+		}
+		return err
+	}
+	if _, err := s.Keys.SCAKey(ctx, c.id); err != nil {
+		if code, _ := plxerr.CodeOf(err); code == plxerr.ResourceNotFound {
+			return plxerr.New(plxerr.PreconditionFailed, "the device has no SCA key; enrol one first")
+		}
+		return err //nolint:wrapcheck // a domain error
+	}
+	return nil
+}
+
+// approvalKeys reads the keys the institution of a session approves with.
+func (s *SCA) approvalKeys(ctx context.Context, c Caller) ([]ApprovalKey, error) {
+	if s.Approvals == nil {
+		return nil, plxerr.New(plxerr.TransactionRequiresGateway, "this server cannot verify the transactions of a text channel")
+	}
+	keys, err := s.Approvals.ApprovalKeys(ctx, c.id.OrganizationID, c.id.AppID, c.id.EnvironmentID)
+	if err != nil {
+		return nil, fmt.Errorf("gateway: read the approval keys: %w", err)
+	}
+	return keys, nil
+}
+
+// issue stores a single-use challenge for the caller, bound to what it is
 // for and to the summary.
-func (s *SCA) issue(ctx context.Context, d device.Identity, upstream, operation string, summary []byte, bound map[string]string, lifetime time.Duration) (Challenge, error) {
+func (s *SCA) issue(ctx context.Context, c Caller, upstream, operation string, summary []byte, bound map[string]string, lifetime time.Duration) (Challenge, error) {
 	id, err := randomID(s.Random)
 	if err != nil {
 		return Challenge{}, err
@@ -156,7 +204,7 @@ func (s *SCA) issue(ctx context.Context, d device.Identity, upstream, operation 
 		return Challenge{}, fmt.Errorf("gateway: draw a challenge: %w", err)
 	}
 	value, err := json.Marshal(record{
-		Device: d.DeviceID, App: d.AppID, Env: d.EnvironmentID, Upstream: upstream, Operation: operation,
+		Device: c.Subject(), App: c.id.AppID, Env: c.id.EnvironmentID, Upstream: upstream, Operation: operation,
 		Challenge: challenge, Summary: summary, Bound: bound,
 	})
 	if err != nil {
@@ -183,28 +231,68 @@ func (s *SCA) Verify(ctx context.Context, d device.Identity, u Upstream, op Oper
 // and a difference from what the user confirmed refuses the call without
 // spending the challenge (DAT-093, PLX-6066).
 func (s *SCA) VerifyBound(ctx context.Context, d device.Identity, u Upstream, op Operation, challengeID string, signature, body []byte, current map[string]string, lifetime time.Duration) (SCAProof, error) {
+	return s.verify(ctx, DeviceCaller(d), u, op, answer{challengeID: challengeID, signature: signature}, body, current, lifetime)
+}
+
+// verify is VerifyBound for either kind of caller. For a text session, a body
+// that is not what was approved is refused as an invalid approval (PLX-6307).
+func (s *SCA) verify(ctx context.Context, c Caller, u Upstream, op Operation, a answer, body []byte, current map[string]string, lifetime time.Duration) (SCAProof, error) {
 	if op.Transaction == nil {
 		return SCAProof{}, plxerr.New(plxerr.InvalidFormat, "operation %q is not a transaction", op.Name)
 	}
-	rec, err := s.spend(ctx, d, challengeID, u.Name, op.Name, current, lifetime)
+	rec, err := s.spend(ctx, c, a.challengeID, u.Name, op.Name, current, lifetime)
 	if err != nil {
 		return SCAProof{}, err
 	}
-	if err := checkLinking(body, *op.Transaction, rec.Summary); err != nil {
-		return SCAProof{}, err
-	}
-	if err := s.checkSignature(ctx, d, rec, signature); err != nil {
-		return SCAProof{}, err
-	}
 	sum := sha256.Sum256(rec.Summary)
-	return SCAProof{ChallengeID: challengeID, SummaryHash: base64.RawURLEncoding.EncodeToString(sum[:])}, nil
+	proof := SCAProof{ChallengeID: a.challengeID, SummaryHash: base64.RawURLEncoding.EncodeToString(sum[:])}
+	err = checkLinking(body, *op.Transaction, rec.Summary)
+	if c.text == nil {
+		if err == nil {
+			err = s.checkSignature(ctx, c.id, rec, a.signature)
+		}
+		if err != nil {
+			return SCAProof{}, err
+		}
+		return proof, nil
+	}
+	if err != nil {
+		var mismatch *plxerr.Error
+		if errors.As(err, &mismatch) {
+			err = plxerr.New(plxerr.USSDApprovalInvalid, "%s", mismatch.Message)
+		}
+		return SCAProof{}, err
+	}
+	if err := s.checkApproval(ctx, c, a, sum[:]); err != nil {
+		return SCAProof{}, err
+	}
+	proof.Method = c.text.Channel + "-pin"
+	return proof, nil
+}
+
+// checkApproval verifies the institution's approval of the challenge and the
+// summary (USSD-027) with the key it names, which must be one the institution
+// has registered.
+func (s *SCA) checkApproval(ctx context.Context, c Caller, a answer, summaryHash []byte) error {
+	keys, err := s.approvalKeys(ctx, c)
+	if err != nil {
+		return err
+	}
+	if a.approval == nil {
+		return plxerr.New(plxerr.USSDApprovalInvalid, "the call brings no approval")
+	}
+	i := slices.IndexFunc(keys, func(k ApprovalKey) bool { return k.ID == a.approval.KeyID })
+	if i < 0 {
+		return plxerr.New(plxerr.USSDApprovalInvalid, "the approval names no key the institution has registered")
+	}
+	return delegate.VerifyApprovalAt(keys[i].Public, a.challengeID, summaryHash, *a.approval, s.now()) //nolint:wrapcheck // a domain error
 }
 
 // spend finds the challenge a call names, checks that it was issued to
-// this device for this upstream and operation, and spends it. It spends it
+// this caller for this upstream and operation, and spends it. It spends it
 // before anything else of the call is checked, so a second call with it
 // fails whatever the first did.
-func (s *SCA) spend(ctx context.Context, d device.Identity, challengeID, upstream, operation string, current map[string]string, lifetime time.Duration) (record, error) {
+func (s *SCA) spend(ctx context.Context, c Caller, challengeID, upstream, operation string, current map[string]string, lifetime time.Duration) (record, error) {
 	if challengeID == "" || len(challengeID) > 64 {
 		return record{}, plxerr.New(plxerr.SCAChallengeInvalid, "the call names no challenge")
 	}
@@ -216,7 +304,7 @@ func (s *SCA) spend(ctx context.Context, d device.Identity, challengeID, upstrea
 	if !found || json.Unmarshal(raw, &rec) != nil {
 		return record{}, plxerr.New(plxerr.SCAChallengeInvalid, "the challenge is unknown or has expired")
 	}
-	if rec.Device != d.DeviceID || rec.App != d.AppID || rec.Env != d.EnvironmentID || rec.Upstream != upstream || rec.Operation != operation {
+	if rec.Device != c.Subject() || rec.App != c.id.AppID || rec.Env != c.id.EnvironmentID || rec.Upstream != upstream || rec.Operation != operation {
 		return record{}, plxerr.New(plxerr.SCAChallengeInvalid, "the challenge was issued for another device or operation")
 	}
 	if !maps.Equal(rec.Bound, current) {
