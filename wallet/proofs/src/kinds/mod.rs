@@ -27,6 +27,11 @@ pub trait Kind: Members {
         None
     }
 
+    /// The most milliseconds from `iat` to `exp`, where the contract names only a limit.
+    fn longest(&self) -> Option<u64> {
+        None
+    }
+
     /// Whether the members fit each other and the common ones, beyond the type of each.
     #[doc(hidden)]
     fn fits(&self, _common: &Common) -> bool {
@@ -72,7 +77,9 @@ impl Common {
             .since(self.iat)
             .filter(|life| *life > 0)
             .ok_or(Refusal::Time)?;
-        if body.life().is_some_and(|named| named != life) {
+        if body.life().is_some_and(|named| named != life)
+            || body.longest().is_some_and(|longest| life > longest)
+        {
             return Err(Refusal::Time);
         }
         if body.fits(self) {

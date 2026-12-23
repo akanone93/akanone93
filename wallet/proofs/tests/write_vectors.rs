@@ -10,7 +10,8 @@ mod support;
 use proofs::{Instruction, Kind, Object, Permit, Value, Word as _};
 use support::{
     AUDIENCE, CELL, ED25519, ENDS, ISSUER, MADE, OTHER_CELL, P256, PERMIT_ID, STRANGER, TAP,
-    TestKey, Visitor, base64url, common, every_type, key_row, permit, row, unbase64url, vectors,
+    TestKey, Visitor, audience_of, base64url, common, common_of, every_type, key_row, permit, row,
+    unbase64url, vectors,
 };
 
 fn write(name: &str, rows: &[Object]) {
@@ -172,9 +173,10 @@ impl Rows {
 impl Visitor for Rows {
     fn visit<T: Kind + Clone + PartialEq>(&mut self, name: &str, jti: &str, body: T) {
         for key in [&P256, &ED25519] {
-            let made = key.make(&common(jti), &body);
+            let made = key.make(&common_of(jti, &body), &body);
             let name = format!("{name}, {}", key.alg.write());
-            self.add(&name, T::TYP, "ok", made.as_str(), key, &[]);
+            let audience = [("audience", audience_of::<T>())];
+            self.add(&name, T::TYP, "ok", made.as_str(), key, &audience);
         }
     }
 }

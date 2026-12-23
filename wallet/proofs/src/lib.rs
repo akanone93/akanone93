@@ -95,6 +95,7 @@ mod instant;
 mod key;
 mod kinds;
 mod refusal;
+mod staff;
 mod statement;
 mod value;
 
@@ -117,10 +118,14 @@ pub use kinds::connector::{
     PersonWay, Seen, SeenResult,
 };
 pub use kinds::exit::{Exit, Gate, Instruction, Permit, ProofClass};
-pub use kinds::person::{Channel, PinPurpose};
+pub use kinds::person::{
+    ActingFor, Channel, CompanyReference, PinChannel, PinProof, PinPurpose, PinWay, Role, Session,
+    SignInWay, Software, StaffSession, UssdInput, UssdInputKind,
+};
 pub use kinds::watch::{Cover, Covered, Root, Scope, ServiceLevel, Stop, StopAction, Witness};
 pub use kinds::{Common, Env, Kind};
 pub use refusal::Refusal;
+pub use staff::{Effect, StaffContent, StaffKind};
 pub use statement::{Checked, Expected, Statement, Unchecked, Unused, Usage};
 pub use value::calendar::{Date, Rhythm, Schedule};
 pub use value::codes::{CodePurpose, Country, NameCheck};

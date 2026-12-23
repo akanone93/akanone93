@@ -13,6 +13,7 @@
 )]
 
 pub mod confirm;
+pub mod person;
 
 use std::path::PathBuf;
 
@@ -178,6 +179,28 @@ pub fn common(jti: &str) -> Common {
     }
 }
 
+/// The common members that a statement with this body needs: length of life and audience.
+pub fn common_of<T: Kind>(jti: &str, body: &T) -> Common {
+    let mut common = common(jti);
+    if let Some(life) = body.life() {
+        let ends = common.iat.as_millis().checked_add(life).unwrap();
+        common.exp = Instant::from_millis(ends).unwrap();
+    }
+    if T::TYP == "wallet-software" {
+        common.aud = vec![w(CELL)];
+    }
+    common
+}
+
+/// The name by which the receiver of this type is meant.
+pub fn audience_of<T: Kind>() -> &'static str {
+    if T::TYP == "wallet-software" {
+        CELL
+    } else {
+        AUDIENCE
+    }
+}
+
 pub fn expected(cell: &CellId) -> Expected<'_> {
     Expected {
         issuer: ISSUER,
@@ -321,6 +344,7 @@ pub fn every_type(visitor: &mut impl Visitor) {
         },
     );
     every_stop(visitor);
+    person::every_person(visitor);
 }
 
 fn every_stop(visitor: &mut impl Visitor) {

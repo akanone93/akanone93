@@ -8,12 +8,12 @@
 mod support;
 
 use proofs::{
-    Common, Connector, Draft, Exit, Instruction, Kind, Permit, Refusal, Seen, Stop, Usage,
-    Word as _,
+    Common, Connector, Draft, Exit, Expected, Instruction, Kind, Permit, Refusal, Seen, Stop,
+    Usage, Word as _,
 };
 use support::{
-    AUDIENCE, CELL, ED25519, ENDS, ISSUER, MADE, P256, PERMIT_ID, Visitor, accept, common,
-    every_type, expected, instruction, permit, right, w,
+    AUDIENCE, CELL, ED25519, ENDS, ISSUER, MADE, P256, PERMIT_ID, Visitor, accept, audience_of,
+    common, common_of, every_type, expected, instruction, permit, right, w,
 };
 
 struct RoundTrip(usize);
@@ -21,12 +21,16 @@ struct RoundTrip(usize);
 impl Visitor for RoundTrip {
     fn visit<T: Kind + Clone + PartialEq>(&mut self, name: &str, jti: &str, body: T) {
         for key in [&P256, &ED25519] {
-            let common = common(jti);
+            let common = common_of(jti, &body);
             let made = key.make(&common, &body);
             assert_eq!(format!("{made:?}"), "Statement(..)");
             let cell = w(CELL);
+            let expected = Expected {
+                audience: audience_of::<T>(),
+                ..expected(&cell)
+            };
             let checked = made
-                .check::<T>(&expected(&cell), &key.keys::<T>(), |_| Usage::First)
+                .check::<T>(&expected, &key.keys::<T>(), |_| Usage::First)
                 .unwrap_or_else(|refusal| panic!("{name}: {refusal}"));
             assert!(
                 *checked.common() == common && *checked.body() == body,
@@ -42,7 +46,7 @@ impl Visitor for RoundTrip {
 fn every_type_comes_back_with_both_methods() {
     let mut visitor = RoundTrip(0);
     every_type(&mut visitor);
-    assert_eq!(visitor.0, 2 * 24);
+    assert_eq!(visitor.0, 2 * 33);
 }
 
 // Verifies: PRF-001.
@@ -144,7 +148,7 @@ struct Members;
 
 impl Visitor for Members {
     fn visit<T: Kind + Clone + PartialEq>(&mut self, name: &str, jti: &str, body: T) {
-        let day = common(jti);
+        let day = common_of(jti, &body);
         let short = Common {
             exp: w("2026-12-22T09:20:04.120Z"),
             ..day.clone()
