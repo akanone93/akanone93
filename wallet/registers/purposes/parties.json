@@ -1,0 +1,277 @@
+{
+  "callers": [
+    {
+      "module": "wallets",
+      "only": "right of a person only"
+    },
+    {
+      "module": "movement",
+      "only": "accounts outside the system only"
+    },
+    {
+      "module": "consent",
+      "only": null
+    },
+    {
+      "module": "identity",
+      "only": null
+    },
+    {
+      "module": "risk",
+      "only": null
+    },
+    {
+      "module": "messages",
+      "only": null
+    },
+    {
+      "module": "onboarding",
+      "only": null
+    },
+    {
+      "module": "accounts",
+      "only": null
+    },
+    {
+      "module": "transfers",
+      "only": null
+    },
+    {
+      "module": "payments",
+      "only": null
+    },
+    {
+      "module": "cards",
+      "only": null
+    },
+    {
+      "module": "lending",
+      "only": null
+    },
+    {
+      "module": "savings",
+      "only": null
+    },
+    {
+      "module": "agents",
+      "only": null
+    },
+    {
+      "module": "merchants",
+      "only": null
+    },
+    {
+      "module": "business",
+      "only": null
+    },
+    {
+      "module": "marketplace",
+      "only": null
+    },
+    {
+      "module": "support",
+      "only": null
+    },
+    {
+      "module": "insights",
+      "only": null
+    },
+    {
+      "module": "trust",
+      "only": null
+    },
+    {
+      "module": "reach",
+      "only": null
+    },
+    {
+      "module": "operations",
+      "only": "every module of the cell, only with the pass of the staff person who asks"
+    },
+    {
+      "module": "reporting",
+      "only": "every module of the cell, only operations that return totals or rows without names"
+    },
+    {
+      "module": "migration",
+      "only": null
+    }
+  ],
+  "module": "parties",
+  "operations": [
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.Create",
+      "purpose": "Create a person or organisation in `prospect`"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.Get",
+      "purpose": "Full values of registered fields for a purpose"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.GetMasked",
+      "purpose": "Masked view"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.FindByValue",
+      "purpose": "Look up by keyed hash"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.SearchByName",
+      "purpose": "Look up by keyed hash"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.Update",
+      "purpose": "Change fields"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.AddDocument",
+      "purpose": "Record verified data"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.SetIdentityNumber",
+      "purpose": "Record verified data"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.AddContact",
+      "purpose": "Record verified data"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.ChangePhone",
+      "purpose": "Change of number; `identity` calls after approval"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.CancelPhoneChange",
+      "purpose": "Change of number; `identity` calls after approval"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.ClaimNumber",
+      "purpose": "Reassigned number"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.ConfirmNumber",
+      "purpose": "Reassigned number"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.AddRelation",
+      "purpose": "Relations"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.AcceptRelation",
+      "purpose": "Relations"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.EndRelation",
+      "purpose": "Relations"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.ListRelations",
+      "purpose": "Relations"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.CheckRight",
+      "purpose": "Whether a party may act for another"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.SetOwnership",
+      "purpose": "Owners and nominees"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.PutNominee",
+      "purpose": "Owners and nominees"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.SetLevel",
+      "purpose": "Level; only `onboarding`"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.SetStatus",
+      "purpose": "State"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.Export",
+      "purpose": "Copy and erasure for `consent`"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.Erase",
+      "purpose": "Copy and erasure for `consent`"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.PutExternalAccount",
+      "purpose": "Details of an outside account"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.GetExternalAccount",
+      "purpose": "Details of an outside account"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.PutNote",
+      "purpose": "Private text"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.GetNote",
+      "purpose": "Private text"
+    },
+    {
+      "condition": null,
+      "only": [],
+      "operation": "party.DeletePrivate",
+      "purpose": "Delete an outside account or a private text"
+    }
+  ]
+}
