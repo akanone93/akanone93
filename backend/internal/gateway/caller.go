@@ -48,6 +48,9 @@ type TextSession struct {
 	// Factors are what the runtime says was verified. The gateway counts a
 	// factor only when it can see why.
 	Factors []string
+	// SIMUnknown says that the operator gives no SIM-swap answer, which is not
+	// the same as a SIM that was swapped: both lack FactorSIM.
+	SIMUnknown bool
 	// ExceptionID names the exception the call relies on, which the gateway
 	// reads and checks itself (USSD-026).
 	ExceptionID string
@@ -98,6 +101,10 @@ func TextCaller(s TextSession) (Caller, error) {
 		text: &s,
 	}, nil
 }
+
+// Identity is the organisation, the app, the environment and the assurance of
+// the caller. It names no device for a text session.
+func (c Caller) Identity() device.Identity { return c.id }
 
 // Subject names the caller where calls are counted and challenges are bound:
 // the device, or the runtime and its session. The two forms never meet, because

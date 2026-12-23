@@ -26,6 +26,10 @@ type Exception struct {
 	Guards []string
 	// Factors are what the session must have verified, all of them.
 	Factors []string
+	// AcceptUnknownSIM says that the approver accepted an operator that gives
+	// no SIM-swap answer: FactorSIM is then not asked of a session whose
+	// runtime says that the answer is unknown.
+	AcceptUnknownSIM bool
 	// Active is false for one that is not approved or was revoked.
 	Active    bool
 	ExpiresAt time.Time
@@ -146,12 +150,17 @@ func (t *TextAccess) exception(ctx context.Context, c Caller) (Exception, error)
 	return e, nil
 }
 
-// satisfied requires every factor the exception names.
-func (a grant) satisfied(factors []string) error {
+// satisfied requires every factor the exception names. A SIM that may have been
+// swapped is no reason to pass: only an answer the runtime says is unknown is
+// what the approver accepted.
+func (a grant) satisfied(c Caller, factors []string) error {
 	if a.exception == nil {
 		return nil
 	}
 	for _, f := range a.exception.Factors {
+		if f == FactorSIM && a.exception.AcceptUnknownSIM && c.text != nil && c.text.SIMUnknown {
+			continue
+		}
 		if !slices.Contains(factors, f) {
 			return plxerr.New(plxerr.ExceptionFactorsMissing, "the session has not verified the factor %s", f)
 		}
@@ -277,5 +286,5 @@ func (a FunctionAccess) person(ctx context.Context, need string) (*User, error) 
 	if err != nil {
 		return nil, err
 	}
-	return user, got.satisfied(a.c.factors(user))
+	return user, got.satisfied(a.c, a.c.factors(user))
 }

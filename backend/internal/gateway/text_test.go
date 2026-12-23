@@ -115,17 +115,24 @@ func (f *textFixture) token(edit func(map[string]any)) string {
 }
 
 // callAs makes a call for a caller.
-func (f *textFixture) callAs(c Caller, r Request, body []byte) (Response, error) {
+func (f *textFixture) callAs(c Caller, r Request, body []byte) error {
 	f.t.Helper()
 	p, err := f.gw.BeginFor(f.t.Context(), c, r)
 	if err != nil {
-		return Response{}, err
+		return err
 	}
 	plan, err := p.Finish(f.t.Context(), body)
 	if err != nil {
-		return Response{}, err
+		return err
 	}
-	return f.gw.Do(f.t.Context(), plan)
+	_, err = f.gw.Do(f.t.Context(), plan)
+	return err
+}
+
+// asserted reads the assertion of a request the upstream received.
+func (f *textFixture) asserted(s seen) map[string]any {
+	f.t.Helper()
+	return f.claims(s.Header.Get(AssertionHeader), AssertionType)
 }
 
 func balance() Request {
@@ -168,7 +175,7 @@ func TestChecksRunForBothCallers_CHN_019(t *testing.T) {
 			setUp: func(f *textFixture) {
 				f.limits = mustTighten(f.t, f.limits, limits.GatewayRequestsPerMinutePerDevice, 1)
 				for _, c := range []Caller{DeviceCaller(f.dev), f.session(nil)} {
-					if _, err := f.callAs(c, balance(), nil); err != nil {
+					if err := f.callAs(c, balance(), nil); err != nil {
 						f.t.Fatal(err)
 					}
 					f.next()
@@ -204,7 +211,7 @@ func TestChecksRunForBothCallers_CHN_019(t *testing.T) {
 				tc.setUp(f)
 			}
 			for kind, c := range map[string]Caller{"device": DeviceCaller(f.dev), "text session": f.session(nil)} {
-				_, err := f.callAs(c, tc.req, tc.body)
+				err := f.callAs(c, tc.req, tc.body)
 				if code(err) != tc.want {
 					t.Errorf("%s: %v, want %v", kind, err, tc.want)
 				}
@@ -238,11 +245,11 @@ func TestAssertionOfATextSession_SEC_032(t *testing.T) {
 	} {
 		r := balance()
 		r.Header = http.Header{"Idempotency-Key": {"step-4"}}
-		if _, err := f.callAs(f.session(tc.edit), r, nil); err != nil {
+		if err := f.callAs(f.session(tc.edit), r, nil); err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
 		got := f.next()
-		c := f.claims(got.Header.Get(AssertionHeader), AssertionType)
+		c := f.asserted(got)
 		if c["channel"] != ChannelUSSD || c["al"] != "AL0" || c["sub"] != sessionID || !slices.Equal(c["factors"].([]any), tc.factors) {
 			t.Errorf("%s: channel %v, al %v, sub %v, factors %v", tc.name, c["channel"], c["al"], c["sub"], c["factors"])
 		}
@@ -314,6 +321,15 @@ func TestExceptions_USSD_026(t *testing.T) {
 		{name: "one without factors", except: func(e *Exception) { e.Factors = nil }, want: plxerr.ChannelNotAllowed},
 		{name: "a factor the session lacks", edit: func(s *TextSession) { s.Factors = nil }, want: plxerr.ExceptionFactorsMissing},
 		{
+			name: "an unknown SIM that the approver accepted", except: func(e *Exception) { e.AcceptUnknownSIM = true },
+			edit: func(s *TextSession) { s.Factors, s.SIMUnknown = nil, true },
+		},
+		{name: "one that nobody accepted", edit: func(s *TextSession) { s.Factors, s.SIMUnknown = nil, true }, want: plxerr.ExceptionFactorsMissing},
+		{
+			name: "a swapped SIM where an unknown one was accepted", except: func(e *Exception) { e.AcceptUnknownSIM = true },
+			edit: func(s *TextSession) { s.Factors = nil }, want: plxerr.ExceptionFactorsMissing,
+		},
+		{
 			name: "a PIN only the runtime speaks of", except: func(e *Exception) { e.Factors = []string{FactorSIM, FactorPIN} },
 			edit: func(s *TextSession) { s.Factors = []string{FactorSIM, FactorPIN} }, want: plxerr.ExceptionFactorsMissing,
 		},
@@ -333,7 +349,7 @@ func TestExceptions_USSD_026(t *testing.T) {
 				u.Assurance = ""
 				f.ups["bank"] = u
 			}
-			_, err := f.callAs(f.session(tc.edit), balance(), nil)
+			err := f.callAs(f.session(tc.edit), balance(), nil)
 			if code(err) != tc.want {
 				t.Fatalf("%v, want %v", err, tc.want)
 			}
@@ -392,7 +408,7 @@ func TestSessionToken_USSD_022(t *testing.T) {
 		{"an altered token", f.token(nil)[:40] + "x" + f.token(nil)[41:], plxerr.SessionTokenInvalid},
 		{"no token at all", "not-a-token", plxerr.SessionTokenInvalid},
 	} {
-		_, err := f.callAs(f.session(func(s *TextSession) { s.UserToken = tc.token }), balance(), nil)
+		err := f.callAs(f.session(func(s *TextSession) { s.UserToken = tc.token }), balance(), nil)
 		if code(err) != tc.want {
 			t.Errorf("%s: %v, want %v", tc.name, err, tc.want)
 		}
@@ -411,10 +427,10 @@ func TestSessionToken_USSD_022(t *testing.T) {
 	// The two kinds of token do not stand in for each other.
 	r := balance()
 	r.UserToken = f.token(nil)
-	if _, err := f.callAs(f.session(nil), r, nil); code(err) != plxerr.SessionTokenInvalid {
+	if err := f.callAs(f.session(nil), r, nil); code(err) != plxerr.SessionTokenInvalid {
 		t.Errorf("a device's token field for a session: %v", err)
 	}
-	if _, err := f.callAs(DeviceCaller(f.dev), r, nil); code(err) != plxerr.UserTokenInvalid {
+	if err := f.callAs(DeviceCaller(f.dev), r, nil); code(err) != plxerr.UserTokenInvalid {
 		t.Errorf("the institution's token from a device: %v", err)
 	}
 }
@@ -507,20 +523,20 @@ func TestTransactionOfATextSession_USSD_027(t *testing.T) {
 				t.Fatal(err)
 			}
 			caller, r, body := tc.call(f, c)
-			if _, err := f.callAs(caller, r, []byte(body)); code(err) != tc.want {
+			if err := f.callAs(caller, r, []byte(body)); code(err) != tc.want {
 				t.Fatalf("%v, want %v", err, tc.want)
 			}
 			if tc.want != 0 {
 				f.none()
 				return
 			}
-			claims := f.claims(f.next().Header.Get(AssertionHeader), AssertionType)
+			claims := f.asserted(f.next())
 			hash := sha256.Sum256([]byte(summaryJSON))
 			sca, _ := claims["sca"].(map[string]any)
 			if sca["cid"] != c.ID || sca["method"] != "ussd-pin" || sca["sh"] != base64.RawURLEncoding.EncodeToString(hash[:]) {
 				t.Errorf("sca = %v", sca)
 			}
-			if _, err := f.callAs(caller, r, []byte(body)); code(err) != plxerr.SCAChallengeInvalid {
+			if err := f.callAs(caller, r, []byte(body)); code(err) != plxerr.SCAChallengeInvalid {
 				t.Errorf("the same approval again: %v", err)
 			}
 			f.none()

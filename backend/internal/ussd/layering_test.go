@@ -39,6 +39,7 @@ func TestLayering_USSD_001(t *testing.T) {
 		// The runtime's own keys come from signing, whose RuntimeKeys cannot
 		// sign for a customer.
 		{"the sync of a server runtime", []string{module + "ussd/release"}, role, 50},
+		{"the calls of a server runtime", []string{module + "ussd/upstream"}, role, 50},
 		{"the text runtime", []string{module + "textrt/..."}, append([]string{"net/http"}, text...), 10},
 		// Its metrics bring net/http along; the engine itself opens nothing.
 		{"the session engine", []string{module + "textchan/..."}, text, 10},

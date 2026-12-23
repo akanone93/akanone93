@@ -220,7 +220,7 @@ func (g *Gateway) BeginFor(ctx context.Context, c Caller, r Request) (*Pending, 
 		return nil, err
 	}
 	p.factors = c.factors(p.user)
-	if err := got.satisfied(p.factors); err != nil {
+	if err := got.satisfied(c, p.factors); err != nil {
 		return nil, err
 	}
 	return p, nil
