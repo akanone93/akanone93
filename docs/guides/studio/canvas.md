@@ -163,7 +163,8 @@ How routes, links and shells behave on the device is in the [routing guide](../r
    section or **Recently used**. In every pane of both docks only the first folding section is open at first (in
    **Layers**, the first screen); the rest open when you choose them, and Studio remembers your choice; point at a tile to read what the widget does, then choose it or drag it
    onto a screen. Chosen with a widget selected, it goes into that widget: into its content slot first (a
-   Scaffold's **body**, a wrapper's **child**), then its next empty slot. **Layers** shows each screen over its widgets with their icons and what they show:
+   Scaffold's **body**, a wrapper's **child**), then its next empty slot. Chosen
+   with a slot's row selected in **Layers**, it goes into that slot, or a note says that the slot is full. **Layers** shows each screen over its widgets with their icons and what they show:
    choose a caret to fold a row, **Expand all** or **Collapse all**, **Filter layers** by name, type
    or text, and drag a layer to move it. A widget with named slots (a Scaffold's **appBar**, **body**,
    **floatingActionButton** and the rest) shows one row per slot between it and what the slot holds; an empty slot
