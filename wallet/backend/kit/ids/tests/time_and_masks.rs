@@ -88,35 +88,118 @@ fn the_business_date_changes_at_midnight_or_closing_time_of_the_zone() {
             "Europe/London",
             "01:30",
             "2026-03-29T01:29:59.999Z",
-            "2026-03-29",
+            "2026-03-28",
         ),
         (
             "Europe/London",
             "01:30",
             "2026-03-29T01:30:00.000Z",
-            "2026-03-30",
+            "2026-03-29",
         ),
         // The clock shows 01:00 to 02:00 twice: the date changes once and does not go back.
         (
             "Europe/London",
             "01:30",
             "2026-10-25T00:29:59.999Z",
-            "2026-10-25",
+            "2026-10-24",
         ),
         (
             "Europe/London",
             "01:30",
             "2026-10-25T00:30:00.000Z",
-            "2026-10-26",
+            "2026-10-25",
         ),
         (
             "Europe/London",
             "01:30",
             "2026-10-25T01:10:00.000Z",
-            "2026-10-26",
+            "2026-10-25",
         ),
     ];
     for (zone, closing, at, want) in cases {
+        assert_eq!(date(zone, closing, at), want, "{zone} {closing} {at}");
+    }
+}
+
+#[test]
+fn a_closing_time_before_noon_ends_the_day_before() {
+    let zone = "Africa/Addis_Ababa";
+    for (closing, local, want) in [
+        // The two sentences of the document, at both of their ends.
+        ("02:00", "2026-12-22T22:59:59.999Z", "2026-12-22"),
+        ("02:00", "2026-12-22T23:00:00.000Z", "2026-12-23"),
+        ("02:00", "2026-12-23T07:00:00.000Z", "2026-12-23"),
+        ("02:00", "2026-12-23T22:59:59.999Z", "2026-12-23"),
+        ("02:00", "2026-12-23T23:00:00.000Z", "2026-12-24"),
+        ("18:00", "2026-12-22T14:59:59.999Z", "2026-12-22"),
+        ("18:00", "2026-12-22T15:00:00.000Z", "2026-12-23"),
+        ("18:00", "2026-12-23T14:59:59.999Z", "2026-12-23"),
+        // The border between the two is noon.
+        ("00:01", "2026-12-23T07:00:00.000Z", "2026-12-23"),
+        ("11:59", "2026-12-23T08:58:59.999Z", "2026-12-22"),
+        ("11:59", "2026-12-23T08:59:00.000Z", "2026-12-23"),
+        ("12:00", "2026-12-23T08:59:59.999Z", "2026-12-23"),
+        ("12:00", "2026-12-23T09:00:00.000Z", "2026-12-24"),
+        ("23:59", "2026-12-23T07:00:00.000Z", "2026-12-23"),
+    ] {
+        assert_eq!(date(zone, closing, local), want, "{closing} {local}");
+    }
+}
+
+#[test]
+fn a_clock_set_back_or_forward_over_the_closing_time_changes_the_date_once() {
+    for (zone, closing, at, want) in [
+        // At 00:01 the clock went back to 23:01 of the day before.
+        (
+            "America/St_Johns",
+            "00:00",
+            "2010-11-07T02:29:59.999Z",
+            "2010-11-06",
+        ),
+        (
+            "America/St_Johns",
+            "00:00",
+            "2010-11-07T02:30:00.000Z",
+            "2010-11-07",
+        ),
+        (
+            "America/St_Johns",
+            "00:00",
+            "2010-11-07T02:31:00.000Z",
+            "2010-11-07",
+        ),
+        (
+            "America/St_Johns",
+            "00:00",
+            "2010-11-07T03:30:00.000Z",
+            "2010-11-07",
+        ),
+        // The whole 30 December 2011 was left out.
+        (
+            "Pacific/Apia",
+            "00:00",
+            "2011-12-30T09:59:59.999Z",
+            "2011-12-29",
+        ),
+        (
+            "Pacific/Apia",
+            "00:00",
+            "2011-12-30T10:00:00.000Z",
+            "2011-12-31",
+        ),
+        (
+            "Pacific/Apia",
+            "02:00",
+            "2011-12-30T11:59:59.999Z",
+            "2011-12-29",
+        ),
+        (
+            "Pacific/Apia",
+            "02:00",
+            "2011-12-30T12:00:00.000Z",
+            "2011-12-31",
+        ),
+    ] {
         assert_eq!(date(zone, closing, at), want, "{zone} {closing} {at}");
     }
 }
@@ -190,9 +273,10 @@ proptest! {
         hour in 0_u8..24, zone in prop::sample::select(vec![
             "Europe/London", "Australia/Lord_Howe", "America/Santiago", "Africa/Casablanca",
         ]),
+        minute in prop::sample::select(vec!["00", "30"]),
     ) {
         let zone = BusinessZone::parse(zone).unwrap();
-        let closing = ClosingTime::parse(&format!("{hour:02}:30")).unwrap();
+        let closing = ClosingTime::parse(&format!("{hour:02}:{minute}")).unwrap();
         let at = |m| zone.business_date(Instant::from_unix_millis(m).unwrap(), closing).unwrap();
         prop_assert!(at(start) <= at(start.saturating_add(step)));
     }

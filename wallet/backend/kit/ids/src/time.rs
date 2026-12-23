@@ -68,8 +68,8 @@ impl fmt::Display for BusinessDate {
     }
 }
 
-/// The local time at which the business date of an institution changes. `00:00` is midnight
-/// at the end of the calendar day.
+/// The local time at which the business date of an institution changes. A time before noon ends
+/// the calendar day before, so that `00:00` is midnight; a time from noon on ends the same day.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ClosingTime(civil::Time);
 
@@ -103,10 +103,10 @@ impl BusinessZone {
         Ok(Self(zone))
     }
 
-    /// The business date of `at`: the local date, or the next one once that day's closing
-    /// time has been reached. It never goes back as time goes on. A closing time that the
-    /// clock skips takes effect after the gap, one that it shows twice at the first time.
-    /// Weekends and holidays are not considered.
+    /// The business date of `at`. With a closing time before noon it is the calendar day on which
+    /// the last closing time was reached, otherwise the day after that one. It never goes back as
+    /// time goes on: a closing time that the clock skips takes effect after the gap, and one that
+    /// it shows twice at the first time. Weekends and holidays are not considered.
     ///
     /// # Errors
     /// `Malformed` at the far ends of the calendar.
@@ -116,20 +116,25 @@ impl BusinessZone {
         closing: ClosingTime,
     ) -> Result<BusinessDate, IdError> {
         let at = Timestamp::from(at);
-        let day = at.to_zoned_datetime(self.0.clone()).date();
-        if closing.0 == civil::Time::midnight() {
-            return Ok(BusinessDate(day));
+        let local = at.to_zoned_datetime(self.0.clone()).date();
+        // A clock that is set back can show the day before again after the closing time of the
+        // next day, and a zone can leave out a whole day.
+        let mut day = local.tomorrow().map_err(|_| IdError::Malformed)?;
+        while at < self.moment_of(day, closing)? {
+            day = day.yesterday().map_err(|_| IdError::Malformed)?;
         }
-        let closes = self
-            .0
+        if closing.0 >= civil::Time::constant(12, 0, 0, 0) {
+            day = day.tomorrow().map_err(|_| IdError::Malformed)?;
+        }
+        Ok(BusinessDate(day))
+    }
+
+    /// The moment at which the closing time of a calendar day is reached.
+    fn moment_of(&self, day: civil::Date, closing: ClosingTime) -> Result<Timestamp, IdError> {
+        self.0
             .to_ambiguous_zoned_datetime(day.to_datetime(closing.0))
             .compatible()
-            .map_err(|_| IdError::Malformed)?;
-        if at < closes.timestamp() {
-            return Ok(BusinessDate(day));
-        }
-        day.tomorrow()
-            .map(BusinessDate)
+            .map(|at| at.timestamp())
             .map_err(|_| IdError::Malformed)
     }
 }
