@@ -89,6 +89,7 @@ import {
 } from "./test-admin.ts";
 import { type AppsGridFixture, createAppsGrid } from "./test-apps.ts";
 import { type ProjectsData, projectsHandlers } from "./test-projects.ts";
+import { type UssdFixture, ussdServices } from "./test-ussd.ts";
 
 export const orgA = "0192f000-0000-7000-8000-00000000000a";
 export const orgB = "0192f000-0000-7000-8000-00000000000b";
@@ -324,6 +325,8 @@ export interface FunctionsFixture {
 }
 
 export interface UpstreamData {
+  /** The text channel pages (STU-139 to STU-145). */
+  ussd?: UssdFixture;
   /** What the server's check of the whole app (ValidateDraft without a plugin) reports (#258, #259). */
   appDiagnostics?: { code: string; severity: number; file: string; path: string; message: string }[];
   /** Project import and export, the sample apps, the shell settings and onboarding (STU-024, STU-015, GEN-004). */
@@ -1334,6 +1337,7 @@ export function createUpstream(state: UpstreamData) {
     }
     service(LicenseService, licenseAdmin(admin));
     service(InstallationService, installationAdmin(admin));
+    ussdServices(service, state.ussd ?? {});
   });
 }
 

@@ -1,0 +1,778 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import type { I18n } from "@lingui/core";
+
+/** Messages of the text channel pages (STU-139 to STU-145). */
+export function ussdMessages(i18n: I18n) {
+  return {
+    navLabel: i18n._({
+      id: "ussd.navLabel",
+      message: "Text channels",
+      comment: "Sidebar area for USSD.",
+    }),
+    navCodes: i18n._({
+      id: "ussd.navCodes",
+      message: "Short codes",
+      comment: "Sidebar entry.",
+    }),
+    navConnections: i18n._({
+      id: "ussd.navConnections",
+      message: "Connections",
+      comment: "Sidebar entry: connections to operators.",
+    }),
+    navSettings: i18n._({
+      id: "ussd.navSettings",
+      message: "Channel settings",
+      comment: "Sidebar entry: an app's settings on USSD.",
+    }),
+    navRuntimes: i18n._({
+      id: "ussd.navRuntimes",
+      message: "Server runtimes",
+      comment: "Sidebar entry.",
+    }),
+    navDecisions: i18n._({
+      id: "ussd.navDecisions",
+      message: "Short code approvals",
+      comment: "Installation sidebar entry.",
+    }),
+    loading: i18n._({
+      id: "ussd.loading",
+      message: "Loading",
+      comment: "Shown while a page loads.",
+    }),
+    loadFailed: i18n._({
+      id: "ussd.loadFailed",
+      message: "The page could not be loaded.",
+      comment: "A read failed.",
+    }),
+    saveFailed: i18n._({
+      id: "ussd.saveFailed",
+      message: "The change was not saved.",
+      comment: "A change was refused.",
+    }),
+    noPermission: i18n._({
+      id: "ussd.noPermission",
+      message: "You do not have the permission for this.",
+      comment: "Why an action is disabled.",
+    }),
+    save: i18n._({
+      id: "ussd.save",
+      message: "Save",
+      comment: "Button.",
+    }),
+    saved: i18n._({
+      id: "ussd.saved",
+      message: "Saved.",
+      comment: "Status after a save.",
+    }),
+    cancel: i18n._({
+      id: "ussd.cancel",
+      message: "Cancel",
+      comment: "Button.",
+    }),
+    remove: i18n._({
+      id: "ussd.remove",
+      message: "Remove",
+      comment: "Button.",
+    }),
+    add: i18n._({
+      id: "ussd.add",
+      message: "Add",
+      comment: "Button.",
+    }),
+    reload: i18n._({
+      id: "ussd.reload",
+      message: "Reload",
+      comment: "Button that reads the data again.",
+    }),
+    colName: i18n._({
+      id: "ussd.colName",
+      message: "Name",
+      comment: "Column heading.",
+    }),
+    colActions: i18n._({
+      id: "ussd.colActions",
+      message: "Actions",
+      comment: "Column heading.",
+    }),
+    codesTitle: i18n._({
+      id: "ussd.codesTitle",
+      message: "Short codes",
+      comment: "Page heading.",
+    }),
+    codesCaption: i18n._({
+      id: "ussd.codesCaption",
+      message: "Numbers people dial, and the proof that they are yours.",
+      comment: "Page purpose.",
+    }),
+    codesEmpty: i18n._({
+      id: "ussd.codesEmpty",
+      message: "No short code is registered yet.",
+      comment: "Empty list.",
+    }),
+    colCode: i18n._({
+      id: "ussd.colCode",
+      message: "Code",
+      comment: "Column heading.",
+    }),
+    colCountry: i18n._({
+      id: "ussd.colCountry",
+      message: "Country",
+      comment: "Column heading.",
+    }),
+    colState: i18n._({
+      id: "ussd.colState",
+      message: "State",
+      comment: "Column heading.",
+    }),
+    colProof: i18n._({
+      id: "ussd.colProof",
+      message: "Proof",
+      comment: "Column heading.",
+    }),
+    colProvider: i18n._({
+      id: "ussd.colProvider",
+      message: "Provider",
+      comment: "Column heading.",
+    }),
+    register: i18n._({
+      id: "ussd.register",
+      message: "Register short code",
+      comment: "Button.",
+    }),
+    codeField: i18n._({
+      id: "ussd.codeField",
+      message: "Code, without star and hash",
+      comment: "Field label.",
+    }),
+    countryField: i18n._({
+      id: "ussd.countryField",
+      message: "Country (two letters)",
+      comment: "Field label.",
+    }),
+    descriptionField: i18n._({
+      id: "ussd.descriptionField",
+      message: "Description",
+      comment: "Field label.",
+    }),
+    stateUnproven: i18n._({
+      id: "ussd.stateUnproven",
+      message: "Not proven",
+      comment: "Short code state.",
+    }),
+    stateProven: i18n._({
+      id: "ussd.stateProven",
+      message: "Waiting for approval",
+      comment: "Short code state.",
+    }),
+    stateActive: i18n._({
+      id: "ussd.stateActive",
+      message: "Active",
+      comment: "Short code state.",
+    }),
+    stateRefused: i18n._({
+      id: "ussd.stateRefused",
+      message: "Refused",
+      comment: "Short code state.",
+    }),
+    proofDial: i18n._({
+      id: "ussd.proofDial",
+      message: "Verification dial",
+      comment: "How ownership was proven.",
+    }),
+    proofOperator: i18n._({
+      id: "ussd.proofOperator",
+      message: "Operator confirmation",
+      comment: "How ownership was proven.",
+    }),
+    proofNone: i18n._({
+      id: "ussd.proofNone",
+      message: "—",
+      comment: "No proof yet.",
+    }),
+    startProof: i18n._({
+      id: "ussd.startProof",
+      message: "Prove ownership",
+      comment: "Button that starts the proof.",
+    }),
+    dialThis: (dial: string, expires: string) =>
+      i18n._({
+        id: "ussd.dialThis",
+        message: "Dial {dial} from a phone of this operator before {expires}. Then reload the list.",
+        values: { dial, expires },
+        comment: "What to dial. {dial} is a number, {expires} a time.",
+      }),
+    confirmOperator: i18n._({
+      id: "ussd.confirmOperator",
+      message: "Confirm by operator",
+      comment: "Button for installation administrators.",
+    }),
+    reference: i18n._({
+      id: "ussd.reference",
+      message: "Operator reference, such as a contract number",
+      comment: "Field label.",
+    }),
+    confirm: i18n._({
+      id: "ussd.confirm",
+      message: "Confirm",
+      comment: "Button.",
+    }),
+    release: i18n._({
+      id: "ussd.release",
+      message: "Release",
+      comment: "Button that gives a code up.",
+    }),
+    releaseTitle: (code: string) =>
+      i18n._({
+        id: "ussd.releaseTitle",
+        message: "Release {code}?",
+        values: { code },
+        comment: "Confirm dialog title.",
+      }),
+    releaseBody: i18n._({
+      id: "ussd.releaseBody",
+      message: "The code stops opening anything and can be registered again by anyone.",
+      comment: "Confirm dialog body.",
+    }),
+    routesLink: i18n._({
+      id: "ussd.routesLink",
+      message: "Routes",
+      comment: "Link to what a code opens.",
+    }),
+    decisionNote: (note: string) =>
+      i18n._({
+        id: "ussd.decisionNote",
+        message: "Note: {note}",
+        values: { note },
+        comment: "Why a code was refused.",
+      }),
+    switchProvider: i18n._({
+      id: "ussd.switchProvider",
+      message: "Switch provider",
+      comment: "Button.",
+    }),
+    switchReason: i18n._({
+      id: "ussd.switchReason",
+      message: "Reason for the change",
+      comment: "Field label.",
+    }),
+    providerNone: i18n._({
+      id: "ussd.providerNone",
+      message: "No provider",
+      comment: "A code has no connection.",
+    }),
+    pendingTitle: i18n._({
+      id: "ussd.pendingTitle",
+      message: "Waiting for approval",
+      comment: "Notice heading.",
+    }),
+    pendingBody: i18n._({
+      id: "ussd.pendingBody",
+      message: "The change takes effect once it is approved.",
+      comment: "Notice text.",
+    }),
+    pendingOpen: i18n._({
+      id: "ussd.pendingOpen",
+      message: "Open the approval request",
+      comment: "Link.",
+    }),
+    decisionsTitle: i18n._({
+      id: "ussd.decisionsTitle",
+      message: "Short code approvals",
+      comment: "Page heading.",
+    }),
+    decisionsCaption: i18n._({
+      id: "ussd.decisionsCaption",
+      message: "Proven codes of every organisation that wait for your decision.",
+      comment: "Page purpose.",
+    }),
+    decisionsEmpty: i18n._({
+      id: "ussd.decisionsEmpty",
+      message: "No short code waits for a decision.",
+      comment: "Empty list.",
+    }),
+    colOrganisation: i18n._({
+      id: "ussd.colOrganisation",
+      message: "Organisation",
+      comment: "Column heading.",
+    }),
+    approve: i18n._({
+      id: "ussd.approve",
+      message: "Approve",
+      comment: "Button.",
+    }),
+    refuse: i18n._({
+      id: "ussd.refuse",
+      message: "Refuse",
+      comment: "Button.",
+    }),
+    noteField: i18n._({
+      id: "ussd.noteField",
+      message: "Note (required to refuse)",
+      comment: "Field label.",
+    }),
+    routesTitle: (code: string) =>
+      i18n._({
+        id: "ussd.routesTitle",
+        message: "What {code} opens",
+        values: { code },
+        comment: "Page heading.",
+      }),
+    routesCaption: i18n._({
+      id: "ussd.routesCaption",
+      message: "Changes apply without a new release.",
+      comment: "Page purpose.",
+    }),
+    routesUnknown: i18n._({
+      id: "ussd.routesUnknown",
+      message: "No such short code.",
+      comment: "The code of the address does not exist.",
+    }),
+    opens: i18n._({
+      id: "ussd.opens",
+      message: "The code opens",
+      comment: "Field label.",
+    }),
+    opensApp: i18n._({
+      id: "ussd.opensApp",
+      message: "One app",
+      comment: "Choice.",
+    }),
+    opensMenu: i18n._({
+      id: "ussd.opensMenu",
+      message: "A menu of apps",
+      comment: "Choice.",
+    }),
+    app: i18n._({
+      id: "ussd.app",
+      message: "App",
+      comment: "Field label.",
+    }),
+    environment: i18n._({
+      id: "ussd.environment",
+      message: "Environment",
+      comment: "Field label.",
+    }),
+    menuTitle: (language: string) =>
+      i18n._({
+        id: "ussd.menuTitle",
+        message: "Menu title ({language})",
+        values: { language },
+        comment: "Field label.",
+      }),
+    menuLabel: (language: string) =>
+      i18n._({
+        id: "ussd.menuLabel",
+        message: "Label ({language})",
+        values: { language },
+        comment: "Field label.",
+      }),
+    addLanguage: i18n._({
+      id: "ussd.addLanguage",
+      message: "Add language",
+      comment: "Button.",
+    }),
+    languageCode: i18n._({
+      id: "ussd.languageCode",
+      message: "Language code, such as am",
+      comment: "Field label.",
+    }),
+    menu: i18n._({
+      id: "ussd.menu",
+      message: "Menu entries",
+      comment: "Section heading.",
+    }),
+    addEntry: i18n._({
+      id: "ussd.addEntry",
+      message: "Add app to menu",
+      comment: "Button.",
+    }),
+    hidden: i18n._({
+      id: "ussd.hidden",
+      message: "Hidden",
+      comment: "Checkbox label.",
+    }),
+    moveUp: (position: string) =>
+      i18n._({
+        id: "ussd.moveUp",
+        message: "Move entry {position} up",
+        values: { position },
+        comment: "Button name.",
+      }),
+    moveDown: (position: string) =>
+      i18n._({
+        id: "ussd.moveDown",
+        message: "Move entry {position} down",
+        values: { position },
+        comment: "Button name.",
+      }),
+    dragEntry: (position: string) =>
+      i18n._({
+        id: "ussd.dragEntry",
+        message: "Drag to reorder entry {position}",
+        values: { position },
+        comment: "Drag handle name.",
+      }),
+    entry: (position: string) =>
+      i18n._({
+        id: "ussd.entry",
+        message: "Entry {position}",
+        values: { position },
+        comment: "Group name of a menu entry.",
+      }),
+    preview: i18n._({
+      id: "ussd.preview",
+      message: "Preview",
+      comment: "Heading of the menu preview.",
+    }),
+    previewApp: (app: string) =>
+      i18n._({
+        id: "ussd.previewApp",
+        message: "The code opens {app} directly.",
+        values: { app },
+        comment: "Preview of a direct app.",
+      }),
+    subCodes: i18n._({
+      id: "ussd.subCodes",
+      message: "Sub-codes",
+      comment: "Section heading.",
+    }),
+    subCode: i18n._({
+      id: "ussd.subCode",
+      message: "Digits, such as 2*5",
+      comment: "Field label.",
+    }),
+    plugin: i18n._({
+      id: "ussd.plugin",
+      message: "Plugin key",
+      comment: "Field label.",
+    }),
+    page: i18n._({
+      id: "ussd.page",
+      message: "Page route",
+      comment: "Field label.",
+    }),
+    addSubCode: i18n._({
+      id: "ussd.addSubCode",
+      message: "Add sub-code",
+      comment: "Button.",
+    }),
+    entryBlocked: (reason: string) =>
+      i18n._({
+        id: "ussd.entryBlocked",
+        message: "This entry is blocked: {reason}",
+        values: { reason },
+        comment: "Why the server refuses a menu entry.",
+      }),
+    conflict: i18n._({
+      id: "ussd.conflict",
+      message: "Someone else changed the routes. Reload to see them.",
+      comment: "Version conflict.",
+    }),
+    settingsTitle: i18n._({
+      id: "ussd.settingsTitle",
+      message: "Channel settings",
+      comment: "Page heading.",
+    }),
+    settingsCaption: i18n._({
+      id: "ussd.settingsCaption",
+      message: "Settings of an app on USSD, per environment.",
+      comment: "Page purpose.",
+    }),
+    noApps: i18n._({
+      id: "ussd.noApps",
+      message: "There is no app yet.",
+      comment: "Empty state.",
+    }),
+    paused: i18n._({
+      id: "ussd.paused",
+      message: "Pause USSD for this app",
+      comment: "Checkbox label.",
+    }),
+    pausedMessage: (language: string) =>
+      i18n._({
+        id: "ussd.pausedMessage",
+        message: "Message while paused ({language})",
+        values: { language },
+        comment: "Field label.",
+      }),
+    connectionsTitle: i18n._({
+      id: "ussd.connectionsTitle",
+      message: "Connections",
+      comment: "Page heading.",
+    }),
+    connectionsCaption: i18n._({
+      id: "ussd.connectionsCaption",
+      message: "Connections to operators and providers.",
+      comment: "Page purpose.",
+    }),
+    connectionsEmpty: i18n._({
+      id: "ussd.connectionsEmpty",
+      message: "No connection is configured yet.",
+      comment: "Empty list.",
+    }),
+    colProfile: i18n._({
+      id: "ussd.colProfile",
+      message: "Profile",
+      comment: "Column heading.",
+    }),
+    colHealth: i18n._({
+      id: "ussd.colHealth",
+      message: "Health",
+      comment: "Column heading.",
+    }),
+    ready: i18n._({
+      id: "ussd.ready",
+      message: "Ready",
+      comment: "Connection health.",
+    }),
+    notReady: (problem: string) =>
+      i18n._({
+        id: "ussd.notReady",
+        message: "Not ready: {problem}",
+        values: { problem },
+        comment: "Connection health.",
+      }),
+    disabled: i18n._({
+      id: "ussd.disabled",
+      message: "Disabled",
+      comment: "Connection health.",
+    }),
+    newConnection: i18n._({
+      id: "ussd.newConnection",
+      message: "New connection",
+      comment: "Section heading.",
+    }),
+    editConnection: (name: string) =>
+      i18n._({
+        id: "ussd.editConnection",
+        message: "Edit {name}",
+        values: { name },
+        comment: "Section heading.",
+      }),
+    edit: i18n._({
+      id: "ussd.edit",
+      message: "Edit",
+      comment: "Button.",
+    }),
+    delete: i18n._({
+      id: "ussd.delete",
+      message: "Delete",
+      comment: "Button.",
+    }),
+    deleteTitle: (name: string) =>
+      i18n._({
+        id: "ussd.deleteTitle",
+        message: "Delete {name}?",
+        values: { name },
+        comment: "Confirm dialog title.",
+      }),
+    deleteBody: i18n._({
+      id: "ussd.deleteBody",
+      message: "The connection and its secrets are removed.",
+      comment: "Confirm dialog body.",
+    }),
+    profile: i18n._({
+      id: "ussd.profile",
+      message: "Provider profile",
+      comment: "Field label.",
+    }),
+    connectionName: i18n._({
+      id: "ussd.connectionName",
+      message: "Connection name",
+      comment: "Field label.",
+    }),
+    networks: i18n._({
+      id: "ussd.networks",
+      message: "Allowed networks (comma separated)",
+      comment: "Field label.",
+    }),
+    region: i18n._({
+      id: "ussd.region",
+      message: "Region of the endpoint (country code)",
+      comment: "Field label.",
+    }),
+    enabled: i18n._({
+      id: "ussd.enabled",
+      message: "Enabled",
+      comment: "Checkbox label.",
+    }),
+    secretSet: i18n._({
+      id: "ussd.secretSet",
+      message: "Set. Type a new value to replace it.",
+      comment: "A stored secret is never shown.",
+    }),
+    create: i18n._({
+      id: "ussd.create",
+      message: "Create connection",
+      comment: "Button.",
+    }),
+    callbackTitle: i18n._({
+      id: "ussd.callbackTitle",
+      message: "Callback path",
+      comment: "Heading; shown once after creation.",
+    }),
+    callbackNote: i18n._({
+      id: "ussd.callbackNote",
+      message: "Give this path to the provider. It is shown only now.",
+      comment: "Note under the path.",
+    }),
+    dismiss: i18n._({
+      id: "ussd.dismiss",
+      message: "Dismiss",
+      comment: "Button.",
+    }),
+    residency: i18n._({
+      id: "ussd.residency",
+      message: "This endpoint is outside the installation's data-residency region (PLX-6312).",
+      comment: "Non-blocking warning.",
+    }),
+    runtimesTitle: i18n._({
+      id: "ussd.runtimesTitle",
+      message: "Server runtimes",
+      comment: "Page heading.",
+    }),
+    runtimesCaption: i18n._({
+      id: "ussd.runtimesCaption",
+      message: "The ussd deployments that serve your apps. Each change asks for your security key.",
+      comment: "Page purpose.",
+    }),
+    runtimesEmpty: i18n._({
+      id: "ussd.runtimesEmpty",
+      message: "No runtime is enrolled yet.",
+      comment: "Empty list.",
+    }),
+    colStatus: i18n._({
+      id: "ussd.colStatus",
+      message: "Status",
+      comment: "Column heading.",
+    }),
+    colLastSeen: i18n._({
+      id: "ussd.colLastSeen",
+      message: "Last seen",
+      comment: "Column heading.",
+    }),
+    never: i18n._({
+      id: "ussd.never",
+      message: "Never",
+      comment: "No time recorded.",
+    }),
+    active: i18n._({
+      id: "ussd.active",
+      message: "Active",
+      comment: "Runtime status.",
+    }),
+    revoked: i18n._({
+      id: "ussd.revoked",
+      message: "Revoked",
+      comment: "Runtime status.",
+    }),
+    details: i18n._({
+      id: "ussd.details",
+      message: "Details",
+      comment: "Button.",
+    }),
+    enrol: i18n._({
+      id: "ussd.enrol",
+      message: "Enrol runtime",
+      comment: "Button.",
+    }),
+    enrolRequest: i18n._({
+      id: "ussd.enrolRequest",
+      message: "Enrolment request printed by the ussd role",
+      comment: "Field label.",
+    }),
+    runtimeName: i18n._({
+      id: "ussd.runtimeName",
+      message: "Name (lower-case letters, digits, hyphens)",
+      comment: "Field label.",
+    }),
+    workload: i18n._({
+      id: "ussd.workload",
+      message: "Workload identity (optional)",
+      comment: "Field label.",
+    }),
+    scopes: i18n._({
+      id: "ussd.scopes",
+      message: "Apps it may serve",
+      comment: "Section heading.",
+    }),
+    saveScopes: i18n._({
+      id: "ussd.saveScopes",
+      message: "Save apps",
+      comment: "Button.",
+    }),
+    keys: i18n._({
+      id: "ussd.keys",
+      message: "Key generations",
+      comment: "Section heading.",
+    }),
+    generation: i18n._({
+      id: "ussd.generation",
+      message: "Generation",
+      comment: "Column heading.",
+    }),
+    thumbprint: i18n._({
+      id: "ussd.thumbprint",
+      message: "Proof key thumbprint",
+      comment: "Column heading.",
+    }),
+    backend: i18n._({
+      id: "ussd.backend",
+      message: "Key store",
+      comment: "Column heading.",
+    }),
+    created: i18n._({
+      id: "ussd.created",
+      message: "Created",
+      comment: "Column heading.",
+    }),
+    retired: i18n._({
+      id: "ussd.retired",
+      message: "Retired",
+      comment: "Column heading.",
+    }),
+    rotate: i18n._({
+      id: "ussd.rotate",
+      message: "Rotate keys",
+      comment: "Button.",
+    }),
+    rotateRequest: i18n._({
+      id: "ussd.rotateRequest",
+      message: "New enrolment request",
+      comment: "Field label.",
+    }),
+    revoke: i18n._({
+      id: "ussd.revoke",
+      message: "Revoke runtime",
+      comment: "Button.",
+    }),
+    revokeReason: i18n._({
+      id: "ussd.revokeReason",
+      message: "Reason for revoking",
+      comment: "Field label.",
+    }),
+    revokeTitle: (name: string) =>
+      i18n._({
+        id: "ussd.revokeTitle",
+        message: "Revoke {name}?",
+        values: { name },
+        comment: "Confirm dialog title.",
+      }),
+    revokeBody: (name: string) =>
+      i18n._({
+        id: "ussd.revokeBody",
+        message: "{name} stops serving its apps at once. Sessions on it end. This cannot be undone.",
+        values: { name },
+        comment: "Confirm dialog body, naming the effect.",
+      }),
+    revokedReason: (reason: string) =>
+      i18n._({
+        id: "ussd.revokedReason",
+        message: "Revoked: {reason}",
+        values: { reason },
+        comment: "Why it was revoked.",
+      }),
+  };
+}

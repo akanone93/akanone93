@@ -7,6 +7,12 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: de\n"
 
+#. No proof yet.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.proofNone"
+msgstr "—"
+
 #. Appended to the title of a duplicated screen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -1066,6 +1072,12 @@ msgstr "{name} ausgewählt"
 msgid "apps.settings.title"
 msgstr "Einstellungen von {name}"
 
+#. Confirm dialog body, naming the effect.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.revokeBody"
+msgstr "{name} bedient ihre Apps sofort nicht mehr. Sitzungen darauf enden. Das lässt sich nicht rückgängig machen."
+
 #. Heading of the last wizard step; name is the new app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/new-app/new-app.messages.ts
@@ -1570,6 +1582,12 @@ msgstr "Ein Schlüssel mit diesem Namen existiert bereits."
 msgid "experiments.invalidLayer"
 msgstr "Ein Ebenenname beginnt mit einem Kleinbuchstaben und enthält nur Buchstaben und Ziffern."
 
+#. Choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.opensMenu"
+msgstr "Ein Menü aus Apps"
+
 #. Error under the name field: the name is not a variable name (lowerCamelCase).
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -1834,6 +1852,12 @@ msgstr "Aktionsgraph-Editor"
 msgid "library.canvas.flagged.action"
 msgstr "Zustandspfad einer Aktion: {expression}"
 
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colActions"
+msgstr "Aktionen"
+
 #. Column heading of the row actions.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -1875,6 +1899,18 @@ msgstr "Aktionen (durch Komma getrennt)"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.card.actions"
 msgstr "Aktionen für {name}"
+
+#. Short code state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateActive"
+msgstr "Aktiv"
+
+#. Runtime status.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.active"
+msgstr "Aktiv"
 
 #. State of a device that is not revoked.
 #. js-lingui-explicit-id
@@ -1941,6 +1977,12 @@ msgstr "Akteur"
 #: apps/web/src/features/publish/evidence.messages.ts
 msgid "publish.evidence.opAdd"
 msgstr "hinzufügen"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.add"
+msgstr "Hinzufügen"
 
 #. The label a newly inserted floating action button starts with, in the app being built.
 #. js-lingui-explicit-id
@@ -2092,6 +2134,12 @@ msgstr "Überschreibung hinzufügen"
 msgid "design.brandAddTitle"
 msgstr "Überschreibung zu {brand} hinzufügen"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.addEntry"
+msgstr "App zum Menü hinzufügen"
+
 #. Validation.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -2170,6 +2218,12 @@ msgstr "Schlüssel hinzufügen"
 msgid "timeline.addKeyframe"
 msgstr "Keyframe bei {at} hinzufügen"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.addLanguage"
+msgstr "Sprache hinzufügen"
+
 #. Button that writes the navigation link to the document.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/links.messages.ts
@@ -2229,6 +2283,12 @@ msgstr "Statuseintrag hinzufügen"
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.addStep"
 msgstr "Schritt hinzufügen"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.addSubCode"
+msgstr "Unterkurzwahl hinzufügen"
 
 #. Button that adds the imported data sources and types to the draft.
 #. js-lingui-explicit-id
@@ -2559,6 +2619,12 @@ msgstr "Erlaubt"
 msgid "gateway.field.methods"
 msgstr "Erlaubte Methoden"
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.networks"
+msgstr "Erlaubte Netze (durch Komma getrennt)"
+
 #. Placeholder of the visibility condition field when it is empty.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/condition-panel.messages.ts
@@ -2696,6 +2762,12 @@ msgstr "API-Definitionen"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.auth.apiKey"
 msgstr "API-Schlüssel"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.app"
+msgstr "App"
 
 #. Heading of the app's own documents (app.json, the theme, the translation keys) in the JSON editor's list.
 #. js-lingui-explicit-id
@@ -3008,6 +3080,12 @@ msgstr "Die Freigaben müssen aus verschiedenen Teams kommen"
 msgid "approvals.fieldApprovers"
 msgstr "Benötigte Freigaben"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.approve"
+msgstr "Genehmigen"
+
 #. Bulk action: approve the selected messages.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/area.messages.ts
@@ -3103,6 +3181,12 @@ msgstr "Apps"
 #: apps/web/src/features/home/home.messages.ts
 msgid "home.apps.title"
 msgstr "Apps"
+
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.scopes"
+msgstr "Apps, die sie bedienen darf"
 
 #. Caption on the organisation home.
 #. js-lingui-explicit-id
@@ -3738,6 +3822,12 @@ msgstr "von {author}"
 msgid "functions.metricCache"
 msgstr "Cache-Treffer"
 
+#. Heading; shown once after creation.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.callbackTitle"
+msgstr "Rückruf-Pfad"
+
 #. Before the plugins that call a function, each a button that selects the plugin on the app canvas.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -3749,6 +3839,12 @@ msgstr "Aufgerufen von"
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.api.camera"
 msgstr "Kamera"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.cancel"
+msgstr "Abbrechen"
 
 #. Button.
 #. js-lingui-explicit-id
@@ -4134,6 +4230,12 @@ msgstr "Änderungen"
 msgid "approvals.riskChangesFunctionUsedBy"
 msgstr "Ändert eine Funktion, die andere nutzen"
 
+#. Page purpose.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.routesCaption"
+msgstr "Änderungen gelten ohne neues Release."
+
 #. Text in the installation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
@@ -4181,6 +4283,18 @@ msgstr "Kanal"
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.colChannel"
 msgstr "Kanal"
+
+#. Sidebar entry: an app's settings on USSD.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navSettings"
+msgstr "Kanaleinstellungen"
+
+#. Page heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.settingsTitle"
+msgstr "Kanaleinstellungen"
 
 #. Kind name in the unread step.
 #. js-lingui-explicit-id
@@ -4722,6 +4836,12 @@ msgstr "Nahe an plugin.assetBytes: Das Veröffentlichen warnt davor."
 msgid "releases.stateClosing"
 msgstr "Wird beendet"
 
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colCode"
+msgstr "Kurzwahl"
+
 #. Tab of the right panel: the functions the selection uses.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/tabs.messages.ts
@@ -4739,6 +4859,12 @@ msgstr "Code"
 #: apps/web/src/features/auth/auth.messages.ts
 msgid "auth.device.code"
 msgstr "Code aus Ihrem Terminal"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.codeField"
+msgstr "Kurzwahl, ohne Stern und Raute"
 
 #. Button of the Layers tab: closes every row of the tree.
 #. js-lingui-explicit-id
@@ -5046,11 +5172,23 @@ msgstr "Konfigurationswerte"
 msgid "apps.settings.configure"
 msgstr "Einrichten"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.confirm"
+msgstr "Bestätigen"
+
 #. Button that confirms the action of a dialog.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts
 msgid "dialog.confirm"
 msgstr "Bestätigen"
+
+#. Button for installation administrators.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.confirmOperator"
+msgstr "Durch Netzbetreiber bestätigen"
 
 #. Title of the type-to-confirm dialog.
 #. js-lingui-explicit-id
@@ -5100,11 +5238,35 @@ msgstr "Verbinden Sie ein Smartphone oder einen Emulator, um Ihre App live zu se
 msgid "devices.consoleConnecting"
 msgstr "Verbindung wird hergestellt…"
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.connectionName"
+msgstr "Name der Verbindung"
+
 #. Accessible name of a connection point of a step.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
 msgid "actionGraph.handle"
 msgstr "Verbindungspunkt"
+
+#. Sidebar entry: connections to operators.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navConnections"
+msgstr "Verbindungen"
+
+#. Page heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.connectionsTitle"
+msgstr "Verbindungen"
+
+#. Page purpose.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.connectionsCaption"
+msgstr "Verbindungen zu Netzbetreibern und Anbietern."
 
 #. Drawer tab: PXL against device state.
 #. js-lingui-explicit-id
@@ -5280,6 +5442,18 @@ msgstr "Konnte nicht gelesen werden"
 msgid "list.defaultError"
 msgstr "Laden fehlgeschlagen"
 
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colCountry"
+msgstr "Land"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.countryField"
+msgstr "Land (zwei Buchstaben)"
+
 #. Label of the crash-free rate over all active devices.
 #. js-lingui-explicit-id
 #: apps/web/src/features/home/home.messages.ts
@@ -5333,6 +5507,12 @@ msgstr "App erstellen"
 #: apps/web/src/features/home/home.messages.ts
 msgid "home.apps.create"
 msgstr "App anlegen"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.create"
+msgstr "Verbindung anlegen"
 
 #. Button that creates an environment of the chosen app.
 #. js-lingui-explicit-id
@@ -5459,6 +5639,12 @@ msgstr "Zeitplan von {name} anlegen ({detail})"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.createToken"
 msgstr "Token erstellen"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.created"
+msgstr "Erstellt"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -5880,6 +6066,12 @@ msgstr "Beeinträchtigt"
 msgid "motion.delay"
 msgstr "Verzögerung (ms)"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.delete"
+msgstr "Löschen"
+
 #. Button that confirms deleting a screen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -5939,6 +6131,12 @@ msgstr "{key} löschen"
 #: apps/web/src/features/panels/assets.messages.ts
 msgid "assets.delete"
 msgstr "{name} löschen"
+
+#. Confirm dialog title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.deleteTitle"
+msgstr "{name} löschen?"
 
 #. Question that asks to confirm deleting a plugin (GOV-031, A44).
 #. js-lingui-explicit-id
@@ -6066,6 +6264,12 @@ msgstr "Plugin als veraltet markieren"
 msgid "panels.docsDeprecated"
 msgstr "veraltet"
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.descriptionField"
+msgstr "Beschreibung"
+
 #. Label of the page's description field (for developers, not shown in the app).
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -6191,6 +6395,12 @@ msgstr "Komponenteninstanz lösen"
 #: apps/web/src/features/library/canvas/canvas.messages.ts
 msgid "library.canvas.detach.title"
 msgstr "Diese Instanz lösen?"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.details"
+msgstr "Details"
 
 #. Heading of the inspector's foldable section with the tabs (Properties, Actions, JSON and the others).
 #. js-lingui-explicit-id
@@ -6378,6 +6588,12 @@ msgstr "Geräte verwenden den Standardwert der App, bis ein Flag hier Werte hat.
 msgid "apps.settings.key-hint"
 msgstr "Geräte, Links und die API finden die App über ihren Schlüssel, deshalb ändert er sich nicht."
 
+#. What to dial. {dial} is a number, {expires} a time.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.dialThis"
+msgstr "Wähle {dial} vor {expires} von einem Telefon dieses Netzbetreibers. Lade dann die Liste neu."
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -6402,6 +6618,12 @@ msgstr "Unterschiede zwischen den beiden Snapshots"
 msgid "approvals.simDistinctTeams"
 msgstr "verschiedene Teams"
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.subCode"
+msgstr "Ziffern, z. B. 2*5"
+
 #. Whether children go in a row or a column.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/layout-panel.messages.ts
@@ -6414,6 +6636,12 @@ msgstr "Richtung"
 msgid "style.direction"
 msgstr "Richtung"
 
+#. Connection health.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.disabled"
+msgstr "Deaktiviert"
+
 #. D37 button: drop the unsaved changes.
 #. js-lingui-explicit-id
 #: apps/web/src/features/editor/lock.messages.ts
@@ -6425,6 +6653,12 @@ msgstr "Verwerfen"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.settings.discard"
 msgstr "Verwerfen"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.dismiss"
+msgstr "Schließen"
 
 #. Button that drops a failed upload.
 #. js-lingui-explicit-id
@@ -6569,6 +6803,12 @@ msgstr "Ziehen, um den Abstand zwischen den Kindelementen zu ändern."
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.hint"
 msgstr "Ziehen zum Verschieben · Leertaste + Ziehen zum Schwenken · Strg + Scrollen zum Zoomen · Doppelklick zum Öffnen"
+
+#. Drag handle name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.dragEntry"
+msgstr "Eintrag {position} zum Umsortieren ziehen"
 
 #. Which branch or visibility the canvas draws.
 #. js-lingui-explicit-id
@@ -6738,6 +6978,12 @@ msgstr "Jede Variante braucht einen Wert vom Typ der Eigenschaft ({type})."
 msgid "style.eccentricity"
 msgstr "Exzentrizität"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.edit"
+msgstr "Bearbeiten"
+
 #. Command group heading.
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
@@ -6767,6 +7013,12 @@ msgstr "Bearbeiten"
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.editNamed"
 msgstr "{key} bearbeiten"
+
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.editConnection"
+msgstr "{name} bearbeiten"
 
 #. Button in the Code tab that opens the Rust editor for the named function.
 #. js-lingui-explicit-id
@@ -6959,6 +7211,12 @@ msgstr "Leer"
 msgid "home.stack.empty-label"
 msgstr "Leere Ebenen, die auf die erste App warten."
 
+#. Checkbox label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.enabled"
+msgstr "Aktiviert"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -7000,6 +7258,18 @@ msgstr "Beendet den Rollout und stellt das vorherige Release des Kanals wieder h
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.secretsHint"
 msgstr "Endet auf"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.enrol"
+msgstr "Laufzeit registrieren"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.enrolRequest"
+msgstr "Von der ussd-Rolle ausgegebene Registrierungsanfrage"
 
 #. The transition a widget plays when it appears.
 #. js-lingui-explicit-id
@@ -7181,6 +7451,12 @@ msgstr "Eintrag"
 msgid "actionGraph.entry"
 msgstr "Einstieg"
 
+#. Group name of a menu entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.entry"
+msgstr "Eintrag {position}"
+
 #. Switch: the page is the one the plugin opens first.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/page-settings.messages.ts
@@ -7204,6 +7480,12 @@ msgstr "Einstiegsroute"
 #: apps/web/src/features/preview/preview.messages.ts
 msgid "preview.frame.android-entry"
 msgstr "Android-Einsteigergerät"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.environment"
+msgstr "Umgebung"
 
 #. Label of the environment picker of the releases, kill switch, experiments and flags pages.
 #. js-lingui-explicit-id
@@ -8476,6 +8758,12 @@ msgstr "Erzeugt das Flutter-Projekt aus den gespeicherten Einstellungen als ZIP.
 msgid "shell.project.running"
 msgstr "Das Projekt wird erzeugt"
 
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.generation"
+msgstr "Generation"
+
 #. Heading of the first-run checklist on the organisation home.
 #. js-lingui-explicit-id
 #: apps/web/src/features/onboarding/onboarding.messages.ts
@@ -8511,6 +8799,12 @@ msgstr "Geben Sie jeder Stufe außer der letzten eine Dauer von mindestens einer
 #: apps/web/src/features/profile/profile.messages.ts
 msgid "profile.keys.nameRequired"
 msgstr "Geben Sie dem Schlüssel einen Namen, etwa Laptop oder YubiKey."
+
+#. Note under the path.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.callbackNote"
+msgstr "Gib diesen Pfad dem Anbieter. Er wird nur jetzt angezeigt."
 
 #. Accessible name of the button that navigates to one use of the item.
 #. js-lingui-explicit-id
@@ -8698,6 +8992,12 @@ msgstr "Überschrift"
 msgid "panels.semHeadingLevel"
 msgstr "Überschriftenebene"
 
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colHealth"
+msgstr "Zustand"
+
 #. Text in the installation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/installation/installation.messages.ts
@@ -8787,6 +9087,12 @@ msgstr "Hex"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.layerHidden"
 msgstr "ausgeblendet"
+
+#. Checkbox label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.hidden"
+msgstr "Ausgeblendet"
 
 #. Option: the status bar, camera cutout and home indicator are not drawn (their space stays).
 #. js-lingui-explicit-id
@@ -9774,10 +10080,22 @@ msgstr "Schlüssel (ein Buchstabe, dann Buchstaben, Ziffern und Unterstriche)"
 msgid "security.ceremony"
 msgstr "Runbook zur Schlüsselzeremonie"
 
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.keys"
+msgstr "Schlüsselgenerationen"
+
 #. Label.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.keyStorage"
+msgstr "Schlüsselspeicher"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.backend"
 msgstr "Schlüsselspeicher"
 
 #. Label of the DPoP key thumbprint.
@@ -9924,6 +10242,12 @@ msgstr "Arten von Assets"
 msgid "tests.colLabel"
 msgstr "Bezeichnung"
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.menuLabel"
+msgstr "Beschriftung ({language})"
+
 #. Label of the release label field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -9947,6 +10271,12 @@ msgstr "Sprache"
 #: apps/web/src/features/devices/devices.messages.ts
 msgid "devices.locale"
 msgstr "Sprache"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.languageCode"
+msgstr "Sprachcode, z. B. am"
 
 #. Label of the field that searches the languages by name, or takes a locale code such as de or pt-BR.
 #. js-lingui-explicit-id
@@ -10043,6 +10373,12 @@ msgstr "Zuletzt veröffentlicht {when}"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.detail.publishedBy"
 msgstr "Zuletzt veröffentlicht von {name}, {when}"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colLastSeen"
+msgstr "Zuletzt gesehen"
 
 #. Label.
 #. js-lingui-explicit-id
@@ -10504,6 +10840,12 @@ msgstr "Mehr laden"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.moreEntries"
 msgstr "Mehr laden"
+
+#. Shown while a page loads.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.loading"
+msgstr "Wird geladen"
 
 #. Shown while a page loads.
 #. js-lingui-explicit-id
@@ -11027,6 +11369,18 @@ msgstr "Mitglieder und Einladungen"
 msgid "functions.metricMemory"
 msgstr "Speicherspitze (Bytes)"
 
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.menu"
+msgstr "Menüeinträge"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.menuTitle"
+msgstr "Menütitel ({language})"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -11038,6 +11392,12 @@ msgstr "Meldung"
 #: apps/web/src/features/functions/functions.messages.ts
 msgid "functions.colMessage"
 msgstr "Meldung"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pausedMessage"
+msgstr "Meldung während der Pause ({language})"
 
 #. Accessible name of the region where short messages (toasts) appear, such as a change that was not saved.
 #. js-lingui-explicit-id
@@ -11273,6 +11633,18 @@ msgstr "{name} verschieben nach …"
 msgid "appCanvas.routes.move"
 msgstr "{where} in ein anderes Plugin verschieben…"
 
+#. Button name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.moveDown"
+msgstr "Eintrag {position} nach unten"
+
+#. Button name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.moveUp"
+msgstr "Eintrag {position} nach oben"
+
 #. Title of the dialog that creates a translation key from literal text.
 #. js-lingui-explicit-id
 #: apps/web/src/features/localisation/localisation.messages.ts
@@ -11320,6 +11692,12 @@ msgstr "ms"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.mine"
 msgstr "Meine Apps"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colName"
+msgstr "Name"
 
 #. Label: the scenario name.
 #. js-lingui-explicit-id
@@ -11440,6 +11818,12 @@ msgstr "Name"
 #: apps/web/src/components/dialogs/dialogs.messages.ts
 msgid "dialog.create.name"
 msgstr "Name"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.runtimeName"
+msgstr "Name (Kleinbuchstaben, Ziffern, Bindestriche)"
 
 #. Error when a custom gate has no valid event name.
 #. js-lingui-explicit-id
@@ -11645,6 +12029,12 @@ msgstr "nie"
 msgid "approvals.never"
 msgstr "nie"
 
+#. No time recorded.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.never"
+msgstr "Nie"
+
 #. Shown when there is no date.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
@@ -11680,6 +12070,18 @@ msgstr "Neu"
 #: apps/web/src/features/devices/devices.messages.ts
 msgid "devices.newCode"
 msgstr "Neuer Code"
+
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.newConnection"
+msgstr "Neue Verbindung"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.rotateRequest"
+msgstr "Neue Registrierungsanfrage"
 
 #. Button that opens the fields that create an environment of the chosen app.
 #. js-lingui-explicit-id
@@ -11920,6 +12322,12 @@ msgstr "Keine Änderungen zu übernehmen."
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.noChanges"
 msgstr "Keine Änderungen."
+
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.connectionsEmpty"
+msgstr "Noch keine Verbindung eingerichtet."
 
 #. Empty state of the custom icons.
 #. js-lingui-explicit-id
@@ -12251,6 +12659,12 @@ msgstr "Noch kein Projekt erzeugt"
 msgid "panels.noPropMatch"
 msgstr "Keine Eigenschaft passt."
 
+#. A code has no connection.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.providerNone"
+msgstr "Kein Anbieter"
+
 #. An environment without a release, in the app canvas's Overview.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
@@ -12292,6 +12706,12 @@ msgstr "Keine Route passt zur Suche."
 #: apps/web/src/features/tests/tests.messages.ts
 msgid "tests.noRuns"
 msgstr "Noch keine Läufe gemeldet."
+
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.runtimesEmpty"
+msgstr "Noch keine Laufzeit registriert."
 
 #. Empty state of the scenarios table.
 #. js-lingui-explicit-id
@@ -12353,6 +12773,18 @@ msgstr "Noch kein Sicherheitsschlüssel. Fügen Sie einen hinzu, um zu veröffen
 msgid "experiments.noSegments"
 msgstr "Noch keine Segmente."
 
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.codesEmpty"
+msgstr "Noch keine Kurzwahl registriert."
+
+#. Empty list.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.decisionsEmpty"
+msgstr "Keine Kurzwahl wartet auf eine Entscheidung."
+
 #. Shown for a command without a shortcut.
 #. js-lingui-explicit-id
 #: apps/web/src/lib/commands/commands.messages.ts
@@ -12376,6 +12808,12 @@ msgstr "Ohne Store-Releases"
 #: apps/web/src/features/analytics/analytics.messages.ts
 msgid "analytics.errorNotFound"
 msgstr "Diese Fehlergruppe gibt es nicht."
+
+#. The code of the address does not exist.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.routesUnknown"
+msgstr "Diese Kurzwahl gibt es nicht."
 
 #. Shown on an app's card when no team owns the app.
 #. js-lingui-explicit-id
@@ -12611,11 +13049,23 @@ msgstr "Nicht angeheftet: Die Ausrichtung des Stapels platziert es."
 msgid "approvals.productionNever"
 msgstr "Keine Produktion"
 
+#. Short code state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateUnproven"
+msgstr "Nicht nachgewiesen"
+
 #. Detail card of a plugin: it has no published version.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.detail.neverPublished"
 msgstr "Noch nicht veröffentlicht"
+
+#. Connection health.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.notReady"
+msgstr "Nicht bereit: {problem}"
 
 #. Fallback of a missing time.
 #. js-lingui-explicit-id
@@ -12682,6 +13132,18 @@ msgstr "Noch nicht verwendet"
 #: apps/web/src/features/json-editor/json-editor.messages.ts
 msgid "jsonEditor.syntax"
 msgstr "Kein gültiges JSON: {message}"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.noteField"
+msgstr "Notiz (zum Ablehnen nötig)"
+
+#. Why a code was refused.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.decisionNote"
+msgstr "Notiz: {note}"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -12881,6 +13343,12 @@ msgstr "Zu wählende Zahl: {n}"
 msgid "devices.join.number"
 msgstr "Zu wählende Zahl: {n}"
 
+#. Page purpose.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.codesCaption"
+msgstr "Nummern, die Menschen wählen, und der Nachweis, dass sie euch gehören."
+
 #. The gateway signs in with the OAuth 2.0 client credentials grant.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -12964,6 +13432,12 @@ msgstr "Auf dem Gerät"
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.stagesSequential"
 msgstr "Nacheinander"
+
+#. Choice.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.opensApp"
+msgstr "Eine App"
 
 #. Help under the conditions of a segment. Do not translate the example attributes, operators and values.
 #. js-lingui-explicit-id
@@ -13193,6 +13667,12 @@ msgstr "Zielbildschirm öffnen"
 msgid "newApp.done.open"
 msgstr "App öffnen"
 
+#. Link.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pendingOpen"
+msgstr "Freigabeanfrage öffnen"
+
 #. Button after a duplicate whose server-side setup is still to do: opens the new app.
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
@@ -13301,6 +13781,18 @@ msgstr "Operationen (JSON-Liste; leer erlaubt jeden Pfad)"
 msgid "data.sourceCaption"
 msgstr "Operationen, Schemas, URLs je Umgebung und der Mock dieser Quelle."
 
+#. How ownership was proven.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.proofOperator"
+msgstr "Bestätigung des Netzbetreibers"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.reference"
+msgstr "Referenz des Netzbetreibers, z. B. Vertragsnummer"
+
 #. Label: optional packages added to the shell, separated by commas.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -13330,6 +13822,12 @@ msgstr "Oder weiter mit"
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.fieldStages"
 msgstr "Reihenfolge"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colOrganisation"
+msgstr "Organisation"
 
 #. Command group heading.
 #. js-lingui-explicit-id
@@ -13631,6 +14129,12 @@ msgstr "Seite oder Ablauf"
 msgid "pluginCanvas.pageParts"
 msgstr "Seitenteile"
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.page"
+msgstr "Seitenroute"
+
 #. Label: the route of the page under test.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -13834,6 +14338,12 @@ msgstr "Pausieren"
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.actionPause"
 msgstr "Rollout pausieren"
+
+#. Checkbox label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.paused"
+msgstr "USSD für diese App pausieren"
 
 #. State of a rollout.
 #. js-lingui-explicit-id
@@ -14135,6 +14645,12 @@ msgstr "Plugin-Canvas"
 msgid "panels.editorTitle"
 msgstr "Plugin-Editor"
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.plugin"
+msgstr "Plugin-Schlüssel"
+
 #. Label of the plugin key field.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -14345,6 +14861,12 @@ msgstr "Drücken Sie Eingabe oder Leertaste, um den Schritt auszuwählen."
 msgid "actionGraph.nodeHint"
 msgstr "Drücken Sie Eingabe oder Leertaste, um den Schritt auszuwählen. Verbinden Sie ihn über die Listen im Schritt, und entfernen Sie ihn mit Entf."
 
+#. Heading of the menu preview.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.preview"
+msgstr "Vorschau"
+
 #. Button of the plugin canvas's top bar that opens the preview switches (device frame, theme, locale, text scale).
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -14501,6 +15023,12 @@ msgstr "Produktionsumgebungen"
 msgid "approvals.productionOnly"
 msgstr "Nur Produktion"
 
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colProfile"
+msgstr "Profil"
+
 #. Label of the profile menu button and its first entry.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/shell-chrome.messages.ts
@@ -14567,6 +15095,18 @@ msgstr "Übertragen"
 msgid "releases.promote"
 msgstr "Release übertragen"
 
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colProof"
+msgstr "Nachweis"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.thumbprint"
+msgstr "Fingerabdruck des Nachweisschlüssels"
+
 #. Scope option.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -14602,6 +15142,30 @@ msgstr "Eigenschaft"
 #: apps/web/src/features/library/library.messages.ts
 msgid "library.adopt.noDiff"
 msgstr "Props und Slots bleiben gleich."
+
+#. Button that starts the proof.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.startProof"
+msgstr "Eigentum nachweisen"
+
+#. Page purpose.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.decisionsCaption"
+msgstr "Nachgewiesene Kurzwahlen aller Organisationen, die auf deine Entscheidung warten."
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colProvider"
+msgstr "Anbieter"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.profile"
+msgstr "Anbieterprofil"
 
 #. Visibility: the whole installation.
 #. js-lingui-explicit-id
@@ -14860,11 +15424,29 @@ msgstr "Quelle wird gelesen …"
 msgid "appCanvas.releases.checking"
 msgstr "Wird gelesen…"
 
+#. Connection health.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.ready"
+msgstr "Bereit"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.reason"
 msgstr "Begründung"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.revokeReason"
+msgstr "Grund des Widerrufs"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.switchReason"
+msgstr "Grund für den Wechsel"
 
 #. Why a visual diff failed, as the server reports it.
 #. js-lingui-explicit-id
@@ -14968,11 +15550,35 @@ msgstr "Wiederholen (Strg+Y)"
 msgid "motion.reduce"
 msgstr "Bewegung reduzieren"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.refuse"
+msgstr "Ablehnen"
+
+#. Short code state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateRefused"
+msgstr "Abgelehnt"
+
 #. Button that generates the host project again from the current settings.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.project.regenerate"
 msgstr "Projekt neu erzeugen"
+
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.region"
+msgstr "Region des Endpunkts (Ländercode)"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.register"
+msgstr "Kurzwahl registrieren"
 
 #. A setup step; detail is how the upstream authenticates, such as 'mtls'.
 #. js-lingui-explicit-id
@@ -15022,6 +15628,12 @@ msgstr "Abgelehnt"
 msgid "approvals.statusRejected"
 msgstr "Abgelehnt"
 
+#. Button that gives a code up.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.release"
+msgstr "Freigeben (aufgeben)"
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/releases/releases.messages.ts
@@ -15045,6 +15657,12 @@ msgstr "Veröffentlichen"
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.colRelease"
 msgstr "Release"
+
+#. Confirm dialog title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.releaseTitle"
+msgstr "{code} aufgeben?"
 
 #. Chip on the top layer of the home picture: the release live in production.
 #. js-lingui-explicit-id
@@ -15124,6 +15742,12 @@ msgstr "Releases"
 msgid "appCanvas.releases.heading"
 msgstr "Releases"
 
+#. Button that reads the data again.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.reload"
+msgstr "Neu laden"
+
 #. Button that reloads the page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/notify.messages.ts
@@ -15141,6 +15765,12 @@ msgstr "Bildschirm neu laden"
 #: apps/web/src/features/publish/evidence.messages.ts
 msgid "publish.evidence.opRemove"
 msgstr "entfernen"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.remove"
+msgstr "Entfernen"
 
 #. Button: remove one scenario.
 #. js-lingui-explicit-id
@@ -15934,6 +16564,12 @@ msgstr "Aufbewahrung"
 msgid "admin.retentionTitle"
 msgstr "Aufbewahrung"
 
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.retired"
+msgstr "Außer Betrieb"
+
 #. Shows the type a step's result has on its output port; type is a type expression.
 #. js-lingui-explicit-id
 #: apps/web/src/features/action-graph/action-graph.messages.ts
@@ -16000,11 +16636,29 @@ msgstr "Revisionen"
 msgid "admin.revoke"
 msgstr "Widerrufen"
 
+#. Confirm dialog title.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.revokeTitle"
+msgstr "{name} widerrufen?"
+
 #. Button that revokes a device.
 #. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.revoke"
 msgstr "Gerät sperren"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.revoke"
+msgstr "Laufzeit widerrufen"
+
+#. Runtime status.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.revoked"
+msgstr "Widerrufen"
 
 #. State of a revoked device.
 #. js-lingui-explicit-id
@@ -16017,6 +16671,12 @@ msgstr "Gesperrt"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.stateRevoked"
 msgstr "Widerrufen"
+
+#. Why it was revoked.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.revokedReason"
+msgstr "Widerrufen: {reason}"
 
 #. Edge inset on the right.
 #. js-lingui-explicit-id
@@ -16149,6 +16809,12 @@ msgstr "Ausgelieferte Root-Versionen"
 msgid "admin.rotate"
 msgstr "Rotieren"
 
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.rotate"
+msgstr "Schlüssel rotieren"
+
 #. Label of a route in an expectation.
 #. js-lingui-explicit-id
 #: apps/web/src/features/tests/tests.messages.ts
@@ -16190,6 +16856,12 @@ msgstr "Routenname"
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.field.router"
 msgstr "Router"
+
+#. Link to what a code opens.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.routesLink"
+msgstr "Routen"
 
 #. Tab of the app canvas's left dock: every route of the app, each opening its screen.
 #. js-lingui-explicit-id
@@ -16361,6 +17033,12 @@ msgstr "Sand"
 
 #. Button.
 #. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.save"
+msgstr "Speichern"
+
+#. Button.
+#. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.save"
 msgstr "Speichern"
@@ -16382,6 +17060,12 @@ msgstr "Speichern"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.save"
 msgstr "Speichern"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.saveScopes"
+msgstr "Apps speichern"
 
 #. Title of the save-as-template dialog.
 #. js-lingui-explicit-id
@@ -16478,6 +17162,12 @@ msgstr "Auf dem Gerät gespeichert"
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.inlineSaved"
 msgstr "Unter dem Übersetzungsschlüssel {key} gespeichert."
+
+#. Status after a save.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.saved"
+msgstr "Gespeichert."
 
 #. Shown after the name and description were saved.
 #. js-lingui-explicit-id
@@ -17277,6 +17967,18 @@ msgstr "An das Gerät gesendet."
 msgid "shell.list-hint"
 msgstr "Mehrere Werte durch Kommas trennen."
 
+#. Sidebar entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navRuntimes"
+msgstr "Server-Laufzeiten"
+
+#. Page heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.runtimesTitle"
+msgstr "Server-Laufzeiten"
+
 #. Tag on a snapshot: the short id of the editor session that made it; the placeholder is that id.
 #. js-lingui-explicit-id
 #: apps/web/src/features/history/history.messages.ts
@@ -17397,6 +18099,12 @@ msgstr "Werte festlegen"
 msgid "experiments.setValuesNamed"
 msgstr "Werte von {key} festlegen"
 
+#. A stored secret is never shown.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.secretSet"
+msgstr "Gesetzt. Zum Ersetzen neuen Wert eingeben."
+
 #. Column head: the setting's name.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -17438,6 +18146,12 @@ msgstr "Einstellungen"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.navSettings"
 msgstr "Einstellungen"
+
+#. Page purpose.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.settingsCaption"
+msgstr "USSD-Einstellungen einer App je Umgebung."
 
 #. Accessible caption of the table of changed settings.
 #. js-lingui-explicit-id
@@ -17546,6 +18260,30 @@ msgstr "Als Veröffentlichungsauftrag ausgeliefert."
 #: apps/web/src/features/devices/devices.messages.ts
 msgid "devices.code"
 msgstr "Kurzcode"
+
+#. Installation sidebar entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navDecisions"
+msgstr "Kurzwahl-Freigaben"
+
+#. Page heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.decisionsTitle"
+msgstr "Kurzwahl-Freigaben"
+
+#. Sidebar entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navCodes"
+msgstr "Kurzwahlen"
+
+#. Page heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.codesTitle"
+msgstr "Kurzwahlen"
 
 #. Which state of the list the canvas draws.
 #. js-lingui-explicit-id
@@ -17949,6 +18687,12 @@ msgstr "Snapshots"
 msgid "clipboard.droppedTitle"
 msgstr "Einige Elemente wurden nicht kopiert"
 
+#. Version conflict.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.conflict"
+msgstr "Jemand anderes hat die Routen geändert. Lade neu, um sie zu sehen."
+
 #. Note shown after an import that produced variables while the app is read-only because another editor holds its lock.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/designers.messages.ts
@@ -18185,6 +18929,12 @@ msgstr "Language-Server wird gestartet …"
 
 #. Column heading.
 #. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colState"
+msgstr "Status"
+
+#. Column heading.
+#. js-lingui-explicit-id
 #: apps/web/src/features/security/security.messages.ts
 msgid "security.colState"
 msgstr "Status"
@@ -18278,6 +19028,12 @@ msgstr "Zustände"
 #: apps/web/src/features/panels/style.messages.ts
 msgid "style.statesOf"
 msgstr "Zustände von {field}"
+
+#. Column heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.colStatus"
+msgstr "Status"
 
 #. Column heading.
 #. js-lingui-explicit-id
@@ -18519,6 +19275,12 @@ msgstr "Stil"
 msgid "style.styleCopied"
 msgstr "Stil von {type} kopiert"
 
+#. Section heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.subCodes"
+msgstr "Unterkurzwahlen"
+
 #. Label of the field that names the varied nodes, page or prop.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -18590,6 +19352,12 @@ msgstr "Abschalten"
 #: apps/web/src/features/releases/releases.messages.ts
 msgid "releases.killClear"
 msgstr "Einschalten"
+
+#. Button.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.switchProvider"
+msgstr "Anbieter wechseln"
 
 #. Command title; name is an organisation.
 #. js-lingui-explicit-id
@@ -18878,6 +19646,12 @@ msgstr "Text"
 #: apps/web/src/features/gateway/gateway.messages.ts
 msgid "gateway.type.string"
 msgstr "Text"
+
+#. Sidebar area for USSD.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.navLabel"
+msgstr "Textkanäle"
 
 #. Expectation kind.
 #. js-lingui-explicit-id
@@ -19215,6 +19989,12 @@ msgstr "Die Änderung konnte nicht gespeichert werden."
 msgid "clipboard.dropLimit"
 msgstr "Das Änderungspaket ist voll."
 
+#. Notice text.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pendingBody"
+msgstr "Die Änderung gilt erst nach der Freigabe."
+
 #. Shown when an atomic change across documents is refused by the server; nothing was written.
 #. js-lingui-explicit-id
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
@@ -19226,6 +20006,12 @@ msgstr "Die Änderung wurde nicht angewendet, weil sich ein Dokument inzwischen 
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.changeRefused"
 msgstr "Die Änderung wurde nicht angewendet, weil sich ein Dokument inzwischen geändert hat. Es wurde nichts geschrieben."
+
+#. A change was refused.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.saveFailed"
+msgstr "Die Änderung wurde nicht gespeichert."
 
 #. Shown when a change on a Gateway page was refused; the server's reason follows.
 #. js-lingui-explicit-id
@@ -19293,6 +20079,24 @@ msgstr "Der Code ist abgelaufen. Zeigen Sie einen neuen, um es erneut zu versuch
 msgid "auth.error.code-rejected"
 msgstr "Der Code ist falsch oder abgelaufen."
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.opens"
+msgstr "Die Kurzwahl öffnet"
+
+#. Preview of a direct app.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.previewApp"
+msgstr "Die Kurzwahl öffnet {app} direkt."
+
+#. Confirm dialog body.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.releaseBody"
+msgstr "Die Kurzwahl öffnet nichts mehr und kann von anderen neu registriert werden."
+
 #. Caption of the collections page.
 #. js-lingui-explicit-id
 #: apps/web/src/features/data/data.messages.ts
@@ -19334,6 +20138,12 @@ msgstr "Die Konfiguration nennt keine Operationen."
 #: apps/web/src/components/refusal.messages.ts
 msgid "refusal.step-up.failed"
 msgstr "Die Bestätigung wurde nicht abgeschlossen. Versuche es erneut."
+
+#. Confirm dialog body.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.deleteBody"
+msgstr "Die Verbindung und ihre Geheimnisse werden entfernt."
 
 #. Status shown when the connection to the language server failed; {detail} is the reason.
 #. js-lingui-explicit-id
@@ -19838,6 +20648,12 @@ msgstr "Die gesperrten Komponenten der Organisation und die Version, die diese A
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.ownerFloor"
 msgstr "Der Eigentümer-Schutz gilt: Die letzte Eigentümerin behält diese Berechtigung."
+
+#. A read failed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.loadFailed"
+msgstr "Die Seite konnte nicht geladen werden."
 
 #. Shown in the form field panel when the page declares no form.
 #. js-lingui-explicit-id
@@ -20374,6 +21190,12 @@ msgstr "der Typ fehlt oder ist unbekannt"
 msgid "assets.failure.not-found"
 msgstr "Der Upload ist abgelaufen oder existiert nicht mehr. Lade die Datei erneut hoch."
 
+#. Page purpose.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.runtimesCaption"
+msgstr "Die ussd-Deployments, die eure Apps bedienen. Jede Änderung verlangt deinen Sicherheitsschlüssel."
+
 #. Shown in the Problems tab when the validator failed to start or crashed.
 #. js-lingui-explicit-id
 #: apps/web/src/features/problems/problems.messages.ts
@@ -20547,6 +21369,12 @@ msgstr "Themes und Marken-Overlays"
 #: apps/web/src/features/history/history.messages.ts
 msgid "history.empty"
 msgstr "Es gibt noch keine Snapshots."
+
+#. Empty state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.noApps"
+msgstr "Noch keine App."
 
 #. Explains what a required shell update means.
 #. js-lingui-explicit-id
@@ -20745,6 +21573,18 @@ msgstr "Dieses Dokument wurde noch nicht veröffentlicht, daher gibt es nichts z
 #: apps/web/src/features/approvals/approvals.messages.ts
 msgid "approvals.simEnterprise"
 msgstr "Dieser Entwurf nutzt Stufen oder verschiedene Teams; zum Speichern ist die Enterprise-Edition nötig."
+
+#. Non-blocking warning.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.residency"
+msgstr "Dieser Endpunkt liegt außerhalb der Datenresidenz-Region der Installation (PLX-6312)."
+
+#. Why the server refuses a menu entry.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.entryBlocked"
+msgstr "Dieser Eintrag ist blockiert: {reason}"
 
 #. Notice that a state entry has a computed expression, which this designer does not edit.
 #. js-lingui-explicit-id
@@ -22072,6 +22912,12 @@ msgstr "Variieren Sie eine Auswahl der Leinwand, teilen Sie die Zielgruppe auf u
 msgid "experiments.colVerdict"
 msgstr "Urteil"
 
+#. How ownership was proven.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.proofDial"
+msgstr "Prüfanruf"
+
 #. Text in a sample app screen drawn beside the sign-in form. Seal saying the screen's release signature was checked.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -22282,6 +23128,18 @@ msgstr "Visuelle Unterschiede"
 msgid "tests.stepWaitFor"
 msgstr "Warten auf"
 
+#. Short code state.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.stateProven"
+msgstr "Wartet auf Freigabe"
+
+#. Notice heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.pendingTitle"
+msgstr "Wartet auf Freigabe"
+
 #. Approval is pending.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -22341,6 +23199,12 @@ msgstr "nach Geräten gewichtet"
 #: apps/web/src/features/home/home.messages.ts
 msgid "home.title"
 msgstr "Willkommen bei {name}"
+
+#. Page heading.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.routesTitle"
+msgstr "Was {code} öffnet"
 
 #. Heading of the table of settings that differ from the generated project.
 #. js-lingui-explicit-id
@@ -22522,6 +23386,12 @@ msgstr "Arbeit"
 msgid "admin.workloads"
 msgstr "Workload-Identitäten"
 
+#. Field label.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.workload"
+msgstr "Workload-Identität (optional)"
+
 #. One of five short stories under the sample screen on the sign-in page. Its title.
 #. js-lingui-explicit-id
 #: apps/web/src/features/auth/auth.messages.ts
@@ -22653,6 +23523,12 @@ msgstr "Sie dürfen es nicht lesen."
 #: apps/web/src/features/shell/shell-chrome.messages.ts
 msgid "chrome.forbidden.title"
 msgstr "Kein Zugriff"
+
+#. Why an action is disabled.
+#. js-lingui-explicit-id
+#: apps/web/src/features/ussd/ussd.messages.ts
+msgid "ussd.noPermission"
+msgstr "Dafür fehlt dir die Berechtigung."
 
 #. Title shown when the server refuses a page for a missing permission.
 #. js-lingui-explicit-id
