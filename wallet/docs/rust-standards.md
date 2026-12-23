@@ -113,6 +113,7 @@ Every operation declares one of three effects in its `.proto` file. The effect f
 - A function that `acts` cannot be called while a transaction is open, because the transaction holds the context (`ARC-024`).
 - An operation that keeps something although it refuses, for example the number of wrong codes, `acts`: the count is final in a transaction of its own before the refusal is returned.
 - An operation that `writes` or `acts` needs a key and names its steps (`ARC-097`). An operation that `reads` has neither.
+- The declaration names in `act` what a customer may confirm with the call, as a list of codes of [proofs](contracts/proofs.md) §2.1. Where only staff sign, it stays empty: staff sign the operation with its content ([staff](modules/staff.md) §4.4).
 - A function of an interface takes the *admitted* call. Only the check of the declaration can build it: kind of caller, module, evidence, key, right, feature and level of the device. So no way into a module leads around the check.
 
 ## 6. Layout of a module

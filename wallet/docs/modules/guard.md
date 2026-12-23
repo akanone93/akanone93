@@ -159,7 +159,7 @@ Money that was created in the ledger without a proof therefore never leaves, eve
 
 ### 4.4 Quiet period
 
-After a new approval key, a PIN set by recovery, or a change of the phone number, the caps `quiet` apply for `guard.quietPeriod`. The guard learns of all three from signed statements, not from `identity`. The person sees the end of the period in the app and may shorten it only by an identity check in a branch, confirmed by two staff.
+After a new approval key, a PIN set by recovery, or a change of the phone number, the caps `quiet` apply for `guard.quietPeriod`. The guard learns of a key and a PIN from signed statements, not from `identity`. A changed number comes with `guard.ReportPhoneChange` and the confirmation of the person or the signatures of two staff. If a taken-over part holds this report back, the period still starts, because the new owner of a number can pay only with a new key or a recovered PIN. The person sees the end of the period in the app and may shorten it only by an identity check in a branch, confirmed by two staff.
 
 ### 4.5 Caps
 
@@ -280,7 +280,7 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 | `GRD-022` | All caps of §4.5 **MUST** be counted from the guard's own permits, in the transaction that stores the permit. | P, F, S | High | SPEC |
 | `GRD-023` | While no cover statement has arrived for `guard.watchSilence`, the reduced values **MUST** apply. While the watch orders the level `tightened`, they **MUST** apply too. | F, S | High | SPEC |
 | `GRD-024` | When a cap other than one of a single person is reached, the guard **MUST** refuse, tell the watch within 1 s, and keep refusing until the window ends or the policy changes. | S, L | High | SPEC |
-| `GRD-025` | A refusal because of a person's cap **MUST** give the engine the time from which it is possible again, so that the app can show it. | E | Medium | SPEC |
+| `GRD-025` | A refusal because of a person's cap **MUST** give the engine the time from which it is possible again, so that the app can show it. The refused instruction stays refused (`GRD-004`); a later try is a new one. | E | Medium | SPEC |
 | `GRD-026` | In connected mode the guard **MUST** give a permit for a posting only with the rules of §4.9, and **MUST** use the confirmation and the caps of the person once for all instructions of one movement. In native mode it **MUST** refuse every instruction for the exit `wallet`. | P, S, C | High | SPEC |
 | `GRD-027` | The approval of an online card payment **MUST** get a permit only if card, amount, currency and shop of the confirmed content equal the signed statement of the request, and at most once. | S, P | High | SPEC |
 
@@ -332,28 +332,30 @@ The check costs the same as at every other exit. In native mode the exit `wallet
 |---|---|---|---|---|
 | `GRD-060` | Every permit and every refusal **MUST** be recorded with its reason and reach the watch within 1 s. | I, S | High | SPEC |
 | `GRD-061` | Refusals with `EVIDENCE_INVALID`, `CONTENT_DIFFERS`, `ALREADY_USED`, `NOT_OWNER` or `INSTRUCTION_INVALID` **MUST** be treated as a sign of a break-in: the watch is told at once, and staff see them within 10 s. They cannot occur in a healthy system. | S, E | High | SPEC |
-| `GRD-062` | The guard **MUST** store names, phone and account numbers only as hashes, and **MUST** delete the clear values from memory after the decision. | S, U | High | SPEC |
+| `GRD-062` | The guard **MUST** store names, phone and account numbers only as hashes, of a payout account also the last four characters for display, and **MUST** delete the clear values from memory after the decision. | S, U | High | SPEC |
 
 ## 6. Operations
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
 | `guard.RequestPermit` | `system` (`engine`) | Permit or refusal for one instruction with its evidence | `none` |
-| `guard.GetPermit` | `system` (`engine`), `staff` | Stored answer for an instruction | `permission` |
+| `guard.GetPermit` | `system` (`engine`), `staff` | Stored answer for an instruction | `none`, `permission` |
 | `guard.RegisterKey`, `EndKey` | `system` (`identity`) | Approval keys of persons, with enrolment | `none` |
 | `guard.ReportPinSet` | `system` (PIN service) | A PIN was set, with way and time | `none` |
+| `guard.ReportPhoneChange` | `system` (`identity`, `parties`) | The phone number of a person was changed, with the evidence | `none` |
 | `guard.RegisterMandate`, `EndMandate` | `system` (`engine`) | Mandates with their confirmation | `none` |
 | `guard.RegisterCompanyRule` | `system` (`business`) | Approval rule of a company with its evidence | `none` |
 | `guard.EndCompanyApprover` | `system` (`business`) | Take an approver or a technical user out of the register at once | `none` |
-| `guard.RegisterDestination` | `system` (`engine`), `staff` | Payout account | `four-eyes` |
-| `guard.EndDestination` | `system` (`engine`), `staff` | Ends a payout account at once, also while it waits | `permission`+`reason` |
+| `guard.RegisterDestination` | `system` (`engine`), `staff` | Payout account, with the evidence of its owner or of staff | `none`, `four-eyes` |
+| `guard.EndDestination` | `system` (`engine`), `staff` | Ends a payout account at once, also while it waits | `none`, `permission+reason` |
 | `guard.ListDestinations` | `staff` | Payout accounts with owner, evidence, waiting time and state; the account masked | `permission` |
 | `guard.ApplyStaffKeys` | `system` (`staff`) | Entries of the staff key list | `none` |
 | `guard.ApplyReleases` | `system` (`staff`) | Approved and ended releases of the plugins, with their signatures | `none` |
 | `guard.PutCover` | `system` (watch) | Cover statements | `none` |
 | `guard.PutStop` | `system` (watch) | Stop orders | `none` |
-| `guard.ProposePolicy`, `SignPolicy`, `ObjectPolicy` | `staff` | New policy, signatures; objection to a policy or to a new administrator of the guard (`GRD-016`) | `four-eyes` |
-| `guard.GetPolicy`, `GetState`, `ListRefusals` | `staff`, `system` (watch) | Values in force, counters against caps, refusals | `permission` |
+| `guard.ProposePolicy`, `SignPolicy` | `staff` | New policy, signatures | `four-eyes` |
+| `guard.ObjectPolicy` | `staff` | Objection of one person to a policy or to a new administrator of the guard (`GRD-016`) | `permission+reason` |
+| `guard.GetPolicy`, `GetState`, `ListRefusals` | `staff`, `system` (watch) | Values in force, counters against caps, refusals | `permission`, `none` |
 
 ## 7. Events
 
