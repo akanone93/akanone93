@@ -19017,6 +19017,12 @@ msgstr "Send to device"
 msgid "data.sensitive"
 msgstr "sensitive"
 
+#. Check box of a form field: its value never reaches logs, traces or analytics.
+#. js-lingui-explicit-id
+#: apps/web/src/features/panels/forms.messages.ts
+msgid "forms.sensitive"
+msgstr "Sensitive"
+
 #. Label of the checkbox that marks the entry as holding personal or secret data.
 #. js-lingui-explicit-id
 #: apps/web/src/features/state-designer/state.messages.ts

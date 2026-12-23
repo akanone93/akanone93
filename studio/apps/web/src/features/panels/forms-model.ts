@@ -44,7 +44,7 @@ export const VALIDATOR_OPTIONS: Readonly<Record<ValidatorKind, readonly string[]
   async: ["debounceMs"],
 };
 
-export const FIELD_TYPES = ["string", "int?", "double?", "bool", "date?", "decimal?"] as const;
+export const FIELD_TYPES = ["string", "int?", "double?", "bool", "date?", "decimal?", "money?"] as const;
 
 /** The states a form is previewed in on the canvas. */
 export const FORM_MODES = ["pristine", "errors", "valid", "submitting"] as const;
@@ -54,6 +54,8 @@ export interface FormField {
   readonly name: string;
   readonly type: string;
   readonly initial?: unknown;
+  /** Kept out of logs, traces and analytics (SCH-012, SEC-092). */
+  readonly sensitive?: boolean;
   readonly validators: readonly Obj[];
 }
 
@@ -72,6 +74,7 @@ function fieldOf(x: unknown): FormField[] {
       name: x["name"],
       type: String(x["type"] ?? "string"),
       ...(x["initial"] === undefined ? {} : { initial: x["initial"] }),
+      ...(x["sensitive"] === true ? { sensitive: true } : {}),
       validators: Array.isArray(x["validators"]) ? x["validators"].filter(isObj) : [],
     },
   ];
@@ -178,6 +181,9 @@ export function sampleValue(field: FormField): unknown {
   }
   if (field.type.startsWith("date")) {
     return "2026-11-06";
+  }
+  if (field.type.startsWith("money")) {
+    return { amount: "12.50", currency: "EUR" };
   }
   if (kinds.has("email")) {
     return "ada@example.com";
@@ -289,6 +295,15 @@ export const setFieldKeyRecipe =
     }
   };
 
+/** Gives a field another type; its initial value is that type's empty one, as the old one rarely fits. */
+export const setFieldTypeRecipe =
+  (form: number, field: number, type: string) =>
+  (page: Obj): void => {
+    setFieldKeyRecipe(form, field, "type", type)(page);
+    const empty = type === "string" ? "" : type === "bool" ? false : undefined;
+    setFieldKeyRecipe(form, field, "initial", empty)(page);
+  };
+
 export const addValidatorRecipe =
   (form: number, field: number, kind: ValidatorKind) =>
   (page: Obj): void => {
@@ -347,21 +362,51 @@ export const removeValidatorRecipe =
 
 // ——— Binding an input widget to a field ———
 
-/** The input widgets a form field binds to, and whether they show an error text in their decoration. */
-export const INPUT_TYPES: Readonly<Record<string, { readonly errorText: boolean }>> = {
-  TextField: { errorText: true },
-  TextFormField: { errorText: true },
-  Checkbox: { errorText: false },
-  Switch: { errorText: false },
-  Slider: { errorText: false },
-  CupertinoTextField: { errorText: false },
-  CupertinoSwitch: { errorText: false },
+/** How an input widget takes a form field: the property it reads, the event that writes, and what that event gives. */
+interface InputBinding {
+  readonly prop: string;
+  readonly event: string;
+  /** The field's new value, over `event`: a check box or radio gives null when it is cleared. */
+  readonly written: string;
+  /** Whether the widget shows an error text in its decoration. */
+  readonly errorText: boolean;
+}
+
+const input = (more: Partial<InputBinding> = {}): InputBinding => ({
+  prop: "value",
+  event: "onChanged",
+  written: "event",
+  errorText: false,
+  ...more,
+});
+
+/** The input widgets a form field binds to. */
+export const INPUT_TYPES: Readonly<Record<string, InputBinding>> = {
+  TextField: input({ errorText: true }),
+  TextFormField: input({ errorText: true }),
+  CupertinoTextField: input(),
+  SecureTextField: input(),
+  PhoneInput: input(),
+  IbanInput: input(),
+  AmountInput: input(),
+  Checkbox: input({ written: "event ?? false" }),
+  CheckboxListTile: input({ written: "event ?? false" }),
+  ConsentCheckbox: input(),
+  Switch: input(),
+  SwitchListTile: input(),
+  CupertinoSwitch: input(),
+  Radio: input({ prop: "groupValue", written: 'event ?? ""' }),
+  RadioListTile: input({ prop: "groupValue", written: 'event ?? ""' }),
+  Slider: input(),
+  CountryPicker: input({ event: "onSelected" }),
+  CurrencyPicker: input({ event: "onSelected" }),
+  DualCalendarDatePicker: input(),
 };
 
-/** The form field a widget's `value` is bound to (`page.<form>.values.<field>`), if any. */
+/** The form field a widget reads (`page.<form>.values.<field>` in its bound property), if any. */
 export function boundField(node: Obj): { readonly form: string; readonly field: string } | undefined {
   const props = isObj(node["props"]) ? node["props"] : {};
-  const value = props["value"];
+  const value = props[INPUT_TYPES[String(node["type"])]?.prop ?? "value"];
   const expr = isObj(value) && typeof value["$expr"] === "string" ? value["$expr"] : "";
   const m = /^\s*page\.(\w+)\.values\.(\w+)\s*$/.exec(expr);
   return m === null ? undefined : { form: m[1] as string, field: m[2] as string };
@@ -379,17 +424,18 @@ export function bindFieldRecipe(id: string, form: string, field: string): (root:
     }
     const at = `page.${form}`;
     const props: Obj = isObj(node["props"]) ? node["props"] : {};
-    props["value"] = { $expr: `${at}.values.${field}` };
-    if (INPUT_TYPES[String(node["type"])]?.errorText === true) {
+    const { prop, event, written, errorText } = INPUT_TYPES[String(node["type"])] ?? input();
+    props[prop] = { $expr: `${at}.values.${field}` };
+    if (errorText) {
       const decoration = isObj(props["decoration"]) ? props["decoration"] : {};
       props["decoration"] = { ...decoration, errorText: { $expr: `${at}.errors.${field}` } };
     }
     node["props"] = props;
     const events: Obj = isObj(node["events"]) ? node["events"] : {};
-    events["onChanged"] = {
-      steps: [{ id: "write", action: "setState", input: { path: `${at}.values.${field}`, value: { $expr: "event" } } }],
+    events[event] = {
+      steps: [{ id: "write", action: "setState", input: { path: `${at}.values.${field}`, value: { $expr: written } } }],
     };
-    if (INPUT_TYPES[String(node["type"])]?.errorText === true) {
+    if (errorText) {
       events["onEditingComplete"] = {
         steps: [{ id: "touch", action: "setState", input: { path: `${at}.touched.${field}`, value: true } }],
       };
