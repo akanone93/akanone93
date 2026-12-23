@@ -4,9 +4,14 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { Code } from "@connectrpc/connect";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { rememberApp } from "../../lib/current-app.ts";
 import { orgA, renderApp, type Upstream } from "../../test-harness.tsx";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // The app last opened lives in the browser's storage; each test starts without one.
+  globalThis.localStorage?.clear();
+});
 
 const base = `/o/${orgA}/admin`;
 const all = [
@@ -91,6 +96,37 @@ describe("[STU-116] organisation administration", () => {
     await waitFor(() =>
       expect(calls(state)).toContain('deleteSecret:{"environmentId":"env-dev","key":"AR_GATEWAY_KEY"}'),
     );
+  });
+
+  test("O32 opens on the app in use and keeps the chosen app and environment in the address", async () => {
+    const state: Upstream = {
+      permissions: [...all, "app.read", "secrets.manage"],
+      admin: {
+        calls: [],
+        apps: [
+          { id: "app1", name: "Demo" },
+          { id: "app2", name: "Harbour" },
+        ],
+        secrets: { "env-prod": [{ key: "LIVE_KEY", hint: "…x9Qa" }] },
+      },
+    };
+    rememberApp(orgA, "app2");
+    const { router } = renderApp(`${base}/environments`, state);
+    const app = () => screen.getByRole("combobox", { name: "App" }).textContent;
+    await waitFor(() => expect(app()).toContain("Harbour"));
+    expect(screen.getByRole("button", { name: "App: Harbour. Switch app" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("combobox", { name: "App" }));
+    await choose(await screen.findByRole("option", { name: "Demo" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ app: "app1" }));
+    // The sidebar names the app whose secrets the page sets.
+    await screen.findByRole("button", { name: "App: Demo. Switch app" });
+    fireEvent.click(await screen.findByRole("button", { name: "Show secrets" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ app: "app1", env: "production" }));
+    const address = router.state.location.href;
+    cleanup();
+    renderApp(address, state);
+    await screen.findByText("LIVE_KEY");
+    expect(app()).toContain("Demo");
   });
 
   test("O32 creates an environment, and only with environment.manage", async () => {
