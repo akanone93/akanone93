@@ -1,0 +1,1109 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Configuration: versioned documents, releases, snapshots, features, maintenance
+// notices and the institution. Every text field ends its comment with "Type:" and a
+// word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+
+// Delivers the rules of the cell. It cannot make a rule that two people have not signed.
+service ConfigService {
+  // Interface version, features, notices and minimum app version.
+  rpc GetCapabilities(ConfigServiceGetCapabilitiesRequest) returns (ConfigServiceGetCapabilitiesResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The brand for app and pages.
+  rpc GetBrand(ConfigServiceGetBrandRequest) returns (ConfigServiceGetBrandResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Value, origin and bounds of a key.
+  rpc GetEffective(ConfigServiceGetEffectiveRequest) returns (ConfigServiceGetEffectiveResponse) {
+    option (declaration) = {
+      permission: "wallet.config.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Versions and releases, in pages.
+  rpc ListVersions(ConfigServiceListVersionsRequest) returns (ConfigServiceListVersionsResponse) {
+    option (declaration) = {
+      permission: "wallet.config.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One version with its content, or one release.
+  rpc GetVersion(ConfigServiceGetVersionRequest) returns (ConfigServiceGetVersionResponse) {
+    option (declaration) = {
+      permission: "wallet.config.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Creates or changes a draft in a release.
+  rpc PutDraft(ConfigServicePutDraftRequest) returns (ConfigServicePutDraftResponse) {
+    option (declaration) = {
+      permission: "wallet.config.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["put_draft"]
+    };
+  }
+  // Runs all checks and previews the effects.
+  rpc Validate(ConfigServiceValidateRequest) returns (ConfigServiceValidateResponse) {
+    option (declaration) = {
+      permission: "wallet.config.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["validate_release"]
+    };
+  }
+  // Gives up a release before its activation.
+  rpc Withdraw(ConfigServiceWithdrawRequest) returns (ConfigServiceWithdrawResponse) {
+    option (declaration) = {
+      permission: "wallet.config.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["withdraw_release"]
+    };
+  }
+  // Takes the result of a trial or silent run for one content hash.
+  rpc PutTrial(ConfigServicePutTrialRequest) returns (ConfigServicePutTrialResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["put_trial"]
+    };
+  }
+  // Opens the change for signatures.
+  rpc Submit(ConfigServiceSubmitRequest) returns (ConfigServiceSubmitResponse) {
+    option (declaration) = {
+      permission: "wallet.config.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_ACTS
+      steps: ["submit_release"]
+    };
+  }
+  // Sets the time of an approved release.
+  rpc Activate(ConfigServiceActivateRequest) returns (ConfigServiceActivateResponse) {
+    option (declaration) = {
+      permission: "wallet.config.activate"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["schedule_release"]
+      act: "change:config_activation_time:date"
+    };
+  }
+  // Takes a release of test into live as one package.
+  rpc Promote(ConfigServicePromoteRequest) returns (ConfigServicePromoteResponse) {
+    option (declaration) = {
+      permission: "wallet.config.activate"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["promote_release"]
+      act: "change:config_promoted_package:code"
+    };
+  }
+  // Creates a new release with the content of an earlier one.
+  rpc Rollback(ConfigServiceRollbackRequest) returns (ConfigServiceRollbackResponse) {
+    option (declaration) = {
+      permission: "wallet.config.activate"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["roll_back_release"]
+      act: "change:config_rollback_release:code"
+    };
+  }
+  // Writes documents as canonical files.
+  rpc Export(ConfigServiceExportRequest) returns (ConfigServiceExportResponse) {
+    option (declaration) = {
+      permission: "wallet.config.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Reads canonical files into drafts.
+  rpc Import(ConfigServiceImportRequest) returns (ConfigServiceImportResponse) {
+    option (declaration) = {
+      permission: "wallet.config.edit"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["import_drafts"]
+    };
+  }
+  // Lists every difference between files and the active snapshot.
+  rpc CompareFiles(ConfigServiceCompareFilesRequest) returns (ConfigServiceCompareFilesResponse) {
+    option (declaration) = {
+      permission: "wallet.config.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Switches a feature off at once, or on after a second person.
+  rpc SetFeature(ConfigServiceSetFeatureRequest) returns (ConfigServiceSetFeatureResponse) {
+    option (declaration) = {
+      permission: "wallet.config.emergency"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_BY_CONTENT
+      effect: EFFECT_ACTS
+      steps: ["set_feature"]
+      act: "change:config_feature_switch:code"
+    };
+  }
+  // Creates a maintenance notice.
+  rpc AnnounceMaintenance(ConfigServiceAnnounceMaintenanceRequest) returns (ConfigServiceAnnounceMaintenanceResponse) {
+    option (declaration) = {
+      permission: "wallet.config.maintenance"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["announce_maintenance"]
+    };
+  }
+  // Ends or cancels a notice.
+  rpc EndMaintenance(ConfigServiceEndMaintenanceRequest) returns (ConfigServiceEndMaintenanceResponse) {
+    option (declaration) = {
+      permission: "wallet.config.maintenance"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_maintenance"]
+    };
+  }
+  // Moves the institution to another state.
+  rpc SetInstitutionStatus(ConfigServiceSetInstitutionStatusRequest) returns (ConfigServiceSetInstitutionStatusResponse) {
+    option (declaration) = {
+      permission: "wallet.config.institution"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_ACTS
+      steps: ["set_institution_status"]
+      act: "change:config_institution_state:code"
+    };
+  }
+  // State, checklist, features, notices and calendar.
+  rpc GetInstitution(ConfigServiceGetInstitutionRequest) returns (ConfigServiceGetInstitutionResponse) {
+    option (declaration) = {
+      permission: "wallet.config.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One snapshot with the evidence of its signatures.
+  rpc GetSnapshot(ConfigServiceGetSnapshotRequest) returns (ConfigServiceGetSnapshotResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Snapshots after a number, in order.
+  rpc WatchSnapshots(ConfigServiceWatchSnapshotsRequest) returns (ConfigServiceWatchSnapshotsResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+}
+
+// The state of a version and of a release.
+enum ConfigState {
+  // Not given; refused.
+  CONFIG_STATE_UNSPECIFIED = 0;
+  // Being prepared.
+  CONFIG_STATE_DRAFT = 1;
+  // Every check passed.
+  CONFIG_STATE_CHECKED = 2;
+  // The change has its signatures.
+  CONFIG_STATE_APPROVED = 3;
+  // The time is set.
+  CONFIG_STATE_SCHEDULED = 4;
+  // In force.
+  CONFIG_STATE_ACTIVE = 5;
+  // A newer version is in force.
+  CONFIG_STATE_REPLACED = 6;
+  // Given up before activation.
+  CONFIG_STATE_WITHDRAWN = 7;
+}
+
+// Whether a release makes a rule stricter.
+enum ConfigEffect {
+  // Not given; refused.
+  CONFIG_EFFECT_UNSPECIFIED = 0;
+  // Stricter.
+  CONFIG_EFFECT_TIGHTENS = 1;
+  // Neither.
+  CONFIG_EFFECT_NEUTRAL = 2;
+  // Looser.
+  CONFIG_EFFECT_LOOSENS = 3;
+}
+
+// The result of one check.
+enum ConfigCheckOutcome {
+  // Not given; refused.
+  CONFIG_CHECK_OUTCOME_UNSPECIFIED = 0;
+  // Passed.
+  CONFIG_CHECK_OUTCOME_PASSED = 1;
+  // Allowed, but to be looked at.
+  CONFIG_CHECK_OUTCOME_WARNING = 2;
+  // Failed.
+  CONFIG_CHECK_OUTCOME_FAILED = 3;
+}
+
+// The level from which a value comes.
+enum ConfigLevel {
+  // Not given; refused.
+  CONFIG_LEVEL_UNSPECIFIED = 0;
+  // The country pack.
+  CONFIG_LEVEL_COUNTRY = 1;
+  // The institution.
+  CONFIG_LEVEL_INSTITUTION = 2;
+  // A product.
+  CONFIG_LEVEL_PRODUCT = 3;
+  // A customer.
+  CONFIG_LEVEL_CUSTOMER = 4;
+}
+
+// What stricter means for a value.
+enum ConfigDirection {
+  // Not given; refused.
+  CONFIG_DIRECTION_UNSPECIFIED = 0;
+  // A largest value.
+  CONFIG_DIRECTION_MAXIMUM = 1;
+  // A smallest value.
+  CONFIG_DIRECTION_MINIMUM = 2;
+  // Exactly this value.
+  CONFIG_DIRECTION_EXACT = 3;
+  // A list of values.
+  CONFIG_DIRECTION_LIST = 4;
+}
+
+// The kind of run of which a result is handed over.
+enum ConfigTrialKind {
+  // Not given; refused.
+  CONFIG_TRIAL_KIND_UNSPECIFIED = 0;
+  // A trial.
+  CONFIG_TRIAL_KIND_TRIAL = 1;
+  // A silent run.
+  CONFIG_TRIAL_KIND_SILENT = 2;
+}
+
+// Where a document differs.
+enum ConfigDifferenceSide {
+  // Not given; refused.
+  CONFIG_DIFFERENCE_SIDE_UNSPECIFIED = 0;
+  // In both, with other content.
+  CONFIG_DIFFERENCE_SIDE_CHANGED = 1;
+  // Only in the files.
+  CONFIG_DIFFERENCE_SIDE_ONLY_IN_FILES = 2;
+  // Only in the active snapshot.
+  CONFIG_DIFFERENCE_SIDE_ONLY_ACTIVE = 3;
+}
+
+// The state of a maintenance notice.
+enum ConfigNoticeState {
+  // Not given; refused.
+  CONFIG_NOTICE_STATE_UNSPECIFIED = 0;
+  // Starts later.
+  CONFIG_NOTICE_STATE_ANNOUNCED = 1;
+  // In force.
+  CONFIG_NOTICE_STATE_RUNNING = 2;
+  // Over.
+  CONFIG_NOTICE_STATE_ENDED = 3;
+  // Withdrawn before the start.
+  CONFIG_NOTICE_STATE_CANCELLED = 4;
+}
+
+// The state of the institution.
+enum ConfigInstitutionState {
+  // Not given; refused.
+  CONFIG_INSTITUTION_STATE_UNSPECIFIED = 0;
+  // The cell is built.
+  CONFIG_INSTITUTION_STATE_CREATED = 1;
+  // Being configured.
+  CONFIG_INSTITUTION_STATE_CONFIGURING = 2;
+  // Being tested.
+  CONFIG_INSTITUTION_STATE_TESTING = 3;
+  // In use.
+  CONFIG_INSTITUTION_STATE_LIVE = 4;
+  // Stopped by order.
+  CONFIG_INSTITUTION_STATE_SUSPENDED = 5;
+  // Being closed.
+  CONFIG_INSTITUTION_STATE_CLOSING = 6;
+  // Closed for good.
+  CONFIG_INSTITUTION_STATE_CLOSED = 7;
+}
+
+// The state of an item of the checklist.
+enum ConfigChecklistState {
+  // Not given; refused.
+  CONFIG_CHECKLIST_STATE_UNSPECIFIED = 0;
+  // Not decided.
+  CONFIG_CHECKLIST_STATE_OPEN = 1;
+  // Passed.
+  CONFIG_CHECKLIST_STATE_PASSED = 2;
+  // Failed.
+  CONFIG_CHECKLIST_STATE_FAILED = 3;
+}
+
+// The result of one check.
+message ConfigCheckResult {
+  // The check. Type: code.
+  string code = 1;
+  // The result.
+  ConfigCheckOutcome outcome = 2;
+  // Path of the fault in the document. Type: code.
+  optional string path = 3;
+}
+
+// The signature of one signer over a release.
+message ConfigSignature {
+  // The signer. Type: stf_.
+  string signer_id = 1;
+  // The key that signed. Type: code.
+  string key_id = 2;
+  // The signature. Type: base64.
+  string signature = 3;
+  // When it was given. Type: instant.
+  string signed_at = 4;
+}
+
+// One document with its content.
+message ConfigDocument {
+  // The version. Type: cfg_.
+  string version_id = 1;
+  // Kind of document. Type: code.
+  string kind = 2;
+  // Name within the kind. Type: code.
+  string name = 3;
+  // Version number.
+  uint64 number = 4;
+  // Version of the schema of the kind.
+  uint32 schema_version = 5;
+  // The content in its canonical form. Type: base64.
+  string content = 6;
+  // SHA-256 of the content. Type: hash.
+  string content_hash = 7;
+}
+
+// One version of a document, without its content.
+message ConfigVersion {
+  // The version. Type: cfg_.
+  string id = 1;
+  // Kind of document. Type: code.
+  string kind = 2;
+  // Name within the kind. Type: code.
+  string name = 3;
+  // Version number.
+  uint64 number = 4;
+  // Version of the schema of the kind.
+  uint32 schema_version = 5;
+  // SHA-256 of the content. Type: hash.
+  string content_hash = 6;
+  // The version it was copied from. Type: cfg_.
+  optional string base_version = 7;
+  // State.
+  ConfigState state = 8;
+  // The release that binds it. Type: cfg_.
+  optional string release_id = 9;
+  // Country pack used by the checks. Type: code.
+  string country_pack_version = 10;
+  // Results of the checks.
+  repeated ConfigCheckResult check_results = 11;
+  // Who created it. Type: stf_.
+  string created_by = 12;
+  // Time set for activation. Type: instant.
+  optional string effective_at = 13;
+  // When it became active. Type: instant.
+  optional string activated_at = 14;
+  // When it was replaced. Type: instant.
+  optional string replaced_at = 15;
+  // Note of the staff person who wrote it. Type: personal.
+  string reason = 16;
+  // Version for concurrent changes. Type: token.
+  string etag = 17;
+}
+
+// Document versions that become active together.
+message ConfigRelease {
+  // The release. Type: cfg_.
+  string id = 1;
+  // Title written by staff. Type: personal.
+  string title = 2;
+  // Reason written by staff. Type: personal.
+  string reason = 3;
+  // The versions bound together. Type: cfg_.
+  repeated string version_ids = 4;
+  // State, the same for all its versions.
+  ConfigState state = 5;
+  // Computed from old and new values.
+  ConfigEffect effect = 6;
+  // Change that staff sign. Type: chg_.
+  optional string change_id = 7;
+  // Signatures of the change.
+  repeated ConfigSignature signatures = 8;
+  // Time set for activation. Type: instant.
+  optional string effective_at = 9;
+  // Snapshot that its activation made.
+  optional uint64 snapshot_number = 10;
+  // Hash of the exported package. Type: hash.
+  optional string package_hash = 11;
+  // Environment of an imported release. Type: code.
+  optional string source_environment = 12;
+  // Version for concurrent changes. Type: token.
+  string etag = 13;
+}
+
+// A maintenance notice.
+message ConfigNotice {
+  // The notice. Type: code.
+  string id = 1;
+  // Services concerned; none means all. Type: code.
+  repeated string services = 2;
+  // Start. Type: instant.
+  string starts_at = 3;
+  // End. Type: instant.
+  string ends_at = 4;
+  // Keys of the texts that are shown. Type: code.
+  repeated string text_keys = 5;
+  // State.
+  ConfigNoticeState state = 6;
+}
+
+// The switch of one feature.
+message ConfigFeature {
+  // Feature. Type: code.
+  string name = 1;
+  // Whether it is on.
+  bool on = 2;
+  // Whether it was switched off at once.
+  bool emergency_off = 3;
+  // Who switched it last. Type: stf_.
+  optional string by = 4;
+  // Note of that person. Type: personal.
+  optional string reason = 5;
+  // When. Type: instant.
+  optional string at = 6;
+  // Change that waits for the second person. Type: chg_.
+  optional string change_id = 7;
+}
+
+// Where a value of the country pack comes from.
+message ConfigSource {
+  // Title of the document. Type: personal.
+  string source_document = 1;
+  // Section. Type: code.
+  string section = 2;
+  // Address of the document. Type: web address.
+  optional string address = 3;
+  // Day on which it was read. Type: calendar date.
+  string date_read = 4;
+}
+
+// The bound of one level for a key.
+message ConfigBound {
+  // Level.
+  ConfigLevel level = 1;
+  // Value in its canonical form. Type: base64.
+  string value = 2;
+  // What stricter means.
+  ConfigDirection direction = 3;
+}
+
+// A key that a release changes.
+message ConfigChangedKey {
+  // Key. Type: code.
+  string key = 1;
+  // Value in force, canonical. Type: base64.
+  optional string old_value = 2;
+  // Value of the release, canonical. Type: base64.
+  optional string new_value = 3;
+}
+
+// A document as a canonical file.
+message ConfigFile {
+  // Path of the file. Type: code.
+  string path = 1;
+  // Content of the file. Type: base64.
+  string content = 2;
+}
+
+// A difference between given files and the active snapshot.
+message ConfigDifference {
+  // Kind of document. Type: code.
+  string kind = 1;
+  // Name within the kind. Type: code.
+  string name = 2;
+  // Where it differs.
+  ConfigDifferenceSide side = 3;
+  // Paths that differ. Type: code.
+  repeated string paths = 4;
+}
+
+// One item of the set-up checklist.
+message ConfigChecklistItem {
+  // Item. Type: code.
+  string item = 1;
+  // State.
+  ConfigChecklistState state = 2;
+  // Reference of the evidence. Type: code.
+  optional string evidence_ref = 3;
+  // Time of the state. Type: instant.
+  optional string at = 4;
+}
+
+// The institution of the cell.
+message ConfigInstitution {
+  // The institution. Type: ins_.
+  string id = 1;
+  // Code, unique in the installation. Type: code.
+  string code = 2;
+  // Name of the organisation. Type: personal.
+  string legal_name = 3;
+  // Country. Type: country.
+  string country = 4;
+  // Organisation in the plugin platform. Type: code.
+  string organisation_ref = 5;
+  // State.
+  ConfigInstitutionState state = 6;
+  // Set-up checklist.
+  repeated ConfigChecklistItem checklist = 7;
+  // Function groups that are off while suspended. Type: code.
+  repeated string suspended_functions = 8;
+  // Version for concurrent changes. Type: token.
+  string etag = 9;
+}
+
+// What a part needs to check a release itself.
+message ConfigReleaseEvidence {
+  // The release. Type: cfg_.
+  string release_id = 1;
+  // Institution and environment. Type: cel_.
+  string cell_id = 2;
+  // The signed change. Type: chg_.
+  string change_id = 3;
+  // Signatures.
+  repeated ConfigSignature signatures = 4;
+  // Hashes of all its documents. Type: hash.
+  repeated string content_hashes = 5;
+  // Earliest time. Type: instant.
+  string effective_at = 6;
+  // Whether it loosens.
+  ConfigEffect effect = 7;
+}
+
+// All active versions under one number.
+message ConfigSnapshot {
+  // Snapshot number.
+  uint64 number = 1;
+  // When it was made. Type: instant.
+  string created_at = 2;
+  // The active documents.
+  repeated ConfigDocument documents = 3;
+  // Evidence of the releases that made them.
+  repeated ConfigReleaseEvidence evidence = 4;
+}
+
+// A version that became active.
+message ConfigActivatedVersion {
+  // The version. Type: cfg_.
+  string version_id = 1;
+  // Kind. Type: code.
+  string kind = 2;
+  // Name. Type: code.
+  string name = 3;
+}
+
+// Request of GetCapabilities.
+message ConfigServiceGetCapabilitiesRequest {
+  // Tag of the answer that the caller holds. Type: token.
+  optional string entity_tag = 1;
+  // Version of the app that asks. Type: code.
+  optional string app_version = 2;
+  // Person asked for; only for the caller system. Type: pty_.
+  optional string party_id = 3;
+}
+
+// Answer of GetCapabilities.
+message ConfigServiceGetCapabilitiesResponse {
+  // Whether the held answer is still right; then nothing else is given.
+  bool unchanged = 1;
+  // Tag of this answer. Type: token.
+  string entity_tag = 2;
+  // Interface version. Type: code.
+  optional string interface_version = 3;
+  // Features that are on. Type: code.
+  repeated string features = 4;
+  // Announced and running notices.
+  repeated ConfigNotice notices = 5;
+  // Smallest app version that is accepted. Type: code.
+  optional string min_app_version = 6;
+  // Whether the app that asks is too old.
+  bool update_required = 7;
+}
+
+// Request of GetBrand.
+message ConfigServiceGetBrandRequest {
+  // Tag of the answer that the caller holds. Type: token.
+  optional string entity_tag = 1;
+}
+
+// Answer of GetBrand.
+message ConfigServiceGetBrandResponse {
+  // Whether the held answer is still right; then nothing else is given.
+  bool unchanged = 1;
+  // Tag of this answer. Type: token.
+  string entity_tag = 2;
+  // The brand document.
+  optional ConfigDocument brand = 3;
+}
+
+// Request of GetEffective.
+message ConfigServiceGetEffectiveRequest {
+  // Key. Type: code.
+  string key = 1;
+  // Product. Type: code.
+  optional string product_code = 2;
+  // Customer. Type: pty_.
+  optional string party_id = 3;
+}
+
+// Answer of GetEffective.
+message ConfigServiceGetEffectiveResponse {
+  // Key. Type: code.
+  string key = 1;
+  // Effective value, canonical. Type: base64.
+  string value = 2;
+  // Level of origin.
+  ConfigLevel origin = 3;
+  // Version that sets it. Type: cfg_.
+  optional string version_id = 4;
+  // Bounds of each level.
+  repeated ConfigBound bounds = 5;
+  // Source of a country value.
+  optional ConfigSource source = 6;
+}
+
+// Request of ListVersions.
+message ConfigServiceListVersionsRequest {
+  // Only this kind. Type: code.
+  optional string kind = 1;
+  // Only this name. Type: code.
+  optional string name = 2;
+  // Only this state.
+  optional ConfigState state = 3;
+  // Entries of a page.
+  optional uint32 page_size = 4;
+  // Token of the page. Type: token.
+  optional string page_token = 5;
+}
+
+// Answer of ListVersions.
+message ConfigServiceListVersionsResponse {
+  // Versions.
+  repeated ConfigVersion versions = 1;
+  // Releases.
+  repeated ConfigRelease releases = 2;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 3;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 4;
+}
+
+// Request of GetVersion.
+message ConfigServiceGetVersionRequest {
+  // Version or release. Type: cfg_.
+  string id = 1;
+}
+
+// Answer of GetVersion.
+message ConfigServiceGetVersionResponse {
+  // The version.
+  optional ConfigVersion version = 1;
+  // Its content.
+  optional ConfigDocument document = 2;
+  // The release.
+  optional ConfigRelease release = 3;
+}
+
+// Request of PutDraft.
+message ConfigServicePutDraftRequest {
+  // Draft that is changed. Type: cfg_.
+  optional string version_id = 1;
+  // Version that the caller has seen. Type: token.
+  optional string etag = 2;
+  // Release that takes the draft. Type: cfg_.
+  optional string release_id = 3;
+  // Kind. Type: code.
+  string kind = 4;
+  // Name. Type: code.
+  string name = 5;
+  // Version of the schema.
+  uint32 schema_version = 6;
+  // Content as JSON. Type: base64.
+  string content = 7;
+  // Version it was copied from. Type: cfg_.
+  optional string base_version = 8;
+  // Title of a new release. Type: personal.
+  optional string title = 9;
+  // Reason written by staff. Type: personal.
+  string reason = 10;
+}
+
+// Answer of PutDraft.
+message ConfigServicePutDraftResponse {
+  // The draft.
+  ConfigVersion version = 1;
+  // Its release.
+  ConfigRelease release = 2;
+}
+
+// Request of Validate.
+message ConfigServiceValidateRequest {
+  // The release. Type: cfg_.
+  string release_id = 1;
+}
+
+// Answer of Validate.
+message ConfigServiceValidateResponse {
+  // The release.
+  ConfigRelease release = 1;
+  // All findings.
+  repeated ConfigCheckResult findings = 2;
+  // Changed keys.
+  repeated ConfigChangedKey changes = 3;
+  // Products affected. Type: code.
+  repeated string products = 4;
+  // Roles affected. Type: code.
+  repeated string roles = 5;
+  // Approximate number of persons.
+  uint64 affected_persons = 6;
+  // Texts that customers will see. Type: code.
+  repeated string text_keys = 7;
+}
+
+// Request of Withdraw.
+message ConfigServiceWithdrawRequest {
+  // The release. Type: cfg_.
+  string release_id = 1;
+  // Version that the caller has seen. Type: token.
+  string etag = 2;
+}
+
+// Answer of Withdraw.
+message ConfigServiceWithdrawResponse {
+  // The release.
+  ConfigRelease release = 1;
+}
+
+// Request of PutTrial.
+message ConfigServicePutTrialRequest {
+  // Kind of document. Type: code.
+  string kind = 1;
+  // Content that was tried. Type: hash.
+  string content_hash = 2;
+  // Trial or silent run.
+  ConfigTrialKind run = 3;
+  // Result as JSON. Type: base64.
+  string result = 4;
+}
+
+// Answer of PutTrial.
+message ConfigServicePutTrialResponse {
+  // When it was stored. Type: instant.
+  string recorded_at = 1;
+}
+
+// Request of Submit.
+message ConfigServiceSubmitRequest {
+  // The release. Type: cfg_.
+  string release_id = 1;
+  // Version that the caller has seen. Type: token.
+  string etag = 2;
+  // Reason written by staff. Type: personal.
+  string reason = 3;
+}
+
+// Answer of Submit.
+message ConfigServiceSubmitResponse {
+  // The release.
+  ConfigRelease release = 1;
+}
+
+// Request of Activate.
+message ConfigServiceActivateRequest {
+  // The release. Type: cfg_.
+  string release_id = 1;
+  // Version that the caller has seen. Type: token.
+  string etag = 2;
+  // Time of activation. Type: instant.
+  string effective_at = 3;
+}
+
+// Answer of Activate.
+message ConfigServiceActivateResponse {
+  // The release.
+  ConfigRelease release = 1;
+}
+
+// Request of Promote.
+message ConfigServicePromoteRequest {
+  // Package exported in test. Type: base64.
+  string package = 1;
+  // Reason written by staff. Type: personal.
+  string reason = 2;
+}
+
+// Answer of Promote.
+message ConfigServicePromoteResponse {
+  // The release.
+  ConfigRelease release = 1;
+}
+
+// Request of Rollback.
+message ConfigServiceRollbackRequest {
+  // Earlier release whose content returns. Type: cfg_.
+  string release_id = 1;
+  // Reason written by staff. Type: personal.
+  string reason = 2;
+}
+
+// Answer of Rollback.
+message ConfigServiceRollbackResponse {
+  // The release.
+  ConfigRelease release = 1;
+}
+
+// Request of Export.
+message ConfigServiceExportRequest {
+  // Release to be packed for promotion. Type: cfg_.
+  optional string release_id = 1;
+  // Only these kinds; none means all. Type: code.
+  repeated string kinds = 2;
+}
+
+// Answer of Export.
+message ConfigServiceExportResponse {
+  // Canonical files.
+  repeated ConfigFile files = 1;
+  // Package of the named release. Type: base64.
+  optional string package = 2;
+  // Hash of the package. Type: hash.
+  optional string package_hash = 3;
+}
+
+// Request of Import.
+message ConfigServiceImportRequest {
+  // Canonical files.
+  repeated ConfigFile files = 1;
+  // Reason written by staff. Type: personal.
+  string reason = 2;
+}
+
+// Answer of Import.
+message ConfigServiceImportResponse {
+  // Release of the new drafts.
+  ConfigRelease release = 1;
+  // The drafts.
+  repeated ConfigVersion versions = 2;
+}
+
+// Request of CompareFiles.
+message ConfigServiceCompareFilesRequest {
+  // Files to compare.
+  repeated ConfigFile files = 1;
+}
+
+// Answer of CompareFiles.
+message ConfigServiceCompareFilesResponse {
+  // Snapshot compared with.
+  uint64 snapshot_number = 1;
+  // Differences.
+  repeated ConfigDifference differences = 2;
+}
+
+// Request of SetFeature.
+message ConfigServiceSetFeatureRequest {
+  // Feature. Type: code.
+  string name = 1;
+  // On or off.
+  bool on = 2;
+  // Reason written by staff. Type: personal.
+  string reason = 3;
+}
+
+// Answer of SetFeature.
+message ConfigServiceSetFeatureResponse {
+  // The switch.
+  ConfigFeature feature = 1;
+}
+
+// Request of AnnounceMaintenance.
+message ConfigServiceAnnounceMaintenanceRequest {
+  // Services; none means all. Type: code.
+  repeated string services = 1;
+  // Start. Type: instant.
+  string starts_at = 2;
+  // End. Type: instant.
+  string ends_at = 3;
+  // Keys of the texts. Type: code.
+  repeated string text_keys = 4;
+  // Reason written by staff. Type: personal.
+  string reason = 5;
+}
+
+// Answer of AnnounceMaintenance.
+message ConfigServiceAnnounceMaintenanceResponse {
+  // The notice.
+  ConfigNotice notice = 1;
+}
+
+// Request of EndMaintenance.
+message ConfigServiceEndMaintenanceRequest {
+  // The notice. Type: code.
+  string notice_id = 1;
+  // Reason written by staff. Type: personal.
+  string reason = 2;
+}
+
+// Answer of EndMaintenance.
+message ConfigServiceEndMaintenanceResponse {
+  // The notice.
+  ConfigNotice notice = 1;
+}
+
+// Request of SetInstitutionStatus.
+message ConfigServiceSetInstitutionStatusRequest {
+  // New state.
+  ConfigInstitutionState state = 1;
+  // Version that the caller has seen. Type: token.
+  string etag = 2;
+  // Closing date, for closing. Type: calendar date.
+  optional string closing_date = 3;
+  // Reason written by staff. Type: personal.
+  string reason = 4;
+}
+
+// Answer of SetInstitutionStatus.
+message ConfigServiceSetInstitutionStatusResponse {
+  // The institution.
+  ConfigInstitution institution = 1;
+}
+
+// Request of GetInstitution.
+message ConfigServiceGetInstitutionRequest {}
+
+// Answer of GetInstitution.
+message ConfigServiceGetInstitutionResponse {
+  // The institution.
+  ConfigInstitution institution = 1;
+  // Features.
+  repeated ConfigFeature features = 2;
+  // Notices.
+  repeated ConfigNotice notices = 3;
+  // Business calendar.
+  optional ConfigDocument calendar = 4;
+}
+
+// Request of GetSnapshot.
+message ConfigServiceGetSnapshotRequest {
+  // Number; absent for the current one.
+  optional uint64 number = 1;
+}
+
+// Answer of GetSnapshot.
+message ConfigServiceGetSnapshotResponse {
+  // The snapshot.
+  ConfigSnapshot snapshot = 1;
+}
+
+// Request of WatchSnapshots.
+message ConfigServiceWatchSnapshotsRequest {
+  // Last number that the caller holds.
+  uint64 after_number = 1;
+}
+
+// Answer of WatchSnapshots.
+message ConfigServiceWatchSnapshotsResponse {
+  // Snapshots in order.
+  repeated ConfigSnapshot snapshots = 1;
+}
