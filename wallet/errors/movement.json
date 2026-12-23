@@ -10,133 +10,190 @@
       "reason": "TYPE_NOT_AVAILABLE",
       "when": "Type switched off for this role, channel or endpoint",
       "customer": "This service is not available here",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1102",
       "reason": "QUOTE_EXPIRED",
       "when": "Quote too old, used, or of someone else",
       "customer": "The price has expired. A new one is shown",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1104",
       "reason": "SAME_ENDPOINT",
       "when": "Source and destination are the same",
       "customer": "Choose another account",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1105",
       "reason": "SOURCE_NOT_USABLE",
       "when": "Source blocked, closed or not allowed",
       "customer": "This account cannot be used for this payment",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1106",
       "reason": "DESTINATION_NOT_USABLE",
       "when": "Receiver cannot receive this payment",
       "customer": "This receiver cannot receive this payment",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1107",
       "reason": "DUPLICATE_SUSPECTED",
       "when": "Same payment a short time ago, not confirmed",
       "customer": "The same payment was made at the time shown. Send again?",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1108",
       "reason": "NOT_CANCELLABLE",
       "when": "Already sent or final",
       "customer": "The payment has already been sent, with the option of a recall",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1109",
       "reason": "ILLEGAL_TRANSITION",
       "when": "A change of state outside §3",
       "customer": null,
-      "note": "(fault)"
+      "note": "(fault)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1110",
       "reason": "REFUSED_FOR_SAFETY",
       "when": "Risk or screening refused",
       "customer": "This payment could not be made. Contact the bank and give the reference",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1112",
       "reason": "NETWORK_REFUSED",
       "when": "The external system refused, with its reason translated",
       "customer": "Text for the network's reason",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1113",
       "reason": "NETWORK_UNAVAILABLE",
       "when": "No route available before sending",
       "customer": "The network is not available. Nothing was charged",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1114",
       "reason": "APPROVAL_INVALID",
       "when": "Wrong person, device, method, content or used before",
       "customer": "The approval did not work. Please approve again",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1115",
       "reason": "NOT_REVERSIBLE",
       "when": "Type or time does not allow it, or the money is gone",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1116",
       "reason": "AMOUNT_OUT_OF_RANGE",
       "when": "Below the minimum or above the maximum of the type",
       "customer": "The allowed range",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1117",
       "reason": "REFUND_EXCEEDS_PAYMENT",
       "when": "More than the rest of the original",
       "customer": "The largest possible refund",
-      "note": null
+      "note": null,
+      "described": true,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1118",
       "reason": "DEFINITION_INVALID",
       "when": "A definition failed its checks",
       "customer": null,
-      "note": "(configuration)"
+      "note": "(configuration)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1119",
       "reason": "EVIDENCE_MISSING",
       "when": "Resolving without proof from the external system",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1120",
       "reason": "PERMIT_REFUSED",
       "when": "The guard did not permit the payment to leave",
       "customer": "This payment could not be sent. Nothing was charged. Contact the bank and give the reference",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-1121",
       "reason": "MANDATE_NOT_VALID",
       "when": "The mandate has ended, belongs to another module, or the execution does not fit it",
       "customer": "This standing order is no longer valid. Set it up again",
-      "note": null
+      "note": null,
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

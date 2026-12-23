@@ -5,7 +5,8 @@
 # mk/wallet.mk — gates of the wallet system's Cargo workspaces
 # ============================================================================
 # Included by the Makefile. Not part of the root `check`. CRATE=<name> limits a
-# target to one crate. A workspace that does not exist yet is skipped.
+# target to one crate. A workspace that does not exist yet is skipped. The tests
+# of reqcheck refuse a list that differs from theirs, and any crate outside it.
 
 .PHONY: wallet-fmt wallet-fmt-check wallet-lint wallet-build wallet-test wallet-check
 
@@ -46,7 +47,7 @@ wallet-test: ## Test the wallet crates
 	$(call wallet_each,test --locked,--workspace)
 
 # One after the other, also under `make -j`.
-wallet-check: ## All wallet gates: format, lint, build, test
+wallet-check: wallet-errors-check ## All wallet gates: format, lint, build, test, register of errors
 	@"$(MAKE)" wallet-fmt-check
 	@"$(MAKE)" wallet-lint
 	@"$(MAKE)" wallet-build

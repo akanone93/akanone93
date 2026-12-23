@@ -5,13 +5,13 @@
 
 //! Codes of `support`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `support`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Support(Code);
+/// A code of `support`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Support(Registered);
 
-impl From<Support> for Code {
+impl From<Support> for Registered {
     fn from(code: Support) -> Self {
         code.0
     }
@@ -20,58 +20,64 @@ impl From<Support> for Code {
 #[rustfmt::skip]
 impl Support {
     /// `WLT-2301` `TOO_MANY_CONVERSATIONS`.
-    pub const TOO_MANY_CONVERSATIONS: Self = Self(Code::registered(2301, "TOO_MANY_CONVERSATIONS"));
+    pub const TOO_MANY_CONVERSATIONS: Self = Self(Registered::plain(Code::registered(2301, "TOO_MANY_CONVERSATIONS")));
     /// `WLT-2302` `FILE_NOT_ACCEPTED`.
-    pub const FILE_NOT_ACCEPTED: Self = Self(Code::registered(2302, "FILE_NOT_ACCEPTED"));
+    pub const FILE_NOT_ACCEPTED: Self = Self(Registered::plain(Code::registered(2302, "FILE_NOT_ACCEPTED")));
     /// `WLT-2303` `SECRET_IN_TEXT`.
-    pub const SECRET_IN_TEXT: Self = Self(Code::registered(2303, "SECRET_IN_TEXT"));
+    pub const SECRET_IN_TEXT: Self = Self(Registered::plain(Code::registered(2303, "SECRET_IN_TEXT")));
     /// `WLT-2304` `FILE_UNSAFE`.
-    pub const FILE_UNSAFE: Self = Self(Code::registered(2304, "FILE_UNSAFE"));
+    pub const FILE_UNSAFE: Self = Self(Registered::plain(Code::registered(2304, "FILE_UNSAFE")));
     /// `WLT-2305` `CALL_CODE_INVALID`.
-    pub const CALL_CODE_INVALID: Self = Self(Code::registered(2305, "CALL_CODE_INVALID"));
+    pub const CALL_CODE_INVALID: Self = Self(Registered::plain(Code::registered(2305, "CALL_CODE_INVALID")));
     /// `WLT-2306` `CONFIRMATION_EXPIRED`.
-    pub const CONFIRMATION_EXPIRED: Self = Self(Code::registered(2306, "CONFIRMATION_EXPIRED"));
+    pub const CONFIRMATION_EXPIRED: Self = Self(Registered::plain(Code::registered(2306, "CONFIRMATION_EXPIRED")));
     /// `WLT-2307` `OUTSIDE_HOURS`.
-    pub const OUTSIDE_HOURS: Self = Self(Code::registered(2307, "OUTSIDE_HOURS"));
+    pub const OUTSIDE_HOURS: Self = Self(Registered::plain(Code::registered(2307, "OUTSIDE_HOURS")));
     /// `WLT-2310` `COMPLAINT_ALREADY_OPEN`.
-    pub const COMPLAINT_ALREADY_OPEN: Self = Self(Code::registered(2310, "COMPLAINT_ALREADY_OPEN"));
+    pub const COMPLAINT_ALREADY_OPEN: Self = Self(Registered::plain(Code::registered(2310, "COMPLAINT_ALREADY_OPEN")));
     /// `WLT-2311` `ANSWER_INCOMPLETE`.
-    pub const ANSWER_INCOMPLETE: Self = Self(Code::registered(2311, "ANSWER_INCOMPLETE"));
+    pub const ANSWER_INCOMPLETE: Self = Self(Registered::plain(Code::registered(2311, "ANSWER_INCOMPLETE")));
     /// `WLT-2312` `REOPEN_TOO_LATE`.
-    pub const REOPEN_TOO_LATE: Self = Self(Code::registered(2312, "REOPEN_TOO_LATE"));
+    pub const REOPEN_TOO_LATE: Self = Self(Registered::plain(Code::registered(2312, "REOPEN_TOO_LATE")));
     /// `WLT-2313` `HANDLER_EXCLUDED`.
-    pub const HANDLER_EXCLUDED: Self = Self(Code::registered(2313, "HANDLER_EXCLUDED"));
+    pub const HANDLER_EXCLUDED: Self = Self(Registered::plain(Code::registered(2313, "HANDLER_EXCLUDED")));
     /// `WLT-2320` `KIND_NOT_APPLICABLE`.
-    pub const KIND_NOT_APPLICABLE: Self = Self(Code::registered(2320, "KIND_NOT_APPLICABLE"));
+    pub const KIND_NOT_APPLICABLE: Self = Self(Registered::plain(Code::registered(2320, "KIND_NOT_APPLICABLE")));
     /// `WLT-2321` `DISPUTE_ALREADY_OPEN`.
-    pub const DISPUTE_ALREADY_OPEN: Self = Self(Code::registered(2321, "DISPUTE_ALREADY_OPEN"));
+    pub const DISPUTE_ALREADY_OPEN: Self = Self(Registered::plain(Code::registered(2321, "DISPUTE_ALREADY_OPEN")));
     /// `WLT-2322` `DISPUTE_TOO_LATE`.
-    pub const DISPUTE_TOO_LATE: Self = Self(Code::registered(2322, "DISPUTE_TOO_LATE"));
+    pub const DISPUTE_TOO_LATE: Self = Self(Registered::plain(Code::registered(2322, "DISPUTE_TOO_LATE")));
     /// `WLT-2323` `OUTCOME_STILL_UNKNOWN`.
-    pub const OUTCOME_STILL_UNKNOWN: Self = Self(Code::registered(2323, "OUTCOME_STILL_UNKNOWN"));
+    pub const OUTCOME_STILL_UNKNOWN: Self = Self(Registered::plain(Code::registered(2323, "OUTCOME_STILL_UNKNOWN")));
     /// `WLT-2324` `APPEAL_NOT_POSSIBLE`.
-    pub const APPEAL_NOT_POSSIBLE: Self = Self(Code::registered(2324, "APPEAL_NOT_POSSIBLE"));
+    pub const APPEAL_NOT_POSSIBLE: Self = Self(Registered::plain(Code::registered(2324, "APPEAL_NOT_POSSIBLE")));
     /// `WLT-2330` `NOTICE_TEXT_MISSING`.
-    pub const NOTICE_TEXT_MISSING: Self = Self(Code::registered(2330, "NOTICE_TEXT_MISSING"));
+    pub const NOTICE_TEXT_MISSING: Self = Self(Registered::plain(Code::registered(2330, "NOTICE_TEXT_MISSING")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::TOO_MANY_CONVERSATIONS,
-        Self::FILE_NOT_ACCEPTED,
-        Self::SECRET_IN_TEXT,
-        Self::FILE_UNSAFE,
-        Self::CALL_CODE_INVALID,
-        Self::CONFIRMATION_EXPIRED,
-        Self::OUTSIDE_HOURS,
-        Self::COMPLAINT_ALREADY_OPEN,
-        Self::ANSWER_INCOMPLETE,
-        Self::REOPEN_TOO_LATE,
-        Self::HANDLER_EXCLUDED,
-        Self::KIND_NOT_APPLICABLE,
-        Self::DISPUTE_ALREADY_OPEN,
-        Self::DISPUTE_TOO_LATE,
-        Self::OUTCOME_STILL_UNKNOWN,
-        Self::APPEAL_NOT_POSSIBLE,
-        Self::NOTICE_TEXT_MISSING,
+    pub const ALL: &[Code] = &[
+        Code::registered(2301, "TOO_MANY_CONVERSATIONS"),
+        Code::registered(2302, "FILE_NOT_ACCEPTED"),
+        Code::registered(2303, "SECRET_IN_TEXT"),
+        Code::registered(2304, "FILE_UNSAFE"),
+        Code::registered(2305, "CALL_CODE_INVALID"),
+        Code::registered(2306, "CONFIRMATION_EXPIRED"),
+        Code::registered(2307, "OUTSIDE_HOURS"),
+        Code::registered(2310, "COMPLAINT_ALREADY_OPEN"),
+        Code::registered(2311, "ANSWER_INCOMPLETE"),
+        Code::registered(2312, "REOPEN_TOO_LATE"),
+        Code::registered(2313, "HANDLER_EXCLUDED"),
+        Code::registered(2320, "KIND_NOT_APPLICABLE"),
+        Code::registered(2321, "DISPUTE_ALREADY_OPEN"),
+        Code::registered(2322, "DISPUTE_TOO_LATE"),
+        Code::registered(2323, "OUTCOME_STILL_UNKNOWN"),
+        Code::registered(2324, "APPEAL_NOT_POSSIBLE"),
+        Code::registered(2330, "NOTICE_TEXT_MISSING"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

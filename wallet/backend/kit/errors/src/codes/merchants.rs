@@ -5,13 +5,13 @@
 
 //! Codes of `merchants`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `merchants`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Merchants(Code);
+/// A code of `merchants`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Merchants(Registered);
 
-impl From<Merchants> for Code {
+impl From<Merchants> for Registered {
     fn from(code: Merchants) -> Self {
         code.0
     }
@@ -20,55 +20,61 @@ impl From<Merchants> for Code {
 #[rustfmt::skip]
 impl Merchants {
     /// `WLT-2100` `MERCHANT_EXISTS`.
-    pub const MERCHANT_EXISTS: Self = Self(Code::registered(2100, "MERCHANT_EXISTS"));
+    pub const MERCHANT_EXISTS: Self = Self(Registered::plain(Code::registered(2100, "MERCHANT_EXISTS")));
     /// `WLT-2101` `CATEGORY_FORBIDDEN`.
-    pub const CATEGORY_FORBIDDEN: Self = Self(Code::registered(2101, "CATEGORY_FORBIDDEN"));
+    pub const CATEGORY_FORBIDDEN: Self = Self(Registered::plain(Code::registered(2101, "CATEGORY_FORBIDDEN")));
     /// `WLT-2102` `STRUCTURE_LIMIT`.
-    pub const STRUCTURE_LIMIT: Self = Self(Code::registered(2102, "STRUCTURE_LIMIT"));
+    pub const STRUCTURE_LIMIT: Self = Self(Registered::plain(Code::registered(2102, "STRUCTURE_LIMIT")));
     /// `WLT-2103` `SHIFT_REQUIRED`.
-    pub const SHIFT_REQUIRED: Self = Self(Code::registered(2103, "SHIFT_REQUIRED"));
+    pub const SHIFT_REQUIRED: Self = Self(Registered::plain(Code::registered(2103, "SHIFT_REQUIRED")));
     /// `WLT-2104` `NAME_NOT_ALLOWED`.
-    pub const NAME_NOT_ALLOWED: Self = Self(Code::registered(2104, "NAME_NOT_ALLOWED"));
+    pub const NAME_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(2104, "NAME_NOT_ALLOWED")));
     /// `WLT-2105` `MERCHANT_NOT_AVAILABLE`.
-    pub const MERCHANT_NOT_AVAILABLE: Self = Self(Code::registered(2105, "MERCHANT_NOT_AVAILABLE"));
+    pub const MERCHANT_NOT_AVAILABLE: Self = Self(Registered::plain(Code::registered(2105, "MERCHANT_NOT_AVAILABLE")));
     /// `WLT-2106` `CODE_NOT_PAYABLE`.
-    pub const CODE_NOT_PAYABLE: Self = Self(Code::registered(2106, "CODE_NOT_PAYABLE"));
+    pub const CODE_NOT_PAYABLE: Self = Self(Registered::plain(Code::registered(2106, "CODE_NOT_PAYABLE")));
     /// `WLT-2107` `REFUND_NOT_PERMITTED`.
-    pub const REFUND_NOT_PERMITTED: Self = Self(Code::registered(2107, "REFUND_NOT_PERMITTED"));
+    pub const REFUND_NOT_PERMITTED: Self = Self(Registered::plain(Code::registered(2107, "REFUND_NOT_PERMITTED")));
     /// `WLT-2108` `REFUND_TOO_LATE`.
-    pub const REFUND_TOO_LATE: Self = Self(Code::registered(2108, "REFUND_TOO_LATE"));
+    pub const REFUND_TOO_LATE: Self = Self(Registered::plain(Code::registered(2108, "REFUND_TOO_LATE")));
     /// `WLT-2109` `REFUND_NOT_FUNDED`.
-    pub const REFUND_NOT_FUNDED: Self = Self(Code::registered(2109, "REFUND_NOT_FUNDED"));
+    pub const REFUND_NOT_FUNDED: Self = Self(Registered::plain(Code::registered(2109, "REFUND_NOT_FUNDED")));
     /// `WLT-2110` `DISPUTE_DEADLINE_PASSED`.
-    pub const DISPUTE_DEADLINE_PASSED: Self = Self(Code::registered(2110, "DISPUTE_DEADLINE_PASSED"));
+    pub const DISPUTE_DEADLINE_PASSED: Self = Self(Registered::plain(Code::registered(2110, "DISPUTE_DEADLINE_PASSED")));
     /// `WLT-2111` `MERCHANT_RESTRICTED`.
-    pub const MERCHANT_RESTRICTED: Self = Self(Code::registered(2111, "MERCHANT_RESTRICTED"));
+    pub const MERCHANT_RESTRICTED: Self = Self(Registered::plain(Code::registered(2111, "MERCHANT_RESTRICTED")));
     /// `WLT-2112` `OBLIGATIONS_OPEN`.
-    pub const OBLIGATIONS_OPEN: Self = Self(Code::registered(2112, "OBLIGATIONS_OPEN"));
+    pub const OBLIGATIONS_OPEN: Self = Self(Registered::plain(Code::registered(2112, "OBLIGATIONS_OPEN")));
     /// `WLT-2113` `ORDER_CONFLICT`.
-    pub const ORDER_CONFLICT: Self = Self(Code::registered(2113, "ORDER_CONFLICT"));
+    pub const ORDER_CONFLICT: Self = Self(Registered::plain(Code::registered(2113, "ORDER_CONFLICT")));
     /// `WLT-2114` `PARTNER_REQUEST_REFUSED`.
-    pub const PARTNER_REQUEST_REFUSED: Self = Self(Code::registered(2114, "PARTNER_REQUEST_REFUSED"));
+    pub const PARTNER_REQUEST_REFUSED: Self = Self(Registered::plain(Code::registered(2114, "PARTNER_REQUEST_REFUSED")));
     /// `WLT-2115` `AMOUNT_NOT_ALLOWED`.
-    pub const AMOUNT_NOT_ALLOWED: Self = Self(Code::registered(2115, "AMOUNT_NOT_ALLOWED"));
+    pub const AMOUNT_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(2115, "AMOUNT_NOT_ALLOWED")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::MERCHANT_EXISTS,
-        Self::CATEGORY_FORBIDDEN,
-        Self::STRUCTURE_LIMIT,
-        Self::SHIFT_REQUIRED,
-        Self::NAME_NOT_ALLOWED,
-        Self::MERCHANT_NOT_AVAILABLE,
-        Self::CODE_NOT_PAYABLE,
-        Self::REFUND_NOT_PERMITTED,
-        Self::REFUND_TOO_LATE,
-        Self::REFUND_NOT_FUNDED,
-        Self::DISPUTE_DEADLINE_PASSED,
-        Self::MERCHANT_RESTRICTED,
-        Self::OBLIGATIONS_OPEN,
-        Self::ORDER_CONFLICT,
-        Self::PARTNER_REQUEST_REFUSED,
-        Self::AMOUNT_NOT_ALLOWED,
+    pub const ALL: &[Code] = &[
+        Code::registered(2100, "MERCHANT_EXISTS"),
+        Code::registered(2101, "CATEGORY_FORBIDDEN"),
+        Code::registered(2102, "STRUCTURE_LIMIT"),
+        Code::registered(2103, "SHIFT_REQUIRED"),
+        Code::registered(2104, "NAME_NOT_ALLOWED"),
+        Code::registered(2105, "MERCHANT_NOT_AVAILABLE"),
+        Code::registered(2106, "CODE_NOT_PAYABLE"),
+        Code::registered(2107, "REFUND_NOT_PERMITTED"),
+        Code::registered(2108, "REFUND_TOO_LATE"),
+        Code::registered(2109, "REFUND_NOT_FUNDED"),
+        Code::registered(2110, "DISPUTE_DEADLINE_PASSED"),
+        Code::registered(2111, "MERCHANT_RESTRICTED"),
+        Code::registered(2112, "OBLIGATIONS_OPEN"),
+        Code::registered(2113, "ORDER_CONFLICT"),
+        Code::registered(2114, "PARTNER_REQUEST_REFUSED"),
+        Code::registered(2115, "AMOUNT_NOT_ALLOWED"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

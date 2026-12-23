@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+#
+# Codes that say "the result is not known". They fit only into `Unresolved`, which needs the
+# movement. `DEADLINE_EXCEEDED` is not here, because a request that cannot move money may end
+# with it too; `UnknownCode` names it beside these.
+
+WLT-1604 OUTCOME_UNKNOWN

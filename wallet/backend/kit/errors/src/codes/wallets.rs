@@ -5,13 +5,13 @@
 
 //! Codes of `wallets`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `wallets`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Wallets(Code);
+/// A code of `wallets`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Wallets(Registered);
 
-impl From<Wallets> for Code {
+impl From<Wallets> for Registered {
     fn from(code: Wallets) -> Self {
         code.0
     }
@@ -20,49 +20,55 @@ impl From<Wallets> for Code {
 #[rustfmt::skip]
 impl Wallets {
     /// `WLT-1050` `WALLET_LIMIT_REACHED`.
-    pub const WALLET_LIMIT_REACHED: Self = Self(Code::registered(1050, "WALLET_LIMIT_REACHED"));
+    pub const WALLET_LIMIT_REACHED: Self = Self(Registered::plain(Code::registered(1050, "WALLET_LIMIT_REACHED")));
     /// `WLT-1051` `WALLET_RESTRICTED`.
-    pub const WALLET_RESTRICTED: Self = Self(Code::registered(1051, "WALLET_RESTRICTED"));
+    pub const WALLET_RESTRICTED: Self = Self(Registered::plain(Code::registered(1051, "WALLET_RESTRICTED")));
     /// `WLT-1052` `WALLET_DORMANT`.
-    pub const WALLET_DORMANT: Self = Self(Code::registered(1052, "WALLET_DORMANT"));
+    pub const WALLET_DORMANT: Self = Self(Registered::plain(Code::registered(1052, "WALLET_DORMANT")));
     /// `WLT-1053` `WALLET_PENDING`.
-    pub const WALLET_PENDING: Self = Self(Code::registered(1053, "WALLET_PENDING"));
+    pub const WALLET_PENDING: Self = Self(Registered::plain(Code::registered(1053, "WALLET_PENDING")));
     /// `WLT-1054` `MINIMUM_BALANCE`.
-    pub const MINIMUM_BALANCE: Self = Self(Code::registered(1054, "MINIMUM_BALANCE"));
+    pub const MINIMUM_BALANCE: Self = Self(Registered::plain(Code::registered(1054, "MINIMUM_BALANCE")));
     /// `WLT-1055` `OPENING_REFUSED`.
-    pub const OPENING_REFUSED: Self = Self(Code::registered(1055, "OPENING_REFUSED"));
+    pub const OPENING_REFUSED: Self = Self(Registered::plain(Code::registered(1055, "OPENING_REFUSED")));
     /// `WLT-1056` `RESTRICTION_OF_OTHER_SOURCE`.
-    pub const RESTRICTION_OF_OTHER_SOURCE: Self = Self(Code::registered(1056, "RESTRICTION_OF_OTHER_SOURCE"));
+    pub const RESTRICTION_OF_OTHER_SOURCE: Self = Self(Registered::plain(Code::registered(1056, "RESTRICTION_OF_OTHER_SOURCE")));
     /// `WLT-1057` `OWNER_FIXED`.
-    pub const OWNER_FIXED: Self = Self(Code::registered(1057, "OWNER_FIXED"));
+    pub const OWNER_FIXED: Self = Self(Registered::plain(Code::registered(1057, "OWNER_FIXED")));
     /// `WLT-1058` `HOLDER_APPROVAL_MISSING`.
-    pub const HOLDER_APPROVAL_MISSING: Self = Self(Code::registered(1058, "HOLDER_APPROVAL_MISSING"));
+    pub const HOLDER_APPROVAL_MISSING: Self = Self(Registered::plain(Code::registered(1058, "HOLDER_APPROVAL_MISSING")));
     /// `WLT-1060` `HOLD_NOT_PROVEN`.
-    pub const HOLD_NOT_PROVEN: Self = Self(Code::registered(1060, "HOLD_NOT_PROVEN"));
+    pub const HOLD_NOT_PROVEN: Self = Self(Registered::plain(Code::registered(1060, "HOLD_NOT_PROVEN")));
     /// `WLT-1061` `CLAIM_NOT_PROVEN`.
-    pub const CLAIM_NOT_PROVEN: Self = Self(Code::registered(1061, "CLAIM_NOT_PROVEN"));
+    pub const CLAIM_NOT_PROVEN: Self = Self(Registered::plain(Code::registered(1061, "CLAIM_NOT_PROVEN")));
     /// `WLT-1062` `WALLET_IN_USE`.
-    pub const WALLET_IN_USE: Self = Self(Code::registered(1062, "WALLET_IN_USE"));
+    pub const WALLET_IN_USE: Self = Self(Registered::plain(Code::registered(1062, "WALLET_IN_USE")));
     /// `WLT-1063` `SHARES_INVALID`.
-    pub const SHARES_INVALID: Self = Self(Code::registered(1063, "SHARES_INVALID"));
+    pub const SHARES_INVALID: Self = Self(Registered::plain(Code::registered(1063, "SHARES_INVALID")));
     /// `WLT-1064` `STATEMENT_REFUSED`.
-    pub const STATEMENT_REFUSED: Self = Self(Code::registered(1064, "STATEMENT_REFUSED"));
+    pub const STATEMENT_REFUSED: Self = Self(Registered::plain(Code::registered(1064, "STATEMENT_REFUSED")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::WALLET_LIMIT_REACHED,
-        Self::WALLET_RESTRICTED,
-        Self::WALLET_DORMANT,
-        Self::WALLET_PENDING,
-        Self::MINIMUM_BALANCE,
-        Self::OPENING_REFUSED,
-        Self::RESTRICTION_OF_OTHER_SOURCE,
-        Self::OWNER_FIXED,
-        Self::HOLDER_APPROVAL_MISSING,
-        Self::HOLD_NOT_PROVEN,
-        Self::CLAIM_NOT_PROVEN,
-        Self::WALLET_IN_USE,
-        Self::SHARES_INVALID,
-        Self::STATEMENT_REFUSED,
+    pub const ALL: &[Code] = &[
+        Code::registered(1050, "WALLET_LIMIT_REACHED"),
+        Code::registered(1051, "WALLET_RESTRICTED"),
+        Code::registered(1052, "WALLET_DORMANT"),
+        Code::registered(1053, "WALLET_PENDING"),
+        Code::registered(1054, "MINIMUM_BALANCE"),
+        Code::registered(1055, "OPENING_REFUSED"),
+        Code::registered(1056, "RESTRICTION_OF_OTHER_SOURCE"),
+        Code::registered(1057, "OWNER_FIXED"),
+        Code::registered(1058, "HOLDER_APPROVAL_MISSING"),
+        Code::registered(1060, "HOLD_NOT_PROVEN"),
+        Code::registered(1061, "CLAIM_NOT_PROVEN"),
+        Code::registered(1062, "WALLET_IN_USE"),
+        Code::registered(1063, "SHARES_INVALID"),
+        Code::registered(1064, "STATEMENT_REFUSED"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

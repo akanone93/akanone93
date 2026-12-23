@@ -5,13 +5,13 @@
 
 //! Codes of `cards`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `cards`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Cards(Code);
+/// A code of `cards`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cards(Registered);
 
-impl From<Cards> for Code {
+impl From<Cards> for Registered {
     fn from(code: Cards) -> Self {
         code.0
     }
@@ -20,70 +20,76 @@ impl From<Cards> for Code {
 #[rustfmt::skip]
 impl Cards {
     /// `WLT-1900` `CARD_STATE`.
-    pub const CARD_STATE: Self = Self(Code::registered(1900, "CARD_STATE"));
+    pub const CARD_STATE: Self = Self(Registered::plain(Code::registered(1900, "CARD_STATE")));
     /// `WLT-1901` `CARD_COUNT`.
-    pub const CARD_COUNT: Self = Self(Code::registered(1901, "CARD_COUNT"));
+    pub const CARD_COUNT: Self = Self(Registered::plain(Code::registered(1901, "CARD_COUNT")));
     /// `WLT-1902` `CARD_NOT_OFFERED`.
-    pub const CARD_NOT_OFFERED: Self = Self(Code::registered(1902, "CARD_NOT_OFFERED"));
+    pub const CARD_NOT_OFFERED: Self = Self(Registered::plain(Code::registered(1902, "CARD_NOT_OFFERED")));
     /// `WLT-1903` `NAME_ON_CARD`.
-    pub const NAME_ON_CARD: Self = Self(Code::registered(1903, "NAME_ON_CARD"));
+    pub const NAME_ON_CARD: Self = Self(Registered::plain(Code::registered(1903, "NAME_ON_CARD")));
     /// `WLT-1904` `DELIVERY_PLACE`.
-    pub const DELIVERY_PLACE: Self = Self(Code::registered(1904, "DELIVERY_PLACE"));
+    pub const DELIVERY_PLACE: Self = Self(Registered::plain(Code::registered(1904, "DELIVERY_PLACE")));
     /// `WLT-1905` `ACTIVATION_FAILED`.
-    pub const ACTIVATION_FAILED: Self = Self(Code::registered(1905, "ACTIVATION_FAILED"));
+    pub const ACTIVATION_FAILED: Self = Self(Registered::plain(Code::registered(1905, "ACTIVATION_FAILED")));
     /// `WLT-1906` `ACTIVATION_LOCKED`.
-    pub const ACTIVATION_LOCKED: Self = Self(Code::registered(1906, "ACTIVATION_LOCKED"));
+    pub const ACTIVATION_LOCKED: Self = Self(Registered::plain(Code::registered(1906, "ACTIVATION_LOCKED")));
     /// `WLT-1907` `CARD_BLOCKED`.
-    pub const CARD_BLOCKED: Self = Self(Code::registered(1907, "CARD_BLOCKED"));
+    pub const CARD_BLOCKED: Self = Self(Registered::plain(Code::registered(1907, "CARD_BLOCKED")));
     /// `WLT-1908` `PROCESSOR_UNAVAILABLE`.
-    pub const PROCESSOR_UNAVAILABLE: Self = Self(Code::registered(1908, "PROCESSOR_UNAVAILABLE"));
+    pub const PROCESSOR_UNAVAILABLE: Self = Self(Registered::plain(Code::registered(1908, "PROCESSOR_UNAVAILABLE")));
     /// `WLT-1909` `SESSION_ENDED`.
-    pub const SESSION_ENDED: Self = Self(Code::registered(1909, "SESSION_ENDED"));
+    pub const SESSION_ENDED: Self = Self(Registered::plain(Code::registered(1909, "SESSION_ENDED")));
     /// `WLT-1910` `CARD_LIMIT_MAX`.
-    pub const CARD_LIMIT_MAX: Self = Self(Code::registered(1910, "CARD_LIMIT_MAX"));
+    pub const CARD_LIMIT_MAX: Self = Self(Registered::plain(Code::registered(1910, "CARD_LIMIT_MAX")));
     /// `WLT-1911` `SWITCH_ON_WAITING`.
-    pub const SWITCH_ON_WAITING: Self = Self(Code::registered(1911, "SWITCH_ON_WAITING"));
+    pub const SWITCH_ON_WAITING: Self = Self(Registered::plain(Code::registered(1911, "SWITCH_ON_WAITING")));
     /// `WLT-1912` `APPROVAL_CLOSED`.
-    pub const APPROVAL_CLOSED: Self = Self(Code::registered(1912, "APPROVAL_CLOSED"));
+    pub const APPROVAL_CLOSED: Self = Self(Registered::plain(Code::registered(1912, "APPROVAL_CLOSED")));
     /// `WLT-1913` `DISPUTE_NOT_ALLOWED`.
-    pub const DISPUTE_NOT_ALLOWED: Self = Self(Code::registered(1913, "DISPUTE_NOT_ALLOWED"));
+    pub const DISPUTE_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1913, "DISPUTE_NOT_ALLOWED")));
     /// `WLT-1914` `DISPUTE_EXISTS`.
-    pub const DISPUTE_EXISTS: Self = Self(Code::registered(1914, "DISPUTE_EXISTS"));
+    pub const DISPUTE_EXISTS: Self = Self(Registered::plain(Code::registered(1914, "DISPUTE_EXISTS")));
     /// `WLT-1915` `EVIDENCE_INVALID`.
-    pub const EVIDENCE_INVALID: Self = Self(Code::registered(1915, "EVIDENCE_INVALID"));
+    pub const EVIDENCE_INVALID: Self = Self(Registered::plain(Code::registered(1915, "EVIDENCE_INVALID")));
     /// `WLT-1916` `WALLET_PROVISIONING`.
-    pub const WALLET_PROVISIONING: Self = Self(Code::registered(1916, "WALLET_PROVISIONING"));
+    pub const WALLET_PROVISIONING: Self = Self(Registered::plain(Code::registered(1916, "WALLET_PROVISIONING")));
     /// `WLT-1917` `OUTSIDE_CARD_REFUSED`.
-    pub const OUTSIDE_CARD_REFUSED: Self = Self(Code::registered(1917, "OUTSIDE_CARD_REFUSED"));
+    pub const OUTSIDE_CARD_REFUSED: Self = Self(Registered::plain(Code::registered(1917, "OUTSIDE_CARD_REFUSED")));
     /// `WLT-1918` `TOPUP_LIMIT`.
-    pub const TOPUP_LIMIT: Self = Self(Code::registered(1918, "TOPUP_LIMIT"));
+    pub const TOPUP_LIMIT: Self = Self(Registered::plain(Code::registered(1918, "TOPUP_LIMIT")));
     /// `WLT-1919` `CARD_DEBT`.
-    pub const CARD_DEBT: Self = Self(Code::registered(1919, "CARD_DEBT"));
+    pub const CARD_DEBT: Self = Self(Registered::plain(Code::registered(1919, "CARD_DEBT")));
     /// `WLT-1920` `GUARDIAN_ONLY`.
-    pub const GUARDIAN_ONLY: Self = Self(Code::registered(1920, "GUARDIAN_ONLY"));
+    pub const GUARDIAN_ONLY: Self = Self(Registered::plain(Code::registered(1920, "GUARDIAN_ONLY")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::CARD_STATE,
-        Self::CARD_COUNT,
-        Self::CARD_NOT_OFFERED,
-        Self::NAME_ON_CARD,
-        Self::DELIVERY_PLACE,
-        Self::ACTIVATION_FAILED,
-        Self::ACTIVATION_LOCKED,
-        Self::CARD_BLOCKED,
-        Self::PROCESSOR_UNAVAILABLE,
-        Self::SESSION_ENDED,
-        Self::CARD_LIMIT_MAX,
-        Self::SWITCH_ON_WAITING,
-        Self::APPROVAL_CLOSED,
-        Self::DISPUTE_NOT_ALLOWED,
-        Self::DISPUTE_EXISTS,
-        Self::EVIDENCE_INVALID,
-        Self::WALLET_PROVISIONING,
-        Self::OUTSIDE_CARD_REFUSED,
-        Self::TOPUP_LIMIT,
-        Self::CARD_DEBT,
-        Self::GUARDIAN_ONLY,
+    pub const ALL: &[Code] = &[
+        Code::registered(1900, "CARD_STATE"),
+        Code::registered(1901, "CARD_COUNT"),
+        Code::registered(1902, "CARD_NOT_OFFERED"),
+        Code::registered(1903, "NAME_ON_CARD"),
+        Code::registered(1904, "DELIVERY_PLACE"),
+        Code::registered(1905, "ACTIVATION_FAILED"),
+        Code::registered(1906, "ACTIVATION_LOCKED"),
+        Code::registered(1907, "CARD_BLOCKED"),
+        Code::registered(1908, "PROCESSOR_UNAVAILABLE"),
+        Code::registered(1909, "SESSION_ENDED"),
+        Code::registered(1910, "CARD_LIMIT_MAX"),
+        Code::registered(1911, "SWITCH_ON_WAITING"),
+        Code::registered(1912, "APPROVAL_CLOSED"),
+        Code::registered(1913, "DISPUTE_NOT_ALLOWED"),
+        Code::registered(1914, "DISPUTE_EXISTS"),
+        Code::registered(1915, "EVIDENCE_INVALID"),
+        Code::registered(1916, "WALLET_PROVISIONING"),
+        Code::registered(1917, "OUTSIDE_CARD_REFUSED"),
+        Code::registered(1918, "TOPUP_LIMIT"),
+        Code::registered(1919, "CARD_DEBT"),
+        Code::registered(1920, "GUARDIAN_ONLY"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

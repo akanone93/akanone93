@@ -540,7 +540,7 @@ A message on a connection that the gate holds is stored by the gate and takes st
 | `connector.ListConnectors`, `GetHealth` | `staff`, `system` | Connectors with use, state, reason, breakers, slots, open calls, end of credentials | `permission`, `none` |
 | `connector.ListFiles`, `GetFile`, `ListOpenItems` | `staff` | Files with calendar, state and faults; items by kind and age | `permission` |
 | `connector.OpenMessage`, `AddFile` | `staff` | Masked message of an attempt; a file brought by hand where no file server exists | `permission+reason` |
-| `connector.DecideOpenItem` | `staff` | Decide an item as §17 says | `permission+reason`, `four-eyes+reason` |
+| `connector.DecideOpenItem` | `staff` | Decide an item as §17 says | `permission+reason`, `four-eyes+reason` where §17 asks for two people |
 | `connector.RepeatHandOver` | `staff` | Hand a result or callback over again after a fault of the owner | `permission+reason` |
 | `connector.Pause` | `staff` | Stop a connector at once, with or without held callbacks | `permission+reason` |
 | `connector.Resume` | `staff` | Open a paused connector again (`S3`) | `four-eyes+reason` |

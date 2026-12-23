@@ -377,19 +377,20 @@ Staff operations carry the permission of §10.
 | `card.Activate` | `customer` | Activate a physical card | `approve` |
 | `card.Freeze` | `customer`, `system` (`trust`) | Freeze | `session` |
 | `card.Unfreeze` | `customer` | Lift a freeze | `approve` |
-| `card.Replace` | `customer`, `staff` | Loss, theft, damage | `session` for loss and theft, `approve` otherwise; `permission+reason` |
+| `card.Replace` | `customer`, `staff` | Loss, theft, damage | `approve`, `session` for loss and theft, `permission+reason` |
 | `card.Cancel` | `customer`, `staff` | End a card | `approve`, `permission+reason` |
-| `card.SetControls`, `card.SetLimits` | `customer` | Controls, shops, limits | `session` to restrict, `approve` to widen |
+| `card.SetControls`, `card.SetLimits` | `customer` | Controls, shops, limits | `session`, `approve` to widen |
 | `card.StartPinChange`, `card.StartDetailsView` | `customer` | Session of the processor component | `approve` |
 | `card.StartWalletProvisioning` | `customer` | Add to the phone wallet | `approve` |
 | `card.ListTokens` | `customer`, `staff` | Tokens of a card | `session`, `permission` |
 | `card.ListAuthorisations` | `staff` | Authorisations of a card with decision, reason, hold and state; open debts | `permission` |
 | `card.RemoveToken` | `customer`, `staff` | Remove a token | `session`, `permission+reason` |
 | `card.ListRecurring`, `card.BlockMerchant` | `customer` | Stored-card shops | `session` |
-| `card.AnswerOnlineApproval` | `customer` | Approve, decline, "not me" | `approve` to approve, `session` otherwise |
+| `card.AnswerOnlineApproval` | `customer` | Approve, decline, "not me" | `session`, `approve` to approve |
 | `card.RaiseDispute`, `card.AddDisputeEvidence`, `card.WithdrawDispute` | `customer` | Disputes | `session` |
 | `card.PrepareTopUp` | `customer` | Quote a top-up by an outside card | `session` |
-| `card.Block`, `card.Unblock`, `card.ReleaseActivation` | `staff` | Block, lift, reset attempts | `permission+reason`; `four-eyes+reason` for `card.Unblock` |
+| `card.Block`, `card.ReleaseActivation` | `staff` | Block; reset attempts | `permission+reason` |
+| `card.Unblock` | `staff` | Lift | `four-eyes+reason` |
 | `card.HandleAuthorisation`, `card.HandleReversal`, `card.HandleClearing` | `connector` | Authorisation traffic, including stand-in reports | `none` |
 | `card.HandleOnlineApprovalRequest`, `card.HandleStateChange`, `card.HandleTokenChange`, `card.HandleDisputeChange` | `connector` | Other callbacks | `none` |
 

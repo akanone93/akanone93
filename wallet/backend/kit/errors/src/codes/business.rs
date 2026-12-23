@@ -5,13 +5,13 @@
 
 //! Codes of `business`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `business`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Business(Code);
+/// A code of `business`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Business(Registered);
 
-impl From<Business> for Code {
+impl From<Business> for Registered {
     fn from(code: Business) -> Self {
         code.0
     }
@@ -20,82 +20,88 @@ impl From<Business> for Code {
 #[rustfmt::skip]
 impl Business {
     /// `WLT-2150` `RIGHT_MISSING`.
-    pub const RIGHT_MISSING: Self = Self(Code::registered(2150, "RIGHT_MISSING"));
+    pub const RIGHT_MISSING: Self = Self(Registered::plain(Code::registered(2150, "RIGHT_MISSING")));
     /// `WLT-2151` `EXTERNAL_USER_LIMITED`.
-    pub const EXTERNAL_USER_LIMITED: Self = Self(Code::registered(2151, "EXTERNAL_USER_LIMITED"));
+    pub const EXTERNAL_USER_LIMITED: Self = Self(Registered::plain(Code::registered(2151, "EXTERNAL_USER_LIMITED")));
     /// `WLT-2152` `LAST_ADMINISTRATOR`.
-    pub const LAST_ADMINISTRATOR: Self = Self(Code::registered(2152, "LAST_ADMINISTRATOR"));
+    pub const LAST_ADMINISTRATOR: Self = Self(Registered::plain(Code::registered(2152, "LAST_ADMINISTRATOR")));
     /// `WLT-2153` `APPROVERS_MISSING`.
-    pub const APPROVERS_MISSING: Self = Self(Code::registered(2153, "APPROVERS_MISSING"));
+    pub const APPROVERS_MISSING: Self = Self(Registered::plain(Code::registered(2153, "APPROVERS_MISSING")));
     /// `WLT-2154` `ORDER_NOT_OPEN`.
-    pub const ORDER_NOT_OPEN: Self = Self(Code::registered(2154, "ORDER_NOT_OPEN"));
+    pub const ORDER_NOT_OPEN: Self = Self(Registered::plain(Code::registered(2154, "ORDER_NOT_OPEN")));
     /// `WLT-2155` `CONTENT_CHANGED`.
-    pub const CONTENT_CHANGED: Self = Self(Code::registered(2155, "CONTENT_CHANGED"));
+    pub const CONTENT_CHANGED: Self = Self(Registered::plain(Code::registered(2155, "CONTENT_CHANGED")));
     /// `WLT-2156` `ORDER_OF_APPROVAL`.
-    pub const ORDER_OF_APPROVAL: Self = Self(Code::registered(2156, "ORDER_OF_APPROVAL"));
+    pub const ORDER_OF_APPROVAL: Self = Self(Registered::plain(Code::registered(2156, "ORDER_OF_APPROVAL")));
     /// `WLT-2157` `OWN_ORDER`.
-    pub const OWN_ORDER: Self = Self(Code::registered(2157, "OWN_ORDER"));
+    pub const OWN_ORDER: Self = Self(Registered::plain(Code::registered(2157, "OWN_ORDER")));
     /// `WLT-2158` `CHANGE_WAITING`.
-    pub const CHANGE_WAITING: Self = Self(Code::registered(2158, "CHANGE_WAITING"));
+    pub const CHANGE_WAITING: Self = Self(Registered::plain(Code::registered(2158, "CHANGE_WAITING")));
     /// `WLT-2159` `INVITATION_INVALID`.
-    pub const INVITATION_INVALID: Self = Self(Code::registered(2159, "INVITATION_INVALID"));
+    pub const INVITATION_INVALID: Self = Self(Registered::plain(Code::registered(2159, "INVITATION_INVALID")));
     /// `WLT-2160` `FILE_TOO_LARGE`.
-    pub const FILE_TOO_LARGE: Self = Self(Code::registered(2160, "FILE_TOO_LARGE"));
+    pub const FILE_TOO_LARGE: Self = Self(Registered::plain(Code::registered(2160, "FILE_TOO_LARGE")));
     /// `WLT-2161` `FILE_UNSAFE`.
-    pub const FILE_UNSAFE: Self = Self(Code::registered(2161, "FILE_UNSAFE"));
+    pub const FILE_UNSAFE: Self = Self(Registered::plain(Code::registered(2161, "FILE_UNSAFE")));
     /// `WLT-2162` `FILE_UNREADABLE`.
-    pub const FILE_UNREADABLE: Self = Self(Code::registered(2162, "FILE_UNREADABLE"));
+    pub const FILE_UNREADABLE: Self = Self(Registered::plain(Code::registered(2162, "FILE_UNREADABLE")));
     /// `WLT-2163` `FILE_ALREADY_SENT`.
-    pub const FILE_ALREADY_SENT: Self = Self(Code::registered(2163, "FILE_ALREADY_SENT"));
+    pub const FILE_ALREADY_SENT: Self = Self(Registered::plain(Code::registered(2163, "FILE_ALREADY_SENT")));
     /// `WLT-2164` `FAULTY_LINES`.
-    pub const FAULTY_LINES: Self = Self(Code::registered(2164, "FAULTY_LINES"));
+    pub const FAULTY_LINES: Self = Self(Registered::plain(Code::registered(2164, "FAULTY_LINES")));
     /// `WLT-2165` `FILE_NOT_COVERED`.
-    pub const FILE_NOT_COVERED: Self = Self(Code::registered(2165, "FILE_NOT_COVERED"));
+    pub const FILE_NOT_COVERED: Self = Self(Registered::plain(Code::registered(2165, "FILE_NOT_COVERED")));
     /// `WLT-2166` `FILE_NOT_STOPPABLE`.
-    pub const FILE_NOT_STOPPABLE: Self = Self(Code::registered(2166, "FILE_NOT_STOPPABLE"));
+    pub const FILE_NOT_STOPPABLE: Self = Self(Registered::plain(Code::registered(2166, "FILE_NOT_STOPPABLE")));
     /// `WLT-2170` `SUPPLIER_NOT_USABLE`.
-    pub const SUPPLIER_NOT_USABLE: Self = Self(Code::registered(2170, "SUPPLIER_NOT_USABLE"));
+    pub const SUPPLIER_NOT_USABLE: Self = Self(Registered::plain(Code::registered(2170, "SUPPLIER_NOT_USABLE")));
     /// `WLT-2171` `SUPPLIER_SAME_PERSON`.
-    pub const SUPPLIER_SAME_PERSON: Self = Self(Code::registered(2171, "SUPPLIER_SAME_PERSON"));
+    pub const SUPPLIER_SAME_PERSON: Self = Self(Registered::plain(Code::registered(2171, "SUPPLIER_SAME_PERSON")));
     /// `WLT-2175` `PAYER_HAS_PAID`.
-    pub const PAYER_HAS_PAID: Self = Self(Code::registered(2175, "PAYER_HAS_PAID"));
+    pub const PAYER_HAS_PAID: Self = Self(Registered::plain(Code::registered(2175, "PAYER_HAS_PAID")));
     /// `WLT-2176` `INVOICE_LOCKED`.
-    pub const INVOICE_LOCKED: Self = Self(Code::registered(2176, "INVOICE_LOCKED"));
+    pub const INVOICE_LOCKED: Self = Self(Registered::plain(Code::registered(2176, "INVOICE_LOCKED")));
     /// `WLT-2177` `CREDIT_TOO_HIGH`.
-    pub const CREDIT_TOO_HIGH: Self = Self(Code::registered(2177, "CREDIT_TOO_HIGH"));
+    pub const CREDIT_TOO_HIGH: Self = Self(Registered::plain(Code::registered(2177, "CREDIT_TOO_HIGH")));
     /// `WLT-2180` `API_REQUEST_REFUSED`.
-    pub const API_REQUEST_REFUSED: Self = Self(Code::registered(2180, "API_REQUEST_REFUSED"));
+    pub const API_REQUEST_REFUSED: Self = Self(Registered::plain(Code::registered(2180, "API_REQUEST_REFUSED")));
     /// `WLT-2181` `TECHNICAL_USER_LIMIT`.
-    pub const TECHNICAL_USER_LIMIT: Self = Self(Code::registered(2181, "TECHNICAL_USER_LIMIT"));
+    pub const TECHNICAL_USER_LIMIT: Self = Self(Registered::plain(Code::registered(2181, "TECHNICAL_USER_LIMIT")));
     /// `WLT-2185` `OBLIGATIONS_OPEN`.
-    pub const OBLIGATIONS_OPEN: Self = Self(Code::registered(2185, "OBLIGATIONS_OPEN"));
+    pub const OBLIGATIONS_OPEN: Self = Self(Registered::plain(Code::registered(2185, "OBLIGATIONS_OPEN")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::RIGHT_MISSING,
-        Self::EXTERNAL_USER_LIMITED,
-        Self::LAST_ADMINISTRATOR,
-        Self::APPROVERS_MISSING,
-        Self::ORDER_NOT_OPEN,
-        Self::CONTENT_CHANGED,
-        Self::ORDER_OF_APPROVAL,
-        Self::OWN_ORDER,
-        Self::CHANGE_WAITING,
-        Self::INVITATION_INVALID,
-        Self::FILE_TOO_LARGE,
-        Self::FILE_UNSAFE,
-        Self::FILE_UNREADABLE,
-        Self::FILE_ALREADY_SENT,
-        Self::FAULTY_LINES,
-        Self::FILE_NOT_COVERED,
-        Self::FILE_NOT_STOPPABLE,
-        Self::SUPPLIER_NOT_USABLE,
-        Self::SUPPLIER_SAME_PERSON,
-        Self::PAYER_HAS_PAID,
-        Self::INVOICE_LOCKED,
-        Self::CREDIT_TOO_HIGH,
-        Self::API_REQUEST_REFUSED,
-        Self::TECHNICAL_USER_LIMIT,
-        Self::OBLIGATIONS_OPEN,
+    pub const ALL: &[Code] = &[
+        Code::registered(2150, "RIGHT_MISSING"),
+        Code::registered(2151, "EXTERNAL_USER_LIMITED"),
+        Code::registered(2152, "LAST_ADMINISTRATOR"),
+        Code::registered(2153, "APPROVERS_MISSING"),
+        Code::registered(2154, "ORDER_NOT_OPEN"),
+        Code::registered(2155, "CONTENT_CHANGED"),
+        Code::registered(2156, "ORDER_OF_APPROVAL"),
+        Code::registered(2157, "OWN_ORDER"),
+        Code::registered(2158, "CHANGE_WAITING"),
+        Code::registered(2159, "INVITATION_INVALID"),
+        Code::registered(2160, "FILE_TOO_LARGE"),
+        Code::registered(2161, "FILE_UNSAFE"),
+        Code::registered(2162, "FILE_UNREADABLE"),
+        Code::registered(2163, "FILE_ALREADY_SENT"),
+        Code::registered(2164, "FAULTY_LINES"),
+        Code::registered(2165, "FILE_NOT_COVERED"),
+        Code::registered(2166, "FILE_NOT_STOPPABLE"),
+        Code::registered(2170, "SUPPLIER_NOT_USABLE"),
+        Code::registered(2171, "SUPPLIER_SAME_PERSON"),
+        Code::registered(2175, "PAYER_HAS_PAID"),
+        Code::registered(2176, "INVOICE_LOCKED"),
+        Code::registered(2177, "CREDIT_TOO_HIGH"),
+        Code::registered(2180, "API_REQUEST_REFUSED"),
+        Code::registered(2181, "TECHNICAL_USER_LIMIT"),
+        Code::registered(2185, "OBLIGATIONS_OPEN"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

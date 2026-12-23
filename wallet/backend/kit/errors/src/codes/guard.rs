@@ -5,13 +5,13 @@
 
 //! Codes of `guard`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `guard`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Guard(Code);
+/// A code of `guard`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Guard(Registered);
 
-impl From<Guard> for Code {
+impl From<Guard> for Registered {
     fn from(code: Guard) -> Self {
         code.0
     }
@@ -20,52 +20,58 @@ impl From<Guard> for Code {
 #[rustfmt::skip]
 impl Guard {
     /// `WLT-2650` `INSTRUCTION_INVALID`.
-    pub const INSTRUCTION_INVALID: Self = Self(Code::registered(2650, "INSTRUCTION_INVALID"));
+    pub const INSTRUCTION_INVALID: Self = Self(Registered::plain(Code::alarm(2650, "INSTRUCTION_INVALID")));
     /// `WLT-2651` `STOPPED`.
-    pub const STOPPED: Self = Self(Code::registered(2651, "STOPPED"));
+    pub const STOPPED: Self = Self(Registered::plain(Code::registered(2651, "STOPPED")));
     /// `WLT-2652` `CLASS_NOT_ALLOWED`.
-    pub const CLASS_NOT_ALLOWED: Self = Self(Code::registered(2652, "CLASS_NOT_ALLOWED"));
+    pub const CLASS_NOT_ALLOWED: Self = Self(Registered::plain(Code::alarm(2652, "CLASS_NOT_ALLOWED")));
     /// `WLT-2653` `EVIDENCE_INVALID`.
-    pub const EVIDENCE_INVALID: Self = Self(Code::registered(2653, "EVIDENCE_INVALID"));
+    pub const EVIDENCE_INVALID: Self = Self(Registered::plain(Code::registered(2653, "EVIDENCE_INVALID")));
     /// `WLT-2654` `CONTENT_DIFFERS`.
-    pub const CONTENT_DIFFERS: Self = Self(Code::registered(2654, "CONTENT_DIFFERS"));
+    pub const CONTENT_DIFFERS: Self = Self(Registered::plain(Code::alarm(2654, "CONTENT_DIFFERS")));
     /// `WLT-2655` `ALREADY_USED`.
-    pub const ALREADY_USED: Self = Self(Code::registered(2655, "ALREADY_USED"));
+    pub const ALREADY_USED: Self = Self(Registered::plain(Code::alarm(2655, "ALREADY_USED")));
     /// `WLT-2656` `NOT_OWNER`.
-    pub const NOT_OWNER: Self = Self(Code::registered(2656, "NOT_OWNER"));
+    pub const NOT_OWNER: Self = Self(Registered::plain(Code::alarm(2656, "NOT_OWNER")));
     /// `WLT-2657` `NOT_COVERED`.
-    pub const NOT_COVERED: Self = Self(Code::registered(2657, "NOT_COVERED"));
+    pub const NOT_COVERED: Self = Self(Registered::plain(Code::registered(2657, "NOT_COVERED")));
     /// `WLT-2658` `CAP_REACHED`.
-    pub const CAP_REACHED: Self = Self(Code::registered(2658, "CAP_REACHED"));
+    pub const CAP_REACHED: Self = Self(Registered::plain(Code::registered(2658, "CAP_REACHED")));
     /// `WLT-2659` `KEY_UNKNOWN`.
-    pub const KEY_UNKNOWN: Self = Self(Code::registered(2659, "KEY_UNKNOWN"));
+    pub const KEY_UNKNOWN: Self = Self(Registered::plain(Code::registered(2659, "KEY_UNKNOWN")));
     /// `WLT-2660` `KEY_WAITING`.
-    pub const KEY_WAITING: Self = Self(Code::registered(2660, "KEY_WAITING"));
+    pub const KEY_WAITING: Self = Self(Registered::plain(Code::registered(2660, "KEY_WAITING")));
     /// `WLT-2661` `DESTINATION_WAITING`.
-    pub const DESTINATION_WAITING: Self = Self(Code::registered(2661, "DESTINATION_WAITING"));
+    pub const DESTINATION_WAITING: Self = Self(Registered::plain(Code::registered(2661, "DESTINATION_WAITING")));
     /// `WLT-2662` `ENROLMENT_INVALID`.
-    pub const ENROLMENT_INVALID: Self = Self(Code::registered(2662, "ENROLMENT_INVALID"));
+    pub const ENROLMENT_INVALID: Self = Self(Registered::plain(Code::registered(2662, "ENROLMENT_INVALID")));
     /// `WLT-2663` `POLICY_REFUSED`.
-    pub const POLICY_REFUSED: Self = Self(Code::registered(2663, "POLICY_REFUSED"));
+    pub const POLICY_REFUSED: Self = Self(Registered::plain(Code::registered(2663, "POLICY_REFUSED")));
     /// `WLT-2664` `GUARD_UNAVAILABLE`.
-    pub const GUARD_UNAVAILABLE: Self = Self(Code::registered(2664, "GUARD_UNAVAILABLE"));
+    pub const GUARD_UNAVAILABLE: Self = Self(Registered::plain(Code::registered(2664, "GUARD_UNAVAILABLE")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::INSTRUCTION_INVALID,
-        Self::STOPPED,
-        Self::CLASS_NOT_ALLOWED,
-        Self::EVIDENCE_INVALID,
-        Self::CONTENT_DIFFERS,
-        Self::ALREADY_USED,
-        Self::NOT_OWNER,
-        Self::NOT_COVERED,
-        Self::CAP_REACHED,
-        Self::KEY_UNKNOWN,
-        Self::KEY_WAITING,
-        Self::DESTINATION_WAITING,
-        Self::ENROLMENT_INVALID,
-        Self::POLICY_REFUSED,
-        Self::GUARD_UNAVAILABLE,
+    pub const ALL: &[Code] = &[
+        Code::alarm(2650, "INSTRUCTION_INVALID"),
+        Code::registered(2651, "STOPPED"),
+        Code::alarm(2652, "CLASS_NOT_ALLOWED"),
+        Code::registered(2653, "EVIDENCE_INVALID"),
+        Code::alarm(2654, "CONTENT_DIFFERS"),
+        Code::alarm(2655, "ALREADY_USED"),
+        Code::alarm(2656, "NOT_OWNER"),
+        Code::registered(2657, "NOT_COVERED"),
+        Code::registered(2658, "CAP_REACHED"),
+        Code::registered(2659, "KEY_UNKNOWN"),
+        Code::registered(2660, "KEY_WAITING"),
+        Code::registered(2661, "DESTINATION_WAITING"),
+        Code::registered(2662, "ENROLMENT_INVALID"),
+        Code::registered(2663, "POLICY_REFUSED"),
+        Code::registered(2664, "GUARD_UNAVAILABLE"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

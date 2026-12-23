@@ -9,6 +9,10 @@ use std::io::Write as _;
 use std::path::Path;
 use std::process::ExitCode;
 
+#[path = "errors-gen/client.rs"]
+mod client;
+#[path = "errors-gen/lists.rs"]
+mod lists;
 #[path = "errors-gen/output.rs"]
 mod output;
 #[path = "errors-gen/render.rs"]

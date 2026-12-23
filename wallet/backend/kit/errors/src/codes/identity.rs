@@ -5,13 +5,13 @@
 
 //! Codes of `identity`.
 
-use crate::Code;
+use crate::{Code, Registered, Value};
 
-/// A code of `identity`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Identity(Code);
+/// A code of `identity`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Identity(Registered);
 
-impl From<Identity> for Code {
+impl From<Identity> for Registered {
     fn from(code: Identity) -> Self {
         code.0
     }
@@ -20,142 +20,151 @@ impl From<Identity> for Code {
 #[rustfmt::skip]
 impl Identity {
     /// `WLT-1350` `SIGN_IN_FAILED`.
-    pub const SIGN_IN_FAILED: Self = Self(Code::registered(1350, "SIGN_IN_FAILED"));
+    pub const SIGN_IN_FAILED: Self = Self(Registered::plain(Code::registered(1350, "SIGN_IN_FAILED")));
     /// `WLT-1351` `REFUSED_BY_CHECK`.
-    pub const REFUSED_BY_CHECK: Self = Self(Code::registered(1351, "REFUSED_BY_CHECK"));
+    pub const REFUSED_BY_CHECK: Self = Self(Registered::plain(Code::registered(1351, "REFUSED_BY_CHECK")));
     /// `WLT-1352` `PIN_WAIT`.
-    pub const PIN_WAIT: Self = Self(Code::registered(1352, "PIN_WAIT"));
+    pub const PIN_WAIT: Self = Self(Registered::plain(Code::registered(1352, "PIN_WAIT")));
     /// `WLT-1353` `PIN_LOCKED`.
-    pub const PIN_LOCKED: Self = Self(Code::registered(1353, "PIN_LOCKED"));
+    pub const PIN_LOCKED: Self = Self(Registered::plain(Code::registered(1353, "PIN_LOCKED")));
     /// `WLT-1354` `PIN_TOO_WEAK`.
-    pub const PIN_TOO_WEAK: Self = Self(Code::registered(1354, "PIN_TOO_WEAK"));
+    pub const PIN_TOO_WEAK: Self = Self(Registered::plain(Code::registered(1354, "PIN_TOO_WEAK")));
     /// `WLT-1355` `PIN_USED_BEFORE`.
-    pub const PIN_USED_BEFORE: Self = Self(Code::registered(1355, "PIN_USED_BEFORE"));
+    pub const PIN_USED_BEFORE: Self = Self(Registered::plain(Code::registered(1355, "PIN_USED_BEFORE")));
     /// `WLT-1356` `ENVELOPE_INVALID`.
-    pub const ENVELOPE_INVALID: Self = Self(Code::registered(1356, "ENVELOPE_INVALID"));
+    pub const ENVELOPE_INVALID: Self = Self(Registered::plain(Code::registered(1356, "ENVELOPE_INVALID")));
     /// `WLT-1357` `PIN_NOT_SET`.
-    pub const PIN_NOT_SET: Self = Self(Code::registered(1357, "PIN_NOT_SET"));
+    pub const PIN_NOT_SET: Self = Self(Registered::plain(Code::registered(1357, "PIN_NOT_SET")));
     /// `WLT-1358` `PIN_WRONG`.
-    pub const PIN_WRONG: Self = Self(Code::registered(1358, "PIN_WRONG"));
+    #[must_use]
+    pub const fn pin_wrong(attempts_left: u32) -> Self {
+        Self(Registered::with(Code::registered(1358, "PIN_WRONG"), [Some(("attempts_left", Value::Count(attempts_left))), None, None]))
+    }
     /// `WLT-1359` `PIN_NOT_AVAILABLE`.
-    pub const PIN_NOT_AVAILABLE: Self = Self(Code::registered(1359, "PIN_NOT_AVAILABLE"));
+    pub const PIN_NOT_AVAILABLE: Self = Self(Registered::plain(Code::registered(1359, "PIN_NOT_AVAILABLE")));
     /// `WLT-1360` `BIOMETRICS_CHANGED`.
-    pub const BIOMETRICS_CHANGED: Self = Self(Code::registered(1360, "BIOMETRICS_CHANGED"));
+    pub const BIOMETRICS_CHANGED: Self = Self(Registered::plain(Code::registered(1360, "BIOMETRICS_CHANGED")));
     /// `WLT-1361` `SMS_CODE_WRONG`.
-    pub const SMS_CODE_WRONG: Self = Self(Code::registered(1361, "SMS_CODE_WRONG"));
+    pub const SMS_CODE_WRONG: Self = Self(Registered::plain(Code::registered(1361, "SMS_CODE_WRONG")));
     /// `WLT-1362` `SMS_CODE_NOT_ACCEPTED`.
-    pub const SMS_CODE_NOT_ACCEPTED: Self = Self(Code::registered(1362, "SMS_CODE_NOT_ACCEPTED"));
+    pub const SMS_CODE_NOT_ACCEPTED: Self = Self(Registered::plain(Code::registered(1362, "SMS_CODE_NOT_ACCEPTED")));
     /// `WLT-1363` `FACE_CHECK_FAILED`.
-    pub const FACE_CHECK_FAILED: Self = Self(Code::registered(1363, "FACE_CHECK_FAILED"));
+    pub const FACE_CHECK_FAILED: Self = Self(Registered::plain(Code::registered(1363, "FACE_CHECK_FAILED")));
     /// `WLT-1364` `PASSKEY_INVALID`.
-    pub const PASSKEY_INVALID: Self = Self(Code::registered(1364, "PASSKEY_INVALID"));
+    pub const PASSKEY_INVALID: Self = Self(Registered::plain(Code::registered(1364, "PASSKEY_INVALID")));
     /// `WLT-1365` `PROOF_INVALID`.
-    pub const PROOF_INVALID: Self = Self(Code::registered(1365, "PROOF_INVALID"));
+    pub const PROOF_INVALID: Self = Self(Registered::plain(Code::registered(1365, "PROOF_INVALID")));
     /// `WLT-1366` `PIN_ENTRIES_DIFFER`.
-    pub const PIN_ENTRIES_DIFFER: Self = Self(Code::registered(1366, "PIN_ENTRIES_DIFFER"));
+    pub const PIN_ENTRIES_DIFFER: Self = Self(Registered::plain(Code::registered(1366, "PIN_ENTRIES_DIFFER")));
     /// `WLT-1370` `DEVICE_NOT_TRUSTED`.
-    pub const DEVICE_NOT_TRUSTED: Self = Self(Code::registered(1370, "DEVICE_NOT_TRUSTED"));
+    pub const DEVICE_NOT_TRUSTED: Self = Self(Registered::plain(Code::registered(1370, "DEVICE_NOT_TRUSTED")));
     /// `WLT-1371` `DEVICE_LIMIT`.
-    pub const DEVICE_LIMIT: Self = Self(Code::registered(1371, "DEVICE_LIMIT"));
+    pub const DEVICE_LIMIT: Self = Self(Registered::plain(Code::registered(1371, "DEVICE_LIMIT")));
     /// `WLT-1372` `DEVICE_BLOCKED`.
-    pub const DEVICE_BLOCKED: Self = Self(Code::registered(1372, "DEVICE_BLOCKED"));
+    pub const DEVICE_BLOCKED: Self = Self(Registered::plain(Code::registered(1372, "DEVICE_BLOCKED")));
     /// `WLT-1373` `TOO_MANY_PERSONS`.
-    pub const TOO_MANY_PERSONS: Self = Self(Code::registered(1373, "TOO_MANY_PERSONS"));
+    pub const TOO_MANY_PERSONS: Self = Self(Registered::plain(Code::registered(1373, "TOO_MANY_PERSONS")));
     /// `WLT-1374` `REQUEST_DENIED`.
-    pub const REQUEST_DENIED: Self = Self(Code::registered(1374, "REQUEST_DENIED"));
+    pub const REQUEST_DENIED: Self = Self(Registered::plain(Code::registered(1374, "REQUEST_DENIED")));
     /// `WLT-1375` `REQUEST_UNANSWERED`.
-    pub const REQUEST_UNANSWERED: Self = Self(Code::registered(1375, "REQUEST_UNANSWERED"));
+    pub const REQUEST_UNANSWERED: Self = Self(Registered::plain(Code::registered(1375, "REQUEST_UNANSWERED")));
     /// `WLT-1376` `MORE_PROOF_NEEDED`.
-    pub const MORE_PROOF_NEEDED: Self = Self(Code::registered(1376, "MORE_PROOF_NEEDED"));
+    pub const MORE_PROOF_NEEDED: Self = Self(Registered::plain(Code::registered(1376, "MORE_PROOF_NEEDED")));
     /// `WLT-1380` `SIGNED_OUT`.
-    pub const SIGNED_OUT: Self = Self(Code::registered(1380, "SIGNED_OUT"));
+    pub const SIGNED_OUT: Self = Self(Registered::plain(Code::registered(1380, "SIGNED_OUT")));
     /// `WLT-1381` `SESSION_LOCKED`.
-    pub const SESSION_LOCKED: Self = Self(Code::registered(1381, "SESSION_LOCKED"));
+    pub const SESSION_LOCKED: Self = Self(Registered::plain(Code::registered(1381, "SESSION_LOCKED")));
     /// `WLT-1386` `EXTERNAL_SIGN_IN_FAILED`.
-    pub const EXTERNAL_SIGN_IN_FAILED: Self = Self(Code::registered(1386, "EXTERNAL_SIGN_IN_FAILED"));
+    pub const EXTERNAL_SIGN_IN_FAILED: Self = Self(Registered::plain(Code::registered(1386, "EXTERNAL_SIGN_IN_FAILED")));
     /// `WLT-1387` `EXTERNAL_NOT_LINKED`.
-    pub const EXTERNAL_NOT_LINKED: Self = Self(Code::registered(1387, "EXTERNAL_NOT_LINKED"));
+    pub const EXTERNAL_NOT_LINKED: Self = Self(Registered::plain(Code::registered(1387, "EXTERNAL_NOT_LINKED")));
     /// `WLT-1391` `APPROVAL_USED`.
-    pub const APPROVAL_USED: Self = Self(Code::registered(1391, "APPROVAL_USED"));
+    pub const APPROVAL_USED: Self = Self(Registered::plain(Code::registered(1391, "APPROVAL_USED")));
     /// `WLT-1392` `APPROVAL_EXPIRED`.
-    pub const APPROVAL_EXPIRED: Self = Self(Code::registered(1392, "APPROVAL_EXPIRED"));
+    pub const APPROVAL_EXPIRED: Self = Self(Registered::plain(Code::registered(1392, "APPROVAL_EXPIRED")));
     /// `WLT-1393` `METHOD_NOT_ACCEPTED`.
-    pub const METHOD_NOT_ACCEPTED: Self = Self(Code::registered(1393, "METHOD_NOT_ACCEPTED"));
+    pub const METHOD_NOT_ACCEPTED: Self = Self(Registered::plain(Code::registered(1393, "METHOD_NOT_ACCEPTED")));
     /// `WLT-1395` `COOLING_OFF`.
-    pub const COOLING_OFF: Self = Self(Code::registered(1395, "COOLING_OFF"));
+    pub const COOLING_OFF: Self = Self(Registered::plain(Code::registered(1395, "COOLING_OFF")));
     /// `WLT-1396` `UNDER_REVIEW`.
-    pub const UNDER_REVIEW: Self = Self(Code::registered(1396, "UNDER_REVIEW"));
+    pub const UNDER_REVIEW: Self = Self(Registered::plain(Code::registered(1396, "UNDER_REVIEW")));
     /// `WLT-1397` `PHONE_CHANGE_LIMIT`.
-    pub const PHONE_CHANGE_LIMIT: Self = Self(Code::registered(1397, "PHONE_CHANGE_LIMIT"));
+    pub const PHONE_CHANGE_LIMIT: Self = Self(Registered::plain(Code::registered(1397, "PHONE_CHANGE_LIMIT")));
     /// `WLT-1400` `PAYER_CODE_INVALID`.
-    pub const PAYER_CODE_INVALID: Self = Self(Code::registered(1400, "PAYER_CODE_INVALID"));
+    pub const PAYER_CODE_INVALID: Self = Self(Registered::plain(Code::registered(1400, "PAYER_CODE_INVALID")));
     /// `WLT-1401` `PAYER_CODE_MISMATCH`.
-    pub const PAYER_CODE_MISMATCH: Self = Self(Code::registered(1401, "PAYER_CODE_MISMATCH"));
+    pub const PAYER_CODE_MISMATCH: Self = Self(Registered::plain(Code::registered(1401, "PAYER_CODE_MISMATCH")));
     /// `WLT-1410` `WEB_SIGN_IN_FAILED`.
-    pub const WEB_SIGN_IN_FAILED: Self = Self(Code::registered(1410, "WEB_SIGN_IN_FAILED"));
+    pub const WEB_SIGN_IN_FAILED: Self = Self(Registered::plain(Code::registered(1410, "WEB_SIGN_IN_FAILED")));
     /// `WLT-1420` `RECOVERY_OPEN`.
-    pub const RECOVERY_OPEN: Self = Self(Code::registered(1420, "RECOVERY_OPEN"));
+    pub const RECOVERY_OPEN: Self = Self(Registered::plain(Code::registered(1420, "RECOVERY_OPEN")));
     /// `WLT-1421` `RECOVERY_NOT_POSSIBLE`.
-    pub const RECOVERY_NOT_POSSIBLE: Self = Self(Code::registered(1421, "RECOVERY_NOT_POSSIBLE"));
+    pub const RECOVERY_NOT_POSSIBLE: Self = Self(Registered::plain(Code::registered(1421, "RECOVERY_NOT_POSSIBLE")));
     /// `WLT-1422` `RECOVERY_WAITING`.
-    pub const RECOVERY_WAITING: Self = Self(Code::registered(1422, "RECOVERY_WAITING"));
+    pub const RECOVERY_WAITING: Self = Self(Registered::plain(Code::registered(1422, "RECOVERY_WAITING")));
     /// `WLT-1423` `SAME_PERSON`.
-    pub const SAME_PERSON: Self = Self(Code::registered(1423, "SAME_PERSON"));
+    pub const SAME_PERSON: Self = Self(Registered::plain(Code::registered(1423, "SAME_PERSON")));
     /// `WLT-1424` `PERSON_CODE_INVALID`.
-    pub const PERSON_CODE_INVALID: Self = Self(Code::registered(1424, "PERSON_CODE_INVALID"));
+    pub const PERSON_CODE_INVALID: Self = Self(Registered::plain(Code::registered(1424, "PERSON_CODE_INVALID")));
     /// `WLT-1430` `ACCESS_BLOCKED`.
-    pub const ACCESS_BLOCKED: Self = Self(Code::registered(1430, "ACCESS_BLOCKED"));
+    pub const ACCESS_BLOCKED: Self = Self(Registered::plain(Code::registered(1430, "ACCESS_BLOCKED")));
     /// `WLT-1431` `PIN_IN_DIAL_STRING`.
-    pub const PIN_IN_DIAL_STRING: Self = Self(Code::registered(1431, "PIN_IN_DIAL_STRING"));
+    pub const PIN_IN_DIAL_STRING: Self = Self(Registered::plain(Code::registered(1431, "PIN_IN_DIAL_STRING")));
     /// `WLT-1432` `GUARDIAN_NEEDED`.
-    pub const GUARDIAN_NEEDED: Self = Self(Code::registered(1432, "GUARDIAN_NEEDED"));
+    pub const GUARDIAN_NEEDED: Self = Self(Registered::plain(Code::registered(1432, "GUARDIAN_NEEDED")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::SIGN_IN_FAILED,
-        Self::REFUSED_BY_CHECK,
-        Self::PIN_WAIT,
-        Self::PIN_LOCKED,
-        Self::PIN_TOO_WEAK,
-        Self::PIN_USED_BEFORE,
-        Self::ENVELOPE_INVALID,
-        Self::PIN_NOT_SET,
-        Self::PIN_WRONG,
-        Self::PIN_NOT_AVAILABLE,
-        Self::BIOMETRICS_CHANGED,
-        Self::SMS_CODE_WRONG,
-        Self::SMS_CODE_NOT_ACCEPTED,
-        Self::FACE_CHECK_FAILED,
-        Self::PASSKEY_INVALID,
-        Self::PROOF_INVALID,
-        Self::PIN_ENTRIES_DIFFER,
-        Self::DEVICE_NOT_TRUSTED,
-        Self::DEVICE_LIMIT,
-        Self::DEVICE_BLOCKED,
-        Self::TOO_MANY_PERSONS,
-        Self::REQUEST_DENIED,
-        Self::REQUEST_UNANSWERED,
-        Self::MORE_PROOF_NEEDED,
-        Self::SIGNED_OUT,
-        Self::SESSION_LOCKED,
-        Self::EXTERNAL_SIGN_IN_FAILED,
-        Self::EXTERNAL_NOT_LINKED,
-        Self::APPROVAL_USED,
-        Self::APPROVAL_EXPIRED,
-        Self::METHOD_NOT_ACCEPTED,
-        Self::COOLING_OFF,
-        Self::UNDER_REVIEW,
-        Self::PHONE_CHANGE_LIMIT,
-        Self::PAYER_CODE_INVALID,
-        Self::PAYER_CODE_MISMATCH,
-        Self::WEB_SIGN_IN_FAILED,
-        Self::RECOVERY_OPEN,
-        Self::RECOVERY_NOT_POSSIBLE,
-        Self::RECOVERY_WAITING,
-        Self::SAME_PERSON,
-        Self::PERSON_CODE_INVALID,
-        Self::ACCESS_BLOCKED,
-        Self::PIN_IN_DIAL_STRING,
-        Self::GUARDIAN_NEEDED,
+    pub const ALL: &[Code] = &[
+        Code::registered(1350, "SIGN_IN_FAILED"),
+        Code::registered(1351, "REFUSED_BY_CHECK"),
+        Code::registered(1352, "PIN_WAIT"),
+        Code::registered(1353, "PIN_LOCKED"),
+        Code::registered(1354, "PIN_TOO_WEAK"),
+        Code::registered(1355, "PIN_USED_BEFORE"),
+        Code::registered(1356, "ENVELOPE_INVALID"),
+        Code::registered(1357, "PIN_NOT_SET"),
+        Code::registered(1358, "PIN_WRONG"),
+        Code::registered(1359, "PIN_NOT_AVAILABLE"),
+        Code::registered(1360, "BIOMETRICS_CHANGED"),
+        Code::registered(1361, "SMS_CODE_WRONG"),
+        Code::registered(1362, "SMS_CODE_NOT_ACCEPTED"),
+        Code::registered(1363, "FACE_CHECK_FAILED"),
+        Code::registered(1364, "PASSKEY_INVALID"),
+        Code::registered(1365, "PROOF_INVALID"),
+        Code::registered(1366, "PIN_ENTRIES_DIFFER"),
+        Code::registered(1370, "DEVICE_NOT_TRUSTED"),
+        Code::registered(1371, "DEVICE_LIMIT"),
+        Code::registered(1372, "DEVICE_BLOCKED"),
+        Code::registered(1373, "TOO_MANY_PERSONS"),
+        Code::registered(1374, "REQUEST_DENIED"),
+        Code::registered(1375, "REQUEST_UNANSWERED"),
+        Code::registered(1376, "MORE_PROOF_NEEDED"),
+        Code::registered(1380, "SIGNED_OUT"),
+        Code::registered(1381, "SESSION_LOCKED"),
+        Code::registered(1386, "EXTERNAL_SIGN_IN_FAILED"),
+        Code::registered(1387, "EXTERNAL_NOT_LINKED"),
+        Code::registered(1391, "APPROVAL_USED"),
+        Code::registered(1392, "APPROVAL_EXPIRED"),
+        Code::registered(1393, "METHOD_NOT_ACCEPTED"),
+        Code::registered(1395, "COOLING_OFF"),
+        Code::registered(1396, "UNDER_REVIEW"),
+        Code::registered(1397, "PHONE_CHANGE_LIMIT"),
+        Code::registered(1400, "PAYER_CODE_INVALID"),
+        Code::registered(1401, "PAYER_CODE_MISMATCH"),
+        Code::registered(1410, "WEB_SIGN_IN_FAILED"),
+        Code::registered(1420, "RECOVERY_OPEN"),
+        Code::registered(1421, "RECOVERY_NOT_POSSIBLE"),
+        Code::registered(1422, "RECOVERY_WAITING"),
+        Code::registered(1423, "SAME_PERSON"),
+        Code::registered(1424, "PERSON_CODE_INVALID"),
+        Code::registered(1430, "ACCESS_BLOCKED"),
+        Code::registered(1431, "PIN_IN_DIAL_STRING"),
+        Code::registered(1432, "GUARDIAN_NEEDED"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

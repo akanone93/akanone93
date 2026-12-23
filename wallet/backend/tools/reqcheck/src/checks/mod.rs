@@ -3,12 +3,22 @@
 
 //! The checks of the testing document, one file for each group.
 
+mod breach;
+mod calls;
 mod code;
 mod gate;
 mod layout;
 mod links;
+mod movement;
 mod names;
+mod numbers;
+mod pages;
+mod plan;
+mod rights;
 mod rows;
+mod sides;
+mod standards;
+mod table_of;
 mod words;
 
 use crate::docs::Documents;
@@ -44,6 +54,15 @@ impl Finding {
     }
 }
 
+/// The numbers that the build plan states and that differ from the counted ones.
+#[must_use]
+pub fn plan_numbers(tree: &Tree, docs: &Documents, plan: &crate::plan::Plan) -> Vec<Finding> {
+    let mut found = Vec::new();
+    numbers::check(tree, docs, plan, &mut found);
+    found.sort();
+    found
+}
+
 /// Runs every check and returns the findings sorted by file and line.
 ///
 /// With `strict`, a row that is not `DONE` or `WITHDRAWN` and a scenario without a test
@@ -58,6 +77,17 @@ pub fn run(tree: &Tree, docs: &Documents, evidence: &Evidence, strict: bool) -> 
     layout::check(tree, &mut found);
     words::check(tree, &mut found);
     gate::check(docs, evidence, strict, &mut found);
+    let plan = crate::plan::read(tree);
+    sides::check(tree, docs, &plan, &mut found);
+    plan::check(tree, docs, &plan, &mut found);
+    numbers::check(tree, docs, &plan, &mut found);
+    standards::check(tree, docs, strict, &mut found);
+    breach::check(tree, evidence, strict, &mut found);
+    movement::check(tree, docs, strict, &mut found);
+    let rights = rights::Rights::read(tree);
+    rights::check(tree, docs, &rights, &mut found);
+    pages::check(tree, &rights, &mut found);
+    calls::check(tree, &mut found);
     found.sort();
     found.dedup();
     found

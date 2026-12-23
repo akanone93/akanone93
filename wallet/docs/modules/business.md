@@ -538,7 +538,8 @@ All rules whose conditions match are combined: the required total is the largest
 | `business.AcceptInvitation` | `customer` | Join a company | `approve` |
 | `business.TryRules` | `business` | What proposed rules would have asked for, and who could release money under them | `session` |
 | `business.SetRules` | `business` | Propose approval rules | `approve+` |
-| `business.DecideChange`, `WithdrawChange` | `business` | Second administrator, or owner during the wait | `approve+`, `session` to refuse or withdraw |
+| `business.DecideChange` | `business` | Second administrator, or owner during the wait | `approve+`, `session` to refuse |
+| `business.WithdrawChange` | `business` | Withdraw an own change | `session` |
 | `business.PreparePayment` | `business` | Resolve rules and supplier, return a quote | `session` |
 | `business.ListWaiting` | `business` | Orders that wait for this person | `session` |
 | `business.ListOrders`, `GetOrder` | `business`, `staff` | Orders with content, votes and comments; for staff with masked names | `session`, `permission` |

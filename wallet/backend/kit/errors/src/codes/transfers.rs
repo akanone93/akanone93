@@ -5,13 +5,13 @@
 
 //! Codes of `transfers`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `transfers`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Transfers(Code);
+/// A code of `transfers`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Transfers(Registered);
 
-impl From<Transfers> for Code {
+impl From<Transfers> for Registered {
     fn from(code: Transfers) -> Self {
         code.0
     }
@@ -20,76 +20,82 @@ impl From<Transfers> for Code {
 #[rustfmt::skip]
 impl Transfers {
     /// `WLT-1800` `RECEIVER_NOT_REACHABLE`.
-    pub const RECEIVER_NOT_REACHABLE: Self = Self(Code::registered(1800, "RECEIVER_NOT_REACHABLE"));
+    pub const RECEIVER_NOT_REACHABLE: Self = Self(Registered::plain(Code::registered(1800, "RECEIVER_NOT_REACHABLE")));
     /// `WLT-1801` `ACCOUNT_NUMBER_INVALID`.
-    pub const ACCOUNT_NUMBER_INVALID: Self = Self(Code::registered(1801, "ACCOUNT_NUMBER_INVALID"));
+    pub const ACCOUNT_NUMBER_INVALID: Self = Self(Registered::plain(Code::registered(1801, "ACCOUNT_NUMBER_INVALID")));
     /// `WLT-1802` `TOO_MANY_LOOKUPS`.
-    pub const TOO_MANY_LOOKUPS: Self = Self(Code::registered(1802, "TOO_MANY_LOOKUPS"));
+    pub const TOO_MANY_LOOKUPS: Self = Self(Registered::plain(Code::registered(1802, "TOO_MANY_LOOKUPS")));
     /// `WLT-1803` `CODE_NOT_SUPPORTED`.
-    pub const CODE_NOT_SUPPORTED: Self = Self(Code::registered(1803, "CODE_NOT_SUPPORTED"));
+    pub const CODE_NOT_SUPPORTED: Self = Self(Registered::plain(Code::registered(1803, "CODE_NOT_SUPPORTED")));
     /// `WLT-1804` `NAME_CONFIRMATION_NEEDED`.
-    pub const NAME_CONFIRMATION_NEEDED: Self = Self(Code::registered(1804, "NAME_CONFIRMATION_NEEDED"));
+    pub const NAME_CONFIRMATION_NEEDED: Self = Self(Registered::plain(Code::registered(1804, "NAME_CONFIRMATION_NEEDED")));
     /// `WLT-1805` `NAME_CHECK_UNAVAILABLE`.
-    pub const NAME_CHECK_UNAVAILABLE: Self = Self(Code::registered(1805, "NAME_CHECK_UNAVAILABLE"));
+    pub const NAME_CHECK_UNAVAILABLE: Self = Self(Registered::plain(Code::registered(1805, "NAME_CHECK_UNAVAILABLE")));
     /// `WLT-1806` `PAYEE_NOT_USABLE`.
-    pub const PAYEE_NOT_USABLE: Self = Self(Code::registered(1806, "PAYEE_NOT_USABLE"));
+    pub const PAYEE_NOT_USABLE: Self = Self(Registered::plain(Code::registered(1806, "PAYEE_NOT_USABLE")));
     /// `WLT-1807` `CLAIM_NOT_OPEN`.
-    pub const CLAIM_NOT_OPEN: Self = Self(Code::registered(1807, "CLAIM_NOT_OPEN"));
+    pub const CLAIM_NOT_OPEN: Self = Self(Registered::plain(Code::registered(1807, "CLAIM_NOT_OPEN")));
     /// `WLT-1808` `INSTANT_SWITCHED_OFF`.
-    pub const INSTANT_SWITCHED_OFF: Self = Self(Code::registered(1808, "INSTANT_SWITCHED_OFF"));
+    pub const INSTANT_SWITCHED_OFF: Self = Self(Registered::plain(Code::registered(1808, "INSTANT_SWITCHED_OFF")));
     /// `WLT-1810` `CORRIDOR_NOT_AVAILABLE`.
-    pub const CORRIDOR_NOT_AVAILABLE: Self = Self(Code::registered(1810, "CORRIDOR_NOT_AVAILABLE"));
+    pub const CORRIDOR_NOT_AVAILABLE: Self = Self(Registered::plain(Code::registered(1810, "CORRIDOR_NOT_AVAILABLE")));
     /// `WLT-1811` `SENDER_RECEIVER_DATA_MISSING`.
-    pub const SENDER_RECEIVER_DATA_MISSING: Self = Self(Code::registered(1811, "SENDER_RECEIVER_DATA_MISSING"));
+    pub const SENDER_RECEIVER_DATA_MISSING: Self = Self(Registered::plain(Code::registered(1811, "SENDER_RECEIVER_DATA_MISSING")));
     /// `WLT-1812` `ALREADY_PAID_OUT`.
-    pub const ALREADY_PAID_OUT: Self = Self(Code::registered(1812, "ALREADY_PAID_OUT"));
+    pub const ALREADY_PAID_OUT: Self = Self(Registered::plain(Code::registered(1812, "ALREADY_PAID_OUT")));
     /// `WLT-1820` `SCHEDULE_APPROVAL_NEEDED`.
-    pub const SCHEDULE_APPROVAL_NEEDED: Self = Self(Code::registered(1820, "SCHEDULE_APPROVAL_NEEDED"));
+    pub const SCHEDULE_APPROVAL_NEEDED: Self = Self(Registered::plain(Code::registered(1820, "SCHEDULE_APPROVAL_NEEDED")));
     /// `WLT-1821` `RUN_ALREADY_SENT`.
-    pub const RUN_ALREADY_SENT: Self = Self(Code::registered(1821, "RUN_ALREADY_SENT"));
+    pub const RUN_ALREADY_SENT: Self = Self(Registered::plain(Code::registered(1821, "RUN_ALREADY_SENT")));
     /// `WLT-1822` `SCHEDULE_INVALID`.
-    pub const SCHEDULE_INVALID: Self = Self(Code::registered(1822, "SCHEDULE_INVALID"));
+    pub const SCHEDULE_INVALID: Self = Self(Registered::plain(Code::registered(1822, "SCHEDULE_INVALID")));
     /// `WLT-1830` `REQUEST_NOT_OPEN`.
-    pub const REQUEST_NOT_OPEN: Self = Self(Code::registered(1830, "REQUEST_NOT_OPEN"));
+    pub const REQUEST_NOT_OPEN: Self = Self(Registered::plain(Code::registered(1830, "REQUEST_NOT_OPEN")));
     /// `WLT-1831` `REQUEST_BEING_PAID`.
-    pub const REQUEST_BEING_PAID: Self = Self(Code::registered(1831, "REQUEST_BEING_PAID"));
+    pub const REQUEST_BEING_PAID: Self = Self(Registered::plain(Code::registered(1831, "REQUEST_BEING_PAID")));
     /// `WLT-1832` `REQUEST_LIMIT`.
-    pub const REQUEST_LIMIT: Self = Self(Code::registered(1832, "REQUEST_LIMIT"));
+    pub const REQUEST_LIMIT: Self = Self(Registered::plain(Code::registered(1832, "REQUEST_LIMIT")));
     /// `WLT-1833` `REMINDER_LIMIT`.
-    pub const REMINDER_LIMIT: Self = Self(Code::registered(1833, "REMINDER_LIMIT"));
+    pub const REMINDER_LIMIT: Self = Self(Registered::plain(Code::registered(1833, "REMINDER_LIMIT")));
     /// `WLT-1834` `SPLIT_INVALID`.
-    pub const SPLIT_INVALID: Self = Self(Code::registered(1834, "SPLIT_INVALID"));
+    pub const SPLIT_INVALID: Self = Self(Registered::plain(Code::registered(1834, "SPLIT_INVALID")));
     /// `WLT-1840` `RETURN_EXCEEDS_RECEIVED`.
-    pub const RETURN_EXCEEDS_RECEIVED: Self = Self(Code::registered(1840, "RETURN_EXCEEDS_RECEIVED"));
+    pub const RETURN_EXCEEDS_RECEIVED: Self = Self(Registered::plain(Code::registered(1840, "RETURN_EXCEEDS_RECEIVED")));
     /// `WLT-1841` `RECALL_NOT_POSSIBLE`.
-    pub const RECALL_NOT_POSSIBLE: Self = Self(Code::registered(1841, "RECALL_NOT_POSSIBLE"));
+    pub const RECALL_NOT_POSSIBLE: Self = Self(Registered::plain(Code::registered(1841, "RECALL_NOT_POSSIBLE")));
     /// `WLT-1842` `NOTE_TOO_LONG`.
-    pub const NOTE_TOO_LONG: Self = Self(Code::registered(1842, "NOTE_TOO_LONG"));
+    pub const NOTE_TOO_LONG: Self = Self(Registered::plain(Code::registered(1842, "NOTE_TOO_LONG")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::RECEIVER_NOT_REACHABLE,
-        Self::ACCOUNT_NUMBER_INVALID,
-        Self::TOO_MANY_LOOKUPS,
-        Self::CODE_NOT_SUPPORTED,
-        Self::NAME_CONFIRMATION_NEEDED,
-        Self::NAME_CHECK_UNAVAILABLE,
-        Self::PAYEE_NOT_USABLE,
-        Self::CLAIM_NOT_OPEN,
-        Self::INSTANT_SWITCHED_OFF,
-        Self::CORRIDOR_NOT_AVAILABLE,
-        Self::SENDER_RECEIVER_DATA_MISSING,
-        Self::ALREADY_PAID_OUT,
-        Self::SCHEDULE_APPROVAL_NEEDED,
-        Self::RUN_ALREADY_SENT,
-        Self::SCHEDULE_INVALID,
-        Self::REQUEST_NOT_OPEN,
-        Self::REQUEST_BEING_PAID,
-        Self::REQUEST_LIMIT,
-        Self::REMINDER_LIMIT,
-        Self::SPLIT_INVALID,
-        Self::RETURN_EXCEEDS_RECEIVED,
-        Self::RECALL_NOT_POSSIBLE,
-        Self::NOTE_TOO_LONG,
+    pub const ALL: &[Code] = &[
+        Code::registered(1800, "RECEIVER_NOT_REACHABLE"),
+        Code::registered(1801, "ACCOUNT_NUMBER_INVALID"),
+        Code::registered(1802, "TOO_MANY_LOOKUPS"),
+        Code::registered(1803, "CODE_NOT_SUPPORTED"),
+        Code::registered(1804, "NAME_CONFIRMATION_NEEDED"),
+        Code::registered(1805, "NAME_CHECK_UNAVAILABLE"),
+        Code::registered(1806, "PAYEE_NOT_USABLE"),
+        Code::registered(1807, "CLAIM_NOT_OPEN"),
+        Code::registered(1808, "INSTANT_SWITCHED_OFF"),
+        Code::registered(1810, "CORRIDOR_NOT_AVAILABLE"),
+        Code::registered(1811, "SENDER_RECEIVER_DATA_MISSING"),
+        Code::registered(1812, "ALREADY_PAID_OUT"),
+        Code::registered(1820, "SCHEDULE_APPROVAL_NEEDED"),
+        Code::registered(1821, "RUN_ALREADY_SENT"),
+        Code::registered(1822, "SCHEDULE_INVALID"),
+        Code::registered(1830, "REQUEST_NOT_OPEN"),
+        Code::registered(1831, "REQUEST_BEING_PAID"),
+        Code::registered(1832, "REQUEST_LIMIT"),
+        Code::registered(1833, "REMINDER_LIMIT"),
+        Code::registered(1834, "SPLIT_INVALID"),
+        Code::registered(1840, "RETURN_EXCEEDS_RECEIVED"),
+        Code::registered(1841, "RECALL_NOT_POSSIBLE"),
+        Code::registered(1842, "NOTE_TOO_LONG"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

@@ -3,23 +3,66 @@
 
 //! The three results of a call to another system.
 
-use crate::{Failure, Retry};
+use core::error::Error;
+use core::fmt;
 
-/// A failure whose effect is not known. It never advises a repeat: the state must be read.
-#[derive(Debug)]
-pub struct Unresolved(Failure);
+use kit_ids::MovementId;
+
+use crate::{Code, Failure, UnknownCode};
+
+/// Money may have moved, and it is not known whether it did. The caller gets the movement and
+/// has to read its state. It is no `Error` and turns into no [`Failure`], so that it cannot
+/// leave a program as a refusal; [`crate::Outward::unresolved`] is its only way out.
+pub struct Unresolved {
+    code: UnknownCode,
+    movement: MovementId,
+    cause: Option<Box<dyn Error + Send + Sync + 'static>>,
+}
 
 impl Unresolved {
-    /// Wraps a failure and sets its advice to `no`.
+    /// The unknown outcome of this movement.
     #[must_use]
-    pub fn new(failure: Failure) -> Self {
-        Self(failure.with_retry(Retry::No))
+    pub fn new(code: UnknownCode, movement: MovementId) -> Self {
+        Self {
+            code,
+            movement,
+            cause: None,
+        }
     }
 
-    /// The failure to report.
+    /// Adds the cause for the log.
     #[must_use]
-    pub fn failure(&self) -> &Failure {
-        &self.0
+    pub fn with_cause(mut self, cause: impl Error + Send + Sync + 'static) -> Self {
+        self.cause = Some(Box::new(cause));
+        self
+    }
+
+    /// The registered code.
+    #[must_use]
+    pub fn code(&self) -> Code {
+        self.code.code()
+    }
+
+    /// The movement whose state must be read.
+    #[must_use]
+    pub fn movement(&self) -> MovementId {
+        self.movement
+    }
+
+    /// The cause, for the log only.
+    #[must_use]
+    pub fn log_cause(&self) -> Option<&(dyn Error + Send + Sync + 'static)> {
+        self.cause.as_deref()
+    }
+}
+
+impl fmt::Debug for Unresolved {
+    /// Leaves out the cause.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Unresolved")
+            .field("code", &format_args!("{}", self.code()))
+            .field("movement", &format_args!("{}", self.movement))
+            .finish_non_exhaustive()
     }
 }
 
@@ -36,11 +79,6 @@ pub enum Outcome<T> {
 }
 
 impl<T> Outcome<T> {
-    /// An unknown result because of this failure.
-    pub fn unknown(failure: Failure) -> Self {
-        Self::Unknown(Unresolved::new(failure))
-    }
-
     /// Changes the value of a done call and keeps the two other results as they are.
     pub fn map<U>(self, change: impl FnOnce(T) -> U) -> Outcome<U> {
         match self {

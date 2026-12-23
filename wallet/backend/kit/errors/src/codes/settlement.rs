@@ -5,13 +5,13 @@
 
 //! Codes of `settlement`.
 
-use crate::Code;
+use crate::{Code, Registered};
 
-/// A code of `settlement`; only the constants below exist.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Settlement(Code);
+/// A code of `settlement`; only the constants and functions below make one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Settlement(Registered);
 
-impl From<Settlement> for Code {
+impl From<Settlement> for Registered {
     fn from(code: Settlement) -> Self {
         code.0
     }
@@ -20,52 +20,58 @@ impl From<Settlement> for Code {
 #[rustfmt::skip]
 impl Settlement {
     /// `WLT-1250` `BATCH_STATE`.
-    pub const BATCH_STATE: Self = Self(Code::registered(1250, "BATCH_STATE"));
+    pub const BATCH_STATE: Self = Self(Registered::plain(Code::registered(1250, "BATCH_STATE")));
     /// `WLT-1251` `NOTHING_TO_PAY`.
-    pub const NOTHING_TO_PAY: Self = Self(Code::registered(1251, "NOTHING_TO_PAY"));
+    pub const NOTHING_TO_PAY: Self = Self(Registered::plain(Code::registered(1251, "NOTHING_TO_PAY")));
     /// `WLT-1252` `PAYOUT_ACCOUNT_MISSING`.
-    pub const PAYOUT_ACCOUNT_MISSING: Self = Self(Code::registered(1252, "PAYOUT_ACCOUNT_MISSING"));
+    pub const PAYOUT_ACCOUNT_MISSING: Self = Self(Registered::plain(Code::registered(1252, "PAYOUT_ACCOUNT_MISSING")));
     /// `WLT-1253` `PAYOUT_ACCOUNT_WAITING`.
-    pub const PAYOUT_ACCOUNT_WAITING: Self = Self(Code::registered(1253, "PAYOUT_ACCOUNT_WAITING"));
+    pub const PAYOUT_ACCOUNT_WAITING: Self = Self(Registered::plain(Code::registered(1253, "PAYOUT_ACCOUNT_WAITING")));
     /// `WLT-1254` `INSTANT_NOT_OFFERED`.
-    pub const INSTANT_NOT_OFFERED: Self = Self(Code::registered(1254, "INSTANT_NOT_OFFERED"));
+    pub const INSTANT_NOT_OFFERED: Self = Self(Registered::plain(Code::registered(1254, "INSTANT_NOT_OFFERED")));
     /// `WLT-1255` `BATCH_HELD`.
-    pub const BATCH_HELD: Self = Self(Code::registered(1255, "BATCH_HELD"));
+    pub const BATCH_HELD: Self = Self(Registered::plain(Code::registered(1255, "BATCH_HELD")));
     /// `WLT-1256` `AGREEMENT_INVALID`.
-    pub const AGREEMENT_INVALID: Self = Self(Code::registered(1256, "AGREEMENT_INVALID"));
+    pub const AGREEMENT_INVALID: Self = Self(Registered::plain(Code::registered(1256, "AGREEMENT_INVALID")));
     /// `WLT-1257` `STATEMENT_GAP`.
-    pub const STATEMENT_GAP: Self = Self(Code::registered(1257, "STATEMENT_GAP"));
+    pub const STATEMENT_GAP: Self = Self(Registered::plain(Code::registered(1257, "STATEMENT_GAP")));
     /// `WLT-1258` `STATEMENT_NOT_SIGNED`.
-    pub const STATEMENT_NOT_SIGNED: Self = Self(Code::registered(1258, "STATEMENT_NOT_SIGNED"));
+    pub const STATEMENT_NOT_SIGNED: Self = Self(Registered::plain(Code::registered(1258, "STATEMENT_NOT_SIGNED")));
     /// `WLT-1259` `RESOLUTION_NOT_ALLOWED`.
-    pub const RESOLUTION_NOT_ALLOWED: Self = Self(Code::registered(1259, "RESOLUTION_NOT_ALLOWED"));
+    pub const RESOLUTION_NOT_ALLOWED: Self = Self(Registered::plain(Code::registered(1259, "RESOLUTION_NOT_ALLOWED")));
     /// `WLT-1260` `EVIDENCE_MISSING`.
-    pub const EVIDENCE_MISSING: Self = Self(Code::registered(1260, "EVIDENCE_MISSING"));
+    pub const EVIDENCE_MISSING: Self = Self(Registered::plain(Code::registered(1260, "EVIDENCE_MISSING")));
     /// `WLT-1261` `EXCEPTION_DECIDED`.
-    pub const EXCEPTION_DECIDED: Self = Self(Code::registered(1261, "EXCEPTION_DECIDED"));
+    pub const EXCEPTION_DECIDED: Self = Self(Registered::plain(Code::registered(1261, "EXCEPTION_DECIDED")));
     /// `WLT-1262` `COUNTERPARTY_CUT_OFF`.
-    pub const COUNTERPARTY_CUT_OFF: Self = Self(Code::registered(1262, "COUNTERPARTY_CUT_OFF"));
+    pub const COUNTERPARTY_CUT_OFF: Self = Self(Registered::plain(Code::registered(1262, "COUNTERPARTY_CUT_OFF")));
     /// `WLT-1263` `OWN_MONEY_EXCEEDED`.
-    pub const OWN_MONEY_EXCEEDED: Self = Self(Code::registered(1263, "OWN_MONEY_EXCEEDED"));
+    pub const OWN_MONEY_EXCEEDED: Self = Self(Registered::plain(Code::registered(1263, "OWN_MONEY_EXCEEDED")));
     /// `WLT-1264` `DESTINATION_NOT_REGISTERED`.
-    pub const DESTINATION_NOT_REGISTERED: Self = Self(Code::registered(1264, "DESTINATION_NOT_REGISTERED"));
+    pub const DESTINATION_NOT_REGISTERED: Self = Self(Registered::plain(Code::registered(1264, "DESTINATION_NOT_REGISTERED")));
 
     /// Every code of the module, by number.
-    pub const ALL: &[Self] = &[
-        Self::BATCH_STATE,
-        Self::NOTHING_TO_PAY,
-        Self::PAYOUT_ACCOUNT_MISSING,
-        Self::PAYOUT_ACCOUNT_WAITING,
-        Self::INSTANT_NOT_OFFERED,
-        Self::BATCH_HELD,
-        Self::AGREEMENT_INVALID,
-        Self::STATEMENT_GAP,
-        Self::STATEMENT_NOT_SIGNED,
-        Self::RESOLUTION_NOT_ALLOWED,
-        Self::EVIDENCE_MISSING,
-        Self::EXCEPTION_DECIDED,
-        Self::COUNTERPARTY_CUT_OFF,
-        Self::OWN_MONEY_EXCEEDED,
-        Self::DESTINATION_NOT_REGISTERED,
+    pub const ALL: &[Code] = &[
+        Code::registered(1250, "BATCH_STATE"),
+        Code::registered(1251, "NOTHING_TO_PAY"),
+        Code::registered(1252, "PAYOUT_ACCOUNT_MISSING"),
+        Code::registered(1253, "PAYOUT_ACCOUNT_WAITING"),
+        Code::registered(1254, "INSTANT_NOT_OFFERED"),
+        Code::registered(1255, "BATCH_HELD"),
+        Code::registered(1256, "AGREEMENT_INVALID"),
+        Code::registered(1257, "STATEMENT_GAP"),
+        Code::registered(1258, "STATEMENT_NOT_SIGNED"),
+        Code::registered(1259, "RESOLUTION_NOT_ALLOWED"),
+        Code::registered(1260, "EVIDENCE_MISSING"),
+        Code::registered(1261, "EXCEPTION_DECIDED"),
+        Code::registered(1262, "COUNTERPARTY_CUT_OFF"),
+        Code::registered(1263, "OWN_MONEY_EXCEEDED"),
+        Code::registered(1264, "DESTINATION_NOT_REGISTERED"),
     ];
+
+    /// The code without its values.
+    #[must_use]
+    pub const fn code(self) -> Code {
+        self.0.code()
+    }
 }

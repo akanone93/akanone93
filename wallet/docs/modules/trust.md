@@ -344,16 +344,19 @@ All conditions must hold: the payment was completed within `trust.keepWindow`; i
 | `trust.GetEmergencyStop` | `customer`, `business`, `staff` | State, steps, signed order | `session`, `permission` |
 | `trust.KeepStop` | `customer`, `business` | End a running lift, or undo within `trust.undoTime` | `none`, `approve` for the undo |
 | `trust.LiftEmergencyStop` | `customer`, `business`, `staff` | Lift | `approve+`, `four-eyes+reason` |
-| `trust.CreateStopCode`, `EndStopCode` | `customer` | New stop code, shown once; end it | `approve`, `session` |
+| `trust.CreateStopCode` | `customer` | New stop code, shown once | `approve` |
+| `trust.EndStopCode` | `customer` | End the stop code | `session` |
 | `trust.GetProtection` | `customer`, `business`, `staff` | Stop, trusted persons, choice for first payments; for staff also the answers to warnings | `session`, `permission` |
 | `trust.SetProtection` | `customer`, `business` | Choose for first payments | `session`, `approve+` when looser |
 | `trust.InviteTrustedPerson`, `RemoveTrustedPerson` | `customer` | Name, change or remove a trusted person | `approve+` |
-| `trust.AnswerInvitation`, `Resign` | `customer` | The trusted person accepts, declines, resigns | `approve`, `session` |
+| `trust.AnswerInvitation` | `customer` | The trusted person accepts or declines | `approve` |
+| `trust.Resign` | `customer` | The trusted person resigns | `session` |
 | `trust.GetWarning`, `AnswerWarning` | `customer`, `agent`, `business` | Codes and notices for a quote; answer | `session` |
 | `trust.ReportFraud`, `AddToReport`, `WithdrawReport` | `customer`, `business`, `agent`, `merchant` | Report, later facts, withdrawal | `session`, `approve` to keep an amount |
 | `trust.GetReport`, `ListReports` | `customer`, `business`, `agent`, `merchant`, `staff` | State with steps | `session`, `permission` |
 | `trust.ReportFor` | `staff` | Report for a caller or visitor | `permission+reason` |
-| `trust.PublishFraudNotice`, `EndFraudNotice` | `staff` | Notice about a current fraud | `four-eyes`, `permission+reason` |
+| `trust.PublishFraudNotice` | `staff` | Notice about a current fraud | `four-eyes` |
+| `trust.EndFraudNotice` | `staff` | End the notice | `permission+reason` |
 | `trust.GetWarningReport` | `staff` | Effect of warnings | `permission` |
 | `trust.ListObligations`, `CloseAll` | `system` | `ClosureParticipant` | `none` |
 

@@ -10,56 +10,80 @@
       "reason": "DEFINITION_INVALID",
       "when": "A definition fails its checks",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2551",
       "reason": "DATA_NOT_CURRENT",
       "when": "A data set is older than its limit",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2552",
       "reason": "DAY_NOT_CLOSED",
       "when": "A covered business day is open",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2553",
       "reason": "REPORT_NOT_PERMITTED",
       "when": "Missing right for report or column",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2554",
       "reason": "CHECK_RULE_FAILED",
       "when": "A regulatory check failed",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2555",
       "reason": "GL_MAPPING_INCOMPLETE",
       "when": "Missing mapping or control sum differs",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2556",
       "reason": "FILE_EXPIRED",
       "when": "The file has expired",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     },
     {
       "code": "WLT-2557",
       "reason": "SUBMISSION_STATE",
       "when": "Approval or sending not possible in this state",
       "customer": null,
-      "note": "(staff)"
+      "note": "(staff)",
+      "described": false,
+      "values": [],
+      "alarm": false
     }
   ]
 }

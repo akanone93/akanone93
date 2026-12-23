@@ -331,7 +331,7 @@ sequenceDiagram
 | `config.Promote` | `staff` | Move a release from `test` to `live` | `four-eyes+reason` |
 | `config.Rollback` | `staff` | New release with earlier content | `four-eyes+reason` |
 | `config.Export`, `Import`, `CompareFiles` | `staff`, `system` | Files for version control | `permission` |
-| `config.SetFeature` | `staff` | Off at once; on after a second person | `permission+reason`, `four-eyes+reason` |
+| `config.SetFeature` | `staff` | Off at once; on after a second person | `permission+reason`, `four-eyes+reason` to switch on |
 | `config.AnnounceMaintenance`, `EndMaintenance` | `staff` | Notices | `permission+reason` |
 | `config.SetInstitutionStatus` | `staff` | Move through §3.3 | `four-eyes+reason` |
 | `config.GetInstitution` | `staff` | State and checklist of the institution, features with their switches, notices, business calendar | `permission` |

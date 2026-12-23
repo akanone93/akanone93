@@ -10,7 +10,9 @@ Every failure of an operation is returned in one form. ConnectRPC carries it as 
 | `reason` | Stable name in capitals, for tests, logs and people who read them. Two modules may use the same name under their own codes |
 | `message_key` | Key of the text for the person, translated in the plugin or portal |
 | `message_args` | Values for the text, such as the remaining limit. Never personal data |
-| `retry` | `no`, `after` (with `retry_after`), or `new_intention` (a new key is needed) |
+| `retry` | `no`, `after` (with `retry_after`), `new_intention` (a new key is needed), or `read_state` (with `movement_id` or `record_id`) |
+| `movement_id` | Only with retry `read_state`: the movement whose state must be read |
+| `record_id` | As `movement_id`, for a step outside that belongs to no movement, for example a change of a card |
 | `next_step` | Optional route or action that helps, for example `security/limits` |
 | `trace_id` | For support |
 
@@ -27,6 +29,7 @@ A developer message in English is added only in the environment `test`.
 | 409 | `aborted`, `already_exists` | Version conflict, duplicate |
 | 422 | `failed_precondition` | Understood, but refused by a rule: funds, limits, state |
 | 429 | `resource_exhausted` | Too many requests |
+| 500 | `internal` | A fault of the program. Nothing about its cause leaves the part |
 | 503 | `unavailable` | A dependency is not available; nothing was changed |
 | 504 | `deadline_exceeded` | No answer in time; the state must be read again |
 
@@ -61,6 +64,8 @@ A developer message in English is added only in the environment `test`.
 | `ARC-060` | Every error **MUST** come from one registry in code, generated into a reference page and into the Dart and TypeScript clients. An unregistered code **MUST** fail the build. | U, C | Medium | WIP |
 | `ARC-061` | Every error that a customer can meet **MUST** have a text in every language of the institution, with a next step. | U | Medium | SPEC |
 | `ARC-062` | An operation **MUST NOT** reveal whether a person, phone number, account or document exists to a caller who is not entitled to know it: the answer and its duration **MUST** be the same in both cases. | S | High | SPEC |
-| `ARC-063` | An error returned after money may have moved **MUST** carry the movement ID and **MUST** tell the caller to read its state. | F | High | SPEC |
+| `ARC-063` | An error returned after money may have moved **MUST** carry the movement ID and **MUST** tell the caller to read its state. | F | High | WIP |
+
+A code whose table says `— (alarm)` never leaves the part by its name: a person receives `WLT-0012`, a program `WLT-0003`. `WLT-2659` and `WLT-2662` keep their names, because they tell a person only what to do next with the own phone.
 
 Errors of a module are listed in the module's file, within its range in [../module-map.md](../module-map.md).
