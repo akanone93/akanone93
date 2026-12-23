@@ -27,7 +27,7 @@ impl Clock for SystemClock {
         reason = "the one wrapper of the system clock"
     )]
     fn now(&self) -> Instant {
-        Instant::from_timestamp(jiff::Timestamp::now())
+        Instant::from(jiff::Timestamp::now())
     }
 }
 
@@ -82,7 +82,7 @@ impl Clock for FixedClock {
         let millis = self.0.load(std::sync::atomic::Ordering::SeqCst);
         // Only values of real instants are ever stored.
         Instant::from_unix_millis(millis)
-            .unwrap_or_else(|_| Instant::from_timestamp(jiff::Timestamp::UNIX_EPOCH))
+            .unwrap_or_else(|_| Instant::from(jiff::Timestamp::UNIX_EPOCH))
     }
 }
 
