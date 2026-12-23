@@ -75,6 +75,61 @@ final Map<String, Object?> _lifecyclePage = {
   },
 };
 
+/// A page whose closing step reads the page's own state, as it was last.
+final Map<String, Object?> _closingPage = {
+  'id': _uuid(11),
+  'key': 'closing',
+  'kind': 'page',
+  'pageKind': 'screen',
+  'route': 'closing',
+  'schemaVersion': '1.0.0',
+  'title': 'closing',
+  'state': [
+    {'id': _uuid(12), 'name': 'dark', 'type': 'bool', 'default': false},
+  ],
+  'lifecycle': {
+    'onInit': {
+      'steps': [
+        {
+          'id': 'choose',
+          'action': 'setState',
+          'input': {'path': 'page.dark', 'value': true},
+        },
+      ],
+    },
+    'onDispose': {
+      'steps': [
+        {
+          'id': 'which',
+          'action': 'condition',
+          'input': {
+            'when': {r'$expr': 'page.dark'},
+          },
+          'branches': {'then': 'turn'},
+        },
+        {
+          'id': 'turn',
+          'action': 'setThemeMode',
+          'input': {'mode': 'dark'},
+        },
+      ],
+    },
+  },
+  'root': {
+    'id': _uuid(13),
+    'type': 'Scaffold',
+    'slots': {
+      'body': {
+        'id': _uuid(14),
+        'type': 'Text',
+        'props': {
+          'data': {r'$expr': 'page.dark ? "then dark" : "then light"'},
+        },
+      },
+    },
+  },
+};
+
 void main() {
   late Harness h;
   setUp(() async => h = await Harness.create());
@@ -132,6 +187,50 @@ void main() {
         isEmpty,
       );
       expect(find.text('resumed 1'), findsOneWidget, reason: 'once');
+    },
+  );
+
+  testWidgets(
+    'a page that closes runs its onDispose steps with its last values [ACT-002] (E-A-L21)',
+    (tester) async {
+      final bundles = await tester.runAsync(
+        () => compileDocuments(
+          'widgets',
+          (dir) => addPage(dir, 'gallery', _closingPage),
+        ),
+      );
+      await tester.runAsync(
+        () => h.startFrom(bundles!['']!, {
+          'gallery': bundles['gallery']!,
+        }, themeSource: PluxThemeSource.plux),
+      );
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        PluxScope(
+          child: MaterialApp(
+            navigatorKey: navigator,
+            home: const Text('first'),
+          ),
+        ),
+      );
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => const PluxView('closing')),
+      );
+      await settle(tester);
+      await tester.pumpAndSettle();
+      expect(find.text('then dark'), findsOneWidget);
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(
+        h.errors.where((e) => e.code != PluxErrorCode.syncFailed),
+        isEmpty,
+      );
+      expect(
+        Plux.container.read(environmentProvider).themeMode,
+        ThemeMode.dark,
+      );
     },
   );
 }

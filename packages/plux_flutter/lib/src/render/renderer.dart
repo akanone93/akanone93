@@ -2031,6 +2031,10 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
   void dispose() {
     final page = _pageActions;
     if (page != null) {
+      // The onDispose steps run on after the page and its state are gone, so
+      // they see the page's values as they were last (ACT-002).
+      final last = _roots();
+      _roots = () => last;
       page.dispose();
     } else {
       _actions?.dispose();
@@ -2119,9 +2123,13 @@ final class _PluxPageViewState extends ConsumerState<PluxPageView>
     if (previous != null && _builtFrom!.same(inputs)) return previous;
     Map<String, Object?> roots() => {
       _component ? 'props' : 'params': _params,
-      _component ? 'component' : 'page': ref.read(pageStateProvider(_instance)),
-      'app': ref.read(appStateProvider),
-      'plugin': ref.read(pluginStateProvider(widget.page.plugin)),
+      // Through the container: a page that closes reads them once more, when
+      // its `ref` may not be used any longer.
+      _component ? 'component' : 'page': _container.read(
+        pageStateProvider(_instance),
+      ),
+      'app': _container.read(appStateProvider),
+      'plugin': _container.read(pluginStateProvider(widget.page.plugin)),
       'device': _device.value,
       // Read on every evaluation: user.authenticated is the host's answer
       // at that moment (ADR-0040).
