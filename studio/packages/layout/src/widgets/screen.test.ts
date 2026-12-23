@@ -477,6 +477,22 @@ describe("layoutScreen [STU-005] [STU-006]", () => {
       expect(painted.boxes.find((b) => b.id === "t")?.y).toBeGreaterThanOrEqual(24 + 56 + 56);
     });
 
+    test("a CupertinoNavigationBar as the app bar keeps its content below the status bar [STU-005]", () => {
+      const nav: WidgetNode = {
+        id: "s",
+        type: "Scaffold",
+        slots: {
+          appBar: { id: "bar", type: "CupertinoNavigationBar", slots: { middle: text("title", "Old Town") } },
+          body: text("t", "Body"),
+        },
+      };
+      const painted = layoutScreen(nav, { engine, theme, paint, viewPadding });
+      const box = (id: string) => painted.boxes.find((b) => b.id === id);
+      expect(box("bar")?.h).toBe(24 + 44);
+      expect(box("title")?.y).toBeGreaterThanOrEqual(24);
+      expect(box("t")?.y).toBeGreaterThanOrEqual(24 + 44);
+    });
+
     test("a bottom that is itself a Column with an Expanded child is still named: the bar's column lays it out at any height [STU-005]", () => {
       const column: WidgetNode = {
         id: "col",

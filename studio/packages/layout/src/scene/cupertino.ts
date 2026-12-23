@@ -150,7 +150,8 @@ function buildNavigationBar(node: SceneNode, ctx: CupertinoContext): RenderBox {
     middle,
     trailing: side("trailing", "end"),
     largeTitle,
-    safeTop: numberProp(node, "safeTop", 0),
+    // The bar pads itself by the status bar (`MediaQuery.padding.top`), as an `AppBar` does.
+    safeTop: numberProp(node, "safeTop", ctx.text?.viewPadding?.top ?? 0),
     textDirection: ctx.textDirection,
   });
   return box;
