@@ -94,6 +94,7 @@ type testPage struct {
 	components                []obj
 	experiment                obj
 	appChannel, app           obj
+	types                     arr
 	raw                       bool // Compile without the channel.
 }
 
@@ -182,11 +183,11 @@ func (p testPage) project(t testing.TB) fstest.MapFS {
 	}
 	m["theme.json"] = &fstest.MapFile{Data: theme}
 	put(detailFile, doc)
-	for i, c := range p.components {
-		put(fmt.Sprintf("plugins/notes/components/c%d.component.json", i), c)
+	for _, c := range p.components {
+		put(fmt.Sprintf("plugins/notes/components/%s.component.json", c["key"]), c)
 	}
 	if p.experiment != nil {
-		put("experiments/test.experiment.json", p.experiment)
+		put(fmt.Sprintf("experiments/%s.experiment.json", p.experiment["key"]), p.experiment)
 	}
 	put("plugins/notes/pages/next.page.json", parse[obj](t, nextPage))
 	const pluginID = "01f0c450-6c00-7000-8000-000000000503"
@@ -209,6 +210,9 @@ func (p testPage) project(t testing.TB) fstest.MapFS {
 		}
 		app["channels"] = obj{"ussd": settings}
 		plugin["channels"] = obj{"ussd": obj{"enabled": true, "label": "Notes"}}
+	}
+	if p.types != nil {
+		plugin["types"] = p.types
 	}
 	for k, v := range p.app {
 		app[k] = v

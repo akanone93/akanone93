@@ -100,16 +100,9 @@ func (p *viewPage) finished(id string) bool { return slices.Contains(p.Done, sho
 // its start.
 func (s *Session) viewOf() (*viewState, error) {
 	if s.view == nil {
-		v := &viewState{reported: map[string]bool{}, instances: map[*scopeState]*instance{}}
-		if raw, ok := s.parts[viewPart]; ok {
-			dec := json.NewDecoder(bytes.NewReader(raw))
-			dec.DisallowUnknownFields()
-			if err := dec.Decode(v); err != nil || slices.Contains(v.Pages, nil) {
-				return nil, errSnapshot("the place on the page is not readable")
-			}
-			if _, err := dec.Token(); !errors.Is(err, io.EOF) {
-				return nil, errSnapshot("something follows the place on the page")
-			}
+		v, err := readView(s.parts[viewPart])
+		if err != nil {
+			return nil, err
 		}
 		s.view = v
 	}
@@ -126,6 +119,22 @@ func (s *Session) viewOf() (*viewState, error) {
 	}
 	s.view.Pages = pages
 	return s.view, nil
+}
+
+func readView(raw json.RawMessage) (*viewState, error) {
+	v := &viewState{reported: map[string]bool{}, instances: map[*scopeState]*instance{}}
+	if raw == nil {
+		return v, nil
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil || slices.Contains(v.Pages, nil) {
+		return nil, errSnapshot("the place on the page is not readable")
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return nil, errSnapshot("something follows the place on the page")
+	}
+	return v, nil
 }
 
 // placeOn is the place on a page of the stack.
@@ -316,54 +325,16 @@ func (s *Session) lookAtPIN(now *viewed, e *element) {
 // lookAtPage shows the first input that is open with the text before it, or
 // what is left when there is none.
 func (s *Session) lookAtPage(now *viewed) {
-	// Secrets come last, whatever their place (ADR-0124).
-	var plain, secret []*element
-	for _, e := range now.all {
-		switch {
-		case e.input != nil && e.input.secret:
-			secret = append(secret, e)
-		case e.asks():
-			plain = append(plain, e)
-		}
-	}
-	for _, e := range slices.Concat(plain, secret) {
-		if !now.at.finished(e.id) || e.problem() != "" {
-			now.asking = e
-			break
-		}
-		if e.input == nil || !e.input.secret {
-			now.before = e
-		}
-	}
+	now.asking, now.before = now.next()
 	out := &now.screen
 	out.CanBack = out.CanBack || now.before != nil
-	// The text of a page is shown once: before the input it leads to, or at
-	// the end. What follows the last input is shown with a secret, for the
-	// reply to that one leaves the page.
-	from, to := 0, len(now.all)
-	last := 0
-	for i, e := range now.all {
-		if !e.asks() {
-			continue
+	for _, e := range now.around() {
+		for _, b := range e.text {
+			// Several things that only the app has need one line.
+			if b.Text != s.text(textInApp) || !slices.Contains(out.Body, b) {
+				out.Body = append(out.Body, b)
+			}
 		}
-		if e == now.asking {
-			from, to = last, i
-		}
-		last = i + 1
-	}
-	if now.asking == nil {
-		from = last
-	}
-	shown := slices.Clone(now.all[from:to])
-	if now.asking != nil && now.asking.input != nil && now.asking.input.secret && now.asking == secret[len(secret)-1] {
-		if to >= last {
-			last = to
-		}
-		shown = append(shown, now.all[last:]...)
-	}
-	empty := len(now.all) == 0
-	for _, e := range shown {
-		out.Body = append(out.Body, e.text...)
 	}
 	if now.asking != nil {
 		s.ask(now)
@@ -377,19 +348,68 @@ func (s *Session) lookAtPage(now *viewed) {
 		}
 	}
 	now.seen = seenHash(parts...)
-	if len(now.options) > 0 {
+	switch {
+	case len(now.options) > 0:
 		out.Prompt = &screen.Prompt{Kind: screen.PromptChoice, Choices: choicesOf(now.options)}
-		return
+	case len(out.Body) > 0:
+	case slices.ContainsFunc(now.all, (*element).asks):
+		out.Body = blocks(screen.BlockText, s.text(textDone))
+	default:
+		// A page is never empty (CHN-008).
+		out.Body = blocks(screen.BlockText, s.text(textInApp))
 	}
-	if len(out.Body) == 0 {
-		// A page is never empty (CHN-008): it either asked something and is
-		// done, or has nothing the channel can show.
-		text := textDone
-		if empty || !slices.ContainsFunc(now.all, (*element).asks) {
-			text = textInApp
+}
+
+// next is the input or question to ask, and the one before it to go back
+// to. Secrets come last, whatever their place (ADR-0124), and are never gone
+// back to: their value is not there any more.
+func (now *viewed) next() (asking, before *element) {
+	var secret []*element
+	for _, e := range now.all {
+		switch {
+		case !e.asks():
+		case e.input != nil && e.input.secret:
+			secret = append(secret, e)
+		case !now.at.finished(e.id) || e.problem() != "":
+			return e, before
+		default:
+			before = e
 		}
-		out.Body = blocks(screen.BlockText, s.text(text))
 	}
+	for _, e := range secret {
+		if !now.at.finished(e.id) || e.problem() != "" {
+			return e, before
+		}
+	}
+	return nil, before
+}
+
+// around are the elements whose text belongs to the screen. Each text is
+// shown once: before the input it leads to, or at the end. The end is also
+// shown with the last secret, for the reply to that one leaves the page.
+func (now *viewed) around() []*element {
+	start, end, last, secrets := 0, 0, 0, 0
+	for i, e := range now.all {
+		if !e.asks() {
+			continue
+		}
+		if e == now.asking {
+			start, end = last, i
+		}
+		last = i + 1
+		if e.input != nil && e.input.secret && e != now.asking && !now.at.finished(e.id) {
+			secrets++
+		}
+	}
+	rest := now.all[last:]
+	if now.asking == nil {
+		return rest
+	}
+	shown := now.all[start:end]
+	if in := now.asking.input; in == nil || !in.secret || secrets > 0 {
+		return shown
+	}
+	return slices.Concat(shown, rest)
 }
 
 func choicesOf(options []*option) []screen.Choice {
@@ -425,12 +445,12 @@ func (s *Session) ask(now *viewed) {
 }
 
 // problem is why an answer that was given is refused by the rules of its
-// field. The one of a secret is kept by the view: the value is gone.
+// field.
 func (e *element) problem() string {
 	switch {
 	case e.choice != nil:
 		return e.choice.target.problem()
-	case e.input != nil && !e.input.secret:
+	case e.input != nil:
 		return e.input.target.problem()
 	default:
 		return ""
@@ -467,7 +487,7 @@ func (s *Session) reply(ctx context.Context, r screen.Reply) error {
 		s.accept()
 	case r.Kind == screen.ReplyChoice && r.Index >= 0 && r.Index < len(now.options):
 		s.accept()
-		s.take(ctx, now, now.options[r.Index])
+		s.pick(ctx, now, now.options[r.Index])
 	default:
 		v.Error = s.text(textChoose)
 	}
@@ -510,7 +530,21 @@ func (s *Session) answer(ctx context.Context, now *viewed, r screen.Reply) {
 	s.runner.answer(ctx, a)
 }
 
-// take chooses an option of the page.
+// pick chooses an option of the page. One that submits a form again needs
+// the form's secret again, which was forgotten after the first time.
+func (s *Session) pick(ctx context.Context, now *viewed, o *option) {
+	again := false
+	for _, e := range now.all {
+		if e.input != nil && e.input.secret && o.submits(e.input.target) {
+			now.at.reopen(e.id)
+			again = true
+		}
+	}
+	if !again {
+		s.take(ctx, now, o)
+	}
+}
+
 func (s *Session) take(ctx context.Context, now *viewed, o *option) {
 	if o.pin == nil {
 		o.do(ctx)
@@ -679,28 +713,33 @@ func actionName(id uint32) string {
 // whose graph does, else the only one there is.
 func submitOption(all []*element, t *target) *option {
 	var options []*option
-	submit, _ := registry.LookupAction("submitForm")
-	form, _ := submit.Input("form")
 	for _, e := range all {
 		if e.option == nil {
 			continue
 		}
+		if e.option.submits(t) {
+			return e.option
+		}
 		options = append(options, e.option)
-		if t == nil || t.form == nil {
-			continue
-		}
-		for _, h := range e.option.handlers {
-			for _, st := range h.graph.steps {
-				if st.action == submit.ID && propOf(st.input, form.ID).value() == t.form.name {
-					return e.option
-				}
-			}
-		}
 	}
 	if len(options) == 1 {
 		return options[0]
 	}
 	return nil
+}
+
+// submits reports whether choosing the option submits the form of a field.
+func (o *option) submits(t *target) bool {
+	if t == nil || t.form == nil {
+		return false
+	}
+	submit, _ := registry.LookupAction("submitForm")
+	form, _ := submit.Input("form")
+	return slices.ContainsFunc(o.handlers, func(h *handlerModel) bool {
+		return slices.ContainsFunc(h.graph.steps, func(st *stepModel) bool {
+			return st.action == submit.ID && propOf(st.input, form.ID).value() == t.form.name
+		})
+	})
 }
 
 // GoString hides what a page shows from every form of print.
