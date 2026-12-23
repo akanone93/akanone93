@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	ussdUsage      = "Usage: plux ussd codes|adapters|runtimes [flags]\n"
+	ussdUsage      = "Usage: plux ussd codes|adapters|runtimes|simulate [flags]\n"
 	ussdCodesUsage = "Usage: plux ussd codes list|register|prove|confirm|release|routes show|routes set [flags]\n"
 )
 
@@ -36,6 +36,8 @@ func (e env) ussd(args []string) int {
 		return e.ussdAdapters(args[1:])
 	case "runtimes":
 		return e.ussdRuntimes(args[1:])
+	case "simulate":
+		return e.ussdSimulate(args[1:])
 	}
 	_, _ = fmt.Fprintf(e.stderr, "%s ussd: unknown subcommand %q\n\n%s", name, args[0], ussdUsage)
 	return exitUsage

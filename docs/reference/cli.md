@@ -173,6 +173,12 @@ same bytes.
 `validate` and `build` work fully offline against a local directory, so CI can check a change without a server (`CLI-005`). They run the compiler described in [compiler.md](compiler.md) with the registry's default limits and record the binary's version in every bundle.
 
 `build` writes the app bundle to `<out-dir>/app/<key>.pxb` and one bundle per plugin to `<out-dir>/plugins/<key>.pxb`. A release build also writes each bundle's source map beside it as `<key>.sourcemap` (`CMP-041`); `--dev` builds development bundles, which embed their source maps instead. Files are written through a temporary file and a rename, so a reader never sees a partial bundle. Nothing is written when the project has errors.
+| `plux ussd codes list\|register\|prove\|confirm\|release` | The organisation's short codes: list, register (`--country`, `--description`), print the number that proves ownership, or record the operator's written confirmation (`--reference`) (`CLI-010`). |
+| `plux ussd codes routes show\|set` | What a short code opens. `set` reads the file `show --json` printed and names the version that was read, so a change in between is refused (`PLX-1030`). |
+| `plux ussd adapters profiles\|list\|create\|update\|delete\|switch` | Connections to operators. `--file` holds `{"values":{},"secrets":{},"networks":[]}`; secrets can come from `--secrets-file` or stdin (`-`), never from an argument, and are never printed. |
+| `plux ussd adapters test --profile id --config file` | Runs the adapter contract suite against a sandbox or live provider from this machine; you play the person at the prompts. `--report file` writes the result; exit 1 when a case fails (`CLI-011`). |
+| `plux ussd runtimes list\|show\|enrol\|scopes\|rotate\|revoke` | Server runtimes. Changes need a step-up, which the command runs (`CLI-012`). |
+| `plux ussd simulate` | Plays the project on a simulated operator; see the [USSD simulator guide](../guides/ussd-simulator.md) (`CLI-009`). |
 
 ## Server, organisation and app
 
