@@ -372,7 +372,7 @@ func TestListItemsGiveAccessibleNames_A11Y_002(t *testing.T) {
 	}
 }
 
-// A back and a close button carry Flutter's own localized name.
+// A back and a close button carry Flutter's own localised name.
 //
 // Verifies: A11Y-002.
 func TestBackAndCloseButtonsNameThemselves_A11Y_002(t *testing.T) {
