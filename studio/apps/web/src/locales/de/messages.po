@@ -22936,6 +22936,12 @@ msgstr "Ein Import oder jemand hat sie als JSON geschrieben; sie bleiben, wie si
 msgid "pluginCanvas.unboundedFlex"
 msgstr "Dieses {type} hat Expanded- oder Flexible-Kinder, aber entlang seiner Achse keine Begrenzung, etwa in einem scrollbaren Bereich: Ein Debug-Build auf dem Gerät meldet einen Fehler und zeichnet nichts, während die Arbeitsfläche und Release-Builds sie als nicht flexibel anordnen. Entfernen Sie Expanded oder Flexible, oder geben Sie dem {type} eine begrenzte Größe."
 
+#. Problems list: a widget that takes all the space it gets stands where the space has no end, for example a Stack with only positioned children, or a sideways list, inside a scroll view. The canvas draws it small; Flutter on a device cannot lay the page out. {type} is the widget type (Stack, ListView); SizedBox and Stack are widget names and stay in English.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
+msgid "pluginCanvas.unsizedWidget"
+msgstr "Dieses {type} hat hier keine Größenbegrenzung, etwa in einem scrollbaren Bereich, und ein Gerät zeigt dann die ganze Seite leer. Geben Sie ihm eine Breite und Höhe, zum Beispiel mit einer SizedBox darum. Einem Stack gibt auch ein Kind ohne feste Position eine Größe."
+
 #. Explains why the action did not run and what to do about it.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts

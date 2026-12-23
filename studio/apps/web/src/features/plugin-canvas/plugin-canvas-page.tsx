@@ -913,7 +913,10 @@ function PluginCanvasView({
     const cutWords = (widget: string, side: string, pixels: number) =>
       m.flexOverflow(widget, side, pixels, cut.width, cut.height);
     return withProblems(pageChecks, [
-      ...unbuiltProblems(unbuiltKey, live, m.unbuiltWidget, m.unboundedFlex),
+      ...unbuiltProblems(unbuiltKey, live, m.unbuiltWidget, {
+        failsInDebug: m.unboundedFlex,
+        unsized: m.unsizedWidget,
+      }),
       ...(range === null ? flexOverflowProblems(cut.key, live, cutWords) : deviceRangeProblems(range, live, i18n)),
       ...deviceProblems(
         devices.reports,

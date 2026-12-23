@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { baseTypes, parseType, type TypeParts } from "../state-designer/state-model.ts";
+import { baseTypes, emptyDefault, parseType, type TypeParts } from "../state-designer/state-model.ts";
 import { isObject, type Json } from "./use-document.ts";
 
 /** A type a plugin or the app declares (SCH-010): an object with its fields, or an enum with its members. */
@@ -88,17 +88,15 @@ export function emptyOf(type: string, types: readonly TypeDecl[], depth = 0): un
     case "list":
       return [];
     case "text":
-      // A decimal is a number written as text, which an empty one is not.
-      return parts.base === "decimal" ? "0" : "";
+      return emptyDefault(parts.base) ?? "";
     case "number":
-      return 0;
     case "bool":
-      return false;
+      return emptyDefault(parts.base);
     case "enum":
       return shape.members[0] ?? "";
     case "object":
       return Object.fromEntries(shape.fields.map((f) => [f.name, emptyOf(f.type, types, depth + 1)]));
     case "json":
-      return null;
+      return emptyDefault(parts.base) ?? null;
   }
 }

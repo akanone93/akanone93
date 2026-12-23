@@ -210,9 +210,11 @@ How routes, links and shells behave on the device is in the [routing guide](../r
    and size.
 6. The **Developer console** at the bottom lists validation errors, warnings and information under
    **Problems** as you type. The canvas adds warnings (`PLX-4001`) of its own: a widget it could not build as a device
-   does, drawn as a stand-in, and a Row, Column or Flex whose Expanded or Flexible children have no limit along its
-   axis, as inside a scroll view, which a debug build on the device reports as an error and leaves blank while the
-   canvas draws it as a release build does; and a Row, Column or Flex whose children are larger than its box. That one
+   does, drawn as a stand-in; a widget without any limit on its size, such as a Stack with only positioned children in a
+   scroll view, which leaves the whole page blank on a device; a Row, Column or Flex whose Expanded or Flexible children
+   have no limit along its axis, as inside a scroll view, which a debug build on the device reports as an error and
+   leaves blank while the canvas draws it as a release build does; and a Row, Column or Flex whose children are larger
+   than its box. That one
    is checked on a range of devices, not only the frame you draw in: shortly after you stop editing, the canvas lays
    every screen out again, off the main thread and between its frames, on the phones of the frame list (small Android,
    iPhone SE, Galaxy A-series, iPhone, Pixel and iPhone Pro Max), at the normal text size and at the largest the app

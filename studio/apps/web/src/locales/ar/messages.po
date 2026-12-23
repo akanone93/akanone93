@@ -22936,6 +22936,12 @@ msgstr "كتبها استيراد أو كُتبت بصيغة JSON وتبقى ك�
 msgid "pluginCanvas.unboundedFlex"
 msgstr "لعنصر {type} هذا أبناء Expanded أو Flexible، لكن لا حدّ له على امتداد محوره، كما داخل منطقة قابلة للتمرير: نسخة التصحيح على الجهاز تُبلغ عن خطأ ولا ترسم شيئًا، بينما ترتّبها اللوحة ونسخ الإصدار كأنها غير مرنة. احذف Expanded أو Flexible، أو امنح عنصر {type} حجمًا محدودًا."
 
+#. Problems list: a widget that takes all the space it gets stands where the space has no end, for example a Stack with only positioned children, or a sideways list, inside a scroll view. The canvas draws it small; Flutter on a device cannot lay the page out. {type} is the widget type (Stack, ListView); SizedBox and Stack are widget names and stay in English.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
+msgid "pluginCanvas.unsizedWidget"
+msgstr "لا حدّ لحجم عنصر {type} هذا هنا، كما داخل منطقة قابلة للتمرير، فيعرض الجهاز الصفحة كلها فارغة. امنحه عرضًا وارتفاعًا، مثلًا بوضع SizedBox حوله. وفي حالة Stack، يمنحه الابن غير المحدّد الموضع حجمًا أيضًا."
+
 #. Explains why the action did not run and what to do about it.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts

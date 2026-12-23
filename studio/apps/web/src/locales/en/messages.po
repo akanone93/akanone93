@@ -22936,6 +22936,12 @@ msgstr "They were written by an import or as JSON and are kept as they are. The 
 msgid "pluginCanvas.unboundedFlex"
 msgstr "This {type} has Expanded or Flexible children but no limit along its axis, as inside a scroll view: a debug build on the device reports an error and draws nothing, while the canvas and release builds lay them out as not flexible. Remove the Expanded or Flexible, or give the {type} a limited size."
 
+#. Problems list: a widget that takes all the space it gets stands where the space has no end, for example a Stack with only positioned children, or a sideways list, inside a scroll view. The canvas draws it small; Flutter on a device cannot lay the page out. {type} is the widget type (Stack, ListView); SizedBox and Stack are widget names and stay in English.
+#. js-lingui-explicit-id
+#: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
+msgid "pluginCanvas.unsizedWidget"
+msgstr "This {type} has no limit on its size here, as inside a scroll view, and a device then shows the whole page blank. Give it a width and height, for example with a SizedBox around it. For a Stack, a child that is not positioned also gives it a size."
+
 #. Explains why the action did not run and what to do about it.
 #. js-lingui-explicit-id
 #: apps/web/src/components/dialogs/dialogs.messages.ts

@@ -83,6 +83,24 @@ describe("the types and addresses the form offers [DAT-001] [DAT-003]", () => {
     expect(shapeOf("map<string, int>", types).kind).toBe("json");
   });
 
+  test("a field of a declared type starts as a value of its own type (E-A-f4-01) [SCH-010]", () => {
+    const visit = typeDecls({
+      types: [
+        {
+          name: "Visit",
+          fields: ["date", "color", "money", "decimal", "duration"].map((type) => ({ name: type, type })),
+        },
+      ],
+    });
+    expect(emptyOf("Visit", visit)).toEqual({
+      date: "2000-01-01",
+      color: "#000000",
+      money: { amount: "0", currency: "EUR" },
+      decimal: "0",
+      duration: 0,
+    });
+  });
+
   test("a type that holds itself ends as JSON instead of a form without end", () => {
     const node = typeDecls({ types: [{ name: "Node", fields: [{ name: "next", type: "Node" }] }] });
     expect(emptyOf("Node", node)).toEqual({ next: { next: { next: { next: null } } } });

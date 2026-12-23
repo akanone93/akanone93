@@ -263,6 +263,12 @@ export interface UnbuiltWidget {
    * and draws nothing: a flex with flexible children under an unbounded main axis (build log row 391).
    */
   readonly failsInDebug?: true;
+  /**
+   * The widget got no limit on its size and has none of its own, such as a stack with only positioned children in a
+   * scroll view: a device cannot lay the page out and shows it blank, while the canvas keeps the widget at its smallest
+   * size (#212).
+   */
+  readonly unsized?: true;
 }
 
 /** Slots that are drawn by the screen itself, not by the widget tree. */
@@ -1157,6 +1163,38 @@ function unboundedFlexes(view: RenderObject, root: WidgetNode | null | undefined
   return [...out.values()];
 }
 
+/**
+ * The widgets of `unbounded` (`unboundedOwners`) as ones a device cannot lay out. A `NestedScrollView` and what is in it
+ * are left out: the canvas lays its body out without a height, a device gives it the viewport's.
+ */
+function unsizedWidgets(unbounded: readonly string[], root: WidgetNode | null | undefined): UnbuiltWidget[] {
+  const out: UnbuiltWidget[] = [];
+  const pending: WidgetNode[] = root === null || root === undefined ? [] : [root];
+  for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
+    if (node.type !== "NestedScrollView") {
+      if (unbounded.includes(node.id)) {
+        out.push({ id: node.id, type: node.type ?? "", reason: "no limit on its size", unsized: true });
+      }
+      pending.push(...(node.children ?? []), ...Object.values(node.slots ?? {}).flat());
+    }
+  }
+  return out;
+}
+
+/** The widgets of `unbuilt` by their ids, then those of `laidOut` that are not among them, once each. */
+function unbuiltWidgets(
+  unbuilt: ReadonlyMap<string, UnbuiltWidget>,
+  laidOut: readonly UnbuiltWidget[],
+): readonly UnbuiltWidget[] {
+  const found = new Map(unbuilt);
+  for (const widget of laidOut) {
+    if (!found.has(widget.id)) {
+      found.set(widget.id, widget);
+    }
+  }
+  return [...found.values()];
+}
+
 /** The type of the node with `id` in the tree under `root`; empty when none has it. */
 function typeOfNode(root: WidgetNode | null | undefined, id: string): string {
   const pending: WidgetNode[] = root === null || root === undefined ? [] : [root];
@@ -1362,11 +1400,12 @@ export function layoutScreen(input: WidgetNode | null | undefined, options: Layo
       options.findingsOnly === true
         ? { boxes: [], contentHeight: 0, frameHeight: 0 }
         : placedResult(view, root, marks, rootId, ctx, options);
+    const unbounded = unboundedOwners(view);
     return withFindings(
       result,
       overflowingOwners(paragraphs),
-      unboundedOwners(view),
-      [...unbuilt.values(), ...unboundedFlexes(view, root).filter((found) => !unbuilt.has(found.id))],
+      unbounded,
+      unbuiltWidgets(unbuilt, [...unboundedFlexes(view, root), ...unsizedWidgets(unbounded, root)]),
       flexOverflowsOf(view, root),
     );
   } finally {

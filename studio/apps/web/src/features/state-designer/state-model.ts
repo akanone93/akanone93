@@ -143,6 +143,20 @@ const entryAt = (d: DocumentDraft, id: string): Obj | undefined => {
   return list.find((e): e is Obj => isObj(e) && e["id"] === id);
 };
 
+/** The plainest value of each type that has one. An asset and a route have none: each is one the app holds. */
+const EMPTY: Readonly<Record<string, () => unknown>> = {
+  string: () => "",
+  bool: () => false,
+  int: () => 0,
+  double: () => 0,
+  decimal: () => "0",
+  duration: () => 0,
+  money: () => ({ amount: "0", currency: "EUR" }),
+  date: () => "2000-01-01",
+  dateTime: () => "2000-01-01T00:00:00Z",
+  color: () => "#000000",
+};
+
 /** The default a new or retyped entry holds; `undefined` when the type has no obvious empty value. */
 export function emptyDefault(type: string): unknown {
   if (type.endsWith("?")) {
@@ -154,7 +168,7 @@ export function emptyDefault(type: string): unknown {
   if (type.startsWith("map<")) {
     return {};
   }
-  return { string: "", bool: false, int: 0, double: 0 }[type];
+  return EMPTY[type]?.();
 }
 
 /** The recipe that appends an entry to a plugin's `state`; the schema wants a default (STA-002). */
