@@ -542,7 +542,7 @@ var permissionsWithoutRPC = []auth.Permission{
 	auth.BackupManage,
 	// The P17 permissions, removed the same way by the slice that adds
 	// their first RPC (docs/plans/pre-12-full-ussd.md §2.4).
-	auth.SMSTemplatesManage, auth.USSDDebug,
+	auth.SMSTemplatesManage,
 	auth.USSDExceptionsRequest, auth.USSDPushManage, auth.USSDSimulate,
 }
 
