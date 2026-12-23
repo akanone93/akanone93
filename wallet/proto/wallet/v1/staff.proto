@@ -1,0 +1,1491 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Staff persons, security keys, sessions, rights and changes with signatures.
+// Every text field ends its comment with "Type:" and a word of interfaces-
+// howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Signs staff in, keeps their keys and rights, and collects signatures on
+// changes.
+service StaffService {
+  // Gives the challenge of a sign-in with a security key.
+  rpc BeginSignIn(StaffServiceBeginSignInRequest) returns (StaffServiceBeginSignInResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["begin_sign_in"]
+    };
+  }
+  // Checks the signature of the key and opens a session.
+  rpc FinishSignIn(StaffServiceFinishSignInRequest) returns (StaffServiceFinishSignInResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["finish_sign_in"]
+    };
+  }
+  // Gives a new token to the session that signs with its browser key.
+  rpc RenewToken(StaffServiceRenewTokenRequest) returns (StaffServiceRenewTokenResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["renew_token"]
+    };
+  }
+  // Ends an own session.
+  rpc EndSession(StaffServiceEndSessionRequest) returns (StaffServiceEndSessionResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_session"]
+    };
+  }
+  // The own sessions with place and time.
+  rpc ListSessions(StaffServiceListSessionsRequest) returns (StaffServiceListSessionsResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Starts a session for a screen in a room.
+  rpc StartDisplay(StaffServiceStartDisplayRequest) returns (StaffServiceStartDisplayResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.display"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["start_display"]
+    };
+  }
+  // Persons with state, roles and last use.
+  rpc ListPeople(StaffServiceListPeopleRequest) returns (StaffServiceListPeopleResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One person with keys and assignments.
+  rpc GetPerson(StaffServiceGetPersonRequest) returns (StaffServiceGetPersonResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Invites a person.
+  rpc InvitePerson(StaffServiceInvitePersonRequest) returns (StaffServiceInvitePersonResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.administer"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["invite_person"]
+    };
+  }
+  // Registers two keys of a person who is present and makes the person active.
+  rpc ActivatePerson(StaffServiceActivatePersonRequest) returns (StaffServiceActivatePersonResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.administer"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["activate_person"]
+    };
+  }
+  // Returns a suspended person.
+  rpc ResumePerson(StaffServiceResumePersonRequest) returns (StaffServiceResumePersonResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.administer"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["resume_person"]
+    };
+  }
+  // Suspends a person at once, with sessions and signatures.
+  rpc SuspendPerson(StaffServiceSuspendPersonRequest) returns (StaffServiceSuspendPersonResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.administer"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["suspend_person"]
+    };
+  }
+  // Ends a person for good.
+  rpc EndPerson(StaffServiceEndPersonRequest) returns (StaffServiceEndPersonResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.administer"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_person"]
+    };
+  }
+  // Adds a further key, signed by an active key of the person and approved by
+  // an administrator.
+  rpc AddKey(StaffServiceAddKeyRequest) returns (StaffServiceAddKeyResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.administer"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["add_key"]
+    };
+  }
+  // Ends a key.
+  rpc EndKey(StaffServiceEndKeyRequest) returns (StaffServiceEndKeyResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.administer"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_key"]
+    };
+  }
+  // Makes or changes a role.
+  rpc PutRole(StaffServicePutRoleRequest) returns (StaffServicePutRoleResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.rights"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["put_role"]
+    };
+  }
+  // Assigns a role to a person for a time.
+  rpc AssignRole(StaffServiceAssignRoleRequest) returns (StaffServiceAssignRoleResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.rights"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["assign_role"]
+    };
+  }
+  // Takes a role away at once.
+  rpc EndAssignment(StaffServiceEndAssignmentRequest) returns (StaffServiceEndAssignmentResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.rights"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["end_assignment"]
+    };
+  }
+  // Opens a change with its content, for the module that will act.
+  rpc PrepareChange(StaffServicePrepareChangeRequest) returns (StaffServicePrepareChangeResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["prepare_change"]
+    };
+  }
+  // Adds a signature over the digest of a change.
+  rpc SignChange(StaffServiceSignChangeRequest) returns (StaffServiceSignChangeResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["sign_change"]
+    };
+  }
+  // Ends a change by objection before it acts.
+  rpc ObjectChange(StaffServiceObjectChangeRequest) returns (StaffServiceObjectChangeResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["object_change"]
+    };
+  }
+  // Takes back an own waiting change.
+  rpc WithdrawChange(StaffServiceWithdrawChangeRequest) returns (StaffServiceWithdrawChangeResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["withdraw_change"]
+    };
+  }
+  // Open and past changes, in pages.
+  rpc ListChanges(StaffServiceListChangesRequest) returns (StaffServiceListChangesResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // One change with its signatures and who can still sign.
+  rpc GetChange(StaffServiceGetChangeRequest) returns (StaffServiceGetChangeResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // The signed lists of keys and assignments.
+  rpc GetLists(StaffServiceGetListsRequest) returns (StaffServiceGetListsResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Answers when the lists are newer than the version of the caller, or when
+  // the wait ends.
+  rpc WatchLists(StaffServiceWatchListsRequest) returns (StaffServiceWatchListsResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Asks for emergency access to one procedure for one person.
+  rpc RequestEmergency(StaffServiceRequestEmergencyRequest) returns (StaffServiceRequestEmergencyResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.emergency_request"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["request_emergency"]
+    };
+  }
+  // Approves a requested emergency access.
+  rpc ApproveEmergency(StaffServiceApproveEmergencyRequest) returns (StaffServiceApproveEmergencyResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.emergency_approve"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["approve_emergency"]
+    };
+  }
+  // Records the check of an emergency access that was used.
+  rpc CheckEmergency(StaffServiceCheckEmergencyRequest) returns (StaffServiceCheckEmergencyResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.emergency_approve"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["check_emergency"]
+    };
+  }
+  // Rights that wait for confirmation, in pages.
+  rpc ListReviews(StaffServiceListReviewsRequest) returns (StaffServiceListReviewsResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.review"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Confirms or ends a right of the own unit.
+  rpc DecideReview(StaffServiceDecideReviewRequest) returns (StaffServiceDecideReviewResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.review"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_WRITES
+      steps: ["decide_review"]
+    };
+  }
+  // Makes or changes a tool that uses the sign-in.
+  rpc PutClient(StaffServicePutClientRequest) returns (StaffServicePutClientResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.clients"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      effect: EFFECT_WRITES
+      steps: ["put_client"]
+    };
+  }
+  // Roles with rights, holders, conflicts and unused rights, in pages.
+  rpc ListRoles(StaffServiceListRolesRequest) returns (StaffServiceListRolesResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Tools that use the sign-in, in pages.
+  rpc ListClients(StaffServiceListClientsRequest) returns (StaffServiceListClientsResponse) {
+    option (declaration) = {
+      permission: "wallet.staff.clients"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+  // Emergency access with its record, in pages.
+  rpc ListEmergencies(StaffServiceListEmergenciesRequest) returns (StaffServiceListEmergenciesResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      effect: EFFECT_READS
+    };
+  }
+}
+
+// The groups of which a person belongs to exactly one.
+enum StaffGroup {
+  // Not given; refused.
+  STAFF_GROUP_UNSPECIFIED = 0;
+  // The cell.
+  STAFF_GROUP_CELL = 1;
+  // The guard.
+  STAFF_GROUP_GUARD = 2;
+  // The safety staff.
+  STAFF_GROUP_SAFETY = 3;
+  // The release line.
+  STAFF_GROUP_RELEASE = 4;
+}
+
+// The state of a person.
+enum StaffPersonState {
+  // Not given; refused.
+  STAFF_PERSON_STATE_UNSPECIFIED = 0;
+  // Invited by two access administrators.
+  STAFF_PERSON_STATE_INVITED = 1;
+  // Has two keys and may sign in.
+  STAFF_PERSON_STATE_ACTIVE = 2;
+  // May not act until two signatures return the person.
+  STAFF_PERSON_STATE_SUSPENDED = 3;
+  // Gone for good.
+  STAFF_PERSON_STATE_LEFT = 4;
+}
+
+// The kinds of credentials.
+enum StaffKeyKind {
+  // Not given; refused.
+  STAFF_KEY_KIND_UNSPECIFIED = 0;
+  // A security key.
+  STAFF_KEY_KIND_SECURITY_KEY = 1;
+  // The authenticator of a managed computer.
+  STAFF_KEY_KIND_DEVICE = 2;
+}
+
+// The state of a credential.
+enum StaffKeyState {
+  // Not given; refused.
+  STAFF_KEY_STATE_UNSPECIFIED = 0;
+  // Accepted.
+  STAFF_KEY_STATE_ACTIVE = 1;
+  // Ended for good.
+  STAFF_KEY_STATE_ENDED = 2;
+}
+
+// The kinds of signed content.
+enum StaffChangeKind {
+  // Not given; refused.
+  STAFF_CHANGE_KIND_UNSPECIFIED = 0;
+  // An adjustment.
+  STAFF_CHANGE_KIND_ADJUSTMENT = 1;
+  // A batch.
+  STAFF_CHANGE_KIND_BATCH = 2;
+  // A resolution.
+  STAFF_CHANGE_KIND_RESOLUTION = 3;
+  // A reversal.
+  STAFF_CHANGE_KIND_REVERSAL = 4;
+  // A configuration.
+  STAFF_CHANGE_KIND_CONFIG = 5;
+  // A policy of the guard.
+  STAFF_CHANGE_KIND_POLICY = 6;
+  // Keys, roles and assignments.
+  STAFF_CHANGE_KIND_ACCESS = 7;
+  // The lift of a stop.
+  STAFF_CHANGE_KIND_STOP_LIFT = 8;
+  // A rebuild.
+  STAFF_CHANGE_KIND_REBUILD = 9;
+}
+
+// The classes of actions that need a signature.
+enum StaffChangeClass {
+  // Not given; refused.
+  STAFF_CHANGE_CLASS_UNSPECIFIED = 0;
+  // One signature of the person.
+  STAFF_CHANGE_CLASS_S1 = 1;
+  // Two signatures of different people.
+  STAFF_CHANGE_CLASS_S2 = 2;
+  // As S2, the approval in the safety console.
+  STAFF_CHANGE_CLASS_S3 = 3;
+  // As S3, with the waiting time.
+  STAFF_CHANGE_CLASS_S4 = 4;
+}
+
+// Whether a change loosens a protection.
+enum StaffChangeEffect {
+  // Not given; refused.
+  STAFF_CHANGE_EFFECT_UNSPECIFIED = 0;
+  // Tightens.
+  STAFF_CHANGE_EFFECT_TIGHTENS = 1;
+  // Neither.
+  STAFF_CHANGE_EFFECT_NEUTRAL = 2;
+  // Loosens; also when it cannot be told.
+  STAFF_CHANGE_EFFECT_LOOSENS = 3;
+}
+
+// The state of a change.
+enum StaffChangeState {
+  // Not given; refused.
+  STAFF_CHANGE_STATE_UNSPECIFIED = 0;
+  // Signatures are missing.
+  STAFF_CHANGE_STATE_WAITING = 1;
+  // All signatures are there.
+  STAFF_CHANGE_STATE_APPROVED = 2;
+  // Carried out by the acting module.
+  STAFF_CHANGE_STATE_APPLIED = 3;
+  // Ended by an objection.
+  STAFF_CHANGE_STATE_OBJECTED = 4;
+  // Taken back by the preparer.
+  STAFF_CHANGE_STATE_WITHDRAWN = 5;
+  // Its life has passed.
+  STAFF_CHANGE_STATE_EXPIRED = 6;
+}
+
+// The web origin of a signature.
+enum StaffSignatureOrigin {
+  // Not given; refused.
+  STAFF_SIGNATURE_ORIGIN_UNSPECIFIED = 0;
+  // The operations portal.
+  STAFF_SIGNATURE_ORIGIN_PORTAL = 1;
+  // The safety console.
+  STAFF_SIGNATURE_ORIGIN_CONSOLE = 2;
+}
+
+// The decision about a right under review.
+enum StaffReviewDecision {
+  // Not given; refused.
+  STAFF_REVIEW_DECISION_UNSPECIFIED = 0;
+  // The right stays.
+  STAFF_REVIEW_DECISION_CONFIRM = 1;
+  // The right ends.
+  STAFF_REVIEW_DECISION_END = 2;
+}
+
+// The result of the check of an emergency access.
+enum StaffCheckResult {
+  // Not given; refused.
+  STAFF_CHECK_RESULT_UNSPECIFIED = 0;
+  // Only the named procedure was run.
+  STAFF_CHECK_RESULT_IN_ORDER = 1;
+  // Something needs follow-up.
+  STAFF_CHECK_RESULT_FINDING = 2;
+}
+
+// A signature of staff with a security key; the evidence of proofs.md §4.
+message StaffSignature {
+  // The credential that signed. Type: base64.
+  string credential_id = 1;
+  // Nonce of the ceremony. Type: base64.
+  string nonce = 2;
+  // Data of the authenticator. Type: base64.
+  string authenticator_data = 3;
+  // Data of the browser, with the web origin. Type: base64.
+  string client_data_json = 4;
+  // The signature. Type: base64.
+  string signature = 5;
+}
+
+// A new credential as the browser registered it.
+message StaffKeyRegistration {
+  // Credential ID. Type: base64.
+  string credential_id = 1;
+  // Public key. Type: base64.
+  string public_key = 2;
+  // Certificate of the maker of the model. Type: base64.
+  string attestation_object = 3;
+  // Data of the browser. Type: base64.
+  string client_data_json = 4;
+  // Kind.
+  StaffKeyKind kind = 5;
+}
+
+// A staff person.
+message StaffPerson {
+  // The person. Type: stf_.
+  string id = 1;
+  // Name. Type: personal.
+  string name = 2;
+  // Work address. Type: personal.
+  string work_email = 3;
+  // Work telephone. Type: personal.
+  string work_phone = 4;
+  // Branch or team. Type: code.
+  string unit = 5;
+  // Place. Type: code.
+  string place = 6;
+  // Exactly one group.
+  StaffGroup group = 7;
+  // Entry in the staff directory. Type: code.
+  optional string directory_ref = 8;
+  // State.
+  StaffPersonState state = 9;
+  // The person as a customer. Type: pty_.
+  optional string party_id = 10;
+  // Roles held. Type: code.
+  repeated string role_codes = 11;
+  // Last use of a key. Type: instant.
+  optional string last_used_at = 12;
+  // Version, to be sent with a change. Type: token.
+  string etag = 13;
+}
+
+// A credential of a person, without its public key.
+message StaffKey {
+  // The key. Type: cre_.
+  string id = 1;
+  // The person. Type: stf_.
+  string person_id = 2;
+  // Credential ID. Type: base64.
+  string credential_id = 3;
+  // Model, checked by the certificate of the maker. Type: code.
+  string model = 4;
+  // Kind.
+  StaffKeyKind kind = 5;
+  // State.
+  StaffKeyState state = 6;
+  // Last use. Type: instant.
+  optional string last_used_at = 7;
+}
+
+// A session of a person.
+message StaffSession {
+  // The session. Type: ses_.
+  string id = 1;
+  // The person. Type: stf_.
+  string person_id = 2;
+  // The key that signed in. Type: cre_.
+  string key_id = 3;
+  // Place of the session. Type: code.
+  string place = 4;
+  // Network. Type: code.
+  string network = 5;
+  // Start. Type: instant.
+  string started_at = 6;
+  // Last use. Type: instant.
+  string last_seen_at = 7;
+  // Latest end. Type: instant.
+  string ends_at = 8;
+  // Whether it is a screen for a room.
+  bool display = 9;
+  // Whether it is the session that asks.
+  bool current = 10;
+}
+
+// A role with what hangs on it.
+message StaffRole {
+  // Code of the role. Type: code.
+  string code = 1;
+  // Permissions of the role. Type: code.
+  repeated string rights = 2;
+  // Persons who hold it. Type: stf_.
+  repeated string holder_ids = 3;
+  // Roles that may not meet it. Type: code.
+  repeated string conflicting_role_codes = 4;
+  // Rights of holders that are not used.
+  repeated StaffUnusedRight unused_rights = 5;
+  // Version, to be sent with a change. Type: token.
+  string etag = 6;
+}
+
+// A right that a holder does not use.
+message StaffUnusedRight {
+  // The holder. Type: stf_.
+  string person_id = 1;
+  // The right. Type: code.
+  string right = 2;
+  // Last use; absent if never. Type: instant.
+  optional string last_used_at = 3;
+}
+
+// Where a role counts.
+message StaffScope {
+  // Units. Type: code.
+  repeated string units = 1;
+  // Places. Type: code.
+  repeated string places = 2;
+  // Amount up to which the role counts.
+  optional Money amount_step = 3;
+}
+
+// A role assigned to a person.
+message StaffAssignment {
+  // The assignment. Type: uuid.
+  string id = 1;
+  // The person. Type: stf_.
+  string person_id = 2;
+  // The role. Type: code.
+  string role_code = 3;
+  // Where it counts.
+  StaffScope scope = 4;
+  // First day. Type: calendar date.
+  string from = 5;
+  // Last day; never empty. Type: calendar date.
+  string until = 6;
+  // Whether it has ended.
+  bool ended = 7;
+}
+
+// One thing that staff want to do and that needs signatures.
+message StaffChange {
+  // The change. Type: chg_.
+  string id = 1;
+  // Kind.
+  StaffChangeKind kind = 2;
+  // Operation that will act. Type: code.
+  string op = 3;
+  // Object and its version. Type: code.
+  string ref = 4;
+  // SHA-256 of the content. Type: hash.
+  string digest = 5;
+  // Complete content in canonical form. Type: base64.
+  string content = 6;
+  // Effect.
+  StaffChangeEffect effect = 7;
+  // Class.
+  StaffChangeClass change_class = 8;
+  // Money concerned.
+  optional Money amount = 9;
+  // Receiver of the money. Type: entity.
+  optional string to = 10;
+  // Who prepared it. Type: stf_.
+  string prepared_by = 11;
+  // When. Type: instant.
+  string prepared_at = 12;
+  // Reason as written. Type: personal.
+  string reason = 13;
+  // Signatures given.
+  repeated StaffChangeSignature signatures = 14;
+  // Earliest effect. Type: instant.
+  optional string acts_at = 15;
+  // End of its life. Type: instant.
+  string expires_at = 16;
+  // State.
+  StaffChangeState state = 17;
+  // Who objected. Type: stf_.
+  optional string objected_by = 18;
+  // Roles that can still sign. Type: code.
+  repeated string signer_role_codes = 19;
+  // Whether somebody with such a role is signed in.
+  bool signer_signed_in = 20;
+}
+
+// One signature on a change.
+message StaffChangeSignature {
+  // The signer. Type: stf_.
+  string person_id = 1;
+  // Portal or console.
+  StaffSignatureOrigin origin = 2;
+  // The signature.
+  StaffSignature evidence = 3;
+  // When. Type: instant.
+  string signed_at = 4;
+}
+
+// One entry of the staff key list, with the signatures that each part checks
+// itself.
+message StaffKeyEntry {
+  // The person. Type: stf_.
+  string person_id = 1;
+  // Credential ID. Type: base64.
+  string credential_id = 2;
+  // Public key. Type: base64.
+  string public_key = 3;
+  // Rights that concern money or protection. Type: code.
+  repeated string rights = 4;
+  // First day. Type: calendar date.
+  string from = 5;
+  // Last day. Type: calendar date.
+  optional string until = 6;
+  // Whether the entry has ended; it never returns.
+  bool ended = 7;
+  // Signed content of the kind access. Type: base64.
+  string content = 8;
+  // Signatures on the content.
+  repeated StaffSignature signatures = 9;
+}
+
+// One entry of the list of assignments, with its signatures.
+message StaffAssignmentEntry {
+  // The assignment.
+  StaffAssignment assignment = 1;
+  // Rights of the role. Type: code.
+  repeated string rights = 2;
+  // Signed content of the kind access. Type: base64.
+  string content = 3;
+  // Signatures on the content.
+  repeated StaffSignature signatures = 4;
+}
+
+// One recorded step of an emergency access.
+message StaffEmergencyStep {
+  // When. Type: instant.
+  string at = 1;
+  // Step. Type: code.
+  string step = 2;
+  // Outcome. Type: code.
+  string outcome = 3;
+}
+
+// An emergency access.
+message StaffEmergency {
+  // The access. Type: uuid.
+  string id = 1;
+  // Who may run it. Type: stf_.
+  string person_id = 2;
+  // The one cell. Type: cel_.
+  string cell_id = 3;
+  // Procedure of the delivered list. Type: code.
+  string procedure = 4;
+  // Reason. Type: code.
+  string reason_code = 5;
+  // Approvers. Type: stf_.
+  repeated string approver_ids = 6;
+  // Start. Type: instant.
+  optional string from = 7;
+  // End. Type: instant.
+  optional string until = 8;
+  // Steps run.
+  repeated StaffEmergencyStep steps = 9;
+  // Result of the check.
+  optional StaffCheckResult check_result = 10;
+  // Who checked. Type: stf_.
+  optional string checked_by = 11;
+  // Version, to be sent with a change. Type: token.
+  string etag = 12;
+}
+
+// The confirmation of one right.
+message StaffReview {
+  // The review. Type: uuid.
+  string id = 1;
+  // The assignment. Type: uuid.
+  string assignment_id = 2;
+  // The holder. Type: stf_.
+  string person_id = 3;
+  // Unit. Type: code.
+  string unit = 4;
+  // The right. Type: code.
+  string right = 5;
+  // Ends the right if not confirmed by then. Type: instant.
+  string due_at = 6;
+  // Who decided. Type: stf_.
+  optional string reviewer_id = 7;
+  // Decision.
+  optional StaffReviewDecision decision = 8;
+  // When. Type: instant.
+  optional string decided_at = 9;
+}
+
+// A tool that uses the sign-in over OpenID Connect.
+message StaffClient {
+  // The client. Type: uuid.
+  string id = 1;
+  // Name of the tool. Type: code.
+  string name = 2;
+  // Exact addresses. Type: web address.
+  repeated string redirect_addresses = 3;
+  // Groups that may use it.
+  repeated StaffGroup groups = 4;
+  // Key that checks the signed statement of the tool. Type: base64.
+  string public_key = 5;
+  // Version, to be sent with a change. Type: token.
+  string etag = 6;
+}
+
+// Request of BeginSignIn.
+message StaffServiceBeginSignInRequest {
+  // Public key of the browser that cannot be exported. Type: base64.
+  string browser_key = 1;
+}
+
+// Answer of BeginSignIn.
+message StaffServiceBeginSignInResponse {
+  // The ceremony. Type: uuid.
+  string ceremony_id = 1;
+  // Challenge to sign. Type: base64.
+  string challenge = 2;
+  // Latest answer. Type: instant.
+  string expires_at = 3;
+}
+
+// Request of FinishSignIn.
+message StaffServiceFinishSignInRequest {
+  // The ceremony. Type: uuid.
+  string ceremony_id = 1;
+  // Signature of the security key.
+  StaffSignature signature = 2;
+}
+
+// Answer of FinishSignIn.
+message StaffServiceFinishSignInResponse {
+  // The session.
+  StaffSession session = 1;
+  // Token of the session. Type: token.
+  string token = 2;
+  // End of the token. Type: instant.
+  string token_expires_at = 3;
+}
+
+// Request of RenewToken.
+message StaffServiceRenewTokenRequest {}
+
+// Answer of RenewToken.
+message StaffServiceRenewTokenResponse {
+  // Token. Type: token.
+  string token = 1;
+  // End of the token. Type: instant.
+  string token_expires_at = 2;
+}
+
+// Request of EndSession.
+message StaffServiceEndSessionRequest {
+  // The session. Type: ses_.
+  string session_id = 1;
+}
+
+// Answer of EndSession.
+message StaffServiceEndSessionResponse {
+  // The ended session.
+  StaffSession session = 1;
+}
+
+// Request of ListSessions.
+message StaffServiceListSessionsRequest {
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 1;
+  // Token of the answer before. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListSessions.
+message StaffServiceListSessionsResponse {
+  // Sessions.
+  repeated StaffSession sessions = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of StartDisplay.
+message StaffServiceStartDisplayRequest {
+  // Public key of the browser of the screen. Type: base64.
+  string browser_key = 1;
+  // The one signature that starts it.
+  StaffSignature signature = 2;
+}
+
+// Answer of StartDisplay.
+message StaffServiceStartDisplayResponse {
+  // The session of the screen.
+  StaffSession session = 1;
+  // Token. Type: token.
+  string token = 2;
+  // End of the token. Type: instant.
+  string token_expires_at = 3;
+}
+
+// Request of ListPeople.
+message StaffServiceListPeopleRequest {
+  // Only this unit. Type: code.
+  optional string unit = 1;
+  // Only this state.
+  optional StaffPersonState state = 2;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 3;
+  // Token of the answer before. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of ListPeople.
+message StaffServiceListPeopleResponse {
+  // Persons.
+  repeated StaffPerson people = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetPerson.
+message StaffServiceGetPersonRequest {
+  // The person. Type: stf_.
+  string person_id = 1;
+}
+
+// Answer of GetPerson.
+message StaffServiceGetPersonResponse {
+  // The person.
+  StaffPerson person = 1;
+  // Keys.
+  repeated StaffKey keys = 2;
+  // Assignments.
+  repeated StaffAssignment assignments = 3;
+}
+
+// Request of InvitePerson.
+message StaffServiceInvitePersonRequest {
+  // Name. Type: personal.
+  string name = 1;
+  // Work address. Type: personal.
+  string work_email = 2;
+  // Work telephone. Type: personal.
+  string work_phone = 3;
+  // Branch or team. Type: code.
+  string unit = 4;
+  // Place. Type: code.
+  string place = 5;
+  // Exactly one group.
+  StaffGroup group = 6;
+  // Entry in the staff directory. Type: code.
+  optional string directory_ref = 7;
+  // The person as a customer. Type: pty_.
+  optional string party_id = 8;
+}
+
+// Answer of InvitePerson.
+message StaffServiceInvitePersonResponse {
+  // The person.
+  StaffPerson person = 1;
+}
+
+// Request of ActivatePerson.
+message StaffServiceActivatePersonRequest {
+  // The person. Type: stf_.
+  string person_id = 1;
+  // Version that the caller has seen. Type: token.
+  string etag = 2;
+  // Two keys.
+  repeated StaffKeyRegistration keys = 3;
+  // Statement that the person was present with an identity document.
+  bool present_with_document = 4;
+}
+
+// Answer of ActivatePerson.
+message StaffServiceActivatePersonResponse {
+  // The person.
+  StaffPerson person = 1;
+  // The registered keys.
+  repeated StaffKey keys = 2;
+}
+
+// Request of ResumePerson.
+message StaffServiceResumePersonRequest {
+  // The person. Type: stf_.
+  string person_id = 1;
+  // Version that the caller has seen. Type: token.
+  string etag = 2;
+}
+
+// Answer of ResumePerson.
+message StaffServiceResumePersonResponse {
+  // The person.
+  StaffPerson person = 1;
+}
+
+// Request of SuspendPerson.
+message StaffServiceSuspendPersonRequest {
+  // The person. Type: stf_.
+  string person_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of SuspendPerson.
+message StaffServiceSuspendPersonResponse {
+  // The person.
+  StaffPerson person = 1;
+}
+
+// Request of EndPerson.
+message StaffServiceEndPersonRequest {
+  // The person. Type: stf_.
+  string person_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of EndPerson.
+message StaffServiceEndPersonResponse {
+  // The person.
+  StaffPerson person = 1;
+}
+
+// Request of AddKey.
+message StaffServiceAddKeyRequest {
+  // The person. Type: stf_.
+  string person_id = 1;
+  // The new key.
+  StaffKeyRegistration key = 2;
+  // Signature of an active key of this person.
+  StaffSignature person_signature = 3;
+}
+
+// Answer of AddKey.
+message StaffServiceAddKeyResponse {
+  // The key.
+  StaffKey key = 1;
+}
+
+// Request of EndKey.
+message StaffServiceEndKeyRequest {
+  // The key. Type: cre_.
+  string key_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of EndKey.
+message StaffServiceEndKeyResponse {
+  // The ended key.
+  StaffKey key = 1;
+}
+
+// Request of PutRole.
+message StaffServicePutRoleRequest {
+  // Code of the role. Type: code.
+  string code = 1;
+  // Permissions of the role. Type: code.
+  repeated string rights = 2;
+  // Version of an existing role. Type: token.
+  optional string etag = 3;
+}
+
+// Answer of PutRole.
+message StaffServicePutRoleResponse {
+  // The role.
+  StaffRole role = 1;
+}
+
+// Request of AssignRole.
+message StaffServiceAssignRoleRequest {
+  // The person. Type: stf_.
+  string person_id = 1;
+  // The role. Type: code.
+  string role_code = 2;
+  // Where it counts.
+  StaffScope scope = 3;
+  // First day. Type: calendar date.
+  string from = 4;
+  // Last day. Type: calendar date.
+  string until = 5;
+}
+
+// Answer of AssignRole.
+message StaffServiceAssignRoleResponse {
+  // The assignment.
+  StaffAssignment assignment = 1;
+}
+
+// Request of EndAssignment.
+message StaffServiceEndAssignmentRequest {
+  // The assignment. Type: uuid.
+  string assignment_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of EndAssignment.
+message StaffServiceEndAssignmentResponse {
+  // The ended assignment.
+  StaffAssignment assignment = 1;
+}
+
+// Request of PrepareChange.
+message StaffServicePrepareChangeRequest {
+  // Kind.
+  StaffChangeKind kind = 1;
+  // Operation that will act. Type: code.
+  string op = 2;
+  // Object and its version. Type: code.
+  string ref = 3;
+  // SHA-256 of the content. Type: hash.
+  string digest = 4;
+  // Complete content in canonical form. Type: base64.
+  string content = 5;
+  // Effect, computed by the module that owns the content.
+  StaffChangeEffect effect = 6;
+  // Class.
+  StaffChangeClass change_class = 7;
+  // Money concerned.
+  optional Money amount = 8;
+  // Receiver of the money. Type: entity.
+  optional string to = 9;
+  // Who prepared it. Type: stf_.
+  string prepared_by = 10;
+  // Reason as written. Type: personal.
+  string reason = 11;
+}
+
+// Answer of PrepareChange.
+message StaffServicePrepareChangeResponse {
+  // The change.
+  StaffChange change = 1;
+}
+
+// Request of SignChange.
+message StaffServiceSignChangeRequest {
+  // The change. Type: chg_.
+  string change_id = 1;
+  // The signature.
+  StaffSignature signature = 2;
+}
+
+// Answer of SignChange.
+message StaffServiceSignChangeResponse {
+  // The change.
+  StaffChange change = 1;
+}
+
+// Request of ObjectChange.
+message StaffServiceObjectChangeRequest {
+  // The change. Type: chg_.
+  string change_id = 1;
+}
+
+// Answer of ObjectChange.
+message StaffServiceObjectChangeResponse {
+  // The change.
+  StaffChange change = 1;
+}
+
+// Request of WithdrawChange.
+message StaffServiceWithdrawChangeRequest {
+  // The change. Type: chg_.
+  string change_id = 1;
+}
+
+// Answer of WithdrawChange.
+message StaffServiceWithdrawChangeResponse {
+  // The change.
+  StaffChange change = 1;
+}
+
+// Request of ListChanges.
+message StaffServiceListChangesRequest {
+  // Only this state.
+  optional StaffChangeState state = 1;
+  // Only this kind.
+  optional StaffChangeKind kind = 2;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 3;
+  // Token of the answer before. Type: token.
+  optional string page_token = 4;
+}
+
+// Answer of ListChanges.
+message StaffServiceListChangesResponse {
+  // Changes.
+  repeated StaffChange changes = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetChange.
+message StaffServiceGetChangeRequest {
+  // The change. Type: chg_.
+  string change_id = 1;
+}
+
+// Answer of GetChange.
+message StaffServiceGetChangeResponse {
+  // The change.
+  StaffChange change = 1;
+}
+
+// Request of GetLists.
+message StaffServiceGetListsRequest {}
+
+// Answer of GetLists.
+message StaffServiceGetListsResponse {
+  // Version of the lists.
+  uint64 version = 1;
+  // Entries of the staff key list.
+  repeated StaffKeyEntry keys = 2;
+  // Entries of the assignments.
+  repeated StaffAssignmentEntry assignments = 3;
+  // Time of this state. Type: instant.
+  string as_of = 4;
+}
+
+// Request of WatchLists.
+message StaffServiceWatchListsRequest {
+  // Version that the caller holds; 0 if none.
+  uint64 after_version = 1;
+}
+
+// Answer of WatchLists.
+message StaffServiceWatchListsResponse {
+  // Version of the lists.
+  uint64 version = 1;
+  // Entries of the staff key list.
+  repeated StaffKeyEntry keys = 2;
+  // Entries of the assignments.
+  repeated StaffAssignmentEntry assignments = 3;
+  // Time of this state. Type: instant.
+  string as_of = 4;
+}
+
+// Request of RequestEmergency.
+message StaffServiceRequestEmergencyRequest {
+  // The person. Type: stf_.
+  string person_id = 1;
+  // The one cell. Type: cel_.
+  string cell_id = 2;
+  // Procedure of the delivered list. Type: code.
+  string procedure = 3;
+  // Reason. Type: code.
+  string reason_code = 4;
+  // How long; the longest if absent. Type: duration.
+  optional string life = 5;
+}
+
+// Answer of RequestEmergency.
+message StaffServiceRequestEmergencyResponse {
+  // The access.
+  StaffEmergency emergency = 1;
+}
+
+// Request of ApproveEmergency.
+message StaffServiceApproveEmergencyRequest {
+  // The access. Type: uuid.
+  string emergency_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of ApproveEmergency.
+message StaffServiceApproveEmergencyResponse {
+  // The access.
+  StaffEmergency emergency = 1;
+}
+
+// Request of CheckEmergency.
+message StaffServiceCheckEmergencyRequest {
+  // The access. Type: uuid.
+  string emergency_id = 1;
+  // Result.
+  StaffCheckResult result = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of CheckEmergency.
+message StaffServiceCheckEmergencyResponse {
+  // The access.
+  StaffEmergency emergency = 1;
+}
+
+// Request of ListReviews.
+message StaffServiceListReviewsRequest {
+  // Only this unit. Type: code.
+  optional string unit = 1;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 2;
+  // Token of the answer before. Type: token.
+  optional string page_token = 3;
+}
+
+// Answer of ListReviews.
+message StaffServiceListReviewsResponse {
+  // Reviews.
+  repeated StaffReview reviews = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of DecideReview.
+message StaffServiceDecideReviewRequest {
+  // The review. Type: uuid.
+  string review_id = 1;
+  // Decision.
+  StaffReviewDecision decision = 2;
+}
+
+// Answer of DecideReview.
+message StaffServiceDecideReviewResponse {
+  // The review.
+  StaffReview review = 1;
+}
+
+// Request of PutClient.
+message StaffServicePutClientRequest {
+  // The client to change; absent for a new one. Type: uuid.
+  optional string client_id = 1;
+  // Name of the tool. Type: code.
+  string name = 2;
+  // Exact addresses. Type: web address.
+  repeated string redirect_addresses = 3;
+  // Groups that may use it.
+  repeated StaffGroup groups = 4;
+  // Key of the tool. Type: base64.
+  string public_key = 5;
+  // Version of an existing client. Type: token.
+  optional string etag = 6;
+}
+
+// Answer of PutClient.
+message StaffServicePutClientResponse {
+  // The client.
+  StaffClient client = 1;
+}
+
+// Request of ListRoles.
+message StaffServiceListRolesRequest {
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 1;
+  // Token of the answer before. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListRoles.
+message StaffServiceListRolesResponse {
+  // Roles.
+  repeated StaffRole roles = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ListClients.
+message StaffServiceListClientsRequest {
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 1;
+  // Token of the answer before. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListClients.
+message StaffServiceListClientsResponse {
+  // Clients.
+  repeated StaffClient clients = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of ListEmergencies.
+message StaffServiceListEmergenciesRequest {
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 1;
+  // Token of the answer before. Type: token.
+  optional string page_token = 2;
+}
+
+// Answer of ListEmergencies.
+message StaffServiceListEmergenciesResponse {
+  // Accesses.
+  repeated StaffEmergency emergencies = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
