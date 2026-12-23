@@ -36,11 +36,13 @@ const (
 
 // Profile describes one kind of connection.
 type Profile struct {
-	ID           string   `json:"id"`
-	Title        string   `json:"title"`
-	Description  string   `json:"description"`
-	Kind         string   `json:"kind"`
-	Country      string   `json:"country"`
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Kind        string `json:"kind"`
+	// Country is empty for a profile that is not tied to one; CountryOf says
+	// what counts then.
+	Country      string   `json:"country,omitempty"`
 	Capabilities []string `json:"capabilities"`
 	Limits       Limits   `json:"limits"`
 	Fields       []Field  `json:"fields"`
@@ -244,6 +246,19 @@ func typed(kind, v string) bool {
 		return err == nil && d >= 0
 	}
 	return true
+}
+
+// fieldCountry is the field of a profile without a country of its own.
+const fieldCountry = "country"
+
+// CountryOf returns the country of a connection: the profile's, else the one
+// filled in. It is "" when neither names one; callers' numbers then need
+// their calling code.
+func (p Profile) CountryOf(values map[string]string) string {
+	if p.Country != "" {
+		return p.Country
+	}
+	return p.Value(values, fieldCountry)
 }
 
 // Value returns what a field holds: the configured value, else the default.

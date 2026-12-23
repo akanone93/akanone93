@@ -29,6 +29,7 @@ const (
 	kindHTTP           = "http"
 	kindAfricasTalking = "africastalking"
 	kindSMPP           = "smpp"
+	kindSimulator      = "simulator"
 )
 
 // The fields this package knows by name.
@@ -139,6 +140,9 @@ func parseNetworks(in []string) ([]netip.Prefix, error) {
 func check(p profile.Profile, values, secrets map[string]string, networks []netip.Prefix) error {
 	if err := profile.Validate(p, values, secrets); err != nil {
 		return err //nolint:wrapcheck // a domain error
+	}
+	if c := p.CountryOf(values); c != "" && !regionForm.MatchString(c) {
+		return plxerr.New(plxerr.InvalidFormat, "the country is an ISO 3166-1 code of two capital letters")
 	}
 	cfg := adapter.Config{Values: values, Secrets: secrets, Networks: networks}
 	switch p.Kind {

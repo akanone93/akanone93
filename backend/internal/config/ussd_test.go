@@ -5,6 +5,7 @@ package config
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -83,6 +84,7 @@ func TestUSSDRoleIsValidated_USSD_001(t *testing.T) {
 		{"the same user as a parameter", ussdSource(map[string]string{"database": main, "databaseURL": "  databaseURL: \"postgres://db/plux?user=plux&sslmode=verify-full\""}), "another user than database.url"},
 		{"a country's name", with("region", "  dataResidencyRegion: Ethiopia"), "ussd.dataResidencyRegion"},
 		{"a small letter", with("region", "  dataResidencyRegion: et"), "ussd.dataResidencyRegion"},
+		{"the simulator in production", with("region", "  allowSimulator: true"), "ussd.allowSimulator"},
 		{"no time to drain", with("drainTimeout", "  drainTimeout: 0s"), "ussd.drainTimeout"},
 		{"memory cache alone", ussdSource(map[string]string{"production": "", "cache": ""}), "CHN-012"},
 		{"memory cache in production", ussdSource(map[string]string{
@@ -115,7 +117,12 @@ func TestUSSDRoleBesideTheAPI_USSD_001(t *testing.T) {
 	if !strings.Contains(got, "ussd.apiURL") || strings.Contains(got, "ussd.gatewayURL") {
 		t.Errorf("beside the gateway role: %s", got)
 	}
-	// Without the role the section is not read.
+	// The api role reads whether the simulator is permitted.
+	c = parse(t, withServer("")+"ussd:\n  allowSimulator: true\n")
+	if !slices.ContainsFunc(c.Warnings(), func(w string) bool { return strings.Contains(w, "ussd.allowSimulator is set") }) {
+		t.Errorf("the simulator is permitted without a warning: %v", c.Warnings())
+	}
+	// Without the role the rest of the section is not read.
 	parse(t, withServer("")+"ussd:\n  dataResidencyRegion: nowhere\n")
 }
 

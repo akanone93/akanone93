@@ -56,6 +56,9 @@ type Options struct {
 	// ResidencyRegion is the installation's data-residency region, or "" when
 	// it declares none (USSD-037).
 	ResidencyRegion string
+	// AllowSimulator permits connections to the simulator. Whoever reaches a
+	// simulator can pose as any caller, so only a test installation sets it.
+	AllowSimulator bool
 	// Now is the clock; nil uses time.Now.
 	Now func() time.Time
 }

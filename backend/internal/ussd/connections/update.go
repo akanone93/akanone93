@@ -253,8 +253,8 @@ func (s *Service) digests(ctx context.Context, id string, secrets map[string]str
 
 // approveUpdate asks the approval engine about an update. The approval is
 // bound to the version it starts from and to everything it would store, so
-// the change that is applied is the one that was approved. Its text names
-// fields and no value.
+// the change that is applied is the one that was approved. The approver sees
+// the plain fields before and after, and of the secrets only the names.
 func (s *Service) approveUpdate(ctx context.Context, tx pgx.Tx, p auth.Principal, u update) error {
 	id := storage.ID(u.row.ID)
 	hash, err := approval.HashJSON(struct {
@@ -271,11 +271,19 @@ func (s *Service) approveUpdate(ctx context.Context, tx pgx.Tx, p auth.Principal
 	if err != nil {
 		return fmt.Errorf("connections: %w", err)
 	}
+	before, err := endOf(u.row)
+	if err != nil {
+		return err
+	}
+	after := end{
+		ID: id, Name: u.set.name, Profile: u.row.Profile, Enabled: u.enabled, Values: u.set.values, Networks: texts(u.set.networks),
+	}
 	payload, err := json.Marshal(struct {
-		Connection end      `json:"connection"`
-		Codes      []string `json:"codes"`
-		Changed    []string `json:"changed"`
-	}{endOf(u.row), u.codes, u.changed})
+		Before  end      `json:"before"`
+		After   end      `json:"after"`
+		Codes   []string `json:"codes"`
+		Changed []string `json:"changed"`
+	}{before, after, u.codes, u.changed})
 	if err != nil {
 		return fmt.Errorf("connections: %w", err)
 	}

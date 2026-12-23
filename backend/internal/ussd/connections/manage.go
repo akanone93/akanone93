@@ -127,6 +127,9 @@ func (s *Service) Create(ctx context.Context, p auth.Principal, profileID string
 	if err != nil {
 		return Created{}, err
 	}
+	if err := s.checkSimulator(prof); err != nil {
+		return Created{}, err
+	}
 	id, err := s.o.IDs.New()
 	if err != nil {
 		return Created{}, fmt.Errorf("connections: %w", err)

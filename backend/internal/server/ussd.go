@@ -53,7 +53,7 @@ func buildShortCodes(db *storage.DB, log *audit.Log, ids routing.IDs, ten *tenan
 func buildConnections(k *serviceKit, ten *tenancy.Service) (*connections.Service, error) {
 	s, err := connections.New(connections.Options{
 		DB: k.db, Audit: k.log, IDs: k.gen, Crypter: k.backend, Approvals: k.approvals,
-		ResidencyRegion: k.cfg.USSD.DataResidencyRegion,
+		ResidencyRegion: k.cfg.USSD.DataResidencyRegion, AllowSimulator: k.cfg.USSD.AllowSimulator,
 		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
 			return ten.Effective(ctx, tx, org, "", "") //nolint:wrapcheck // a domain error
 		},

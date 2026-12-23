@@ -42,6 +42,11 @@ type USSD struct {
 	// as an ISO 3166-1 code; empty declares none (USSD-037). The api role
 	// reads it too, to warn about a connection outside it.
 	DataResidencyRegion string `json:"dataResidencyRegion"`
+	// AllowSimulator permits connections to the simulator in place of an
+	// operator. Whoever reaches it can pose as any caller, so a production
+	// installation refuses it and every start with it logs a warning. The
+	// api role reads it too.
+	AllowSimulator bool `json:"allowSimulator"`
 	// DrainTimeout bounds how long the role finishes running requests when it
 	// stops. server.shutdownGrace bounds the whole process, so a longer value
 	// has no effect.
@@ -64,6 +69,9 @@ type USSDTLS struct {
 // the role reaches in its own process, because the api or gateway role runs
 // beside it, need not be configured.
 func (c *Config) validateUSSD(p *problems) {
+	if c.USSD.AllowSimulator && c.Server.Production {
+		p.addf("ussd.allowSimulator", "a production installation takes callers' numbers only from an authenticated operator (USSD-011); remove it")
+	}
 	if !c.Has(RoleUSSD) {
 		return
 	}
@@ -152,10 +160,13 @@ func databaseUser(s Secret) string {
 
 // ussdWarnings lists the ussd settings that are valid but unsafe.
 func (c *Config) ussdWarnings() []string {
-	if !c.Has(RoleUSSD) {
-		return nil
-	}
 	var w []string
+	if c.USSD.AllowSimulator {
+		w = append(w, "ussd.allowSimulator is set: whoever reaches a simulator connection can pose as any caller; it is for tests and development only")
+	}
+	if !c.Has(RoleUSSD) {
+		return w
+	}
 	if c.USSD.TLS.CertFile == "" {
 		w = append(w, "ussd.tls is not set: the ussd role serves the operators' gateways over plain HTTP, so callers' numbers and PINs travel unencrypted; it is for tests and development only")
 	}

@@ -69,6 +69,9 @@ func (s *Service) Material(ctx context.Context, adapterID string) (Material, err
 	if err != nil {
 		return Material{}, err
 	}
+	if err := s.checkSimulator(prof); err != nil {
+		return Material{}, err
+	}
 	values, err := valuesOf(row)
 	if err != nil {
 		return Material{}, err

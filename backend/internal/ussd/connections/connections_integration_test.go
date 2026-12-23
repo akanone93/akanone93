@@ -63,7 +63,7 @@ func newFixture(t *testing.T, perOrg int64) *fixture {
 		t.Fatal(err)
 	}
 	f.svc, err = connections.New(connections.Options{
-		DB: w.DB, Audit: w.Log, IDs: w.Gen, Crypter: w.Signer, Approvals: f.engine, ResidencyRegion: "ET", Now: w.Clock,
+		DB: w.DB, Audit: w.Log, IDs: w.Gen, Crypter: w.Signer, Approvals: f.engine, ResidencyRegion: "ET", AllowSimulator: true, Now: w.Clock,
 		Limits: func(ctx context.Context, tx pgx.Tx, org string) (limits.Set, error) {
 			set, err := w.Limits(ctx, tx, org)
 			if err == nil && perOrg > 0 {
@@ -525,7 +525,9 @@ func TestSwitchWithoutPolicy_USSD_010(t *testing.T) {
 	f := newFixture(t, 0)
 	from := f.create(t, "http-generic", gateway("Generic")).Adapter.ID
 	to := f.create(t, "ethio-telecom-smpp", centre("Centre", "10.1.2.3")).Adapter.ID
-	kenya := f.create(t, "africastalking", connections.Settings{Name: "Kenya", Networks: []string{"196.188.0.0/16"}}).Adapter.ID
+	abroad := gateway("Kenya")
+	abroad.Values["country"] = "KE"
+	kenya := f.create(t, "http-generic", abroad).Adapter.ID
 	off := f.create(t, "ethio-telecom-smpp", centre("Off", "10.1.2.4")).Adapter.ID
 	if _, err := f.svc.Update(f.ctx, f.Owner, off, centre("Off", "10.1.2.4"), false, 1); err != nil {
 		t.Fatal(err)
@@ -688,9 +690,14 @@ func TestUpdateOfAServingConnectionNeedsApproval_USSD_010(t *testing.T) {
 			t.Errorf("the approver does not see %q in %s", want, shown)
 		}
 	}
-	for _, v := range []string{after, moved.Secrets["password"]} {
-		if strings.Contains(shown, v) {
-			t.Error("the request holds a value")
+	for _, want := range []string{`"host":"` + before + `"`, `"host":"` + after + `"`} {
+		if !strings.Contains(shown, want) {
+			t.Errorf("the approver does not see %s in %s", want, shown)
+		}
+	}
+	for _, secret := range []string{password, moved.Secrets["password"]} {
+		if strings.Contains(shown, secret) {
+			t.Error("the request holds a secret")
 		}
 	}
 	elsewhere := keep("Main centre", after)
@@ -714,6 +721,48 @@ func TestUpdateOfAServingConnectionNeedsApproval_USSD_010(t *testing.T) {
 	}
 	if u := update(4, true, keep("Main centre", before)); u.PendingApproval == "" {
 		t.Error("a spent approval counts again")
+	}
+}
+
+// Verifies: USSD-011, USSD-012.
+// Whoever reaches a simulator can pose as any caller, so an installation
+// that does not permit it neither creates, nor uses, nor starts one.
+func TestSimulatorNeedsATestInstallation_USSD_012(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, 0)
+	id := f.create(t, "simulator", connections.Settings{Name: "Simulator"}).Adapter.ID
+	code := f.register(t, "847")
+	strict, err := connections.New(connections.Options{DB: f.DB, Audit: f.Log, IDs: f.Gen, Crypter: f.Signer, Limits: f.Limits, Now: f.Clock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = strict.Create(f.ctx, f.Owner, "simulator", connections.Settings{Name: "Another"})
+	wantCode(t, err, plxerr.PreconditionFailed, "a new simulator")
+	_, err = strict.Switch(f.ctx, f.Owner, code, id, "")
+	wantCode(t, err, plxerr.PreconditionFailed, "a code on the simulator")
+	_, err = strict.Material(f.ctx, id)
+	wantCode(t, err, plxerr.PreconditionFailed, "an instance of the simulator")
+	if _, err := f.svc.Switch(f.ctx, f.Owner, code, id, ""); err != nil {
+		t.Errorf("a test installation refuses its simulator: %v", err)
+	}
+}
+
+// Verifies: USSD-002, USSD-010.
+// A profile without a country takes the operator's from its settings.
+func TestCountryOfAGenericConnection_USSD_002(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t, 0)
+	code := f.register(t, "847")
+	in := gateway("Generic")
+	in.Values["country"] = "Kenya"
+	_, err := f.svc.Create(f.ctx, f.Owner, "http-generic", in)
+	wantCode(t, err, plxerr.InvalidFormat, "a country's name")
+	in.Values["country"] = "KE"
+	_, err = f.svc.Switch(f.ctx, f.Owner, code, f.create(t, "http-generic", in).Adapter.ID, "")
+	wantCode(t, err, plxerr.PreconditionFailed, "a connection of another country")
+	in.Name, in.Values["country"] = "At home", "ET"
+	if _, err := f.svc.Switch(f.ctx, f.Owner, code, f.create(t, "http-generic", in).Adapter.ID, ""); err != nil {
+		t.Errorf("a connection of the code's country: %v", err)
 	}
 }
 

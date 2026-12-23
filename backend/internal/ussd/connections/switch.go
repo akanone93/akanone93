@@ -22,6 +22,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/schema"
 	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
+	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/profile"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -140,8 +141,15 @@ func (s *Service) checkSwitch(c change) error {
 	if err != nil {
 		return err
 	}
-	if prof.Country != "" && prof.Country != c.code.Country {
-		return plxerr.New(plxerr.PreconditionFailed, "the profile %s is for the country %s and the short code is one of %s", prof.ID, prof.Country, c.code.Country)
+	if err := s.checkSimulator(prof); err != nil {
+		return err
+	}
+	values, err := valuesOf(c.to)
+	if err != nil {
+		return err
+	}
+	if country := prof.CountryOf(values); country != "" && country != c.code.Country {
+		return plxerr.New(plxerr.PreconditionFailed, "the connection is for the country %s and the short code is one of %s", country, c.code.Country)
 	}
 	if c.replaces() && c.reason == "" {
 		return plxerr.New(plxerr.InvalidFormat, "replacing the connection of a short code needs a reason")
@@ -149,16 +157,35 @@ func (s *Service) checkSwitch(c change) error {
 	return nil
 }
 
-// end is a connection as an approver sees it.
+// checkSimulator refuses a connection to the simulator where the installation
+// does not permit one: its callers prove nothing about their number, and a
+// dial through it would prove the ownership of any code (USSD-011, USSD-012).
+func (s *Service) checkSimulator(p profile.Profile) error {
+	if p.Kind == kindSimulator && !s.o.AllowSimulator {
+		return plxerr.New(plxerr.PreconditionFailed, "this installation permits no connection to the simulator; a test installation permits it with ussd.allowSimulator")
+	}
+	return nil
+}
+
+// end is a connection as an approver sees it: with its address and the other
+// plain fields, because the address decides who carries what people type, and
+// with no secret.
 type end struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	Profile string `json:"profile"`
+	ID       string            `json:"id"`
+	Name     string            `json:"name"`
+	Profile  string            `json:"profile"`
+	Enabled  bool              `json:"enabled"`
+	Values   map[string]string `json:"values"`
+	Networks []string          `json:"networks"`
 }
 
 // endOf describes a connection to an approver.
-func endOf(a dbgen.UssdAdapter) end {
-	return end{ID: storage.ID(a.ID), Name: a.Name, Profile: a.Profile}
+func endOf(a dbgen.UssdAdapter) (end, error) {
+	values, err := valuesOf(a)
+	if err != nil {
+		return end{}, err
+	}
+	return end{ID: storage.ID(a.ID), Name: a.Name, Profile: a.Profile, Enabled: a.Enabled, Values: values, Networks: texts(a.AllowedNetworks)}, nil
 }
 
 // approve asks the approval engine about replacing the connection of a code
@@ -168,13 +195,21 @@ func (s *Service) approve(ctx context.Context, tx pgx.Tx, p auth.Principal, c ch
 	if s.o.Approvals == nil || !c.replaces() || routing.State(c.code.State) != routing.StateActive {
 		return nil
 	}
+	from, err := endOf(c.from)
+	if err != nil {
+		return err
+	}
+	to, err := endOf(c.to)
+	if err != nil {
+		return err
+	}
 	payload, err := json.Marshal(struct {
 		Code    string `json:"code"`
 		Country string `json:"country"`
 		From    end    `json:"from"`
 		To      end    `json:"to"`
 		Reason  string `json:"reason"`
-	}{c.code.Code, c.code.Country, endOf(c.from), endOf(c.to), c.reason})
+	}{c.code.Code, c.code.Country, from, to, c.reason})
 	if err != nil {
 		return fmt.Errorf("connections: %w", err)
 	}
