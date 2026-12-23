@@ -18,4 +18,4 @@ wallets = { path = "../../modules/wallets" }
 
 [dev-dependencies]
 wallets = { path = "../../modules/wallets", features = ["suite"] }
-tokio = { version = "~1.55", default-features = false, features = ["macros", "rt"] }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt"] }

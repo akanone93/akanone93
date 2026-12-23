@@ -568,6 +568,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "kit-contract"
+version = "0.0.0"
+dependencies = [
+ "kit-class",
+ "kit-contract",
+ "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "proptest",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "kit-db"
 version = "0.0.0"
 dependencies = [
@@ -623,6 +638,26 @@ dependencies = [
  "connectrpc",
  "serde",
  "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "ledger"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "ledger",
+]
+
+[[package]]
+name = "ledger-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "ledger",
  "tokio",
 ]
 
@@ -1277,6 +1312,26 @@ dependencies = [
  "getrandom",
  "js-sys",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "wallets"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "kit-errors",
+ "kit-ids",
+ "kit-money",
+ "wallets",
+]
+
+[[package]]
+name = "wallets-fake"
+version = "0.0.0"
+dependencies = [
+ "kit-contract",
+ "tokio",
+ "wallets",
 ]
 
 [[package]]

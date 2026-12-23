@@ -24,6 +24,12 @@ WALLET_PROTO_SETS := $(WALLET_PROTO):src/gen \
 	$(WALLET_PROTO_CRATE)/testdata/compat-before:tests/gen/before \
 	$(WALLET_PROTO_CRATE)/testdata/compat-after:tests/gen/after
 
+# Of the main set only the shared definitions become code. The crates of the
+# modules have plain types of their own (docs/interfaces-howto.md), and what
+# carries the calls between programs is decided with step W0-06.2: this
+# generator writes about 700 lines for each message.
+WALLET_PROTO_SHARED := --path $(WALLET_PROTO)/wallet/v1/types.proto --path $(WALLET_PROTO)/wallet/v1/options.proto
+
 .PHONY: wallet-gen wallet-gen-check wallet-proto-lint wallet-proto-breaking wallet-proto-tools
 
 $(WALLET_PLUGINS)/.installed:
@@ -41,7 +47,8 @@ wallet-proto-tools: $(WALLET_PLUGINS)/.installed ## Install the pinned wallet co
 # $(call wallet_generate,<folder that receives the folders named in the sets>)
 define wallet_generate
 	set -e; for set in $(WALLET_PROTO_SETS); do \
-		PATH="$(WALLET_PLUGINS)/bin:$$PATH" "$(BUF)" generate "$${set%%:*}" \
+		only=; [ "$${set%%:*}" != "$(WALLET_PROTO)" ] || only="$(WALLET_PROTO_SHARED)"; \
+		PATH="$(WALLET_PLUGINS)/bin:$$PATH" "$(BUF)" generate "$${set%%:*}" $$only \
 			--template $(WALLET_PROTO)/buf.gen.yaml -o "$(1)/$${set#*:}"; \
 		find "$(1)/$${set#*:}" -name '*.rs' -exec sed -i -e :a -e '/^\n*$$/{$$d;N;ba' -e '}' {} +; \
 	done

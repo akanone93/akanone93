@@ -45,6 +45,7 @@ Small gaps and contradictions of the documents that the leading session has clos
 | 2026-12-23 | The tables of errors name no retry advice, class and next step for each code | Each module must state them in code; the compiler refuses a forgotten one |
 | 2026-12-23 | Codes for the watch would tell a caller which check has failed (`ARC-064`) | They never leave a program by name |
 | 2026-12-23 | The form `async \|tx\|` cannot be used in a server with several threads | `transaction_boxed` and `read_boxed` ([Rust standards](docs/rust-standards.md) §5) |
+| 2026-12-23 | The generator for ConnectRPC writes about 700 lines of code for each message, together more than a million for all modules | Modules have plain types of their own; code for the transport is generated only for the shared types until `W0-06.2` decides what carries the calls |
 | 2026-12-23 | `tokio` 1.55 is younger than 14 days | 1.54 until 2027-01-03 |
 
 ## Waiting for the maintainer

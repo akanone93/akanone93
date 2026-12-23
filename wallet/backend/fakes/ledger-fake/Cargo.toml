@@ -18,4 +18,4 @@ ledger = { path = "../../modules/ledger" }
 
 [dev-dependencies]
 ledger = { path = "../../modules/ledger", features = ["suite"] }
-tokio = { version = "~1.55", default-features = false, features = ["macros", "rt"] }
+tokio = { version = "~1.54", default-features = false, features = ["macros", "rt"] }
