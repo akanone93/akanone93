@@ -3,6 +3,9 @@
 
 //! The context of one request: how long it may take, who asks, and the only door to the database.
 
+use std::marker::PhantomData;
+use std::pin::Pin;
+
 use crate::session::{Session, State, Statement};
 use crate::{Database, DbError, Deadline, Digest, FromRow, Kind, Params, Query, Trace};
 
@@ -85,6 +88,9 @@ impl Context {
     /// Reads from the primary database, so that a caller always sees the own last change. The
     /// server refuses every change. Each query sees the state of its own moment.
     ///
+    /// The future cannot move between threads when the work borrows something from outside; the
+    /// compiler does not allow it yet. [`read_boxed`](Self::read_boxed) can.
+    ///
     /// # Errors
     /// Those of the work, and every `DbError` of the connection.
     pub async fn read<T, E, F>(&mut self, mut work: F) -> Result<T, E>
@@ -92,34 +98,64 @@ impl Context {
         F: AsyncFnMut(&mut Rx<'_>) -> Result<T, E>,
         E: From<DbError>,
     {
-        let deadline = self.deadline;
-        let mut lease = self.database.lease(deadline).await?;
+        let mut rx = self.open_reading().await?;
+        let result = self.deadline.limit(work(&mut rx)).await?;
+        rx.end(self.deadline, result).await
+    }
+
+    /// The same as [`read`](Self::read) for work that is written as
+    /// `|rx| Box::pin(async move { … })`, in a future that can move between threads.
+    ///
+    /// # Errors
+    /// Those of the work, and every `DbError` of the connection.
+    pub async fn read_boxed<'env, T, E, F>(&mut self, mut work: F) -> Result<T, E>
+    where
+        F: for<'t> FnMut(&'t mut Rx<'env>) -> Work<'t, T, E> + Send,
+        E: From<DbError>,
+    {
+        let mut rx = self.open_reading().await?;
+        let result = self.deadline.limit(work(&mut rx)).await?;
+        rx.end(self.deadline, result).await
+    }
+
+    async fn open_reading<'env>(&self) -> Result<Rx<'env>, DbError> {
+        Ok(Rx {
+            session: self.begin(true).await?,
+            environment: PhantomData,
+        })
+    }
+
+    pub(crate) async fn begin(&self, reads_only: bool) -> Result<Session, DbError> {
+        let lease = self.database.lease(self.deadline).await?;
         let limits = self.database.limits();
-        let begin = Session::begin(lease.client()?, true, limits, deadline);
-        let mut rx = Rx {
-            session: deadline.limit(begin).await??,
-        };
-        let result = deadline.limit(work(&mut rx)).await?;
-        let session = rx.into_session();
-        let failed = session.state() != State::Clean;
-        if session.roll_back(deadline).await.is_ok() {
-            lease.give_back();
-        }
+        self.deadline
+            .limit(Session::begin(lease, reads_only, limits, self.deadline))
+            .await?
+    }
+}
+
+/// Work inside a transaction as a boxed future that can move between threads.
+pub type Work<'t, T, E> = Pin<Box<dyn Future<Output = Result<T, E>> + Send + 't>>;
+
+/// An open transaction that only reads, with the reading role of each module. `'env` is the
+/// lifetime of what the work may borrow from outside.
+pub struct Rx<'env> {
+    session: Session,
+    environment: PhantomData<&'env ()>,
+}
+
+impl Rx<'_> {
+    async fn end<T, E: From<DbError>>(
+        self,
+        deadline: Deadline,
+        result: Result<T, E>,
+    ) -> Result<T, E> {
+        let failed = self.session.state() != State::Clean;
+        self.session.roll_back(deadline).await;
         match result {
             Ok(_) if failed => Err(DbError::Spoiled.into()),
             other => other,
         }
-    }
-}
-
-/// An open transaction that only reads, with the reading role of each module.
-pub struct Rx<'a> {
-    session: Session<'a>,
-}
-
-impl<'a> Rx<'a> {
-    fn into_session(self) -> Session<'a> {
-        self.session
     }
 
     /// The one row of the answer, or `None`.
@@ -158,7 +194,7 @@ pub(crate) fn at_most_one<Q: Query>(mut rows: Vec<Q::Row>) -> Result<Option<Q::R
 }
 
 pub(crate) async fn rows<Q: Query>(
-    session: &mut Session<'_>,
+    session: &mut Session,
     role: &'static str,
     params: &Q::Params<'_>,
 ) -> Result<Vec<Q::Row>, DbError> {

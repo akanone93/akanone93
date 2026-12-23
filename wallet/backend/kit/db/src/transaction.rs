@@ -4,11 +4,12 @@
 //! Transactions that change data.
 
 use std::collections::BTreeSet;
+use std::marker::PhantomData;
 
 use crate::cause::open_cause;
-use crate::context::{at_most_one, rows, statement};
+use crate::context::{Work, at_most_one, rows, statement};
 use crate::session::{Session, State};
-use crate::{Cause, Context, DbError, Kind, Params, Query, RowId};
+use crate::{Cause, Context, DbError, Deadline, Kind, Params, Query, RowId};
 
 /// How often a transaction is done again after a serialisation error or a deadlock.
 const REPEATS: u8 = 3;
@@ -20,6 +21,9 @@ impl Context {
     /// it must therefore have no effect besides its statements. A transaction that is dropped,
     /// fails, runs out of time or goes on after a failed statement is rolled back.
     ///
+    /// The future cannot move between threads when the work borrows something from outside; the
+    /// compiler does not allow it yet. [`transaction_boxed`](Self::transaction_boxed) can.
+    ///
     /// # Errors
     /// Those of the work, and every `DbError` of the connection. Only `OutcomeUnknown` leaves
     /// open whether the change stands.
@@ -29,71 +33,86 @@ impl Context {
         E: From<DbError>,
     {
         for _ in 0..=REPEATS {
-            if let Some(value) = self.attempt(&cause, &mut work).await? {
+            let mut tx = self.open_writing(&cause).await?;
+            let result = self.deadline.limit(work(&mut tx)).await?;
+            if let Some(value) = tx.end(self.deadline, result).await? {
                 return Ok(value);
             }
         }
         Err(DbError::Contention.into())
     }
 
-    /// One attempt. `None` means that nothing was changed and that the work may be done again.
-    async fn attempt<T, E, F>(&mut self, cause: &Cause, work: &mut F) -> Result<Option<T>, E>
+    /// The same as [`transaction`](Self::transaction) for work that is written as
+    /// `|tx| Box::pin(async move { … })`, in a future that can move between threads, as a
+    /// server needs it.
+    ///
+    /// # Errors
+    /// Those of the work, and every `DbError` of the connection. Only `OutcomeUnknown` leaves
+    /// open whether the change stands.
+    pub async fn transaction_boxed<'env, T, E, F>(
+        &mut self,
+        cause: Cause,
+        mut work: F,
+    ) -> Result<T, E>
     where
-        F: AsyncFnMut(&mut Tx<'_>) -> Result<T, E>,
+        F: for<'t> FnMut(&'t mut Tx<'env>) -> Work<'t, T, E> + Send,
         E: From<DbError>,
     {
-        let deadline = self.deadline;
-        let mut lease = self.database.lease(deadline).await?;
-        let limits = self.database.limits();
-        let begin = Session::begin(lease.client()?, false, limits, deadline);
-        let session = deadline.limit(begin).await??;
-        let opened = open_cause(&session, &self.database, &self.request, cause);
-        let id = deadline.limit(opened).await??;
-        let mut tx = Tx {
-            session,
-            cause: id,
-            locks: Locks::default(),
-        };
-        let result = deadline.limit(work(&mut tx)).await?;
-
-        let session = tx.into_session();
-        let (reusable, ended) = match (session.state(), result) {
-            (State::Clean, Ok(value)) => match session.complete(deadline, id).await {
-                Ok(()) => (true, Ok(Some(value))),
-                Err(error) if error.is_repeatable() => (false, Ok(None)),
-                Err(error) => (false, Err(error.into())),
-            },
-            (state, result) => (
-                session.roll_back(deadline).await.is_ok(),
-                refusal(state, result),
-            ),
-        };
-        if reusable {
-            lease.give_back();
+        for _ in 0..=REPEATS {
+            let mut tx = self.open_writing(&cause).await?;
+            let result = self.deadline.limit(work(&mut tx)).await?;
+            if let Some(value) = tx.end(self.deadline, result).await? {
+                return Ok(value);
+            }
         }
-        ended
+        Err(DbError::Contention.into())
+    }
+
+    async fn open_writing<'env>(&self, cause: &Cause) -> Result<Tx<'env>, DbError> {
+        let session = self.begin(false).await?;
+        let opened = open_cause(&session, &self.database, &self.request, cause);
+        let cause = self.deadline.limit(opened).await??;
+        Ok(Tx {
+            session,
+            cause,
+            locks: Locks::default(),
+            environment: PhantomData,
+        })
     }
 }
 
-/// What the caller hears of an attempt that was taken back.
-fn refusal<T, E: From<DbError>>(state: State, result: Result<T, E>) -> Result<Option<T>, E> {
-    match (state, result) {
-        (State::Failed { repeatable: true }, _) => Ok(None),
-        (_, Err(error)) => Err(error),
-        (_, Ok(_)) => Err(DbError::Spoiled.into()),
-    }
-}
-
-/// An open transaction with its cause. Every statement runs as the role of its module.
-pub struct Tx<'a> {
-    session: Session<'a>,
+/// An open transaction with its cause. Every statement runs as the role of its module. `'env` is
+/// the lifetime of what the work may borrow from outside.
+pub struct Tx<'env> {
+    session: Session,
     cause: RowId,
     locks: Locks,
+    environment: PhantomData<&'env ()>,
 }
 
-impl<'a> Tx<'a> {
-    fn into_session(self) -> Session<'a> {
-        self.session
+impl Tx<'_> {
+    /// Completes the transaction or takes it back. `None` means that nothing was changed and
+    /// that the work may be done again.
+    async fn end<T, E: From<DbError>>(
+        self,
+        deadline: Deadline,
+        result: Result<T, E>,
+    ) -> Result<Option<T>, E> {
+        match (self.session.state(), result) {
+            (State::Clean, Ok(value)) => match self.session.complete(deadline, self.cause).await {
+                Ok(()) => Ok(Some(value)),
+                Err(error) if error.is_repeatable() => Ok(None),
+                Err(error) => Err(error.into()),
+            },
+            (state, result) => {
+                self.session.roll_back(deadline).await;
+                match (state, result) {
+                    (State::Failed { repeatable: true }, _) => Ok(None),
+                    (_, Err(error)) => Err(error),
+                    (_, Ok(_)) => Err(DbError::Spoiled.into()),
+                }
+            }
+        }
     }
 
     /// The cause that every row of this transaction carries.

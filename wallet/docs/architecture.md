@@ -310,15 +310,15 @@ A card with a fee as an example:
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ARC-020` | A change of state, its cause, its audit entry and its events **MUST** be written in one database transaction. | I, F | High | SPEC |
+| `ARC-020` | A change of state, its cause, its audit entry and its events **MUST** be written in one database transaction. | I, F | High | WIP |
 | `ARC-021` | Events **MUST** be delivered at least once and in order for each aggregate. A subscriber **MUST** record the event ID in the same transaction as its own change, so that a repeated event has no second effect. | I, F | High | SPEC |
 | `ARC-022` | Background work **MUST** use durable jobs in the database of the module. A job **MUST** be safe to run twice, have a bounded number of attempts with growing delays, and move to a visible list of failed jobs after the last attempt. | I, F | Medium | SPEC |
-| `ARC-023` | A transaction that locks more than one ledger account **MUST** lock them in ascending account ID order. | U, L | High | SPEC |
+| `ARC-023` | A transaction that locks more than one ledger account **MUST** lock them in ascending account ID order. | U, L | High | WIP |
 | `ARC-024` | No external call and no call to another part **MUST** happen while a database transaction is open. | U, R | High | WIP |
-| `ARC-025` | After an operation that changes state, reads by the same principal **MUST** reflect that change for at least 60 s, from the primary database or from a replica that has caught up to it. | I | Medium | SPEC |
+| `ARC-025` | After an operation that changes state, reads by the same principal **MUST** reflect that change for at least 60 s, from the primary database or from a replica that has caught up to it. | I | Medium | WIP |
 | `ARC-026` | Schema changes **MUST** be forward migrations that keep the previous program version working (expand, migrate, contract), and **MUST** run without blocking writes for longer than 1 s. | I, F | High | SPEC |
-| `ARC-027` | A copy kept in memory for speed **MUST** be expendable: with empty copies every operation **MUST** give the same result, only slower. | F | Medium | SPEC |
-| `ARC-028` | Tables of history (journals, lines, movements, transitions, approvals, audit entries, causes) **MUST** allow only adding, by the rights of every database role and by the database itself. | I, S | High | SPEC |
+| `ARC-027` | A copy kept in memory for speed **MUST** be expendable: with empty copies every operation **MUST** give the same result, only slower. | F | Medium | WIP |
+| `ARC-028` | Tables of history (journals, lines, movements, transitions, approvals, audit entries, causes) **MUST** allow only adding, by the rights of every database role and by the database itself. | I, S | High | WIP |
 | `ARC-029` | A balance **MUST** change only inside the posting function of the ledger, which refuses an unbalanced or uncaused journal. No role **MUST** have a direct right to change it. | I, S | High | SPEC |
 
 ### 11.4 Interfaces

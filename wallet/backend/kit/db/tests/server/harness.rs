@@ -83,22 +83,24 @@ async fn start() -> Server {
         .stderr(Stdio::null())
         .spawn()
         .expect("docker is installed");
-    let mut tries = 0;
-    while docker(&[
-        "exec",
-        &name,
-        "pg_isready",
-        "-h",
-        "127.0.0.1",
-        "-U",
-        "postgres",
-    ])
-    .is_err()
-    {
-        tries += 1;
-        assert!(tries < 300, "the server did not start");
+    let ready = || {
+        docker(&[
+            "exec",
+            &name,
+            "pg_isready",
+            "-h",
+            "127.0.0.1",
+            "-U",
+            "postgres",
+        ])
+    };
+    for _ in 0..300 {
+        if ready().is_ok() {
+            break;
+        }
         tokio::time::sleep(Duration::from_millis(200)).await;
     }
+    ready().expect("the server starts within a minute");
     let address = docker(&["port", &name, "5432/tcp"]).unwrap();
     let port = address
         .lines()
@@ -124,6 +126,7 @@ async fn start() -> Server {
     let mut context = base.context("wallet_owner");
     let steps = [KIT_MIGRATIONS, &[SAMPLE]].concat();
     assert_eq!(context.migrate(&steps).await, Ok(2));
+    base.ask("SELECT pg_terminate_backend(pid, 5000) FROM pg_stat_activity WHERE datname = 'base' AND pid <> pg_backend_pid()");
     server
 }
 
@@ -184,6 +187,10 @@ pub(crate) fn request() -> Request {
 }
 
 impl TestDb<'_> {
+    pub(crate) fn port(&self) -> u16 {
+        self.server.port
+    }
+
     pub(crate) fn open_at(&self, port: u16, user: &str, limits: Limits) -> Database {
         let mut config = Config::new();
         config

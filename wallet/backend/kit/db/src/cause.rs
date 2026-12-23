@@ -101,7 +101,7 @@ impl Cause {
 /// Writes the cause into the open transaction. The database adds time, part and transaction and
 /// refuses a second cause.
 pub(crate) async fn open_cause(
-    session: &Session<'_>,
+    session: &Session,
     database: &Database,
     request: &Request,
     cause: &Cause,
@@ -120,10 +120,7 @@ pub(crate) async fn open_cause(
         &class,
         &hash,
     ];
-    let statement = session.raw().prepare_cached(OPEN_CAUSE).await?;
-    Ok(session
-        .raw()
-        .query_one(&statement, &values)
-        .await?
-        .try_get(0)?)
+    let client = session.raw()?;
+    let statement = client.prepare_cached(OPEN_CAUSE).await?;
+    Ok(client.query_one(&statement, &values).await?.try_get(0)?)
 }

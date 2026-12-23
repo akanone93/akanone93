@@ -5,13 +5,16 @@
 
 use std::time::Duration;
 
-use deadpool_postgres::{ClientWrapper, Transaction};
+use deadpool_postgres::ClientWrapper;
+use tokio_postgres::Row;
 use tokio_postgres::types::{ToSql, Type};
-use tokio_postgres::{IsolationLevel, Row};
 
+use crate::database::Lease;
 use crate::error::is_certain;
 use crate::{DbError, Deadline, Limits, RowId};
 
+const BEGIN: &str = "BEGIN ISOLATION LEVEL READ COMMITTED READ WRITE";
+const BEGIN_READING: &str = "BEGIN ISOLATION LEVEL READ COMMITTED READ ONLY";
 const SET_LIMITS: &str = include_str!("../queries/set_limits.sql");
 const TAKE_ROLE: &str = include_str!("../queries/take_role.sql");
 
@@ -39,8 +42,10 @@ pub(crate) struct Statement<'a> {
     pub(crate) values: &'a [&'a (dyn ToSql + Sync)],
 }
 
-pub(crate) struct Session<'a> {
-    inner: Transaction<'a>,
+/// An open transaction and the connection that it alone uses. When it is dropped before its end,
+/// the connection is closed and the server rolls back.
+pub(crate) struct Session {
+    lease: Lease,
     role: Option<&'static str>,
     state: State,
 }
@@ -50,29 +55,27 @@ fn milliseconds(time: Duration) -> String {
     time.as_millis().max(1).to_string()
 }
 
-impl<'a> Session<'a> {
+impl Session {
     pub(crate) async fn begin(
-        client: &'a mut ClientWrapper,
+        lease: Lease,
         reads_only: bool,
         limits: Limits,
         deadline: Deadline,
     ) -> Result<Self, DbError> {
-        let inner = client
-            .build_transaction()
-            .isolation_level(IsolationLevel::ReadCommitted)
-            .read_only(reads_only)
-            .start()
+        let client = lease.client()?;
+        client
+            .batch_execute(if reads_only { BEGIN_READING } else { BEGIN })
             .await?;
         let left = deadline.remaining()?;
-        let statement = inner.prepare_cached(SET_LIMITS).await?;
+        let statement = client.prepare_cached(SET_LIMITS).await?;
         let values: [&(dyn ToSql + Sync); 3] = [
             &milliseconds(limits.statement.min(left)),
             &milliseconds(limits.lock_wait.min(left)),
             &milliseconds(left),
         ];
-        inner.query(&statement, &values).await?;
+        client.query(&statement, &values).await?;
         Ok(Self {
-            inner,
+            lease,
             role: None,
             state: State::Clean,
         })
@@ -87,15 +90,16 @@ impl<'a> Session<'a> {
         self.state = State::Failed { repeatable: false };
     }
 
-    /// The transaction itself, for the statements of this crate that belong to no module.
-    pub(crate) fn raw(&self) -> &Transaction<'a> {
-        &self.inner
+    /// The connection, for the statements of this crate that belong to no module.
+    pub(crate) fn raw(&self) -> Result<&ClientWrapper, DbError> {
+        self.lease.client()
     }
 
     pub(crate) async fn take_role(&mut self, role: &'static str) -> Result<(), DbError> {
         if self.role != Some(role) {
-            let statement = self.inner.prepare_cached(TAKE_ROLE).await?;
-            self.inner.query(&statement, &[&role]).await?;
+            let client = self.raw()?;
+            let statement = client.prepare_cached(TAKE_ROLE).await?;
+            client.query(&statement, &[&role]).await?;
             self.role = Some(role);
         }
         Ok(())
@@ -106,7 +110,7 @@ impl<'a> Session<'a> {
         self.start()?;
         let result = async {
             let statement = self.prepare(wanted).await?;
-            Ok(self.inner.query(&statement, wanted.values).await?)
+            Ok(self.raw()?.query(&statement, wanted.values).await?)
         }
         .await;
         self.settle(result)
@@ -117,7 +121,7 @@ impl<'a> Session<'a> {
         self.start()?;
         let result = async {
             let statement = self.prepare(wanted).await?;
-            Ok(self.inner.execute(&statement, wanted.values).await?)
+            Ok(self.raw()?.execute(&statement, wanted.values).await?)
         }
         .await;
         self.settle(result)
@@ -128,7 +132,7 @@ impl<'a> Session<'a> {
         wanted: &Statement<'_>,
     ) -> Result<tokio_postgres::Statement, DbError> {
         self.take_role(wanted.role).await?;
-        let statement = self.inner.prepare_cached(wanted.sql).await?;
+        let statement = self.raw()?.prepare_cached(wanted.sql).await?;
         if (wanted.fits)(statement.params()) {
             Ok(statement)
         } else {
@@ -154,13 +158,18 @@ impl<'a> Session<'a> {
         result
     }
 
-    /// Takes everything back. An error means that the connection must not be used again; the
-    /// server then rolls back when it is closed.
-    pub(crate) async fn roll_back(self, deadline: Deadline) -> Result<(), DbError> {
+    /// Takes everything back. The connection is used again only when the server has confirmed it
+    /// in time; otherwise it is closed, which has the same effect.
+    pub(crate) async fn roll_back(self, deadline: Deadline) {
         if self.state == State::Running {
-            return Err(DbError::Spoiled);
+            return;
         }
-        Ok(deadline.limit(self.inner.rollback()).await??)
+        let Ok(client) = self.raw() else {
+            return;
+        };
+        if let Ok(Ok(())) = deadline.limit(client.batch_execute("ROLLBACK")).await {
+            self.lease.give_back();
+        }
     }
 
     /// Completes a transaction that changed data. Whatever is not a clear answer of the server
@@ -170,8 +179,11 @@ impl<'a> Session<'a> {
             return Err(DbError::Spoiled);
         }
         deadline.remaining()?;
-        match deadline.limit(self.inner.commit()).await {
-            Ok(Ok(())) => Ok(()),
+        match deadline.limit(self.raw()?.batch_execute("COMMIT")).await {
+            Ok(Ok(())) => {
+                self.lease.give_back();
+                Ok(())
+            }
             Ok(Err(error)) if is_certain(&error) => Err(error.into()),
             Ok(Err(_)) | Err(_) => Err(DbError::OutcomeUnknown { cause }),
         }

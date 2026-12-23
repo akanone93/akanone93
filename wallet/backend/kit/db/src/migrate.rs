@@ -65,22 +65,17 @@ impl Context {
 
     async fn migrate_next(&mut self, migrations: &[Migration]) -> Result<bool, DbError> {
         let deadline = self.deadline;
-        let mut lease = self.database.lease(deadline).await?;
-        let limits = self.database.limits();
-        let begin = Session::begin(lease.client()?, false, limits, deadline);
-        let session = deadline.limit(begin).await??;
+        let session = self.begin(false).await?;
         let Some(next) = deadline.limit(next(&session, migrations)).await?? else {
-            session.roll_back(deadline).await?;
-            lease.give_back();
+            session.roll_back(deadline).await;
             return Ok(false);
         };
         let cause = deadline.limit(self.apply(&session, next)).await??;
         session.complete(deadline, cause).await?;
-        lease.give_back();
         Ok(true)
     }
 
-    async fn apply(&self, session: &Session<'_>, next: Next) -> Result<crate::RowId, DbError> {
+    async fn apply(&self, session: &Session, next: Next) -> Result<crate::RowId, DbError> {
         let migration = next.migration;
         if sql_text::ends_transaction(migration.sql) {
             return Err(migration.refused("would end its own transaction"));
@@ -90,8 +85,8 @@ impl Context {
         if next.has_causes {
             opened = Some(open_cause(session, &self.database, &self.request, &cause).await?);
         }
-        let tx = session.raw();
-        tx.batch_execute(migration.sql).await.map_err(|error| {
+        let client = session.raw()?;
+        client.batch_execute(migration.sql).await.map_err(|error| {
             let code = error.code().map_or("none", |code| code.code()).to_owned();
             migration.refused(format!("code {code}"))
         })?;
@@ -99,13 +94,13 @@ impl Context {
             Some(id) => id,
             None => open_cause(session, &self.database, &self.request, &cause).await?,
         };
-        let findings = tx.query(FINDINGS, &[]).await?;
+        let findings = client.query(FINDINGS, &[]).await?;
         if !findings.is_empty() {
             let texts: Result<Vec<String>, _> = findings.iter().map(|row| row.try_get(0)).collect();
             return Err(migration.refused(texts?.join("; ")));
         }
         let values: [&(dyn ToSql + Sync); 3] = [&migration.number, &migration.name, &migration.sql];
-        tx.execute(RECORD, &values).await?;
+        client.execute(RECORD, &values).await?;
         Ok(opened)
     }
 }
@@ -116,8 +111,8 @@ struct Next {
 }
 
 /// Finds the first migration that is missing, after everything applied was compared.
-async fn next(session: &Session<'_>, migrations: &[Migration]) -> Result<Option<Next>, DbError> {
-    let lock = session.raw().query_one(LOCK, &[]).await?;
+async fn next(session: &Session, migrations: &[Migration]) -> Result<Option<Next>, DbError> {
+    let lock = session.raw()?.query_one(LOCK, &[]).await?;
     let has_causes: bool = lock.try_get(1)?;
     if !has_causes {
         let migration = migrations.first().copied();
@@ -130,7 +125,7 @@ async fn next(session: &Session<'_>, migrations: &[Migration]) -> Result<Option<
     let names: Vec<&str> = migrations.iter().map(|m| m.name).collect();
     let texts: Vec<&str> = migrations.iter().map(|m| m.sql).collect();
     let values: [&(dyn ToSql + Sync); 3] = [&numbers, &names, &texts];
-    let rows = session.raw().query(COMPARE, &values).await?;
+    let rows = session.raw()?.query(COMPARE, &values).await?;
     let missing = first_missing(&rows)?;
     let migration = migrations
         .iter()

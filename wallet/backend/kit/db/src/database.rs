@@ -115,8 +115,8 @@ pub(crate) struct Lease {
 }
 
 impl Lease {
-    pub(crate) fn client(&mut self) -> Result<&mut ClientWrapper, DbError> {
-        self.object.as_deref_mut().ok_or(DbError::Unavailable)
+    pub(crate) fn client(&self) -> Result<&ClientWrapper, DbError> {
+        self.object.as_deref().ok_or(DbError::Unavailable)
     }
 
     pub(crate) fn give_back(mut self) {

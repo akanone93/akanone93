@@ -7,7 +7,6 @@ use std::path::Path;
 
 use tokio_postgres::types::Type;
 
-use crate::session::Session;
 use crate::{Context, DbError, FromRow, Kind, Module, Params, Query, sql_text};
 
 /// A query in the list of its module. Made only by [`queries!`](crate::queries).
@@ -70,13 +69,10 @@ pub async fn check_queries(
 }
 
 async fn check_on_server(context: &mut Context, query: Checked) -> Result<Option<String>, DbError> {
-    let deadline = context.deadline;
-    let mut lease = context.database.lease(deadline).await?;
-    let mut session =
-        Session::begin(lease.client()?, true, context.database.limits(), deadline).await?;
+    let mut session = context.begin(true).await?;
     session.take_role(query.role()).await?;
-    let tx = session.raw();
-    let finding = match tx.prepare(query.sql).await {
+    let client = session.raw()?;
+    let finding = match client.prepare(query.sql).await {
         Err(error) => Some(answer(&error)),
         Ok(statement) => {
             let columns: Vec<Type> = statement
@@ -89,15 +85,15 @@ async fn check_on_server(context: &mut Context, query: Checked) -> Result<Option
             } else if !(query.row_fits)(&columns) {
                 Some(format!("columns are {columns:?}"))
             } else {
-                tx.batch_execute(query.plan)
+                client
+                    .batch_execute(query.plan)
                     .await
                     .err()
                     .map(|error| answer(&error))
             }
         }
     };
-    session.roll_back(deadline).await?;
-    lease.give_back();
+    session.roll_back(context.deadline).await;
     Ok(finding)
 }
 

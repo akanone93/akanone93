@@ -50,7 +50,7 @@ mod value;
 
 pub use cause::{Cause, ProofClass};
 pub use check::{Checked, check_queries, unused_files};
-pub use context::{Context, Principal, Request, Rx};
+pub use context::{Context, Principal, Request, Rx, Work};
 pub use database::{Database, Limits, Program};
 pub use deadline::Deadline;
 pub use error::{Constraint, DbError};
