@@ -434,6 +434,12 @@ const (
 	ChannelKeysDelivered Action = "ussd.channel_keys_delivered"
 	// ChannelKeyRotated: an app's text channels got a new current key.
 	ChannelKeyRotated Action = "ussd.channel_key_rotated"
+	// RuntimeContentKeyDelivered: a runtime was given the content key of a
+	// confidential release. One entry for each runtime and release.
+	RuntimeContentKeyDelivered Action = "ussd.content_key_delivered"
+	// ConnectionSecretsDelivered: a runtime was given the secrets of a
+	// connection to an operator or an institution. One entry for each call.
+	ConnectionSecretsDelivered Action = "ussd.connection_secrets_delivered"
 )
 
 // The actions of a person's session on a text channel (USSD-023 to USSD-026,
@@ -648,6 +654,7 @@ var actions = sorted(
 	RuntimeEnrolled, RuntimeScopesSet, RuntimeRotated, RuntimeRevoked, ChannelKeysDelivered, ChannelKeyRotated,
 	PINVerified, PINFailed, PINLocked,
 	SensitiveActionApproved, SensitiveActionRefused, SensitiveActionWithdrawn, ChannelExceptionUsed,
+	RuntimeContentKeyDelivered, ConnectionSecretsDelivered,
 	DevSessionCreated, DevSessionPaired, DevSessionEnded, DevSessionCommandSent, DevSessionPatched,
 	DevSessionJoined, DevPhoneSignedIn, DevPhoneRevoked,
 	LibraryItemCreated, LibraryVersionAdded, LibraryVisibilitySet, LibraryVersionAdopted,

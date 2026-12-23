@@ -17,7 +17,8 @@ import (
 )
 
 // ServerRuntime serves ServerRuntimeService: the server runtimes an
-// installation administrator enrols (USSD-031, USSD-032, ADR-0125).
+// installation administrator enrols (USSD-031, USSD-032, ADR-0125), and the
+// text-channel keys they are given.
 type ServerRuntime struct{ h *Handlers }
 
 var _ pluxv1connect.ServerRuntimeServiceHandler = ServerRuntime{}
@@ -139,6 +140,21 @@ func (s ServerRuntime) RevokeServerRuntime(ctx context.Context, req *connect.Req
 			return nil, err //nolint:wrapcheck // a domain error
 		}
 		return &pluxv1.RevokeServerRuntimeResponse{ServerRuntime: serverRuntimeProto(e)}, nil
+	})
+}
+
+// RotateChannelKey gives the text channels of an app a new current key.
+func (s ServerRuntime) RotateChannelKey(ctx context.Context, req *connect.Request[pluxv1.RotateChannelKeyRequest]) (*connect.Response[pluxv1.RotateChannelKeyResponse], error) {
+	return mutate(ctx, s.h, req, func(ctx context.Context) (*pluxv1.RotateChannelKeyResponse, error) {
+		p, err := s.h.principal(ctx, req.Header(), "")
+		if err != nil {
+			return nil, err
+		}
+		id, err := s.h.Runtimes.RotateChannelKey(ctx, p, req.Msg.GetAppId())
+		if err != nil {
+			return nil, err //nolint:wrapcheck // a domain error
+		}
+		return &pluxv1.RotateChannelKeyResponse{KeyId: id}, nil
 	})
 }
 

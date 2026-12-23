@@ -168,7 +168,10 @@ type Environment struct {
 	AppId          string                 `protobuf:"bytes,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
 	EnvironmentId  string                 `protobuf:"bytes,3,opt,name=environment_id,json=environmentId,proto3" json:"environment_id,omitempty"`
 	// key is the environment's key, which manifests and control documents name.
-	Key           string `protobuf:"bytes,4,opt,name=key,proto3" json:"key,omitempty"`
+	Key string `protobuf:"bytes,4,opt,name=key,proto3" json:"key,omitempty"`
+	// production makes the runtime refuse what a development key signed
+	// (SEC-056).
+	Production    bool `protobuf:"varint,5,opt,name=production,proto3" json:"production,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -229,6 +232,13 @@ func (x *Environment) GetKey() string {
 		return x.Key
 	}
 	return ""
+}
+
+func (x *Environment) GetProduction() bool {
+	if x != nil {
+		return x.Production
+	}
+	return false
 }
 
 type GetManifestRequest struct {
@@ -830,10 +840,14 @@ type GetMetadataResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// missing is true when there is no such file, which ends a walk along the
 	// versions of the root.
-	Missing       bool   `protobuf:"varint,1,opt,name=missing,proto3" json:"missing,omitempty"`
-	Document      []byte `protobuf:"bytes,2,opt,name=document,proto3" json:"document,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Missing  bool   `protobuf:"varint,1,opt,name=missing,proto3" json:"missing,omitempty"`
+	Document []byte `protobuf:"bytes,2,opt,name=document,proto3" json:"document,omitempty"`
+	// key_environments is set when a root file is asked for, missing or not. It
+	// says of each key the environment signs with, by its identifier, whether it
+	// is a "production" or a "development" key (SEC-056).
+	KeyEnvironments map[string]string `protobuf:"bytes,3,rep,name=key_environments,json=keyEnvironments,proto3" json:"key_environments,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *GetMetadataResponse) Reset() {
@@ -876,6 +890,13 @@ func (x *GetMetadataResponse) GetMissing() bool {
 func (x *GetMetadataResponse) GetDocument() []byte {
 	if x != nil {
 		return x.Document
+	}
+	return nil
+}
+
+func (x *GetMetadataResponse) GetKeyEnvironments() map[string]string {
+	if x != nil {
+		return x.KeyEnvironments
 	}
 	return nil
 }
@@ -1269,12 +1290,15 @@ const file_plux_internal_runtime_v1_runtime_proto_rawDesc = "" +
 	"&plux/internal/runtime/v1/runtime.proto\x12\x18plux.internal.runtime.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x19\n" +
 	"\x17ListEnvironmentsRequest\"e\n" +
 	"\x18ListEnvironmentsResponse\x12I\n" +
-	"\fenvironments\x18\x01 \x03(\v2%.plux.internal.runtime.v1.EnvironmentR\fenvironments\"\x86\x01\n" +
+	"\fenvironments\x18\x01 \x03(\v2%.plux.internal.runtime.v1.EnvironmentR\fenvironments\"\xa6\x01\n" +
 	"\vEnvironment\x12'\n" +
 	"\x0forganization_id\x18\x01 \x01(\tR\x0eorganizationId\x12\x15\n" +
 	"\x06app_id\x18\x02 \x01(\tR\x05appId\x12%\n" +
 	"\x0eenvironment_id\x18\x03 \x01(\tR\renvironmentId\x12\x10\n" +
-	"\x03key\x18\x04 \x01(\tR\x03key\"\xba\x01\n" +
+	"\x03key\x18\x04 \x01(\tR\x03key\x12\x1e\n" +
+	"\n" +
+	"production\x18\x05 \x01(\bR\n" +
+	"production\"\xba\x01\n" +
 	"\x12GetManifestRequest\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12%\n" +
 	"\x0eenvironment_id\x18\x02 \x01(\tR\renvironmentId\x12\x18\n" +
@@ -1319,10 +1343,14 @@ const file_plux_internal_runtime_v1_runtime_proto_rawDesc = "" +
 	"\x12GetMetadataRequest\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12%\n" +
 	"\x0eenvironment_id\x18\x02 \x01(\tR\renvironmentId\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\"K\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\"\xfe\x01\n" +
 	"\x13GetMetadataResponse\x12\x18\n" +
 	"\amissing\x18\x01 \x01(\bR\amissing\x12\x1a\n" +
-	"\bdocument\x18\x02 \x01(\fR\bdocument\"h\n" +
+	"\bdocument\x18\x02 \x01(\fR\bdocument\x12m\n" +
+	"\x10key_environments\x18\x03 \x03(\v2B.plux.internal.runtime.v1.GetMetadataResponse.KeyEnvironmentsEntryR\x0fkeyEnvironments\x1aB\n" +
+	"\x14KeyEnvironmentsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"h\n" +
 	"\x10GetBundleRequest\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\tR\x05appId\x12%\n" +
 	"\x0eenvironment_id\x18\x02 \x01(\tR\renvironmentId\x12\x16\n" +
@@ -1377,7 +1405,7 @@ func file_plux_internal_runtime_v1_runtime_proto_rawDescGZIP() []byte {
 }
 
 var file_plux_internal_runtime_v1_runtime_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_plux_internal_runtime_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_plux_internal_runtime_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_plux_internal_runtime_v1_runtime_proto_goTypes = []any{
 	(ConnectionKind)(0),                  // 0: plux.internal.runtime.v1.ConnectionKind
 	(*ListEnvironmentsRequest)(nil),      // 1: plux.internal.runtime.v1.ListEnvironmentsRequest
@@ -1400,7 +1428,8 @@ var file_plux_internal_runtime_v1_runtime_proto_goTypes = []any{
 	(*ChannelKey)(nil),                   // 18: plux.internal.runtime.v1.ChannelKey
 	(*GetConnectionSecretsRequest)(nil),  // 19: plux.internal.runtime.v1.GetConnectionSecretsRequest
 	(*GetConnectionSecretsResponse)(nil), // 20: plux.internal.runtime.v1.GetConnectionSecretsResponse
-	(*timestamppb.Timestamp)(nil),        // 21: google.protobuf.Timestamp
+	nil,                                  // 21: plux.internal.runtime.v1.GetMetadataResponse.KeyEnvironmentsEntry
+	(*timestamppb.Timestamp)(nil),        // 22: google.protobuf.Timestamp
 }
 var file_plux_internal_runtime_v1_runtime_proto_depIdxs = []int32{
 	3,  // 0: plux.internal.runtime.v1.ListEnvironmentsResponse.environments:type_name -> plux.internal.runtime.v1.Environment
@@ -1408,30 +1437,31 @@ var file_plux_internal_runtime_v1_runtime_proto_depIdxs = []int32{
 	7,  // 2: plux.internal.runtime.v1.GetManifestResponse.manifest:type_name -> plux.internal.runtime.v1.Manifest
 	9,  // 3: plux.internal.runtime.v1.GetManifestResponse.content_key:type_name -> plux.internal.runtime.v1.WrappedKey
 	8,  // 4: plux.internal.runtime.v1.Manifest.signatures:type_name -> plux.internal.runtime.v1.Signature
-	18, // 5: plux.internal.runtime.v1.GetChannelKeysResponse.keys:type_name -> plux.internal.runtime.v1.ChannelKey
-	9,  // 6: plux.internal.runtime.v1.ChannelKey.key:type_name -> plux.internal.runtime.v1.WrappedKey
-	21, // 7: plux.internal.runtime.v1.ChannelKey.created_at:type_name -> google.protobuf.Timestamp
-	0,  // 8: plux.internal.runtime.v1.GetConnectionSecretsRequest.kind:type_name -> plux.internal.runtime.v1.ConnectionKind
-	9,  // 9: plux.internal.runtime.v1.GetConnectionSecretsResponse.key:type_name -> plux.internal.runtime.v1.WrappedKey
-	1,  // 10: plux.internal.runtime.v1.RuntimeSyncService.ListEnvironments:input_type -> plux.internal.runtime.v1.ListEnvironmentsRequest
-	4,  // 11: plux.internal.runtime.v1.RuntimeSyncService.GetManifest:input_type -> plux.internal.runtime.v1.GetManifestRequest
-	10, // 12: plux.internal.runtime.v1.RuntimeSyncService.GetControl:input_type -> plux.internal.runtime.v1.GetControlRequest
-	12, // 13: plux.internal.runtime.v1.RuntimeSyncService.GetMetadata:input_type -> plux.internal.runtime.v1.GetMetadataRequest
-	14, // 14: plux.internal.runtime.v1.RuntimeSyncService.GetBundle:input_type -> plux.internal.runtime.v1.GetBundleRequest
-	16, // 15: plux.internal.runtime.v1.RuntimeSyncService.GetChannelKeys:input_type -> plux.internal.runtime.v1.GetChannelKeysRequest
-	19, // 16: plux.internal.runtime.v1.RuntimeSyncService.GetConnectionSecrets:input_type -> plux.internal.runtime.v1.GetConnectionSecretsRequest
-	2,  // 17: plux.internal.runtime.v1.RuntimeSyncService.ListEnvironments:output_type -> plux.internal.runtime.v1.ListEnvironmentsResponse
-	6,  // 18: plux.internal.runtime.v1.RuntimeSyncService.GetManifest:output_type -> plux.internal.runtime.v1.GetManifestResponse
-	11, // 19: plux.internal.runtime.v1.RuntimeSyncService.GetControl:output_type -> plux.internal.runtime.v1.GetControlResponse
-	13, // 20: plux.internal.runtime.v1.RuntimeSyncService.GetMetadata:output_type -> plux.internal.runtime.v1.GetMetadataResponse
-	15, // 21: plux.internal.runtime.v1.RuntimeSyncService.GetBundle:output_type -> plux.internal.runtime.v1.GetBundleResponse
-	17, // 22: plux.internal.runtime.v1.RuntimeSyncService.GetChannelKeys:output_type -> plux.internal.runtime.v1.GetChannelKeysResponse
-	20, // 23: plux.internal.runtime.v1.RuntimeSyncService.GetConnectionSecrets:output_type -> plux.internal.runtime.v1.GetConnectionSecretsResponse
-	17, // [17:24] is the sub-list for method output_type
-	10, // [10:17] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	21, // 5: plux.internal.runtime.v1.GetMetadataResponse.key_environments:type_name -> plux.internal.runtime.v1.GetMetadataResponse.KeyEnvironmentsEntry
+	18, // 6: plux.internal.runtime.v1.GetChannelKeysResponse.keys:type_name -> plux.internal.runtime.v1.ChannelKey
+	9,  // 7: plux.internal.runtime.v1.ChannelKey.key:type_name -> plux.internal.runtime.v1.WrappedKey
+	22, // 8: plux.internal.runtime.v1.ChannelKey.created_at:type_name -> google.protobuf.Timestamp
+	0,  // 9: plux.internal.runtime.v1.GetConnectionSecretsRequest.kind:type_name -> plux.internal.runtime.v1.ConnectionKind
+	9,  // 10: plux.internal.runtime.v1.GetConnectionSecretsResponse.key:type_name -> plux.internal.runtime.v1.WrappedKey
+	1,  // 11: plux.internal.runtime.v1.RuntimeSyncService.ListEnvironments:input_type -> plux.internal.runtime.v1.ListEnvironmentsRequest
+	4,  // 12: plux.internal.runtime.v1.RuntimeSyncService.GetManifest:input_type -> plux.internal.runtime.v1.GetManifestRequest
+	10, // 13: plux.internal.runtime.v1.RuntimeSyncService.GetControl:input_type -> plux.internal.runtime.v1.GetControlRequest
+	12, // 14: plux.internal.runtime.v1.RuntimeSyncService.GetMetadata:input_type -> plux.internal.runtime.v1.GetMetadataRequest
+	14, // 15: plux.internal.runtime.v1.RuntimeSyncService.GetBundle:input_type -> plux.internal.runtime.v1.GetBundleRequest
+	16, // 16: plux.internal.runtime.v1.RuntimeSyncService.GetChannelKeys:input_type -> plux.internal.runtime.v1.GetChannelKeysRequest
+	19, // 17: plux.internal.runtime.v1.RuntimeSyncService.GetConnectionSecrets:input_type -> plux.internal.runtime.v1.GetConnectionSecretsRequest
+	2,  // 18: plux.internal.runtime.v1.RuntimeSyncService.ListEnvironments:output_type -> plux.internal.runtime.v1.ListEnvironmentsResponse
+	6,  // 19: plux.internal.runtime.v1.RuntimeSyncService.GetManifest:output_type -> plux.internal.runtime.v1.GetManifestResponse
+	11, // 20: plux.internal.runtime.v1.RuntimeSyncService.GetControl:output_type -> plux.internal.runtime.v1.GetControlResponse
+	13, // 21: plux.internal.runtime.v1.RuntimeSyncService.GetMetadata:output_type -> plux.internal.runtime.v1.GetMetadataResponse
+	15, // 22: plux.internal.runtime.v1.RuntimeSyncService.GetBundle:output_type -> plux.internal.runtime.v1.GetBundleResponse
+	17, // 23: plux.internal.runtime.v1.RuntimeSyncService.GetChannelKeys:output_type -> plux.internal.runtime.v1.GetChannelKeysResponse
+	20, // 24: plux.internal.runtime.v1.RuntimeSyncService.GetConnectionSecrets:output_type -> plux.internal.runtime.v1.GetConnectionSecretsResponse
+	18, // [18:25] is the sub-list for method output_type
+	11, // [11:18] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_plux_internal_runtime_v1_runtime_proto_init() }
@@ -1445,7 +1475,7 @@ func file_plux_internal_runtime_v1_runtime_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_plux_internal_runtime_v1_runtime_proto_rawDesc), len(file_plux_internal_runtime_v1_runtime_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   20,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

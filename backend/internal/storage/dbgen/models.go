@@ -1832,6 +1832,13 @@ type ServerRuntime struct {
 	LastSeenAt       pgtype.Timestamptz
 }
 
+type ServerRuntimeContentKey struct {
+	ReleaseID      pgtype.UUID
+	RuntimeID      pgtype.UUID
+	OrganizationID pgtype.UUID
+	DeliveredAt    pgtype.Timestamptz
+}
+
 type ServerRuntimeKey struct {
 	RuntimeID         pgtype.UUID
 	Generation        int32

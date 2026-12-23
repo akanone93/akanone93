@@ -38,6 +38,9 @@ type RolloutSelector interface {
 	// SelectRollout returns the identifier of the rollout whose candidate
 	// release the device is to receive, or "" when it gets the channel's own.
 	SelectRollout(ctx context.Context, r ManifestRequest) (string, error)
+	// ServesRollout reports whether the channel of the request serves a
+	// rollout at all, so that another caller may get another release.
+	ServesRollout(ctx context.Context, r ManifestRequest) (bool, error)
 }
 
 // UseRollouts sets the selector consulted for every manifest request. It is

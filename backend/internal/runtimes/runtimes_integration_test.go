@@ -979,7 +979,7 @@ func TestNoGrantToTheRole_USSD_031(t *testing.T) {
 		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'plux_ussd')`).Scan(&exists); err != nil || !exists {
 			return err //nolint:wrapcheck // a test; without the role there is nothing to grant to
 		}
-		for _, table := range []string{"server_runtimes", "server_runtime_keys", "server_runtime_scopes", "text_channel_keys", "text_channel_key_deliveries"} {
+		for _, table := range []string{"server_runtimes", "server_runtime_keys", "server_runtime_scopes", "text_channel_keys", "text_channel_key_deliveries", "server_runtime_content_keys"} {
 			var may bool
 			if err := tx.QueryRow(ctx, `SELECT has_any_column_privilege('plux_ussd', $1, 'SELECT, INSERT, UPDATE') OR has_table_privilege('plux_ussd', $1, 'DELETE')`, table).Scan(&may); err != nil {
 				return err //nolint:wrapcheck // a test
