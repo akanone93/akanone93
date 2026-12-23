@@ -151,7 +151,10 @@ func (v *Validator) ValidateProject() (diags plxerr.Diagnostics) {
 	u.project = v.project
 	run(u, pipeline)
 	for _, d := range u.diags {
-		if !pages[d.File] {
+		// What the channel flow finds on a page is seen by no validation of
+		// the page alone, so it is kept here (CHN-005, CHN-015).
+		flow := d.Code == plxerr.ChannelBlockedElement || d.Code == plxerr.ChannelStoreModeMissing
+		if !pages[d.File] || flow {
 			diags = append(diags, d)
 		}
 	}

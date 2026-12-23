@@ -2266,6 +2266,12 @@ msgstr "Add token"
 msgid "gateway.upstreams.add"
 msgstr "Add upstream"
 
+#. Button under a finding
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.alternativeFix"
+msgstr "Add USSD alternative"
+
 #. Button that adds a configuration value.
 #. js-lingui-explicit-id
 #: apps/web/src/features/gateway/gateway.messages.ts
@@ -2426,6 +2432,12 @@ msgstr "Align in row or column"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.alignment"
 msgstr "Alignment"
+
+#. Problems filter: every finding
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.filterAll"
+msgstr "All"
 
 #. Filter of the Insert gallery: every kind of widget.
 #. js-lingui-explicit-id
@@ -3368,6 +3380,12 @@ msgstr "Auto layout"
 msgid "devices.latency"
 msgstr "Autosave to device: {ms} ms"
 
+#. The text a new USSD alternative shows
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.alternativeText"
+msgstr "Available in the app"
+
 #. Hold of a request that waits for approvers.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/publish.messages.ts
@@ -4163,6 +4181,12 @@ msgstr "Changing the gateway needs the gateway.manage permission."
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.needs-manage"
 msgstr "Changing the shell settings needs permission to manage the app."
+
+#. Filter of the Problems list
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.filter"
+msgstr "Channel"
 
 #. Label of the channel filter.
 #. js-lingui-explicit-id
@@ -8805,6 +8829,12 @@ msgstr "Hidden"
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.layerHide"
 msgstr "Hide on the canvas (Ctrl+Shift+H)"
+
+#. Button under a finding
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.hideFix"
+msgstr "Hide on USSD"
 
 #. Button that collapses the plugins panel of the canvas.
 #. js-lingui-explicit-id
@@ -13463,6 +13493,12 @@ msgstr "Other plugin"
 msgid "pageSettings.routeExternal"
 msgstr "Other plugins open this route ({plugins}); change them first."
 
+#. Heading of channel findings that name no flow
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.otherFindings"
+msgstr "Other USSD findings"
+
 #. A shape's border line: its colour and width.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/style.messages.ts
@@ -14763,6 +14799,12 @@ msgstr "Rate"
 #: apps/web/src/features/editor/lock.messages.ts
 msgid "lock.lost.retake"
 msgstr "Re-take and apply"
+
+#. Heading of blocked elements of one flow
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.reachedBy"
+msgstr "Reached by {flow}"
 
 #. Column saying whether the gateway or devices use a value.
 #. js-lingui-explicit-id
@@ -21825,6 +21867,12 @@ msgstr "User sign-in"
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.detail.functionsUsed"
 msgstr "Uses {names}"
+
+#. Problems filter: USSD findings
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.filterUssd"
+msgstr "USSD"
 
 #. Short version label beside a collection in the database designer's list, e.g. v3.
 #. js-lingui-explicit-id
