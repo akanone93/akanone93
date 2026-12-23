@@ -9,7 +9,7 @@ Every interface of the wallet system uses these types and rules. The definitions
 | `Money` | `currency_code` (ISO 4217, three letters), `minor_units` (signed 64-bit integer) | `minor_units` counts the smallest unit of the currency: 2 decimals for ETB and NGN, 0 for RWF, 3 for KWD. JSON carries the integer as a string. An amount in a request is positive; direction is given by the operation |
 | `Rate` | `base`, `quote` (currency codes), `value` (decimal string, at most 12 decimals), `valid_until` | 1 unit of `base` costs `value` units of `quote` |
 | `Ppm` | 32-bit integer | Parts per million: 1.5% is `15000`. Used for every percentage |
-| `Points` | `Money` with a private currency code of the form `XP` plus one letter | Loyalty points are held in the ledger like a currency and are never exchanged for money without a movement |
+| `Points` | `Money` with a private currency code of the form `XP` plus one letter, without decimals | Loyalty points are held in the ledger like a currency and are never exchanged for money without a movement |
 
 - The number of decimals of a currency comes from the ISO 4217 table shipped with the release, never from the caller.
 - Rounding is half-to-even at the smallest unit, once, at the end of a calculation. The rounding difference of a split goes to the first receiver in the fixed order of the split, so that the parts always add up to the whole.

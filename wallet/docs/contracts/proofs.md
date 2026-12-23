@@ -19,9 +19,11 @@ A statement is a JSON Web Signature in compact form.
 | `aud` | Identities of the parts that may use it |
 | `cell`, `env` | The cell and `test` or `live` |
 | `iat`, `exp` | Instants with milliseconds |
-| `jti` | ID of the statement, never used twice |
+| `jti` | ID of the statement, never used twice. A session token (`wallet-session`, `wallet-staff-session`) is shown with every request until it ends; there the `nonce` of the pass is what counts once |
 
 A receiver checks in this order and stops at the first fault: size, form, `typ`, `kid` known for this `typ` and this `iss`, signature, `aud`, `cell`, `env`, times, `jti`. Only then it reads the rest. An unknown member, a missing member or another form makes the statement void.
+
+The same statement, byte for byte, may arrive again with a repeat of the same request. The receiver then returns its stored answer and does nothing else. The same `jti` with other bytes is refused and reported to the watch.
 
 One key signs one `typ`, for one cell and one environment. A key is registered only if it is a genuine point of its curve; a key of small order is refused. Two signatures count as two only if the keys differ, whatever their names are. The keys are listed in [security](../security.md) §3.
 
@@ -138,7 +140,7 @@ The rows of each act:
 | `document` | Another contract or terms | `document` (`code`), `pages` (`number`); `hash` is the hash of the document | No |
 | `payer_code` | Making a payer code | `purpose` (`code`), `most` (`amount`), and `to_account` where only one place may use it | Yes |
 | `card_online` | Online card payment | `card` (`account`, `•••• ` and the last four digits), `amount` (`amount`), `to_name` (`name`, the shop as the processor sent it), `country` (`code`), and `total` (`amount`) in the currency of the card where it differs | No |
-| `change` | Every other operation that needs an approval | `subject` (`code`), `old_value` where it helps, `new_value`. The types stand in the declaration of the operation | Yes |
+| `change` | Every other operation that needs an approval | `subject` (`code`), `old_value` where it helps, `new_value`. Subject and types stand in the declaration of the operation, as `change:<subject>:<type>`; the closed list of the library is compared with all declarations | Yes |
 | `phone_add` | Enrolment of a phone (§2.3) | `phone` (`text`, the model), `phone_key` (`text`), `approval_key` (`text`) where the phone has one, the thumbprints of the keys. At a registration `hash` is that of the first envelope of the new PIN (§3) | No |
 | `sign_in`, `view` | Sign-in; private pages on USSD | None; `ref` is the session | `view` |
 | `pin_new`, `pin_again`, `pin_present` | The entries of a new PIN (§3) | None; `ref` is the session, registration or recovery | Yes |
@@ -257,7 +259,7 @@ Without the statement `start`, `identity` opens no session for a number; without
 
 ### 2.6 Payment by company software
 
-Where the rule of a company lets software pay without a person (`BUS-102`), the software makes the confirmation: a statement of the type `wallet-software`, signed with the registered key of the technical user, the same that signs its requests.
+Where the rule of a company lets software pay without a person (`BUS-102`), the software makes the confirmation: a statement of the type `wallet-software`, signed with the payment key of the technical user. It is a second key, registered beside the one that signs the requests.
 
 | Member | Content |
 |---|---|
@@ -311,6 +313,8 @@ Staff sign with a security key or a platform authenticator that checks its owner
 
 The challenge of the ceremony is `SHA-256("wallet staff 1" ‖ 0x00 ‖ nonce ‖ content)`, with a nonce of 32 bytes. Evidence holds `content`, `nonce`, `credential`, `authenticator_data`, `client_data_json` and `signature`. The receiver checks the origin (address of the operations portal or of the safety console of this cell), challenge, the marks for presence and check of the person, the signature, and that the signer had the right at that time.
 
+A person signs a statement of two persons as follows: each signs the same payload with the own key, and both signatures travel as a list. The first is that of the person who has prepared it.
+
 The public keys come from the **staff key list**: entries of staff ID, credential ID, public key, rights that concern money or protection, first and last day. Each entry is added or ended by a content of the kind `access`. Each part that checks staff signatures keeps its own copy of the list and checks every new entry itself:
 
 | Entry | Signatures that count |
@@ -320,6 +324,16 @@ The public keys come from the **staff key list**: entries of staff ID, credentia
 | Further key of a person | An active key of the same person and one access administrator |
 | Role, assignment | Two access administrators, the approving one in the safety console, and `staff.loosenWait` |
 | End of a key, assignment or person | One access administrator, for a key also the person, or a stop order. Acts at once, and the entry never returns |
+
+The list of a key ceremony is the statement `wallet-staff-keys`. It exists twice, with the same payload, each signed by one custodian; a part takes it only with both, under two different keys that it was given when it was installed.
+
+| Member | Content |
+|---|---|
+| `jti`, `n` | `skl_` ID; number of the list, rising without gaps |
+| `before` | SHA-256 of the payload of the list with the number `n` − 1; absent in the first |
+| `keys` | One text for each key: staff ID, credential ID (base64url), public key (base64url, uncompressed point), first day, last day, joined by `;` |
+
+The list brings only the first keys of a new cell or of a rebuild. It names no right: rights come from roles and assignments, each with its own signatures.
 
 ## 5. Mandate and container
 
