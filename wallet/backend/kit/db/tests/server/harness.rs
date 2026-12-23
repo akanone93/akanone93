@@ -18,7 +18,7 @@ use kit_db::{
 };
 use tokio::sync::{Mutex, MutexGuard, OnceCell};
 
-pub(crate) const SAMPLE: Migration = Migration::new(2, "0002_sample", include_str!("sample.sql"));
+pub(crate) const SAMPLE: Migration = Migration::new(10, "0010_sample", include_str!("sample.sql"));
 
 const IMAGE: &str = "postgres:18-alpine";
 /// The server lives as long as its input is open, so it ends with the tests in every case.
@@ -125,7 +125,7 @@ async fn start() -> Server {
     };
     let mut context = base.context("wallet_owner");
     let steps = [KIT_MIGRATIONS, &[SAMPLE]].concat();
-    assert_eq!(context.migrate(&steps).await, Ok(2));
+    assert_eq!(context.migrate(&steps).await, Ok(steps.len()));
     base.ask("SELECT pg_terminate_backend(pid, 5000) FROM pg_stat_activity WHERE datname = 'base' AND pid <> pg_backend_pid()");
     server
 }
@@ -219,10 +219,29 @@ impl TestDb<'_> {
         self.server.psql(&self.name, user, statements)
     }
 
+    /// Runs statements in one transaction with a cause, as the role of the sample module, the
+    /// way a hostile program with the sign-in of its part could.
+    pub(crate) fn as_module(&self, statements: &[&str]) -> Result<String, String> {
+        let open = "SELECT 1 FROM kit.open_cause('by-hand', sha256('a'), 'sample.ByHand',
+            '\\x00000000000000000000000000000001', sha256('b'), 'stf_1', NULL, NULL)";
+        let start = ["BEGIN", open, "SET LOCAL ROLE sample_write"];
+        self.psql("part_one", &[&start, statements, &["COMMIT"]].concat())
+    }
+
     /// The answer to a question of the test, asked as the administrator of the server.
     pub(crate) fn ask(&self, question: &str) -> String {
         self.psql("postgres", &[question]).unwrap()
     }
+}
+
+/// A context for a request with this principal and content.
+pub(crate) fn context_for(database: &Database, principal: &str, content: u8) -> Context {
+    let request = Request {
+        hash: Digest::new([content; 32]),
+        principal: Principal::parse(principal).unwrap(),
+        ..request()
+    };
+    Context::new(database, Deadline::after(Duration::from_secs(30)), request)
 }
 
 /// A context on kept connections with enough time for every test.

@@ -23,14 +23,14 @@ fn with(more: &[Migration]) -> Vec<Migration> {
 async fn migrations_run_once_each_with_a_cause() {
     let (database, _alone) = empty().await;
     let mut ctx = database.context("wallet_owner");
-    assert_eq!(ctx.migrate(&with(&[SAMPLE])).await, Ok(2));
+    let all = KIT_MIGRATIONS.len() + 1;
+    assert_eq!(ctx.migrate(&with(&[SAMPLE])).await, Ok(all));
     assert_eq!(ctx.migrate(&with(&[SAMPLE])).await, Ok(0));
-    let causes =
-        "SELECT string_agg(m.number || ' ' || c.op || ' ' || c.part, ', ' ORDER BY m.number)
+    let causes = "SELECT count(DISTINCT c.id), min(c.op), max(c.op), min(c.part), max(c.part)
         FROM kit.migrations m JOIN kit.causes c ON c.id = m.cause_id";
     assert_eq!(
         database.ask(causes),
-        "1 kit.Migrate wallet_owner, 2 kit.Migrate wallet_owner"
+        format!("{all}|kit.Migrate|kit.Migrate|wallet_owner|wallet_owner")
     );
     let public = "SELECT has_database_privilege('part_two', current_database(), 'CONNECT'),
         has_database_privilege('sample_write', current_database(), 'CONNECT, TEMP')";
@@ -42,15 +42,16 @@ async fn migrations_run_once_each_with_a_cause() {
 async fn an_applied_migration_is_never_replaced_or_passed() {
     let (database, _alone) = empty().await;
     let mut ctx = database.context("wallet_owner");
-    let third = Migration::new(3, "0003_third", "SELECT 1;");
-    assert_eq!(ctx.migrate(&with(&[third])).await, Ok(2));
+    let later = Migration::new(11, "0011_later", "SELECT 1;");
+    let all = KIT_MIGRATIONS.len() + 1;
+    assert_eq!(ctx.migrate(&with(&[later])).await, Ok(all));
 
-    let edited = Migration::new(3, "0003_third", "SELECT 2;");
+    let edited = Migration::new(11, "0011_later", "SELECT 2;");
     let differs = "the applied file is unknown here or differs";
     assert_eq!(finding(ctx.migrate(&with(&[edited])).await), differs);
     assert_eq!(finding(ctx.migrate(KIT_MIGRATIONS).await), differs);
     let passed = "comes after a later one that is applied";
-    assert_eq!(finding(ctx.migrate(&with(&[SAMPLE, third])).await), passed);
+    assert_eq!(finding(ctx.migrate(&with(&[SAMPLE, later])).await), passed);
 }
 
 /// A migration and what the runner says about it.
@@ -150,10 +151,11 @@ const GAPS: &[(&str, &str)] = &[
 async fn a_migration_that_opens_a_gap_changes_nothing() {
     let (database, _alone) = empty().await;
     let mut ctx = database.context("wallet_owner");
-    assert_eq!(ctx.migrate(&with(&[SAMPLE])).await, Ok(2));
+    let all = KIT_MIGRATIONS.len() + 1;
+    assert_eq!(ctx.migrate(&with(&[SAMPLE])).await, Ok(all));
     let before = database.ask("SELECT count(*) FROM pg_class");
     for (sql, expected) in GAPS {
-        let gap = Migration::new(3, "0003_gap", sql);
+        let gap = Migration::new(11, "0011_gap", sql);
         assert_eq!(
             finding(ctx.migrate(&with(&[SAMPLE, gap])).await),
             *expected,
@@ -161,7 +163,7 @@ async fn a_migration_that_opens_a_gap_changes_nothing() {
         );
     }
     assert_eq!(database.ask("SELECT count(*) FROM pg_class"), before);
-    assert_eq!(database.ask("SELECT max(number) FROM kit.migrations"), "2");
+    assert_eq!(database.ask("SELECT max(number) FROM kit.migrations"), "10");
 }
 
 // Verifies: ARC-003.

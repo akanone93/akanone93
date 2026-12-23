@@ -326,7 +326,7 @@ A card with a fee as an example:
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `ARC-030` | Every operation that changes state **MUST** require an idempotency key and follow [contracts/types.md](contracts/types.md) §6. | C, I | High | SPEC |
+| `ARC-030` | Every operation that changes state **MUST** require an idempotency key and follow [contracts/types.md](contracts/types.md) §6. | C, I | High | WIP |
 | `ARC-031` | Every failure **MUST** be returned as an error of [contracts/errors.md](contracts/errors.md) with its code, reason, retry advice and message key. Internal details **MUST NOT** reach the caller. | C, S | Medium | SPEC |
 | `ARC-032` | Lists **MUST** use cursor pages with a maximum of 100 entries. An operation **MUST NOT** return an unbounded list. | C | Medium | SPEC |
 | `ARC-033` | Every request **MUST** have a deadline, taken from the caller or the setting `api.defaultDeadline`, and passed to every dependency. | I, F | Medium | SPEC |

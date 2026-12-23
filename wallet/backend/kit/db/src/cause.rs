@@ -31,6 +31,8 @@ pub enum ProofClass {
     Rule,
     /// Two signatures of staff over the same content.
     Staff,
+    /// Statement of the network for a direct debit without a mandate of the customer.
+    Debit,
 }
 
 impl ProofClass {
@@ -47,6 +49,7 @@ impl ProofClass {
             Self::Origin => "origin",
             Self::Rule => "rule",
             Self::Staff => "staff",
+            Self::Debit => "debit",
         }
     }
 }
@@ -86,6 +89,11 @@ impl Cause {
             op: name,
             proof: None,
         }
+    }
+
+    /// The name of the operation, job or event.
+    pub(crate) const fn name(&self) -> &'static str {
+        self.op
     }
 
     /// The same cause with the class and the hash of its evidence.

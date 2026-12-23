@@ -41,7 +41,7 @@ impl Checked {
     fn role(self) -> &'static str {
         match self.kind {
             Kind::Read => self.module.read_role(),
-            Kind::Write | Kind::Lock(_) => self.module.write_role(),
+            Kind::Write | Kind::Take | Kind::Lock(_) => self.module.write_role(),
         }
     }
 }

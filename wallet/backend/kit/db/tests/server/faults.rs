@@ -97,7 +97,7 @@ async fn a_kill_within_a_statement_leaves_nothing_and_the_next_work_succeeds() {
 
 /// Passes one connection on until the client completes a transaction, then cuts it. The
 /// completion itself reaches the server only when asked for.
-async fn cut_at_completion(listener: TcpListener, server: u16, reaches_server: bool) {
+pub(crate) async fn cut_at_completion(listener: TcpListener, server: u16, reaches_server: bool) {
     let (mut client, _) = listener.accept().await.unwrap();
     let mut server = TcpStream::connect(("127.0.0.1", server)).await.unwrap();
     loop {
