@@ -33,6 +33,27 @@
 //! # Ok::<(), kit_money::MoneyError>(())
 //! ```
 //!
+//! A function that moves money asks for an amount above zero. One that was not checked does not
+//! compile there:
+//!
+//! ```
+//! // Verifies: ARC-050.
+//! use kit_money::{Currency, Money, PositiveMoney};
+//! fn transfer(amount: PositiveMoney) {}
+//! let birr = Currency::parse("ETB")?;
+//! transfer(Money::new(birr, 150).require_positive()?);
+//! # Ok::<(), kit_money::MoneyError>(())
+//! ```
+//!
+//! ```compile_fail,E0308
+//! // Verifies: ARC-050.
+//! use kit_money::{Currency, Money, PositiveMoney};
+//! fn transfer(amount: PositiveMoney) {}
+//! let birr = Currency::parse("ETB")?;
+//! transfer(Money::new(birr, -150));
+//! # Ok::<(), kit_money::MoneyError>(())
+//! ```
+//!
 //! A floating-point number never becomes an amount or a percentage:
 //!
 //! ```compile_fail
@@ -54,6 +75,7 @@ mod decimal;
 mod error;
 mod iso4217;
 mod money;
+mod positive;
 mod ppm;
 mod rate;
 mod rounding;
@@ -62,5 +84,6 @@ mod split;
 pub use currency::Currency;
 pub use error::MoneyError;
 pub use money::Money;
+pub use positive::PositiveMoney;
 pub use ppm::Ppm;
 pub use rate::Rate;
