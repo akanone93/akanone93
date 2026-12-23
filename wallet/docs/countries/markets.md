@@ -2,7 +2,7 @@
 
 State of research: 2026-12-23. This file is not a country pack. It records demands of fifteen markets, so that the design can be checked against them. No value here may be copied into a pack without new research under [README](README.md) §4 and §5.
 
-Evidence: `read` or `reported`, as in [README](README.md) §4. Sources are named by code in each section; their titles, addresses and reading dates are in the table under the section. "Reported" here usually means that only a search summary of the named page was seen. "Not found" means that this research did not find it, not that no rule exists.
+Evidence classes as in [README](README.md) §4. Sources are named by code in each section; their titles, addresses and reading dates are in the table under the section. Official hosts could not be opened from the research machine, so every line is `reported`: only a search summary of the named page was seen. "Not found" means that this research did not find it, not that no rule exists.
 
 Lines of each market: 1 payments in daily use; 2 consumer protection; 3 internal differences and time; 4 money; 5 tax and papers; 6 identity and names; 7 security and data; 8 accessibility and language.
 
@@ -73,7 +73,7 @@ Lines of each market: 1 payments in daily use; 2 consumer protection; 3 internal
 1. PI-SPI, the instant network of the central bank (BCEAO), since 2025-09-30; connection is compulsory for banks, e-money and payment institutions. Address: an alias (phone number or generated address) or a QR code; transfers and requests to pay. PIN place and return codes: not found. `reported` [WA1, WA2]
 2. Complaint periods, loss cap, temporary credit and cooling-off: not found.
 3. One currency and central bank; eight states with their own taxes (next line). Data law is national, not researched.
-4. CFA franc (XOF) for all eight states. Decimals and cash rounding: see the currency source at the end of this file.
+4. CFA franc (XOF) for all eight states. Decimals and cash rounding not confirmed by a source here.
 5. Taxes on mobile money differ by state: Senegal levies 0.5% on electronic money under law 2025-17; Côte d'Ivoire taxes mainly operators' turnover. `reported` [WA3]
 6. Not found.
 7. A banking cybersecurity rule from January 2027: tell the banking commission and BCEAO within 10 hours of detecting a major incident; further report within 30 days. One press source only. `reported` [WA4]
@@ -89,7 +89,7 @@ Lines of each market: 1 payments in daily use; 2 consumer protection; 3 internal
 ## European Union (euro area)
 
 1. SEPA instant credit transfer, credit transfer and direct debit; a payee is addressed by IBAN. Since 2025-10-09 the payer's provider must check the payee's name against the IBAN before the payer approves, with the answer match, close match, no match or other; instant may not cost more than an ordinary transfer. Request-to-pay rules not researched. `reported` [EU1]
-2. Payment services directive (PSD2): commonly, loss cap of 50 euros and two months' notice of changes; these two were not seen in a source here. A new payment regulation and directive (PSD3) were agreed, adoption dates differ between sources. Direct debit refund periods not found. `reported` [EU2, EU3]
+2. A new payment regulation and a third payment services directive (PSD3) were agreed; adoption dates differ between sources. Loss cap, notice of changes and direct debit refund periods not found. `reported` [EU2]
 3. National law differs inside the area, above all in cash rounding and tax; several time zones.
 4. Euro. Some states round cash to 5 cents (for example by law in Lithuania and Estonia), others do not; card and electronic amounts are not rounded. `reported` [EU4]
 5. Tax on payments, fiscal receipts and tax-residence reporting not researched.
@@ -151,7 +151,7 @@ Lines of each market: 1 payments in daily use; 2 consumer protection; 3 internal
 
 1. FedNow and RTP instant networks, both with requests for payment; person-to-person apps sit in front; direct debit by the automated clearing house not researched. `reported` [US1]
 2. Regulation E: loss cap USD 50 if a lost device is reported within two business days, else USD 500; unauthorised items reported within 60 days of the statement. Error: decide in 10 business days, or 45 days with a temporary credit by day 10 (USD 50 may be held back). 21 days' notice before higher fees or liability. `reported` [US2]
-3. States differ: a breach notice law in every state, money transmitter licences (not researched), unclaimed property periods, cash rounding laws. Several time zones. `reported` [US3, US4, US5]
+3. States differ: a breach notice law in every state, unclaimed property periods, cash rounding laws; state licences not researched. Eleven time zones counting territories. `reported` [US3, US4, US5, US8]
 4. US dollar. The penny is no longer minted; some states let or require cash totals to be rounded to 5 cents, card amounts not; a federal law was reported as signed in November 2026 by one source. `reported` [US4]
 5. Tax reporting of payments and tax residence not researched.
 6. No national electronic identity found; not researched further.
@@ -167,12 +167,13 @@ Lines of each market: 1 payments in daily use; 2 consumer protection; 3 internal
 | US5 | Unclaimed funds reporting, New York | https://www.osc.ny.gov/unclaimed-funds/reporters | 2026-12-23 |
 | US6 | Computer-security incident notification rule | https://www.govinfo.gov/content/pkg/FR-2021-11-23/html/2021-25510.htm | 2026-12-23 |
 | US7 | Section 1033 compliance date (Cozen O'Connor) | https://www.cozen.com/news-resources/publications/2026/section-1033-compliance-date-open-banking-rule-enjoined-and-under-reconsideration | 2026-12-23 |
+| US8 | List of time zones by country | https://en.wikipedia.org/wiki/List_of_time_zones_by_country | 2026-12-23 |
 
 ## Canada
 
 1. Real-Time Rail launched in November 2026, participants admitted in waves into 2027, with central fraud controls and payee confirmation. Interac e-Transfer by e-mail or phone was not researched. `reported` [CA1]
 2. Debit cards: under a voluntary code no liability for losses beyond the holder's control; credit cards: at most CAD 50 by law at federally regulated firms. `reported` [CA2]
-3. Provinces (notably Quebec, French contracts) not found by this research; several time zones.
+3. Provincial rules (for example on French in Quebec) not found. Six time zones. `reported` [CA5]
 4. Canadian dollar. Cash totals are rounded to 5 cents after tax (guideline, not binding); card and electronic amounts are not. `reported` [CA3]
 5. Not researched.
 6. Not researched.
@@ -185,3 +186,185 @@ Lines of each market: 1 payments in daily use; 2 consumer protection; 3 internal
 | CA2 | Unauthorised credit and debit transactions (FCAC) | https://www.canada.ca/en/financial-consumer-agency/services/rights-responsibilities/protection-unauthorized-transactions | 2026-12-23 |
 | CA3 | Phasing out the penny (Canada Revenue Agency) | https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/gi-131/phasing-penny.html | 2026-12-23 |
 | CA4 | Consumer-Driven Banking Regulations, draft (Canada Gazette) | https://gazette.gc.ca/rp-pr/p1/2026/2026-06-27/html/reg3-eng.html | 2026-12-23 |
+| CA5 | List of time zones by country | https://en.wikipedia.org/wiki/List_of_time_zones_by_country | 2026-12-23 |
+
+## Brazil
+
+1. Pix, the instant network, with payee keys and Pix Saque and Pix Troco (cash at merchants). Between persons the default limit at night (20:00 to 06:00) is BRL 1,000; a customer's raise takes 24 to 48 hours, a cut is immediate. After fraud, a special return mechanism (MED 2.0, compulsory in 2026) traces and blocks money through several accounts. `reported` [BR1, BR2]
+2. Period to contest under the return mechanism reported as 80 days (one source). Loss cap and cooling-off not researched with success. `reported` [BR2]
+3. National payment rules; four time zones. `reported` [BR5]
+4. Real. Other points not found.
+5. Tax on financial operations and fiscal receipt not researched.
+6. Not researched.
+7. Data breach to the authority and to persons within three business days (six for small controllers) where the risk is significant. Open Finance run by the central bank, with specific consent for each partner since a rule of 2026. `reported` [BR3, BR4]
+8. Not researched.
+
+| Code | Title | Address | Date |
+|---|---|---|---|
+| BR1 | Pix night limit (Tecnoblog) | https://tecnoblog.net/noticias/banco-central-muda-faixa-horario-periodo-noturno-transfererencias-pix/ | 2026-12-23 |
+| BR2 | MED 2.0 (PagBrasil and press) | https://www.pagbrasil.com/blog/pix/med-2-0/ | 2026-12-23 |
+| BR3 | ANPD Resolution CD/ANPD 15/2024 | https://machadomeyer.com.br/images/RESOLUCAO_CD_ANPD_N_15_DE_24_DE_ABRIL_DE_2024_eng.pdf | 2026-12-23 |
+| BR4 | Open Finance partner consent rules (press) | https://www.riotimesonline.com/brazil-open-finance-partner-consent-rules-22-october-2026/ | 2026-12-23 |
+| BR5 | List of time zones by country | https://en.wikipedia.org/wiki/List_of_time_zones_by_country | 2026-12-23 |
+
+## Mexico
+
+1. SPEI instant transfers, CoDi (QR code) and DiMo (phone number) on top; the central bank ordered one common way for app transfers by 2026-12-14. `reported` [MX1, MX2]
+2. A card charge not recognised is credited by the second banking business day where reported within the set time, and may be reversed if the customer is shown to have authorised it; 90 days to claim; no answer in 45 days decides for the customer. `reported` [MX3]
+3. Four time zones. State payment rules not found. `reported` [MX4]
+4. Peso. Other points not found.
+5. Electronic invoice and tax on cash deposits not researched with success.
+6. Not researched.
+7. Data location, cyber deadlines and privacy law of 2025 not researched with success.
+8. Not researched.
+
+| Code | Title | Address | Date |
+|---|---|---|---|
+| MX1 | SPEI and cards (press) | https://idconline.mx/finanzas/2026/08/14/spei-cerca-de-superar-a-las-tarjetas-como-medio-de-pago-digital-en-mexico-durante-2026 | 2026-12-23 |
+| MX2 | Banxico app transfer rules (press) | https://www.riotimesonline.com/banxico-app-transfer-rules-banks-december-deadline-2026/ | 2026-12-23 |
+| MX3 | Charges not recognised, CONDUSEF (press) | https://www.elimparcial.com/dinero/2026/08/05/condusef-establece-que-los-bancos-deben-devolver-el-dinero-de-un-cargo-no-reconocido-en-dos-dias-habiles-si-el-reclamo-se-hace-en-48-horas-aunque-existe-un-plazo-de-90-dias-para-solicitar-la-aclaracion/ | 2026-12-23 |
+| MX4 | List of time zones by country | https://en.wikipedia.org/wiki/List_of_time_zones_by_country | 2026-12-23 |
+
+## Argentina
+
+1. Transferencias 3.0: instant transfers between bank accounts and virtual accounts within 15 seconds, interoperable QR codes. From 2026-08-31 collection of loan instalments only by a dedicated mode (Cobro con Transferencia). Alias and account number formats not researched. `reported` [AR1, AR2]
+2. Central bank rules on the protection of users of financial services exist; their periods were not seen. `reported` [AR3]
+3. Provincial turnover-tax withholding on wallets: not found by this research.
+4. Peso. Use of dollar accounts not researched with a source.
+5. Tax on debits and credits and electronic invoice: not found.
+6. Not researched.
+7. Not researched.
+8. Not researched.
+
+| Code | Title | Address | Date |
+|---|---|---|---|
+| AR1 | Transferencias 3.0 (BCRA) | https://www.bcra.gob.ar/transferencias-3-0/ | 2026-12-23 |
+| AR2 | Cobro con Transferencia (BCRA) | https://www.bcra.gob.ar/noticias/cobro-cuotas-con-transferencia-cct/ | 2026-12-23 |
+| AR3 | Rules on protection of users, consolidated (BCRA) | https://www.bcra.gob.ar/archivos/Pdfs/Texord/t-pusf.pdf | 2026-12-23 |
+
+## India
+
+1. UPI is the instant network. Since 2025-10-01 a person cannot send a collect request to a person; merchants still can. Recurring payments follow an e-mandate framework of 2026 for cards, stored value and UPI. Where the PIN is entered and automatic reversal periods: not found. `reported` [IN1, IN2]
+2. The central bank changed its rules on unauthorised electronic transactions, with compensation for small fraud, from 2027-01-01; the liability tiers were not seen. `reported` [IN3]
+3. State rules not researched.
+4. Rupee. Other points not researched.
+5. Tax on cash withdrawal and electronic invoice not researched with success.
+6. Not researched.
+7. Since 2026-04-01 two factors for all digital payments, at least one dynamic for payments without the card, with listed exemptions. Payment data stored only in India (a foreign part may be processed abroad and brought back within 24 hours). Cyber incidents within 6 hours to the central bank platform and CERT-In. Data breach to the data board within 72 hours, start date of that duty disputed between sources. `reported` [IN2, IN4, IN5, IN6]
+8. Not researched.
+
+| Code | Title | Address | Date |
+|---|---|---|---|
+| IN1 | NPCI ends person-to-person collect requests (press) | https://www.businesstoday.in/personal-finance/banking/story/npci-to-tighten-upi-rules-peer-to-peer-collect-feature-to-end-in-october-489244-2025-08-13 | 2026-12-23 |
+| IN2 | Authentication directions and e-mandate framework (RBI) | https://rbi.org.in/scripts/NotificationUser.aspx?Id=12898&Mode=0 | 2026-12-23 |
+| IN3 | Amendment directions on unauthorised electronic transactions (RBI) | https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=63011 | 2026-12-23 |
+| IN4 | Storage of payment system data (RBI) | https://website.rbi.org.in/documents/d/rbi/storage-of-payment-system-data | 2026-12-23 |
+| IN5 | RBI technology directions of 2026-07-31 (KPMG) | https://kpmg.com/in/en/insights/2026/09/rbis-technology-focused-master-directions-issued-on-31-july-2026.html | 2026-12-23 |
+| IN6 | DPDP Rules 2025 (RSM) | https://www.rsm.global/india/sites/default/files/media/publications/2025/RSM%20India%20Newsflash%20-%20Key%20Highlights%20of%20Digital%20Personal%20Data%20Protection%20Rules%2C%202025.pdf | 2026-12-23 |
+
+## Indonesia
+
+1. BI-FAST instant transfers (fee IDR 2,500), QRIS as the one QR code, SNAP as the national standard for open payment interfaces. PIN and return rules not found. `reported` [ID1, ID2]
+2. Consumer protection regulation 22 of 2023 of the financial authority (complaint handling and half-year reports); periods and cooling-off not seen. `reported` [ID3]
+3. Three time zones. `reported` [ID5]
+4. Rupiah. A bill to redenominate (1,000 old to 1 new) is planned, passage named for 2027. Card schemes treat its decimals differently from ISO 4217. `reported` [ID4, ID6]
+5. Stamp duty and tax points not researched.
+6. Not researched.
+7. Data breach and data-centre rules not researched with success.
+8. Not researched.
+
+| Code | Title | Address | Date |
+|---|---|---|---|
+| ID1 | National Open API Payment Standard (Bank Indonesia) | https://www.bi.go.id/en/layanan/Standar/SNAP/default.aspx | 2026-12-23 |
+| ID2 | Bank Indonesia pushes for a more integrated payment ecosystem (press) | https://rri.co.id/en/business/2768251/bank-indonesia-pushes-for-a-more-integrated-payment-ecosystem | 2026-12-23 |
+| ID3 | OJK consumer protection regulation (press release) | https://www.ojk.go.id/en/berita-dan-kegiatan/siaran-pers/Pages/OJK-Strengthens-Consumer-And-Public-Protection-Regulation.aspx | 2026-12-23 |
+| ID4 | Redenomination bill (press) | https://finansial.bisnis.com/read/20251111/11/1927802/purbaya-bantah-kebijakan-redenominasi-rupiah-berlaku-tahun-depan | 2026-12-23 |
+| ID5 | List of time zones by country | https://en.wikipedia.org/wiki/List_of_time_zones_by_country | 2026-12-23 |
+| ID6 | Currency codes (Adyen) | https://docs.adyen.com/development-resources/currency-codes | 2026-12-23 |
+
+## Japan
+
+1. Bank transfers through Zengin, round the clock since 2018; payee addressed by bank account, name in katakana matching the registration; address by alias is planned only. Direct debit not researched. `reported` [JP1, JP2]
+2. Law on forged and stolen cash cards: forged card, full repayment unless gross negligence; stolen card, compensation after prompt notice, reduced or refused for negligence or late notice. `reported` [JP3]
+3. No internal differences found.
+4. Yen, no decimals. `reported` [JP4]
+5. Consumption-tax invoice and My Number: not researched with success.
+6. Names of accounts in katakana (see line 1). National identity not researched.
+7. Personal data leak: early report (about 3 to 5 days), final within 30 days, 60 where a crime is involved. Financial cyber reporting not found. `reported` [JP5]
+8. Since 2024-04-01 private firms must give reasonable accommodation to disabled persons on request. `reported` [JP6]
+
+| Code | Title | Address | Date |
+|---|---|---|---|
+| JP1 | Instant payments in Japan | https://www.lightspark.com/knowledge/instant-payments-japan | 2026-12-23 |
+| JP2 | Sending Japanese yen payments | https://monzo.com/help/payments-getting-started/sending-jpy-payments | 2026-12-23 |
+| JP3 | Depositor protection act (translation) | https://www.japaneselawtranslation.go.jp/en/laws/view/3107 | 2026-12-23 |
+| JP4 | ISO currency list as software package | https://www.npmjs.com/package/%40cashmoney%2Fiso-currencies | 2026-12-23 |
+| JP5 | How to report a data breach in Japan | https://globallawexperts.com/how-to-report-a-data-breach-in-japan-online/ | 2026-12-23 |
+| JP6 | Obligation of reasonable accommodation (Mondaq) | https://webiis10.mondaq.com/discrimination-disability-sexual-harassment/1452956/obligation-to-provide-reasonable-accommodation-in-accordance-with-amendments-to-act-for-eliminating-discrimination-against-persons-with-disabilities | 2026-12-23 |
+
+## United Arab Emirates and Saudi Arabia
+
+1. UAE: Aani instant payments since 2023, limit AED 50,000 a transfer; open finance rule in force for banks and insurers since 2025-07-10. Saudi network and alias addressing: not found. `reported` [GU1]
+2. UAE: cooling-off of five complete business days after signing, unless a longer one is required; notice periods before changes exist, length not seen. Saudi: not found. `reported` [GU2]
+3. Differences of emirates or free zones not researched.
+4. Dirham and riyal. Other points not researched.
+5. Saudi: electronic invoices with QR code, connected to the tax authority's platform in waves (wave 25 from 2027-02-01). `reported` [GU3]
+6. Not researched.
+7. UAE: SMS code, e-mail code and fixed password no longer allowed alone as authentication since 2026-03-31. Saudi: breach to the data authority within 72 hours where harm is possible; card payment device data kept in the Kingdom. `reported` [GU4, GU5, GU6]
+8. Not found.
+
+| Code | Title | Address | Date |
+|---|---|---|---|
+| GU1 | Open Finance in the UAE | https://facephi.com/observatory/en/open-finance-eau-2026/ | 2026-12-23 |
+| GU2 | CBUAE Consumer Protection Standards | https://centralbank.ae/media/5crd24gm/cp-standards-pdf.pdf | 2026-12-23 |
+| GU3 | Saudi e-invoicing, wave 25 (ZATCA) | https://zatca.gov.sa/en/MediaCenter/News/Pages/Wave25-E-invoicing.aspx | 2026-12-23 |
+| GU4 | UAE banks and the end of SMS codes (press) | https://www.biometricupdate.com/202601/biometrics-replacing-sms-otps-for-uae-online-transactions | 2026-12-23 |
+| GU5 | Saudi guidance on data breach notification | https://insightplus.bakermckenzie.com/bm/data-technology/saudi-arabia-publishes-guidance-on-data-breach-notification | 2026-12-23 |
+| GU6 | SAMA rulebook | https://www.rulebook.sama.gov.sa/en/node/5171 | 2026-12-23 |
+
+## China (national cryptography and data only)
+
+1. Operators of critical information infrastructure must use commercial cryptography where law requires, and pass a cryptography assessment before operation and at least yearly; products affecting national security pass a review. Whether a given payment firm counts, and the duty to use the national algorithms (SM2, SM3, SM4), was not confirmed. `reported` [CN1, CN2]
+2. Where that status applies, records are often kept in China; transfer abroad needs a set mechanism (assessment or standard contract). The central bank has its own data security and incident reporting rules. `reported` [CN3]
+
+| Code | Title | Address | Date |
+|---|---|---|---|
+| CN1 | Cryptography Law, article 27 | https://subsites.chinadaily.com.cn/npc/2019-10/26/c_674669_2.htm | 2026-12-23 |
+| CN2 | Regulations on cryptography in critical infrastructure (press) | https://www.mlex.com/mlex/articles/2360254/china-issues-regulations-on-cryptography-use-in-critical-infrastructure | 2026-12-23 |
+| CN3 | PBOC data and cyber security measures (Clifford Chance) | https://www.cliffordchance.com/content/dam/cliffordchance/briefings/2025/06/Client%20Briefing%20-%20PBOC%20Data%20and%20Cyber%20Security%20Measures%20-%20Practical%20Compliance%20Guide%20for%20Financial%20I.pdf | 2026-12-23 |
+
+## Demands against the keys of the pack
+
+Codes of markets: KE, ZA, EG, WA (franc zone), EU, GB, CH, US, CA, BR, MX, AR, IN, ID, JP, GU (UAE and Saudi Arabia), CN. A market is named only where a line above shows the demand. A key counts only where it can hold the value as it stands. The count is a floor: much was not researched.
+
+| Demand | Markets | Fits into a key of the pack? (which) | Otherwise: what the system must be able to do |
+|---|---|---|---|
+| Instant network of the market, with its own addressing (alias, phone, payment address, account, QR) | KE, ZA, EG, WA, EU, GB, CH, US, CA, BR, MX, AR, IN, ID, JP, GU | The network name fits (`networks.instant`, `networks.qrStandard`); the address forms do not | A connector per network that declares its address kinds, look-up, request, mandate and return abilities |
+| Breach notice to authority and persons with a harm test, in business days or "as soon as possible" | KE, ZA, EG, EU, CH, BR, JP, GU | Partly: `incidents.dataBreachHours` (hours, authority) | Separate deadlines for authority and persons, unit hour or business day or "without delay", harm test recorded |
+| Incident reports in stages (first, further, final), with different clocks and several receivers | ZA, WA, EU, GB, CH, IN, JP | Partly: `incidents.supervisorHours` holds one number of hours | Keep per incident class a list of report steps, each with receiver, clock start, deadline and template; run and prove the deadlines |
+| Mandate for repeated debit with payer approval, dispute window and ending of the scheme | ZA, GB, CH, AR, IN | No key (`complaints.refundDays` is the time to refund, not the window) | Mandate object with approval, limits, cancel; dispute window and refund right per scheme as values |
+| Period after which the payer loses the right to dispute | ZA, GB, US, MX, BR | No key | Value per payment kind, counted from debit or statement date |
+| Standard open interface for third parties with consent | US, CA, BR, ID, GU | No key | Interface adapters per standard; consent per partner with end and withdrawal |
+| Several time zones in one country | US, CA, BR, MX, ID | No: `calendar.timeZone` is one code | Zone per customer and per institution; day close and cut-off stay a stated zone |
+| Payee asks, payer approves (request to pay with expiry); some markets forbid it between persons | ZA, WA, US, IN | No key | A request-to-pay object with expiry, decline and switch per payer and payee kind |
+| Payer's loss cap and repayment that depends on kind of instrument, time of report and negligence | GB, US, CA, JP | No key | A liability function: steps by time of notice, caps, excess, exclusions, shared cost between firms |
+| Two factors with exemptions, counters, a dynamic factor, or banned factor kinds | EU, GB, IN, GU | Partly: `authentication.secondFactorAbove` holds one amount | An authentication rule set by action, amount, running total, count and factor kind |
+| Data kept in the country, by kind of data, with copy abroad or return rules | EG, IN, GU, CN | Partly: `data.location` (code), `data.transferRule` (text) | Residency per data class, enforced on storage, processing, backup and logs |
+| Payment data rules inside one country that differ by state or province, or one rule set over several countries | US, CA (inside); WA, EU (over) | No: a pack is one country; no level above or below | A level below the country and a shared regional layer in the resolution order of README §2 |
+| Accessible interfaces by law | EG, EU, JP | No key | Meet an accessibility standard in every channel; record it per release |
+| Cash totals rounded to a step larger than the minor unit | EU, US, CA | No: `money.decimals` gives no step | Rounding step and rule for cash only, after tax, with the difference booked |
+| Temporary or fast credit while a dispute is open, reversible later | US, MX | Partly: `complaints.refundDays` | Post a provisional credit as its own movement, with later confirmation or reversal |
+| Electronic invoice or receipt, partly cleared with the tax authority | EG, GU | No key | Fiscal connector that sends, gets a number or code, stores it and copes with outage |
+| Check of the payee's name before the payer approves, with graded answer | EU, CA | Partly: `networks.identityLookup` names a service | A look-up step with match, close match, no match, other, shown and recorded |
+| Cooling-off for a signed contract other than a loan | ZA, GU | No: `loans.coolingOffDays` is for loans | Cooling-off per product, with refund of fees less cost |
+| Tax on a transfer or on its fee | KE, WA | Yes: `taxes.list` | |
+| Notice before a higher fee or worse term | US, GU | Yes: `fees.increaseNoticeDays`, `notices.customerChangeDays` | |
+| Return or block of money after fraud, followed through several accounts | BR | No key (`complaints.reversalHours` is not a chain) | Accept and send return requests, hold funds with a limit of days, partial return |
+| Required national cryptography or assessment of it | CN | No key | Exchangeable algorithms for signing, encryption and hashing, chosen per installation |
+| Limits that depend on the time of day, with a choice of the customer for the window | BR | No: `limits.*` and `devices.limitRaiseDelayMinimum` have no time window | Limit windows by local time |
+| Fee bounded by another fee (instant not dearer than ordinary) | EU | No: `fees.max` holds amounts | A rule that compares fee schedules |
+| Redenomination of the currency | ID | No key | Change of unit at a date by booked conversion, history kept, both values shown |
+| Acceptance of a government identity wallet | EU | No: `registers.identity` is a register look-up | Verify presented credentials and use them for sign-up and authentication |
+| Name in a second script used to address the payee | JP | No: `languages.scripts` is for display | A payment name per script, checked against the account |
+| Deadline to answer a complaint | EG | Yes: `complaints.deadlines`, `complaints.deadlineUnit` | |
+| Several currencies beside each other | CH | Yes: `money.currencies` | |
