@@ -48,6 +48,12 @@ const (
 	textStepFailed
 	textSendLink
 	textLinkSent
+	textSwitchedOff
+	textLanguage
+	textConsent
+	textLeave
+	textGoodbye
+	textInterrupted
 )
 
 // viewTexts are the texts in the languages the runtime speaks on a text
@@ -86,6 +92,12 @@ var viewTexts = [...]struct{ en, am string }{
 	textStepFailed:    {"failed", "አልተሳካም"},
 	textSendLink:      {"Send me the link by SMS", "ሊንኩን በኤስኤምኤስ ላክልኝ"},
 	textLinkSent:      {"The link was sent by SMS.", "ሊንኩ በኤስኤምኤስ ተልኳል።"},
+	textSwitchedOff:   {"This is switched off at the moment. Please try again later.", "ይህ ለጊዜው አይሰራም። እባክዎ ቆይተው ይሞክሩ።"},
+	textLanguage:      {"Language", "ቋንቋ"},
+	textConsent:       {"May we record how you use this service, to improve it? You can use it either way.", "አገልግሎቱን ለማሻሻል አጠቃቀምዎን መመዝገብ እንችላለን? ባይፈቅዱም መጠቀም ይችላሉ።"},
+	textLeave:         {"Exit", "ውጣ"},
+	textGoodbye:       {"Goodbye.", "ደህና ይሁኑ።"},
+	textInterrupted:   {"{app}: you left before the end. Part of what you asked for may be done. Please check before you do it again.", "{app}፦ ከመጨረሻው በፊት ወጥተዋል። ከጠየቁት የተወሰነው ተፈጽሞ ሊሆን ይችላል። ከመድገምዎ በፊት ያረጋግጡ።"},
 }
 
 // text gives a text of the runtime in the session's language, else in

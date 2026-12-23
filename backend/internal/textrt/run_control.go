@@ -70,6 +70,9 @@ func beginFlow(r *graphRunner, x *run, f *frame, c *actionCall) (*stepBody, erro
 	if flow == nil {
 		return nil, fail(plxerr.FlowNotFound, "the active release holds no flow %q", name)
 	}
+	if r.session.graphOff(flow) {
+		return nil, graphOffFailure(flow)
+	}
 	params, ok := c.input["input"].(pxl.Map)
 	if !ok {
 		params = pxl.Map{}

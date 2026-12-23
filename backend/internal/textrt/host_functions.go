@@ -9,6 +9,7 @@ import (
 	"errors"
 	"slices"
 
+	"github.com/nightCode42/plux3/backend/internal/controldoc"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/pxl"
 	"github.com/nightCode42/plux3/backend/internal/pxl/decimal"
@@ -77,6 +78,9 @@ func (s *Session) invoke(ctx context.Context, plugin, function string, input any
 	if err != nil {
 		return nil, err
 	}
+	if s.killed(controldoc.ScopeFunction, function) {
+		return nil, stepError(kindCustom, plxerr.FunctionSwitchedOff, "the function %s is switched off", function)
+	}
 	data, err := json.Marshal(input)
 	if err != nil {
 		return nil, stepError(kindValidation, plxerr.FunctionInputInvalid, "the input of function %s has no JSON form", function)
@@ -84,6 +88,7 @@ func (s *Session) invoke(ctx context.Context, plugin, function string, input any
 	if limit := s.rel.limits.Get(limits.FunctionInputSize); int64(len(data)) > limit {
 		return nil, stepError(kindValidation, plxerr.FunctionInputTooLarge, "the input of function %s has %d bytes, %s allows %d", function, len(data), limits.FunctionInputSize, limit)
 	}
+	s.changing = s.changing || key != ""
 	out, err := s.host.Invoke(ctx, Invocation{Plugin: plugin, Function: function, Version: f.version, Input: data, IdempotencyKey: key})
 	if err != nil {
 		return nil, functionError(function, err)

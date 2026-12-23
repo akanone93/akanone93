@@ -173,7 +173,7 @@ func (s *Session) applyRollouts(saved savedRollouts) {
 			experiments[key+"."+prop] = v
 		}
 	}
-	s.flags, s.experiments = flags, experiments
+	s.flags, s.experiments, s.enrolled = flags, experiments, saved.Variants
 	s.app.refresh()
 }
 

@@ -21,10 +21,15 @@ type handoffState struct {
 	// target is the page the person asked for, nil for one that the release
 	// does not have on this channel.
 	target *pageModel
+	// killed says that a kill switch took the page away, in the app too
+	// (CHN-024).
+	killed bool
 }
 
 // handoff shows the runtime's own page on top of the stack.
-func (s *Session) handoff(target *pageModel) { s.handedOff = &handoffState{target: target} }
+func (s *Session) handoff(target *pageModel) {
+	s.handedOff = &handoffState{target: target, killed: s.pageOff(target)}
+}
 
 // sendAppLinkAction is the name of the handler that sends the app's link by
 // SMS, and hostLogoutAction that of the handler that is told of a logout.
@@ -38,7 +43,7 @@ const (
 // sends the link: the app has one, and is more than its text channel.
 func (s *Session) offersAppLink() bool {
 	c := s.rel.app.channel
-	return s.handedOff != nil && c != nil && !c.textOnly && c.appLink != "" && s.handlers[sendAppLinkAction].run != nil
+	return s.handedOff != nil && !s.handedOff.killed && c != nil && !c.textOnly && c.appLink != "" && s.handlers[sendAppLinkAction].run != nil
 }
 
 // sendAppLink is what that option does. A failure is reported and said in a
@@ -283,7 +288,7 @@ func (r *graphRunner) admitted(ctx context.Context, d destination) (destination,
 		if p == nil {
 			return d, &refusal{}, nil
 		}
-		if p.excluded {
+		if p.excluded || r.session.pageOff(p) {
 			return d, &refusal{target: p}, nil
 		}
 		if slices.Contains(visited, p) {

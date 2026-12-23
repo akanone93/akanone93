@@ -275,6 +275,10 @@ func (r *graphRunner) prepare(list []pending) (fresh []*run, queued int) {
 		if p.handler == nil || p.handler.graph == nil {
 			continue
 		}
+		if r.session.graphOff(p.handler.graph) {
+			r.switchedOff(p)
+			continue
+		}
 		place, ok := r.policy(p, len(fresh))
 		if !ok {
 			continue
@@ -347,6 +351,10 @@ func (r *graphRunner) newRun(p pending) *run {
 // alone runs one graph to its end apart from the others: a guard or a
 // validator, which cannot wait.
 func (r *graphRunner) alone(ctx context.Context, mode runMode, p pending) pathEnd {
+	if r.session.graphOff(p.handler.graph) {
+		r.switchedOff(p)
+		return pathEnd{kind: endFailed, err: graphOffFailure(p.handler.graph)}
+	}
 	in := &graphRunner{session: r.session, o: r.o, mode: mode, count: r.count, loaded: r.loaded, throttled: r.throttled}
 	in.stack = []*run{in.newRun(p)}
 	for in.advance(ctx) {

@@ -173,6 +173,7 @@ func (s *Session) fellBack(key, tag string) {
 		return
 	}
 	s.missing[id] = true
+	s.noted = append(s.noted, Event{Name: eventL10nMissing, Attributes: map[string]string{"key": key, "requested": s.locale.tag, "resolved": tag}})
 	s.report(plxerr.New(plxerr.TranslationFallback, "message %s is missing in %s; %s is shown", key, s.locale.tag, tag))
 }
 
