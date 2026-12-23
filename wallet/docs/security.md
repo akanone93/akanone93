@@ -616,7 +616,7 @@ A major change is a change of sign-in, confirmation, PIN, keys, zones, guard, wa
 |---|---|---|---|---|
 | `SCR-001` | For each standard of §1 a mapping file **MUST** name, for every control, the requirements and the evidence, or the reason why the control does not apply. A control without an entry, or an entry without evidence, **MUST** fail `reqcheck`. | U, R | Medium | SPEC |
 | `SCR-002` | The wallet system **MUST NOT** receive, store, process or transmit a full card number, a card security code or a card PIN in any part, connector, plugin, file or log. | S, E | High | SPEC |
-| `SCR-003` | If a free text contains 13 to 19 digits in a row, with or without spaces or hyphens, whose check digit is valid, then the number **MUST NOT** be stored, logged or passed on. The operation refuses the text or keeps only the last four digits. | U, P, S | High | SPEC |
+| `SCR-003` | If a free text contains 13 to 19 digits in a row, with or without spaces or hyphens, whose check digit is valid, then the number **MUST NOT** be stored, logged or passed on. The operation refuses the text or keeps only the last four digits. | U, P, S | High | WIP |
 | `SCR-004` | The interfaces of merchants, companies and partners **MUST** follow the FAPI 2.0 Security Profile: the client proves its identity with a registered key or certificate, access tokens are bound to that key, and access granted by a customer uses pushed authorisation requests, PKCE and codes that work once and for at most 60 s. | C, S | High | SPEC |
 | `SCR-010` | When a change adds an interface, a file format, a connector type, a right or a place where data is stored, the same pull request **MUST** add its threats and controls to §2.4 and to the rows of the [breach analysis](breach-analysis.md), or record that the existing rows cover them. | R | High | SPEC |
 
@@ -774,7 +774,7 @@ Customers lose more money through deception than through a break-in, and program
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
 | `SCR-160` | Every field of a table, interface, event, record, log entry and file **MUST** have one class of §6.1. A field without a class, or stored or sent against §6.2, **MUST** fail the build. | U, S | High | SPEC |
-| `SCR-161` | A value of the class personal, sensitive or secret **MUST** have a type that cannot be turned into text for a log, metric, trace, event, record or error. | U, S | High | SPEC |
+| `SCR-161` | A value of the class personal, sensitive or secret **MUST** have a type that cannot be turned into text for a log, metric, trace, event, record or error. | U, S | High | WIP |
 | `SCR-162` | Before a part writes, copies or sends data, it **MUST** find a row of the residency table (§6.4) for class, use and the place proven by the machine or registered for the receiver. Without a row it **MUST** refuse and raise a signal. | S, U | High | SPEC |
 | `SCR-163` | The compliance officer **MUST** be told 90 d and 30 d before a permit of the table ends. When it has ended, sending **MUST** stop, new copies at this place **MUST** stop, and a task **MUST** list what still lies there. | I, F | High | SPEC |
 
