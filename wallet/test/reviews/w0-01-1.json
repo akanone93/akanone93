@@ -1,0 +1,359 @@
+{
+  "step": "W0-01.1",
+  "commit": "e92df824fe913248d2cf47e8cc04e07ec48effaf",
+  "reviewed_state": "edcfc74fdb26c001cc8ae805f85f70e3fc691eae",
+  "reviewer": {
+    "session": "separate review sub-agent, 2026-12-23",
+    "side": "N"
+  },
+  "date": "2026-12-23",
+  "requirements": [
+    "ARC-006",
+    "ARC-090",
+    "QLT-051"
+  ],
+  "verdict": "Changes needed. The rows stay WIP.",
+  "classes": {
+    "blocking": "a rule that the step claims can be broken while every gate passes; to be closed before the step counts as finished",
+    "important": "to be closed before the row becomes DONE",
+    "minor": "quality or clarity"
+  },
+  "points": {
+    "RV-01": {
+      "result": "finding",
+      "reason": "ARC-006: only the second sentence is checked. ARC-090: the list of libraries is not checked. See R1-1, R1-2, R1-6"
+    },
+    "RV-02": {
+      "result": "finding",
+      "reason": "Refusals are tested on samples; the ways around the checks in R1-1, R1-3 and R1-4 are not"
+    },
+    "RV-03": {
+      "result": "not applicable",
+      "reason": "The three rows have no acceptance examples"
+    },
+    "RV-04": {
+      "result": "ok",
+      "reason": "Done for ARC-006 and ARC-090, see broken_rules; the named tests failed"
+    },
+    "RV-05": {
+      "result": "not applicable",
+      "reason": "No amounts"
+    },
+    "RV-06": {
+      "result": "not applicable",
+      "reason": "No operation"
+    },
+    "RV-07": {
+      "result": "not applicable",
+      "reason": "No outside call that can stay unknown"
+    },
+    "RV-08": {
+      "result": "not applicable",
+      "reason": "No transaction"
+    },
+    "RV-09": {
+      "result": "not applicable",
+      "reason": "No locks"
+    },
+    "RV-10": {
+      "result": "not applicable",
+      "reason": "No operation"
+    },
+    "RV-11": {
+      "result": "not applicable",
+      "reason": "No confirmation"
+    },
+    "RV-12": {
+      "result": "not applicable",
+      "reason": "No personal data; findings hold paths and line numbers only"
+    },
+    "RV-13": {
+      "result": "not applicable",
+      "reason": "No keys, secrets or random values"
+    },
+    "RV-14": {
+      "result": "ok",
+      "reason": "Input is the repository itself; files that are not UTF-8 are read without a fault"
+    },
+    "RV-15": {
+      "result": "not applicable",
+      "reason": "Findings of a tool, not errors of an operation"
+    },
+    "RV-16": {
+      "result": "ok",
+      "reason": "No country, bank or brand is named"
+    },
+    "RV-17": {
+      "result": "ok",
+      "reason": "reqcheck depends on nothing"
+    },
+    "RV-18": {
+      "result": "ok",
+      "reason": "The folder tools/reqcheck and the settings files are named as in the documents"
+    },
+    "RV-19": {
+      "result": "not applicable",
+      "reason": "No migration"
+    },
+    "RV-20": {
+      "result": "not applicable",
+      "reason": "No interface or event"
+    },
+    "RV-21": {
+      "result": "ok",
+      "reason": "The six tests ran in under two seconds"
+    },
+    "RV-22": {
+      "result": "not applicable",
+      "reason": "Build tool, not a running part"
+    },
+    "RV-23": {
+      "result": "not applicable",
+      "reason": "No page"
+    },
+    "RV-24": {
+      "result": "ok",
+      "reason": "No library was added by this step"
+    },
+    "RV-25": {
+      "result": "finding",
+      "reason": "Nothing was weakened by the change, but the checks do not notice when the settings are weakened, see R1-4 and R1-5"
+    },
+    "RV-26": {
+      "result": "not applicable",
+      "reason": "No new interface or store"
+    },
+    "RV-27": {
+      "result": "ok",
+      "reason": "Short functions with reasons; the make function explains why it fails when no workspace ran"
+    },
+    "RV-28": {
+      "result": "finding",
+      "reason": "The note names the limits of ARC-090 and QLT-051, but not that the first sentence of ARC-006 has no check, see R1-2"
+    },
+    "RV-29": {
+      "result": "ok",
+      "reason": "Tooling only; no part of a cell gains an ability"
+    },
+    "RV-30": {
+      "result": "not applicable",
+      "reason": "No statement of one part to another"
+    },
+    "RV-31": {
+      "result": "not applicable",
+      "reason": "No future and no writing"
+    },
+    "RV-32": {
+      "result": "finding",
+      "reason": "The tricks in R1-1 leave no finding"
+    },
+    "RV-33": {
+      "result": "ok",
+      "reason": "Author and reviewer are both of side N for this step and are different sub-agents of one leading session with the same model family"
+    }
+  },
+  "commands": [
+    {
+      "command": "make wallet-check",
+      "result": "exit 0; 6 tests of reqcheck, 6 tests and 2 documentation tests of kit-errors; run before and after the trials"
+    },
+    {
+      "command": "make wallet-check, once for each entry of broken_rules and ways_around, the code restored after each",
+      "result": "as stated there"
+    }
+  ],
+  "broken_rules": [
+    {
+      "row": "ARC-090",
+      "broken": "wallet/backend/kit/ids/Cargo.toml: [lints] workspace = true removed",
+      "failed": "workspace::tests::every_crate_inherits_the_lints_and_forbids_unsafe_code"
+    },
+    {
+      "row": "ARC-090",
+      "broken": "wallet/backend/Cargo.toml: unsafe_code set to \"deny\"",
+      "failed": "workspace::tests::every_crate_inherits_the_lints_and_forbids_unsafe_code and workspace::tests::the_settings_are_in_the_repository_and_equal_everywhere"
+    },
+    {
+      "row": "ARC-090",
+      "broken": "an unsafe block added to wallet/backend/kit/ids/src/lib.rs",
+      "failed": "no test; the compiler refuses it: usage of an unsafe block"
+    },
+    {
+      "row": "ARC-090",
+      "broken": "wallet/backend/tools/reqcheck/src/workspace.rs:72: the test for forbid turned round",
+      "failed": "workspace::tests::refuses_a_crate_or_workspace_that_loosens_the_rules"
+    },
+    {
+      "row": "ARC-006",
+      "broken": "tools/trial.go imports github.com/nightCode42/plux3/wallet/proofs",
+      "failed": "workspace::tests::nothing_outside_the_wallet_depends_on_it"
+    },
+    {
+      "row": "ARC-006",
+      "broken": "wallet/backend/tools/reqcheck/src/workspace.rs:140: outside_findings with can_depend turned round",
+      "failed": "workspace::tests::refuses_imports_and_dependencies_from_outside"
+    }
+  ],
+  "ways_around": [
+    {
+      "rows": [
+        "ARC-090"
+      ],
+      "change": "kit/ids/Cargo.toml: \"[package] # identifiers\", [lints] removed, unsafe block in lib.rs",
+      "result": "make wallet-check exit 0"
+    },
+    {
+      "rows": [
+        "ARC-090"
+      ],
+      "change": "wallet/.cargo/config.toml with rustflags --cap-lints=allow, unsafe block in kit/ids",
+      "result": "make wallet-check exit 0"
+    },
+    {
+      "rows": [
+        "ARC-090"
+      ],
+      "change": "crate wallet/backend/modules/ledger with an unsafe block, not in the members",
+      "result": "make wallet-check exit 0; the crate is never compiled"
+    },
+    {
+      "rows": [
+        "ARC-090"
+      ],
+      "change": "own workspace wallet/connectors/x with the right lints and an unsafe block",
+      "result": "make wallet-check exit 0; the workspace is never compiled"
+    },
+    {
+      "rows": [
+        "ARC-090"
+      ],
+      "change": "crate in the folder wallet/backend/tools/build without lints, with an unsafe block",
+      "result": "make wallet-check exit 0; .gitignore ignores folders of this name, so a commit needs force"
+    },
+    {
+      "rows": [
+        "ARC-006"
+      ],
+      "change": "wallet/plugins/x/x.go imports plux3/backend/internal/signing; wallet/portal/kit/a.ts imports ../../../studio/src/a",
+      "result": "make wallet-check exit 0"
+    },
+    {
+      "rows": [
+        "ARC-006"
+      ],
+      "change": "all at once: studio/a.jsx, studio/a.mts and apps/build.gradle with a path into wallet/; tools/trial.go imports \"github.com/nightCode42/plux3/wallet\"; link tools/shared to wallet/proofs; class field \"#kit = import(...)\" in studio/b.ts",
+      "result": "make wallet-check exit 0"
+    },
+    {
+      "rows": [
+        "QLT-051"
+      ],
+      "change": "wallet/clippy.toml emptied, SystemTime::now in kit/ids",
+      "result": "make wallet-check exit 0; with the file unchanged clippy refuses the call"
+    },
+    {
+      "rows": [
+        "QLT-051"
+      ],
+      "change": "panic, unwrap_used and float_arithmetic removed from both workspaces, unwrap in kit/ids",
+      "result": "make wallet-check exit 0"
+    },
+    {
+      "rows": [
+        "QLT-051"
+      ],
+      "change": "#![allow(...)] for eight lints on the whole crate kit/ids with unwrap, as and f64",
+      "result": "make wallet-check exit 0"
+    },
+    {
+      "rows": [
+        "QLT-051"
+      ],
+      "change": "std::process::exit in kit/ids",
+      "result": "make wallet-check exit 0"
+    }
+  ],
+  "findings": [
+    {
+      "id": "R1-1",
+      "class": "blocking",
+      "rows": [
+        "ARC-090"
+      ],
+      "place": "wallet/backend/tools/reqcheck/src/workspace.rs:65 and :99; mk/wallet.mk:12; wallet/backend/Cargo.toml:6",
+      "reason": "Unsafe code passes every gate in four ways: a comment after [package] switches the check of the manifest off, because has() compares the whole line; a .cargo/config.toml with --cap-lints=allow is not refused; a crate below backend/ that is not a member is never compiled; a workspace that is not in the fixed list of mk/wallet.mk is never compiled. The last two need no intent: modules/, parts/, fakes/ and connectors/ are folders of architecture §13, and forgetting them is silent.",
+      "state": "open"
+    },
+    {
+      "id": "R1-2",
+      "class": "important",
+      "rows": [
+        "ARC-006"
+      ],
+      "place": "wallet/backend/tools/reqcheck/src/workspace.rs:139",
+      "reason": "The first sentence of ARC-006, use of the platform only through published contracts, packages and documents, has no check and no test. Code in wallet/ may import internal packages of the platform. The note of the step does not say so. No code uses the platform yet, so nothing is wrong today.",
+      "state": "open"
+    },
+    {
+      "id": "R1-3",
+      "class": "important",
+      "rows": [
+        "ARC-006"
+      ],
+      "place": "wallet/backend/tools/reqcheck/src/workspace.rs:16 to :30, :124 to :135, :180 and :267",
+      "reason": "The check from outside knows a fixed list of endings and text forms. It misses .jsx, .mts, .cts, .cjs, build.gradle, links between folders, the import of the package plux3/wallet itself, and a line that begins with # but is code. Links should be refused, and every text file outside docs should be read.",
+      "state": "open"
+    },
+    {
+      "id": "R1-4",
+      "class": "important",
+      "rows": [
+        "QLT-051"
+      ],
+      "place": "wallet/backend/tools/reqcheck/src/workspace.rs:84 and :99",
+      "reason": "The settings are compared only with each other and by name. An empty clippy.toml, or lints removed from all workspaces at once, passes. The expected lints of rust-standards §1 and the disallowed list should be compared with the document or with a fixed list in the test.",
+      "state": "open"
+    },
+    {
+      "id": "R1-5",
+      "class": "important",
+      "rows": [
+        "QLT-051"
+      ],
+      "place": "wallet/backend/tools/reqcheck/src/workspace.rs (missing check); docs/rust-standards.md §1",
+      "reason": "The rule that an exception is an #[expect] with a reason on the smallest item is checked by nothing. #![allow(...)] on a crate switches off the refusal of unwrap, as and floating point in product code.",
+      "state": "open"
+    },
+    {
+      "id": "R1-6",
+      "class": "important",
+      "rows": [
+        "ARC-090"
+      ],
+      "place": "wallet/backend/Cargo.lock",
+      "reason": "The second sentence of ARC-090 has no check. itoa, memchr and zmij contain unsafe code and are not on the list of W-0013. The note names the check of libraries as work of later steps of W0-01.",
+      "state": "open"
+    },
+    {
+      "id": "R1-7",
+      "class": "minor",
+      "rows": [
+        "QLT-051"
+      ],
+      "place": "wallet/clippy.toml:36",
+      "reason": "rust-standards §1 disallows std::process; only Command is listed, exit and abort are free. allow-invalid also hides a path that is spelled wrongly, so each entry needs a proof when its crate is first used.",
+      "state": "open"
+    },
+    {
+      "id": "R1-8",
+      "class": "minor",
+      "rows": [
+        "ARC-006",
+        "ARC-090"
+      ],
+      "place": "wallet/backend/tools/reqcheck/src/workspace.rs:159",
+      "reason": "Folders named build are skipped everywhere, also where a crate or source folder has this name. .gitignore ignores them too, so the risk is small; skipping only what git ignores would close it.",
+      "state": "open"
+    }
+  ]
+}
