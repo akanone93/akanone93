@@ -3,6 +3,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { colorSchemeFromSeed } from "../material-color/scheme.ts";
+import { appBarPaint } from "./app-bar.ts";
 import { barPainters, barSurface } from "./bars.ts";
 import { argbToRgba, type PaintTheme } from "./paint.ts";
 
@@ -58,10 +59,10 @@ describe("[STU-005] Material 3 bars as Flutter's defaults paint them", () => {
 
   test("app bars, bottom app bars and drawers fill their surfaces; a background colour wins", () => {
     const r = { x: 0, y: 0, w: 100, h: 56 };
-    expect(barSurface({ id: "a", type: "AppBar" }, r, theme)?.[0]?.fill).toBe(role("surface"));
+    expect(appBarPaint({ type: "AppBar" }, r, theme).boxes[0]?.fill).toBe(role("surface"));
     expect(barSurface({ id: "b", type: "BottomAppBar" }, r, theme)?.[0]?.fill).toBe(role("surfaceContainer"));
     expect(barSurface({ id: "d", type: "Drawer" }, r, theme)?.[0]).toMatchObject({ radii: [0, 16, 16, 0] });
-    expect(barSurface({ id: "a", type: "AppBar", props: { backgroundColor: "#FF0000" } }, r, theme)?.[0]?.fill).toBe(
+    expect(appBarPaint({ type: "AppBar", props: { backgroundColor: "#FF0000" } }, r, theme).boxes[0]?.fill).toBe(
       0xff0000ff,
     );
     expect(barSurface({ id: "x", type: "Text" }, r, theme)).toBeUndefined();

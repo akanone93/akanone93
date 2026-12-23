@@ -10,6 +10,7 @@
  */
 
 import type { ColorRole } from "../material-color/scheme.ts";
+import { APP_BAR_TYPES, appBarForeground, appBarPaint } from "./app-bar.ts";
 import { barPainters, barSurface } from "./bars.ts";
 import { CHIP_TYPES, chipBoxes, chipDelete, chipMarks, tinted } from "./chips.ts";
 import { COMMERCE_TYPES, commercePaint } from "./commerce.ts";
@@ -81,6 +82,8 @@ interface Painted {
   /** Whether `clip` cuts the widget's own paint too, not only its children's: a strip that paints its own parts. */
   readonly clipOwn?: boolean;
   readonly opacity?: number;
+  /** The opacity of the children in a slot, over `opacity`. */
+  readonly slotOpacity?: Readonly<Record<string, number>>;
 }
 
 /** A widget's painter: its props, its rect and the theme, and the rects of its named parts (`<id>#<name>`). */
@@ -461,7 +464,6 @@ const TEXT_THEMES: Readonly<Record<string, ColorRole>> = {
 };
 
 const ICON_THEMES: Readonly<Record<string, readonly [ColorRole, number]>> = {
-  AppBar: ["onSurfaceVariant", 24],
   BottomAppBar: ["onSurfaceVariant", 24],
   NavigationBar: ["onSurfaceVariant", 24],
   NavigationRail: ["onSurfaceVariant", 24],
@@ -492,9 +494,7 @@ function ownForeground(node: PaintNode, theme: PaintTheme, above: IconContext): 
       ...(control.text === undefined ? {} : { text: control.text }),
     };
   }
-  const bars = node.type === "AppBar" || node.type === "SliverAppBar";
-  const bar = bars ? resolveColor(node.props?.["foregroundColor"], theme) : undefined;
-  return bar === undefined ? undefined : { ...above, color: bar, size: 24, text: bar };
+  return undefined;
 }
 
 /** What a widget sets for its child in `slot`: its own foreground, a chip's `deleteIconColor` for its delete icon. */
@@ -513,6 +513,9 @@ function slotForeground(
 /** The icon theme `node`'s child in `slot` sees: its component's, an app bar's leading icon in `onSurface`. */
 function iconContextOf(node: PaintNode, slot: string | undefined, theme: PaintTheme, above: IconContext): IconContext {
   // An expansion tile's children are no part of its header: they keep the colours of where the tile sits.
+  if (APP_BAR_TYPES.has(node.type ?? "")) {
+    return appBarForeground(node, slot, theme) ?? above;
+  }
   const own = slotForeground(node, slot, theme, above);
   if (TILE_TYPES.has(node.type ?? "") && (slot !== undefined || node.type !== "ExpansionTile")) {
     return tileForeground(node, slot, theme);
@@ -526,8 +529,7 @@ function iconContextOf(node: PaintNode, slot: string | undefined, theme: PaintTh
   if (entry === undefined) {
     return withText;
   }
-  const role = node.type === "AppBar" && slot === "leading" ? "onSurface" : entry[0];
-  return { ...withText, color: roleColor(theme, role), size: entry[1] };
+  return { ...withText, color: roleColor(theme, entry[0]), size: entry[1] };
 }
 
 /** Flutter's default icon theme: 24 pixels, black at 87 % in a light theme and white in a dark one. */
@@ -560,6 +562,7 @@ function slotEntries(node: PaintNode): [string | undefined, PaintNode][] {
 
 const BAR_SURFACES: ReadonlySet<string> = new Set([
   "AppBar",
+  "SliverAppBar",
   "BottomAppBar",
   "Drawer",
   "NavigationDrawer",
@@ -822,6 +825,7 @@ function ownPaintOf(node: PaintNode, r: Rect, theme: PaintTheme, rects: Readonly
   const control = controlPainters.get(type);
   return (
     partsPaintOf(node, r, theme, rects) ??
+    (APP_BAR_TYPES.has(type) ? appBarPaint(node, r, theme, (id) => rects.get(id)) : undefined) ??
     commercePaint(node, r, theme) ??
     tilePaint(node, r, theme, rects.get(`${node.id}#control`)) ??
     chipPaint(node, r, theme, rects) ??
@@ -933,7 +937,12 @@ class TreePainter {
       if (hiddenChild(node, i)) {
         this.hide(child);
       } else {
-        this.visit(child, childOpacity, childClips, iconContextOf(node, slot, this.theme, icons));
+        this.visit(
+          child,
+          childOpacity * (painted.slotOpacity?.[slot ?? ""] ?? 1),
+          childClips,
+          iconContextOf(node, slot, this.theme, icons),
+        );
       }
     });
   }

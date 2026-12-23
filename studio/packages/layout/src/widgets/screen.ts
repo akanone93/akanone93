@@ -33,6 +33,7 @@ import type { ViewPadding } from "../scene/scene.ts";
 import type { ParagraphEngine } from "../text/paragraph-engine.ts";
 import { FontStyle, TextAlign, TextLeadingDistribution } from "../text/paragraph-engine.ts";
 import { cupertinoWidgetBuilders } from "./cupertino.ts";
+import { withImpliedButtons } from "./implied.ts";
 import { layer2Types, layer2WidgetBuilders } from "./layer2.ts";
 import { materialWidgetBuilders } from "./material.ts";
 import { buildPageRoute, ROUTE_TYPE, routeBackdrops, routeParts } from "./page-route.ts";
@@ -1179,7 +1180,7 @@ function placedResult(
 export function layoutScreen(input: WidgetNode | null | undefined, options: LayoutScreenOptions): ScreenLayout {
   const theme = options.theme ?? defaultScreenTheme;
   // The tree as the device draws it at this width: its size-class layers applied (WGT-010, PC-33).
-  const root = atSizeClass(input, theme.width);
+  const root = withImpliedButtons(atSizeClass(input, theme.width));
   const builders = options.builders ?? defaultWidgetBuilders;
   const marks = new Map<string, { kind: PlacedKind; text?: string; textStyle?: PlacedText }>();
   const paragraphs: RenderParagraph[] = [];

@@ -12,7 +12,7 @@
 
 import { BoxConstraints } from "../flutter/constraints.ts";
 import type { TextDirection } from "../flutter/geometry.ts";
-import { EdgeInsetsDirectional } from "../flutter/geometry.ts";
+import { EdgeInsets, EdgeInsetsDirectional } from "../flutter/geometry.ts";
 import {
   appBarPreferredHeight,
   buildAppBar,
@@ -64,7 +64,7 @@ import { buildFabNode, buildIconButtonNode } from "./material-buttons.ts";
 import { boxConstraints, leafBuilders } from "./material-leaves.ts";
 import { moreBuilders, safeBottom } from "./material-more.ts";
 import { padding, type SceneNode, type SceneText, type TextDefaults, type ViewPadding } from "./scene.ts";
-import { ownFields, tileBuilders } from "./tiles.ts";
+import { ownFields, tileBuilders, tileText } from "./tiles.ts";
 
 /** The theme's font family, as `ThemeData(fontFamily:)` in the golden writer. */
 export const materialFontFamily = "NotoSans";
@@ -522,17 +522,19 @@ const builders: Record<string, Builder> = {
     const lead = only(node, "leading");
     const title = only(node, "title");
     const bottom = only(node, "bottom");
+    const toolbar = tileText(node, ctx, "bodyMedium", "toolbarTextStyle");
     return buildAppBar({
-      leading: lead === null ? null : ctx.build(lead),
+      leading: lead === null ? null : ctx.build(lead, toolbar),
       leadingIsIconButton: lead?.type === "IconButton",
       title:
         title === null
           ? null
-          : ctx.build(title, style("titleLarge"), {
+          : ctx.build(title, tileText(node, ctx, "titleLarge", "titleTextStyle"), {
               defaults: { softWrap: false, overflow: "ellipsis" },
               maxScale: kMaxTitleTextScaleFactor,
             }),
-      actions: slot(node, "actions").map((a) => ctx.build(a)),
+      actions: slot(node, "actions").map((a) => ctx.build(a, toolbar)),
+      actionsPadding: typeof p["actionsPadding"] === "object" ? padding(p["actionsPadding"]) : EdgeInsets.zero,
       bottom: bottom === null ? null : ctx.build(bottom),
       toolbarHeight,
       centerTitle: prop(p, "centerTitle") === true,

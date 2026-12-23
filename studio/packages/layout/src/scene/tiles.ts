@@ -44,7 +44,7 @@ export function ownFields(value: unknown, ctx: MaterialContext): TextStyle {
  * place — over the role when it starts from a typography token, else over the engine's defaults — then the size a dense
  * tile gives it.
  */
-function tileText(
+export function tileText(
   node: SceneNode,
   ctx: MaterialContext,
   role: TextRole,

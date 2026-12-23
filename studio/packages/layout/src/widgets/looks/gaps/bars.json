@@ -1,21 +1,5 @@
 {
-  "AppBar": [
-    "automaticallyImplyLeading",
-    "automaticallyImplyActions",
-    "elevation",
-    "scrolledUnderElevation",
-    "shadowColor",
-    "surfaceTintColor",
-    "shape",
-    "toolbarOpacity",
-    "bottomOpacity",
-    "toolbarTextStyle",
-    "titleTextStyle",
-    "forceMaterialTransparency",
-    "clipBehavior",
-    "actionsPadding",
-    "animateColor"
-  ],
+  "AppBar": [],
   "BottomAppBar": ["color", "elevation", "clipBehavior", "notchMargin", "surfaceTintColor", "shadowColor"],
   "BottomNavigationBar": [],
   "CupertinoNavigationBar": [
@@ -57,29 +41,7 @@
     "drawerEnableOpenDragGesture",
     "endDrawerEnableOpenDragGesture"
   ],
-  "SliverAppBar": [
-    "automaticallyImplyLeading",
-    "automaticallyImplyActions",
-    "elevation",
-    "scrolledUnderElevation",
-    "shadowColor",
-    "surfaceTintColor",
-    "forceElevated",
-    "collapsedHeight",
-    "expandedHeight",
-    "floating",
-    "pinned",
-    "snap",
-    "stretch",
-    "stretchTriggerOffset",
-    "shape",
-    "leadingWidth",
-    "toolbarTextStyle",
-    "titleTextStyle",
-    "forceMaterialTransparency",
-    "clipBehavior",
-    "actionsPadding"
-  ],
+  "SliverAppBar": [],
   "TabBar": ["indicatorColor", "indicatorSize", "dividerColor", "labelColor", "unselectedLabelColor"],
   "TabBarView": ["viewportFraction"]
 }

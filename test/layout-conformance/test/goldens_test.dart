@@ -1025,6 +1025,11 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         centerTitle: props['centerTitle'] == true,
         titleSpacing: _optionalNumber(props, 'titleSpacing'),
         leadingWidth: _optionalNumber(props, 'leadingWidth'),
+        titleTextStyle: _tileStyle(props['titleTextStyle']),
+        toolbarTextStyle: _tileStyle(props['toolbarTextStyle']),
+        actionsPadding: props['actionsPadding'] == null
+            ? null
+            : _insets(props['actionsPadding']),
       );
     case 'Scaffold':
       return Scaffold(

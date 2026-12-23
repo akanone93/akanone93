@@ -126,6 +126,18 @@ const names = new Set(everywhere.flatMap((group) => group.names));
 
 /** Properties without a look on one widget, each with why. */
 const onWidget: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  AppBar: {
+    scrolledUnderElevation: "applies only while content is scrolled under the bar",
+    animateColor: "how the colour changes as content scrolls under the bar",
+  },
+  SliverAppBar: {
+    elevation: "a bar at rest has none, and one scrolled under takes `scrolledUnderElevation` (3 by default)",
+    floating: "what scrolling does; at rest the bar looks the same",
+    pinned: "what scrolling does; at rest the bar looks the same",
+    snap: "what a released scroll does",
+    stretch: "what scrolling past the start does",
+    stretchTriggerOffset: "what scrolling past the start does",
+  },
   ListTile: { style: "`ListTileStyle` only picks Material 2's title type; the runtime's theme is Material 3" },
   CheckboxListTile: { checkboxSemanticLabel: "read by assistive technology only" },
   ExpansionTile: { maintainState: "whether collapsed children keep their state; they take no room either way" },

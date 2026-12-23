@@ -374,6 +374,10 @@ const toolbarProps = [
   "automaticallyImplyLeading",
   "titleTextStyle",
   "toolbarTextStyle",
+  "leadingWidth",
+  "actionsPadding",
+  "automaticallyImplyActions",
+  "primary",
 ] as const;
 
 /**
@@ -413,7 +417,10 @@ function sliverAppBarScene(node: WidgetNode, bridge: Bridge): SceneNode {
           ],
         };
   const header = Object.fromEntries(
-    Object.entries(sceneProps("SliverAppBar", raw)).filter(([k]) => !(toolbarProps as readonly string[]).includes(k)),
+    Object.entries(sceneProps("SliverAppBar", raw)).filter(
+      // The header's extents start from the toolbar's height, as `SliverAppBar.build`'s do.
+      ([k]) => k === "toolbarHeight" || !(toolbarProps as readonly string[]).includes(k),
+    ),
   );
   return { id: node.id, type: "SliverAppBar", props: header, children: [convert(content, bridge, true)] };
 }

@@ -163,8 +163,6 @@ export const barPainters: ReadonlyMap<
 /** The surfaces of the bars and drawers that place no parts of their own, by widget type. */
 export function barSurface(node: BarNode, r: Rect, theme: PaintTheme): BoxPaint[] | undefined {
   switch (node.type) {
-    case "AppBar":
-      return [surface(node, r, theme, "surface")];
     case "BottomAppBar":
       return [surface(node, r, theme, "surfaceContainer")];
     case "CupertinoPageScaffold":
