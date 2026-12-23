@@ -101,7 +101,6 @@ Lines of each market: 1 payments in daily use; 2 consumer protection; 3 internal
 |---|---|---|---|
 | EU1 | Instant Payments Regulation (ECB) | https://www.ecb.europa.eu/paym/retail/instant_payments/html/instant_payments_regulation.fi.html | 2026-12-23 |
 | EU2 | PSD3 and PSR (Norton Rose Fulbright) | https://nortonrosefulbright.com/en/insights/publications/2026/03/psd3-and-psr-from-provisional-agreement-to-2026-readiness | 2026-12-23 |
-| EU3 | Directive 2015/2366, article 97 (EBA rulebook) | https://eba.europa.eu/regulation-and-policy/single-rulebook/interactive-single-rulebook/16226 | 2026-12-23 |
 | EU4 | Cash rounding rules in Lithuania | https://www.vatupdate.com/2025/02/11/cash-payment-rounding-rules-in-lithuania | 2026-12-23 |
 | EU5 | EUDI wallets: what relying parties must do (press) | https://securityboulevard.com/2026/12/eudi-wallets-arrive-24-december-2026-what-relying-parties-must-do-and-the-openid4vp-flow-to-build/ | 2026-12-23 |
 | EU6 | Delegated Regulation 2018/389, chapter III | https://www.legislation.gov.uk/eur/2018/389/chapter/III | 2026-12-23 |
