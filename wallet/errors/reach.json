@@ -1,0 +1,86 @@
+{
+  "module": "reach",
+  "range": [
+    2450,
+    2499
+  ],
+  "errors": [
+    {
+      "code": "WLT-2450",
+      "reason": "LANGUAGE_NOT_OFFERED",
+      "when": "Unknown or not offered",
+      "customer": "The languages offered",
+      "note": null
+    },
+    {
+      "code": "WLT-2451",
+      "reason": "TEXT_INCOMPLETE",
+      "when": "Missing, too long or wrong placeholder",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2460",
+      "reason": "CONTRACT_APPROVAL_MISSING",
+      "when": "No valid approval document",
+      "customer": "This product cannot be offered at the moment",
+      "note": null
+    },
+    {
+      "code": "WLT-2461",
+      "reason": "CATEGORY_NOT_PERMITTED",
+      "when": "Merchant category blocked in the window",
+      "customer": "This kind of seller is not allowed with this account",
+      "note": null
+    },
+    {
+      "code": "WLT-2462",
+      "reason": "WINDOW_SWITCH_BLOCKED",
+      "when": "Open interest-bearing products",
+      "customer": "The products to close first",
+      "note": null
+    },
+    {
+      "code": "WLT-2470",
+      "reason": "MENU_TOO_LONG",
+      "when": "A page breaks a length or choice rule",
+      "customer": null,
+      "note": "(staff)"
+    },
+    {
+      "code": "WLT-2471",
+      "reason": "USSD_SESSION_EXPIRED",
+      "when": "Resume too late",
+      "customer": "Session ended; start again",
+      "note": null
+    },
+    {
+      "code": "WLT-2472",
+      "reason": "USSD_CODE_INVALID",
+      "when": "Wrong direct code",
+      "customer": "Code not understood; use the menu",
+      "note": null
+    },
+    {
+      "code": "WLT-2473",
+      "reason": "USSD_NOT_ENABLED",
+      "when": "Not allowed or no opt-in",
+      "customer": "How to switch USSD on",
+      "note": null
+    },
+    {
+      "code": "WLT-2474",
+      "reason": "USSD_INPUT_INVALID",
+      "when": "Input not a choice or wrong format",
+      "customer": "The rule and the same page again",
+      "note": null
+    },
+    {
+      "code": "WLT-2475",
+      "reason": "USSD_NOT_AVAILABLE",
+      "when": "A function not possible on USSD",
+      "customer": "Use the app or an agent",
+      "note": null
+    }
+  ]
+}
