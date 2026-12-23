@@ -169,6 +169,15 @@ Each follows from the documents or closes a gap they left. The maintainer may ch
 | First root of an environment | A device has it from its build. The role pins it with `ussd.trustedRoots`; without a pin it trusts the first root the `api` role serves over mutual TLS and warns, and `ussd.requireTrustedRoots` refuses that. |
 | Rollouts and experiments | The runtime asks for the release of each caller by a keyed pseudonym of the number, so a caller stays in the same bucket. Rules on a device's build, OS or class match nobody on a text channel. |
 | SMS | Messages wait in an outbox with a sealed body, which is cleared at delivery. The `ussd` role sends them, because it holds the operators' connections. |
+| One key store | The channel key of an app is the only secret its text channels store. `internal/textkeys` derives one key per use from it, the same way in the `api` role and in a runtime: session state, number hash, user data, waiting messages. |
+| Connection in use | Changing a connection that serves an active short code needs the approval of a provider switch. The approvers see the plain fields before and after, and of a secret only its name. |
+| Simulator connections | Only with `ussd.allowSimulator`, off by default, with a warning, and refused with `server.production`. |
+| Country of a connection | A profile for one operator has a country. The general HTTP profile has a field for it; the simulator and Africa's Talking have none. |
+| Runtimes, more | The replay check of a runtime's proof always fails closed. An app's channel keys are refused to a runtime whose key backend one of the app's environments rejects. Reading the list of runtimes needs step-up as well. |
+| Dial strings in the manifest | A route to an app is `{plugin: "", page: <route>}` and one to a plugin `{plugin: <key>, page: ""}`; an app that is reached only by sub-codes has no `dial`. |
+| A run whose page is gone | It is cancelled when the page is disposed, on the server as on the device (`ACT-004`). |
+| CR-0007 of the wallet | Not part of P17: its author rewrites it after two decisions of the maintainer (`coordination/README.md`, 2026-12-23), and nothing may be built from its present text. The delegate contracts stay additive, so that it can follow. |
+| Order of migrations | The loader refuses a gap, so a migration takes its number when its slice is merged; the numbers of §2.4 are only the order in which the tables were planned. 0079 is the user data. |
 
 ---
 
