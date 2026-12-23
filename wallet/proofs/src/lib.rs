@@ -2,3 +2,114 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! Statements that one part makes and another part checks.
+//!
+//! A statement is a JSON Web Signature in compact form over a payload in one canonical form. Both
+//! sides of every check use this library, so there is one reader, one writer and one order of
+//! checks. The library has no network, storage, clock or random source: `no_std` keeps them out,
+//! and time, keys and the register of used statements are passed in.
+//!
+//! * [`Draft`] makes a statement: it gives the bytes to be signed, and the key service signs them.
+//! * [`Statement<Unchecked>`] is text from outside. Nothing in it can be read.
+//! * [`Statement<Checked<T>>`] is the same statement after every check. Only the check makes it.
+//!
+//! What was not checked cannot be read:
+//!
+//! ```compile_fail,E0599
+//! fn amount(received: &proofs::Statement<proofs::Unchecked>) -> u64 {
+//!     let permit: &proofs::Permit = received.body();
+//!     permit.amount.minor_units()
+//! }
+//! ```
+//!
+//! A statement that still waits for the register of used statements cannot be read either:
+//!
+//! ```compile_fail,E0599
+//! fn permit(waiting: &proofs::Statement<proofs::Unused<proofs::Permit>>) -> &proofs::Permit {
+//!     waiting.body()
+//! }
+//! ```
+//!
+//! Nor can it be copied to be used twice:
+//!
+//! ```compile_fail,E0599
+//! fn twice(waiting: proofs::Statement<proofs::Unused<proofs::Permit>>) {
+//!     let copy = waiting.clone();
+//! }
+//! ```
+//!
+//! The checked state cannot be written by hand:
+//!
+//! ```compile_fail,E0451
+//! fn forge(common: proofs::Common, body: proofs::Permit) -> proofs::Checked<proofs::Permit> {
+//!     proofs::Checked { common, body, text: String::new() }
+//! }
+//! ```
+//!
+//! ```compile_fail,E0451
+//! fn forge(state: proofs::Checked<proofs::Permit>) -> proofs::Statement<proofs::Checked<proofs::Permit>> {
+//!     proofs::Statement { state }
+//! }
+//! ```
+//!
+//! A statement of one type does not pass for another:
+//!
+//! ```compile_fail,E0308
+//! use proofs::{Checked, Instruction, Permit, Statement};
+//! fn send(_: &Statement<Checked<Permit>>) {}
+//! fn swap(instruction: &Statement<Checked<Instruction>>) {
+//!     send(instruction);
+//! }
+//! ```
+//!
+//! Another crate cannot add a type of statement:
+//!
+//! ```compile_fail,E0277
+//! struct Mine;
+//! impl proofs::Kind for Mine {
+//!     const TYP: &'static str = "wallet-mine";
+//! }
+//! ```
+//!
+//! The same uses are accepted once the check has been passed:
+//!
+//! ```
+//! use proofs::{Checked, Permit, Statement};
+//! fn amount(checked: &Statement<Checked<Permit>>) -> u64 {
+//!     checked.body().amount.minor_units()
+//! }
+//! ```
+
+#![no_std]
+
+extern crate alloc;
+
+#[macro_use]
+mod members;
+#[macro_use]
+mod words;
+mod base64url;
+mod canonical;
+mod draft;
+mod instant;
+mod key;
+mod kinds;
+mod refusal;
+mod statement;
+
+pub use canonical::{Object, Value};
+pub use draft::Draft;
+pub use instant::Instant;
+pub use key::{Algorithm, Key, Keys};
+pub use kinds::connector::{
+    CardAsk, CardSeen, Connector, HoldSeen, InboundSeen, Match, OutcomeSeen, PayeeSeen, PersonSeen,
+    PersonWay, Seen, SeenResult,
+};
+pub use kinds::exit::{Exit, Gate, Instruction, Permit, ProofClass};
+pub use kinds::watch::{Cover, Covered, Root, Scope, ServiceLevel, Stop, StopAction, Witness};
+pub use kinds::{Common, Env, Kind};
+pub use refusal::Refusal;
+pub use statement::{Checked, Expected, Statement, Unchecked, Unused, Usage};
+pub use words::{
+    Amount, CellId, Currency, Hash, InstitutionId, InstructionId, LedgerAccountId, Owner, PartyId,
+    PermitId, StopId, Text, Word,
+};

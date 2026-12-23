@@ -447,9 +447,9 @@ A new movement type names its class in its definition. A definition without a cl
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRF-001` | Every part **MUST** check a statement itself in the order of §1.1 and refuse one with an unknown or missing member, a foreign `typ`, `iss`, `aud`, `cell` or `env`, a key registered for another `typ`, or a `jti` seen before. | U, P, S | High | SPEC |
-| `PRF-002` | Building and checking of statements, the canonical form and the functions of §1.3 **MUST** exist once, in a library without network, storage, clock or unsafe code, with test vectors that run in Rust and Dart. | U, P, C | High | SPEC |
-| `PRF-003` | The canonical form **MUST** be unique: for every accepted input, reading and writing again **MUST** give the same bytes, and any other form of the same content **MUST** be refused. | P, S | High | SPEC |
+| `PRF-001` | Every part **MUST** check a statement itself in the order of §1.1 and refuse one with an unknown or missing member, a foreign `typ`, `iss`, `aud`, `cell` or `env`, a key registered for another `typ`, or a `jti` seen before. | U, P, S | High | WIP |
+| `PRF-002` | Building and checking of statements, the canonical form and the functions of §1.3 **MUST** exist once, in a library without network, storage, clock or unsafe code, with test vectors that run in Rust and Dart. | U, P, C | High | WIP |
+| `PRF-003` | The canonical form **MUST** be unique: for every accepted input, reading and writing again **MUST** give the same bytes, and any other form of the same content **MUST** be refused. | P, S | High | WIP |
 | `PRF-004` | `identity` and the guard **MUST** each check the signature of the phone or the PIN proof themselves, with the challenge of §2.2 computed by themselves. A mark, header or claim that says "verified" **MUST NOT** replace the check. | S, R | High | SPEC |
 | `PRF-005` | An approval key and a phone key **MUST** be accepted only with an enrolment as in §2.3, whose PIN proof names their thumbprints. A key without it **MUST** be refused, also when the assertion of the platform names it. | S, E | High | SPEC |
 | `PRF-006` | The content of a confirmation **MUST** be written only by the function `confirmation`. A part that checks it **MUST** compute the content again from the facts it is about to act on and compare the bytes; if one byte differs, then it **MUST** refuse. | P, U | High | SPEC |
@@ -463,7 +463,7 @@ A new movement type names its class in its definition. A definition without a cl
 | `PRF-015` | An approval with a PIN from the app **MUST** carry the signature of the enrolled phone key over the same content. `identity` and the guard **MUST** refuse it otherwise. | S, U | High | SPEC |
 | `PRF-016` | A pass **MUST** be accepted for at most 60 s, for its operation and content, with a nonce not seen before by the first part that changes something. | S, P | High | SPEC |
 | `PRF-017` | The page with which a person confirms on USSD **MUST** be written only by the function `ussd_page`. The part `ussd` **MUST** bind the PIN to the text that it has sent, never to a text or hash that somebody else names. `identity`, the engine and the guard **MUST** each write the page again from the facts they act on, and **MUST** refuse if one byte differs. | P, S, U | High | SPEC |
-| `PRF-014` | Every type of statement **MUST** carry its algorithm and key ID and be ready for a second signature by another method, so that a method can be replaced without a new form. | U, R | Medium | SPEC |
+| `PRF-014` | Every type of statement **MUST** carry its algorithm and key ID and be ready for a second signature by another method, so that a method can be replaced without a new form. | U, R | Medium | WIP |
 
 ## 15. Acceptance examples
 
