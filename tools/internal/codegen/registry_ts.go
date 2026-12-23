@@ -92,14 +92,16 @@ type (
 		Constants   []tsConstant `json:"constants"`
 	}
 	tsField struct {
-		Name        string          `json:"name"`
-		ID          uint32          `json:"id"`
-		Type        string          `json:"type"`
-		Required    bool            `json:"required"`
-		Default     json.RawMessage `json:"default,omitempty"`
-		Revision    int             `json:"revision"`
-		Deprecated  *tsDeprecation  `json:"deprecated,omitempty"`
-		Description string          `json:"description,omitempty"`
+		Name     string          `json:"name"`
+		ID       uint32          `json:"id"`
+		Type     string          `json:"type"`
+		Required bool            `json:"required"`
+		Default  json.RawMessage `json:"default,omitempty"`
+		// Translatable marks a field whose text is localised (I18N-007); omitted when false.
+		Translatable bool           `json:"translatable,omitempty"`
+		Revision     int            `json:"revision"`
+		Deprecated   *tsDeprecation `json:"deprecated,omitempty"`
+		Description  string         `json:"description,omitempty"`
 	}
 	tsConstant struct {
 		Name  string          `json:"name"`
@@ -316,7 +318,7 @@ func tsValueTypes(r *registry.Registry) []tsValueType {
 		}
 		for _, f := range sortedByID(t.Fields, func(f registry.Field) uint32 { return f.ID }) {
 			tt.Fields = append(tt.Fields, tsField{
-				Name: f.Name, ID: f.ID, Type: f.Type, Required: f.Required, Default: f.Default,
+				Name: f.Name, ID: f.ID, Type: f.Type, Required: f.Required, Default: f.Default, Translatable: f.Translatable,
 				Revision: revisionOr1(f.Revision), Deprecated: tsDep(f.Deprecated), Description: f.Description,
 			})
 		}
@@ -460,6 +462,8 @@ export interface FieldDescriptor {
   readonly type: string;
   readonly required: boolean;
   readonly default?: JsonValue;
+  /** True when the field's text is localised and can move to a translation key (I18N-007). */
+  readonly translatable?: boolean;
   readonly revision: number;
   readonly deprecated?: Deprecation;
   readonly description?: string;

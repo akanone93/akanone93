@@ -7,7 +7,11 @@ import { orgA, renderApp } from "../../test-harness.tsx";
 import type { EditSession } from "../editor/edit-session.ts";
 import type { CanvasSurface } from "../plugin-canvas/surface.ts";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // The sections a test opened stay open for the next one otherwise.
+  localStorage.clear();
+});
 
 const text = (id: string, data: string) => ({ id, type: "Text", props: { data } });
 const documents = [
@@ -47,6 +51,25 @@ function pick(canvas: HTMLElement, shift: boolean) {
   fireEvent.pointerDown(canvas, { clientX: 1, clientY: 1, ctrlKey: true, shiftKey: shift });
   fireEvent.pointerUp(canvas, { clientX: 1, clientY: 1, ctrlKey: true, shiftKey: shift });
 }
+
+/** The app's own documents, for a text to move to a translation key. */
+const appDocuments = [
+  {
+    kind: "app",
+    path: "app.json",
+    json: { id: "app", kind: "app", key: "a", defaultLocale: "en", supportedLocales: ["en"] },
+  },
+  {
+    kind: "translationKeys",
+    path: "translations/keys.json",
+    json: { id: "k", kind: "translationKeys", schemaVersion: "1.0.0", keys: [] },
+  },
+  {
+    kind: "translations",
+    path: "translations/en.json",
+    json: { id: "en", kind: "translations", schemaVersion: "1.0.0", locale: "en", messages: {} },
+  },
+];
 
 describe("S2.6 right dock on the plugin canvas", () => {
   test("[STU-121] the selected node's property is generated from its descriptor and edits through the pipeline", async () => {
@@ -173,23 +196,6 @@ describe("S2.6 right dock on the plugin canvas", () => {
   });
 
   test("a text moved to a translation key is checked with that key at once (E-A-w2-10) [I18N-007]", async () => {
-    const appDocuments = [
-      {
-        kind: "app",
-        path: "app.json",
-        json: { id: "app", kind: "app", key: "a", defaultLocale: "en", supportedLocales: ["en"] },
-      },
-      {
-        kind: "translationKeys",
-        path: "translations/keys.json",
-        json: { id: "k", kind: "translationKeys", schemaVersion: "1.0.0", keys: [] },
-      },
-      {
-        kind: "translations",
-        path: "translations/en.json",
-        json: { id: "en", kind: "translations", schemaVersion: "1.0.0", locale: "en", messages: {} },
-      },
-    ];
     const loads: string[] = [];
     const keysOf = (files: readonly { path: string; data: string }[]) =>
       files.find((f) => f.path === "translations/keys.json")?.data ?? "";
@@ -212,4 +218,47 @@ describe("S2.6 right dock on the plugin canvas", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Create key" }));
     await waitFor(() => expect(loads.at(-1)).toContain("text.hello"), { timeout: 10_000 });
   }, 40_000);
+
+  test("a list entry's text and a screen reader's label move to a translation key (E-A-w2-12) [I18N-007]", async () => {
+    let edit: EditSession | undefined;
+    const bar = {
+      id: "t1",
+      type: "NavigationBar",
+      props: { destinations: [{ label: "Shop", icon: { name: "store", set: "material" } }] },
+      semantics: { label: "Sections" },
+    };
+    const home = structuredClone(documents) as { json: Record<string, unknown> }[];
+    (home[1]?.json as Record<string, unknown>)["root"] = { id: "home-root", slots: { bottomNavigationBar: bar } };
+    renderApp(path, {
+      permissions: ["plugin.edit"],
+      documents: home as typeof documents,
+      appDocuments,
+      surface: surface({ current: ["t1"] }),
+      editor: (e) => {
+        edit = e;
+      },
+    });
+    const node = () => {
+      const page = edit?.store.getState().docs["pages/home.page.json"]?.content as unknown as {
+        root: { slots: { bottomNavigationBar: { props: { destinations: { label: unknown }[] }; semantics: unknown } } };
+      };
+      return page.root.slots.bottomNavigationBar;
+    };
+    const move = async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Move to a translation key" }, { timeout: 5000 }));
+      fireEvent.click(await screen.findByRole("button", { name: "Create key" }));
+    };
+    pick(await screen.findByLabelText("Plugin canvas", undefined, { timeout: 15000 }), false);
+    fireEvent.click(await screen.findByRole("button", { expanded: false, name: /^Other/ }, { timeout: 5000 }));
+    await screen.findByRole("textbox", { name: "destinations 1.label" }, { timeout: 5000 });
+    await move();
+    const reference = { $t: expect.any(String) };
+    await waitFor(() => expect(node().props.destinations[0]?.label).toEqual(reference), { timeout: 10_000 });
+    fireEvent.click(screen.getByRole("tab", { name: "Accessibility" }));
+    await screen.findByRole("textbox", { name: "Semantics label" });
+    await move();
+    await waitFor(() => expect(node().semantics).toEqual({ label: reference }), { timeout: 10_000 });
+    // The key moved to is shown by its name.
+    expect(await screen.findByRole("combobox", { name: /Semantics label/ })).toBeTruthy();
+  }, 60_000);
 });
