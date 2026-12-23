@@ -126,7 +126,7 @@ sequenceDiagram
 
 - The sheet belongs to the app itself. A plugin cannot draw over it, change a row, or start the signature without it.
 - The platform does not know which rows are amounts. For it, a row is a label and a value.
-- The challenge comes from the cell, is part of the answer with the quote, and is used once.
+- The challenge is computed from the cell ID and the content ([proofs](contracts/proofs.md) §2.2), on the phone and again by each part that checks. A confirmation therefore needs no server of the platform and also works over the second address (§4.5). The reference in the content is used once.
 - **With a PIN:** `wallet_identity` shows its own page with the same title and rows, seals the PIN to the PIN service together with the hash of the content, and signs the content with the phone key ([proofs](contracts/proofs.md) §3).
 - **On USSD** the last page before the PIN shows the content in short form (§7).
 - **Without money** (new number, higher own limit, new approver) the same form is used. The app first calls `identity.PrepareApproval`, which returns the content written by the module that owns the change.

@@ -38,7 +38,7 @@ After a context compaction, start again at point 1 and continue from the note of
 | Secrets | Never in the repository, in configuration documents or in output |
 | Security | No weaker default, no skipped check, no "temporary" bypass. Changes to signing, PIN, sessions, approval, encryption, abilities of a part and access need the maintainer |
 | Parts | A part gets no credential, route, library or right that its row in [docs/architecture.md](docs/architecture.md) §4 does not name. No part believes another part's word where a proof exists (P-22 to P-32) |
-| Two sides of a check | Who has written code of the engine, the modules or the connectors does not write or review code of the guard, the PIN service, the gates or the watch, and the reverse. The two sides share only `wallet/proofs` and the documents |
+| Two sides of a check | Who has written code of the engine, the modules or the connectors does not write or review code of the guard, the PIN service, the gates or the watch, and the reverse. The two sides share only the documents, the interface definitions in `wallet/proto/` and `wallet/proofs`; each side generates its own code from the definitions ([docs/testing.md](docs/testing.md) §13.1) |
 | Live systems | No session has access to a live installation, its keys, its data or the signing of releases |
 | Unsafe code | None. `#![forbid(unsafe_code)]` in every crate |
 | Institutions | No country, bank or brand name in source code; differences are configuration |

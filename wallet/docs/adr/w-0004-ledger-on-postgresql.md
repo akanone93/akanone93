@@ -4,7 +4,7 @@
 
 ## Context
 
-Institutions without a wallet system need one. The ledger must never lose or invent money, must explain every balance, and must be provable to an auditor. The target is 3,000 journals per second on the reference installation and 500 credits per second to one account.
+Institutions without a wallet system need one. The ledger must never lose or invent money, must explain every balance, and must be provable to an auditor. The targets are 10,000 journals per second on the reference installation and 2,000 credits per second to one account (`QLT-016`).
 
 ## Decision
 

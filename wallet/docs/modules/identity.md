@@ -515,7 +515,7 @@ sequenceDiagram
 
 1. Stop orders and service level; person, session and phone may act; cooling-off.
 2. The content in the evidence equals that of the acting part in every byte; it belongs to the person of the pass; `until` has not passed; `ref` is unused.
-3. The signature is that of an approval key of a `trusted` phone of this person that the guard has entered; or the PIN proof has the hash of this content and, from the app, the phone key has signed the content too.
+3. The signature over challenge and content ([proofs](../contracts/proofs.md) §2.2) is that of an approval key of a `trusted` phone of this person that the guard has entered; or the PIN proof has the hash of this content and, from the app, the phone key has signed the same challenge and content.
 4. The methods reach the level.
 
 An approval is bound to the operation and idempotency key of its use: the same request gets the stored answer, any other is refused.

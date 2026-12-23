@@ -167,7 +167,7 @@ The parts that check each other have different authors ([testing](testing.md) §
 | W | `tap`, the watch, `wallet-verify` and the safety console | W1-10, W3-10 | 17 | A, B, T |
 | R | The release line and the builders | W0-10, W8-05 | 7 | M |
 | M | The machines, their network and keys, and the check of builds before a start | W0-11 | 9 | R |
-| T | Test tools, formal models, money model, intruders, load, attack programs | All others | 54 | A, B, W |
+| T | Test tools, formal models, money model, intruders, load, attack programs | W0-09, W1-02, W1-12, W2-10, W3-11, W4-08, W4-09, W5-06, W6-09, W7-08, W8-02, W8-03 | 54 | A, B, W |
 | S | The library `proofs`, the only code that both sides of a check share. It is reviewed twice: by a session of side A and by one of side B or W. The same holds for the interfaces of guard, gates, PIN service and watch (`W0-13.3`, `W0-13.6`, `W0-13.9`) | W0-05 | 4 | — |
 | N | Workspace, `reqcheck`, work with people. Open to every session | W0-01, W0-02, W8-04 | 12 | — |
 

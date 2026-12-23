@@ -380,7 +380,7 @@ Operations that a company, a merchant or a partner may call and that stand on no
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `PRT-580` | For every right of the two tables §10.2, alone, together with the user right, and for each model of BP-76, a test **MUST** open every page and call every operation of the cards. What is allowed **MUST** be computed from the tables; everything else **MUST** be refused by the module itself. | S, E | High | SPEC |
+| `PRT-580` | For every right of the tables in [business](../modules/business.md) §10.2 and [merchants](../modules/merchants.md) §10.2, alone, together with the user right, and for each model of BP-76, a test **MUST** open every page and call every operation of the cards. What is allowed **MUST** be computed from the tables; everything else **MUST** be refused by the module itself. | S, E | High | SPEC |
 | `PRT-581` | A test **MUST** put an intruder into the part `business` who changes pages, contents and answers at will. No payment **MUST** be possible whose content differs from what the phone of an approver has shown, and no right **MUST** grow. | S, F | High | SPEC |
 | `PRT-582` | Each page **MUST** have end-to-end tests for its rules and faults, for an empty and a full answer, and a picture comparison at 360 and 1280 px in both directions. | E, A | Medium | SPEC |
 | `PRT-583` | Every action with a mark **MUST** be tested against all eight states of an approval, against a browser that closes after the yes, and against an answer of the module that is lost. | F, E | High | SPEC |

@@ -6,8 +6,8 @@ Every failure of an operation is returned in one form. ConnectRPC carries it as 
 
 | Field | Meaning |
 |---|---|
-| `code` | Stable code `WLT-NNNN` |
-| `reason` | Stable name in capitals. Programs decide by this field |
+| `code` | Stable code `WLT-NNNN`, used by one module for one cause. Programs decide by this field |
+| `reason` | Stable name in capitals, for tests, logs and people who read them. Two modules may use the same name under their own codes |
 | `message_key` | Key of the text for the person, translated in the plugin or portal |
 | `message_args` | Values for the text, such as the remaining limit. Never personal data |
 | `retry` | `no`, `after` (with `retry_after`), or `new_intention` (a new key is needed) |

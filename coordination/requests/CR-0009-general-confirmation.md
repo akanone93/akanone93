@@ -18,7 +18,7 @@ The platform confirms today with a key in secure hardware that signs a summary w
 ## Proposal
 
 1. **Content.** A confirmation has a content written by the application: canonical JSON (RFC 8785) with `v`, `title`, `rows` (1 to 12, each `key`, `label`, `value`), `ref`, `hash`, `until`, `lang`. The runtime shows the title and every row completely and signs exactly these bytes after the challenge, as today. The platform gives no key a meaning. The present four-member form stays valid as form 1.
-2. **Challenge** from the platform's server as today, or from the application, chosen for each operation (`challenge: platform | application`).
+2. **Challenge** from the platform's server as today, or 32 bytes from the application, chosen for each operation (`challenge: platform | application`). With `application` no call to the platform's server is needed, so a confirmation also works while that server cannot be reached.
 3. **Evidence.** After the signature the runtime hands the application's host package: content bytes, challenge, signature (64 bytes, ES256), thumbprint of the key. The gateway may forward the same in a header; it is not required.
 4. **Verification.** `verify: platform` as today, or `verify: application`: the platform checks what it can check (registered key, single use of its own challenge) and forwards; the application verifies the signature itself. For `application`, `PLX-6073` does not apply.
 5. **Key on the phone.** The host package can read the public key and its thumbprint, and the attestation evidence of the key, through the runtime's interface (`confirmation.publicKey()`), so that the application enrols it with its own proof of the person.

@@ -360,7 +360,7 @@ Accounts and history of a customer, documents, unknown core codes, index repair:
 | Decision | Reason | How to change it |
 |---|---|---|
 | A last reading is stored with the link for display | A value with its age is needed when a source is down; no decision on money uses it | — |
-| Names and notes used for search are in `vault` | `core` holds no names (architecture §3) | — |
+| Names and notes used for search are in `vault` | `core` holds no names ([architecture](../architecture.md) §8) | — |
 | Cards, loans, savings and groups are linked by events; pages read their amounts from the owning module | The module may not call services that depend on it | Change the module map |
 | Totals count only money the customer can spend or holds jointly | Loans and limits would overstate what is held | — |
 | The estimate uses the mid rate and is omitted when old | A rate with margin would suggest an offer to exchange | `account.rateMaxAge` |

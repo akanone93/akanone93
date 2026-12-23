@@ -67,13 +67,13 @@ Except for cards, the text is never shortened or masked in a confirmation: the p
 
 ## 2. Confirmation by a person
 
-The confirmation is made on the phone by the plugin platform. The platform does not know what it is about. It gets a content, shows its title and every row, asks for biometrics, signs exactly the bytes it was given with the approval key in secure hardware, checks its own signature, and passes the evidence on. Only the wallet system knows that the rows mean a payment.
+The confirmation is made on the phone by the plugin platform. The platform does not know what it is about. It gets a content and a challenge, shows title and every row, asks for biometrics, signs the challenge and exactly the bytes of the content with the approval key in secure hardware, checks its own signature, and passes the evidence on. Only the wallet system knows that the rows mean a payment.
 
 The wallet system checks the evidence again, twice: in `identity` before the movement starts, and in the guard before money leaves.
 
 ### 2.1 Content
 
-The content is called `approval_summary` in every interface. It is a canonical object (RFC 8785) in which every value is a string.
+The content is called `approval_summary` in every interface. It is a canonical object (RFC 8785). Every single value is a string; numbers do not occur.
 
 | Member | Content |
 |---|---|
@@ -105,7 +105,7 @@ The content is called `approval_summary` in every interface. It is a canonical o
 |---|---|
 | `method` | `signature` |
 | `content` | The exact bytes that were shown and signed |
-| `challenge` | 32 random bytes given by the platform |
+| `challenge` | 32 bytes: `SHA-256("wallet person 1" ‖ 0x00 ‖ cell ID ‖ 0x00 ‖ content)`. The package `wallet_identity` computes it on the phone, and each part that checks computes it again. It ties the signature to one cell and to this purpose. A confirmation happens once because `ref` is used once, not because of the challenge, so no call to the platform's server is needed |
 | `signature` | 64 bytes, ES256 over `challenge` followed by `content` |
 | `key` | Thumbprint (RFC 7638) of the approval key |
 | `device` | Device ID of the platform |
@@ -166,7 +166,7 @@ The PIN service answers a right PIN with a statement. A wrong PIN gives no state
 | `pin_way` | How it was set: `first`, `changed` (with the old PIN), `recovered` |
 | `exp` | 5 min after `iat` |
 
-Evidence of an approval with a PIN has `method` `pin`, `content`, the statement, and from the app also the signature of the phone key over `content`. The PIN alone, or a taken-over PIN service alone, is therefore not enough. On USSD there is no key on the phone: the content is the text shown on the last page before the PIN, and the low caps of [guard](../modules/guard.md) §4.5 apply.
+Evidence of an approval with a PIN has `method` `pin`, `content`, the statement, and from the app also the signature of the phone key over challenge and `content` as in §2.2. The PIN alone, or a taken-over PIN service alone, is therefore not enough. On USSD there is no key on the phone: the content is the text shown on the last page before the PIN, and the low caps of [guard](../modules/guard.md) §4.5 apply.
 
 The PIN service sets a PIN without the old one only against the proofs of a recovery, which it checks itself ([identity](../modules/identity.md) §4.6). It then sends the guard the new `pin_set`, so that the quiet period of [guard](../modules/guard.md) §4.4 starts, whatever `identity` says.
 
@@ -383,7 +383,7 @@ A new movement type names its class in its definition. A definition without a cl
 | `PRF-001` | Every part **MUST** check a statement itself in the order of §1.1 and refuse one with an unknown or missing member, a foreign `typ`, `iss`, `aud`, `cell` or `env`, a key registered for another `typ`, or a `jti` seen before. | U, P, S | High | SPEC |
 | `PRF-002` | Building and checking of statements, the canonical form and the functions of §1.3 **MUST** exist once, in a library without network, storage, clock or unsafe code, with test vectors that run in Rust and Dart. | U, P, C | High | SPEC |
 | `PRF-003` | The canonical form **MUST** be unique: for every accepted input, reading and writing again **MUST** give the same bytes, and any other form of the same content **MUST** be refused. | P, S | High | SPEC |
-| `PRF-004` | `identity` and the guard **MUST** each check the signature of the phone or the PIN proof themselves. A mark, header or claim that says "verified" **MUST NOT** replace the check. | S, R | High | SPEC |
+| `PRF-004` | `identity` and the guard **MUST** each check the signature of the phone or the PIN proof themselves, with the challenge of §2.2 computed by themselves. A mark, header or claim that says "verified" **MUST NOT** replace the check. | S, R | High | SPEC |
 | `PRF-005` | An approval key and a phone key **MUST** be accepted only with an enrolment as in §2.3, whose PIN proof names their thumbprints. A key without it **MUST** be refused, also when the assertion of the platform names it. | S, E | High | SPEC |
 | `PRF-006` | The content of a confirmation **MUST** be written only by the function `confirmation`. A part that checks it **MUST** compute the content again from the facts it is about to act on and compare the bytes; if one byte differs, then it **MUST** refuse. | P, U | High | SPEC |
 | `PRF-007` | An approval **MUST** count for one use only: the ID in `ref` is marked as used in the transaction of its first use, in `identity` and again in the guard. | P, F, S | High | SPEC |
@@ -404,6 +404,7 @@ A new movement type names its class in its definition. A definition without a cl
 | `PRF-001/a` | A valid permit of the cell of bank A | It is presented to a connector program of bank B | It is refused because of `cell`, before its content is read |
 | `PRF-003/a` | A content with the same members in another order | It is checked | It is refused as not canonical, although the signature fits its bytes |
 | `PRF-004/a` | A taken-over gateway sends an assertion that says "approved" with an invented signature | `movement.Submit` runs | The answer is `WLT-0012`, a security event names the gateway, and no movement exists |
+| `PRF-004/b` | A customer has confirmed a content in the cell `test` of the same institution | The evidence is sent to the cell `live` | Refused: the challenge computed with the ID of the cell `live` differs, so the signature does not fit |
 | `PRF-005/a` | A taken-over gateway reports a new approval key of the attacker for the phone of a customer | The attacker signs a payment with it | The key has no PIN proof; `identity` and the guard refuse |
 | `PRF-006/a` | A quote of ETB 500 to `+251 911 223 344` with a fee of ETB 5 | The content is written | The rows are `500.00 ETB`, the name, `+251 911 223 344`, `Name confirmed`, `5.00 ETB`, `505.00 ETB` |
 | `PRF-006/b` | A taken-over engine showed the customer `+251 911 223 344` and sends an instruction for another number | The guard computes the content from the instruction | The bytes differ and no permit is given |

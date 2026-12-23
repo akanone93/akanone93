@@ -91,7 +91,7 @@ Words are used in this meaning in every document, interface, text and name in th
 | Second look | Approval given in the safety console, which fetches and shows the content with its own code |
 | Service level | What a cell still offers: `normal`, `tightened`, `safe`, `read_only`, `closed` |
 | Settlement | Payment of what is owed between the institution and agents, merchants, billers and networks |
-| Side | One of the two groups of authors whose programs check each other ([testing](testing.md) §13.1) |
+| Side | Group of authors in the [build plan](build-plan.md) §4.1. Programs that check each other come from different sides ([testing](testing.md) §13.1) |
 | Staff | Employee of the institution with access to the portal |
 | Step | In the [build plan](build-plan.md): the work of one session and one pull request |
 | Step-up | Fresh proof of identity for a sensitive action |
