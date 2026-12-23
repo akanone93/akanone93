@@ -20,7 +20,7 @@ None.
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `LED-001` | The ledger **MUST** hold. | I | Low | DONE |
+| `LED-001` | The ledger **MUST** hold. | E | Low | DONE |
 
 ## 5. Operations
 
