@@ -147,7 +147,8 @@ func (l *dataLoader) reads(sc *scopeState, spec *sourceSpec) []pxl.Value {
 // reload fetches the sources in sight whose request has changed: those of
 // the app, of the plugins and of the page on top. It also reads the stored
 // state of the components that were shown for the first time. It says whether
-// a screen made before the call is out of date.
+// a screen made before the call is out of date; the runner then runs the
+// triggers of what was loaded before the next one is made.
 func (l *dataLoader) reload(ctx context.Context) bool {
 	changed := false
 	for _, sc := range l.inSight() {
@@ -487,7 +488,7 @@ func (l *dataLoader) resume(ctx context.Context) error {
 			return err
 		}
 		for _, m := range withheld {
-			again = append(again, func() { l.fetch(ctx, sc, l.spec(sc, m)) })
+			again = append(again, func() { quietly(sc, func() { l.fetch(ctx, sc, l.spec(sc, m)) }) })
 		}
 	}
 	for _, fetch := range again {
@@ -576,8 +577,8 @@ func quietly(sc *scopeState, change func()) {
 	var restore []func()
 	var each func(x *scopeState)
 	each = func(x *scopeState) {
-		was := slices.Clone(x.changes)
-		restore = append(restore, func() { x.changes = was })
+		changes, loads := slices.Clone(x.changes), slices.Clone(x.loads)
+		restore = append(restore, func() { x.changes, x.loads = changes, loads })
 		for _, in := range x.inner {
 			each(in)
 		}

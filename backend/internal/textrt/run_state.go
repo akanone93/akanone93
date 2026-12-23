@@ -204,11 +204,12 @@ func loaded(s *scopeState, name string, owners []triggerOwner) []pending {
 	if envelope["error"] != nil {
 		kind, payload = fbs.TriggerKindDataFailed, envelope["error"]
 	}
+	secret := s.view().sensitivePath([]string{"data", name, "value"})
 	var out []pending
 	for _, o := range owners {
 		at := slices.IndexFunc(o.scopes, func(x *scopeState) bool { _, has := x.data[name]; return has })
 		if at >= 0 && o.scopes[at] == s {
-			out = append(out, o.watching(kind, name, payload, false, triggerData)...)
+			out = append(out, o.watching(kind, name, payload, secret, triggerData)...)
 		}
 	}
 	return out
