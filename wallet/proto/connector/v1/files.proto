@@ -1,0 +1,306 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The files of §8.2 and the file operations of ConnectorService. A file is a
+// stream: first the fields, then lines or bytes of at most 1 MiB each. A file
+// from outside is sealed for the program.
+package connector.v1;
+
+import "connector/v1/envelope.proto";
+import "connector/v1/shared.proto";
+import "google/protobuf/any.proto";
+import "wallet/v1/types.proto";
+
+// Header of an account statement.
+message AccountStatementHeader {
+  // Account.
+  Account account = 1;
+  // Start.
+  string from = 2;
+  // End.
+  string to = 3;
+  // Balance at the start.
+  wallet.v1.Money opening_balance = 4;
+  // Balance at the end.
+  wallet.v1.Money closing_balance = 5;
+}
+
+// Header of a settlement report.
+message SettlementReportHeader {
+  // Date of the settlement.
+  string settlement_date = 1;
+  // Net amount.
+  wallet.v1.Money net_amount = 2;
+  // Side of the net amount.
+  Side net_side = 3;
+}
+
+// Header of a payment file.
+message PaymentFileHeader {
+  // Date of execution.
+  string execution_date = 1;
+  // Account to debit.
+  Account debit_account = 2;
+}
+
+// Header of a payment status file.
+message PaymentStatusHeader {
+  // Number of the payment file.
+  int64 payment_file_number = 1;
+}
+
+// Header of a card clearing file.
+message CardClearingHeader {
+  // Date of the settlement.
+  string settlement_date = 1;
+}
+
+// Header of every file.
+message FileHeader {
+  // Number of the file.
+  int64 file_number = 1;
+  // Number of the file before.
+  int64 previous_number = 2;
+  // Instant of creation.
+  string created_at = 3;
+  // Number of lines.
+  int64 line_count = 4;
+  // Total of the debits per currency.
+  repeated wallet.v1.Money total_debit = 5;
+  // Total of the credits per currency.
+  repeated wallet.v1.Money total_credit = 6;
+  // Values that the format lacks and the program has calculated.
+  repeated string calculated = 7;
+  // The further fields of the kind.
+  oneof kind {
+    // Account statement.
+    AccountStatementHeader account_statement = 8;
+    // Settlement report.
+    SettlementReportHeader settlement_report = 9;
+    // Payment file.
+    PaymentFileHeader payment_file = 10;
+    // Payment status.
+    PaymentStatusHeader payment_status = 11;
+    // Card clearing.
+    CardClearingHeader card_clearing = 12;
+  }
+}
+
+// What a line of a settlement report is.
+enum SettlementLineKind {
+  // Not given; refused.
+  SETTLEMENT_LINE_KIND_UNSPECIFIED = 0;
+  // A payment out.
+  SETTLEMENT_LINE_KIND_PAYMENT_OUT = 1;
+  // A payment in.
+  SETTLEMENT_LINE_KIND_PAYMENT_IN = 2;
+  // A return.
+  SETTLEMENT_LINE_KIND_RETURN = 3;
+  // A fee.
+  SETTLEMENT_LINE_KIND_FEE = 4;
+}
+
+// Line of a settlement report.
+message SettlementLine {
+  // Reference of the external system.
+  string external_ref = 1;
+  // Key of the request.
+  optional string request_key = 2;
+  // What it is.
+  SettlementLineKind kind = 3;
+  // Amount.
+  wallet.v1.Money amount = 4;
+  // Fee.
+  wallet.v1.Money fee = 5;
+}
+
+// Line of a payment file.
+message PaymentLine {
+  // Fields of SendPayment or CreateTransfer of the type.
+  google.protobuf.Any fields = 1;
+  // Key of the request.
+  string request_key = 2;
+  // Signed instruction.
+  string instruction = 3;
+  // Signed permit.
+  string permit = 4;
+}
+
+// What became of a payment of a file.
+enum PaymentLineState {
+  // Not given; refused.
+  PAYMENT_LINE_STATE_UNSPECIFIED = 0;
+  // Settled.
+  PAYMENT_LINE_STATE_SETTLED = 1;
+  // Refused.
+  PAYMENT_LINE_STATE_REFUSED = 2;
+}
+
+// Line of a payment status file.
+message PaymentStatusLine {
+  // Key of the request.
+  string request_key = 1;
+  // State.
+  PaymentLineState state = 2;
+  // Reference of the external system.
+  optional string external_ref = 3;
+  // Code of the external system.
+  optional string external_code = 4;
+}
+
+// One line of a file.
+message FileLine {
+  // Position in the file, from 1.
+  int64 line = 1;
+  // The line of its kind.
+  oneof value {
+    // Account statement.
+    Entry entry = 2;
+    // Settlement report.
+    SettlementLine settlement = 3;
+    // Payment file.
+    PaymentLine payment = 4;
+    // Payment status.
+    PaymentStatusLine payment_status = 5;
+    // Card clearing: the fields of CardMovementCleared.
+    google.protobuf.Any card_clearing = 6;
+  }
+  // Signed statement, for a credit that no callback has reported.
+  optional string statement = 7;
+}
+
+// A fault found in a line.
+message LineFault {
+  // Line.
+  int64 line = 1;
+  // Code of the fault.
+  string code = 2;
+}
+
+// A file at the external system.
+message ExternalFile {
+  // Name, at most 255 characters; never used as a path.
+  string name = 1;
+  // Size in bytes.
+  int64 size = 2;
+  // Instant of the last change.
+  string modified_at = 3;
+  // SHA-256, where the system gives it.
+  optional bytes sha256 = 4;
+}
+
+// Request of ListFiles.
+message ListFilesRequest {
+  // Envelope.
+  RequestContext context = 1;
+  // Kind of file.
+  string kind = 2;
+  // Only files changed since this instant.
+  string since = 3;
+}
+
+// Answer of ListFiles.
+message ListFilesResponse {
+  // Envelope.
+  Outcome outcome = 1;
+  // Files.
+  repeated ExternalFile files = 2;
+}
+
+// Request of FetchFile.
+message FetchFileRequest {
+  // Envelope.
+  RequestContext context = 1;
+  // Name, at most 255 characters.
+  string name = 2;
+}
+
+// One part of the answer of FetchFile.
+message FetchFileResponse {
+  // Envelope, in the first part.
+  Outcome outcome = 1;
+  // Sealed bytes, at most 1 MiB.
+  bytes chunk = 2;
+}
+
+// One part of the request of ReadFile; the first holds context and kind.
+message ReadFileRequest {
+  // Envelope.
+  RequestContext context = 1;
+  // Kind of file.
+  string kind = 2;
+  // Sealed bytes, at most 1 MiB.
+  bytes chunk = 3;
+}
+
+// One part of the answer of ReadFile.
+message ReadFileResponse {
+  // Envelope, in the first part.
+  Outcome outcome = 1;
+  // Header, once.
+  FileHeader header = 2;
+  // Lines.
+  repeated FileLine lines = 3;
+  // Faults.
+  repeated LineFault errors = 4;
+}
+
+// One part of the request of WriteFile; the first holds context, kind and header.
+message WriteFileRequest {
+  // Envelope.
+  RequestContext context = 1;
+  // Kind of file.
+  string kind = 2;
+  // Header.
+  FileHeader header = 3;
+  // Lines.
+  repeated FileLine lines = 4;
+}
+
+// One part of the answer of WriteFile; the same lines give the same bytes.
+message WriteFileResponse {
+  // Envelope, in the first part.
+  Outcome outcome = 1;
+  // Name.
+  string name = 2;
+  // Size in bytes.
+  int64 size = 3;
+  // SHA-256.
+  bytes sha256 = 4;
+  // Bytes, at most 1 MiB.
+  bytes chunk = 5;
+}
+
+// The permit of one line of a payment file.
+message LinePermit {
+  // Line.
+  int64 line = 1;
+  // Signed instruction.
+  string instruction = 2;
+  // Signed permit.
+  string permit = 3;
+}
+
+// One part of the request of PutFile; the first holds context, name, size and checksum.
+message PutFileRequest {
+  // Envelope.
+  RequestContext context = 1;
+  // Name, at most 255 characters.
+  string name = 2;
+  // Size in bytes.
+  int64 size = 3;
+  // SHA-256.
+  bytes sha256 = 4;
+  // Bytes, at most 1 MiB.
+  bytes chunk = 5;
+  // For a payment file: instruction and permit of each line.
+  repeated LinePermit permits = 6;
+}
+
+// Answer of PutFile.
+message PutFileResponse {
+  // Envelope.
+  Outcome outcome = 1;
+}
