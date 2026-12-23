@@ -339,7 +339,7 @@ A module may call modules in its own layer or below, as the [module map](module-
 | `ARC-090` | Unsafe code **MUST** be forbidden in every crate of the wallet system. A library that contains it **MUST** be on the list of [ADR W-0013](adr/w-0013-dependencies.md) with its reason. | U | High | SPEC |
 | `ARC-091` | Values of money, personal values, secrets and proven approvals **MUST** be types of their own. Writing a personal value or a secret into a log, an event, an error or a record, and calling a function that moves money without a proven approval, **MUST** fail to compile; tests **MUST** hold examples that do not compile. | U, S | High | SPEC |
 | `ARC-092` | The engine **MUST** give the same journals, states and events for the same recorded inputs. A test **MUST** play one day of movements twice and compare every byte. | P, M | High | SPEC |
-| `ARC-093` | Guard, PIN service, gate and watch **MUST** be built from own source folders with own lists of dependencies, and **MUST** share with the backend only the library of [proofs](contracts/proofs.md). | U, R | High | SPEC |
+| `ARC-093` | Guard, PIN service, gate and watch **MUST** be built from own source folders with own lists of dependencies, and **MUST** share with the backend only the library of [proofs](contracts/proofs.md) and the interface definitions in `wallet/proto/`, from which each workspace generates its own code. | U, R | High | SPEC |
 | `ARC-095` | A new version of an outside library or of the compiler **MUST NOT** reach the cells, the guard with PIN service and gates, and the watch within the same 30 days. A security correction may shorten this to 48 h between two of them. | U, R | High | SPEC |
 | `ARC-096` | Rust code that is used on the phone as WebAssembly and in the backend **MUST** come from the same source crate and pass the same tests in both forms. A result computed on the phone **MUST NOT** be used for a decision about money. | U, C, S | Medium | SPEC |
 | `ARC-094` | A stop of the platform, the watch, the release line or the key service of another zone **MUST NOT** stop the parts of a cell that do not need them at that moment. What still works in each case is written in [recovery](recovery.md) §5 and tested. | F | High | SPEC |
@@ -368,6 +368,7 @@ Dependencies that may be used are listed in [ADR W-0013](adr/w-0013-dependencies
 wallet/
 ├── AGENTS.md  README.md  WORKLOG.md
 ├── docs/                     # this specification
+├── notes/                    # one note for each step of build-plan.md, one for each closed wave
 ├── proto/
 │   ├── wallet/v1/            # interfaces for app, portals, partners and between parts
 │   └── connector/v1/         # connector contracts
@@ -375,6 +376,7 @@ wallet/
 ├── backend/                  # Cargo workspace
 │   ├── kit/<name>/           # shared crates: money, ids, errors, request, db, jobs, events, audit, record, sandbox
 │   ├── modules/<module>/     # one crate per module of module-map.md
+│   ├── fakes/<module>-fake/  # answers from a script for tests of other modules; never in a release
 │   ├── parts/<part>/         # one program per part
 │   ├── tools/{walletctl,wallet-sim,reqcheck}/
 │   └── migrations/{core,vault}/
@@ -388,7 +390,7 @@ wallet/
 ├── countries/<code>/         # country packs
 ├── movements/<type>.json     # movement definitions with posting rules
 ├── deploy/{compose,helm,machines,observability}/
-└── test/{e2e,load,fault,security,breach,conformance}/
+└── test/{e2e,load,fault,security,breach,conformance,reviews,results}/
 ```
 
 ## 14. Settings

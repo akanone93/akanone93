@@ -18,10 +18,11 @@ A session edits only its own area. The exceptions are files named in a request t
 2. **One file per request:** `requests/CR-NNNN-short-title.md`, copied from [TEMPLATE.md](TEMPLATE.md). The number is the next free one on `main`; if two sessions take the same number, the later merge renumbers.
 3. **One writer per field.** The sender writes the request part. The receiver writes only the answer part and the state. Nobody edits the other's text; a new round is a new entry under "History".
 4. **States:** `open` → `accepted` or `declined` by the maintainer → `in progress` by the receiver → `delivered` → `closed` by the sender after checking. A request that is no longer needed becomes `withdrawn`.
-5. **Merge quickly.** A request or an answer is merged to `main` by itself, without other changes, so that all sessions see it.
+5. **Merge quickly.** A request or an answer is merged to `main` by itself, on a branch `docs/cr-nnnn` and without other changes, so that all sessions see it.
 6. **Never wait silently.** Each request names what the sender does until the answer comes.
 7. A finished request stays in the folder. It is the record of the agreement.
 8. The table below is updated together with the state in the file.
+9. **Inside the wallet system** the same rules hold between two packages of its [build plan](../wallet/docs/build-plan.md): sender and receiver are named as `wallet W2-03` and `wallet W1-09`. The receiver is the session that works on a step of that package, or the next one that does. A request that only asks for something the module file already promises needs no decision of the maintainer.
 
 ## Requests
 

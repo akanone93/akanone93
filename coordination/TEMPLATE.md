@@ -6,7 +6,7 @@
 | To | area |
 | Date | YYYY-MM-DD |
 | State | open |
-| Needed before | work package or date |
+| Needed before | step or date |
 
 ## Need
 

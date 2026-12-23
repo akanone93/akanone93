@@ -84,7 +84,7 @@ The app adds no third-party package: `wallet_identity` uses the interfaces of An
 
 ## Consequences
 
-The first work package builds the mirror and the checks. Without the approval of this record no code is written.
+The first package of the [build plan](../build-plan.md) builds the mirror and the checks. Without the approval of this record no code is written.
 
 ## Alternatives considered
 

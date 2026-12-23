@@ -685,7 +685,7 @@ A connector of the kinds in [connectors](../modules/connectors.md) §16 needs on
 | 8 | Have it reviewed by a separate session with the list of §13.5 | Record of the review |
 | 9 | Prepare the document of the connector and follow [connectors](../modules/connectors.md) §4.6 | `use: active` |
 
-The gate needs no code. If a protocol cannot be described with the places of §7.2, the gate is extended in a work package of its own, by a session that does not write connectors (`GRD-076`, `VER-123`).
+The gate needs no code. If a protocol cannot be described with the places of §7.2, the gate is extended in a step of its own, by a session that does not write connectors (`GRD-076`, `VER-123`).
 
 ### 13.2 Questions to the outside party
 

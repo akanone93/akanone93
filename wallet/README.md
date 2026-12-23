@@ -18,7 +18,9 @@ It is built for the day on which an attacker is inside: many small parts, none o
 | Speed, availability, capacity, maintainability | [docs/quality.md](docs/quality.md) |
 | Security baseline and threat model | [docs/security.md](docs/security.md) |
 | How each requirement is proven | [docs/testing.md](docs/testing.md) |
-| Build order and work packages for agents | [docs/build-plan.md](docs/build-plan.md) |
+| Build order in steps for agent sessions, and the texts for starting them | [docs/build-plan.md](docs/build-plan.md) |
+| What was done in each step | [notes/](notes/TEMPLATE.md) |
+| Open decisions, closed waves | [WORKLOG.md](WORKLOG.md) |
 | Shared types, errors, events, proofs, connector contracts | [docs/contracts/](docs/contracts/) |
 | Requirements of each module | [docs/modules/](docs/modules/) |
 | Country rules | [docs/countries/](docs/countries/README.md) |
@@ -29,4 +31,4 @@ It is built for the day on which an attacker is inside: many small parts, none o
 
 **State:** specified, not yet implemented. Implementation status lives only in the `Status` column of each requirement row.
 
-**Reading order for a new session:** `AGENTS.md`, `WORKLOG.md`, the open requests in `../coordination/`, then the work package to be built and the files it names. Nothing else is needed to start.
+**Reading order for a new session:** `AGENTS.md`, `WORKLOG.md`, the open requests in `../coordination/`, §2 to §4 of the [build plan](docs/build-plan.md), then the entry of the step and the files that its package names. Nothing else is needed to start.

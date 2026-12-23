@@ -1,38 +1,58 @@
 # Work Log of the Wallet System
 
-State of the work for the next session. Status of single requirements is only in the requirement rows.
+Decisions, closed waves and the state of the specification. This file is changed by the maintainer and by sessions that work on a gate or on the specification. A session that builds writes only the note of its step.
+
+| Question | Where the answer is |
+|---|---|
+| Status of a requirement | Column `Status` of its row, and nowhere else |
+| Which steps are finished, claimed or free | `make wallet-plan`; until it exists, the notes on `main` and the branches `feat/w…` at the remote |
+| What was done in a step and how it was proven | [notes/](notes/TEMPLATE.md), one file for each step |
+| Requests between packages and to the platform | [../coordination/](../coordination/README.md) |
 
 ## Focus
 
 | Item | Value |
 |---|---|
 | Stage | Specification written, implementation not started |
-| Next | Wave 0 of [docs/build-plan.md](docs/build-plan.md), after the maintainer has decided the open points below |
-
-## Claims
-
-A session claims a package here before it starts and removes the line when the package is merged.
-
-| Package | Branch | Since | Note |
-|---|---|---|---|
+| Next | Points 1 to 4 below, then step `W0-01.1` of the [build plan](docs/build-plan.md) |
 
 ## Waiting for the maintainer
 
-| # | Point | Where |
+| # | Point | Where | Holds up |
+|---|---|---|---|
+| 1 | The repository is public. The specification up to commit `a22f0e67` has been visible there since 2026-12-22. Decide: make the repository private, or move the wallet system into a private one. Nothing further is pushed until then | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) | Every step, because the pushed branch is the claim |
+| 2 | Bring the specification to `main` | [Build plan](docs/build-plan.md) §3.2 | Every step |
+| 3 | Approve the list of dependencies for Rust, tests, services and portals | [ADR W-0013](docs/adr/w-0013-dependencies.md) | `W0-01.2` |
+| 4 | Accept CR-0001 and CR-0002, which make the wallet system known to the documents and checks of the platform | [Requests](../coordination/README.md) | `W0-01`, `W0-02` |
+| 5 | How often the maintainer approves changes with High risk, see below | [Security](docs/security.md) `SCR-104` | The first merge, `W0-01.1` |
+| 6 | Decide on the other requests to the platform sessions. CR-0009 changes a signing rule of the platform (`SEC-028`, `SEC-032`), CR-0006 the purpose of its payments phase | [Requests](../coordination/README.md) | `W3-02`; the others only simplify or are needed for `live` |
+| 7 | Name a compliance contact who confirms the legal values of both countries. The values for Ethiopia were not read at their source | [Countries](docs/countries/README.md) | Opening the packs `NG` and `ET` in `live` |
+| 8 | Legal review of the licence text | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) | Delivery to a first institution |
+
+**Point 5.** `SCR-104` demands the approval of the maintainer for every change with a High row. That is 445 of 649 steps.
+
+| Option | Approvals | Consequence |
 |---|---|---|
-| 1 | Approve the list of dependencies for Rust, tests, services and portals | [ADR W-0013](docs/adr/w-0013-dependencies.md) |
-| 2 | Legal review of the licence text | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) |
-| 3 | Decide on the requests to the platform sessions; CR-0009 changes a signing rule of the platform (`SEC-028`, `SEC-032`), CR-0006 the purpose of its payments phase | [../coordination/README.md](../coordination/README.md) |
-| 4 | Name a compliance contact for the legal values of both countries | [docs/countries/README.md](docs/countries/README.md) |
+| A: as written | 445, one for each step | The strictest rule. With several sessions the approval becomes the slowest part of the work, and many approvals in a row are given without reading |
+| B, recommended: each step in the 28 packages of the core, once for each other package | 196 and 44 | The core gets the whole attention. In the other 44 packages with High rows the maintainer sees one page for the whole package at its last step; a mistake there is noticed later, but these modules cannot let money out without guard and gate |
 
-## Requests between modules
+The separate review session for each step stays in both options. The core: `W0-01`, `W0-02`, `W0-04` to `W0-07`, `W0-10`, `W0-11`, `W1-01`, `W1-03` to `W1-12`, `W2-01`, `W2-03`, `W2-07` to `W2-09`, `W3-10`, `W4-01`, `W4-07`, `W8-05`. Until a decision is entered here, option A holds.
 
-| From package | To module | Need | State |
+## Closed waves
+
+| Wave | Date | Evidence | Decision |
 |---|---|---|---|
 
 ## Notes
 
 Latest ten, newest first; older notes move unchanged to `WORKLOG-archive.md`.
+
+### 2026-12-23 — Pages of all portals, build plan, consistency
+
+- Written: portal standard with extensions and a working sample, page cards of the operations portal, the business portal, the pages without a sign-in and the safety console; rights of staff, companies and shops tied to single operations; build plan with 9 waves, 84 packages and 649 steps.
+- Changed: a session claims a step by pushing its branch and writes one note for each step. This file no longer holds claims or requests.
+- Proven by computation: every row, operation, movement type, part, page, connector program, pack, intruder, journey, fault and load profile belongs to exactly one step; no circle; each package that joins others ends with a step that waits for all its own; every operation for staff and companies stands on a page and behind a right; every link leads somewhere.
+- Not proven: anything about running code, because none exists. The figures of [quality](docs/quality.md) are targets until `W1-01.9` and `W8-02`.
 
 ### 2026-12-22 — Whole system designed against a break-in
 

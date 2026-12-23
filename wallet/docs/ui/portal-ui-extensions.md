@@ -368,7 +368,7 @@ Pages for paper are journals, statements, letters, checklists, reports of the co
 | `list` | 10,000 rows | First drawing 0.21 s, jump 29 ms, no empty frame, sorting 67 ms, in the build container |
 | `words` | Every state of the module files has a word | 94 entities, no fault |
 
-The measurement on the reference computer with 4 cores (`QLT-009`) and the check with screen readers (`VER-101`) belong to the work packages of the portals.
+The measurement on the reference computer with 4 cores (`QLT-009`) and the check with screen readers (`VER-101`) belong to the packages `W3-08` and `W8-04` of the [build plan](../build-plan.md).
 
 ## 17. Requirements
 

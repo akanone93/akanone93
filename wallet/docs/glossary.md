@@ -39,9 +39,10 @@ Words are used in this meaning in every document, interface, text and name in th
 | Edge | The parts that can be reached from outside. They own nothing |
 | Evidence | Confirmed content together with the signature or PIN proof that belongs to it |
 | Exit | Way on which money leaves the system: bank, network, abroad, biller, partner, card, cash, settlement |
+| Fake | Stand-in for a module that answers from a script; used by the tests of other modules and never delivered |
 | Float | Wallet money an agent keeps in order to serve customers |
 | Four-eyes | Two different people are needed: one prepares, one approves |
-| Gate | Small program that holds the credential of one external system and lets a payment out only with a fitting permit |
+| Gate | Small program that holds the credential of one external system and lets a payment out only with a fitting permit. In "merge gate", "gate of a wave" and "gate Release" the word means the conditions before the next stage ([testing](testing.md) §14.1) |
 | Guard | Separate program without whose permit no money leaves |
 | Hold | Amount reserved for a movement that is not finished |
 | Host package | Flutter package that is part of the installed app, in contrast to a plugin. The wallet system's is `wallet_identity` |
@@ -60,6 +61,7 @@ Words are used in this meaning in every document, interface, text and name in th
 | Native mode | Balances are held in the wallet system's own ledger |
 | Operations portal | Web workspace for staff who serve customers, control money and configure the institution |
 | Outlet | Place where an agent works |
+| Package | In the [build plan](build-plan.md): one subject with one result that can be shown. In names: the first word of an operation, as in [module-map](module-map.md) |
 | Part | Program with one identity, one set of rights and one set of secrets. What an attacker owns after a break-in |
 | Party | Person or organisation known to the system |
 | Pass | Session token and signature of the phone over one request; valid for 60 s and one operation |
@@ -89,7 +91,9 @@ Words are used in this meaning in every document, interface, text and name in th
 | Second look | Approval given in the safety console, which fetches and shows the content with its own code |
 | Service level | What a cell still offers: `normal`, `tightened`, `safe`, `read_only`, `closed` |
 | Settlement | Payment of what is owed between the institution and agents, merchants, billers and networks |
+| Side | One of the two groups of authors whose programs check each other ([testing](testing.md) §13.1) |
 | Staff | Employee of the institution with access to the portal |
+| Step | In the [build plan](build-plan.md): the work of one session and one pull request |
 | Step-up | Fresh proof of identity for a sensitive action |
 | Stop order | Signed order of the watch that takes an ability away. Software may give it; only two people can lift it |
 | Studio | Web workspace of the platform in which plugins are designed and released |
@@ -102,7 +106,7 @@ Words are used in this meaning in every document, interface, text and name in th
 | Verdict | Result of the watch's own check of a movement: `waiting`, `proven`, `unproven`, `false` |
 | Wallet | Store of money of one owner in one currency |
 | Watch | Separate installation that counts the money again, keeps the evidence and stops what is wrong |
+| Wave | Group of packages of the [build plan](build-plan.md) that ends with something to show and a decision |
 | Witness | Second place under another administration that signs every root |
-| Work package | Unit of implementation given to one session |
 
 Words that are not used: "e-money account" (say wallet), "transaction" for a money movement (say movement; "database transaction" is allowed), "user" for a customer (say customer), "admin" (name the role), "tenant" (say institution or cell), "role" for a program (say part), "gateway" for a part of the wallet system (the gateway belongs to the platform), "blacklist" (say block list).

@@ -5,7 +5,7 @@ How requirements are written, named, checked and changed. The reasons are in [AD
 ## 1. Language
 
 - **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT** and **MAY** have the meaning of RFC 2119 and RFC 8174 when written in bold capitals.
-- Every requirement is binding for the first release. A row that uses only **SHOULD** or **MAY** may be postponed with a reason in `WORKLOG.md`.
+- Every requirement is binding for the first release. A row that uses only **SHOULD** or **MAY** may be postponed with a reason in the note of its step.
 - Sentences are short and formal. The reader is never addressed as "you". No marketing words.
 - A number in a requirement is either a law of the design or the name of a setting. A value that a bank or country may change is always a setting.
 
@@ -68,7 +68,7 @@ A requirement that lists several codes needs a passing test for each code.
 | Status | Meaning | Set by |
 |---|---|---|
 | `SPEC` | Specified | Author |
-| `WIP` | Being built in a named work package | The session that starts it |
+| `WIP` | Being built in a step of the [build plan](build-plan.md) | The session that claims the step |
 | `DONE` | Every listed verification passes and names the ID | The pull request that makes them pass; checked by `reqcheck` |
 | `WITHDRAWN` | No longer applies | Maintainer |
 
@@ -141,14 +141,16 @@ One file per module in `docs/modules/`, always with these sections in this order
 
 **A requirement is ready to build when** its behaviour, refusals, settings, errors and verification are written, everything it depends on exists or has a simulator, and no question about it is open.
 
-**A work package is done when** all of these hold:
+**A step is done when** all of these hold:
 
-- [ ] Every requirement it names is implemented and set to `DONE`, with tests that name the IDs.
+- [ ] Every requirement it names is implemented and set to `DONE`, with tests that name the IDs. A row that has to stay `WIP` is named in the note with the missing code and the step that brings it (`DLV-014`).
 - [ ] All acceptance examples of those requirements are automated under their IDs.
 - [ ] `make wallet-check` passes.
 - [ ] A separate review session has compared the change with the requirements and recorded its result.
 - [ ] Interfaces, events, errors, settings and permissions match the module file; differences were settled as described in §7.
-- [ ] `WORKLOG.md` and any coordination request are up to date.
+- [ ] The note of the step is complete, and requests to others are sent.
+
+**A package is done when** all its steps are done: no fake is left, its journeys pass from end to end, and the intruder in its part stays within its row (`DLV-015`).
 
 ## 7. Changing the specification
 

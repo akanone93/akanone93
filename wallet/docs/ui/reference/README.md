@@ -1,6 +1,6 @@
 # Reference of the Portals
 
-Working source of every part named in [portal-ui-extensions.md](../portal-ui-extensions.md), sample pages with invented data, and the checks that prove them. The folder is the first version of `wallet/portal/kit`; the work package of the kit moves the parts there and keeps the samples and checks as its tests.
+Working source of every part named in [portal-ui-extensions.md](../portal-ui-extensions.md), sample pages with invented data, and the checks that prove them. The folder is the first version of `wallet/portal/kit`; the package `W0-12` moves the parts there and keeps the samples and checks as its tests.
 
 | Path | Content |
 |---|---|

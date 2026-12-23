@@ -7,7 +7,7 @@ How Rust code of the wallet system is written. The compiler and the lints check 
 | Rule | Detail |
 |---|---|
 | One toolchain | Version pinned in `rust-toolchain.toml`; edition 2024 |
-| Three workspaces | `wallet/backend`, `wallet/guard`, `wallet/watch`; they share only `wallet/proofs` |
+| Three workspaces | `wallet/backend`, `wallet/guard`, `wallet/watch`; they share only `wallet/proofs` and the definitions in `wallet/proto/`, from which each generates its own code |
 | One crate for each module | `backend/modules/<module>`; a program in `backend/parts/<part>` only joins modules, reads its configuration and gives up its abilities |
 | Shared crates are small | `backend/kit/<name>`, one subject each, no crate named `common` or `utils` |
 | Sizes | A function up to 60 lines, a file up to 500, a module crate up to about 8,000 without generated code. A larger module is split into crates by subject |
@@ -110,6 +110,8 @@ modules/<module>/
 ├── queries/*.sql
 └── tests/                # integration tests with the database, examples of the module file
 ```
+
+The fake of a module is a crate of its own, `fakes/<module>-fake`. It implements the trait of `lib.rs`, answers from a script and passes the suite of the interface (`DLV-006`). Only tests and the local cell depend on it; a program of a release that contains one does not build (`DLV-007`).
 
 `rules/` has the highest coverage and never needs a fake. `flows/` reads like the module file: a requirement can be found in the code by its behaviour, and its ID stands in the test, not in the code.
 

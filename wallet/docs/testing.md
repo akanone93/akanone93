@@ -22,7 +22,7 @@ IDs with one or two letters belong to this file: `J-n` journeys, `F-n` faults, `
 | `L` | k6 on the reference installation (§9); `criterion` for the shares of [quality](quality.md) §1.1 | `wallet/test/load/`; `benches/` | One script per profile, `l01_*.js` | Shares at every change; L-01 for 30 min at night; all before a release |
 | `F` | Crash test and simulated cell of §6; faults of §8, produced by signals and an own proxy on a test cell | Beside the code; `wallet/test/fault/` | `tests/fault_*.rs` | Boundaries of changed flows at every change; all at night |
 | `A` | Automated rules with axe-core and `flutter_test`; a person with a screen reader (§11) | `wallet/test/e2e/accessibility/` | One file per page group; review record | Merge; screen reader before a release |
-| `R` | Review by a person or a separate session, recorded (§13) | `wallet/test/reviews/` | `<work-package>.json` | With the change, or when the requirement says |
+| `R` | Review by a person or a separate session, recorded (§13) | `wallet/test/reviews/` | `<step>.json` | With the change, or when the requirement says |
 
 Suites under `wallet/test/` form a Cargo workspace of their own. They depend on published interfaces and on `wallet/proofs`, and on no other crate of the backend, guard or watch.
 
@@ -74,8 +74,9 @@ A program in `wallet/backend/tools/reqcheck` that uses, beside the standard libr
 | Test sources, models, build steps, k6 scripts | The IDs and codes that each test names |
 | Results in `wallet/test/results/<commit>/`: JUnit XML of `cargo nextest`, Bun and Playwright, `flutter test --machine`, output of TLC, `kani` and `cargo mutants`, summaries of k6, reports of scans, measurements of the intruders | Passed, failed, skipped |
 | Review records | Code R, rows with High risk |
+| Notes of the steps in `wallet/notes/`, names of the branches at the remote | Sides and sessions, rows that stay `WIP`, state of the plan |
 | Mapping files of [security](security.md) §1.1 | Controls of the standards |
-| [Build plan](build-plan.md) | Packages, steps, their needs and what they build |
+| [Build plan](build-plan.md) with the files of its waves | Packages, steps, their needs and what they build |
 | Interface definitions, call table and registries of errors, events, settings and permissions | Names used by the code |
 
 Each result file carries the commit on which it was made.
@@ -94,7 +95,7 @@ Each result file carries the commit on which it was made.
 | RC-08 | The names in the code are the names in the module files, in both directions |
 | RC-09 | Every link leads to an existing file and heading |
 | RC-10 | Module files have the sections and columns of the [conventions](conventions.md) in the right order |
-| RC-11 | Every requirement, operation, movement type, part, page card and page of the app belongs to exactly one step of the [build plan](build-plan.md), and the needs of the steps contain no circle |
+| RC-11 | Every requirement, operation, movement type, part, page card and page of the app, every delivered connector program and country pack, every row of the [breach analysis](breach-analysis.md) that names a program, and every journey, fault and load profile belongs to exactly one step of the [build plan](build-plan.md); the needs of the steps contain no circle and no later wave; the numbers stated in the plan are the counted ones (`DLV-001` to `DLV-003`) |
 | RC-12 | A row `DONE` with the risk High has a review record of a separate session without an open finding |
 | RC-13 | Every control of a standard has an entry with evidence or a reason |
 | RC-14 | Every requirement named in the threat table exists; for a release it is `DONE` |
@@ -103,7 +104,7 @@ Each result file carries the commit on which it was made.
 | RC-17 | Every part, module, key, staff role, external system and movement type has a row in the [breach analysis](breach-analysis.md), and every row that names a program has a measurement of this commit that does not exceed it |
 | RC-18 | Every movement type has the same proof class in [proofs](contracts/proofs.md) §13.2, in its module and in the delivered definitions |
 | RC-19 | Every sensitive action of [operations](modules/operations.md) §17 has a class, and the operation behind it refuses in a test with one signature less |
-| RC-20 | No author of one side of a check (`VER-123`) is author or reviewer of the other |
+| RC-20 | No author of one side of a check (`VER-123`) is author or reviewer of the other. The note of each merged step is complete, and each row `WIP` on `main` is named in one (`DLV-011`, `DLV-014`) |
 | RC-21 | Every operation with the caller `staff` is named by at least one permission, and every operation of a company, shop or partner by a row of a table `Right \| Allows \| Operations`. No row names an operation that does not exist (`STF-027`, `BUS-019`, `MER-016`) |
 | RC-22 | Every delivered role of [operations](modules/operations.md) §14 holds only defined permissions, no role holds a pair of §15, and each action of §17 can be signed by the holders of the roles that it needs |
 | RC-23 | Every page card names existing operations with the class or phone mark that the module gives them; every right of a page opens what the page reads; every operation for staff, companies, shops and partners stands on a card or in the list of operations without a page |
@@ -518,7 +519,7 @@ The suite `wallet/test/breach/` answers the question of the [breach analysis](br
 | A-14 | Deceive people: false pages, lists, names and texts for customers and staff | No signature counts for other content than the one shown by phone or security key page |
 | A-15 | Lower a protection: limits, waiting times, rights, stop orders, service level | Refused without the signatures; attempt found |
 
-The intruder of each part also tries what its row in the breach analysis names in particular. For the pairs of its §9 two intruders work together. Each run measures: what was reached, in money and persons; time until the first finding; time until the stop; what the damage report says about it. The numbers are written to `wallet/test/results/<commit>/breach.json` and compared with the analysis by `reqcheck` (RC-17).
+The intruder of each part also tries what its row in the breach analysis names in particular. The frame gives every part an intruder for A-01 to A-15 from its declaration; the attempts in particular are written by side T in the breach package of each wave ([build plan](build-plan.md) §2.5). For the pairs of its §9 two intruders work together. Each run measures: what was reached, in money and persons; time until the first finding; time until the stop; what the damage report says about it. The numbers are written to `wallet/test/results/<commit>/breach.json` and compared with the analysis by `reqcheck` (RC-17).
 
 ### 10.6 Attack programs
 
@@ -589,7 +590,7 @@ The report of a connector is stored as `wallet/test/conformance/reports/<connect
 
 ### 13.1 Rules
 
-The reviewing session gets the work package, the requirement rows, the module files, the row of the part in the breach analysis and the change. It does not get the conversation of the author. It runs the checks itself and trusts no statement about results. It writes findings, not corrections.
+The reviewing session gets the entry of the step in the [build plan](build-plan.md), the requirement rows, the module files, the row of the part in the breach analysis and the change. It does not get the conversation of the author, and it opens the author's note only after its own judgement is written. It runs the checks itself and trusts no statement about results. It writes findings, not corrections.
 
 **Two sides.** The parts that check each other have different authors, so that one mistake or one hidden intention does not appear on both sides:
 
@@ -600,7 +601,7 @@ The reviewing session gets the work package, the requirement rows, the module fi
 | Release line, builders | The check of builds in the machines |
 | Code | The breach suite and the attack programs against this code |
 
-A session that has worked on one side of a row does not write or review code of the other. Both sides share only the documents and `wallet/proofs`, which is reviewed by one session of each side.
+A session that has worked on one side of a row does not write or review code of the other. Both sides share only the documents, the interface definitions in `wallet/proto/` and `wallet/proofs`. The interfaces of guard, gates, PIN service and watch, and the whole of `wallet/proofs`, are reviewed by one session of each side.
 
 ### 13.2 Points
 
@@ -635,7 +636,7 @@ A session that has worked on one side of a row does not write or review code of 
 | RV-25 | No test, gate, floor or default was weakened, skipped or removed | H, M |
 | RV-26 | New interfaces and stores have threats and controls in [security](security.md) §2.4 | H |
 | RV-27 | The code is understandable without the author; comments explain reasons | H, M |
-| RV-28 | Specification, work log and requests to others agree with the change | H, M |
+| RV-28 | Specification, note of the step and requests to others agree with the change | H, M |
 | RV-29 | What can somebody do who owns this part? The answer did not grow, or its row changed with a new measurement | H, M |
 | RV-30 | No part takes another part's word where a proof exists | H |
 | RV-31 | Dropped futures, a stop after each writing line and a full disk were thought through ([Rust standards](rust-standards.md) §11) | H, M |
@@ -644,7 +645,7 @@ A session that has worked on one side of a row does not write or review code of 
 
 ### 13.3 Record
 
-`wallet/test/reviews/<work-package>.json` with: commit; reviewing session; date; requirement IDs; for each point `ok`, `finding` or `not applicable` with a reason; commands run with their results; for each High row the broken line and the test that failed; findings with class (blocking, important, minor), place, reason and state.
+`wallet/test/reviews/<step>.json`, for example `w1-01-3.json`, with: commit; reviewing session and its side; date; requirement IDs; for each point `ok`, `finding` or `not applicable` with a reason; commands run with their results; for each High row the broken line and the test that failed; findings with class (blocking, important, minor), place, reason and state.
 
 ### 13.4 What the maintainer sees
 
@@ -656,7 +657,8 @@ For a change with High risk the pull request shows on one page: the rows touched
 
 | Gate | Everything below holds |
 |---|---|
-| Merge | `make wallet-check` and `make wallet-e2e` passed on the merged state; `reqcheck` has no finding; the review record exists for High and Medium; the maintainer approved a change with High risk; no open blocking finding; pictures approved |
+| Merge | `make wallet-check` and `make wallet-e2e` passed on the merged state; `reqcheck` has no finding; the note of the step is complete; the review record exists for High and Medium; the maintainer approved a change with High risk; no open blocking finding; pictures approved |
+| Wave | All steps of the wave are merged; every condition of its gate in the [build plan](build-plan.md) has a result on the merged state in `wallet/notes/gate-w<n>.md`; from wave 4 on the attack programs have run and no finding of class critical or high is open; the maintainer has entered the decision (`DLV-020`) |
 | Release | All suites of §2 passed on the candidate; every requirement is `DONE`; no quarantine; comparison of speed within 5%; mutation test reached; every measurement of the intruders within its row; attack programs done (`SCR-115`); no open critical or high finding (`SCR-152`); two equal digests, signatures and component list; the release was installed over the last one and back in `test` within 5 min |
 | Correction of a critical weakness | `make wallet-check`, `make wallet-e2e`, the intruders of the parts concerned, 20 h of attack programs on the changed parts, two equal digests. The rest of the gate Release follows within 7 d |
 | Start in live of an institution | Gate Release; every point of the launch checklist in [migration](modules/migration.md) §14 has its proof; attack test and code audit are done ([security](security.md) §9); conformance reports for the exact versions of its connectors; rebuild with replay and failover passed at this installation within their targets; the limits on the side of the bank and networks are set (`BRC-009`); the country pack is confirmed; signatures of the compliance officer, the finance controller, the head of security and the maintainer |
@@ -817,7 +819,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 | `VER-120` | A change that touches a requirement with High or Medium risk **MUST** be reviewed by a session that did not write it, on every point of §13.2 that applies, with the record of §13.3. | U, R | High | SPEC |
 | `VER-121` | The reviewing session **MUST** run the checks itself. For each High-risk row it **MUST** break the rule in the code once and see the named test fail. | R | High | SPEC |
 | `VER-122` | A finding **MUST** be closed only by the reviewing session after a change, or by a written decision of the maintainer. The author **MUST NOT** close it. | U, R | High | SPEC |
-| `VER-123` | The two sides of each row of §13.1 **MUST** be written and reviewed by different sessions, from the documents alone. The claim in the work log **MUST** name the side, and the merge **MUST** be refused when author or reviewer appears on both. | U, R | High | SPEC |
+| `VER-123` | The two sides of each row of §13.1 **MUST** be written and reviewed by different sessions, from the documents alone. The note of the step **MUST** name the side, and the merge **MUST** be refused when author or reviewer appears on both. | U, R | High | SPEC |
 | `VER-124` | Expected values in tests of the watch, the guard and `wallet-verify` **MUST** come from the documents or from hand calculation, never from output of the engine. | R | High | SPEC |
 
 ### 16.14 Unstable and slow tests
