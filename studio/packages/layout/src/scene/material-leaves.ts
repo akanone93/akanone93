@@ -10,12 +10,18 @@
 
 import { BoxConstraints } from "../flutter/constraints.ts";
 import { Alignment, EdgeInsets, type EdgeInsetsGeometry } from "../flutter/geometry.ts";
-import { kMinInteractiveDimension, MaterialTapTargetSize, VisualDensity } from "../flutter/material/theme.ts";
+import {
+  kMinInteractiveDimension,
+  MaterialTapTargetSize,
+  m3TextStyle,
+  VisualDensity,
+} from "../flutter/material/theme.ts";
 import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
 import { RenderLimitedBox } from "../flutter/proxy-boxes.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
 import { RenderPadding, RenderPositionedBox } from "../flutter/shifted-box.ts";
 import type { TextStyle } from "../flutter/text-style.ts";
+import { TextScaledBox } from "../measured-text.ts";
 import { type MaterialContext, materialFontFamily, style } from "./material-scene.ts";
 import { padding, type SceneNode } from "./scene.ts";
 import { ownFields } from "./tiles.ts";
@@ -66,12 +72,20 @@ const switchControl: LeafBuilder = (node, ctx) => {
   return tight(52 + insets.horizontal, (shrinks(node) ? 40 : 48) + insets.vertical);
 };
 
-/** A `SearchBar`, and the bar that opens a `SearchAnchor`'s view. */
-const searchBar: LeafBuilder = () =>
-  new RenderConstrainedBox({
-    additionalConstraints: new BoxConstraints({ minWidth: 360, maxWidth: 800, minHeight: 56 }),
-    child: expanding("horizontal", 56),
-  });
+/**
+ * A `SearchBar`, and the bar that opens a `SearchAnchor`'s view: 56 high, or as high as its line of `bodyLarge` where a
+ * text scale takes that past 56.
+ */
+const searchBar: LeafBuilder = (_node, ctx) => {
+  const scale = ctx.text?.textScaler.textScaleFactor ?? 1;
+  const { fontSize, height } = m3TextStyle("bodyLarge");
+  const line = (fontSize ?? 16) * (height ?? 1.5) * scale;
+  return new TextScaledBox(
+    new BoxConstraints({ minWidth: 360, maxWidth: 800, minHeight: 56 }),
+    scale,
+    expanding("horizontal", Math.max(56, line)),
+  );
+};
 
 /** `Badge.padding`: 4 across by default. */
 const badgePadding = (value: unknown): EdgeInsetsGeometry =>

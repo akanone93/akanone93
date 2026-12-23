@@ -413,7 +413,9 @@ function sliverAppBarScene(node: WidgetNode, bridge: Bridge): SceneNode {
           ],
         };
   const header = Object.fromEntries(
-    Object.entries(sceneProps("SliverAppBar", raw)).filter(([k]) => !(toolbarProps as readonly string[]).includes(k)),
+    Object.entries(sceneProps("SliverAppBar", literalProps(raw, bridge.ctx.paint) as Record<string, unknown>)).filter(
+      ([k]) => !(toolbarProps as readonly string[]).includes(k),
+    ),
   );
   return { id: node.id, type: "SliverAppBar", props: header, children: [convert(content, bridge, true)] };
 }
@@ -429,13 +431,11 @@ function convert(node: WidgetNode, bridge: Bridge, deep: boolean): SceneNode {
     return host(node, bridge);
   }
   const inner = deep || compositeTypes.includes(type) || (paint !== undefined && componentTypes.includes(type));
-  const raw = (node.props ?? {}) as Record<string, unknown>;
+  // One size the device computes (`64.0 + 36.0 * device.textScale`) stays an expression until the engine answers it
+  // (ADR-0112); the scene refused the whole scroll view for it, and the page was blank meanwhile (build log row 520).
+  const raw = literalProps(node.props ?? {}, paint) as Record<string, unknown>;
   if (paint !== undefined && faithfulTypes.has(type)) {
-    const literal = withScrollPadding(
-      type,
-      literalProps(raw, paint) as Record<string, unknown>,
-      bridge.ctx.viewPadding,
-    );
+    const literal = withScrollPadding(type, raw, bridge.ctx.viewPadding);
     if (type === "SafeArea") {
       return safeAreaScene(node.id, literal, sceneChildren(node, bridge, inner), bridge.ctx.viewPadding);
     }
@@ -471,7 +471,7 @@ function textProps(node: WidgetNode, props: Record<string, unknown>, bridge: Bri
   const paint = bridge.ctx.paint;
   if (paint === undefined) {
     bridge.ctx.mark(node.id, "text", data);
-    return props;
+    return { ...props, data };
   }
   // The scene merges the text's own fields over its component's style (a button's `labelLarge`) and reports the
   // result, which the text is then drawn in (`measured`).
@@ -481,6 +481,8 @@ function textProps(node: WidgetNode, props: Record<string, unknown>, bridge: Bri
   const own = ownTextStyle((node.props as Record<string, unknown> | undefined)?.["style"], paint);
   return {
     ...props,
+    // An unanswered expression has no words yet: none are drawn, so none are measured.
+    data,
     style: {
       ...(own.size === undefined ? {} : { fontSize: own.size }),
       ...(own.weight === undefined ? {} : { fontWeight: own.weight }),
@@ -511,8 +513,9 @@ function measured(placed: PlacedText, style: TextStyle, families: readonly strin
 /**
  * A prop value as a painted screen lays it out: a dimension token as its pixels, a colour token as its colour, and a
  * value only the device knows (an expression, a binding, an unknown token) left out, so the widget's default applies.
+ * An unpainted screen has no theme to read tokens from and keeps them.
  */
-function literalProps(value: unknown, paint: PaintTheme): unknown {
+function literalProps(value: unknown, paint: PaintTheme | undefined): unknown {
   if (Array.isArray(value)) {
     return value.map((v) => literalProps(v, paint));
   }
@@ -520,6 +523,9 @@ function literalProps(value: unknown, paint: PaintTheme): unknown {
     return value;
   }
   if (typeof value["$token"] === "string") {
+    if (paint === undefined) {
+      return value;
+    }
     // A typography token stays as it is: the composite that takes the style reads it.
     const typography = typeRoleOf(value["$token"]) !== undefined || paint.textTokens?.[value["$token"]] !== undefined;
     return paint.dimensions?.[value["$token"]] ?? resolveColor(value, paint) ?? (typography ? value : undefined);

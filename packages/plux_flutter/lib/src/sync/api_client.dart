@@ -19,6 +19,7 @@ import 'package:plux_flutter/src/security/attestation.dart';
 import 'package:plux_flutter/src/security/device_keys.dart';
 import 'package:plux_flutter/src/security/dpop.dart';
 import 'package:plux_flutter/src/security/sca.dart';
+import 'package:plux_flutter/src/store/release_store.dart' show ObjectKind;
 import 'package:plux_flutter/src/sync/device_targeting.dart';
 
 /// A failed call: the HTTP status, the Connect error code and the server's
@@ -1132,6 +1133,39 @@ final class PluxApiClient {
     );
   }
 
+  /// The address of a stored object on this server's object route
+  /// (DEP-041): its [kind] and its SHA-256 [hash], in lower-case hex.
+  Uri objectUrl(ObjectKind kind, String hash) =>
+      endpoint.resolve('v1/objects/${kind.name}/${hash.substring(0, 2)}/$hash');
+
+  /// The URL and headers of one `GET` of a stored object with the device's
+  /// credentials (DEP-041, ADR-0117): `Authorization: DPoP` with [token] and
+  /// a proof of `GET` and [objectUrl]. The address is always this server's,
+  /// so no token or proof can be made for another.
+  Future<({Uri url, Map<String, String> headers})> objectRoute({
+    required DeviceToken token,
+    required ObjectKind kind,
+    required String hash,
+  }) async {
+    final url = objectUrl(kind, hash);
+    final proof = await token.proofs.proof(
+      method: 'GET',
+      uri: url,
+      accessToken: token.value,
+      nonce: _nonce,
+    );
+    return (
+      url: url,
+      headers: {'Authorization': 'DPoP ${token.value}', 'DPoP': proof},
+    );
+  }
+
+  /// Keeps the `DPoP-Nonce` of an answer that did not pass through this
+  /// client, for the next proof (RFC 9449 §8.2); null when it had none.
+  void noteNonce(String? nonce) {
+    if (nonce != null && nonce.isNotEmpty) _nonce = nonce;
+  }
+
   /// Asks for a single-use challenge bound to the hash of the canonical
   /// summary [summaryJcs] (SEC-027, `ScaService.CreateTransactionChallenge`).
   Future<TransactionChallenge> transactionChallenge({
@@ -1352,8 +1386,7 @@ final class PluxApiClient {
         throw ApiError(0, 'unavailable', '$e');
       }
       onHeaders?.call(res.headers);
-      final nonce = res.headers['dpop-nonce'];
-      if (nonce != null && nonce.isNotEmpty) _nonce = nonce;
+      noteNonce(res.headers['dpop-nonce']);
       if (res.statusCode == 401 &&
           attempt == 0 &&
           signer != null &&

@@ -151,21 +151,23 @@ func buildsThatCannotRun(ctx context.Context, q *dbgen.Queries, app pgtype.UUID,
 // signRollouts signs, beside a channel's own manifest, the manifest of the
 // candidate of every rollout of the channel that serves one, at the same
 // targets version.
-func (s *Service) signRollouts(ctx context.Context, q *dbgen.Queries, channel dbgen.Channel, env dbgen.Environment, when signAt) error {
+func (s *Service) signRollouts(ctx context.Context, q *dbgen.Queries, channel dbgen.Channel, env dbgen.Environment, when signAt) ([]dbgen.Release, error) {
 	rollouts, err := q.ListChannelServingRollouts(ctx, channel.ID)
 	if err != nil {
-		return failure(err, "rollout")
+		return nil, failure(err, "rollout")
 	}
+	var signed []dbgen.Release
 	for _, r := range rollouts {
 		rel, err := q.GetRelease(ctx, dbgen.GetReleaseParams{AppID: env.AppID, Sequence: r.CandidateSequence})
 		if err != nil {
-			return failure(err, "release")
+			return nil, failure(err, "release")
 		}
 		if _, err := s.signRelease(ctx, q, channel, env, rel, when, "", pgtype.UUID{}, r.ID); err != nil {
-			return err
+			return nil, err
 		}
+		signed = append(signed, rel)
 	}
-	return nil
+	return signed, nil
 }
 
 // RolloutChannel is the channel a rollout is to run on, as it stands.

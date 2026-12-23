@@ -25,6 +25,7 @@ The project is judged on two things: whether its claims are **provably true** �
 | Plux Studio | `studio/` | Bun, TypeScript, React | AGPL-3.0-only |
 | Contracts: JSON Schema, widget descriptors, FlatBuffers, conformance vectors | `schema/`, `proto/` | — | Apache-2.0 |
 | Enterprise edition (from P9) | `ee/` | — | Commercial |
+| Wallet system (separate product part, own rules in `wallet/AGENTS.md`) | `wallet/` | Rust, Dart, TypeScript | Proprietary |
 
 Licensing per path is defined in [REUSE.toml](REUSE.toml) and [ADR-0022](docs/adr/0022-open-core-licensing.md). Product context, goals and non-goals: [product-context.md](docs/engineering/product-context.md).
 
@@ -39,6 +40,7 @@ Context is finite. Rules, specification details and project state must always be
 1. Re-read this file.
 2. Read [docs/WORKLOG.md](docs/WORKLOG.md) for the current phase, focus, active branch and hand-off notes.
 3. Run `git status` and `git branch --show-current`, and confirm they match the work log.
+   Read the requests in [coordination/](coordination/README.md) that are addressed to your area; parallel sessions ask each other for work only there.
 4. Before touching any area, read the documents listed for it in the routing table (§4), including the `AGENTS.md` of the component you are changing.
 
 **During work:** if you are not certain you have read a rule or a spec section *in this session*, read it again. Guessing is not permitted.
@@ -93,6 +95,8 @@ The maintainer decides. The chosen document change lands in the **same pull requ
 | Functions | spec §16, system-invariants §5 |
 | Limits and quotas | spec §30.4 |
 | Licensing, `ee/` | [ADR-0022](docs/adr/0022-open-core-licensing.md), `REUSE.toml` |
+| The wallet system (`wallet/`) | [wallet/AGENTS.md](wallet/AGENTS.md), [wallet/README.md](wallet/README.md) |
+| Work for or from another session | [coordination/README.md](coordination/README.md) |
 | A design choice not covered above | `docs/adr/`, then ask |
 
 ---
@@ -212,6 +216,8 @@ End every task with:
 | `deploy/`, `test/` | Deployment assets and cross-component suites |
 | `mk/`, `ci/` | Makefile fragments per area; the rules that select CI jobs per change (ADR-0043) |
 | `ee/` | Enterprise edition (from P9) |
+| `wallet/` | The wallet system: ledger, wallets, customer identity and financial services on top of Plux; Plux never depends on it |
+| `coordination/` | Requests between parallel sessions |
 | `docs/requirements.md` | The specification |
 | `docs/engineering/` | The engineering handbook |
 | `docs/adr/` | Architecture Decision Records |

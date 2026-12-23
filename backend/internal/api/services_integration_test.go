@@ -220,6 +220,10 @@ type worldConfig struct {
 	// Edition is the licence provider the handlers consult; nil is the
 	// open-source core.
 	Edition edition.Provider
+	// PerDevice and PerAddress, when set, are the calls a minute of a device
+	// and, on the route of stored objects, of an address without a verified
+	// credential.
+	PerDevice, PerAddress int64
 }
 
 // newWorldWith is newWorld with the configuration applied.
@@ -303,7 +307,7 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 	releases, err := release.NewService(release.Options{
 		DB: db, Audit: log, Tenancy: tenancyService, Documents: docs, Objects: files, IDs: gen, Jobs: queue, Signer: backend,
 		ProductionSigning: true, PublicBaseURL: "https://plux.example.com", Devices: devices, SecurityConfig: secConfig,
-		BreakGlass: emergencies, Freezes: freezes,
+		BreakGlass: emergencies, Freezes: freezes, Crypter: backend, Recipients: devices,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -521,6 +525,9 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		Limiter: limiter, PerDevice: set.Get(limits.APIRequestsPerMinutePerDevice), People: people,
 		Phones: authService,
 	}
+	if cfg.PerDevice > 0 {
+		deviceAuth.PerDevice = cfg.PerDevice
+	}
 	authn := api.DeviceAuthentication(deviceAuth)
 	opts := connect.WithInterceptors(api.Interceptors(api.Deps{Before: []api.Around{licensed(), authn}})...)
 	mux := http.NewServeMux()
@@ -615,6 +622,11 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		path, handler := r()
 		mux.Handle(path, handler)
 	}
+	stored := api.ObjectAccess{Devices: deviceAuth, Handlers: h, Releases: releases, Drafts: devSessions}
+	if cfg.PerAddress > 0 {
+		stored.Address = api.AddressAllowance(limiter, cfg.PerAddress, func(api.Call) string { return "client" })
+	}
+	mux.Handle("GET /v1/objects/{kind}/{shard}/{sum}", objectRoute(stored))
 	srv.Config.Handler = mux
 	srv.Start()
 	return &world{

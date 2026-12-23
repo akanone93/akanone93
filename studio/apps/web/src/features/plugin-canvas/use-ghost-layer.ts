@@ -36,7 +36,7 @@ import {
 import { pluginCanvasMessages } from "./plugin-canvas.messages.ts";
 import { arrowStyle, contentBounds, DEVICE, ghostStyle, type Heights, type PlacedScreen } from "./scene.ts";
 import type { CanvasSurface } from "./surface.ts";
-import { type ListedAsset, loadGhostImages, syncThumbnails } from "./thumbnails.ts";
+import { type ListedAsset, loadGhostImages, readImage, syncThumbnails } from "./thumbnails.ts";
 
 /**
  * How the plugin canvas routes its arrows (#206): clear of the screen titles, which stand 30 CSS pixels above each
@@ -226,10 +226,7 @@ export function useGhostLayer(input: GhostLayerInput): {
     void loadGhostImages(
       listed.data as readonly ListedAsset[],
       screenIds,
-      async (url) => {
-        const res = await fetch(url);
-        return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
-      },
+      (url) => readImage(session, url),
       loaded.current,
     ).then((images) => {
       if (!current) {
@@ -250,7 +247,7 @@ export function useGhostLayer(input: GhostLayerInput): {
     return () => {
       current = false;
     };
-  }, [onSurface, listed.data, placed]);
+  }, [onSurface, listed.data, placed, session]);
 
   const drawn = useRef<Drawn | null>(null);
   /**

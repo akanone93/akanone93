@@ -261,7 +261,7 @@ export {
 } from "./paint/text-style.ts";
 export type { ViewPadding } from "./scene/scene.ts";
 export { RenderTestBox, type RenderTestBoxOptions } from "./test-box.ts";
-export { CanvasKitParagraphEngine } from "./text/canvaskit-engine.ts";
+export { CanvasKitParagraphEngine, weightAxis } from "./text/canvaskit-engine.ts";
 export {
   type EngineLineMetrics,
   type EngineParagraph,

@@ -15,10 +15,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:plux_flutter/src/core/active_release.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
+import 'package:plux_flutter/src/security/content_key.dart';
 import 'package:plux_flutter/src/store/release_record.dart';
 import 'package:plux_flutter/src/store/release_store.dart';
+import 'package:plux_flutter/src/sync/object_access.dart';
 import 'package:plux_flutter/src/verify/bundle_verifier.dart';
 
+import '../sync/fake_device.dart';
 import '../sync/fake_server.dart';
 
 Matcher _throwsCode(PluxErrorCode code) =>
@@ -67,14 +70,23 @@ void main() {
     Directory(root).deleteSync(recursive: true);
   });
 
-  Future<String> fetch({int? size, int cap = 1 << 30, String? hash}) =>
-      release.fetchOnDemand(
-        hash ?? clipHash,
-        size ?? clip.length,
-        endpoint: server.endpoint,
-        client: client,
-        cap: cap,
-      );
+  /// The device's credentials, as the runtime's sync isolate gives them.
+  ObjectAccess device() =>
+      fakeObjectAccess(client, server.endpoint, keys: FakeDeviceKeys());
+
+  Future<String> fetch({
+    int? size,
+    int cap = 1 << 30,
+    String? hash,
+    ObjectAccess? device,
+  }) => release.fetchOnDemand(
+    hash ?? clipHash,
+    size ?? clip.length,
+    endpoint: server.endpoint,
+    client: client,
+    cap: cap,
+    device: device,
+  );
 
   int asked() => server.requests.where((p) => p == clipPath).length;
 
@@ -146,6 +158,123 @@ void main() {
       expect(store.hasObject(ObjectKind.assets, missing), isFalse);
     },
   );
+
+  test('a file that is public is fetched without credentials, one that is not '
+      'once more as this device [AST-005] [DEP-041] [SEC-021]', () async {
+    await fetch(device: device());
+    expect(server.objectRequests.map((r) => r.asDevice), [false]);
+    expect(server.registrations, 0, reason: 'no token was needed');
+
+    final path = store.objectPath(ObjectKind.assets, clipHash);
+    File(path).deleteSync();
+    server
+      ..objectRequests.clear()
+      ..privateObjects.add(clipPath);
+    expect(await fetch(device: device()), path);
+    expect(server.objectRequests.map((r) => r.asDevice), [false, true]);
+    expect(File(path).readAsBytesSync(), clip);
+  });
+
+  test(
+    'without a device only public files are fetched [AST-005] [SEC-142]',
+    () async {
+      server.privateObjects.add(clipPath);
+      await expectLater(fetch(), _throwsCode(PluxErrorCode.propValueInvalid));
+      expect(server.objectRequests.map((r) => r.asDevice), [false]);
+      expect(server.registrations, 0);
+    },
+  );
+
+  test("a confidential release's file is asked for as this device from the "
+      'first request on [AST-005] [SEC-053]', () async {
+    store.installBaseline(
+      ReleaseRecord(
+        sequence: 2,
+        source: ReleaseSource.baseline,
+        bundles: [
+          RecordBundle(
+            key: '',
+            version: 2,
+            hash: Goldens.hashOf(demo),
+            features: const [confidentialFeature],
+          ),
+        ],
+        onDemand: [clipHash],
+      ),
+    );
+    release.retire();
+    release = ActiveRelease.open(
+      store,
+      store.record(2)!,
+      const VerifierLimits(maxDepth: 64, maxVisits: 1 << 20),
+      decrypted: {'': demo},
+    );
+    server.privateObjects.add(clipPath);
+    await fetch(device: device());
+    expect(server.objectRequests.map((r) => r.asDevice), [true]);
+  });
+
+  test('a file served to the device is checked against its signed hash too '
+      '[AST-005] [SEC-052]', () async {
+    server
+      ..privateObjects.add(clipPath)
+      ..faults[clipPath] = [const StatusFault(404), const CorruptFault()];
+    await expectLater(
+      fetch(device: device()),
+      _throwsCode(PluxErrorCode.assetHashMismatch),
+    );
+    expect(store.hasObject(ObjectKind.assets, clipHash), isFalse);
+    expect(parts(), isEmpty);
+  });
+
+  test('a spent allowance is waited for, and the fetch goes on '
+      '[AST-005] [DEP-041]', () async {
+    server
+      ..privateObjects.add(clipPath)
+      ..faults[clipPath] = [
+        const StatusFault(404),
+        const StatusFault(429, retryAfter: '1'),
+      ];
+    expect(await fetch(device: device()), isNotEmpty);
+    expect(server.objectRequests, hasLength(3));
+  });
+
+  test('a wait for the allowance ends when the release is released '
+      '[AST-005] [DEP-041]', () async {
+    server
+      ..privateObjects.add(clipPath)
+      ..faults[clipPath] = [
+        const StatusFault(404),
+        const StatusFault(429, retryAfter: '300'),
+      ];
+    final fetching = expectLater(
+      fetch(device: device()).timeout(const Duration(seconds: 20)),
+      _throwsCode(PluxErrorCode.propValueInvalid),
+    );
+    while (server.objectRequests.length < 2) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    release.retire();
+    await fetching;
+    expect(server.objectRequests, hasLength(2));
+  });
+
+  test('a file this device may not have is reported after one request with '
+      'credentials [AST-005] [DEP-041]', () async {
+    server
+      ..privateObjects.add(clipPath)
+      ..deniedObjects.add(clipPath);
+    await expectLater(
+      fetch(device: device()),
+      throwsA(
+        isA<PluxException>()
+            .having((e) => e.code, 'code', PluxErrorCode.propValueInvalid)
+            .having((e) => e.message, 'message', contains('404')),
+      ),
+    );
+    expect(server.objectRequests, hasLength(2));
+    expect(parts(), isEmpty);
+  });
 
   test('a malformed hash is refused without a request [AST-005]', () async {
     await expectLater(

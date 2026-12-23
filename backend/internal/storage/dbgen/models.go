@@ -535,6 +535,12 @@ type DevSession struct {
 	BundleSequence int64
 }
 
+type DevSessionAsset struct {
+	SessionID      pgtype.UUID
+	OrganizationID pgtype.UUID
+	Sha256         []byte
+}
+
 type DevSessionDevice struct {
 	ID              pgtype.UUID
 	OrganizationID  pgtype.UUID
@@ -1389,6 +1395,11 @@ type NotificationSubscription struct {
 	CreatedAt      pgtype.Timestamptz
 }
 
+type ObjectAccess struct {
+	Singleton  bool
+	EnforcedAt pgtype.Timestamptz
+}
+
 type OidcLogin struct {
 	StateHash  []byte
 	Nonce      string
@@ -1450,6 +1461,13 @@ type PluginVersion struct {
 	PublishedBy      string
 	CreatedAt        pgtype.Timestamptz
 	NativeUses       []byte
+	AssetsRecordedAt pgtype.Timestamptz
+}
+
+type PluginVersionAsset struct {
+	PluginVersionID pgtype.UUID
+	OrganizationID  pgtype.UUID
+	Sha256          []byte
 }
 
 type ProductionChange struct {
@@ -1494,6 +1512,19 @@ type ProjectJobResult struct {
 	OrganizationID pgtype.UUID
 	AppID          pgtype.UUID
 	Data           []byte
+}
+
+type PublicGrant struct {
+	ID              pgtype.UUID
+	OrganizationID  pgtype.UUID
+	PluginVersionID pgtype.UUID
+	ReleaseID       pgtype.UUID
+}
+
+type PublicObject struct {
+	Kind    string
+	Sha256  []byte
+	GrantID pgtype.UUID
 }
 
 type PublishJob struct {
@@ -1575,6 +1606,14 @@ type ReleaseContentKey struct {
 	OrganizationID pgtype.UUID
 	Sealed         []byte
 	CreatedAt      pgtype.Timestamptz
+}
+
+type ReleaseEnvironment struct {
+	ReleaseID      pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	OrganizationID pgtype.UUID
+	Delivered      bool
+	Sealed         bool
 }
 
 type ReleaseFunction struct {

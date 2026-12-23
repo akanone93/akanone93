@@ -37,8 +37,11 @@ COPY --from=validator /out/ ./packages/validator/build/
 # The pinned CanvasKit, staged into studio/.canvaskit by `make studio-image-repro` (no Flutter SDK in
 # this stage); stage-canvaskit.ts still checks each file against its pinned SHA-256.
 ENV PLUX_CANVASKIT_DIR=/src/studio/.canvaskit
-RUN bun install --frozen-lockfile \
- && bun scripts/stage-canvaskit.ts \
+# The downloaded packages stay in the builder between builds; the lockfile's
+# hashes are checked either way.
+RUN --mount=type=cache,id=plux-studio-bun,target=/root/.bun/install/cache,sharing=locked \
+    bun install --frozen-lockfile
+RUN bun scripts/stage-canvaskit.ts \
  && bun run gen:theme \
  && bun run build \
  && bun scripts/precompress.ts apps/web/dist
@@ -49,7 +52,8 @@ COPY studio/ ./
 # The .bin launchers are not used at run time (the entry point runs Bun
 # directly), and bun install links them in an order that varies between
 # builds (CI-006).
-RUN bun install --frozen-lockfile --production \
+RUN --mount=type=cache,id=plux-studio-bun,target=/root/.bun/install/cache,sharing=locked \
+    bun install --frozen-lockfile --production \
  && find node_modules -name .bin -prune -exec rm -rf {} +
 COPY scripts/release/js-notices.sh /src/scripts/release/
 RUN sh /src/scripts/release/js-notices.sh node_modules /out/notices

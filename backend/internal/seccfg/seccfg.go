@@ -361,6 +361,14 @@ func (*Service) Current(ctx context.Context, q *dbgen.Queries, environmentID pgt
 	return Ref{Version: c.Version, SHA256: sum}, nil
 }
 
+// ValuesIn returns the settings an environment has now, as the caller's
+// transaction sees them: a decision recorded with a change must not rest on
+// what Effective read some seconds ago.
+func (*Service) ValuesIn(ctx context.Context, q *dbgen.Queries, environmentID pgtype.UUID) (Values, error) {
+	c, err := latest(ctx, q, environmentID)
+	return c.Values, err
+}
+
 // inOrg runs f in a transaction bound to the principal's organisation.
 func (s *Service) inOrg(ctx context.Context, p auth.Principal, f func(context.Context, pgx.Tx) error) error {
 	return s.o.DB.InTx(ctx, storage.Tenant{OrganizationID: p.OrganizationID, UserID: p.UserID}, f) //nolint:wrapcheck // InTx wraps its own failures

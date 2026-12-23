@@ -6,29 +6,12 @@ import { limitDefault } from "@plux/schema";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { AppsGridApp, AppsGridFixture } from "../../test-apps.ts";
 import { orgA, renderApp, type Upstream } from "../../test-harness.tsx";
+import { showEverything } from "../../test-visible.ts";
 
 setDefaultTimeout(30_000);
 afterEach(cleanup);
 
-// happy-dom never reports an element as visible; the cards read their images once they are on screen.
-beforeAll(() => {
-  globalThis.IntersectionObserver = class {
-    readonly #callback: IntersectionObserverCallback;
-    constructor(callback: IntersectionObserverCallback) {
-      this.#callback = callback;
-    }
-    observe(target: Element): void {
-      queueMicrotask(() =>
-        this.#callback([{ isIntersecting: true, target } as IntersectionObserverEntry], this as never),
-      );
-    }
-    unobserve(): void {}
-    disconnect(): void {}
-    takeRecords(): IntersectionObserverEntry[] {
-      return [];
-    }
-  } as unknown as typeof IntersectionObserver;
-});
+beforeAll(showEverything);
 
 const home = `/o/${orgA}`;
 const wait = { timeout: 10_000 };
@@ -189,6 +172,33 @@ describe("the card's visual [STU-021]", () => {
     const monogram = (await card("Shop")).querySelector("[data-visual]");
     expect(monogram?.getAttribute("data-visual")).toBe("monogram");
     expect(monogram?.textContent).toBe("S");
+  });
+
+  test("a stored picture is read with the session's headers; one that cannot be read leaves the monogram [DEP-041]", async () => {
+    const stored = (name: string) => `https://plux.example/v1/objects/assets/${name}`;
+    const { state } = setup({
+      assets: {
+        "a-bank": [{ id: "th-1", name: "thumbnails/screen-home.png", mediaType: "image/png", url: stored("shot") }],
+        "a-chat": [{ id: "ic-2", name: "icon.png", mediaType: "image/png", url: stored("gone") }],
+      },
+      apps: [{ ...bank }, { ...chat, iconAssetId: "ic-2" }],
+    });
+    const objectReads: NonNullable<Upstream["objectReads"]> = [];
+    const objects = { "assets/shot": { type: "image/png", body: "png" } };
+    open({ ...state, csrfToken: "csrf-1", objects, objectReads });
+    const shot = await screen.findByAltText("Screenshot of Bank", {}, wait);
+    expect(shot.getAttribute("src")).toStartWith("blob:");
+    const read = (path: string) => ({ path, csrf: "csrf-1", organization: orgA });
+    await waitFor(() => expect(objectReads.length).toBe(2), wait);
+    expect(objectReads).toContainEqual(read("assets/shot"));
+    expect(objectReads).toContainEqual(read("assets/gone"));
+    const failed = await waitFor(async () => {
+      const visual = (await card("Chat")).querySelector("[data-visual]");
+      expect(visual?.getAttribute("data-visual")).toBe("monogram");
+      return visual;
+    }, wait);
+    expect(failed?.getAttribute("title")).toBe("This could not be loaded");
+    expect(failed?.textContent).toBe("C");
   });
 });
 

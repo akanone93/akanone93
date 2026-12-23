@@ -63,3 +63,52 @@ describe("the organisation a call names", () => {
     expect(seen).toEqual(["org-b", "org-b"]);
   });
 });
+
+describe("the stored objects of a session [DEP-041] [SEC-021]", () => {
+  const url = "/api/v1/objects/assets/ab/ab12";
+  /** A session whose object reads are answered from memory, with the headers each sent. */
+  function reading() {
+    const reads: { csrf: string | null; organization: string | null }[] = [];
+    const session = createSession("/api", recording().transport, async (_url, init) => {
+      const headers = new Headers(init.headers);
+      reads.push({ csrf: headers.get("X-CSRF-Token"), organization: headers.get("X-Plux-Organization") });
+      return new Response("png", { headers: { "Content-Type": "image/png" } });
+    });
+    session.setOrganization("org-a");
+    session.setCsrfToken("csrf-1");
+    return { reads, session };
+  }
+
+  test("a read names the page's organisation and echoes the CSRF token (SEC-101)", async () => {
+    const { reads, session } = reading();
+    await session.objects.bytes(url);
+    expect(reads).toEqual([{ csrf: "csrf-1", organization: "org-a" }]);
+  });
+
+  test("signing out drops what was read, and so does another person's session", async () => {
+    const { reads, session } = reading();
+    await session.objects.bytes(url);
+    // The token GetCurrentUser hands back again is the same session's.
+    session.setCsrfToken("csrf-1");
+    await session.objects.bytes(url);
+    expect(reads).toHaveLength(1);
+    session.setCsrfToken(undefined);
+    await session.objects.bytes(url);
+    expect(reads).toHaveLength(2);
+    session.setCsrfToken("csrf-2");
+    session.setCsrfToken("csrf-3");
+    await session.objects.bytes(url);
+    expect(reads.map((r) => r.csrf)).toEqual(["csrf-1", null, "csrf-3"]);
+  });
+
+  test("changing the organisation drops what was read in the other; the same one keeps it", async () => {
+    const { reads, session } = reading();
+    await session.objects.bytes(url);
+    session.setOrganization("org-a");
+    await session.objects.bytes(url);
+    expect(reads).toHaveLength(1);
+    session.setOrganization("org-b");
+    await session.objects.bytes(url);
+    expect(reads.map((r) => r.organization)).toEqual(["org-a", "org-b"]);
+  });
+});
