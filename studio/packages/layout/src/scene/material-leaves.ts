@@ -12,6 +12,7 @@ import { BoxConstraints } from "../flutter/constraints.ts";
 import { Alignment, EdgeInsets } from "../flutter/geometry.ts";
 import { kMinInteractiveDimension, MaterialTapTargetSize, VisualDensity } from "../flutter/material/theme.ts";
 import { RenderConstrainedBox } from "../flutter/proxy-box.ts";
+import { RenderLimitedBox } from "../flutter/proxy-boxes.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
 import { RenderPadding, RenderPositionedBox } from "../flutter/shifted-box.ts";
 import { type MaterialContext, style } from "./material-scene.ts";
@@ -70,6 +71,17 @@ const searchBar: LeafBuilder = () =>
     child: expanding("horizontal", 56),
   });
 
+/** What a `Container` without a child holds: as much as it may take, unless its constraints are tight. */
+function emptyContainer(constraints: BoxConstraints): RenderBox | null {
+  return constraints.isTight
+    ? null
+    : new RenderLimitedBox({
+        maxWidth: 0,
+        maxHeight: 0,
+        child: new RenderConstrainedBox({ additionalConstraints: BoxConstraints.expand() }),
+      });
+}
+
 /** `CircleAvatar`'s diameter: 40, or between twice its `minRadius` and `maxRadius` (`radius` sets both). */
 function avatarConstraints(props: Record<string, unknown>): BoxConstraints {
   const given = (name: string) => (typeof props[name] === "number" ? (props[name] as number) : undefined);
@@ -117,11 +129,12 @@ export const leafBuilders: Readonly<Record<string, LeafBuilder>> = {
   /** A circle of the radius, its child (initials, an icon) centred in it as Flutter's avatar centres it. */
   CircleAvatar: (node, ctx) => {
     const child = node.children?.find((c) => (c.slot ?? "child") === "child");
+    const constraints = avatarConstraints(node.props);
     return new RenderConstrainedBox({
-      additionalConstraints: avatarConstraints(node.props),
+      additionalConstraints: constraints,
       child:
         child === undefined
-          ? null
+          ? emptyContainer(constraints)
           : new RenderPositionedBox({ alignment: Alignment.center, child: ctx.build(child, style("titleMedium")) }),
     });
   },

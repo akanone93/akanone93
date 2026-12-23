@@ -620,6 +620,20 @@ VisualDensity _density(Map<String, Object?> props) =>
       _ => VisualDensity.standard,
     };
 
+/// A chip slot's `BoxConstraints`: unset minimums are 0, unset maximums unbounded.
+BoxConstraints? _chipSlot(Object? value) {
+  if (value == null) {
+    return null;
+  }
+  final Map<String, Object?> given = value as Map<String, Object?>;
+  return BoxConstraints(
+    minWidth: _optional(given['minWidth']) ?? 0,
+    minHeight: _optional(given['minHeight']) ?? 0,
+    maxWidth: _optional(given['maxWidth']) ?? double.infinity,
+    maxHeight: _optional(given['maxHeight']) ?? double.infinity,
+  );
+}
+
 double? _optional(Object? value) => value == null ? null : _number(value);
 
 EdgeInsetsGeometry? _insets(Object? value) =>
@@ -1004,6 +1018,10 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         label: one('label')!,
         avatar: one('avatar'),
         onPressed: () {},
+        padding: _insets(props['padding']),
+        labelPadding: _insets(props['labelPadding']),
+        labelStyle: _tileStyle(props['labelStyle']),
+        avatarBoxConstraints: _chipSlot(props['avatarBoxConstraints']),
         visualDensity: _density(props),
         materialTapTargetSize: _tapTarget(props),
       );
@@ -1014,6 +1032,11 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         avatar: one('avatar'),
         selected: props['selected'] == true,
         onSelected: (bool _) {},
+        padding: _insets(props['padding']),
+        labelPadding: _insets(props['labelPadding']),
+        labelStyle: _tileStyle(props['labelStyle']),
+        avatarBoxConstraints: _chipSlot(props['avatarBoxConstraints']),
+        showCheckmark: props['showCheckmark'] != false,
         visualDensity: _density(props),
         materialTapTargetSize: _tapTarget(props),
       );
@@ -1059,6 +1082,8 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
       return CircleAvatar(
         key: key,
         radius: _optionalNumber(props, 'radius'),
+        minRadius: _optionalNumber(props, 'minRadius'),
+        maxRadius: _optionalNumber(props, 'maxRadius'),
         child: one('child'),
       );
     case 'CircularProgressIndicator':
@@ -1133,6 +1158,14 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
           onSelected: (bool _) {},
           deleteIcon: deleteIcon,
           deleteButtonTooltipMessage: '',
+          padding: _insets(props['padding']),
+          labelPadding: _insets(props['labelPadding']),
+          labelStyle: _tileStyle(props['labelStyle']),
+          avatarBoxConstraints: _chipSlot(props['avatarBoxConstraints']),
+          showCheckmark: props['showCheckmark'] != false,
+          deleteIconBoxConstraints: _chipSlot(
+            props['deleteIconBoxConstraints'],
+          ),
           visualDensity: density,
           materialTapTargetSize: target,
         ),
@@ -1145,6 +1178,13 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
           onDeleted: onDeleted,
           deleteIcon: deleteIcon,
           deleteButtonTooltipMessage: '',
+          padding: _insets(props['padding']),
+          labelPadding: _insets(props['labelPadding']),
+          labelStyle: _tileStyle(props['labelStyle']),
+          avatarBoxConstraints: _chipSlot(props['avatarBoxConstraints']),
+          deleteIconBoxConstraints: _chipSlot(
+            props['deleteIconBoxConstraints'],
+          ),
           visualDensity: density,
           materialTapTargetSize: target,
         ),
@@ -1155,6 +1195,13 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
           onDeleted: onDeleted,
           deleteIcon: deleteIcon,
           deleteButtonTooltipMessage: '',
+          padding: _insets(props['padding']),
+          labelPadding: _insets(props['labelPadding']),
+          labelStyle: _tileStyle(props['labelStyle']),
+          avatarBoxConstraints: _chipSlot(props['avatarBoxConstraints']),
+          deleteIconBoxConstraints: _chipSlot(
+            props['deleteIconBoxConstraints'],
+          ),
           visualDensity: density,
           materialTapTargetSize: target,
         ),
