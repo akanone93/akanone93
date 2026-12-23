@@ -27,6 +27,8 @@ import (
 // it. The memberships and restrictions are named by a policy function and
 // show no row.
 var rights = []string{
+	"analytics_text_events INSERT",
+	"analytics_text_events SELECT app_id,id,organization_id,time",
 	"apps SELECT deleted_at,id,name",
 	"audit_log INSERT",
 	"audit_log SELECT entry_hash,organization_id,sequence",
@@ -49,7 +51,17 @@ var rights = []string{
 	"ussd_adapter_status SELECT",
 	"ussd_adapter_status UPDATE",
 	"ussd_adapters SELECT",
+	"ussd_debug_events DELETE",
+	"ussd_debug_events INSERT",
+	"ussd_debug_events SELECT at,organization_id,sequence",
 	"ussd_settings SELECT",
+	"ussd_test_numbers SELECT app_id,environment_id,expires_at,number_hash,organization_id",
+	"ussd_usage INSERT",
+	"ussd_usage SELECT",
+	"ussd_usage UPDATE",
+	"ussd_usage_batches DELETE",
+	"ussd_usage_batches INSERT",
+	"ussd_usage_batches SELECT",
 }
 
 // asRole connects to the world's database as plux_ussd. The role belongs to

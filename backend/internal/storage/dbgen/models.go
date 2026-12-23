@@ -63,6 +63,24 @@ type AlertState struct {
 	ResolvedAt     pgtype.Timestamptz
 }
 
+type AnalyticsAllEvent struct {
+	ID              pgtype.UUID
+	OrganizationID  pgtype.UUID
+	AppID           pgtype.UUID
+	EnvironmentID   pgtype.UUID
+	Name            string
+	Time            pgtype.Timestamptz
+	ReceivedAt      pgtype.Timestamptz
+	ReleaseSequence int64
+	PluginKey       string
+	Route           string
+	Fields          []byte
+	DeviceClass     string
+	Locale          string
+	Channel         string
+	Subject         string
+}
+
 type AnalyticsEvent struct {
 	ID              pgtype.UUID
 	OrganizationID  pgtype.UUID
@@ -129,6 +147,25 @@ type AnalyticsRollup struct {
 	ValueMin        float64
 	ValueMax        float64
 	Histogram       []int64
+	Channel         string
+}
+
+type AnalyticsTextEvent struct {
+	ID              pgtype.UUID
+	OrganizationID  pgtype.UUID
+	AppID           pgtype.UUID
+	EnvironmentID   pgtype.UUID
+	Channel         string
+	UserHash        string
+	Name            string
+	Time            pgtype.Timestamptz
+	ReleaseSequence int64
+	PluginKey       string
+	Route           string
+	Fields          []byte
+	ReceivedAt      pgtype.Timestamptz
+	Locale          string
+	Category        string
 }
 
 type AnalyticsWatermark struct {
@@ -2177,6 +2214,15 @@ type UssdAdapterStatus struct {
 	At             pgtype.Timestamptz
 }
 
+type UssdDebugEvent struct {
+	Sequence       int64
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	At             pgtype.Timestamptz
+	Event          []byte
+}
+
 type UssdSetting struct {
 	AppID          pgtype.UUID
 	EnvironmentID  pgtype.UUID
@@ -2186,6 +2232,36 @@ type UssdSetting struct {
 	PausedMessage  []byte
 	UpdatedAt      pgtype.Timestamptz
 	UpdatedBy      string
+}
+
+type UssdTestNumber struct {
+	ID             pgtype.UUID
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	NumberHash     string
+	Label          string
+	ExpiresAt      pgtype.Timestamptz
+	CreatedBy      string
+	CreatedAt      pgtype.Timestamptz
+}
+
+type UssdUsage struct {
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	Channel        string
+	Day            pgtype.Date
+	Sessions       int64
+	Screens        int64
+	Pushes         int64
+	SmsSegments    int64
+}
+
+type UssdUsageBatch struct {
+	OrganizationID pgtype.UUID
+	ID             pgtype.UUID
+	At             pgtype.Timestamptz
 }
 
 type VisualDiffJob struct {

@@ -7,6 +7,7 @@ package plux.v1;
 
 import "google/protobuf/timestamp.proto";
 import "plux/v1/common.proto";
+import "plux/v1/devevents.proto";
 
 option go_package = "github.com/nightCode42/plux3/backend/internal/pluxv1;pluxv1";
 
@@ -46,6 +47,17 @@ service UssdService {
   // SetUssdSettings replaces them. Pausing the channel leaves every other
   // channel as it is (CHN-024).
   rpc SetUssdSettings(SetUssdSettingsRequest) returns (SetUssdSettingsResponse) {}
+  // GetUssdUsage returns what was metered per app, environment, channel and
+  // day (CHN-030).
+  rpc GetUssdUsage(GetUssdUsageRequest) returns (GetUssdUsageResponse) {}
+  // AllowUssdTestNumber lets the dev tools follow the sessions of a number
+  // for at most 24 hours (USSD-038). It needs a step-up.
+  rpc AllowUssdTestNumber(AllowUssdTestNumberRequest) returns (AllowUssdTestNumberResponse) {}
+  rpc ListUssdTestNumbers(ListUssdTestNumbersRequest) returns (ListUssdTestNumbersResponse) {}
+  rpc RemoveUssdTestNumber(RemoveUssdTestNumberRequest) returns (RemoveUssdTestNumberResponse) {}
+  // ReadUssdDebugEvents returns the dev events of the sessions of the test
+  // numbers after a sequence; a client that follows calls it again.
+  rpc ReadUssdDebugEvents(ReadUssdDebugEventsRequest) returns (ReadUssdDebugEventsResponse) {}
 }
 
 // ShortCodeState is how far a short code has come (USSD-012).
@@ -379,4 +391,67 @@ message SwitchShortCodeAdapterResponse {
   // pending_approval_id names the approval the change waits for; empty when
   // it took effect.
   string pending_approval_id = 2;
+}
+
+message GetUssdUsageRequest {
+  string org_id = 1;
+  // app_id restricts the result to one app; empty for all of them.
+  string app_id = 2;
+  // from and to are days as YYYY-MM-DD in UTC, both included.
+  string from = 3;
+  string to = 4;
+}
+message UssdUsage {
+  string app_id = 1;
+  string environment = 2;
+  string channel = 3;
+  string day = 4;
+  int64 sessions = 5;
+  int64 screens = 6;
+  int64 pushes = 7;
+  int64 sms_segments = 8;
+}
+message GetUssdUsageResponse {
+  repeated UssdUsage usage = 1;
+}
+
+message UssdTestNumber {
+  string id = 1;
+  string label = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+message AllowUssdTestNumberRequest {
+  string app_id = 1;
+  string environment = 2;
+  // number is in E.164. Only its keyed hash is stored.
+  string number = 3;
+  string label = 4;
+  // ttl_seconds is how long, at most 86400; zero means 86400.
+  int64 ttl_seconds = 5;
+}
+message AllowUssdTestNumberResponse {
+  UssdTestNumber test_number = 1;
+}
+message ListUssdTestNumbersRequest {
+  string app_id = 1;
+  string environment = 2;
+}
+message ListUssdTestNumbersResponse {
+  repeated UssdTestNumber test_numbers = 1;
+}
+message RemoveUssdTestNumberRequest {
+  string app_id = 1;
+  string environment = 2;
+  string id = 3;
+}
+message RemoveUssdTestNumberResponse {}
+message ReadUssdDebugEventsRequest {
+  string app_id = 1;
+  string environment = 2;
+  // after is the last sequence already read; zero starts with what is kept.
+  uint64 after = 3;
+}
+message ReadUssdDebugEventsResponse {
+  // events carry their sequence, as in a device's dev session.
+  repeated DevEvent events = 1;
 }
