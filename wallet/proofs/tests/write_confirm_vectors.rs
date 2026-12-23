@@ -12,8 +12,9 @@ use proofs::{Act, Amount, Channel, Hash, Object, Permit, Word as _, content};
 use support::confirm::{ActVisitor, DESTINATIONS, QUOTE, UNTIL, binding, every_act, payment};
 use support::evidence::{Sample, Way, person_key, shown};
 use support::files::{hex, outcome, parts, row, write};
-use support::permitted::{INSTRUCTION_ID, Transfer, permit_for, request_for};
+use support::permitted::{Transfer, permit_for, request_for};
 use support::person::staff_content;
+use support::samples::INSTRUCTION_ID;
 use support::values::{RIGHT, WRONG};
 use support::wrong::wrong_contents;
 use support::{

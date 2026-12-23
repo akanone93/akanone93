@@ -25,15 +25,15 @@
 mod support;
 
 use proofs::{
-    CellId, Channel, Checked, Content, Destination, Evidence, Hash, Instruction, Kind, Method,
-    Object, Payee, Payment, Permit, Permitted, PinProof, RowKey, RowType, RowValue, SignedBytes,
-    StaffContent, Statement, Usage, Word as _, content,
+    CellId, Channel, Checked, Content, Destination, Evidence, Hash, Instruction, Method, Object,
+    Payee, Payment, Permit, Permitted, PinProof, RowKey, RowType, RowValue, SignedBytes,
+    StaffContent, Statement, Word as _, content,
 };
 use support::confirm::{QUOTE, binding, payment};
 use support::evidence::Receiver;
 use support::files::{hex, joined, optional, outcome, read, text};
 use support::permitted::Transfer;
-use support::{CELL, ED25519, expected, unhex, w};
+use support::{CELL, ED25519, Judged, Register, expected, unhex, w};
 
 // Verifies: PRF-002, PRF-003, PRF-019.
 #[test]
@@ -94,10 +94,9 @@ fn destination_vectors_pass() {
 }
 
 /// Checks a statement of the test key of the other parts.
-fn checked<T: Kind>(statement: String, cell: &CellId) -> Statement<Checked<T>> {
-    Statement::received(statement)
-        .check(&expected(cell), &ED25519.keys::<T>(), |_| Usage::First)
-        .unwrap()
+fn checked<T: Judged>(statement: String, cell: &CellId) -> Statement<Checked<T>> {
+    let (text, keys) = (Statement::received(statement), ED25519.keys::<T>());
+    T::judge(text, None, &expected(cell), &keys, Register::First).unwrap()
 }
 
 fn judge(row: &mut Object, receiver: &Receiver, content: &str, shown: &str) -> String {

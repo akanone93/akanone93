@@ -7,7 +7,7 @@ use alloc::borrow::ToOwned as _;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use crate::members::Members as _;
+use crate::members::{INSIDE, Members as _};
 use crate::words::{Hash, Text, Word};
 use crate::{Object, Refusal};
 
@@ -57,7 +57,7 @@ impl Shown {
     /// [`Refusal::Size`] if they are longer than a reader accepts.
     pub fn write(&self) -> Result<String, Refusal> {
         let mut object = Object::new();
-        self.put(&mut object)?;
+        self.put(&mut object, INSIDE)?;
         let text = object.write();
         if text.len() > MAX_BYTES {
             return Err(Refusal::Size);
@@ -71,7 +71,7 @@ impl Shown {
     /// [`Refusal::Size`], [`Refusal::Form`] or [`Refusal::Content`].
     pub fn read(bytes: &[u8]) -> Result<Self, Refusal> {
         let mut object = Object::read(bytes, MAX_BYTES)?;
-        let shown = Self::take(&mut object)?;
+        let shown = Self::take(&mut object, INSIDE)?;
         object.finish()?;
         Ok(shown)
     }

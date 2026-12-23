@@ -165,6 +165,7 @@ mod words;
 mod base64url;
 mod canonical;
 mod content;
+mod curve;
 mod draft;
 mod evidence;
 mod instant;
@@ -172,6 +173,7 @@ mod key;
 mod kinds;
 mod permitted;
 mod refusal;
+mod register;
 mod staff;
 mod statement;
 mod value;
@@ -180,7 +182,8 @@ pub use canonical::{Object, Value};
 pub use content::acts::{Act, ActCode};
 pub use content::declared::{Document, Subject};
 pub use content::facts::{
-    Accept, CardOnline, Change, Entry, LoanAccept, Mandate, PayerCode, PaymentFile, PhoneAdd,
+    Accept, CardOnline, Change, Entry, LoanAccept, Mandate, PayerCode, PaymentFile, PayoutNow,
+    PhoneAdd,
 };
 pub use content::movement::{MovementType, Step};
 pub use content::payment::{Exchange, PayeeName, Payment};
@@ -189,6 +192,7 @@ pub use content::row::{Code, Row, RowKey, RowType, RowValue};
 pub use content::{Binding, Content, content};
 pub use draft::Draft;
 pub use evidence::keys::{Enrolled, PersonKey};
+pub use evidence::sent::{PhoneSignature, SentEvidence, SentMethod};
 pub use evidence::shown::{Language, Release, Releases, Shown};
 pub use evidence::{Approved, Evidence, Known, Method, SignedBytes, Unspent};
 pub use instant::Instant;
@@ -197,25 +201,32 @@ pub use kinds::connector::{
     CardAsk, CardSeen, Connector, HoldSeen, InboundSeen, Match, OutcomeSeen, PayeeSeen, PersonSeen,
     PersonWay, Seen, SeenResult,
 };
-pub use kinds::exit::{Exit, Gate, Instruction, Permit, ProofClass};
+pub use kinds::exit::{
+    Exit, Gate, GateAnswer, GateResult, Instruction, Ordered, Permit, ProofClass,
+};
 pub use kinds::person::{
     ActingFor, Channel, CompanyReference, PinChannel, PinProof, PinPurpose, PinWay, Role, Session,
     SignInWay, Software, StaffSession, UssdInput, UssdInputKind,
 };
-pub use kinds::watch::{Cover, Covered, Root, Scope, ServiceLevel, Stop, StopAction, Witness};
-pub use kinds::{Common, Env, Kind};
+pub use kinds::staff_keys::{StaffKey, StaffKeys};
+pub use kinds::stop::{
+    LiftProof, Restrict, Restriction, Scope, ServiceLevel, Stop, StopAction, UnprovenLift,
+};
+pub use kinds::watch::{Cover, Covered, Root, Witness};
+pub use kinds::{Common, Env, Kind, Paired, Single, Token};
 pub use permitted::{Asked, Outgoing, Permitted};
 pub use refusal::Refusal;
+pub use register::{RegisterEntry, StatementName, Usage};
 pub use staff::{Effect, StaffContent, StaffKind};
-pub use statement::{Checked, Expected, Statement, Tolerance, Unchecked, Unused, Usage};
+pub use statement::{Checked, Expected, Statement, Tolerance, Unchecked, Unused};
 pub use value::calendar::{Date, Rhythm, Schedule};
 pub use value::codes::{CodePurpose, Country, NameCheck};
 pub use value::money::{Money, Percent, Rate};
 pub use value::place::{Account, Destination, Held, Label, Payee, PaymentReference, Phone};
 pub use value::text::{Line, Name};
 pub use words::{
-    AgentId, Amount, ApplicationId, ApprovalId, BillerId, CellId, ContainerId, Currency, GroupId,
-    Hash, InstitutionId, InstructionId, LedgerAccountId, LoanId, MandateId, MerchantId, Owner,
-    PartnerId, PartyId, PermitId, QuoteId, SavingsId, SessionId, StaffId, StopId, Text, TillId,
-    Word,
+    AgentId, Amount, ApplicationId, ApprovalId, Balance, BillerId, CellId, Closed, ContainerId,
+    Currency, GroupId, Hash, InstitutionId, InstructionId, LedgerAccountId, LoanId, MandateId,
+    MerchantId, MovementId, Owner, PartnerId, PartyId, PermitId, QuoteId, SavingsId, SessionId,
+    StaffId, StaffListId, StopId, Text, TillId, Word,
 };

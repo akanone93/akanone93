@@ -64,6 +64,8 @@ codes! {
         PayerCode = "payer_code",
         /// An online card payment.
         CardOnline = "card_online",
+        /// Payout at once of an open batch.
+        PayoutNow = "payout_now",
         /// Every other operation that needs an approval.
         Change = "change",
         /// Enrolment of a phone.
@@ -166,6 +168,12 @@ const CARD_ONLINE: &[Slot] = &[
     must(RowKey::Country, CODE),
     may(RowKey::Total, AMOUNT),
 ];
+const PAYOUT_NOW: &[Slot] = &[
+    must(RowKey::Amount, AMOUNT),
+    must(RowKey::Charges, AMOUNT),
+    must(RowKey::ToAccount, &[RowType::Account]),
+    must(RowKey::Day, DATE),
+];
 const CHANGE: &[Slot] = &[
     must(RowKey::Subject, CODE),
     may(RowKey::OldValue, ANY),
@@ -192,6 +200,7 @@ impl ActCode {
             Self::Document => DOCUMENT,
             Self::PayerCode => PAYER_CODE,
             Self::CardOnline => CARD_ONLINE,
+            Self::PayoutNow => PAYOUT_NOW,
             Self::Change => CHANGE,
             Self::PhoneAdd => PHONE_ADD,
             Self::SignIn | Self::View | Self::PinNew | Self::PinAgain | Self::PinPresent => &[],
@@ -243,6 +252,7 @@ impl ActCode {
             | Self::Mandate
             | Self::Document
             | Self::CardOnline
+            | Self::PayoutNow
             | Self::PhoneAdd
             | Self::SignIn => !matches!(channel, Channel::Ussd),
             Self::View => matches!(channel, Channel::Ussd),
@@ -267,9 +277,11 @@ impl ActCode {
             Self::PaymentFile => &[ReferenceKind::Container],
             Self::Mandate => &[ReferenceKind::Mandate],
             Self::LoanAccept => &[ReferenceKind::Quote, ReferenceKind::Approval],
-            Self::Document | Self::PayerCode | Self::CardOnline | Self::Change => {
-                &[ReferenceKind::Approval]
-            }
+            Self::Document
+            | Self::PayerCode
+            | Self::CardOnline
+            | Self::PayoutNow
+            | Self::Change => &[ReferenceKind::Approval],
             Self::SignIn | Self::View => &[ReferenceKind::Session],
             Self::PhoneAdd | Self::PinNew | Self::PinAgain | Self::PinPresent => &[
                 ReferenceKind::Session,
