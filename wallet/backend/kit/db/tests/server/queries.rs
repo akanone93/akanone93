@@ -185,30 +185,6 @@ async fn a_sign_in_by_hand_gets_no_more_than_its_modules() {
     refused("sample_write", &["SELECT 1"], "not permitted to log in");
 }
 
-// Verifies: ARC-003, SCR-054.
-#[test]
-fn only_this_crate_uses_the_library_of_the_database() {
-    let backend = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut manifests = 0;
-    for group in ["kit", "tools", "modules", "parts", "connectors", "fakes"] {
-        let Ok(crates) = std::fs::read_dir(backend.join(group)) else {
-            continue;
-        };
-        for folder in crates {
-            let folder = folder.unwrap().path();
-            let Ok(manifest) = std::fs::read_to_string(folder.join("Cargo.toml")) else {
-                continue;
-            };
-            manifests += 1;
-            let direct = ["tokio-postgres", "deadpool-postgres", "postgres-protocol"]
-                .iter()
-                .any(|library| manifest.lines().any(|line| line.starts_with(library)));
-            assert_eq!(direct, folder.ends_with("kit/db"), "{}", folder.display());
-        }
-    }
-    assert!(manifests >= 9);
-}
-
 // Verifies: ARC-003.
 #[tokio::test]
 async fn reading_and_writing_use_the_role_of_the_statement_each_time() {

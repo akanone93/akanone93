@@ -12,7 +12,9 @@
 mod causes;
 mod faults;
 mod harness;
+mod history;
 mod migrations;
 mod queries;
 mod sample;
 mod transactions;
+mod workspace;
