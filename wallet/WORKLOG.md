@@ -5,7 +5,7 @@ Decisions, closed waves and the state of the specification. This file is changed
 | Question | Where the answer is |
 |---|---|
 | Status of a requirement | Column `Status` of its row, and nowhere else |
-| Which steps are finished, claimed or free | `make wallet-plan`; until it exists, the notes on `main` and the branches `feat/w…` at the remote |
+| Which steps are finished, claimed or free | `make wallet-plan`; until it exists, the notes on `plux3_cld` and the branches `feat/w…` at the remote |
 | What was done in a step and how it was proven | [notes/](notes/TEMPLATE.md), one file for each step |
 | Requests between packages and to the platform | [../coordination/](../coordination/README.md) |
 
@@ -20,9 +20,9 @@ Decisions, closed waves and the state of the specification. This file is changed
 
 | # | Point | Where | Holds up |
 |---|---|---|---|
-| 1 | The repository is public. The specification up to commit `a22f0e67` has been visible there since 2026-12-22. Decide: make the repository private, or move the wallet system into a private one. Nothing further is pushed until then | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) | Every step, because the pushed branch is the claim |
-| 2 | Allow the shared branch `coordination` to be published, and give each running platform session the text of [START](../coordination/START.md) once | [Coordination](../coordination/README.md) | Every request to the platform |
-| 3 | Bring the specification to `main` | [Build plan](docs/build-plan.md) §3.2 | Every step |
+| 1 | The repository is public, and the specification can be read there. Decide: make the repository private, or move the wallet system into a private one | [ADR W-0012](docs/adr/w-0012-proprietary-licence.md) | Nothing; the longer it stays public, the more is known |
+| 2 | Give each running platform session the text of [START](../coordination/START.md) once | [Coordination](../coordination/README.md) | Every request to the platform |
+| 3 | Open the pull request from `plux3_cld` to `main` when the state is right | [Coordination](../coordination/README.md) | Nothing; steps start from `plux3_cld` |
 | 4 | Approve the list of dependencies for Rust, tests, services and portals | [ADR W-0013](docs/adr/w-0013-dependencies.md) | `W0-01.2` |
 | 5 | Accept CR-0001 and CR-0002, which make the wallet system known to the documents and checks of the platform | [Requests](../coordination/README.md) | `W0-01`, `W0-02` |
 | 6 | How often the maintainer approves changes with High risk, see below | [Security](docs/security.md) `SCR-104` | The first merge, `W0-01.1` |
@@ -54,7 +54,8 @@ Latest ten, newest first; older notes move unchanged to `WORKLOG-archive.md`.
 - Sound already: inside the engine reservation, journal, limits, state and events are one transaction; an approval, a permit and an outside request can be repeated without a second effect; an unknown outcome stays unknown.
 - Found and closed: a module could not ask the engine for the true state when an event was lost; money for a card, letter, deposit, insurance or outside loan was booked before the service was certain; some modules did not handle every final state of a movement; the order of several postings in the bank's own wallet system was open; a stop of `identity` could cost the customer a second PIN entry. New: architecture §10.1, `ARC-097` to `ARC-104`, `MOV-096`, `MOV-105` to `MOV-107`, `WAL-029`, invariant N-20, model `Service`.
 - `IDN-003` changed: the PIN service answers a repeat of the same call with its stored answer. This touches the PIN and needs the word of the maintainer.
-- New way of talking between sessions: the branch `coordination` with the tool `coord.sh`. Tried with two simulated sessions; not published yet.
+- New way of talking between sessions: the branch `coordination` with the tool `coord.sh`. Tried with two simulated sessions.
+- Decided by the maintainer: `plux3_cld` is the central branch to which all sessions bring their latest state; from there one pull request goes to `main` on the word of the maintainer.
 - Next, decided by the maintainer: texts only from the platform's translations; no package `wallet_identity`, its functions become optional functions of the platform; one strict contract for the way between platform and wallet system. CR-0007, CR-0009 and CR-0010 have to be rewritten first, because a platform session is about to start on the sign-in of USSD.
 
 ### 2026-12-23 — Review along the critical paths

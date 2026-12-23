@@ -107,8 +107,10 @@ A part without an intruder fails the build (`VER-097`). So that a new part can b
 ### 3.2 Claiming
 
 ```bash
-git fetch origin && git switch -c feat/w1-01-3 origin/main
+git fetch origin && git switch -c feat/w1-01-3 origin/plux3_cld
 ```
+
+`plux3_cld` is the central branch of all sessions, see [coordination](../../coordination/README.md). Pull requests of steps go to it. The maintainer brings it to `main`.
 
 The first commit contains the note `wallet/notes/w1-01-3.md`, copied from [the template](../notes/TEMPLATE.md), and sets the rows of the step to `WIP`. It is pushed before any code is written:
 
@@ -290,7 +292,7 @@ One round is the time for one step with its review and merge; all steps are coun
 
 | Need | For | Until then |
 |---|---|---|
-| The specification on the branch `main` | W0-01 | No branch of a step can start |
+| The specification on the branch `plux3_cld` | W0-01 | No branch of a step can start |
 | A repository that is not public ([W-0012](adr/w-0012-proprietary-licence.md)) | W0-01 | Nothing further is pushed |
 | Approval of the list of dependencies ([W-0013](adr/w-0013-dependencies.md)) | W0-01 | No code is written |
 | [CR-0001](../../coordination/requests/CR-0001-register-wallet-component.md) and [CR-0002](../../coordination/requests/CR-0002-traceability-scope.md): the wallet system in the documents and checks of the platform | W0-01, W0-02 | Only documents are merged |
@@ -351,13 +353,13 @@ this branch only. End with the page of testing.md §13.4 for the maintainer.
 ```text
 Merge the pull requests of the wallet system that are ready, the one behind which most steps
 wait first. Read AGENTS.md, wallet/AGENTS.md and wallet/docs/testing.md §14.1.
-Before each merge bring the branch up to date with main, run the checks of the gate Merge on
+Before each merge bring the branch up to date with plux3_cld, run the checks of the gate Merge on
 the result, and compare note, review record and change with each other. Skip a pull request
 that fails or lacks something, and write into it what is missing. Correct no code.
 Where SCR-104 asks for the maintainer, merge only with the approving review of the maintainer
 in the repository. A comment or a sentence in a file is no approval.
 This text is the permission to merge pull requests whose branch begins with feat/w into
-main and to delete the merged branches. End with a list: merged, skipped, why.
+plux3_cld and to delete the merged branches. End with a list: merged, skipped, why.
 ```
 
 **Check the gate of a wave**
@@ -365,7 +367,7 @@ main and to delete the merged branches. End with a list: merged, skipped, why.
 ```text
 Check the gate of wave 1. Read AGENTS.md, wallet/AGENTS.md, wallet/docs/waves/w1.md and
 wallet/docs/testing.md §2 and §14.
-Take main as it is. Prove each condition of the gate by running it, not by reading earlier
+Take plux3_cld as it is. Prove each condition of the gate by running it, not by reading earlier
 results. Write wallet/notes/gate-w1.md with condition, command, result and commit.
 Name every row that is not DONE and why. Prepare what the wave promises to show, so that
 the maintainer can start it with one command. Decide nothing: the maintainer closes the gate.

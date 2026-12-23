@@ -104,7 +104,7 @@ Each result file carries the commit on which it was made.
 | RC-17 | Every part, module, key, staff role, external system and movement type has a row in the [breach analysis](breach-analysis.md), and every row that names a program has a measurement of this commit that does not exceed it |
 | RC-18 | Every movement type has the same proof class in [proofs](contracts/proofs.md) §13.2, in its module and in the delivered definitions |
 | RC-19 | Every sensitive action of [operations](modules/operations.md) §17 has a class, and the operation behind it refuses in a test with one signature less |
-| RC-20 | No author of one side of a check (`VER-123`) is author or reviewer of the other. The note of each merged step is complete, and each row `WIP` on `main` is named in one (`DLV-011`, `DLV-014`) |
+| RC-20 | No author of one side of a check (`VER-123`) is author or reviewer of the other. The note of each merged step is complete, and each row `WIP` on `plux3_cld` is named in one (`DLV-011`, `DLV-014`) |
 | RC-21 | Every operation with the caller `staff` is named by at least one permission, and every operation of a company, shop or partner by a row of a table `Right \| Allows \| Operations`. No row names an operation that does not exist (`STF-027`, `BUS-019`, `MER-016`) |
 | RC-22 | Every delivered role of [operations](modules/operations.md) §14 holds only defined permissions, no role holds a pair of §15, and each action of §17 can be signed by the holders of the roles that it needs |
 | RC-23 | Every page card names existing operations with the class or phone mark that the module gives them; every right of a page opens what the page reads; every operation for staff, companies, shops and partners stands on a card or in the list of operations without a page |

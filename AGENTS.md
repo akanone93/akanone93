@@ -25,7 +25,7 @@ The project is judged on two things: whether its claims are **provably true** �
 | Plux Studio | `studio/` | Bun, TypeScript, React | AGPL-3.0-only |
 | Contracts: JSON Schema, widget descriptors, FlatBuffers, conformance vectors | `schema/`, `proto/` | — | Apache-2.0 |
 | Enterprise edition (from P9) | `ee/` | — | Commercial |
-| Wallet system (separate product part, own rules in `wallet/AGENTS.md`) | `wallet/` | Go, Dart, TypeScript | Proprietary |
+| Wallet system (separate product part, own rules in `wallet/AGENTS.md`) | `wallet/` | Rust, Dart, TypeScript | Proprietary |
 
 Licensing per path is defined in [REUSE.toml](REUSE.toml) and [ADR-0022](docs/adr/0022-open-core-licensing.md). Product context, goals and non-goals: [product-context.md](docs/engineering/product-context.md).
 
