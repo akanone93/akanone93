@@ -625,6 +625,17 @@ function StyleColor(p: EditorProps) {
   );
 }
 
+const isMoney = (type: string): boolean => type.replace(/\?$/, "") === "money";
+
+/** A field of an object: an amount of money in it can be bound whole, as a property of that type can. */
+function FieldEditor(p: EditorProps) {
+  return isMoney(p.type) ? <BoundValueEditor {...p} /> : <ValueEditor {...p} />;
+}
+
+/**
+ * The fields of a value written as an object. An amount of money is one value to the compiler (SCH-010), so its own
+ * fields hold written values only.
+ */
 function ObjectEditor(p: EditorProps) {
   const bare = p.type.replace(/\?$/, "");
   const fields = fieldsOf(bare);
@@ -660,8 +671,9 @@ function ObjectEditor(p: EditorProps) {
           resetLabel={p.m.clearProp(f.name)}
           onReset={p.readOnly ? undefined : () => change(f.name, undefined)}
         >
-          <ValueEditor
+          <FieldEditor
             {...p}
+            literal={p.literal === true || isMoney(bare)}
             type={f.type}
             limits={"constraints" in f ? (f.constraints as PropDescriptor["constraints"]) : undefined}
             name={`${p.name}.${f.name}`}

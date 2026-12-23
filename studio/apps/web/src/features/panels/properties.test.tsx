@@ -255,6 +255,31 @@ describe("[STU-121] panels: editors", () => {
     expect(shown("Size", undefined).container.firstElementChild?.className).not.toContain("prop-text");
   });
 
+  test("an amount is bound whole: its fields take written values only, and one inside a cart line is bound too ([STU-062])", () => {
+    // The compiler reads money as one value (SCH-010): an expression in `amount` or `currency` is refused (E-A-w2-13).
+    const shown = (type: string, value: unknown) =>
+      render(
+        <BoundValueEditor
+          type={type}
+          name="v"
+          value={value}
+          mixed={false}
+          unit=""
+          readOnly={false}
+          sources={{ tokens: [], keys: [{ id: "k1", key: "home.title" }], check: undefined }}
+          m={m}
+          onChange={() => undefined}
+          onEnd={() => undefined}
+        />,
+      );
+    shown("money", { amount: "12.50", currency: "EUR" });
+    expect((screen.getByLabelText("v.amount") as HTMLInputElement).value).toBe("12.50");
+    expect(document.querySelectorAll("button.prop-mode")).toHaveLength(1);
+    cleanup();
+    shown("CartLine", { label: "Tea", amount: { $expr: "plugin.price" } });
+    expect((screen.getByLabelText("v.amount: PXL expression") as HTMLInputElement).value).toBe("plugin.price");
+  });
+
   test("a PXL expression opens the inline editor with the language service and reports its edits", async () => {
     const backend: PxlBackend = { pxl: async () => ({ type: "int", diagnostics: [] }) };
     const changes = editor({
