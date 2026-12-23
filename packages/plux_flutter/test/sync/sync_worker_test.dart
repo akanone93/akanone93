@@ -192,10 +192,10 @@ void main() {
         10,
         reason: 'nothing to go back to',
       );
-      await expectLater(
-        worker.activate(),
-        throwsStateError,
-        reason: 'nothing is staged',
+      expect(
+        (await worker.activate()).active,
+        10,
+        reason: 'nothing is staged, so nothing changes',
       );
     } finally {
       await worker.close();
@@ -489,10 +489,10 @@ void main() {
       () async {
         final p = await soon(worker.recordFailure());
         expect(p.active, isNull, reason: 'nothing is on trial');
-        await expectLater(
-          soon(worker.activate()),
-          throwsStateError,
-          reason: 'nothing is staged',
+        expect(
+          (await soon(worker.activate())).active,
+          isNull,
+          reason: 'nothing is staged, so nothing changes',
         );
         expect((await soon(worker.markHealthy())).staged, isNull);
         expect((await soon(worker.revert())).active, isNull);

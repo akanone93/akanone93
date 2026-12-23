@@ -11,7 +11,9 @@ import 'dart:isolate';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:plux_flutter/src/native/plux_native.dart';
 import 'package:plux_flutter/src/store/directory_sync.dart';
+import 'package:plux_flutter/src/store/metadata_state.dart';
 import 'package:plux_flutter/src/store/release_store.dart';
+import 'package:plux_flutter/src/verify/update_metadata.dart';
 
 import 'store_test_support.dart';
 
@@ -25,6 +27,21 @@ void _count(String root, int times) {
   for (var i = 0; i < times; i++) {
     store.exclusively(
       () => store.accept(store.pointer.highestAccepted + 1, '"$i"'),
+    );
+  }
+}
+
+/// Raises the control document's version floor by one [times] times.
+void _raise(String root, int times) {
+  final releases = ReleaseStore.open(root);
+  final store = MetadataStore(root, exclusively: releases.exclusively);
+  for (var i = 0; i < times; i++) {
+    store.update(
+      (latest) => latest.copyWith(
+        floor: latest.floor.raisedTo(
+          MetadataFloor(control: latest.floor.control + 1),
+        ),
+      ),
     );
   }
 }
@@ -57,13 +74,13 @@ void main() {
     var stored = open().pointer;
     expect(stored.active, 1);
     expect(stored.pinned, 1);
-    expect(stored.rejected, 2);
+    expect(stored.rejected, isNull);
     expect(stored.highestAccepted, 3);
 
     writeRelease(background, 3);
     stored = open().pointer;
     expect(stored.active, 1);
-    expect(stored.rejected, 2);
+    expect(stored.rejected, isNull);
     expect(stored.staged, 3);
     expect(background.pointer.active, 1);
     expect(checkComplete(root), 1);
@@ -94,6 +111,16 @@ void main() {
       for (var i = 0; i < isolates; i++) Isolate.run(() => _count(path, times)),
     ]);
     expect(open().pointer.highestAccepted, isolates * times);
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test('isolates that raise a metadata version at the same time lose no '
+      'version [SEC-050] [SYN-014]', () async {
+    const isolates = 4, times = 50;
+    final path = root;
+    await Future.wait([
+      for (var i = 0; i < isolates; i++) Isolate.run(() => _raise(path, times)),
+    ]);
+    expect(MetadataStore(root).read().floor.control, isolates * times);
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('a change that crashes at a durable step lets the next store change the pointer [SYN-014] [SYN-005]', () {

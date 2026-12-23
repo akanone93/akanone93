@@ -123,8 +123,9 @@ final class MetadataSync {
     }
     if (ref.environmentId.isNotEmpty &&
         ref.environmentId != state.environmentId) {
-      state = state.copyWith(environmentId: ref.environmentId);
-      store.write(state);
+      state = store.update(
+        (latest) => latest.copyWith(environmentId: ref.environmentId),
+      );
     }
     if (state.environmentId.isEmpty) {
       throw const PluxException(
@@ -178,9 +179,8 @@ final class MetadataSync {
       );
       return (await verifier.timestamp(bytes)).version;
     });
-    final latest = store.read();
-    store.write(
-      latest.copyWith(
+    store.update(
+      (latest) => latest.copyWith(
         floor: latest.floor.raisedTo(MetadataFloor(timestamp: version)),
       ),
     );
@@ -209,9 +209,8 @@ final class MetadataSync {
   /// Records that control document [version] has been verified and read,
   /// so that nothing older is accepted later (`PLX-3102`).
   void commitControl(int version) {
-    final latest = store.read();
-    store.write(
-      latest.copyWith(
+    store.update(
+      (latest) => latest.copyWith(
         floor: latest.floor.raisedTo(MetadataFloor(control: version)),
       ),
     );
@@ -231,8 +230,9 @@ final class MetadataSync {
   /// that nothing older is accepted later (SEC-050). The state is read
   /// again: a control document may have raised its own floor meanwhile.
   void commit(MetadataTrust trust) {
-    final latest = store.read();
-    store.write(latest.copyWith(floor: latest.floor.raisedTo(trust._floor)));
+    store.update(
+      (latest) => latest.copyWith(floor: latest.floor.raisedTo(trust._floor)),
+    );
   }
 
   /// Runs [action] under the trusted root, first following the root chain
@@ -305,19 +305,21 @@ final class MetadataSync {
       );
     }
     final root = await rootChain(from.root, answer.roots, now);
-    final latest = store.read();
-    if (_versionOf(latest.root) > root.version) {
-      // The chain was followed further while this answer was on its way.
-      return _Trusted(await loadRoot(latest.root!), latest);
-    }
-    final next = latest.copyWith(
-      root: answer.roots.isEmpty ? null : answer.roots.last,
-      keyEnvironments: {
-        for (final k in answer.keys) k.keyId: k.environmentType,
-      },
-    );
-    store.write(next);
-    return _Trusted(root, next);
+    var followedFurther = false;
+    final next = store.update((latest) {
+      if (_versionOf(latest.root) > root.version) {
+        // The chain was followed further while this answer was on its way.
+        followedFurther = true;
+        return latest;
+      }
+      return latest.copyWith(
+        root: answer.roots.isEmpty ? null : answer.roots.last,
+        keyEnvironments: {
+          for (final k in answer.keys) k.keyId: k.environmentType,
+        },
+      );
+    });
+    return _Trusted(followedFurther ? await loadRoot(next.root!) : root, next);
   }
 
   /// Puts the pins of the root in use into force when it carries pins for
@@ -327,14 +329,16 @@ final class MetadataSync {
   _Trusted _withPins(_Trusted t) {
     final list = t.root.pins[host];
     if (list == null) return t;
-    final latest = store.read();
-    if (t.root.version <= latest.pinsVersion) return t;
+    if (t.root.version <= store.read().pinsVersion) return t;
     final set = pins;
     if (set != null && t.root.version > set.version) {
       set.replace(list, version: t.root.version);
     }
-    final next = latest.copyWith(pins: list, pinsVersion: t.root.version);
-    store.write(next);
+    final next = store.update(
+      (latest) => t.root.version <= latest.pinsVersion
+          ? latest
+          : latest.copyWith(pins: list, pinsVersion: t.root.version),
+    );
     return _Trusted(t.root, next);
   }
 

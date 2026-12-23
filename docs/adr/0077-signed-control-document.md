@@ -109,12 +109,14 @@ the order, a release above the named one and up to `withdrawn_through` is withdr
   embeds (`SYN-007`), as long as the device has a release to stay on. A new installation with none,
   and a device that runs a withdrawn release and cannot go back, still take what the channel offers;
 - a release above `withdrawn_through` is installed as usual, and a renewal does not take it away;
-- a mandatory update that names a withdrawn release does not hold the app back while the order
-  stands.
+- a mandatory update to a release up to the last withdrawn one does not hold the app back while the
+  order stands, since the channel need not offer such a release to every device;
+- a release staged before the order was followed is dropped at the next launch, not activated;
+- once the order is withdrawn, the releases it withdrew are installed again as the channel offers
+  them; the device does not mark them as rejected.
 
 Holding back continues past the document's expiry, like the kill switches (fail closed). Going back
-is ordered only by a fresh document, as before.
-A stored document that cannot be read may have carried an order, so later releases are held back
+is ordered only by a fresh document, as before. A stored document that cannot be read may have carried an order, so later releases are held back
 until a check has replaced it.
 
 Giving the same order again after a newer release reached the channel changes `withdrawn_through`,

@@ -1916,9 +1916,13 @@ final class PluxRuntime with WidgetsBindingObserver {
   MandatoryUpdate? _pendingUpdate(ControlSnapshot snapshot) {
     final update = snapshot.mandatory;
     if (update == null || !_clock().isBefore(snapshot.expiresAt)) return null;
-    // A release a rollback withdraws is not installed, so waiting for it
-    // would keep the pages off the screen until the order is withdrawn.
-    if (snapshot.rollback?.withdraws(update.releaseSequence) ?? false) {
+    // While a rollback stands, the channel need not offer any release up to
+    // the last one it withdraws, so waiting for one of those could keep the
+    // pages off the screen until the order is withdrawn.
+    final rollback = snapshot.rollback;
+    if (rollback != null &&
+        (rollback.withdraws(update.releaseSequence) ||
+            update.releaseSequence <= rollback.releaseSequence)) {
       return null;
     }
     final have = active.value?.sequence;
@@ -1946,6 +1950,7 @@ final class PluxRuntime with WidgetsBindingObserver {
   Future<void> _fulfilUpdate() async {
     if (_fulfilling || _disposed) return;
     _fulfilling = true;
+    final before = active.value?.sequence;
     try {
       final r = await sync();
       if (r.outcome == SyncOutcome.staged || _reopen().staged != null) {
@@ -1954,7 +1959,9 @@ final class PluxRuntime with WidgetsBindingObserver {
     } finally {
       _fulfilling = false;
     }
-    _refreshControl();
+    // Only a release that arrived is a reason to look for the next one now;
+    // otherwise this would ask the server again and again without a pause.
+    if (active.value?.sequence != before) _refreshControl();
   }
 
   /// Syncs now (SYN-002); a running sync is joined, and [SyncRun.progress]
@@ -2082,10 +2089,11 @@ final class PluxRuntime with WidgetsBindingObserver {
 
   Future<void> _activate() async {
     if (_reopen().staged == null) return;
+    final before = active.value?.sequence;
     await _worker.activate();
     await _load();
     final seq = active.value?.sequence;
-    if (seq != null) _emit(SyncActivated(seq));
+    if (seq != null && seq != before) _emit(SyncActivated(seq));
   }
 
   /// Pairs this app with the dev session of [pairing], a scanned link or a

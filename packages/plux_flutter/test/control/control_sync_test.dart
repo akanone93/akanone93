@@ -291,7 +291,7 @@ void main() {
       expect(outcome.rolledBackTo, 1);
       expect(outcome.error, isNull);
       expect(releases.pointer.active, 1);
-      expect(releases.pointer.rejected, 2);
+      expect(releases.pointer.rejected, isNull);
 
       // The same document is not acted on again.
       retain(3);
@@ -368,6 +368,32 @@ void main() {
       expect(releases.pointer.active, 2);
     });
 
+    test('a rollback that failed for want of space leaves the release to go '
+        'back to in place, and reports it [REL-060] [SYN-012]', () async {
+      retain(1);
+      retain(2);
+      await publish(2, rollback: rollbackTo(1, through: 3));
+      Directory('${dir.path}/state.tmp').createSync();
+      final check = sync();
+      final failed = await check.check();
+      expect((failed.rolledBackTo, releases.pointer.active), (null, 2));
+      expect(failed.snapshot!.version, 2);
+      expect(failed.error, isNotNull);
+      expect(check.holdsBack(3), isTrue, reason: '1 would be lost for it');
+
+      Directory('${dir.path}/state.tmp').deleteSync();
+      expect((await check.check()).rolledBackTo, 1);
+    });
+
+    test('a document that cannot be kept is in force all the same '
+        '[SYN-060]', () async {
+      Directory('${dir.path}/control-document.tmp').createSync();
+      await publish(2, rollback: rollbackTo(1, through: 2));
+      final outcome = await sync().check();
+      expect(outcome.snapshot!.version, 2);
+      expect(outcome.error!.code, PluxErrorCode.syncFailed);
+    });
+
     test('a device that cannot go back takes what the channel offers, and '
         'keeps it [REL-060] [REL-006]', () async {
       retain(2);
@@ -393,7 +419,7 @@ void main() {
       expect(check.holdsBack(2), isFalse);
     });
 
-    test('a release the device no longer holds is refused, once '
+    test('a release the device no longer holds is refused, at every check '
         '[REL-060]', () async {
       retain(2);
       await publish(2, rollback: rollbackTo(1, through: 2));
@@ -402,7 +428,9 @@ void main() {
       expect(outcome.rolledBackTo, isNull);
       expect(outcome.error!.code, PluxErrorCode.rollbackRejected);
       expect(releases.pointer.active, 2);
-      expect((await check.check()).error, isNull);
+      final again = await check.check();
+      expect(again.fresh, isFalse, reason: 'the runtime reports it once');
+      expect(again.error!.code, PluxErrorCode.rollbackRejected);
     });
 
     test('the release already active needs no rollback [REL-060]', () async {

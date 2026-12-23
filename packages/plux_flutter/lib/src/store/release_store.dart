@@ -285,29 +285,29 @@ final class ReleaseStore {
   });
 
   /// Makes the retained earlier release [sequence] the active one, as the
-  /// signed control document orders (REL-060, ADR-0004 Revision): the
-  /// release it replaces is the rejected one, so the manifest naming it is
-  /// ignored until a higher sequence arrives, as after a revert. Returns
-  /// false, changing nothing, when [sequence] is the active release or is
-  /// not retained with its record.
+  /// signed control document orders (REL-060, ADR-0004 Revision). The
+  /// release it replaces is not marked as rejected, as a revert does: the
+  /// order holds it back, and it may come again once the order is withdrawn.
+  /// Returns false, changing nothing, when [sequence] is the active release
+  /// or is not retained with its record.
   bool rollbackTo(int sequence) => exclusively(() {
     final p = _pointer;
-    if (p.active == sequence ||
-        !p.kept.contains(sequence) ||
-        record(sequence) == null) {
-      return false;
-    }
+    if (p.active == sequence || !retains(sequence)) return false;
     writePointer(
       StorePointer(
         active: sequence,
         pinned: sequence,
-        rejected: p.active,
+        rejected: p.rejected,
         highestAccepted: p.highestAccepted,
         etag: '',
       ),
     );
     return true;
   });
+
+  /// Whether [sequence] is kept with its record, so the device can run it.
+  bool retains(int sequence) =>
+      _pointer.kept.contains(sequence) && record(sequence) != null;
 
   /// Drops the staged release, which a forced rollback withdrew before it was
   /// activated (REL-060). The manifest is asked for in full next time, so the

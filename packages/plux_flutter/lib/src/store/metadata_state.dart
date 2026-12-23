@@ -109,12 +109,22 @@ final class MetadataState {
   }
 }
 
+/// Runs a change while no other isolate makes one.
+typedef Exclusively = T Function<T>(T Function() change);
+
 /// The file the state is kept in, in the release store's directory.
 final class MetadataStore {
-  /// Keeps the state in [directory] (the release store's root).
-  MetadataStore(String directory) : _path = '$directory/metadata';
+  /// Keeps the state in [directory] (the release store's root). [exclusively]
+  /// is the release store's: background sync and a control check change the
+  /// state from two isolates. Only a store that is just read goes without.
+  MetadataStore(String directory, {Exclusively exclusively = _alone})
+    : _path = '$directory/metadata',
+      _exclusively = exclusively; // ignore: prefer_initializing_formals
+
+  static T _alone<T>(T Function() change) => change();
 
   final String _path;
+  final Exclusively _exclusively;
 
   /// The stored state, or the empty one.
   MetadataState read() {
@@ -123,6 +133,17 @@ final class MetadataStore {
         ? MetadataState.decode(f.readAsBytesSync())
         : const MetadataState();
   }
+
+  /// Replaces the state with what [change] makes of the one stored now, and
+  /// returns it. Nothing another isolate wrote meanwhile is lost: a version
+  /// floor that went back would let a replayed document in (SEC-050).
+  MetadataState update(MetadataState Function(MetadataState latest) change) =>
+      _exclusively(() {
+        final latest = read();
+        final next = change(latest);
+        if (!identical(next, latest)) write(next);
+        return next;
+      });
 
   /// Replaces the state atomically: write `metadata.tmp`, `fsync`, rename.
   void write(MetadataState state) {

@@ -12,6 +12,8 @@
 /// closed for switches only, and the app keeps working.
 library;
 
+import 'dart:io';
+
 import 'package:plux_flutter/src/control/control_reader.dart';
 import 'package:plux_flutter/src/control/control_snapshot.dart';
 import 'package:plux_flutter/src/errors/plux_exception.dart';
@@ -116,8 +118,8 @@ final class ControlSync {
     final order = this.order;
     return active != null &&
         order != null &&
-        !order.withdraws(active) &&
-        order.withdraws(sequence);
+        order.withdraws(sequence) &&
+        (!order.withdraws(active) || releases.retains(order.releaseSequence));
   }
 
   /// Checks the server once. Never throws: a failure is in the outcome,
@@ -142,25 +144,41 @@ final class ControlSync {
         ifNoneMatch: held?.etag ?? '',
       );
       if (!res.notModified) {
-        current = await _accept(device, res);
+        final next = await _verified(device, res);
+        // In force even when it cannot be kept: a full disk must not leave a
+        // switched-off part running. The next check fetches it again.
+        current = next;
+        _keep(next);
       }
     } on PluxException catch (e) {
       error = e;
+    } on FileSystemException catch (e) {
+      error = _notStored(e);
     } on ApiError {
       // Offline or refused by the network: the document held stays.
     }
     return _outcome(current, held, error);
   }
 
-  /// Verifies and reads the file of [res], and keeps it.
-  Future<StoredControl> _accept(DeviceToken device, ControlResponse res) async {
+  /// Verifies and reads the file of [res].
+  Future<StoredControl> _verified(
+    DeviceToken device,
+    ControlResponse res,
+  ) async {
     final envelope = await metadata.verifyControl(device, res.signed!, channel);
     final snapshot = readControlDocument(envelope, limits);
-    metadata.commitControl(snapshot.version);
-    final next = StoredControl(etag: res.etag, snapshot: snapshot);
-    documents.write(next);
-    return next;
+    return StoredControl(etag: res.etag, snapshot: snapshot);
   }
+
+  void _keep(StoredControl next) {
+    metadata.commitControl(next.snapshot.version);
+    documents.write(next);
+  }
+
+  PluxException _notStored(FileSystemException e) => PluxException(
+    PluxErrorCode.syncFailed,
+    'the control document could not be kept or followed: ${e.message}',
+  );
 
   ControlOutcome _outcome(
     StoredControl? current,
@@ -178,11 +196,13 @@ final class ControlSync {
       try {
         if (_follow(order)) {
           rolledBackTo = order.releaseSequence;
-        } else if (fresh && _stranded(order)) {
+        } else if (_stranded(order)) {
           failure ??= _notRetained(order);
         }
       } on PluxException catch (e) {
         failure ??= e;
+      } on FileSystemException catch (e) {
+        failure ??= _notStored(e);
       }
     }
     return ControlOutcome(

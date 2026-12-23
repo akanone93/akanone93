@@ -206,7 +206,7 @@ final class SyncEngine {
     objects = DeviceObjectAccess(api: api, auth: _auth);
     _metadata = MetadataSync(
       api: api,
-      store: MetadataStore(store.root),
+      store: MetadataStore(store.root, exclusively: store.exclusively),
       keys: config.keys,
       embeddedRoot: config.rootDocument,
       host: api.endpoint.host,
@@ -292,6 +292,16 @@ final class SyncEngine {
   /// Whether a forced rollback keeps the release [sequence] off this device
   /// (REL-060).
   bool holdsBack(int sequence) => _control.holdsBack(sequence);
+
+  /// Activates the staged release, or drops it when the rollback in force
+  /// withdraws it: the device may have stopped between keeping the order and
+  /// following it (REL-060). Does nothing when nothing is staged, since a
+  /// control check may have dropped it.
+  void activate() => store.exclusively(() {
+    final staged = store.pointer.staged;
+    if (staged == null) return;
+    holdsBack(staged) ? store.unstage() : store.activate();
+  });
 
   /// Syncs once, reporting [SyncEvent]s to [emit]. Never throws: a failure
   /// is a [SyncResult] with [SyncOutcome.failed], and the active release

@@ -399,6 +399,70 @@ void main() {
       expect(rt().active.value!.sequence, 10);
     });
 
+    testWidgets('an update the channel no longer offers, since a rollback '
+        'withdraws what came after it, holds nothing back; once the order is '
+        'withdrawn it is installed [REL-070] [REL-060]', (tester) async {
+      await tester.runAsync(() async {
+        server.release = FakeRelease(9, demo, {'loans': loans});
+        await start();
+      });
+      await tester.pumpWidget(view);
+      server.release = FakeRelease(11, demo, {'loans': loans});
+      fbs.MandatoryUpdateObjectBuilder mandatory() =>
+          fbs.MandatoryUpdateObjectBuilder(
+            releaseId: 'rel-10',
+            releaseSequence: 10,
+            messageKey: 'update.now',
+          );
+      await publish(
+        1,
+        mandatory: mandatory(),
+        rollback: rollbackTo(10, through: 11),
+      );
+      await check(tester);
+      expect(find.text('page result of 9'), findsOneWidget);
+      expect(find.byType(PluxDefaultUpdateScreen), findsNothing);
+      expect(rt().active.value!.sequence, 9);
+
+      await publish(2, mandatory: mandatory());
+      await tester.runAsync(() => rt().checkControl());
+      await settle(tester, () => rt().active.value?.sequence == 11);
+      await settle(
+        tester,
+        () => find.text('page result of 11').evaluate().isNotEmpty,
+      );
+    });
+
+    testWidgets('a release that was rolled back is installed again once the '
+        'order is withdrawn [REL-060] [REL-070]', (tester) async {
+      await tester.runAsync(() async {
+        server.release = FakeRelease(10, demo, {'loans': loans});
+        await start();
+        server.release = FakeRelease(11, demo, {'loans': loans});
+        await rt().sync();
+      });
+      await tester.pumpWidget(view);
+      await settle(tester, () => rt().active.value?.sequence == 11);
+      fbs.MandatoryUpdateObjectBuilder mandatory() =>
+          fbs.MandatoryUpdateObjectBuilder(
+            releaseId: 'rel-11',
+            releaseSequence: 11,
+            messageKey: 'update.now',
+          );
+      await publish(
+        1,
+        mandatory: mandatory(),
+        rollback: rollbackTo(10, through: 11),
+      );
+      await check(tester);
+      await settle(tester, () => rt().active.value?.sequence == 10);
+      expect(find.byType(PluxDefaultUpdateScreen), findsNothing);
+
+      await publish(2, mandatory: mandatory());
+      await tester.runAsync(() => rt().checkControl());
+      await settle(tester, () => rt().active.value?.sequence == 11);
+    });
+
     testWidgets('an update already satisfied holds nothing back [REL-070]', (
       tester,
     ) async {

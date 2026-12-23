@@ -231,4 +231,17 @@ void main() {
     expect(fix.outcome, SyncOutcome.staged, reason: '${fix.error}');
     expect(e.store.pointer.staged, 13);
   });
+
+  test('a withdrawn release that is staged, because the app stopped before it '
+      'followed the order, is dropped instead of activated [REL-060] '
+      '[QA-009]', () async {
+    await ordered();
+    final before = engine();
+    before.store.writePointer(before.store.pointer.copyWith(staged: 12));
+
+    final e = engine()..activate();
+    expect((e.store.pointer.active, e.store.pointer.staged), (10, null));
+    e.activate();
+    expect(e.store.pointer.active, 10, reason: 'nothing is staged');
+  });
 }

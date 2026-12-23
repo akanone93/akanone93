@@ -838,7 +838,7 @@ Future<void> _main((SyncWorkerConfig, SendPort) args) async {
         track(_serve(reply, engine.checkControl));
       case _Pointer(:final reply, :final op):
         _replyPointer(reply, store, switch (op) {
-          _PointerOp.activate => store.activate,
+          _PointerOp.activate => engine.activate,
           _PointerOp.beginLaunch => store.beginLaunch,
           _PointerOp.markHealthy => store.markHealthy,
           _PointerOp.recordFailure => store.recordFailure,
