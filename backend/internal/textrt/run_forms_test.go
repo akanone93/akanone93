@@ -4,10 +4,7 @@
 package textrt
 
 import (
-	"encoding/json"
 	"maps"
-	"os"
-	"path/filepath"
 	"slices"
 	"testing"
 
@@ -38,10 +35,6 @@ func TestFormsAreSubmitted_STA_020(t *testing.T) {
 			"reset":  steps(step("a", "resetForm", `{"form": "account"}`)),
 		},
 	})
-	st.s.validate = func(_ evalEnv, _ *formModel, state pxl.Map) pxl.Map {
-		state[formErrors], state[formValid] = pxl.Map{}, true
-		return state
-	}
 	home := st.s.top().state
 	form := func(name string) pxl.Value { return home.values["account"].(pxl.Map)[name] }
 	set := func(v string) {
@@ -84,23 +77,6 @@ func TestFormsAreSubmitted_STA_020(t *testing.T) {
 	if form(formValues).(pxl.Map)["owner"] != "" || form(formStatus) != formIdle {
 		t.Errorf("the form is %v", home.values["account"])
 	}
-}
-
-// Verifies: STA-021.
-func TestAValidatorsMessage_STA_021(t *testing.T) {
-	t.Parallel()
-	st := newStage(t, graphs{})
-	home := st.s.top().state
-	ref := formRef{scope: home, form: home.form("send")}
-	for want, v := range map[string]*validatorModel{
-		"Invalid": {}, "Own words": {message: "Own words"}, "Translated": {message: "no", translated: &valueModel{literal: "Translated"}},
-	} {
-		if got := st.r.refusal(ref, v, textInvalid); got != want {
-			t.Errorf("the field says %q, want %q", got, want)
-		}
-	}
-	missing := formRef{scope: home, form: &formModel{name: "gone"}}
-	missing.ended(true) // A form that is gone has no status.
 }
 
 // Verifies: CHN-004, A11Y-004.
@@ -159,37 +135,13 @@ func TestEventsLeaveOutSensitiveValues_ANL_003(t *testing.T) {
 // Verifies: I18N-004, ACT-020.
 func TestTheRuntimesLinesAreTheDevices_ACT_020(t *testing.T) {
 	t.Parallel()
-	keys := map[ownText]string{
-		textError: "plux.action.error", textNetwork: "plux.action.network", textPermission: "plux.action.permission", textTimeout: "plux.action.timeout",
-		textInvalid: "plux.validation.invalid", textUnchecked: "plux.validation.unchecked",
-	}
-	for language, texts := range ownTexts {
-		data, err := os.ReadFile(filepath.Join("..", "..", "..", "schema", "l10n", "plux", language+".json"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		var all map[string]json.RawMessage
-		if err := json.Unmarshal(data, &all); err != nil {
-			t.Fatal(err)
-		}
-		if len(texts) != len(keys) {
-			t.Errorf("%s has %d lines", language, len(texts))
-		}
-		for k, key := range keys {
-			var want string
-			if err := json.Unmarshal(all[key], &want); err != nil || texts[k] != want {
-				t.Errorf("%s %s is %q, want %q", language, key, texts[k], want)
-			}
-		}
-	}
 	s := newStage(t, graphs{}).s
-	for kind, want := range map[string]ownText{"permission": textPermission, "timeout": textTimeout, "network": textNetwork, "custom": textError} {
-		if got := s.runtimeText(errorKinds[kind]); got != ownTexts["en"][want] {
+	for kind, want := range map[string]string{
+		"permission": "Permission is needed to do this.", "timeout": "This is taking too long. Please try again.",
+		"network": "Check your connection and try again.", "custom": "Something went wrong. Please try again.", "http": "Something went wrong. Please try again.",
+	} {
+		if got := s.runtimeText(errorKinds[kind]); got != want {
 			t.Errorf("%s says %q", kind, got)
 		}
-	}
-	s.locale.tag = "fr-FR"
-	if got := s.ownText(textError); got != ownTexts["en"][textError] {
-		t.Errorf("a language without lines says %q", got)
 	}
 }

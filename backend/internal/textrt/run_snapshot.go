@@ -82,7 +82,9 @@ type savedInstanceRef struct {
 }
 
 type savedRoot struct {
-	Name   string   `json:"name"`
+	Name string `json:"name"`
+	// Form is set for the root of a FormScope, which stands for a form.
+	Form   string   `json:"form,omitempty"`
 	Value  any      `json:"value"`
 	Hidden []string `json:"hidden,omitempty"`
 }
@@ -274,6 +276,10 @@ func (r *graphRunner) saveEnv(x *run) savedEnv {
 
 func saveRoot(e *rootValue) savedRoot {
 	out := savedRoot{Name: e.name}
+	if e.alias != nil {
+		out.Form = e.alias.form
+		return out
+	}
 	for _, name := range sortedKeys(e.sensitive) {
 		if e.sensitive[name] {
 			out.Hidden = append(out.Hidden, name)
@@ -693,7 +699,7 @@ func (r *graphRunner) loadHandled(x *run, saved *savedHandledRun) error {
 		return errSnapshot("a run handles an error that does not exist")
 	}
 	x.handles = &handledFailure{
-		failure: &failure{kind: kind, code: code, message: saved.Message, own: saved.Own, status: saved.Status, messageKey: saved.Key}, owner: saved.Owner,
+		failure: &runFailure{kind: kind, code: code, message: saved.Message, own: saved.Own, status: saved.Status, messageKey: saved.Key}, owner: saved.Owner,
 	}
 	if saved.Page != nil {
 		if *saved.Page < 0 || *saved.Page >= len(r.session.pages) {
@@ -753,6 +759,13 @@ func (r *graphRunner) loadEnv(x *run, saved savedEnv) error {
 		x.env = st.view()
 	}
 	for _, root := range slices.Backward(saved.Roots) {
+		if root.Form != "" {
+			before := x.env.extra
+			if x.env = x.env.withForm(root.Form); x.env.extra == before {
+				return errSnapshot("a run names a form the release does not have")
+			}
+			continue
+		}
 		e, err := r.loadRoot(root)
 		if err != nil {
 			return err

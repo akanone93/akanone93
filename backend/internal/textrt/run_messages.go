@@ -5,7 +5,6 @@ package textrt
 
 import (
 	"context"
-	"strings"
 
 	"github.com/nightCode42/plux3/backend/internal/bundle/fbs"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -72,59 +71,13 @@ func secretEntry(env evalEnv, v *valueModel, name string) bool {
 	return true
 }
 
-// ownText names a text of the runtime itself.
-type ownText int
-
-const (
-	textError ownText = iota
-	textNetwork
-	textPermission
-	textTimeout
-	textInvalid
-	textUnchecked
-)
-
-// ownTexts are the runtime's own lines by language (I18N-004). They are the
-// device's, from schema/l10n/plux.
-var ownTexts = map[string]map[ownText]string{
-	"en": {
-		textError:      "Something went wrong. Please try again.",
-		textNetwork:    "Check your connection and try again.",
-		textPermission: "Permission is needed to do this.",
-		textTimeout:    "This is taking too long. Please try again.",
-		textInvalid:    "Invalid",
-		textUnchecked:  "Could not be checked",
-	},
-	"am": {
-		textError:      "የሆነ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።",
-		textNetwork:    "ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።",
-		textPermission: "ይህን ለማድረግ ፈቃድ ያስፈልጋል።",
-		textTimeout:    "ይህ በጣም ረጅም ጊዜ እየወሰደ ነው። እባክዎ እንደገና ይሞክሩ።",
-		textInvalid:    "ልክ ያልሆነ",
-		textUnchecked:  "ማረጋገጥ አልተቻለም",
-	},
-}
-
-// ownText is a text of the runtime in the session's language, else English.
-func (s *Session) ownText(t ownText) string {
-	language, _, _ := strings.Cut(s.locale.tag, "-")
-	texts, ok := ownTexts[language]
-	if !ok {
-		texts = ownTexts[fallbackLocale]
-	}
-	return texts[t]
-}
-
-// runtimeText is what a person sees of an error no handler took.
+// runtimeText is what a person sees of an error no handler took: the line a
+// device shows (RT-021).
 func (s *Session) runtimeText(k fbs.ErrorKind) string {
 	switch k {
-	case fbs.ErrorKindNetwork:
-		return s.ownText(textNetwork)
-	case fbs.ErrorKindTimeout:
-		return s.ownText(textTimeout)
-	case fbs.ErrorKindPermission:
-		return s.ownText(textPermission)
+	case fbs.ErrorKindNetwork, fbs.ErrorKindTimeout, fbs.ErrorKindPermission:
+		return s.deviceText("plux.action." + kindName(k))
 	default:
-		return s.ownText(textError)
+		return s.deviceText("plux.action.error")
 	}
 }

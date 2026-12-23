@@ -58,7 +58,9 @@ func (s *Session) sendAppLink(ctx context.Context) {
 		e := failureOf(err)
 		s.report(e.report(nil))
 		s.addNotice(s.runtimeText(e.kind), false)
+		return
 	}
+	s.addNotice(s.text(textLinkSent), false)
 }
 
 // navigationMode is a member of NavigationMode.
@@ -306,7 +308,7 @@ func (r *graphRunner) admitted(ctx context.Context, d destination) (destination,
 	}
 }
 
-func (r *graphRunner) refuse(p *pageModel, why *failure) *refusal {
+func (r *graphRunner) refuse(p *pageModel, why *runFailure) *refusal {
 	why.message = "route " + p.route + ": " + why.message
 	r.session.report(why.report(map[string]string{"route": p.route, "plugin": p.plugin.key}))
 	return &refusal{target: p}
@@ -315,7 +317,7 @@ func (r *graphRunner) refuse(p *pageModel, why *failure) *refusal {
 // guard runs the guards of a page in their order over its parameters and its
 // initial state. It gives the destination of a redirect, nil when the page
 // may open. A guard that fails or decides nothing refuses it.
-func (r *graphRunner) guard(ctx context.Context, d destination, typed pxl.Map) (*destination, *failure) {
+func (r *graphRunner) guard(ctx context.Context, d destination, typed pxl.Map) (*destination, *runFailure) {
 	p := d.page
 	if len(p.guards) == 0 {
 		return nil, nil
@@ -349,7 +351,7 @@ func (r *graphRunner) guard(ctx context.Context, d destination, typed pxl.Map) (
 }
 
 // verdict reads a GuardResult: nothing when it allows the page.
-func (r *graphRunner) verdict(end pathEnd) (*destination, *failure) {
+func (r *graphRunner) verdict(end pathEnd) (*destination, *runFailure) {
 	v, _ := end.value.(pxl.Map)
 	switch enumMember("GuardDecision", v["decision"]) {
 	case "allow":
@@ -558,7 +560,7 @@ func runPresent(ctx context.Context, c *actionCall) (actionResult, error) {
 	}
 	r := at.runner
 	if !r.present(at.run.page) {
-		return actionResult{}, &failure{kind: fbs.ErrorKindCancelled, code: plxerr.NavigationRefused, message: "the page that started the run is gone"}
+		return actionResult{}, &runFailure{kind: fbs.ErrorKindCancelled, code: plxerr.NavigationRefused, message: "the page that started the run is gone"}
 	}
 	d, err := r.destinationOf(c)
 	if err != nil {

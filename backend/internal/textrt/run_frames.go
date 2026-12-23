@@ -149,7 +149,7 @@ func newRecords(g *graphModel) *stepRecords {
 	return out
 }
 
-func (s *stepRecords) set(id string, output pxl.Value, sensitive bool, e *failure) {
+func (s *stepRecords) set(id string, output pxl.Value, sensitive bool, e *runFailure) {
 	record := pxl.Map{"output": output, "error": nil}
 	if e != nil {
 		record["error"] = e.value()
@@ -299,7 +299,7 @@ type pathEnd struct {
 	// value is the result of `stop`.
 	value     pxl.Value
 	sensitive bool
-	err       *failure
+	err       *runFailure
 	step      string
 	// fatal is a bound: it ends the run whatever onError says (ACT-005).
 	fatal bool
@@ -350,7 +350,7 @@ func (r *graphRunner) move(ctx context.Context, x *run) {
 
 // bound counts a step against the bounds of the run (ACT-005) and of the
 // reply (`ussd.stepsPerKeypress`).
-func (r *graphRunner) bound(x *run) *failure {
+func (r *graphRunner) bound(x *run) *runFailure {
 	set := r.session.rel.limits
 	perRun, perReply := set.Get(limits.ActionStepsPerRun), set.Get(limits.UssdStepsPerKeypress)
 	switch {

@@ -366,6 +366,9 @@ const (
 	// ShortCodeConfirmed: an installation administrator recorded the
 	// operator's confirmation in place of a dial.
 	ShortCodeConfirmed Action = "ussd.short_code_confirmed"
+	// ShortCodeProven is a dial with the one-time number that arrived through
+	// the code's own connection (USSD-012).
+	ShortCodeProven Action = "ussd.short_code_proven"
 	// ShortCodeApproved and ShortCodeRefused: an installation administrator
 	// decided on a proven short code.
 	ShortCodeApproved Action = "ussd.short_code_approved"
@@ -560,7 +563,8 @@ var actions = sorted(
 	ExperimentStarted, ExperimentStopped, ExperimentPromoted, ExperimentHoldoutChanged,
 	ApprovalPolicySet, ApprovalPolicyDeleted, ApprovalRequested, ApprovalApproved, ApprovalRejected, ApprovalUsed,
 	BreakGlassInvoked, BreakGlassReviewed, BreakGlassOverdue, FreezeSet, FreezeDeleted, ComplianceReportCreated,
-	ShortCodeRegistered, ShortCodeReleased, ShortCodeProofStarted, ShortCodeConfirmed, ShortCodeApproved, ShortCodeRefused,
+	ShortCodeRegistered, ShortCodeReleased, ShortCodeProofStarted, ShortCodeConfirmed, ShortCodeProven,
+	ShortCodeApproved, ShortCodeRefused,
 	ShortCodeRoutesSet, USSDSettingsSet,
 	DevSessionCreated, DevSessionPaired, DevSessionEnded, DevSessionCommandSent, DevSessionPatched,
 	DevSessionJoined, DevPhoneSignedIn, DevPhoneRevoked,

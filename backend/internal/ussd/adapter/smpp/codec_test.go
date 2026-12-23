@@ -8,11 +8,13 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
+	"net"
 	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter/profile"
+	"github.com/nightCode42/plux3/backend/internal/ussd/gsm7"
 )
 
 // golden pairs each PDU with its bytes: length, command, status, sequence,
@@ -179,15 +181,15 @@ func FuzzDecode(f *testing.F) {
 func TestGSM7(t *testing.T) {
 	t.Parallel()
 	for _, text := range []string{"", "@", "Balance: 5€ [ok] {~|^\\}\f", "1234567", "12345678", "123456\r", "ÄÖÑÜ§¿äöñüà Δ"} {
-		septets, ok := gsm7Encode(text)
-		if !ok || gsm7Decode(septets) != text {
+		septets, ok := gsm7.Encode(text)
+		if !ok || gsm7.Decode(septets) != text {
 			t.Errorf("%q does not survive", text)
 		}
-		if got := gsm7Decode(unpack(pack(septets, 0))); strings.TrimSuffix(got, "\r") != strings.TrimSuffix(text, "\r") {
+		if got := gsm7.Decode(unpack(pack(septets, 0))); strings.TrimSuffix(got, "\r") != strings.TrimSuffix(text, "\r") {
 			t.Errorf("%q packed came back as %q", text, got)
 		}
 	}
-	if _, ok := gsm7Encode("ሰላም"); ok {
+	if _, ok := gsm7.Encode("ሰላም"); ok {
 		t.Error("Ethiopic was taken as GSM-7")
 	}
 	// "hello" packed, as GSM 03.38 gives it.
@@ -224,11 +226,12 @@ func TestParamsFromProfile(t *testing.T) {
 
 func TestParams_check(t *testing.T) {
 	t.Parallel()
-	good := Params{Host: "h", Port: 1, SystemID: "s", BindMode: BindModeTransceiver, SessionBy: SessionByITS}
+	good := Params{Dial: (&net.Dialer{}).DialContext, Host: "h", Port: 1, SystemID: "s", BindMode: BindModeTransceiver, SessionBy: SessionByITS}
 	if err := good.check(); err != nil {
 		t.Fatal(err)
 	}
 	for name, edit := range map[string]func(*Params){
+		"dial": func(p *Params) { p.Dial = nil },
 		"host": func(p *Params) { p.Host = "" }, "port": func(p *Params) { p.Port = 0 },
 		"system ID": func(p *Params) { p.SystemID = "" }, "password": func(p *Params) { p.Password = "123456789" },
 		"system type": func(p *Params) { p.SystemType = strings.Repeat("a", 13) },

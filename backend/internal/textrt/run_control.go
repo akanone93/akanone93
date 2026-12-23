@@ -225,52 +225,13 @@ func runEmitEvent(ctx context.Context, c *actionCall) (actionResult, error) {
 	if !ok || inner == nil || at.run.page == nil {
 		return actionResult{}, fail(plxerr.ActionValueInvalid, "emitEvent runs only in a component handler")
 	}
-	h, env := at.run.page.emitter(inner, name)
-	if h != nil {
+	handlers, env := c.session.emitted(inner, name)
+	for _, h := range handlers {
 		at.fired = append(at.fired, pending{
 			handler: h, env: env, page: at.run.page, event: c.input["payload"], sensitive: c.sensitive["payload"], trigger: triggerEvent,
 		})
 	}
 	return actionResult{}, nil
-}
-
-// emitter finds the handler of a component's event, and what it sees: a
-// declared event's index is the event ID on the component's node, which is
-// the last one the component's path names.
-func (p *pageInstance) emitter(inner *scopeState, event string) (*handlerModel, evalEnv) {
-	path, in := p.instance(inner)
-	if in == nil {
-		return nil, evalEnv{}
-	}
-	id := slices.Index(in.model.events, event)
-	nodes, env := p.model.nodes, inner.view()
-	env.component, env.owner = nil, &p.model.plugin.ownerModel
-	if inner.outer != nil && inner.outer.kind == scopeComponent {
-		_, outer := p.instance(inner.outer)
-		if outer == nil {
-			return nil, evalEnv{}
-		}
-		nodes, env.component, env.owner = outer.model.nodes, inner.outer, outer.model.owner
-	}
-	if env.extra != nil {
-		env.extra = env.extra.outer // Without the component's props.
-	}
-	var node *nodeModel
-	last := -1
-	for _, n := range nodes {
-		if at := strings.LastIndex(path, n.id); n.component == in.model.id && at > last {
-			node, last = n, at
-		}
-	}
-	if node == nil || id < 0 {
-		return nil, evalEnv{}
-	}
-	for _, h := range node.handlers {
-		if int(h.event) == id {
-			return h, env
-		}
-	}
-	return nil, evalEnv{}
 }
 
 // instance finds the open component a scope belongs to.

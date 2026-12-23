@@ -55,15 +55,25 @@ func (c *Config) validateProduction(p *problems) {
 	if c.ServesHTTP() && !c.Server.TLS.Enabled() && !c.Server.BehindTLSProxy {
 		p.addf("server.tls", "a production installation terminates TLS itself; set certFile and keyFile, or set server.behindTLSProxy to say that a proxy terminates TLS 1.3 in front")
 	}
-	if c.Database.URL != "" {
-		if u, err := url.Parse(c.Database.URL.Value()); err == nil {
-			if mode := u.Query().Get("sslmode"); mode != "verify-full" && mode != "verify-ca" {
-				p.addf("database.url", "a production installation needs sslmode=verify-full (or verify-ca), not %q", mode)
-			}
-		}
+	checkDatabaseTLS(p, "database.url", c.Database.URL)
+	if c.Has(RoleUSSD) {
+		checkDatabaseTLS(p, "ussd.databaseURL", c.USSD.DatabaseURL)
 	}
 	if c.Cache.Backend == "valkey" && c.Cache.ValkeyURL != "" && !valkeyTLS(c.Cache.ValkeyURL.Value()) {
 		p.addf("cache.valkeyURL", "a production installation needs TLS to Valkey: use rediss:// or valkeys:// (also with +sentinel), not %q", valkeyScheme(c.Cache.ValkeyURL.Value()))
+	}
+}
+
+// checkDatabaseTLS records a problem when a connection string that is set
+// lets the connection run without a verified certificate.
+func checkDatabaseTLS(p *problems, path string, s Secret) {
+	if s == "" {
+		return
+	}
+	if u, err := url.Parse(s.Value()); err == nil {
+		if mode := u.Query().Get("sslmode"); mode != "verify-full" && mode != "verify-ca" {
+			p.addf(path, "a production installation needs sslmode=verify-full (or verify-ca), not %q", mode)
+		}
 	}
 }
 
@@ -110,6 +120,6 @@ func (c *Config) Warnings() []string {
 			w = append(w, "database.url uses sslmode=verify-ca: the server certificate's host name is not checked; prefer verify-full")
 		}
 	}
-	w = append(append(w, c.egressWarnings()...), c.builderWarnings()...)
+	w = append(append(append(w, c.egressWarnings()...), c.builderWarnings()...), c.ussdWarnings()...)
 	return append(append(w, c.notificationWarnings()...), c.federationWarnings()...)
 }

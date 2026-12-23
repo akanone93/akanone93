@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -233,6 +234,32 @@ func TestChannelHiddenRequiredInput_CHN_005(t *testing.T) {
 	})
 	if hidden != 1 || len(got) != 1 {
 		t.Errorf("hidden = %d, diagnostics:\n%s", hidden, list(res.Diagnostics))
+	}
+}
+
+// TestChannelSensitiveFields_USSD_021 submits a form with one and with two
+// sensitive fields: the channel cannot keep the first until the second is
+// typed.
+// Verifies: USSD-021.
+func TestChannelSensitiveFields_USSD_021(t *testing.T) {
+	t.Parallel()
+	for _, fields := range [][]string{{"email"}, {"email", "confirm"}} {
+		m := project(t, formsDir)
+		edit(t, m, formsPl, func(d map[string]any) { d["channels"] = raw(t, `{"ussd":{"enabled":true}}`) })
+		edit(t, m, formsApp, func(d map[string]any) { d["channels"] = raw(t, `{"ussd":{}}`) })
+		edit(t, m, formsPage, func(d map[string]any) {
+			for _, name := range fields {
+				field := slices.IndexFunc(at(t, d, "forms/0")["fields"].([]any), func(f any) bool { return f.(map[string]any)["name"] == name })
+				at(t, d, "forms/0/fields/"+strconv.Itoa(field))["sensitive"] = true
+			}
+		})
+		res := compileFS(m)
+		got := slices.DeleteFunc(diagsWith(res, plxerr.ChannelPageInvalid), func(d plxerr.Diagnostic) bool {
+			return !strings.Contains(d.Message, "sensitive values")
+		})
+		if len(got) != len(fields)-1 {
+			t.Errorf("%v: diagnostics:\n%s", fields, list(res.Diagnostics))
+		}
 	}
 }
 

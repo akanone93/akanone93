@@ -26,6 +26,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/pxl/phone"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
+	"github.com/nightCode42/plux3/backend/internal/ussd/gsm7"
 )
 
 const (
@@ -461,7 +462,7 @@ func (a *Adapter) decode(p *PDU) string {
 		if a.p.Packed {
 			b = unpack(b)
 		}
-		return gsm7Decode(b)
+		return gsm7.Decode(b)
 	}
 	// Anything else is read as Latin-1, which holds ASCII.
 	runes := make([]rune, len(b))
@@ -475,7 +476,7 @@ func (a *Adapter) decode(p *PDU) string {
 // cannot hold it.
 func (a *Adapter) encode(text string, enc adapter.Encoding) ([]byte, byte) {
 	if enc == adapter.EncodingGSM7 {
-		if septets, ok := gsm7Encode(text); ok {
+		if septets, ok := gsm7.Encode(text); ok {
 			if a.p.Packed {
 				septets = pack(septets, 0)
 			}

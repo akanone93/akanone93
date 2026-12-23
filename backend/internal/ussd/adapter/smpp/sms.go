@@ -12,6 +12,7 @@ import (
 
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/ussd/adapter"
+	"github.com/nightCode42/plux3/backend/internal/ussd/gsm7"
 )
 
 // The room of one short message and of one segment of a long one, which loses
@@ -43,8 +44,8 @@ func split[T byte | uint16](units []T, single, part int, pairStart func(T) bool)
 // segments encodes a message into the user data of each short message.
 func (a *Adapter) segments(text string, enc adapter.Encoding) (parts [][]byte, gsm bool, coding byte) {
 	if enc == adapter.EncodingGSM7 {
-		if septets, ok := gsm7Encode(text); ok {
-			return split(septets, smsGSM, segmentGSM, func(b byte) bool { return b == gsmEscape }), true, a.p.DCSGSM
+		if septets, ok := gsm7.Encode(text); ok {
+			return split(septets, smsGSM, segmentGSM, func(b byte) bool { return b == gsm7.Escape }), true, a.p.DCSGSM
 		}
 	}
 	units := utf16.Encode([]rune(text))

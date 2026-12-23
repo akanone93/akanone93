@@ -320,7 +320,7 @@ func TestTheAppsLinkIsSent_CHN_008(t *testing.T) {
 	st.s.sendAppLink(t.Context())
 	fail = true
 	st.s.sendAppLink(t.Context())
-	if !slices.Equal(sent, []string{"notes session-1"}) || !slices.Equal(st.notices(), []string{"Something went wrong. Please try again."}) {
+	if !slices.Equal(sent, []string{"notes session-1"}) || !slices.Equal(st.notices(), []string{"The link was sent by SMS.", "Something went wrong. Please try again."}) {
 		t.Errorf("sent %v, the person reads %q", sent, st.notices())
 	}
 	st.wantProblems(plxerr.ActionCustomError)
@@ -400,7 +400,7 @@ func TestTabsLocaleAndLogout_CHN_021(t *testing.T) {
 		},
 	})
 	st.press("locale")
-	if st.s.locale.tag != "am-ET" || !slices.Equal(st.notices(), []string{ownTexts["am"][textError]}) {
+	if st.s.locale.tag != "am-ET" || !slices.Equal(st.notices(), []string{"የሆነ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።"}) {
 		t.Errorf("the locale is %s, the person reads %q", st.s.locale.tag, st.notices())
 	}
 	st.wantProblems(plxerr.ActionCustomError)

@@ -45,11 +45,7 @@ type link struct {
 func dial(ctx context.Context, p Params, mode BindMode, onMessage func(*link, *PDU)) (*link, error) {
 	ctx, cancel := context.WithTimeout(ctx, p.ReplyTimeout)
 	defer cancel()
-	connect := p.Dial
-	if connect == nil {
-		connect = (&net.Dialer{}).DialContext
-	}
-	conn, err := connect(ctx, "tcp", p.address())
+	conn, err := p.Dial(ctx, "tcp", p.address())
 	if err != nil {
 		return nil, fmt.Errorf("smpp: dial: %w", err)
 	}

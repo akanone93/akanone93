@@ -5,6 +5,8 @@ package textrt
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
@@ -40,15 +42,14 @@ func runValidateForm(ctx context.Context, c *actionCall) (actionResult, error) {
 	if err != nil {
 		return actionResult{}, err
 	}
-	valid, err := ref.validate(ctx)
+	invalid, err := ref.validate(ctx, c.session)
 	if err != nil {
 		return actionResult{}, err
 	}
-	branch := "invalid"
-	if valid {
-		branch = "valid"
+	if len(invalid) > 0 {
+		return actionResult{output: false, branch: "invalid"}, nil
 	}
-	return actionResult{output: valid, branch: branch}, nil
+	return actionResult{output: true, branch: "valid"}, nil
 }
 
 // runSubmitForm gives the values of a valid form. An invalid one takes the
@@ -62,19 +63,22 @@ func runSubmitForm(ctx context.Context, c *actionCall) (actionResult, error) {
 	if err != nil {
 		return actionResult{}, err
 	}
-	valid, err := ref.validate(ctx)
+	invalid, err := ref.validate(ctx, c.session)
 	if err != nil {
 		return actionResult{}, err
 	}
-	if !valid {
+	if len(invalid) > 0 {
+		// A device leaves the status of the last submission. Here the screen
+		// after a secret reads it, so it must not say that this one went well.
+		ref.put(pxl.Map{formStatus: formFailed})
 		for _, b := range c.step.branches {
 			if b.name == "invalid" {
 				return actionResult{branch: b.name}, nil
 			}
 		}
-		return actionResult{}, fail(plxerr.FormInvalid, "form %s is invalid: %s", ref.form.name, strings.Join(ref.invalid(), ", "))
+		return actionResult{}, fail(plxerr.FormInvalid, "form %s is invalid: %s", ref.form.name, strings.Join(invalid, ", "))
 	}
-	ref.scope.setForm(ref.form, pxl.Map{formStatus: formSubmitting})
+	ref.put(pxl.Map{formStatus: formSubmitting})
 	at.run.forms = append(at.run.forms, ref)
 	return actionResult{
 		output:    ref.scope.formPart(ref.form, formValues),
@@ -94,43 +98,38 @@ func runResetForm(_ context.Context, c *actionCall) (actionResult, error) {
 	return actionResult{}, nil
 }
 
-// validate marks every field as touched, so that its error shows, and judges
-// the form with the validators that are graphs too.
-func (ref formRef) validate(ctx context.Context) (bool, error) {
+// validate judges the form with every field touched, so that its errors
+// show, then asks the validators that are graphs about the fields that passed
+// (STA-021). It names the invalid fields.
+func (ref formRef) validate(ctx context.Context, s *Session) ([]string, error) {
 	at, err := stepOf(ctx)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	touched := pxl.Map{}
-	for _, x := range ref.form.fields {
-		touched[x.name] = true
-	}
-	ref.scope.setForm(ref.form, pxl.Map{formTouched: touched})
+	invalid := s.submitErrors(ref.scope, ref.form)
 	errs := ref.scope.formPart(ref.form, formErrors)
-	if errs == nil {
-		errs = pxl.Map{}
-	}
-	valid := ref.state()[formValid] == true
 	refused := false
 	for _, x := range ref.form.fields {
-		if errs[x.name] != nil {
+		if slices.Contains(invalid, x.name) {
 			continue
 		}
 		if message := at.runner.ask(ctx, at.run, ref, x); message != "" {
 			errs[x.name], refused = message, true
 		}
 	}
-	if refused {
-		// What a graph says is not known to the session's validators, so it is
-		// put in without judging the form again.
-		next := pxl.Map{}
-		for k, v := range ref.state() {
-			next[k] = v
-		}
-		next[formErrors], next[formValid] = errs, false
-		ref.scope.set(ref.form.name, next)
+	if !refused {
+		return invalid, nil
 	}
-	return valid && !refused, nil
+	ref.put(pxl.Map{formErrors: errs, formValid: false})
+	return ref.invalid(), nil
+}
+
+// put replaces parts of the form's state without judging it again: only the
+// runner knows what a validator that is a graph has said.
+func (ref formRef) put(parts pxl.Map) {
+	next := maps.Clone(ref.state())
+	maps.Copy(next, parts)
+	ref.scope.set(ref.form.name, next)
 }
 
 func (ref formRef) state() pxl.Map {
@@ -159,14 +158,14 @@ func (ref formRef) ended(succeeded bool) {
 	if succeeded {
 		status = formSucceeded
 	}
-	ref.scope.setForm(ref.form, pxl.Map{formStatus: status})
+	ref.put(pxl.Map{formStatus: status})
 }
 
 // ask runs the validators of a field that are graphs, and gives the first
 // message. One that fails refuses the field: nothing unchecked is submitted.
 func (r *graphRunner) ask(ctx context.Context, x *run, ref formRef, field *fieldModel) string {
 	value := ref.scope.formPart(ref.form, formValues)[field.name]
-	if value == nil || value == "" {
+	if absent(value) {
 		return "" // An empty field is a matter of the rule `required`.
 	}
 	for _, v := range field.validators {
@@ -181,27 +180,12 @@ func (r *graphRunner) ask(ctx context.Context, x *run, ref formRef, field *field
 		switch {
 		case end.kind != endDone && end.kind != endStopped:
 			r.session.report(plxerr.New(plxerr.FormAsyncValidatorFailed, "the validator of %s.%s failed", ref.form.name, field.name))
-			return r.refusal(ref, v, textUnchecked)
+			return r.session.failureText(ref.scope.view(), v, failure{key: "unchecked"})
 		case text != "":
 			return text
 		case end.value == false:
-			return r.refusal(ref, v, textInvalid)
+			return r.session.failureText(ref.scope.view(), v, failure{key: "invalid"})
 		}
 	}
 	return ""
-}
-
-// refusal is the message of a validator, or the runtime's own.
-func (r *graphRunner) refusal(ref formRef, v *validatorModel, own ownText) string {
-	if v.translated != nil {
-		if text, err := eval(v.translated, ref.scope.view()); err == nil {
-			if s, ok := text.(string); ok && s != "" {
-				return s
-			}
-		}
-	}
-	if v.message != "" {
-		return v.message
-	}
-	return r.session.ownText(own)
 }

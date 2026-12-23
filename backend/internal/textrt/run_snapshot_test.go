@@ -76,7 +76,7 @@ func travel(t *testing.T, g graphs, hop func(int) bool) (st *stage, units int) {
 	left := 2
 	st.script["x"] = func(context.Context, *actionCall) (actionResult, error) {
 		if left--; left >= 0 {
-			return actionResult{}, &failure{kind: fbs.ErrorKindNetwork, code: plxerr.DataNetworkFailed, message: "down"}
+			return actionResult{}, &runFailure{kind: fbs.ErrorKindNetwork, code: plxerr.DataNetworkFailed, message: "down"}
 		}
 		return actionResult{output: "text"}, nil
 	}
@@ -355,7 +355,7 @@ func TestEveryRunIsStored_CHN_009(t *testing.T) {
 	}
 	st := newStage(t, g)
 	st.script["x"] = func(context.Context, *actionCall) (actionResult, error) {
-		return actionResult{}, &failure{kind: fbs.ErrorKindHttp, code: plxerr.DataHTTPError, message: "refused", own: "LIMIT", status: 409, messageKey: "k"}
+		return actionResult{}, &runFailure{kind: fbs.ErrorKindHttp, code: plxerr.DataHTTPError, message: "refused", own: "LIMIT", status: 409, messageKey: "k"}
 	}
 	st.press("go")
 	for range 2 {

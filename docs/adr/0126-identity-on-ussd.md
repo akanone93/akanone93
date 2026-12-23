@@ -40,8 +40,9 @@ Chosen option: **1**.
   ignored and new optional members may be added, so that it can grow without breaking anybody.
   - `identify`: number, session, channel, language → known or not, user context, consent state. It
     carries no secret, so that the menu can open at once.
-  - `verify`: the sealed PIN, the session and, for a transaction, the hash of its summary →
-    outcome, end-user token, lifetime, attempts left, time of unlock.
+  - `verify`: the sealed PIN, the session, the thumbprint of the runtime's proof key and, for a
+    transaction, its summary with the hash → outcome, end-user token, lifetime, attempts left, time
+    of unlock.
 - **Sealed PIN.** ECDH-ES with an ephemeral P-256 key, HKDF-SHA-256, AES-256-GCM. The key
   information is `plux/pin-envelope/v1`, the app, the environment, the session, a 128-bit nonce and
   the summary hash or an empty string, each preceded by its length. The PIN exists in clear only

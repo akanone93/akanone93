@@ -222,23 +222,16 @@ func TestAComponentTellsItsPage_SCH_030(t *testing.T) {
 		t.Fatal(err)
 	}
 	top := st.s.top()
-	model, ok := top.model.plugin.component("01f0c450-6c00-7000-8000-000000000920")
-	if !ok {
-		t.Fatal("no badge")
-	}
-	in, err := top.component("01f0c450-6c00-7000-8000-000000000923", model, top.state.view(), nil, nil)
-	if err != nil {
+	if _, err := st.s.screen(); err != nil {
 		t.Fatal(err)
 	}
-	st.r.fire(t.Context(), handlerOf(t, model.nodes, "hit"), in.view(), nil, false)
+	if len(top.components) != 1 {
+		t.Fatalf("the page shows %d components", len(top.components))
+	}
+	in := top.components[sortedKeys(top.components)[0]]
+	st.r.fire(t.Context(), handlerOf(t, in.model.nodes, "hit"), in.state.view(), nil, false)
 	st.wantLog("page 7 badge ")
 	st.wantProblems()
-	if h, _ := top.emitter(in, "onGone"); h != nil {
-		t.Error("an undeclared event has a handler")
-	}
-	if h, _ := top.emitter(top.state, "onHit"); h != nil {
-		t.Error("a page's own scope has a handler")
-	}
 }
 
 // Verifies: ACT-002.

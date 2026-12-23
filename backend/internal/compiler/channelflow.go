@@ -94,6 +94,7 @@ type flowWalker struct {
 	shown     map[string]map[fieldRef]bool
 	hidden    map[string][]hiddenInput
 	submitted map[string]map[string]bool
+	owners    map[string]owner
 }
 
 // channelFlow reports what the text channel cannot run on the flows it can
@@ -112,6 +113,7 @@ func channelFlow(u *unit) {
 		u: u, queued: map[*page]bool{}, comps: map[*component]bool{}, graphs: map[*graph]bool{},
 		seen: map[[2]string]bool{}, reports: map[*plugin]*ChannelReport{},
 		shown: map[string]map[fieldRef]bool{}, hidden: map[string][]hiddenInput{}, submitted: map[string]map[string]bool{},
+		owners: map[string]owner{},
 	}
 	var on []*plugin
 	for _, pl := range u.plugins {
@@ -163,6 +165,7 @@ func channelFlow(u *unit) {
 		}
 	}
 	w.checkHiddenInputs()
+	w.checkSensitiveForms()
 	for _, pl := range on {
 		r := w.reports[pl]
 		slices.Sort(r.Pages)
@@ -358,14 +361,40 @@ func (w *flowWalker) checkHiddenInputs() {
 	}
 }
 
-func requiredField(o owner, ref fieldRef) bool {
-	var forms []schema.Form
+// ownerForms returns the forms of a page or component.
+func ownerForms(o owner) []schema.Form {
 	if o.page != nil {
-		forms = o.page.doc.Forms
-	} else {
-		forms = o.component.doc.Forms
+		return o.page.doc.Forms
 	}
-	f := formNamed(forms, ref.form)
+	return o.component.doc.Forms
+}
+
+// checkSensitiveForms reports a form that is submitted on the channel and
+// asks for more than one sensitive value there. Each value arrives with a
+// request of its own, and one that is sensitive is never kept until the next
+// (USSD-021), so only the last can still be there when the form is sent.
+func (w *flowWalker) checkSensitiveForms() {
+	for _, file := range slices.Sorted(maps.Keys(w.submitted)) {
+		for i, form := range ownerForms(w.owners[file]) {
+			if !w.submitted[file][form.Name] {
+				continue
+			}
+			var asked []string
+			for _, f := range form.Fields {
+				if f.Sensitive != nil && *f.Sensitive && w.shown[file][fieldRef{form.Name, f.Name}] {
+					asked = append(asked, f.Name)
+				}
+			}
+			if len(asked) > 1 {
+				w.u.report(plxerr.ChannelPageInvalid, file, plxerr.Pointer("forms", strconv.Itoa(i)),
+					"form %q asks for %d sensitive values on USSD (%s), which never keeps one until the next is typed; submit them in separate forms", form.Name, len(asked), strings.Join(asked, ", "))
+			}
+		}
+	}
+}
+
+func requiredField(o owner, ref fieldRef) bool {
+	f := formNamed(ownerForms(o), ref.form)
 	return f != nil && slices.ContainsFunc(f.Fields, func(fd schema.FormField) bool {
 		return fd.Name == ref.field && slices.ContainsFunc(fd.Validators, func(v schema.FormValidator) bool {
 			return v.Kind == schema.FormValidatorKindRequired
@@ -437,12 +466,14 @@ func (w *flowWalker) step(g *graph, i int) {
 	}
 	switch a.Name {
 	case "submitForm":
-		file := g.file
-		if o := graphOwner(g); o.page != nil || o.component != nil {
-			file = o.file()
+		o := graphOwner(g)
+		if o.page == nil && o.component == nil {
+			return // a flow has no forms
 		}
+		file := o.file()
 		if w.submitted[file] == nil {
 			w.submitted[file] = map[string]bool{}
+			w.owners[file] = o
 		}
 		w.submitted[file][literalString(input["form"])] = true
 	case "navigate", "openDialog", "openBottomSheet":

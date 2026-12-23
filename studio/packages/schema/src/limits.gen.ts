@@ -2614,6 +2614,16 @@ export const limits = [
     description: "Open gateway connections or SMPP binds per adapter and instance.",
   },
   {
+    key: "ussd.delegateResponseBytes",
+    unit: "bytes",
+    default: 65536,
+    warning: 0,
+    max: 262144,
+    scopes: ["installation"],
+    phase: "P17",
+    description: "Size of one reply of an institution's auth delegate.",
+  },
+  {
     key: "ussd.exceptionsPerApp",
     unit: "count",
     default: 20,

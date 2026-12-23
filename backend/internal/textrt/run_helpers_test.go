@@ -376,6 +376,6 @@ func (st *stage) move() {
 
 func failing(kind fbs.ErrorKind, code plxerr.Code) func(context.Context, *actionCall) (actionResult, error) {
 	return func(context.Context, *actionCall) (actionResult, error) {
-		return actionResult{}, &failure{kind: kind, code: code, message: "upstream"}
+		return actionResult{}, &runFailure{kind: kind, code: code, message: "upstream"}
 	}
 }

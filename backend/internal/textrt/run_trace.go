@@ -73,7 +73,7 @@ type StepTrace struct {
 
 // traceStep records a step that has ended. A sensitive input is redacted
 // (ACT-031), and with one so is the output.
-func (r *graphRunner) traceStep(x *run, f *frame, st *stepModel, res actionResult, e *failure, note string) {
+func (r *graphRunner) traceStep(x *run, f *frame, st *stepModel, res actionResult, e *runFailure, note string) {
 	if r.o.tracer == nil || x.traced >= r.session.rel.limits.Get(limits.ActionTraceSteps) {
 		return
 	}

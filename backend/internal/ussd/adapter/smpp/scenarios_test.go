@@ -541,8 +541,12 @@ func TestNewAndDial(t *testing.T) {
 	if _, err := smpp.New(adapter.Config{}, smpp.Params{}, limits.Defaults()); err == nil {
 		t.Error("accepted")
 	}
-	var dials atomic.Int32
 	p := params(1)
+	p.Dial = nil
+	if _, err := smpp.New(adapter.Config{}, p, limits.Defaults()); err == nil {
+		t.Error("an adapter without a guarded dialer was accepted")
+	}
+	var dials atomic.Int32
 	p.Dial = func(context.Context, string, string) (net.Conn, error) {
 		dials.Add(1)
 		return nil, errors.New("unreachable")

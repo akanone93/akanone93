@@ -13,8 +13,8 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/pxl"
 )
 
-// failure is the error of a step: a PluxActionError of the document model.
-type failure struct {
+// runFailure is the error of a step: a PluxActionError of the document model.
+type runFailure struct {
 	kind    fbs.ErrorKind
 	code    plxerr.Code
 	message string
@@ -27,18 +27,18 @@ type failure struct {
 }
 
 // Error gives the code and the message, which never holds a value.
-func (e *failure) Error() string { return fmt.Sprintf("%s: %s", e.code, e.message) }
+func (e *runFailure) Error() string { return fmt.Sprintf("%s: %s", e.code, e.message) }
 
 // fail is a step's failure with the kind its code stands for.
-func fail(code plxerr.Code, format string, args ...any) *failure {
-	return &failure{kind: kindOf(code), code: code, message: fmt.Sprintf(format, args...)}
+func fail(code plxerr.Code, format string, args ...any) *runFailure {
+	return &runFailure{kind: kindOf(code), code: code, message: fmt.Sprintf(format, args...)}
 }
 
 // failureOf reads the error of a handler. A handler adds what a page can
 // read with the details `code`, `status`, `messageKey` and, where the code
 // does not say it, `kind`.
-func failureOf(err error) *failure {
-	var own *failure
+func failureOf(err error) *runFailure {
+	var own *runFailure
 	if errors.As(err, &own) {
 		return own
 	}
@@ -100,7 +100,7 @@ func kindOf(code plxerr.Code) fbs.ErrorKind {
 }
 
 // value is what `steps.<id>.error` and the event of an error handler hold.
-func (e *failure) value() pxl.Map {
+func (e *runFailure) value() pxl.Map {
 	out := pxl.Map{"kind": kindName(e.kind), "message": e.message, "code": nil, "status": nil}
 	if e.own != "" {
 		out["code"] = e.own
@@ -115,7 +115,7 @@ func (e *failure) value() pxl.Map {
 }
 
 // report is the error as telemetry has it.
-func (e *failure) report(details map[string]string) error {
+func (e *runFailure) report(details map[string]string) error {
 	out := &plxerr.Error{Code: e.code, Message: e.message}
 	for k, v := range details {
 		if v != "" {
@@ -128,7 +128,7 @@ func (e *failure) report(details map[string]string) error {
 // handledFailure is the error an error handler runs for. When the handler
 // does not take it, the next owner's is asked (ACT-020).
 type handledFailure struct {
-	failure *failure
+	failure *runFailure
 	owner   errorOwner
 	page    *pageInstance
 	plugin  *pluginModel

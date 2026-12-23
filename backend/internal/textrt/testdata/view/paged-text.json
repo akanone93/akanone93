@@ -1,0 +1,41 @@
+{
+  "events": [
+    "\"v2\""
+  ],
+  "problems": [],
+  "screens": [
+    {
+      "body": [
+        "# Terms",
+        "Be kind to others.",
+        "- One",
+        "- Two (https://a.example/two)",
+        "Quoted *star",
+        "# Rules",
+        "None."
+      ],
+      "choices": [
+        "I agree"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "accepted v2",
+        "# Terms",
+        "Be kind to others.",
+        "- One",
+        "- Two (https://a.example/two)",
+        "Quoted *star",
+        "# Rules",
+        "None."
+      ],
+      "choices": [
+        "I agree"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    }
+  ]
+}

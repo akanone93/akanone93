@@ -663,6 +663,8 @@ enum PluxLimit {
   ussdApiBudget('ussd.apiBudget', PluxLimitUnit.milliseconds, 5000, 0, 30000),
   /// Open gateway connections or SMPP binds per adapter and instance.
   ussdConnectionsPerAdapter('ussd.connectionsPerAdapter', PluxLimitUnit.count, 64, 0, 1024),
+  /// Size of one reply of an institution's auth delegate.
+  ussdDelegateResponseBytes('ussd.delegateResponseBytes', PluxLimitUnit.bytes, 65536, 0, 262144),
   /// Open or active USSD exceptions of one app.
   ussdExceptionsPerApp('ussd.exceptionsPerApp', PluxLimitUnit.count, 20, 0, 200),
   /// Size of one request from an HTTP gateway.
