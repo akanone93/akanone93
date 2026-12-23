@@ -26,6 +26,22 @@ export interface Descriptor {
 
 type Props = Readonly<Record<string, unknown>>;
 
+/** A further state: its props, slots left empty, events without actions, drawers around it. */
+type Extra = Props & {
+  readonly without?: readonly string[];
+  readonly idle?: boolean;
+  readonly drawers?: boolean;
+} & Fit;
+
+/** How a state is sized and filled: in a 600 high box, or with one or many of its list slot's children. */
+interface Fit {
+  readonly sized?: boolean;
+  readonly single?: boolean;
+  readonly wide?: boolean;
+  /** Laid out on a device whose status bar, home indicator and side cutouts cover its edges. */
+  readonly covered?: boolean;
+}
+
 const root = join(import.meta.dir, "../../../../../../schema/widgets");
 const read = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
 const named = (folder: string): { name: string; json: unknown }[] =>
@@ -132,12 +148,14 @@ export function samplesOf(type: string): readonly unknown[] {
 }
 
 /** A state a widget is seen in: its other properties, whether its events have actions, and what fills its slots. */
-export interface Base {
+export interface Base extends Fit {
   readonly props: Props;
   readonly acts: boolean;
   readonly icons: boolean;
   /** Slots left empty, where filling them hides properties. */
   readonly without?: readonly string[];
+  /** The widget sits in a Scaffold with both drawers, so an app bar shows the buttons it implies. */
+  readonly drawers?: boolean;
   /** The platform the state is previewed on; Material when absent. */
   readonly platform?: "cupertino";
 }
@@ -151,9 +169,31 @@ const chipStates: readonly (Props & { readonly without?: readonly string[]; read
 ];
 
 /** Further states a widget needs to show some of its properties: a value inside its range, a selected radio. */
-const extraStates: Readonly<
-  Record<string, readonly (Props & { readonly without?: readonly string[]; readonly idle?: boolean })[]>
-> = {
+const extraStates: Readonly<Record<string, readonly Extra[]>> = {
+  AppBar: [{ elevation: 4, shadowColor: "#000000FF" }, { toolbarHeight: 10 }, { drawers: true, without: ["leading"] }],
+  SafeArea: [{ covered: true }],
+  TextField: [
+    { value: "Typed", text: "Typed" },
+    { value: "Typed", text: "Typed", obscureText: true },
+  ],
+  TextFormField: [{ initialValue: "Typed" }, { initialValue: "Typed", obscureText: true }],
+  CupertinoTextField: [{ text: "Typed" }],
+  BottomAppBar: [{ shadowColor: "#000000FF" }],
+  Drawer: [{ shadowColor: "#000000FF" }],
+  NavigationBar: [{ shadowColor: "#000000FF" }],
+  NavigationDrawer: [{ shadowColor: "#000000FF" }],
+  NavigationRail: [
+    { elevation: 4, shadowColor: "#000000FF" },
+    { shadowColor: "#000000FF" },
+    { extended: true },
+    { sized: true },
+  ],
+  MaterialBanner: [{ elevation: 4 }, { single: true }, { wide: true }],
+  SliverAppBar: [
+    { forceElevated: true, shadowColor: "#000000FF" },
+    { toolbarHeight: 10 },
+    { drawers: true, without: ["leading"] },
+  ],
   CupertinoSlider: [{ value: 5 }],
   CupertinoButton: [
     { color: "#FF007AFF", enabled: false },
@@ -219,15 +259,22 @@ export function basesOf(d: Descriptor): readonly Base[] {
   );
   const switched = pick((p) => p.type === "bool" && on.test(p.name));
   const more = extraBases[d.name]?.map((b) => ({ ...b, props: { ...required, ...b.props }, acts: true, icons: true }));
-  const extra = (extraStates[d.name] ?? []).map(({ without, idle, ...props }) => ({
-    // `without` also drops a prop, for a state where the sample values could not be told apart.
-    props: Object.fromEntries(
-      Object.entries({ ...required, ...filled, ...switched, ...props }).filter(([name]) => !without?.includes(name)),
-    ),
-    acts: idle !== true,
-    icons: true,
-    ...(without === undefined ? {} : { without }),
-  }));
+  const extra = (extraStates[d.name] ?? []).map(
+    ({ without, idle, drawers, sized, single, wide, covered, ...props }) => ({
+      ...(covered === undefined ? {} : { covered }),
+      ...(sized === undefined ? {} : { sized }),
+      ...(single === undefined ? {} : { single }),
+      ...(wide === undefined ? {} : { wide }),
+      // `without` also drops a prop, for a state where the sample values could not be told apart.
+      props: Object.fromEntries(
+        Object.entries({ ...required, ...filled, ...switched, ...props }).filter(([name]) => !without?.includes(name)),
+      ),
+      acts: idle !== true,
+      icons: true,
+      ...(without === undefined ? {} : { without }),
+      ...(drawers === undefined ? {} : { drawers }),
+    }),
+  );
   // An `adaptive` control looks different only on iOS.
   const ios: readonly Base[] = d.props.some((p) => p.name === "adaptive")
     ? [
@@ -274,6 +321,18 @@ function childrenOf(d: Descriptor): readonly WidgetNode[] {
   return [text("c0"), { id: "c1", type: "Text", props: { data: "Much longer label", style: { fontSize: 30 } } }];
 }
 
+/** A Scaffold with a drawer at both edges around `slots`. */
+function inDrawerScaffold(slots: Record<string, WidgetNode>): WidgetNode {
+  const drawer = (id: string): WidgetNode => ({ id, type: "Drawer", slots: { child: text(`${id}-c`) } });
+  return { id: "sc", type: "Scaffold", slots: { ...slots, drawer: drawer("d"), endDrawer: drawer("e") } };
+}
+
+/** The list slot a widget's children go into, for those that read one. */
+const listSlots: Readonly<Record<string, string>> = {
+  CupertinoSlidingSegmentedControl: "segments",
+  MaterialBanner: "actions",
+};
+
 /** A screen that shows the widget in `base`, with `props` over the base's own. */
 export function screenOf(d: Descriptor, base: Base, props: Props): WidgetNode {
   const slots = Object.fromEntries(
@@ -285,7 +344,10 @@ export function screenOf(d: Descriptor, base: Base, props: Props): WidgetNode {
       ]),
   );
   // The sliding control reads its list slot, `segments`.
-  const listSlot = d.name === "CupertinoSlidingSegmentedControl" ? "segments" : undefined;
+  const listSlot = listSlots[d.name];
+  const items = childrenOf(d);
+  const many = base.wide === true ? [...items, ...items.map((c) => ({ ...c, id: `${c.id}-2` }))] : items;
+  const listed = base.single === true ? items.slice(0, 1) : many;
   const events = base.acts
     ? Object.fromEntries(d.events.map((e) => [e.name, [{ id: "a", action: "showSnackBar", input: {} }]]))
     : {};
@@ -293,17 +355,18 @@ export function screenOf(d: Descriptor, base: Base, props: Props): WidgetNode {
     id: "n",
     type: d.name,
     props: { ...base.props, ...props },
-    slots: (listSlot === undefined ? slots : { ...slots, [listSlot]: childrenOf(d) }) as Readonly<
-      Record<string, WidgetNode>
-    >,
+    slots: (listSlot === undefined ? slots : { ...slots, [listSlot]: listed }) as Readonly<Record<string, WidgetNode>>,
     events,
     children: listSlot === undefined ? childrenOf(d) : [],
   };
   if (d.name === "Scaffold") {
     return node;
   }
-  if (d.name.startsWith("Sliver")) {
-    return { id: "p", type: "CustomScrollView", children: [node] };
+  const parent: WidgetNode = d.name.startsWith("Sliver")
+    ? { id: "p", type: "CustomScrollView", children: [node] }
+    : { id: "p", type: parentOf(d.name), children: [node] };
+  if (base.sized === true) {
+    return { id: "h", type: "SizedBox", props: { height: 600 }, slots: { child: node } };
   }
-  return { id: "p", type: parentOf(d.name), children: [node] };
+  return base.drawers === true ? inDrawerScaffold(d.name === "AppBar" ? { appBar: node } : { body: parent }) : parent;
 }
