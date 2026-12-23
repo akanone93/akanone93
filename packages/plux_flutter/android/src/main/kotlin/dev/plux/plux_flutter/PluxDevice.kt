@@ -5,11 +5,11 @@ package dev.plux.plux_flutter
 
 import android.Manifest
 import android.app.Activity
-import android.content.Context
-import android.net.Uri
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.view.WindowManager
 import androidx.biometric.BiometricManager
