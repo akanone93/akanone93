@@ -11,7 +11,7 @@ The plan has no state of its own: a requirement is finished when its row says `D
 | Waves | 9 |
 | Packages | 84 |
 | Steps | 653 |
-| Requirements, with those of this file | 2,511 |
+| Requirements, with those of this file | 2,512 |
 | Operations | 1,028 |
 | Movement types | 63 |
 | Page cards of portals and console | 221 |
@@ -24,7 +24,7 @@ The plan has no state of its own: a requirement is finished when its row says `D
 | Wave | Subject | Packages | Steps | Rows | What can be shown at its end |
 |---|---|---|---|---|---|
 | [W0](waves/w0.md) | Foundation | 13 | 96 | 255 | One command starts an empty cell with simulators, guard and watch on a laptop. A sample module answers a call through every layer; an intruder inside it tries all attempts and gets nowhere; two builders give the same digest. |
-| [W1](waves/w1.md) | Money with proof | 12 | 112 | 558 | On the local cell a payment between two generated persons is confirmed with a simulated phone and booked; another one leaves through a gate to a simulated bank. A program that owns the engine tries to send money to itself and gets nothing out. The watch shows both. |
+| [W1](waves/w1.md) | Money with proof | 12 | 112 | 559 | On the local cell a payment between two generated persons is confirmed with a simulated phone and booked; another one leaves through a gate to a simulated bank. A program that owns the engine tries to send money to itself and gets nothing out. The watch shows both. |
 | [W2](waves/w2.md) | Persons and decisions | 10 | 82 | 418 | A person registers on a test phone, sets a PIN, signs in, and confirms a payment with PIN and phone key. The platform between phone and cell sees only sealed calls. |
 | [W3](waves/w3.md) | First customers and first staff | 11 | 86 | 316 | A customer of the invented country `XT` registers, receives and sends money and asks for help in the app. A member of staff finds the customer with a reason, sees the record and prepares an action that a second person signs. The safety staff stop one exit and open it again. |
 | [W4](waves/w4.md) | Agents, shops, bills, and the first break-in | 9 | 85 | 311 | An agent registers a customer, takes cash in and pays cash out; the customer pays in a shop by code and buys electricity; in the evening the day is closed and shop and agent are paid. The shop sees its sales in the browser and releases a refund on the phone. A cell with 200 false payments is stopped, rebuilt and continued, with a report that names each of them. |
@@ -222,7 +222,7 @@ One round is the time for one step with its review and merge; all steps are coun
 | [W0-11](waves/w0.md#w0-11-machines-network-and-keys) | Machines, network and keys | M | 9 | 32 | W0-06.2 |
 | [W0-12](waves/w0.md#w0-12-portal-kit) | Portal kit | A | 8 | 43 | W0-01.1 |
 | [W0-13](waves/w0.md#w0-13-interfaces-of-all-modules) | Interfaces of all modules | A | 26 | 4 | W0-01.3, W0-03 |
-| [W1-01](waves/w1.md#w1-01-ledger) | Ledger | A | 9 | 60 | W0-04, W0-06, W0-07.1, W0-13.1 |
+| [W1-01](waves/w1.md#w1-01-ledger) | Ledger | A | 9 | 61 | W0-04, W0-06, W0-07.1, W0-13.1 |
 | [W1-02](waves/w1.md#w1-02-formal-models-and-money-model) | Formal models and money model | T | 6 | 6 | W0-01.1, W0-13.2, W0-13.3, W0-13.5 |
 | [W1-03](waves/w1.md#w1-03-wallets) | Wallets | A | 9 | 52 | W1-01.4 |
 | [W1-04](waves/w1.md#w1-04-pricing-and-limits) | Pricing and limits | A | 8 | 36 | W0-04, W0-06, W0-13.2 |
