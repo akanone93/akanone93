@@ -79,7 +79,9 @@ uncaught Flutter errors). The gate uses no native crash SDK (maintainer decision
 
 ### Operating a rollout
 
-- Create with `RolloutService.CreateRollout`; read with `GetRollout` and `ListRollouts`.
+- Create in Studio with the **Rollout plan** of a [release request](studio/publishing.md), with
+  `plux rollout create`, or with `RolloutService.CreateRollout`; read with `GetRollout` and
+  `ListRollouts`.
 - Pause and resume with `PauseRollout` and `ResumeRollout`; stop with `AbortRollout`.
 - Every state transition is audited, and a health decision names the figures it used.
 

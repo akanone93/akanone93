@@ -137,7 +137,8 @@ func (s *Service) askEngine(ctx context.Context, tx pgx.Tx, p auth.Principal, r 
 }
 
 // Complete is the release step: it makes the app release of the built
-// versions and promotes it to the channel, and the request is Released. The
+// versions and gives it to the channel, at once or as the rollout of the
+// request's plan (REL-050), and the request is Released. The
 // approval must be for the content the request has now, or it is void and the
 // request returns to the build step (GOV-022). The release is recorded before
 // it is promoted, so a promotion that is refused for approval or step-up
@@ -182,7 +183,10 @@ func (s *Service) Complete(ctx context.Context, p auth.Principal, appID, id stri
 		if r.State != StateRelease || r.ReleaseSequence == 0 {
 			return nil
 		}
-		if err := s.o.Releaser.Promote(ctx, p, r.AppID, r.ReleaseSequence, r.EnvironmentID, r.Channel, r.ApprovalRequestID); err != nil {
+		if err := s.o.Releaser.Promote(ctx, p, Promotion{
+			AppID: r.AppID, Sequence: r.ReleaseSequence, EnvironmentID: r.EnvironmentID, Channel: r.Channel,
+			ApprovalRequestID: r.ApprovalRequestID, Plan: r.RolloutPlan,
+		}); err != nil {
 			return err //nolint:wrapcheck // a domain error
 		}
 		r.end(StateReleased)

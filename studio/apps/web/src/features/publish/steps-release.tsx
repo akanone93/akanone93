@@ -14,7 +14,7 @@ import { JsonDiff, ScreenTiles } from "./evidence.tsx";
 import { type PanelProps, visualDiffParked } from "./panel.ts";
 import { publishMessages } from "./publish.messages.ts";
 import { RolloutForm } from "./rollout-form.tsx";
-import { planFromJson, planToJson, validatePlan } from "./rollout-plan.ts";
+import { firstShare, planFromJson, planToJson, validatePlan } from "./rollout-plan.ts";
 import { useEvidence } from "./use-evidence.ts";
 
 type Messages = ReturnType<typeof publishMessages>;
@@ -250,12 +250,22 @@ function ReleaseTarget({ request }: { readonly request: PanelProps["request"] })
     environment: environment?.name || environment?.key || request.environmentId,
     channel: request.channel,
   };
+  const share = firstShare(planFromJson(request.rolloutPlan));
   if (request.state !== "released") {
-    return <p className="text-body">{m.releasesTo(names)}</p>;
+    return (
+      <p className="text-body">
+        {share === undefined ? m.releasesTo(names) : m.rollsOutTo({ ...names, share: String(share) })}
+      </p>
+    );
   }
+  const sequence = String(request.releaseSequence);
   return (
     <>
-      <p className="text-body">{m.releasedAs({ sequence: String(request.releaseSequence), ...names })}</p>
+      <p className="text-body">
+        {share === undefined
+          ? m.releasedAs({ sequence, ...names })
+          : m.rollingOutAs({ sequence, ...names, share: String(share) })}
+      </p>
       <Link
         to="/o/$org/apps/$app/releases"
         params={{ org, app: request.appId } as never}

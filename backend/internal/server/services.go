@@ -762,7 +762,6 @@ func (k *serviceKit) buildPublishing(svc *Services) error {
 	if err != nil {
 		return err
 	}
-	svc.ReleaseRequests = k.buildReleaseRequests(svc)
 	return nil
 }
 
@@ -789,6 +788,8 @@ func (k *serviceKit) buildOperations(_ context.Context, svc *Services) error {
 	if err != nil {
 		return err
 	}
+	// After the rollouts, which carry out a request's rollout plan.
+	svc.ReleaseRequests = k.buildReleaseRequests(svc)
 	svc.Experiments, err = buildExperiments(k.db, k.log, k.gen, svc.Tenancy, svc.Documents, svc.Releases, k.approvals)
 	if err != nil {
 		return err

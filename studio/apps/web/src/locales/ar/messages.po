@@ -15364,6 +15364,12 @@ msgstr "الإصدار {sequence} · {date}"
 msgid "releases.promoted"
 msgstr "الإصدار {sequence} موجود الآن في {environment}."
 
+#. Result of the release when the rollout plan has stages. {channel} is a key, {share} a number.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.rollingOutAs"
+msgstr "يُطرح الإصدار {sequence} تدريجيًا في {environment}، القناة {channel}، بدءًا من {share}% من أجهزتها. وتحتفظ بقية الأجهزة بإصدارها الحالي."
+
 #. Label of the label field of a shipped variant.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -16466,6 +16472,12 @@ msgstr "توقف الطرح مؤقتًا"
 #: apps/web/src/features/publish/publish.messages.ts
 msgid "publish.stepRollout"
 msgstr "خطة الطرح"
+
+#. Shown above the Release button when the rollout plan has stages. {channel} is a key, {share} a number.
+#. js-lingui-explicit-id
+#: apps/web/src/features/publish/publish.messages.ts
+msgid "publish.rollsOutTo"
+msgstr "يُطرح تدريجيًا في {environment}، القناة {channel}، بدءًا من {share}% من أجهزتها."
 
 #. Label of the rotation state.
 #. js-lingui-explicit-id
@@ -19821,11 +19833,11 @@ msgstr "المسودة صالحة."
 msgid "auth.error.rejected"
 msgstr "البريد الإلكتروني أو كلمة المرور غير صحيحة."
 
-#. Error when the rollout ends before it starts.
+#. Error when the rollout ends before it starts, or ends in the past.
 #. js-lingui-explicit-id
 #: apps/web/src/features/publish/rollout.messages.ts
 msgid "publish.rollout.endBeforeStart"
-msgstr "يجب أن يكون الانتهاء بعد البدء."
+msgstr "يجب أن يكون الانتهاء بعد البدء وألا يكون قد مضى."
 
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
