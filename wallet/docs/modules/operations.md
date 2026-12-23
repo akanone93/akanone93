@@ -640,6 +640,7 @@ Deadlines are the defaults of `ops.queueDeadlines`; a country pack may set them 
 | `identity_review` | `onboarding` | 1 bd | approve, refuse, ask again | where the pack asks |
 | `recovery_review` | `identity` | 4 h | allow, refuse | always |
 | `held_movements` | `risk` | `risk.reviewDeadline` | release, reject, ask | above the threshold of `risk` |
+| `wallet_review` | `wallets` | 1 bd | keep restricted, lift, close | always |
 | `aml_alerts` | `risk` | 5 bd | close, open case, report | to close with money moved |
 | `screening_hits` | `risk` | 1 bd | true match, false match | always |
 | `unknown_movements` | `movement` | 1 bd | completed, failed, keep waiting | always |
