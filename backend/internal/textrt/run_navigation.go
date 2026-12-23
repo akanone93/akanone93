@@ -79,8 +79,8 @@ type destination struct {
 	params    pxl.Map
 	sensitive map[string]bool
 	mode      navigationMode
-	// by is the run that navigates; its page may be closed by it, and it goes
-	// on until it has to wait.
+	// by is the run that navigates. The step that closes its own page still
+	// ends; the run has no other step after it (ACT-004).
 	by *run
 	// presents says that the run waits for the page.
 	presents bool
@@ -605,7 +605,8 @@ func runSetLocale(_ context.Context, c *actionCall) (actionResult, error) {
 
 // runLogout ends the person's session with the institution: the host is told
 // first, while it still knows who it is, then nobody is signed in and every
-// page is closed.
+// page is closed. A device keeps the page, so the steps after this one run
+// here too.
 func runLogout(ctx context.Context, c *actionCall) (actionResult, error) {
 	at, err := stepOf(ctx)
 	if err != nil {
@@ -617,6 +618,7 @@ func runLogout(ctx context.Context, c *actionCall) (actionResult, error) {
 		}
 	}
 	c.session.setIdentity(Identity{})
+	at.run.detached = true
 	at.runner.closeAll(at.run)
 	return actionResult{}, nil
 }

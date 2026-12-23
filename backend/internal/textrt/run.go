@@ -201,8 +201,8 @@ func (r *graphRunner) begin() {
 }
 
 // drive runs until every run has ended or the one on top waits. A run that
-// is under it and whose page is gone ends too: nothing brings the person
-// back to it (ACT-004).
+// is under it and whose page is gone ends too, even a detached one: nothing
+// brings the person back to it (ACT-004).
 func (r *graphRunner) drive(ctx context.Context) {
 	r.now(r.collect())
 	for {

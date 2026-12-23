@@ -321,6 +321,12 @@ func (r *graphRunner) move(ctx context.Context, x *run) {
 		r.leave(ctx, x, pathEnd{})
 		return
 	}
+	if !x.detached && !r.present(x.page) {
+		// The run has closed its own page: nothing after that step runs, and a
+		// run that has no more steps has ended well (ACT-004).
+		r.cancel(x)
+		return
+	}
 	step := f.current()
 	if err := r.bound(x); err != nil {
 		if f.exec != nil {
