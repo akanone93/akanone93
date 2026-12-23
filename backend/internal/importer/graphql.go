@@ -49,8 +49,11 @@ func ImportGraphQL(schemaSrc Source, docs []Source) Result {
 		return strings.HasPrefix(q, "query") && g.types.optionalInput(cfg["input"])
 	})
 	if read == "" {
-		diags = append(diags, plxerr.NewDiagnostic(plxerr.ImportConstructUnsupported, plxerr.Location{File: schemaSrc.File},
-			"no read operation to bind: a source needs a query without required variables; no source is written"))
+		why := "no read operation to bind: a source needs a query without required variables; no source is written"
+		if len(docs) == 0 {
+			why = "no operations are given: a schema says what can be asked, so write the query the source sends, such as query Items { items { id } }; no source is written"
+		}
+		diags = append(diags, plxerr.NewDiagnostic(plxerr.ImportConstructUnsupported, plxerr.Location{File: schemaSrc.File}, "%s", why))
 		return finish(map[string]any{"dataSources": []any{}}, diags, schemaSrc.File)
 	}
 	rc := ops[read].(map[string]any)
