@@ -35,6 +35,10 @@ codes! {
         Unsure = "unsure",
         /// A member is missing, unknown, empty or not a value of its type.
         Content = "content",
+        /// The act cannot be confirmed on this channel.
+        Channel = "channel",
+        /// A person has confirmed something else than what is about to be done.
+        Differs = "differs",
     }
 }
 

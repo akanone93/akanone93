@@ -5,6 +5,7 @@
 
 pub(crate) mod connector;
 pub(crate) mod exit;
+pub(crate) mod person;
 pub(crate) mod watch;
 
 use alloc::vec::Vec;

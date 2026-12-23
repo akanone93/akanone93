@@ -89,14 +89,26 @@ mod members;
 mod words;
 mod base64url;
 mod canonical;
+mod content;
 mod draft;
 mod instant;
 mod key;
 mod kinds;
 mod refusal;
 mod statement;
+mod value;
 
 pub use canonical::{Object, Value};
+pub use content::acts::{Act, ActCode};
+pub use content::declared::{Document, Subject};
+pub use content::facts::{
+    Accept, CardOnline, Change, Entry, LoanAccept, Mandate, PayerCode, PaymentFile, PhoneAdd,
+};
+pub use content::movement::{MovementType, Step};
+pub use content::payment::{Exchange, PayeeName, Payment};
+pub use content::reference::Reference;
+pub use content::row::{Code, Row, RowKey, RowType, RowValue};
+pub use content::{Binding, Content, content};
 pub use draft::Draft;
 pub use instant::Instant;
 pub use key::{Algorithm, Key, Keys};
@@ -105,11 +117,19 @@ pub use kinds::connector::{
     PersonWay, Seen, SeenResult,
 };
 pub use kinds::exit::{Exit, Gate, Instruction, Permit, ProofClass};
+pub use kinds::person::{Channel, PinPurpose};
 pub use kinds::watch::{Cover, Covered, Root, Scope, ServiceLevel, Stop, StopAction, Witness};
 pub use kinds::{Common, Env, Kind};
 pub use refusal::Refusal;
 pub use statement::{Checked, Expected, Statement, Unchecked, Unused, Usage};
+pub use value::calendar::{Date, Rhythm, Schedule};
+pub use value::codes::{CodePurpose, Country, NameCheck};
+pub use value::money::{Money, Percent, Rate};
+pub use value::place::{Account, Destination, Held, Label, Payee, PaymentReference, Phone};
+pub use value::text::{Line, Name};
 pub use words::{
-    Amount, CellId, Currency, Hash, InstitutionId, InstructionId, LedgerAccountId, Owner, PartyId,
-    PermitId, StopId, Text, Word,
+    AgentId, Amount, ApplicationId, ApprovalId, BillerId, CellId, ContainerId, Currency, GroupId,
+    Hash, InstitutionId, InstructionId, LedgerAccountId, LoanId, MandateId, MerchantId, Owner,
+    PartnerId, PartyId, PermitId, QuoteId, SavingsId, SessionId, StaffId, StopId, Text, TillId,
+    Word,
 };

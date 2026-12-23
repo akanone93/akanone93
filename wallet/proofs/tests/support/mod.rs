@@ -12,6 +12,8 @@
     clippy::panic
 )]
 
+pub mod confirm;
+
 use std::path::PathBuf;
 
 use aws_lc_rs::rand::SystemRandom;
@@ -67,6 +69,10 @@ pub const STRANGER: TestKey = TestKey {
 };
 
 impl TestKey {
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "the library that signs in the tests asks for a random source"
+    )]
     pub fn sign(&self, bytes: &[u8]) -> [u8; 64] {
         let (private, public) = (unhex(self.private), unhex(self.public));
         let signature = match self.alg {
