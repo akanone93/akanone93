@@ -75,11 +75,11 @@ const homeExtras = `{
 	]}]
 }`
 
-func button(name, handler string) map[string]any {
+func button(page, name, handler string) map[string]any {
 	return map[string]any{
-		"id": docID("button " + name), "type": "FilledButton", "testId": name,
+		"id": docID("button " + page + name), "type": "FilledButton", "testId": name,
 		"events": map[string]any{"onPressed": json.RawMessage(handler)},
-		"slots":  map[string]any{"child": map[string]any{"id": docID("text " + name), "type": "Text", "props": map[string]any{"data": name}}},
+		"slots":  map[string]any{"child": map[string]any{"id": docID("text " + page + name), "type": "Text", "props": map[string]any{"data": name}}},
 	}
 }
 
@@ -116,10 +116,10 @@ func (g graphs) project(t testing.TB) fstest.MapFS {
 		put(t, doc, g.home)
 		column := doc["root"].(map[string]any)["slots"].(map[string]any)["body"].(map[string]any)
 		// What kvGet gives has the type of what is set.
-		column["children"] = append(column["children"].([]any), button("types",
+		column["children"] = append(column["children"].([]any), button("", "types",
 			steps(step("a", "kvSet", `{"key": "x", "value": "text"}`, `"next": "b"`), step("b", "kvSet", `{"key": "n", "value": 1}`))))
 		for _, name := range sortedKeys(g.buttons) {
-			column["children"] = append(column["children"].([]any), button(name, g.buttons[name]))
+			column["children"] = append(column["children"].([]any), button("", name, g.buttons[name]))
 		}
 	})
 	editDoc(t, m, pluginFile, func(doc map[string]any) {
@@ -142,7 +142,7 @@ func (g graphs) project(t testing.TB) fstest.MapFS {
 			if err != nil {
 				t.Fatal(err)
 			}
-			children = append(children, button(name, string(handler)))
+			children = append(children, button(key, name, string(handler)))
 		}
 		page["root"] = map[string]any{"id": docID("root " + key), "type": "Column", "children": children}
 		data, err := json.Marshal(page)

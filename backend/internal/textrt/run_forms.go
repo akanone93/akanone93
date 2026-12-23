@@ -107,6 +107,9 @@ func (ref formRef) validate(ctx context.Context) (bool, error) {
 	}
 	ref.scope.setForm(ref.form, pxl.Map{formTouched: touched})
 	errs := ref.scope.formPart(ref.form, formErrors)
+	if errs == nil {
+		errs = pxl.Map{}
+	}
 	valid := ref.state()[formValid] == true
 	refused := false
 	for _, x := range ref.form.fields {
