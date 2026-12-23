@@ -167,9 +167,7 @@ func flowRelease(t testing.TB) *Release {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rel := openProject(t, flowProject(t, strings.Replace(flowSteps, "ERROR", string(left), 1)))
-	rel.app.sensitiveFields["Holder"] = map[string]bool{"account": true}
-	return rel
+	return openProject(t, flowProject(t, strings.Replace(flowSteps, "ERROR", string(left), 1)))
 }
 
 // Verifies: CHN-009, CHN-014, CHN-015, CHN-027, USSD-020, USSD-027.
@@ -276,7 +274,6 @@ func TestDataTriggers_CHN_009(t *testing.T) {
 		}}`)
 	})
 	rel, h := openProject(t, m), hostWith(upstream())
-	rel.app.sensitiveFields["Holder"] = map[string]bool{"account": true}
 	institution(h)
 	p := visit(t, rel, h, "tasks")
 	p.wants(screen.PromptSecret, "Why")

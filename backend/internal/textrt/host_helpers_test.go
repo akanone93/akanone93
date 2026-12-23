@@ -228,14 +228,10 @@ func hostProject(t testing.TB) fstest.MapFS {
 	return m
 }
 
-// openHostProject opens the project above. The compiler does not write which
-// fields of a type are sensitive, so the test says it here as the bundle's
-// format has it.
+// openHostProject opens the project above.
 func openHostProject(t testing.TB) *Release {
 	t.Helper()
-	r := openProject(t, hostProject(t))
-	r.app.sensitiveFields["Holder"] = map[string]bool{"account": true}
-	return r
+	return openProject(t, hostProject(t))
 }
 
 func openProject(t testing.TB, m fs.FS) *Release {
