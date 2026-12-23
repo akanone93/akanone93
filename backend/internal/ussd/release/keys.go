@@ -9,7 +9,6 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/ecdh"
-	"crypto/hkdf"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -25,23 +24,12 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/runtimepb"
 	"github.com/nightCode42/plux3/backend/internal/signing"
+	"github.com/nightCode42/plux3/backend/internal/textkeys"
 )
 
-// The labels under which an app's text-channel key gives one key per purpose,
-// so that none of them says anything about another.
-const (
-	sessionLabel  = "plux/text-session/v1"
-	numberLabel   = "plux/number-hash/v1"
-	userDataLabel = "plux/user-data/v1"
-)
-
-const (
-	// keyTTL is how long the keys of an app stay in memory without being
-	// asked for again.
-	keyTTL = 10 * time.Minute
-	// derivedSize is the size of each derived key.
-	derivedSize = 32
-)
+// keyTTL is how long the keys of an app stay in memory without being asked
+// for again.
+const keyTTL = 10 * time.Minute
 
 // unwrap opens a key that was wrapped for the runtime. The private key stays
 // in the signing backend; only the agreed secret comes out of it, and is
@@ -69,15 +57,16 @@ func unwrap(ctx context.Context, keys signing.RuntimeKeys, w *runtimepb.WrappedK
 
 // channelKey is one text-channel key of an app, split by purpose.
 type channelKey struct {
-	id                       string
-	created                  time.Time
-	session, number, records []byte
+	id                                 string
+	created                            time.Time
+	session, number, records, messages []byte
 }
 
 func (k channelKey) clear() {
 	clear(k.session)
 	clear(k.number)
 	clear(k.records)
+	clear(k.messages)
 }
 
 // appKeys are the keys of an app, the current one first.
@@ -146,6 +135,17 @@ func (k *ChannelKeys) UserDataKey(ctx context.Context, organization, app string)
 // OpenUserDataKey returns the user-data key with an ID.
 func (k *ChannelKeys) OpenUserDataKey(ctx context.Context, organization, app, id string) ([]byte, error) {
 	return k.byID(ctx, organization, app, id, func(c channelKey) []byte { return c.records })
+}
+
+// MessageKey returns the key the waiting messages of an app are sealed under
+// now, and its ID.
+func (k *ChannelKeys) MessageKey(ctx context.Context, organization, app string) (key []byte, id string, err error) {
+	return k.newest(ctx, organization, app, func(c channelKey) []byte { return c.messages })
+}
+
+// OpenMessageKey returns the key of messages with an ID.
+func (k *ChannelKeys) OpenMessageKey(ctx context.Context, organization, app, id string) ([]byte, error) {
+	return k.byID(ctx, organization, app, id, func(c channelKey) []byte { return c.messages })
 }
 
 // numberPattern is the form of a number in E.164. Two spellings of a number
@@ -286,12 +286,14 @@ func (k *ChannelKeys) open(ctx context.Context, app string, sent *runtimepb.Chan
 	defer clear(key)
 	c := channelKey{id: sent.GetId(), created: sent.GetCreatedAt().AsTime()}
 	for _, d := range []struct {
-		label string
-		to    *[]byte
-	}{{sessionLabel, &c.session}, {numberLabel, &c.number}, {userDataLabel, &c.records}} {
-		if *d.to, err = hkdf.Key(sha256.New, key, nil, d.label, derivedSize); err != nil {
+		purpose textkeys.Purpose
+		to      *[]byte
+	}{
+		{textkeys.Session, &c.session}, {textkeys.NumberHash, &c.number}, {textkeys.UserData, &c.records}, {textkeys.Messages, &c.messages},
+	} {
+		if *d.to, err = textkeys.Derive(key, d.purpose); err != nil {
 			c.clear()
-			return channelKey{}, fmt.Errorf("release: derive a key: %w", err)
+			return channelKey{}, fmt.Errorf("release: %w", err)
 		}
 	}
 	return c, nil

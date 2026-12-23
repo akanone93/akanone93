@@ -2100,6 +2100,21 @@ type User struct {
 	DisabledAt          pgtype.Timestamptz
 }
 
+type UserDatum struct {
+	OrganizationID pgtype.UUID
+	AppID          pgtype.UUID
+	EnvironmentID  pgtype.UUID
+	UserHash       []byte
+	Collection     string
+	KeyHash        []byte
+	KeyID          pgtype.UUID
+	Record         []byte
+	Version        int64
+	Size           int32
+	UpdatedAt      pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
+}
+
 type UserIdentity struct {
 	ID        pgtype.UUID
 	UserID    pgtype.UUID

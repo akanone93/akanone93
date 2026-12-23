@@ -24000,6 +24000,10 @@ components:
         subjectId:
           type: string
           title: subject_id
+        appId:
+          type: string
+          title: app_id
+          description: app_id is the app an end user belongs to; empty for the other kinds.
       title: EraseSubjectRequest
       additionalProperties: false
     plux.v1.EraseSubjectResponse:
@@ -24717,7 +24721,15 @@ components:
         subjectId:
           type: string
           title: subject_id
-          description: subject_id is the device or user identifier (a UUID).
+          description: |-
+            subject_id is the device or user identifier (a UUID), or the end user's
+             identity as the institution gives it.
+        appId:
+          type: string
+          title: app_id
+          description: |-
+            app_id is the app an end user belongs to; empty for the other kinds. The
+             request covers all environments of the app.
       title: ExportSubjectRequest
       additionalProperties: false
     plux.v1.ExportSubjectResponse:
@@ -32508,6 +32520,12 @@ components:
         note:
           type: string
           title: note
+        endUserKey:
+          type: string
+          title: end_user_key
+          description: |-
+            end_user_key names the column that selects an end user of an app; empty
+             when the store is not keyed by one.
       title: PersonalDataStore
       additionalProperties: false
       description: PersonalDataStore is one entry of the personal-data map.
@@ -37503,6 +37521,7 @@ components:
         - SUBJECT_KIND_UNSPECIFIED
         - SUBJECT_KIND_DEVICE
         - SUBJECT_KIND_USER
+        - SUBJECT_KIND_END_USER
       description: SubjectKind says what a subject identifier names.
     plux.v1.SubscribeRequest:
       type: object
@@ -39402,9 +39421,9 @@ tags:
   - name: plux.v1.DataSubjectService
     description: |-
       DataSubjectService serves data subject requests (SEC-162): the export and
-       the erasure of everything an organisation holds about a device or a
-       pseudonymous user, and the map of where personal data is stored. Every
-       call needs the dsr.manage permission.
+       the erasure of everything an organisation holds about a device, a
+       pseudonymous user or an end user of an app, and the map of where personal
+       data is stored. Every call needs the dsr.manage permission.
   - name: plux.v1.FlagService
     description: |-
       FlagService administers the feature flags of an environment (ABT-006): a

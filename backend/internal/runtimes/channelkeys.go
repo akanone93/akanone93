@@ -8,6 +8,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -147,16 +148,53 @@ func (s *Service) newChannelKey(ctx context.Context, organizationID, appID strin
 	}, nil
 }
 
+// OpenChannelKeys opens every text-channel key of an app for use in the api
+// role itself, the first one first, and calls use with each; the key is
+// cleared afterwards. It makes none. The transaction is bound to the app's
+// organisation.
+func OpenChannelKeys(ctx context.Context, q *dbgen.Queries, crypter signing.Crypter, appID string, use func(id string, key []byte) error) error {
+	app, err := storage.UUID(appID)
+	if err != nil {
+		return fmt.Errorf("runtimes: the app: %w", err)
+	}
+	rows, err := q.ListTextChannelKeys(ctx, app)
+	if err != nil {
+		return fmt.Errorf("runtimes: list the text-channel keys: %w", err)
+	}
+	for _, row := range slices.Backward(rows) {
+		if err := func() error {
+			key, err := openChannelKey(ctx, crypter, row)
+			if err != nil {
+				return err
+			}
+			defer clear(key)
+			return use(storage.ID(row.ID), key)
+		}(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// openChannelKey opens a stored key. The caller clears it.
+func openChannelKey(ctx context.Context, crypter signing.Crypter, row dbgen.TextChannelKey) ([]byte, error) {
+	sealed, err := signing.DecodeSealed(row.Sealed)
+	if err != nil {
+		return nil, fmt.Errorf("runtimes: a text-channel key: %w", err)
+	}
+	key, err := signing.Open(ctx, crypter, sealed, channelKeyBinding(storage.ID(row.OrganizationID), storage.ID(row.AppID), storage.ID(row.ID)))
+	if err != nil {
+		return nil, fmt.Errorf("runtimes: open the text-channel key %s: %w", storage.ID(row.ID), err)
+	}
+	return key, nil
+}
+
 // wrapChannelKey opens a stored key and wraps it for the runtime.
 func (s *Service) wrapChannelKey(ctx context.Context, rt Runtime, row dbgen.TextChannelKey) (ChannelKey, error) {
 	id, app := storage.ID(row.ID), storage.ID(row.AppID)
-	sealed, err := signing.DecodeSealed(row.Sealed)
+	key, err := openChannelKey(ctx, s.o.Crypter, row)
 	if err != nil {
-		return ChannelKey{}, fmt.Errorf("runtimes: a text-channel key: %w", err)
-	}
-	key, err := signing.Open(ctx, s.o.Crypter, sealed, channelKeyBinding(storage.ID(row.OrganizationID), app, id))
-	if err != nil {
-		return ChannelKey{}, fmt.Errorf("runtimes: open a text-channel key: %w", err)
+		return ChannelKey{}, err
 	}
 	defer clear(key)
 	wrapped, err := bundle.WrapContentKey(key, rt.Agreement, bundle.ChannelKeyInfo(rt.ID, app, id), nil)

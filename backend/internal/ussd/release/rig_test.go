@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -295,8 +296,8 @@ func (a *fakeAPI) manifest(p published) served {
 		Control:     apirelease.SignedControl{KillSwitches: append([]string{}, p.kills...), AppKillSwitch: p.appKill},
 		Experiments: []apirelease.SignedVariant{},
 	}
-	for name, data := range p.build.plugins {
-		doc.Plugins = append(doc.Plugins, apirelease.SignedPlugin{Key: name, Version: p.sequence, SignedBundle: put(data, p.build.features[name])})
+	for _, name := range slices.Sorted(maps.Keys(p.build.plugins)) {
+		doc.Plugins = append(doc.Plugins, apirelease.SignedPlugin{Key: name, Version: p.sequence, SignedBundle: put(p.build.plugins[name], p.build.features[name])})
 	}
 	if a.config != nil {
 		sum := sha256.Sum256(a.config)

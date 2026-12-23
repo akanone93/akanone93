@@ -16,7 +16,6 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/auth"
 	"github.com/nightCode42/plux3/backend/internal/plxerr"
 	"github.com/nightCode42/plux3/backend/internal/schema/limits"
-	"github.com/nightCode42/plux3/backend/internal/storage"
 	"github.com/nightCode42/plux3/backend/internal/storage/dbgen"
 )
 
@@ -40,6 +39,8 @@ type archive struct {
 type archiveSubject struct {
 	Kind Kind   `json:"kind"`
 	ID   string `json:"id"`
+	// AppID is the app of an end user.
+	AppID string `json:"appId,omitempty"`
 }
 
 // Export returns a JSON archive of everything held about the subject, one
@@ -50,7 +51,7 @@ func (s *Service) Export(ctx context.Context, p auth.Principal, subject Subject)
 	if err := p.Authorize(auth.DSRManage); err != nil {
 		return Archive{}, fmt.Errorf("dsr: %w", err)
 	}
-	sub, err := resolve(p.OrganizationID, subject)
+	sub, err := s.resolve(ctx, p, subject)
 	if err != nil {
 		return Archive{}, err
 	}
@@ -65,10 +66,10 @@ func (s *Service) Export(ctx context.Context, p auth.Principal, subject Subject)
 			return fmt.Errorf("dsr: %w", err)
 		}
 		a := archive{
-			OrganizationID: p.OrganizationID, Subject: archiveSubject{Kind: sub.kind, ID: storage.ID(sub.id)},
+			OrganizationID: p.OrganizationID, Subject: archiveSubject{Kind: sub.kind, ID: sub.name(), AppID: sub.app},
 			GeneratedAt: s.now().UTC(), Sections: map[string][]json.RawMessage{},
 		}
-		rows, err := collect(ctx, dbgen.New(tx), sub, &a, set.Get(limits.DsrExportBytes))
+		rows, err := s.collect(ctx, dbgen.New(tx), sub, &a, set.Get(limits.DsrExportBytes))
 		if err != nil {
 			return err
 		}
@@ -88,9 +89,9 @@ func (s *Service) Export(ctx context.Context, p auth.Principal, subject Subject)
 // collect reads every store of the subject into the archive and returns the
 // number of rows. It refuses once the documents alone exceed the budget and
 // reports PLX-8501 when there are none.
-func collect(ctx context.Context, q *dbgen.Queries, sub resolved, a *archive, budget int64) (int64, error) {
+func (s *Service) collect(ctx context.Context, q *dbgen.Queries, sub resolved, a *archive, budget int64) (int64, error) {
 	var rows, used int64
-	for _, x := range executors(sub.kind) {
+	for _, x := range executors(sub.kind, s.o.UserData) {
 		docs, err := x.export(ctx, q, sub, rowLimit(budget-used))
 		if err != nil {
 			return 0, fmt.Errorf("dsr: export %s: %w", x.store, err)
@@ -107,7 +108,7 @@ func collect(ctx context.Context, q *dbgen.Queries, sub resolved, a *archive, bu
 		rows += int64(len(docs))
 	}
 	if rows == 0 {
-		return 0, plxerr.New(plxerr.SubjectNotFound, "no data is held about this %s", sub.kind)
+		return 0, notFound(sub.kind)
 	}
 	return rows, nil
 }
