@@ -14,6 +14,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' show sha256;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:http/http.dart' as http;
 import 'package:plux_flutter/src/bundle/container.dart';
 import 'package:plux_flutter/src/bundle/fbs/bundle_fbs_generated.dart' as fbs;
@@ -104,7 +105,7 @@ final class ActiveRelease {
     this.record,
     this._store,
     this.gate,
-    this.control,
+    this._control,
     this._live,
     this._facts,
     this._report,
@@ -135,7 +136,7 @@ final class ActiveRelease {
       record,
       store,
       SectionGate(limits),
-      _control(store, record),
+      _controlOf(store, record),
       live ?? () => LiveControl.none,
       facts ?? () => const {},
       report,
@@ -153,8 +154,23 @@ final class ActiveRelease {
   /// First-use section checks (BND-006).
   final SectionGate gate;
 
-  /// The control switches in force (RT-022).
-  final ControlState control;
+  /// The manifest's control switches in force (RT-022).
+  ControlState get control => _control;
+  ControlState _control;
+
+  /// Takes the switches the last sync stored for this release (REL-030):
+  /// they change without a new release sequence. Returns whether they are
+  /// other than before. The switches of another release wait for its
+  /// activation.
+  bool refreshControl() {
+    final next = _store.control();
+    if (next == null || next.sequence != sequence) return false;
+    final before = _control;
+    _control = next;
+    return next.appKillSwitch != before.appKillSwitch ||
+        next.message != before.message ||
+        !listEquals(next.killSwitches, before.killSwitches);
+  }
 
   final LiveControl Function() _live;
   final TargetingFacts Function() _facts;
@@ -173,7 +189,7 @@ final class ActiveRelease {
   /// Pages currently holding this release.
   int get leases => _leases;
 
-  static ControlState _control(ReleaseStore store, ReleaseRecord r) {
+  static ControlState _controlOf(ReleaseStore store, ReleaseRecord r) {
     final c = store.control();
     if (c != null && c.sequence == r.sequence) return c;
     return ControlState(
