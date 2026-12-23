@@ -8,12 +8,17 @@
 
 mod support;
 
-use proofs::{Act, Amount, Channel, Hash, Object, Permit, Word as _, content};
+use proofs::{
+    Act, Amount, Channel, Closed as _, Effect, Hash, Object, Permit, StaffContent, StaffKind,
+    Value, Word as _, content,
+};
 use support::confirm::{ActVisitor, DESTINATIONS, QUOTE, UNTIL, binding, every_act, payment};
 use support::evidence::{Sample, Way, person_key, shown};
 use support::files::{hex, outcome, parts, row, write};
-use support::permitted::{INSTRUCTION_ID, Transfer, permit_for, request_for};
+use support::meaning::{Meaning as _, code};
+use support::permitted::{Transfer, permit_for, request_for};
 use support::person::staff_content;
+use support::samples::INSTRUCTION_ID;
 use support::values::{RIGHT, WRONG};
 use support::wrong::wrong_contents;
 use support::{
@@ -65,7 +70,7 @@ fn destinations() -> Vec<Object> {
         let mut object = row(&[("to", to), ("type", kind), ("value", value)]);
         if !label.is_empty() {
             object
-                .put("label", proofs::Value::Text((*label).to_owned()))
+                .put("label", Value::Text((*label).to_owned()))
                 .unwrap();
         }
         object
@@ -296,17 +301,25 @@ fn staff() -> Vec<Object> {
     money.to = Some(w("lac_01jv0000000000000000000000"));
     let nonce = [7; 32];
     let mut rows = Vec::new();
-    for (name, content) in [
-        ("a change of a fee", &plain),
-        ("an adjustment with money", &money),
-    ] {
-        rows.push(row(&[
+    let mut right = vec![("a change of a fee".to_owned(), plain.clone())];
+    for (kind, effect) in StaffKind::ALL.iter().zip(Effect::ALL.iter().cycle()) {
+        let content = StaffContent {
+            kind: *kind,
+            effect: *effect,
+            ..money.clone()
+        };
+        right.push((format!("{} with money", code(kind)), content));
+    }
+    for (name, content) in right {
+        let mut line = row(&[
             ("challenge", &content.challenge(&nonce).unwrap().write()),
             ("expect", "ok"),
-            ("name", name),
+            ("name", &name),
             ("nonce_hex", &hex(&nonce)),
             ("text", &content.write().unwrap()),
-        ]));
+        ]);
+        line.put("values", Value::List(content.meaning())).unwrap();
+        rows.push(line);
     }
     let text = money.write().unwrap();
     for (name, from, to) in [
@@ -319,7 +332,7 @@ fn staff() -> Vec<Object> {
     ] {
         let changed = text.replacen(from, to, 1);
         assert_ne!(changed, text, "{name}");
-        let refusal = proofs::StaffContent::read(changed.as_bytes()).err();
+        let refusal = StaffContent::read(changed.as_bytes()).err();
         rows.push(row(&[
             ("expect", &outcome(refusal)),
             ("name", name),

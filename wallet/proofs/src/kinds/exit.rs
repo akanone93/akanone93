@@ -4,9 +4,15 @@
 //! Statements about money that leaves: what the engine wants, what the guard permits, what the
 //! gate has sent.
 
-use super::{Common, Kind};
-use crate::Instant;
-use crate::words::{Amount, Currency, Hash, InstructionId, LedgerAccountId, Owner, PermitId, Text};
+use alloc::string::String;
+
+use super::{Common, Kind, Single};
+use crate::members::{Field, INSIDE, Members as _};
+use crate::words::{
+    Amount, ApprovalId, Currency, Hash, InstructionId, LedgerAccountId, MovementId, Owner,
+    PermitId, Text, Word,
+};
+use crate::{Instant, Object, Refusal, Value};
 
 codes! {
     /// The way by which money leaves.
@@ -56,12 +62,36 @@ codes! {
     }
 }
 
+/// What an instruction belongs to. An ID of another entity is refused.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Ordered {
+    /// A movement.
+    Movement(MovementId),
+    /// The approval of an online card payment, which is no movement.
+    OnlineApproval(ApprovalId),
+}
+
+impl Word for Ordered {
+    fn guess(text: &str) -> Option<Self> {
+        MovementId::guess(text)
+            .map(Self::Movement)
+            .or_else(|| ApprovalId::guess(text).map(Self::OnlineApproval))
+    }
+
+    fn write(&self) -> String {
+        match self {
+            Self::Movement(id) => id.write(),
+            Self::OnlineApproval(id) => id.write(),
+        }
+    }
+}
+
 members! {
     /// `wallet-instruction`: what the engine wants a connector to do, one effect outside.
     pub struct Instruction {
         /// The movement, or the approval of an online card payment.
-        "movement" movement: Text,
-        /// Type of the movement, or `online_approval`.
+        "movement" movement: Ordered,
+        /// Type of the movement; `online_approval` for an approval and only there.
         "act" act: Text,
         /// The way by which the money leaves.
         "exit" exit: Exit,
@@ -95,7 +125,9 @@ impl Kind for Instruction {
     /// `not_after`, so whoever checks its times also keeps this limit.
     fn fits(&self, common: &Common) -> bool {
         let named = self.exit != Exit::Cash;
+        let approval = matches!(self.movement, Ordered::OnlineApproval(_));
         common.is_named_by::<InstructionId>()
+            && approval == (self.act.as_str() == "online_approval")
             && self.connector.is_some() == named
             && self.op.is_some() == named
             && self.not_after == common.exp
@@ -131,25 +163,69 @@ impl Kind for Permit {
 }
 
 members! {
+    /// What came in after a request.
+    pub struct GateAnswer {
+        /// Hash of the message that came in.
+        "answer_hash" answer_hash: Hash,
+        /// Value of the registered status field.
+        "status" status: Text,
+        /// When the answer came in.
+        "answered_at" answered_at: Instant,
+    }
+}
+
+/// What followed a request, written as `result` with the members of an answer beside it.
+#[derive(Clone, PartialEq, Eq)]
+pub enum GateResult {
+    /// `answered`.
+    Answered(GateAnswer),
+    /// `no_answer`: the outcome stays unknown. It says nothing about whether money has left.
+    NoAnswer,
+}
+
+impl Field for GateResult {
+    fn put(&self, name: &str, into: &mut Object) -> Result<(), Refusal> {
+        let result = match self {
+            Self::Answered(answer) => {
+                answer.put(into, INSIDE)?;
+                "answered"
+            }
+            Self::NoAnswer => "no_answer",
+        };
+        into.put(name, Value::Text(result.into()))
+    }
+
+    fn take(name: &str, from: &mut Object) -> Result<Self, Refusal> {
+        match from.take(name) {
+            Some(Value::Text(result)) if result == "answered" => {
+                GateAnswer::take(from, INSIDE).map(Self::Answered)
+            }
+            Some(Value::Text(result)) if result == "no_answer" => Ok(Self::NoAnswer),
+            _ => Err(Refusal::Content),
+        }
+    }
+}
+
+members! {
     /// `wallet-gate`: what really went out and came in, signed by the gate.
     pub struct Gate {
+        /// What followed. The members of an answer stand there only with one.
+        "result" result: GateResult,
         /// Hash of the complete statement of the instruction.
         "instruction" instruction: Hash,
         /// Hash of the complete statement of the permit.
         "permit" permit: Hash,
         /// Hash of the message that went out.
         "request_hash" request_hash: Hash,
-        /// Hash of the message that came in.
-        "answer_hash" answer_hash: Hash,
-        /// Value of the registered status field.
-        "status" status: Text,
         /// When the message went out.
         "sent_at" sent_at: Instant,
-        /// When the answer came in.
-        "answered_at" answered_at: Instant,
     }
 }
 
 impl Kind for Gate {
     const TYP: &'static str = "wallet-gate";
 }
+
+impl Single for Instruction {}
+impl Single for Permit {}
+impl Single for Gate {}

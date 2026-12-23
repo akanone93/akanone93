@@ -9,26 +9,40 @@
     unreachable_pub,
     clippy::unwrap_used,
     clippy::expect_used,
-    clippy::panic
+    clippy::panic,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects
 )]
 
+pub mod cases;
 pub mod confirm;
 pub mod evidence;
 pub mod files;
+pub mod judge;
+pub mod meaning;
 pub mod permitted;
 pub mod person;
+pub mod registrations;
+pub mod samples;
+pub mod staff_keys;
+pub mod stops;
 pub mod values;
 pub mod wrong;
+pub mod wrong_bodies;
+pub mod wrong_cases;
+pub mod wrong_persons;
 
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, Ed25519KeyPair};
 use proofs::{
-    Algorithm, Amount, CardAsk, CardSeen, CellId, Common, Connector, Cover, Covered, Env, Exit,
-    Expected, Gate, Hash, HoldSeen, InboundSeen, Instant, Instruction, Key, Keys, Kind, Match,
-    OutcomeSeen, PayeeSeen, Permit, PersonSeen, PersonWay, ProofClass, Refusal, Root, Scope, Seen,
-    SeenResult, ServiceLevel, Statement, Stop, StopAction, Tolerance, Unchecked, Usage, Witness,
-    Word,
+    Algorithm, CellId, Common, Env, Expected, Instant, Key, Keys, Kind, Refusal, Statement,
+    Tolerance, Unchecked, Word,
 };
+
+#[allow(unused_imports, reason = "no test program needs all of them")]
+pub use judge::{Judged, Register};
+#[allow(unused_imports, reason = "no test program needs all of them")]
+pub use samples::{PERMIT_ID, Visitor, every_type, instruction, permit};
 
 pub const CELL: &str = "cel_01jv0000000000000000000000";
 pub const OTHER_CELL: &str = "cel_01jv0000000000000000000001";
@@ -80,11 +94,17 @@ pub const STRANGER: TestKey = TestKey {
     public: "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
 };
 
+/// The random source that the library asks for when it signs with ES256. The keys here are
+/// published ones, so nothing depends on it.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the library signs with ES256 only with a random source; these keys protect nothing"
+)]
+fn random_source() -> SystemRandom {
+    SystemRandom::new()
+}
+
 impl TestKey {
-    #[expect(
-        clippy::disallowed_methods,
-        reason = "the library asks for a random source to sign; the vectors check the result"
-    )]
     pub fn sign(&self, bytes: &[u8]) -> [u8; 64] {
         let (private, public) = (unhex(self.private), unhex(self.public));
         let signature = match self.alg {
@@ -94,7 +114,7 @@ impl TestKey {
                 &public,
             )
             .unwrap()
-            .sign(&SystemRandom::new(), bytes)
+            .sign(&random_source(), bytes)
             .unwrap(),
             Algorithm::EdDsa => Ed25519KeyPair::from_seed_and_public_key(&private, &public)
                 .unwrap()
@@ -109,6 +129,7 @@ impl TestKey {
             self.alg,
             w(issuer),
             w(cell),
+            Env::Live,
             &unhex(self.public),
         )
         .unwrap()
@@ -125,7 +146,11 @@ impl TestKey {
             base64url(header.as_bytes()),
             base64url(payload.as_bytes())
         );
-        format!("{signed}.{}", base64url(&self.sign(signed.as_bytes())))
+        let mut signature = self.sign(signed.as_bytes());
+        if self.alg == Algorithm::Es256 {
+            signature = with_s(signature, false);
+        }
+        format!("{signed}.{}", base64url(&signature))
     }
 
     pub fn header(&self, typ: &str) -> String {
@@ -139,8 +164,29 @@ impl TestKey {
     pub fn make<T: Kind>(&self, common: &Common, body: &T) -> Statement<Unchecked> {
         let draft = proofs::Draft::new(self.alg, &w(self.kid), common, body).unwrap();
         let signature = self.sign(draft.bytes());
-        draft.sign(&signature)
+        draft.sign(&signature).unwrap()
     }
+}
+
+/// The order of P-256.
+const ORDER: &str = "ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551";
+
+/// Gives an ES256 signature the high or the low one of its two values of `s`. Both fit the same
+/// key and bytes. It calculates by hand, digit by digit, and not with the library.
+pub fn with_s(mut signature: [u8; 64], high: bool) -> [u8; 64] {
+    let order = unhex(ORDER);
+    let (_, s) = signature.split_at_mut(32);
+    let mut other = vec![0_u8; 32];
+    let mut borrow = 0_i16;
+    for place in (0..32).rev() {
+        let digit = i16::from(order[place]) - i16::from(s[place]) - borrow;
+        borrow = i16::from(digit < 0);
+        other[place] = u8::try_from(digit.rem_euclid(256)).unwrap();
+    }
+    if (s.to_vec() > other) != high {
+        s.copy_from_slice(&other);
+    }
+    signature
 }
 
 pub fn unhex(text: &str) -> Vec<u8> {
@@ -172,10 +218,14 @@ pub fn base64url(bytes: &[u8]) -> String {
 }
 
 pub fn unbase64url(letters: &str) -> String {
+    text(unbase64url_bytes(letters))
+}
+
+pub fn unbase64url_bytes(letters: &str) -> Vec<u8> {
     let six = |letter| format!("{:06b}", LETTERS.find(letter).unwrap()).into_bytes();
     let bits: Vec<u8> = letters.chars().flat_map(six).collect();
     let whole = bits.chunks(8).filter(|bits| bits.len() == 8);
-    text(whole.map(|bits| number(bits, 2)).collect())
+    whole.map(|bits| number(bits, 2)).collect()
 }
 
 pub fn common(jti: &str) -> Common {
@@ -203,6 +253,11 @@ pub fn common_of<T: Kind>(jti: &str, body: &T) -> Common {
     common
 }
 
+/// Whether a statement of this type needs a second signature.
+pub fn needs_two<T: Kind>() -> bool {
+    T::TYP == "wallet-staff-keys"
+}
+
 /// The name by which the receiver of this type is meant.
 pub fn audience_of<T: Kind>() -> &'static str {
     if T::TYP == "wallet-software" {
@@ -224,248 +279,11 @@ pub fn expected(cell: &CellId) -> Expected<'_> {
 }
 
 /// Checks with everything as expected, for a receiver that has seen nothing before.
-pub fn accept<T: Kind + Clone>(text: &str, keys: &Keys) -> Result<T, Refusal> {
+pub fn accept<T: Judged>(text: &str, keys: &Keys) -> Result<T, Refusal> {
     let cell = w(CELL);
-    let checked =
-        Statement::received(text.to_owned())
-            .check::<T>(&expected(&cell), keys, |_| Usage::First)?;
+    let text = Statement::received(text.to_owned());
+    let checked = T::judge(text, None, &expected(&cell), keys, Register::First)?;
     Ok(checked.body().clone())
-}
-
-pub const PERMIT_ID: &str = "prm_01jv0000000000000000000000";
-
-pub fn permit() -> Permit {
-    Permit {
-        instruction: Hash::of(b"instruction"),
-        request_key: w("key-1"),
-        connector: Some(w("switch-1")),
-        op: Some(w("transfer")),
-        amount: Amount::new(50_000).unwrap(),
-        currency: w("ETB"),
-        to_hash: Hash::of(b"phone:+251911223344"),
-    }
-}
-
-pub fn instruction() -> Instruction {
-    Instruction {
-        movement: w("mov_01jv0000000000000000000000"),
-        act: w("send"),
-        exit: Exit::Network,
-        connector: Some(w("switch-1")),
-        op: Some(w("transfer")),
-        request_key: w("key-1"),
-        amount: Amount::new(50_000).unwrap(),
-        currency: w("ETB"),
-        from: w("lac_01jv0000000000000000000000"),
-        to: w("phone:+251911223344"),
-        payer: w("pty_01jv0000000000000000000000"),
-        class: ProofClass::Person,
-        not_after: w(ENDS),
-    }
-}
-
-fn connector(seen: Seen) -> Connector {
-    Connector {
-        connector: w("switch-1"),
-        external_ref: w("ext-1"),
-        raw_hash: Hash::of(b"message"),
-        seen,
-    }
-}
-
-/// Gets one sample of every type.
-pub trait Visitor {
-    fn visit<T: Kind + Clone + PartialEq>(&mut self, name: &str, jti: &str, body: T);
-}
-
-pub fn every_type(visitor: &mut impl Visitor) {
-    visitor.visit("permit", PERMIT_ID, permit());
-    let cash = Permit {
-        connector: None,
-        op: None,
-        ..permit()
-    };
-    visitor.visit("permit for cash", PERMIT_ID, cash);
-    let itr = "itr_01jv0000000000000000000000";
-    visitor.visit("instruction", itr, instruction());
-    let institution = w("ins_01jv0000000000000000000000");
-    let cash = Instruction {
-        exit: Exit::Cash,
-        connector: None,
-        op: None,
-        ..instruction()
-    };
-    visitor.visit(
-        "instruction for cash",
-        itr,
-        Instruction {
-            payer: institution,
-            ..cash
-        },
-    );
-    let gate = Gate {
-        instruction: Hash::of(b"instruction"),
-        permit: Hash::of(b"permit"),
-        request_hash: Hash::of(b"request"),
-        answer_hash: Hash::of(b"answer"),
-        status: w("accepted"),
-        sent_at: w(MADE),
-        answered_at: w(MADE),
-    };
-    visitor.visit("gate", "gate-1", gate);
-    every_seen(visitor);
-    let covered = Covered {
-        account: w("lac_01jv0000000000000000000000"),
-        owner: w("pty_01jv0000000000000000000000"),
-        available: 0,
-        last_line: 7,
-    };
-    visitor.visit(
-        "cover",
-        "cover-1",
-        Cover {
-            n: 0,
-            permits: 41,
-            accounts: vec![covered],
-        },
-    );
-    let root = Root {
-        chain: w("ledger"),
-        n: 41,
-        count: 7,
-        head: Hash::of(b"head"),
-        prev: Hash::of(b"prev"),
-    };
-    let Root {
-        chain,
-        n,
-        count,
-        head,
-        prev,
-    } = root.clone();
-    visitor.visit("root", "root-1", root);
-    visitor.visit(
-        "witness",
-        "witness-1",
-        Witness {
-            chain,
-            n,
-            count,
-            head,
-            prev,
-        },
-    );
-    every_stop(visitor);
-    person::every_person(visitor);
-}
-
-fn every_stop(visitor: &mut impl Visitor) {
-    let stop = Stop {
-        n: 41,
-        action: StopAction::Stop,
-        scope: Scope::Cell,
-        level: Some(ServiceLevel::ReadOnly),
-        reason: w("cover_missing"),
-        until: None,
-    };
-    let stop_id = "stp_01jv0000000000000000000000";
-    visitor.visit("stop of the cell", stop_id, stop.clone());
-    for scope in [
-        "exit:cash",
-        "connector:switch-1",
-        "part:engine",
-        "module:cards",
-        "party:pty_01jv0000000000000000000000",
-        "account:lac_01jv0000000000000000000000",
-        "key:guard-7",
-        "release:sha256:00",
-    ] {
-        let until = Some(w(ENDS));
-        let stop = Stop {
-            scope: w(scope),
-            level: None,
-            until,
-            ..stop.clone()
-        };
-        visitor.visit(
-            &format!("stop of {}", scope.split(':').next().unwrap()),
-            stop_id,
-            stop,
-        );
-    }
-}
-
-fn every_seen(visitor: &mut impl Visitor) {
-    let (amount, currency): (_, proofs::Currency) = (Amount::new(1).unwrap(), w("KWD"));
-    let network_time: Instant = w("2026-12-22T09:15:03.000Z");
-    let recognised = PersonSeen {
-        subject: w("pty_01jv0000000000000000000000"),
-        content: None,
-        way: PersonWay::SignIn,
-        network_time,
-    };
-    let kinds = [
-        (
-            "inbound",
-            Seen::Inbound(InboundSeen {
-                amount,
-                currency: currency.clone(),
-                to: w("number:471930582684"),
-                from_hash: Hash::of(b"from"),
-                network_time,
-            }),
-        ),
-        (
-            "payee",
-            Seen::Payee(PayeeSeen {
-                to_hash: Hash::of(b"to"),
-                name_hash: Hash::of(b"name"),
-                matched: Match::NotChecked,
-            }),
-        ),
-        (
-            "outcome",
-            Seen::Outcome(OutcomeSeen {
-                instruction: Hash::of(b"instruction"),
-                permit: Hash::of(b"permit"),
-                result: SeenResult::Unknown,
-                network_time,
-            }),
-        ),
-        (
-            "hold",
-            Seen::Hold(HoldSeen {
-                account: w("account-1"),
-                movement: w("mov_01jv0000000000000000000000"),
-                amount,
-                currency: currency.clone(),
-                until: w(ENDS),
-            }),
-        ),
-        (
-            "card",
-            Seen::Card(CardSeen {
-                asks: CardAsk::Approval,
-                card: w("card-1"),
-                amount,
-                currency,
-                merchant_code: w("5411"),
-                merchant_hash: Hash::of(b"shop"),
-                entry: w("chip"),
-            }),
-        ),
-        ("person", Seen::Person(recognised.clone())),
-        (
-            "person for a recovery",
-            Seen::Person(PersonSeen {
-                content: Some(Hash::of(b"recovery")),
-                ..recognised
-            }),
-        ),
-    ];
-    for (name, seen) in kinds {
-        visitor.visit(&format!("connector, {name}"), "seen-1", connector(seen));
-    }
 }
 
 /// The text of a right permit.

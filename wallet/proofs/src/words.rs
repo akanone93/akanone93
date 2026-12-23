@@ -30,6 +30,12 @@ pub trait Word: Sized {
     }
 }
 
+/// An enumeration of the contract: a closed list of values.
+pub trait Closed: Word + 'static {
+    /// Every value, in the order of the declaration.
+    const ALL: &'static [Self];
+}
+
 /// Declares an enumeration with the text of each value. Another text is refused.
 macro_rules! codes {
     ($(#[$doc:meta])* $vis:vis enum $name:ident {
@@ -39,6 +45,10 @@ macro_rules! codes {
         #[derive(Clone, Copy, PartialEq, Eq, Debug)]
         $vis enum $name {
             $($(#[$variant_doc])+ $variant,)+
+        }
+
+        impl $crate::words::Closed for $name {
+            const ALL: &'static [Self] = &[$(Self::$variant,)+];
         }
 
         impl $crate::words::Word for $name {
@@ -62,7 +72,7 @@ macro_rules! codes {
 macro_rules! ids {
     ($($(#[$doc:meta])+ $name:ident = $prefix:literal,)+) => {$(
         $(#[$doc])+
-        #[derive(Clone, PartialEq, Eq, Debug)]
+        #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
         pub struct $name(String);
 
         impl Word for $name {
@@ -104,6 +114,8 @@ ids! {
     MandateId = "mnd_",
     /// ID of a merchant, `mer_…`.
     MerchantId = "mer_",
+    /// ID of a movement, `mov_…`.
+    MovementId = "mov_",
     /// ID of a partner, `ptn_…`.
     PartnerId = "ptn_",
     /// ID of a party, `pty_…`.
@@ -118,6 +130,8 @@ ids! {
     SessionId = "ses_",
     /// ID of a staff person, `stf_…`.
     StaffId = "stf_",
+    /// ID of a list of staff keys, `skl_…`.
+    StaffListId = "skl_",
     /// ID of a stop order, `stp_…`.
     StopId = "stp_",
     /// ID of a till, `til_…`.
@@ -232,6 +246,40 @@ impl Amount {
 }
 
 impl Word for Amount {
+    fn guess(text: &str) -> Option<Self> {
+        Self::new(text.parse().ok()?).ok()
+    }
+
+    fn write(&self) -> String {
+        self.0.to_string()
+    }
+}
+
+/// What an account holds in the smallest unit of its currency: zero or more, and within a signed
+/// 64-bit integer.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Balance(u64);
+
+impl Balance {
+    /// Refuses what does not fit into a signed 64-bit integer.
+    ///
+    /// # Errors
+    /// [`Refusal::Content`].
+    pub fn new(minor_units: u64) -> Result<Self, Refusal> {
+        if i64::try_from(minor_units).is_err() {
+            return Err(Refusal::Content);
+        }
+        Ok(Self(minor_units))
+    }
+
+    /// The number of smallest units.
+    #[must_use]
+    pub const fn minor_units(self) -> u64 {
+        self.0
+    }
+}
+
+impl Word for Balance {
     fn guess(text: &str) -> Option<Self> {
         Self::new(text.parse().ok()?).ok()
     }
