@@ -125,6 +125,7 @@ A file is handed over in parts by the operation that takes it, called once for e
 - A part that was received before is confirmed again and not stored twice. Parts may arrive in any order.
 - The operation takes effect with the last missing part. If size or SHA-256 differ, or if a part is missing after 24 h, then the file is refused and its parts are deleted.
 - Until it is scanned, a file lies in quarantine (`ARC-089`, `SCR-060`), and no other operation gives it out.
+- An operation that gives out a file takes a `position` and answers with one part of at most 1 MiB; the first part names kind, media type, whole size and SHA-256. No operation answers with a web address of a file.
 
 ## 6. Repeats and concurrent changes
 

@@ -119,6 +119,7 @@ The module stores party IDs, codes and references; free text of requests and inc
 |---|---|---|
 | `id`, `found_at` | | |
 | `categories`, `persons_count` | | |
+| `filter` | list of field, operation, value | Finds the persons concerned in the records (`CNS-082`) |
 | `affected_ref` | object reference | `personal`; list of party IDs |
 | `description`, `measures` | text | `personal` |
 | `authority_deadline_at`, `authority_notified_at` | instant | |
@@ -243,7 +244,7 @@ The last three are final.
 | `CNS-020` | Withdrawal **MUST** be possible in no more steps than giving, from the list of consents and from the list of partners, with `session` only and without a reason. | E, R | High | SPEC |
 | `CNS-021` | A withdrawal **MUST** apply to every `consent.Check` at once and **MUST** publish `consent.withdrawn` so that the receiver is informed within 10 s. | E, L | High | SPEC |
 | `CNS-022` | If the receiver does not confirm, then the module **MUST** keep the withdrawal valid, repeat the notice until `consent.receiverNoticeRetry` ends and then alert staff. | F | High | SPEC |
-| `CNS-023` | If a use of data arrives from a receiver after withdrawal, then the module **MUST** answer no, record the attempt and publish an alert to staff. | S | High | SPEC |
+| `CNS-023` | If a receiver uses data after a withdrawal, then `consent.ReportUse` **MUST** answer no, record the attempt and publish an alert to staff. `consent.Check` answers no and records nothing. | S | High | SPEC |
 | `CNS-024` | `consent.ListPartnerAccess` **MUST** show for each partner what it may access, since when, the last use, and the control to remove it. | E | Medium | SPEC |
 | `CNS-025` | When a partner is suspended or removed, the module **MUST** end every record with that receiver as `withdrawn` with reason `partner_removed` and inform the persons. | I | High | SPEC |
 
@@ -321,6 +322,7 @@ The last three are final.
 | `consent.ListPartnerAccess` | `customer`, `staff` | Partners with access | `session`, `permission` |
 | `consent.ReportUse` | `system` | Record the last use | `none` |
 | `consent.StartPrivacyRequest` | `customer`, `staff` | Make a request | `session`, `approve` for a deletion, `permission+reason` |
+| `consent.PreviewDeletion` | `customer` | What a deletion removes at once, what is kept, by which law and until when (`CNS-050`) | `session` |
 | `consent.GetPrivacyRequest`, `consent.ListPrivacyRequests` | `customer`, `staff` | State and result | `session`, `permission` |
 | `consent.CancelPrivacyRequest` | `customer` | Withdraw a request | `session` |
 | `consent.DecidePrivacyRequest` | `staff` | Run, refuse, correct | `permission+reason`, `four-eyes+reason` for erasure |
@@ -403,7 +405,7 @@ The last three are final.
 
 **Partners with access.** Cards per partner from `consent.ListPartnerAccess`: name, what it may see, since when, last use, and "Remove access". Removal shows a confirmation sheet; the card then disappears and a message confirms it.
 
-**My data.** Requests with `StatusTimeline`: state, date, deadline, reason. Buttons for copy, correction, restriction, objection, portability and deletion. Deletion opens a `WizardForm`: what is deleted now, what is kept with law and end date, the effect on money and loans, then approval. A finished copy links to the inbox.
+**My data.** Requests with `StatusTimeline`: state, date, deadline, reason. Buttons for copy, correction, restriction, objection, portability and deletion. Deletion opens a `WizardForm` with `consent.PreviewDeletion`: what is deleted now, what is kept with law and end date, the effect on money and loans, then approval. A finished copy links to the inbox.
 
 On USSD: withdrawal of marketing consent and the state of a request; no copy or deletion.
 

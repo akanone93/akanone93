@@ -111,6 +111,7 @@ Every operation declares one of three effects in its `.proto` file. The effect f
 
 - A module of the same part calls a function that `writes` inside its own transaction, and both changes become final together. For a caller from another part the request layer opens the transaction, looks up the key, stores the answer and commits.
 - A function that `acts` cannot be called while a transaction is open, because the transaction holds the context (`ARC-024`).
+- An operation that keeps something although it refuses, for example the number of wrong codes, `acts`: the count is final in a transaction of its own before the refusal is returned.
 - An operation that `writes` or `acts` needs a key and names its steps (`ARC-097`). An operation that `reads` has neither.
 - A function of an interface takes the *admitted* call. Only the check of the declaration can build it: kind of caller, module, evidence, key, right, feature and level of the device. So no way into a module leads around the check.
 
