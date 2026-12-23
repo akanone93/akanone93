@@ -131,6 +131,8 @@ export interface EditorProps {
   readonly unit: string;
   /** The descriptor's constraints on the value, where it has some. */
   readonly limits?: PropDescriptor["constraints"];
+  /** The property takes a written value only (`bindable: false`): no expression or translation key is offered. */
+  readonly literal?: boolean;
   readonly readOnly: boolean;
   readonly sources: Sources;
   readonly m: Messages;
@@ -300,13 +302,15 @@ function TextEditor(p: EditorProps) {
           />
         )}
         {shown === "expr" && <PxlField {...p} expr={b?.kind === "expr" ? b.text : ""} />}
-        <ModeMenu
-          label={p.m.modeOf(p.name, modes.find((x) => x.value === shown)?.label ?? "")}
-          shown={shown}
-          modes={modes}
-          disabled={p.readOnly}
-          onMode={(next) => setForced(next === mode ? null : next)}
-        />
+        {p.literal !== true && (
+          <ModeMenu
+            label={p.m.modeOf(p.name, modes.find((x) => x.value === shown)?.label ?? "")}
+            shown={shown}
+            modes={modes}
+            disabled={p.readOnly}
+            onMode={(next) => setForced(next === mode ? null : next)}
+          />
+        )}
       </div>
     </div>
   );
@@ -712,7 +716,8 @@ export function BoundValueEditor(p: EditorProps) {
   const kind = editorKind(p.type, enumNames);
   const b = bindingOf(p.value);
   const [forced, setForced] = useState<TextMode | null>(null);
-  if (!["number", "int", "bool", "enum", "list"].includes(kind) || (b !== null && b.kind !== "expr")) {
+  const literalOnly = p.literal === true && b === null;
+  if (literalOnly || !["number", "int", "bool", "enum", "list"].includes(kind) || (b !== null && b.kind !== "expr")) {
     return <ValueEditor {...p} />;
   }
   const mode: TextMode = b === null ? "literal" : "expr";
@@ -993,6 +998,7 @@ function PropertyField(p: {
     >
       <BoundValueEditor
         limits={prop.constraints}
+        literal={prop.bindable === false}
         type={prop.type}
         name={prop.name}
         value={value}
