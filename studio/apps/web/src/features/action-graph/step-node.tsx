@@ -3,7 +3,7 @@
 
 import { Button, Field, Icon, Input, Select } from "@plux/ui";
 import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { ActionGraphMessages } from "./action-graph.messages.ts";
 import { useGraph } from "./graph-context.ts";
 import {
@@ -35,19 +35,36 @@ function InputRow({ step, field }: { step: Step; field: StepField }) {
   const label = field.name;
   const group = `graph:${step.id}:${field.path.join(".")}`;
   const set = (v: unknown) => g.apply(setInputRecipe(g.location, step.id, field.path, v), group);
+  // An empty expression is not a document (SCH-011), so the choice of PXL is held here until there is one.
+  const [wanted, setWanted] = useState(false);
+  const pxl = wanted || expr !== undefined;
+  const toggle = () => {
+    setWanted(!pxl);
+    if (pxl) {
+      if (expr !== undefined) {
+        set(literalValue(expr, field.type));
+      }
+    } else if (literalText(value) !== "") {
+      set({ $expr: literalText(value) });
+    }
+  };
   const source = expr === undefined ? undefined : g.pxlSource(step, field);
+  const write = (text: string) => {
+    setWanted(true);
+    set(text === "" ? undefined : { $expr: text });
+  };
   const plain = (
     <Input
       value={expr ?? ""}
       readOnly={!g.canEdit}
       aria-label={g.m.pxlNamed(label)}
-      onChange={(e) => set(e.target.value === "" ? undefined : { $expr: e.target.value })}
+      onChange={(e) => write(e.target.value)}
     />
   );
   return (
     <div className="flex flex-col gap-1">
       <Field label={field.required ? `${label} (${g.m.required})` : label} description={field.type}>
-        {expr === undefined ? (
+        {!pxl ? (
           <Input
             value={literalText(value)}
             readOnly={!g.canEdit}
@@ -59,23 +76,17 @@ function InputRow({ step, field }: { step: Step; field: StepField }) {
         ) : (
           <Suspense fallback={plain}>
             <PxlEditor
-              value={expr}
+              value={expr ?? ""}
               label={g.m.pxlNamed(label)}
               readOnly={!g.canEdit}
               source={source}
-              onChange={(text) => set(text === "" ? undefined : { $expr: text })}
+              onChange={write}
               onBlur={() => undefined}
             />
           </Suspense>
         )}
       </Field>
-      <Button
-        size="sm"
-        variant="ghost"
-        aria-pressed={expr !== undefined}
-        disabled={!g.canEdit}
-        onClick={() => set(expr === undefined ? { $expr: literalText(value) } : literalValue(expr, field.type))}
-      >
+      <Button size="sm" variant="ghost" aria-pressed={pxl} disabled={!g.canEdit} onClick={toggle}>
         <Icon name="pencil-simple" />
         {g.m.pxl}
       </Button>
