@@ -408,7 +408,10 @@ function buildSlidingSegmentedControl(node: SceneNode, ctx: CupertinoContext): R
       }),
       ctx.text,
     );
-    return cupertinoSlidingSegment({ content, highlightedContent, textDirection: ctx.textDirection });
+    const segment = cupertinoSlidingSegment({ content, highlightedContent, textDirection: ctx.textDirection });
+    // The thumb covers the selected segment, not its label alone.
+    segment.debugId = ctx.text?.parts === true ? `${node.id}#segment${index}` : null;
+    return segment;
   });
   const padding = node.props["padding"];
   return cupertinoSlidingSegmentedControl({

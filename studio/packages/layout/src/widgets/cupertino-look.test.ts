@@ -55,6 +55,22 @@ describe("[STU-005] a CupertinoSlidingSegmentedControl's labels", () => {
     expect(at("b")?.textStyle).toMatchObject({ size: 13, weight: 600 });
   });
 
+  test("stand on a thumb as wide as the whole segment and 1 more on each side, with both its shadows", () => {
+    const at = control({ groupValue: "shaves" });
+    const [track, thumb] = at("n")?.paint?.boxes ?? [];
+    const label = at("b");
+    // sliding_segmented_control.dart:34 (_kThumbInsets), :25 (3 and 2 of padding), :48 (a separator of 1), :1486 (shadows).
+    const half = ((track?.w ?? 0) - 6 - 1) / 2;
+    expect(thumb?.w).toBeCloseTo(half + 2, 0);
+    expect(thumb?.w).toBeGreaterThan((label?.w ?? 0) + 10);
+    expect((thumb?.x ?? 0) + (thumb?.w ?? 0)).toBeCloseTo((track?.x ?? 0) + (track?.w ?? 0) - 2, 3);
+    expect([thumb?.y, thumb?.h]).toEqual([(track?.y ?? 0) + 2, (track?.h ?? 0) - 4]);
+    expect(thumb?.shadows).toEqual([
+      { color: 0x0000001f, dx: 0, dy: 3, blur: 8, spread: 0 },
+      { color: 0x0000000a, dx: 0, dy: 3, blur: 1, spread: 0 },
+    ]);
+  });
+
   test("have no highlighted one without a group value, nor in a momentary control", () => {
     expect(control({})("a")?.textStyle).toMatchObject({ weight: 500 });
     expect(control({ groupValue: "cuts", isMomentary: true })("a")?.textStyle).toMatchObject({ weight: 500 });

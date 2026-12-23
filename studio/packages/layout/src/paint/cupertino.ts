@@ -230,19 +230,23 @@ function slidingSegments(
   const segments = (node as { slots?: Obj }).slots?.["segments"];
   const list = Array.isArray(segments) ? segments.filter(isObj) : [];
   const segment = selected < 0 ? undefined : list[selected];
-  const at = typeof segment?.["id"] === "string" ? rectOf(segment["id"]) : undefined;
+  const at = segment === undefined ? undefined : rectOf(`${node.id}#segment${selected}`);
   const track = { ...round(r, 9), fill: resolveColor(node.props?.["backgroundColor"], theme) ?? TERTIARY_FILL(theme) };
   // A momentary control keeps no thumb on a segment.
   if (at === undefined || node.props?.["isMomentary"] === true) {
     return [track];
   }
-  const thumb = { x: at.x, y: r.y + 2, w: at.w, h: r.h - 4 };
+  // `_kThumbInsets`: 1 past the segment on each side (sliding_segmented_control.dart:34).
+  const thumb = { x: at.x - 1, y: at.y, w: at.w + 2, h: at.h };
   return [
     track,
     {
       ...round(thumb, 7),
       fill: resolveColor(node.props?.["thumbColor"], theme) ?? dynamic(theme, 0xffffffff, 0x636366ff),
-      shadows: [{ color: 0x0000001f, dx: 0, dy: 3, blur: 8, spread: 0 }],
+      shadows: [
+        { color: 0x0000001f, dx: 0, dy: 3, blur: 8, spread: 0 },
+        { color: 0x0000000a, dx: 0, dy: 3, blur: 1, spread: 0 },
+      ],
     },
   ];
 }
