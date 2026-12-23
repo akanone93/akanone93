@@ -888,6 +888,7 @@ final class PluxRenderer implements PageRenderer, RenderServices {
       limits: ActionLimits.of(release.limits),
       report: report,
       record: services.record,
+      traces: services.traces,
       route: page.route,
       pluginKey: page.plugin,
     );
