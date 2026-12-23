@@ -15,3 +15,6 @@ workspace = true
 [dependencies]
 kit-errors = { path = "../../kit/errors" }
 kit-ids = { path = "../../kit/ids" }
+
+[dev-dependencies]
+pin = { path = "../pin" }
