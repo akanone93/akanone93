@@ -46,7 +46,7 @@ export function sweep(at: number): void {
   test(`[STU-062] [WGT-002] every option writes what the validator accepts, shard ${at + 1} of ${SHARDS}`, async () => {
     const written: [Editor, unknown[]][] = [];
     for (const e of shardOf(at)) {
-      const ed = await mount(e.type, "v", undefined, e.type.includes("ImageSource"));
+      const ed = await mount(e.type, "v", undefined, e.type.includes("ImageSource"), e.constraints);
       await operate(ed, e.type, "v", e.constraints).catch((error: Error) => {
         error.message = `${e.key}: ${error.message}`;
         throw error;

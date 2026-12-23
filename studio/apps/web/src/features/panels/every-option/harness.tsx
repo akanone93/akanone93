@@ -11,6 +11,7 @@ import { setupI18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { AssetService } from "@plux/api";
 import { colorSchemeFromSeed, type PaintTheme } from "@plux/layout";
+import type { PropDescriptor } from "@plux/schema";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   createMemoryHistory,
@@ -82,7 +83,13 @@ export interface Mounted {
 }
 
 /** Renders the editor of a property of `type`, holding the value as the document would. */
-export async function mount(type: string, name: string, initial?: unknown, withApp = false): Promise<Mounted> {
+export async function mount(
+  type: string,
+  name: string,
+  initial?: unknown,
+  withApp = false,
+  limits?: PropDescriptor["constraints"],
+): Promise<Mounted> {
   cleanup();
   const log: unknown[] = [];
   let current = initial;
@@ -92,6 +99,7 @@ export async function mount(type: string, name: string, initial?: unknown, withA
     return (
       <BoundValueEditor
         type={type}
+        limits={limits}
         name={name}
         value={value}
         mixed={false}

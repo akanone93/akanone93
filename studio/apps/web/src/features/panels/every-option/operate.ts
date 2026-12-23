@@ -56,7 +56,12 @@ export function numbers(integer: boolean, constraints: Constraints): number[] {
 
 async function number(ed: Mounted, name: string, integer: boolean, constraints: Constraints) {
   await numberField(ed, name, numbers(integer, constraints), (v) => v);
-  // A theme token by the menu beside the field, and back to a number.
+  // A dimension token is offered only where a length may be bound: never on a count, a duration or a ratio.
+  const { min, max } = obj(constraints) as { min?: number; max?: number };
+  if (integer || max !== undefined || (min ?? 0) > 12) {
+    expect(all(`[aria-label="${style.bindToken(name)}"]`)).toEqual([]);
+    return;
+  }
   await menu(style.bindToken(name), "space.md · 12");
   expect(ed.value()).toEqual({ $token: "space.md" });
   click(labelled(style.unbindToken("space.md")));

@@ -7,11 +7,6 @@ const says = (part: string) => (r: Refusal) => r.errors.every((e) => e.includes(
 
 /** What the sweep has found and is not yet fixed; each fix takes its entry out. */
 export const KNOWN: readonly Known[] = [
-  {
-    finding: "E-A-p2-01 a dimension token on a count or duration",
-    matches: says("is a dimension token, which cannot be"),
-  },
-  { finding: "E-A-p2-02 a dimension token unbinds outside the range", matches: says("is outside [") },
   { finding: "E-A-p2-03 a negative duration", matches: says("is not a duration") },
   { finding: "E-A-p2-04 a value type without its required fields", matches: says(" needs field ") },
   { finding: "E-A-p2-04 money without its currency", matches: says('want {"amount", "currency"}') },

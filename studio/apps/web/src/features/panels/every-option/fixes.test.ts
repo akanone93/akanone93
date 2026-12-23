@@ -1,0 +1,27 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+
+/** What the sweep found, each in one quick case. */
+
+import { describe, expect, test } from "bun:test";
+import { styleMessages } from "../style.messages.ts";
+import { all, i18n, mount } from "./harness.tsx";
+
+const style = styleMessages(i18n);
+const offersToken = () => all(`[aria-label="${style.bindToken("v")}"]`).length > 0;
+
+describe("[STU-062] what an editor offers, the compiler accepts", () => {
+  test("a dimension token is offered for a length only, within the descriptor's bounds (E-A-p2-01, 02)", async () => {
+    for (const [type, limits, offered] of [
+      ["double", undefined, true],
+      ["double", { min: 0 }, true],
+      ["int", undefined, false],
+      ["duration", undefined, false],
+      ["double", { min: 0, max: 1 }, false],
+      ["double", { min: 80 }, false],
+    ] as const) {
+      await mount(type, "v", undefined, false, limits);
+      expect([type, limits, offersToken()]).toEqual([type, limits, offered]);
+    }
+  });
+});

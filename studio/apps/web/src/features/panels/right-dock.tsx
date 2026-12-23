@@ -127,6 +127,8 @@ export interface EditorProps {
   readonly value: unknown;
   readonly mixed: boolean;
   readonly unit: string;
+  /** The descriptor's constraints on the value, where it has some. */
+  readonly limits?: PropDescriptor["constraints"];
   readonly readOnly: boolean;
   readonly sources: Sources;
   readonly m: Messages;
@@ -328,10 +330,24 @@ function ColorEditor(p: EditorProps) {
   );
 }
 
+/**
+ * Whether a dimension token may be bound to a number: a length, so never a count or a duration, nor a number with a
+ * largest value (a ratio, an opacity); a smallest value only where the token reaches it (the compiler refuses these).
+ */
+const dimensionFits = (px: number, integer: boolean, limits: PropDescriptor["constraints"]): boolean =>
+  !integer && limits?.max === undefined && px >= (limits?.min ?? px);
+
 /** A number, bound to the theme's dimension tokens first (PC-21): a bound token shows as a chip. */
 function NumberEditor(p: EditorProps & { integer: boolean }) {
   return (
-    <TokenNumber name={p.name} value={p.value} readOnly={p.readOnly} onChange={p.onChange} onEnd={p.onEnd}>
+    <TokenNumber
+      name={p.name}
+      value={p.value}
+      readOnly={p.readOnly}
+      onChange={p.onChange}
+      onEnd={p.onEnd}
+      allows={(px) => dimensionFits(px, p.integer, p.limits)}
+    >
       <div className="prop-number">
         <Input
           type="number"
@@ -439,6 +455,7 @@ function ListEditor(p: EditorProps) {
           <ValueEditor
             {...p}
             type={item}
+            limits={undefined}
             name={`${p.name} ${i + 1}`}
             value={v}
             mixed={false}
@@ -579,6 +596,7 @@ function ObjectEditor(p: EditorProps) {
           <ValueEditor
             {...p}
             type={f.type}
+            limits={"constraints" in f ? (f.constraints as PropDescriptor["constraints"]) : undefined}
             name={`${p.name}.${f.name}`}
             value={o[f.name]}
             mixed={false}
@@ -944,6 +962,7 @@ function PropertyField(p: {
       }
     >
       <BoundValueEditor
+        limits={prop.constraints}
         type={prop.type}
         name={prop.name}
         value={value}
