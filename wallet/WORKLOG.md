@@ -33,6 +33,9 @@ Decisions, closed waves and the state of the specification. This file is changed
 | 2026-12-23 | At most seven sub-agents at the same time | [Build plan](docs/build-plan.md) §3.7 |
 | 2026-12-23 | The paths of the wallet system and of the letter box may stand in the list of files that start no CI job | `ci/affected.json`; nothing else in CI |
 | 2026-12-23 | On USSD a small separate gateway, run by the institution, receives the typed PIN and encrypts it at once | [ADR W-0019](docs/adr/w-0019-functions-of-the-platform.md) point 4, CR-0007 |
+| 2026-12-23 | `hpke`, `typst` and `russh` are replaced by safer ways; the helper libraries and two licences are added; each still needs its safety check | [ADR W-0013](docs/adr/w-0013-dependencies.md) |
+| 2026-12-23 | A signed statement may be dated up to 1 s ahead | [Proofs](docs/contracts/proofs.md) §1.1 |
+| 2026-12-23 | One entry for `wallet/portal` in `.github/dependabot.yml` | The push is possible again; nothing else in CI |
 | 2026-12-23 | Texts for customers come only from the translations of the platform; no package of the wallet system in the app | [ADR W-0019](docs/adr/w-0019-functions-of-the-platform.md), CR-0007, CR-0009, CR-0010, CR-0012 |
 
 ## Settled while building
@@ -76,7 +79,6 @@ Latest ten, newest first; older notes move unchanged to `WORKLOG-archive.md`.
 - Merged here, not yet in `plux3_cld`: `W0-01.1` to `.3`, `W0-02.1` to `.5`, `W0-03.1` to `.4`, `W0-04.1` to `.3`, `W0-05.1`, `.2`, `W0-12.1`, `W0-13.1`; the corrections after the reviews of `W0-01.1` and `W0-03.3`.
 - Reviews with blocking findings: `W0-05.2` (order `fix-4`, after `W0-05.3`) and `W0-13.1` (order `fix-5`, running). No row is `DONE`.
 - `make wallet-check` fails in the merged state until `fix/w0-13-1` is merged: `kit-contract` still uses the older form of `kit-errors`.
-- Not pushed: the check before a push asks for an entry for `wallet/portal` in `.github/dependabot.yml`; it waits for the word of the maintainer.
 - Next: hand-written parts of all interfaces (`W0-13.2` to `.26`), then their fakes from the corrected generator; findings of `reqcheck check` in the documents (note of `W0-02.3`).
 
 ### 2026-12-23 — Half-finished work, letter box for the sessions

@@ -14,13 +14,14 @@ The platform allows only listed dependencies ([dependencies](../../../docs/engin
 |---|---|---|---|
 | `tokio`, `tokio-util`, `bytes` | 1.55, 0.7, 1.12 | MIT | Run time and buffers |
 | `hyper`, `hyper-util`, `http-body-util`, `tower`, `tower-http` | 1.13, 0.1, 0.1, 0.5, 0.7 | MIT | HTTP |
-| `connectrpc`, `connectrpc-codegen`, `buffa` | 0.10, 0.10, 0.9 | Apache-2.0 | Interfaces and Protocol Buffers |
+| `connectrpc`, `buffa`, `buffa-types`; generators `connectrpc-codegen`, `protoc-gen-buffa`, `protoc-gen-buffa-packaging` | 0.10, 0.9, 0.9; 0.10, 0.9, 0.9 | Apache-2.0 | Interfaces and Protocol Buffers |
+| `tonic`, `tonic-prost`, `prost` | Set by the safety check | MIT, Apache-2.0 | gRPC to the programs of banks, and in place of `connectrpc` for guard, PIN and evidence |
 | `rustls`, `tokio-rustls`, `rustls-webpki`, `aws-lc-rs` | 0.23, 0.26, 0.103, 1.20 | Apache-2.0 or MIT, ISC | TLS and all cryptography |
-| `x509-parser`, `hpke`, `ciborium` | 0.18, 0.15, 0.2 | MIT or Apache-2.0 | Certificates, sealing, security keys |
+| `x509-parser`, `ciborium` | 0.18, 0.2 | MIT or Apache-2.0 | Certificates, security keys. Sealing uses the HPKE that `rustls` contains, on top of `aws-lc-rs` |
 | `cryptoki` | 0.12 | Apache-2.0 | Key devices through PKCS#11 |
 | `zeroize`, `subtle` | 1.9, 2.6 | MIT or Apache-2.0, BSD-3-Clause | Handling of secrets |
 | `spiffe` | 0.20 | Apache-2.0 | Identity of programs |
-| `tokio-postgres`, `deadpool-postgres`; `cornucopia` (generator) | 0.7, 0.15, 1.1 | MIT or Apache-2.0 | Database |
+| `tokio-postgres`, `deadpool-postgres`; `cornucopia` (generator); `futures` and `postgres-types` for the code it writes | 0.7, 0.15, 1.1; 0.3, 0.2 | MIT or Apache-2.0; `cornucopia` Apache-2.0 WITH LLVM-exception | Database |
 | `postgres-protocol` | 0.6 | MIT or Apache-2.0 | Change stream in `tap` |
 | `object_store` | 0.14 | MIT or Apache-2.0 | Object storage |
 | `serde`, `serde_json`, `jsonschema`, `quick-xml`, `csv` | 1.0, 1.0, 0.67, 0.43, 1.4 | MIT or Apache-2.0 | Formats |
@@ -37,9 +38,9 @@ The platform allows only listed dependencies ([dependencies](../../../docs/engin
 | `image`, `zune-jpeg` | 0.25, 0.5 | MIT or Apache-2.0 | Reading and re-drawing pictures |
 | `hayro` | 0.10 | MIT or Apache-2.0 | Drawing uploaded PDF pages as pictures |
 | `calamine` | 0.40 | MIT | Reading spreadsheets of companies |
-| `typst`, `typst-pdf` | 0.15 | Apache-2.0 | Receipts, statements and letters with right-to-left text and accessible structure |
+| `krilla`, `parley` | 0.8, 0.14 | MIT or Apache-2.0 | Receipts, statements and letters with right-to-left text and accessible structure |
 | `qrcode` | 0.15 | MIT or Apache-2.0 | QR codes on printed material |
-| `russh`, `russh-sftp` | 0.66, 4.0 | Apache-2.0 | Connector `iso20022-file` |
+| The program `sftp` of OpenSSH, no library | Of the base image | BSD | Connector `iso20022-file`. A process of its own beside the connector, with a fixed list of host keys and arguments, never through a shell |
 
 ### 3. Tests and supply chain, never in a program
 
@@ -82,7 +83,7 @@ The app adds no package at all: storage, keys and sealing are functions of the p
 - A new library needs a row here with licence, state of maintenance, unsafe code, and the reason why own code does not suffice.
 - Versions and hashes are pinned. All libraries are kept in the repository's own mirror; a build never fetches from the Internet.
 - A new version is used 14 days after its release at the earliest, except for a security correction, and only after its difference was read and recorded (`cargo vet`).
-- Allowed licences: MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, OFL-1.1, PostgreSQL. No AGPL, GPL, LGPL or source-available licence. MPL-2.0 only by a new record.
+- Allowed licences: MIT, MIT-0, Apache-2.0 (also with the LLVM exception), BSD, ISC, Zlib, Unicode-3.0, OFL-1.1, PostgreSQL. No AGPL, GPL, LGPL or source-available licence. MPL-2.0 only by a new record.
 
 ## Consequences
 
@@ -94,4 +95,7 @@ The first package of the [build plan](../build-plan.md) builds the mirror and th
 |---|---|
 | `sqlx` | Larger; needs a running database while building, or stored answers |
 | `tonic` for interfaces | Mature, but no plain HTTP with JSON for app, portals and partners; it is the replacement for `connectrpc` |
+| `hpke` | Takes no private reports of weaknesses, had no paid audit, and would be a second set of ciphers beside `aws-lc-rs` |
+| `typst`, `typst-pdf` | Bring two open weaknesses, six unmaintained libraries and 276 crates |
+| `russh`, `russh-sftp` | 24 notices of weaknesses in 2026 |
 | Libraries for money, rules, workflows and jobs | The needed parts are small and decide about money |

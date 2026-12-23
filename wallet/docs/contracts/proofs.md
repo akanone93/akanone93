@@ -21,7 +21,7 @@ A statement is a JSON Web Signature in compact form.
 | `iat`, `exp` | Instants with milliseconds |
 | `jti` | ID of the statement, never used twice. A session token (`wallet-session`, `wallet-staff-session`) is shown with every request until it ends; there the `nonce` of the pass is what counts once |
 
-A receiver checks in this order and stops at the first fault: size, form, `typ`, `kid` known for this `typ` and this `iss`, signature, `aud`, `cell`, `env`, times, `jti`. Only then it reads the rest. An unknown member, a missing member or another form makes the statement void.
+A receiver checks in this order and stops at the first fault: size, form, `typ`, `kid` known for this `typ` and this `iss`, signature, `aud`, `cell`, `env`, times, `jti`. Only then it reads the rest. `iat` may lie up to `server.clockTolerance` (1 s) ahead of the receiver's clock, because two sound machines may differ by this much (`SCR-046`); for `exp` there is no tolerance. An unknown member, a missing member or another form makes the statement void.
 
 The same statement, byte for byte, may arrive again with a repeat of the same request. The receiver then returns its stored answer and does nothing else. The same `jti` with other bytes is refused and reported to the watch.
 
