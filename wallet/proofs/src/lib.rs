@@ -198,8 +198,8 @@ pub use evidence::{Approved, Evidence, Known, Method, SignedBytes, Unspent};
 pub use instant::Instant;
 pub use key::{Algorithm, Key, Keys};
 pub use kinds::connector::{
-    CardAsk, CardSeen, Connector, HoldSeen, InboundSeen, Match, OutcomeSeen, PayeeSeen, PersonSeen,
-    PersonWay, Seen, SeenResult,
+    CardAsk, CardSeen, Connector, DebitSeen, HoldSeen, InboundSeen, Match, OutcomeSeen, PayeeSeen,
+    PersonSeen, PersonWay, Seen, SeenResult,
 };
 pub use kinds::exit::{
     Exit, Gate, GateAnswer, GateResult, Instruction, Ordered, Permit, ProofClass,

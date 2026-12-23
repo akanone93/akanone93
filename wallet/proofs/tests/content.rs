@@ -213,6 +213,9 @@ fn the_act_follows_from_the_movement() {
         ("cash_in", Step::HandOver),
         ("claim_transfer", Step::HandOver),
         ("reversal", Step::Order),
+        ("network_debit", Step::Order),
+        ("debit_collect", Step::Order),
+        ("currency_replacement", Step::Order),
         ("fee", Step::Order),
         ("settlement_payout", Step::Order),
     ] {

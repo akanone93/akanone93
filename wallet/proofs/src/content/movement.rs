@@ -46,6 +46,10 @@ codes! {
         FloatWithdrawal = "float_withdrawal",
         /// Over the instant network.
         InstantOut = "instant_out",
+        /// To a payee who charges the account through a network.
+        NetworkDebit = "network_debit",
+        /// Into the currency that replaces another by law.
+        CurrencyReplacement = "currency_replacement",
         /// Abroad.
         RemitOut = "remit_out",
         /// Of a bill.
@@ -70,6 +74,8 @@ codes! {
         FloatTopup = "float_topup",
         /// From the instant network.
         InstantIn = "instant_in",
+        /// From an account elsewhere that the payee charges.
+        DebitCollect = "debit_collect",
         /// From abroad.
         RemitIn = "remit_in",
         /// To a merchant from another network.
@@ -193,8 +199,11 @@ impl MovementType {
             Self::BulkPayment => ActCode::PaymentFile,
             Self::LoanDisbursement => ActCode::LoanAccept,
             Self::OnlineApproval => ActCode::CardOnline,
-            Self::SettlementPayout
+            Self::NetworkDebit
+            | Self::CurrencyReplacement
+            | Self::SettlementPayout
             | Self::InstantIn
+            | Self::DebitCollect
             | Self::RemitIn
             | Self::MerchantPaymentIn
             | Self::CardTopup

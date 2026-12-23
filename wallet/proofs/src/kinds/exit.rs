@@ -51,6 +51,8 @@ codes! {
         Code = "code",
         /// The statement about incoming money.
         Inbound = "inbound",
+        /// The statement of a network about a debit without a mandate of the customer.
+        Debit = "debit",
         /// The statement about a card payment.
         Card = "card",
         /// The original payment.

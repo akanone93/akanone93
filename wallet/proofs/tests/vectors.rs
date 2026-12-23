@@ -88,7 +88,7 @@ fn statement_vectors_pass() {
     let right = made.cases.len();
     made.cases.extend(wrong_cases());
     assert_eq!(outline(&cases), outline(&made.cases));
-    assert_eq!((right, cases.len()), (78, 219));
+    assert_eq!((right, cases.len()), (80, 224));
 }
 
 /// Whether a good line of the file has each code of an enumeration under this name.
@@ -140,7 +140,9 @@ fn every_code_stands_in_a_good_line() {
             .any(|case| case.values().iter().any(|said| said.starts_with(line)));
         assert!(found, "no good line says {line}");
     };
-    for kind in ["inbound", "payee", "outcome", "hold", "card", "person"] {
+    for kind in [
+        "inbound", "payee", "debit", "outcome", "hold", "card", "person",
+    ] {
         says(Connector::TYP, &format!("kind={kind}"));
     }
     for result in ["answered", "no_answer"] {
