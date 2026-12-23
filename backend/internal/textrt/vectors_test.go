@@ -51,7 +51,9 @@ type actionVector struct {
 	// Channel is "text" for behaviour only a text channel has; the Dart
 	// runner leaves those out.
 	Channel string `json:"channel,omitempty"`
-	Start   struct {
+	// Engine is "server" for what the Dart runner cannot drive.
+	Engine string `json:"engine,omitempty"`
+	Start  struct {
 		Page   string         `json:"page"`
 		Params map[string]any `json:"params,omitempty"`
 	} `json:"start"`

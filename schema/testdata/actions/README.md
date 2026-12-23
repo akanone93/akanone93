@@ -42,3 +42,14 @@ wall clock and no randomness; retries declare no jitter.
 
 | Difference | Requirement |
 |---|---|
+| When one lane of `parallel` fails, the device has already started the later lanes and keeps what they did before being cancelled; the server, which runs lanes in turn, does not start them. Vectors fail only the last lane. | `ACT-001`, `CHN-009` |
+| After an invalid submit the server's form status is `failed`; the device's stays `idle`. No vector compares it. | `STA-020` names a submit status, not its values |
+| The server also bounds the steps of one reply (`ussd.stepsPerKeypress`), so a run stops there before `action.stepsPerRun`. The `step-bound` vector compares only what both record. | `ACT-005`, `CHN-011` |
+| The server runs a page's lifecycle graphs after the graph that navigated. Vectors navigate only from graphs that do not wait. | `ACT-002` |
+| The server ends a run whose page is gone when it would next wait; the device cancels it when the page is disposed. | `ACT-004` |
+
+The device runner does not drive `run-timeout` (`engine: server`): the engine
+times a run with a `Stopwatch` that a test cannot move.
+
+Neither engine opens the `run` variables a flow declares, so no vector reads
+them (`STA-001`).
