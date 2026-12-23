@@ -193,9 +193,10 @@ impl Money {
     }
 
     /// Splits the amount in proportion to the weights into parts whose sum is the amount. Each part
-    /// is rounded half to even, and the first receiver with a weight takes the difference. If its
-    /// part is too small for that, the next receivers take the rest, so that no part ever has the
-    /// opposite direction of the amount. A weight of zero gives a part of zero.
+    /// is rounded down, and the units that are left go one each to the receivers in the given
+    /// order, beginning with the first. So no part is wrong by more than one unit. The parts of an
+    /// amount below zero are those of its counterpart, turned round. A weight of zero gives a part
+    /// of zero.
     ///
     /// # Errors
     ///
