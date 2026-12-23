@@ -288,7 +288,9 @@ func (s *Service) carryOut(ctx context.Context, q *dbgen.Queries, org string, r 
 	return s.revert(ctx, q, system, r, ch)
 }
 
-// revert returns a channel to the release it had before the rollout.
+// revert returns a channel to the release it had before the rollout, or, when
+// a standing forced rollback withdraws that one, to the release it names
+// (RollbackRelease).
 func (s *Service) revert(ctx context.Context, q *dbgen.Queries, system auth.Principal, r Rollout, ch dbgen.Channel) (int64, string, error) {
 	if r.PreviousSequence == 0 {
 		return 0, "", nil
@@ -308,7 +310,11 @@ func (s *Service) revert(ctx context.Context, q *dbgen.Queries, system auth.Prin
 	if err != nil {
 		return 0, "", fmt.Errorf("rollout: revert to release %d: %w", r.PreviousSequence, err)
 	}
-	return rel.Sequence, fmt.Sprintf("; the channel now serves release %d, which repeats release %d", rel.Sequence, r.PreviousSequence), nil
+	detail := fmt.Sprintf("; the channel now serves release %d, which repeats release %d", rel.Sequence, rel.RollbackOf)
+	if rel.RollbackOf != r.PreviousSequence {
+		detail += fmt.Sprintf(", since a forced rollback withdraws release %d", r.PreviousSequence)
+	}
+	return rel.Sequence, detail, nil
 }
 
 // decodeStages reads a stored schedule, which is never empty.

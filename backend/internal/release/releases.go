@@ -689,7 +689,10 @@ func (s *Service) point(ctx context.Context, tx pgx.Tx, p auth.Principal, env db
 
 // RollbackRelease creates a release whose content equals an earlier one,
 // with a higher sequence, and points the channel at it, so a device's
-// anti-rollback rule never has to be relaxed (REL-006). Like a promotion it
+// anti-rollback rule never has to be relaxed (REL-006). A release the
+// channel's standing forced rollback withdraws is refused, break-glass or
+// not, since a new number would bring it back; the server's own revert of a
+// rollout repeats the release the order names instead. Like a promotion it
 // is a production change that approval policies and change freezes guard,
 // except when the server reverts a failing rollout itself; with
 // WithBreakGlass it is an emergency action instead (GOV-024).
@@ -742,6 +745,25 @@ func (s *Service) rollbackTx(ctx context.Context, tx pgx.Tx, p auth.Principal, a
 	}
 	if _, err := q.LockApp(ctx, app); err != nil {
 		return Release{}, nil, failure(err, "app")
+	}
+	order, err := s.withdrawingOrder(ctx, q, env, channelKey, earlier)
+	if err != nil {
+		return Release{}, nil, err
+	}
+	if order != nil {
+		if p.Kind != auth.KindSystem {
+			return Release{}, nil, plxerr.New(plxerr.PreconditionFailed,
+				"release %d is withdrawn by the forced rollback to release %d on channel %s; withdraw the forced rollback first, or roll back to release %d",
+				toSequence, order.ReleaseSequence, channelOrDefault(channelKey), order.ReleaseSequence)
+		}
+		toSequence = int64(order.ReleaseSequence) //nolint:gosec // a sequence of this database
+		if earlier, vs, err = s.releaseRow(ctx, q, appID, toSequence); err != nil {
+			return Release{}, nil, err
+		}
+		if err := s.requireRollbackTarget(ctx, q, appID, env, earlier, vs); err != nil {
+			return Release{}, nil, err
+		}
+		notes = fmt.Sprintf("Rollback to release %d, which the channel's forced rollback names", toSequence)
 	}
 	if notes == "" {
 		notes = "Rollback to release " + strconv.FormatInt(toSequence, 10)

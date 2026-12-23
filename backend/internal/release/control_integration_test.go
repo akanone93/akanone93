@@ -7,8 +7,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -412,14 +414,11 @@ func TestControlForcedRollbackValidation_REL_060(t *testing.T) {
 	ctx := context.Background()
 	first := f.currentSequence(t)
 	// A release only the development environment has had.
-	devOnly, err := f.rel.RollbackRelease(ctx, f.owner, f.app, f.envs["development"].ID, "", first, "")
+	devOnly, _, err := f.rel.CreateRelease(ctx, f.owner, f.app, f.envs["development"].ID, nil, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	back, err := f.rel.RollbackRelease(ctx, f.owner, f.app, f.prod, "", first, "")
-	if err != nil {
-		t.Fatal(err)
-	}
+	back := f.nextRelease(t, "Your schedule", "Your repayment plan")
 	f.run(t)
 	before, _ := f.rel.ControlDocument(ctx, f.viewer, f.ref)
 
@@ -472,16 +471,10 @@ func TestControlForcedRollbackWithdrawsAbandonedReleases_REL_060(t *testing.T) {
 	f := newControlFixture(t, true)
 	ctx := context.Background()
 	first := f.currentSequence(t)
-	newer, err := f.rel.RollbackRelease(ctx, f.owner, f.app, f.prod, "", first, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := f.rel.RollbackRelease(ctx, f.owner, f.app, f.prod, "", first, ""); err != nil {
-		t.Fatal(err)
-	}
-	highest := f.currentSequence(t)
+	newer := f.nextRelease(t, "Your schedule", "Your repayment plan")
+	highest := f.nextRelease(t, "Your repayment plan", "Your payment plan").Sequence
 	// Point the channel back at the middle release, below the highest.
-	err = f.db.InTx(ctx, storage.Tenant{OrganizationID: f.org}, func(ctx context.Context, tx pgx.Tx) error {
+	err := f.db.InTx(ctx, storage.Tenant{OrganizationID: f.org}, func(ctx context.Context, tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE channels SET release_sequence = $2 WHERE environment_id = $1 AND key = 'production'`,
 			storage.MustUUID(f.prod), newer.Sequence)
 		return err //nolint:wrapcheck // a test
@@ -502,10 +495,7 @@ func TestControlForcedRollbackSurvivesRenewal_REL_060(t *testing.T) {
 	f := newControlFixture(t, true)
 	ctx := context.Background()
 	first := f.currentSequence(t)
-	back, err := f.rel.RollbackRelease(ctx, f.owner, f.app, f.prod, "", first, "")
-	if err != nil {
-		t.Fatal(err)
-	}
+	back := f.nextRelease(t, "Your schedule", "Your repayment plan")
 	if _, err := f.rel.SetForcedRollback(ctx, f.owner, f.ref, first); err != nil {
 		t.Fatal(err)
 	}
@@ -534,7 +524,7 @@ func TestControlForcedRollbackWithdrawsRolloutCandidates_REL_060(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.settle(t)
-	third, _, err := w.rel.CreateRelease(ctx, w.owner, w.app, w.envs["development"].ID, map[string]int64{"": 1, "loans": 1}, "")
+	third, _, err := w.rel.CreateRelease(ctx, w.owner, w.app, w.envs["development"].ID, map[string]int64{"": 2, "loans": 1}, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -566,6 +556,164 @@ func TestControlForcedRollbackWithdrawsRolloutCandidates_REL_060(t *testing.T) {
 	}
 	order(next+1, third.Sequence)
 	order(next+1, third.Sequence)
+}
+
+// nextRelease changes a translation, publishes, and releases to production.
+func (f *controlFixture) nextRelease(t *testing.T, from, to string) release.Release {
+	t.Helper()
+	ctx := context.Background()
+	if _, _, err := f.docs.AcquireLock(ctx, f.owner, f.app, "", "edit", false); err != nil {
+		t.Fatal(err)
+	}
+	en, err := f.docs.GetDocument(ctx, f.owner, f.app, "", "translations/en.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed := bytes.Replace(en.Content, []byte(from), []byte(to), 1)
+	if _, err := f.docs.PutDocument(ctx, f.owner, f.app, "", "edit", en.Path, changed, en.Revision); err != nil {
+		t.Fatal(err)
+	}
+	f.publish(t, "", false)
+	f.publish(t, f.loans, false)
+	next, _, err := f.rel.CreateRelease(ctx, f.owner, f.app, f.envs["development"].ID, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.rel.PromoteRelease(ctx, f.owner, f.app, next.Sequence, f.prod, ""); err != nil {
+		t.Fatal(err)
+	}
+	f.run(t)
+	return next
+}
+
+// Verifies: REL-006, REL-060.
+// A repeat of the named release is the good content and is never withdrawn,
+// also through several rollbacks; the audit log says what is.
+func TestControlForcedRollbackSparesRepeatsOfTheNamed_REL_006(t *testing.T) {
+	t.Parallel()
+	f := newControlFixture(t, true)
+	ctx := context.Background()
+	first := f.currentSequence(t)
+	bad := f.nextRelease(t, "Your schedule", "Your repayment plan")
+	good, err := f.rel.RollbackRelease(ctx, f.owner, f.app, f.prod, "", first, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, err := f.rel.SetForcedRollback(ctx, f.owner, f.ref, first)
+	if err != nil || state.ForcedRollback.WithdrawnThrough != uint64(bad.Sequence) { //nolint:gosec // positive
+		t.Fatalf("state = %+v %v, want withdrawnThrough %d", state.ForcedRollback, err, bad.Sequence)
+	}
+	var audited int
+	want := fmt.Sprintf("%%forced rollback to release %d, withdrawing the releases through %d", first, bad.Sequence)
+	if err := f.db.InTx(ctx, storage.Tenant{OrganizationID: f.org}, func(ctx context.Context, tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT count(*) FROM audit_log WHERE action = $1 AND detail LIKE $2`, string(audit.ControlChanged), want).Scan(&audited)
+	}); err != nil || audited != 1 {
+		t.Errorf("%d audit entries like %q: %v", audited, want, err)
+	}
+	if _, err := f.rel.RollbackRelease(ctx, f.owner, f.app, f.prod, "", good.Sequence, ""); err != nil {
+		t.Fatalf("a repeat of the named release: %v", err)
+	}
+	again, err := f.rel.SetForcedRollback(ctx, f.owner, f.ref, first)
+	if err != nil || again.Version != state.Version || again.ForcedRollback.WithdrawnThrough != uint64(bad.Sequence) { //nolint:gosec // positive
+		t.Fatalf("after a repeat of a repeat: %+v %v", again.ForcedRollback, err)
+	}
+	// The bad release stays refused; a new number would bring it back.
+	if _, err := f.rel.RollbackRelease(ctx, f.owner, f.app, f.prod, "", bad.Sequence, ""); code(err) != plxerr.PreconditionFailed {
+		t.Errorf("a manual rollback to a withdrawn release: %v", err)
+	}
+	// An order stored before withdrawnThrough existed withdraws every later one.
+	if err := f.db.InTx(ctx, storage.Tenant{OrganizationID: f.org}, func(ctx context.Context, tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE control_documents SET forced_rollback = forced_rollback - 'withdrawnThrough'`)
+		return err //nolint:wrapcheck // a test
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.rel.RollbackRelease(ctx, f.owner, f.app, f.prod, "", bad.Sequence, ""); code(err) != plxerr.PreconditionFailed {
+		t.Errorf("under an order without withdrawnThrough: %v", err)
+	}
+	if _, err := f.rel.ClearForcedRollback(ctx, f.owner, f.ref); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.rel.RollbackRelease(ctx, f.owner, f.app, f.prod, "", bad.Sequence, ""); err != nil {
+		t.Errorf("with the order withdrawn: %v", err)
+	}
+}
+
+// Verifies: REL-006, REL-060.
+// An order that would withdraw nothing is refused.
+func TestControlForcedRollbackWithNothingToWithdraw_REL_060(t *testing.T) {
+	t.Parallel()
+	f := newControlFixture(t, true)
+	ctx := context.Background()
+	first := f.currentSequence(t)
+	if _, err := f.rel.RollbackRelease(ctx, f.owner, f.app, f.prod, "", first, ""); err != nil {
+		t.Fatal(err)
+	}
+	before, err := f.rel.ControlDocument(ctx, f.owner, f.ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.rel.SetForcedRollback(ctx, f.owner, f.ref, first); code(err) != plxerr.PreconditionFailed || !strings.Contains(err.Error(), "already serves") {
+		t.Fatalf("err = %v", err)
+	}
+	if after, _ := f.rel.ControlDocument(ctx, f.owner, f.ref); after.Version != before.Version {
+		t.Errorf("a refused order wrote version %d", after.Version)
+	}
+}
+
+// Verifies: REL-006, REL-053.
+// A rollout that ends while an order stands does not bring back the release
+// the order withdraws: the channel repeats the release the order names.
+func TestControlForcedRollbackSurvivesTheEndOfARollout_REL_053(t *testing.T) {
+	t.Parallel()
+	for name, end := range map[string]func(*testing.T, *rolloutWorld, string){
+		"aborted": func(t *testing.T, w *rolloutWorld, id string) {
+			if _, err := w.svc.Abort(context.Background(), w.owner, id, "it is broken"); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"end date": func(_ *testing.T, w *rolloutWorld, _ string) { w.advance(2 * time.Hour) },
+		"health gate": func(_ *testing.T, w *rolloutWorld, _ string) {
+			w.signals.set(w.second.Sequence, rollout.Counts{Sessions: 1000, Errors: 10})
+			w.signals.set(w.second.Sequence+1, rollout.Counts{Sessions: 1000, Errors: 400}) // the candidate
+			w.advance(time.Minute)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			w := newRolloutWorld(t)
+			ctx := context.Background()
+			if _, err := w.rel.PromoteRelease(ctx, w.owner, w.app, w.second.Sequence, w.prod.ID, ""); err != nil {
+				t.Fatal(err)
+			}
+			w.settle(t)
+			third, _, err := w.rel.CreateRelease(ctx, w.owner, w.app, w.envs["development"].ID, map[string]int64{"": 2, "loans": 1}, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			in := w.input(rollout.Stage{BasisPoints: 5000, DurationSeconds: 86400}, rollout.Stage{BasisPoints: 10000})
+			in.Candidate, in.EndAt = third.Sequence, w.now.Add(time.Hour)
+			in.Health = rollout.Gate{MinSample: 100, MaxErrorRateIncrease: 100, Action: rollout.ActionRollback}
+			r := w.create(t, in)
+			ref := release.ChannelRef{AppID: w.app, EnvironmentID: w.prod.ID, ChannelKey: "production"}
+			state, err := w.rel.SetForcedRollback(ctx, w.owner, ref, w.first.Sequence)
+			if err != nil || state.ForcedRollback.WithdrawnThrough != uint64(third.Sequence) { //nolint:gosec // positive
+				t.Fatalf("state = %+v %v", state.ForcedRollback, err)
+			}
+			end(t, w, r.ID)
+			w.tick(t, w.svc)
+			got := w.get(t, r.ID)
+			if got.RevertedSequence <= third.Sequence || w.channelRelease(t) != got.RevertedSequence {
+				t.Fatalf("rollout = %+v, channel %d", got, w.channelRelease(t))
+			}
+			var of int64
+			if err := w.db.InTx(ctx, storage.Tenant{OrganizationID: w.org}, func(ctx context.Context, tx pgx.Tx) error {
+				return tx.QueryRow(ctx, `SELECT rollback_of FROM releases WHERE app_id = $1 AND sequence = $2`, storage.MustUUID(w.app), got.RevertedSequence).Scan(&of)
+			}); err != nil || of != w.first.Sequence {
+				t.Fatalf("the revert repeats release %d, want %d: %v", of, w.first.Sequence, err)
+			}
+		})
+	}
 }
 
 // Verifies: REL-060, GOV-003.

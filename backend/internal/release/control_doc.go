@@ -384,7 +384,9 @@ func (*Service) controlState(ctx context.Context, q *dbgen.Queries, ref ChannelR
 // say in the audit log and how to alter the content.
 type controlChange struct {
 	detail string
-	apply  func(ctx context.Context, q *dbgen.Queries, t controlTarget, c *controlContent) error
+	// more, when set, completes the detail with what apply found.
+	more  func() string
+	apply func(ctx context.Context, q *dbgen.Queries, t controlTarget, c *controlContent) error
 	// emergency is set when the change is a break-glass action (GOV-024).
 	emergency *emergency
 }
@@ -440,6 +442,9 @@ func (s *Service) writeControl(ctx context.Context, tx pgx.Tx, p auth.Principal,
 	}
 	if err := s.enqueueManifest(ctx, tx, t.ch); err != nil {
 		return err
+	}
+	if c.more != nil {
+		c.detail += c.more()
 	}
 	return s.record(ctx, tx, p, audit.Entry{
 		Action: audit.ControlChanged, TargetKind: "channel", TargetID: storage.ID(t.ch.ID),

@@ -125,12 +125,24 @@ UPDATE rollouts
 RETURNING *;
 
 -- name: MaxChannelOfferedSequence :one
--- The highest release a channel was ever pointed at or a started rollout of it
--- offered, zero when neither happened. A rollout with no stage start never
+-- The highest release a channel serves, was ever pointed at or offered by a
+-- started rollout, leaving out the release named and every release that
+-- repeats it, through any number of rollbacks: what a forced rollback to it
+-- withdraws. Zero when nothing is left. A rollout with no stage start never
 -- started, so no device was offered its candidate.
-SELECT GREATEST(
-    COALESCE((SELECT max(r.sequence) FROM channel_promotions p JOIN releases r ON r.id = p.release_id
-               WHERE p.channel_id = sqlc.arg(channel_id)), 0),
-    COALESCE((SELECT max(candidate_sequence) FROM rollouts
-               WHERE channel_id = sqlc.arg(channel_id) AND stage_started_at IS NOT NULL), 0)
-)::bigint AS sequence;
+WITH RECURSIVE repeats(sequence) AS (
+    SELECT sqlc.arg(named)::bigint
+  UNION
+    SELECT r.sequence FROM releases r JOIN repeats p ON r.rollback_of = p.sequence
+     WHERE r.app_id = sqlc.arg(app_id)
+), offered(sequence) AS (
+    SELECT c.release_sequence FROM channels c WHERE c.id = sqlc.arg(channel_id)
+  UNION ALL
+    SELECT r.sequence FROM channel_promotions p JOIN releases r ON r.id = p.release_id
+     WHERE p.channel_id = sqlc.arg(channel_id)
+  UNION ALL
+    SELECT o.candidate_sequence FROM rollouts o
+     WHERE o.channel_id = sqlc.arg(channel_id) AND o.stage_started_at IS NOT NULL
+)
+SELECT COALESCE(max(f.sequence), 0)::bigint AS sequence FROM offered f
+ WHERE f.sequence NOT IN (SELECT x.sequence FROM repeats x);

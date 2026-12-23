@@ -836,19 +836,37 @@ func (q *Queries) ListServingRollouts(ctx context.Context, arg ListServingRollou
 }
 
 const maxChannelOfferedSequence = `-- name: MaxChannelOfferedSequence :one
-SELECT GREATEST(
-    COALESCE((SELECT max(r.sequence) FROM channel_promotions p JOIN releases r ON r.id = p.release_id
-               WHERE p.channel_id = $1), 0),
-    COALESCE((SELECT max(candidate_sequence) FROM rollouts
-               WHERE channel_id = $1 AND stage_started_at IS NOT NULL), 0)
-)::bigint AS sequence
+WITH RECURSIVE repeats(sequence) AS (
+    SELECT $1::bigint
+  UNION
+    SELECT r.sequence FROM releases r JOIN repeats p ON r.rollback_of = p.sequence
+     WHERE r.app_id = $2
+), offered(sequence) AS (
+    SELECT c.release_sequence FROM channels c WHERE c.id = $3
+  UNION ALL
+    SELECT r.sequence FROM channel_promotions p JOIN releases r ON r.id = p.release_id
+     WHERE p.channel_id = $3
+  UNION ALL
+    SELECT o.candidate_sequence FROM rollouts o
+     WHERE o.channel_id = $3 AND o.stage_started_at IS NOT NULL
+)
+SELECT COALESCE(max(f.sequence), 0)::bigint AS sequence FROM offered f
+ WHERE f.sequence NOT IN (SELECT x.sequence FROM repeats x)
 `
 
-// The highest release a channel was ever pointed at or a started rollout of it
-// offered, zero when neither happened. A rollout with no stage start never
+type MaxChannelOfferedSequenceParams struct {
+	Named     int64
+	AppID     pgtype.UUID
+	ChannelID pgtype.UUID
+}
+
+// The highest release a channel serves, was ever pointed at or offered by a
+// started rollout, leaving out the release named and every release that
+// repeats it, through any number of rollbacks: what a forced rollback to it
+// withdraws. Zero when nothing is left. A rollout with no stage start never
 // started, so no device was offered its candidate.
-func (q *Queries) MaxChannelOfferedSequence(ctx context.Context, channelID pgtype.UUID) (int64, error) {
-	row := q.db.QueryRow(ctx, maxChannelOfferedSequence, channelID)
+func (q *Queries) MaxChannelOfferedSequence(ctx context.Context, arg MaxChannelOfferedSequenceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, maxChannelOfferedSequence, arg.Named, arg.AppID, arg.ChannelID)
 	var sequence int64
 	err := row.Scan(&sequence)
 	return sequence, err

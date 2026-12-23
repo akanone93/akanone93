@@ -242,17 +242,27 @@ func TestRollback_ApprovalFreezeAndBreakGlass_GOV_024(t *testing.T) {
 func TestForcedRollback_FrozenThenBreakGlass_GOV_025(t *testing.T) {
 	e := newEmergencyFixture(t)
 	ctx := context.Background()
-	e.freezes.held = true
-	back, err := e.rel.RollbackReleaseWith(ctx, e.owner, e.app, e.prod, "", e.first, "", release.WithBreakGlass("get off release 1"))
+	// A later release is in production, the one devices must leave.
+	e.gate.on = false
+	back, _, err := e.rel.CreateRelease(ctx, e.owner, e.app, e.envs["development"].ID, nil, "")
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := e.rel.PromoteRelease(ctx, e.owner, e.app, back.Sequence, e.prod, ""); err != nil {
+		t.Fatal(err)
+	}
+	e.gate.on = true
+	e.freezes.held = true
 	if _, err := e.rel.SetForcedRollback(ctx, e.owner, e.ref, e.first); code(err) != plxerr.ChangeFreezeActive {
 		t.Fatalf("an ordinary forced rollback in a freeze: %v", err)
 	}
 	state, err := e.rel.SetForcedRollback(ctx, e.owner, e.ref, e.first, release.WithBreakGlass("devices must leave release "+fmt.Sprint(back.Sequence)))
 	if err != nil || state.ForcedRollback == nil || state.ForcedRollback.ReleaseSequence != uint64(e.first) { //nolint:gosec // positive
 		t.Fatalf("forced rollback: %+v, %v", state, err)
+	}
+	// Break-glass does not undo the order by giving the release a new number.
+	if _, err := e.rel.RollbackReleaseWith(ctx, e.owner, e.app, e.prod, "", back.Sequence, "", release.WithBreakGlass("bring it back")); code(err) != plxerr.PreconditionFailed {
+		t.Fatalf("break-glass rollback to a withdrawn release: %v", err)
 	}
 	state, err = e.rel.ClearForcedRollback(ctx, e.owner, e.ref, release.WithBreakGlass("devices are safe again"))
 	if err != nil || state.ForcedRollback != nil {
