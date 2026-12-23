@@ -47,7 +47,7 @@ var connectCodes = map[plxerr.Code]connect.Code{
 // the Plux code in its message and in a google.rpc.ErrorInfo detail. An
 // error without a Plux code becomes an internal error: its text stays
 // in the log, not in the response.
-func toConnect(err error) error {
+func toConnect(err error) *connect.Error {
 	var plx *plxerr.Error
 	if !errors.As(err, &plx) {
 		return connect.NewError(connect.CodeInternal,
