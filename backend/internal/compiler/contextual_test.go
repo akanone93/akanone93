@@ -67,6 +67,32 @@ func TestOptionalPropsTakeNull(t *testing.T) {
 	}
 }
 
+// Verifies: WGT-001, STA-020.
+// An optional field of a prop's object bound to an expression may be null
+// too, which leaves it unset (a decoration's error text while a form field
+// has no error); a required field may not.
+func TestOptionalObjectFieldsTakeNull(t *testing.T) {
+	t.Parallel()
+	field := `[{"id": "%ID%", "type": "TextField", "props": {
+		"decoration": {"labelText": "Name", "errorText": {"$expr": "size([1]) > 1 ? \"Wrong\" : null"}}}}]`
+	res := compileFS(a11yProject(t, "standard", "#000000", "#FFFFFF", field))
+	if res.Diagnostics.HasErrors() {
+		t.Fatalf("diagnostics:\n%s", list(res.Diagnostics))
+	}
+	other := `[{"id": "%ID%", "type": "TextField", "props": {
+		"decoration": {"labelText": "Name", "constraints": {"minHeight": {"$expr": "size([1]) > 1 ? \"Wrong\" : null"}}}}}]`
+	if res = compileFS(a11yProject(t, "standard", "#000000", "#FFFFFF", other)); !anyDiag(res, plxerr.PropTypeMismatch) {
+		t.Errorf("an optional field bound to another type:\n%s", list(res.Diagnostics))
+	}
+	required := `[{"id": "%ID%", "type": "StatusTimeline", "props": {"steps": [
+		{"label": {"$expr": "size([1]) > 1 ? \"Sent\" : null"}, "state": "done"}]}}]`
+	m := a11yProject(t, "standard", "#000000", "#FFFFFF", required)
+	edit(t, m, "app.json", func(doc map[string]any) { doc["minRuntimeVersion"] = "0.6.0" })
+	if res = compileFS(m); !anyDiag(res, plxerr.PropTypeMismatch) {
+		t.Errorf("a required field bound to a nullable expression:\n%s", list(res.Diagnostics))
+	}
+}
+
 // Verifies: THM-005.
 // An icon chosen by an expression is admitted when the plugin declares the
 // icons its expressions may choose; their glyphs join the plugin's font.
