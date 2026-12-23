@@ -44,6 +44,8 @@ codes! {
         /// The PIN proof is missing where one is needed, or belongs to another person, purpose,
         /// channel, device or content.
         Proof = "proof",
+        /// Permit, instruction and request do not fit each other.
+        Permit = "permit",
     }
 }
 

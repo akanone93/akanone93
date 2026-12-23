@@ -14,6 +14,7 @@
 
 pub mod confirm;
 pub mod evidence;
+pub mod permitted;
 pub mod person;
 
 use std::path::PathBuf;

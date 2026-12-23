@@ -104,6 +104,24 @@
 //! }
 //! ```
 //!
+//! A request without its permit does not pass for a permitted one, and a permitted one cannot be
+//! written by hand or used twice:
+//!
+//! ```compile_fail,E0451
+//! use proofs::{Checked, Instruction, Permit, Permitted, Statement};
+//! fn forge<C>(
+//!     request: C, instruction: Statement<Checked<Instruction>>, permit: Statement<Checked<Permit>>,
+//! ) -> Permitted<C> {
+//!     Permitted { request, instruction, permit }
+//! }
+//! ```
+//!
+//! ```compile_fail,E0599
+//! fn twice<C: Clone + proofs::Outgoing>(permitted: proofs::Permitted<C>) {
+//!     let copy = permitted.clone();
+//! }
+//! ```
+//!
 //! An approval of one act does not pass for another:
 //!
 //! ```compile_fail,E0308
@@ -146,6 +164,7 @@ mod evidence;
 mod instant;
 mod key;
 mod kinds;
+mod permitted;
 mod refusal;
 mod staff;
 mod statement;
@@ -179,6 +198,7 @@ pub use kinds::person::{
 };
 pub use kinds::watch::{Cover, Covered, Root, Scope, ServiceLevel, Stop, StopAction, Witness};
 pub use kinds::{Common, Env, Kind};
+pub use permitted::{Asked, Outgoing, Permitted};
 pub use refusal::Refusal;
 pub use staff::{Effect, StaffContent, StaffKind};
 pub use statement::{Checked, Expected, Statement, Unchecked, Unused, Usage};
