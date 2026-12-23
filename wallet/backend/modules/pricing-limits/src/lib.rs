@@ -7,8 +7,10 @@
 //! stored part keeps counters, reservations, rates, commission and own limits; its guarantees
 //! stand in the database.
 
+mod book;
 mod calculate;
 mod choose;
+mod claim;
 mod code;
 mod commission;
 mod condition;
@@ -19,15 +21,21 @@ mod facts;
 mod fee_list;
 mod fees;
 mod finding;
+mod judge;
 mod limit;
+mod limit_rules;
 mod period;
 mod place;
+mod queries;
 mod region;
+mod store;
 mod tariff;
 
+pub use book::CounterBook;
 pub use calculate::{
     FreeMovements, LineKind, Price, PriceLine, PriceRequest, Refund, WaivedCharge, give_back, price,
 };
+pub use claim::{LimitRequest, LimitSide, OwnValue, Personal};
 pub use code::Code;
 pub use commission::{
     CheckedCommission, Commission, CommissionBase, CommissionLine, CommissionPlan,
@@ -43,12 +51,14 @@ pub use fees::{
     Charge, ChargePayer, CheckedFees, FeeRule, FeeSchedule, FreeAllowance, GiveBack, Payer,
 };
 pub use finding::{Example, Finding};
-pub use limit::{
-    Effect, Group, Limit, LimitHours, LimitSet, Measure, Owner, Scope, Side, check_limits,
-};
+pub use judge::{Demand, Verdict};
+pub use limit::{Effect, Group, Limit, LimitHours, LimitSet, Measure, Owner, Scope, Side};
+pub use limit_rules::{LimitRules, ReferenceRates};
 pub use period::{Calendar, DayWindow, LocalZone, Period};
 pub use place::{
     FeeMaximum, Packs, PlaceMark, PlaceRules, Places, Tax, TaxBase, TaxPayer, TaxValue,
 };
+pub use queries::QUERIES;
 pub use region::Allowed;
+pub use store::{LimitReached, LockedLimits, MIGRATIONS, PricingLimits, Reserved};
 pub use tariff::{Band, BandValue, Tariff, TariffKind};

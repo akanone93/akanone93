@@ -9,9 +9,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use kit_ids::Instant;
 use kit_money::{Currency, Money, PositiveMoney, Ppm};
 use pricing_limits::{
-    Allowed, Charge, ChargePayer, CheckedFees, Code, CodeField, Condition, Facts, FeeMaximum,
-    FeeRule, FeeSchedule, Finding, GiveBack, LocalZone, NumberField, Packs, Payer, PlaceMark,
-    PlaceRules, Places, PricingError, PricingRefusal, Tariff, Tax, TaxBase, TaxPayer, TaxValue,
+    Allowed, Calendar, Charge, ChargePayer, CheckedFees, Code, CodeField, Condition, Effect, Facts,
+    FeeMaximum, FeeRule, FeeSchedule, Finding, GiveBack, Group, Limit, LimitRequest, LimitRules,
+    LimitSet, LimitSide, LocalZone, Measure, NEVER, NumberField, Owner, Packs, Payer, Period,
+    PlaceMark, PlaceRules, Places, PricingError, PricingRefusal, Scope, Side, Tariff, Tax, TaxBase,
+    TaxPayer, TaxValue,
 };
 
 pub(crate) fn code(text: &str) -> Code {
@@ -205,6 +207,79 @@ pub(crate) fn checked_testland() -> (CheckedFees, Packs) {
 
 pub(crate) fn nowhere() -> Places {
     Places::default()
+}
+
+/// A limit of the institution on the amounts that one party sends.
+pub(crate) fn limit(name: &str, period: Period, maximum: i64) -> Limit {
+    Limit {
+        code: code(name),
+        measure: Measure::Amount,
+        scope: Scope::Party,
+        side: Side::Source,
+        period,
+        group: Group {
+            code: code("all"),
+            movement_types: None,
+        },
+        when: Condition::always(),
+        minimum: None,
+        maximum: Some(maximum),
+        currency: Some(currency("XOF")),
+        effect: Effect::Refuse,
+        owner: Owner::Institution,
+        frees_on_return: true,
+        hours: None,
+    }
+}
+
+pub(crate) fn limit_set(limits: Vec<Limit>) -> LimitSet {
+    LimitSet {
+        code: code("limits"),
+        version: 1,
+        effective_from: at("2027-01-01T00:00:00.000Z"),
+        limits,
+        own_groups: Vec::new(),
+        own_currency: currency("XOF"),
+    }
+}
+
+pub(crate) fn rules(limits: Vec<Limit>, home: PlaceRules) -> LimitRules {
+    let calendar = Calendar::new(home.zone.clone(), 1).unwrap();
+    let products = [allowed("p2p_transfer", "XOF", (1, 1_000_000))];
+    LimitRules::check(limit_set(limits), &products, packs(home), calendar).unwrap()
+}
+
+/// A movement between two customers whose devices and accounts are old.
+pub(crate) fn movement(movement_type: &str, amount: Money, time: &str) -> LimitRequest {
+    let side = |party: &str| LimitSide {
+        facts: facts(movement_type)
+            .with(CodeField::Assurance, code("AL2"))
+            .with_number(NumberField::DeviceAgeHours, NEVER)
+            .with_number(NumberField::SecurityEventHours, NEVER)
+            .with_number(NumberField::RelationAgeHours, 100_000),
+        places: Places {
+            customer: Some(code("XT")),
+            outlet: None,
+            seller: None,
+        },
+        keys: BTreeMap::from([
+            (Scope::Party, code(party)),
+            (Scope::Wallet, code(&format!("wallet_of_{party}"))),
+        ]),
+    };
+    let amount = amount.require_positive().unwrap();
+    LimitRequest {
+        movement_type: code(movement_type),
+        at: at(time),
+        sent: amount,
+        received: amount,
+        source: Some(side("sender")),
+        receiver: Some(side("receiver")),
+        receiver_approves: false,
+        counterparty: Some(code("receiver")),
+        fulfilled: BTreeSet::new(),
+        free: None,
+    }
 }
 
 /// The finding of a refused set of rules.

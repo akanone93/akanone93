@@ -5,16 +5,11 @@
 
 use std::collections::BTreeSet;
 
-use kit_money::{Currency, Money};
+use kit_money::Currency;
 
 use crate::Code;
-use crate::choose::{in_source, markets};
 use crate::condition::Condition;
-use crate::facts::CodeField;
-use crate::finding::Finding;
 use crate::period::{DayWindow, Period};
-use crate::place::Packs;
-use crate::region::{Allowed, Asked, cut};
 
 /// What a limit counts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -140,7 +135,7 @@ impl Group {
             .is_none_or(|types| types.contains(movement_type))
     }
 
-    fn lies_in(&self, other: &Self) -> bool {
+    pub(crate) fn lies_in(&self, other: &Self) -> bool {
         match (&self.movement_types, &other.movement_types) {
             (_, None) => true,
             (None, Some(_)) => false,
@@ -192,13 +187,8 @@ pub struct Limit {
 }
 
 impl Limit {
-    /// An amount in the currency of the limit.
-    pub(crate) fn money(&self, units: i64) -> Option<Money> {
-        self.currency.map(|currency| Money::new(currency, units))
-    }
-
     /// Whether the fields fit each other.
-    fn is_possible(&self) -> bool {
+    pub(crate) fn is_possible(&self) -> bool {
         let is_payment = self.period == Period::Movement;
         let measure_fits = match self.measure {
             Measure::Amount => true,
@@ -217,7 +207,9 @@ impl Limit {
                     .iter()
                     .all(|choice| choice.has_same_end(hours.hours))
         });
-        measure_fits
+        // The sign belongs to the names that the module makes for own limits and free movements.
+        !self.code.as_str().contains(':')
+            && measure_fits
             && hours_fit
             && self.measure.is_money() == self.currency.is_some()
             && self
@@ -243,104 +235,6 @@ pub struct LimitSet {
     pub limits: Vec<Limit>,
     /// The groups for which a customer may set own limits.
     pub own_groups: Vec<Group>,
-}
-
-/// Checks the limits of a version: values that fit, one name each, and none less strict than a
-/// limit of a pack that counts the same for the same case.
-///
-/// # Errors
-/// `Value`, `SameCode` or `AboveCountry` with the case.
-pub fn check_limits(set: &LimitSet, allowed: &[Allowed], packs: &Packs) -> Result<(), Finding> {
-    let mut names = BTreeSet::new();
-    let of_country = || {
-        packs
-            .all()
-            .flat_map(|rules| &rules.limits)
-            .map(|(_, limit)| limit)
-    };
-    if let Some(limit) =
-        of_country().find(|limit| !limit.is_possible() || limit.owner != Owner::Country)
-    {
-        return Err(Finding::Value(limit.code.clone()));
-    }
-    let country_names: BTreeSet<&Code> = of_country().map(|limit| &limit.code).collect();
-    for limit in &set.limits {
-        let is_own = matches!(limit.owner, Owner::Institution | Owner::Product);
-        if !limit.is_possible() || !is_own {
-            return Err(Finding::Value(limit.code.clone()));
-        }
-        if !names.insert(&limit.code) || country_names.contains(&limit.code) {
-            return Err(Finding::SameCode(limit.code.clone()));
-        }
-        for country in of_country() {
-            check_strictness(limit, country, allowed)?;
-        }
-    }
-    let mut groups = BTreeSet::new();
-    match set
-        .own_groups
-        .iter()
-        .find(|group| !groups.insert(&group.code))
-    {
-        Some(group) => Err(Finding::SameCode(group.code.clone())),
-        None => Ok(()),
-    }
-}
-
-/// Refuses a limit that would allow more than the pack does. Both are compared if they count the
-/// same thing over the same period and if every movement that the limit counts also counts for
-/// the pack; a limit that counts more movements says nothing about those of the pack alone.
-fn check_strictness(limit: &Limit, country: &Limit, allowed: &[Allowed]) -> Result<(), Finding> {
-    let is_comparable = limit.measure == country.measure
-        && limit.scope == country.scope
-        && limit.side == country.side
-        && limit.period == country.period
-        && limit.currency == country.currency
-        && limit.group.lies_in(&country.group);
-    let Some(largest) = country.maximum.filter(|_| is_comparable) else {
-        return Ok(());
-    };
-    if limit.maximum.is_some_and(|maximum| maximum <= largest) {
-        return Ok(());
-    }
-    let counted = allowed
-        .iter()
-        .filter(|allowed| limit.group.counts(&allowed.movement_type));
-    let asked = [&limit.when, &country.when].map(|when| Asked {
-        when,
-        instead: None,
-    });
-    for (_, regions) in markets(counted.map(in_source)) {
-        let parts = cut(regions, &asked)?;
-        if let Some(part) = parts
-            .iter()
-            .find(|part| part.holds.iter().all(|holds| *holds))
-        {
-            return Err(Finding::AboveCountry {
-                limit: limit.code.clone(),
-                country: country.code.clone(),
-                facts: part.region.sample(),
-            });
-        }
-    }
-    Ok(())
-}
-
-/// The channel, level and other facts that a limit names, for the answer to a customer.
-impl Limit {
-    /// Whether the limit asks for this fact anywhere in its condition.
-    #[must_use]
-    pub fn asks_for(&self, field: CodeField) -> bool {
-        fn asks(when: &Condition, field: CodeField) -> bool {
-            match when {
-                Condition::All(parts) | Condition::Any(parts) => {
-                    parts.iter().any(|part| asks(part, field))
-                }
-                Condition::Not(part) => asks(part, field),
-                Condition::Is(own, _) => *own == field,
-                Condition::Between(..) => false,
-            }
-        }
-        asks(&self.when, field)
-    }
+    /// The currency of own limits.
+    pub own_currency: Currency,
 }
