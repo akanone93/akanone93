@@ -445,6 +445,8 @@ export interface UpstreamData {
   /** The app's plugins (ids) and their documents, for ListPlugins and ListDocuments. */
   pluginDocuments?: Record<string, { kind: string; path: string; json: unknown }[]>;
   appDocuments?: { kind: string; path: string; json: unknown }[];
+  /** Holds back the whole project's listing until it settles, as a large app's takes longer than the plugin's. */
+  listingHeld?: Promise<void>;
   /** A production channel serves a release (STU-074). */
   productionRelease?: boolean;
   /** Collects every ApplyChangeSet the upstream receives. */
@@ -1325,8 +1327,9 @@ export function createUpstream(state: UpstreamData) {
         };
       },
       // The fixtures as autosave changed them, and the documents created since (a reload sees both, as on the server).
-      listDocuments: (req) => {
+      listDocuments: async (req) => {
         if (req.allPlugins) {
+          await state.listingHeld;
           return { documents: projectListing(state, created, patched) };
         }
         return {
