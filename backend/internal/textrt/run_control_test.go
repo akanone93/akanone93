@@ -327,3 +327,34 @@ func TestInputsOfTheWrongType_ACT_005(t *testing.T) {
 		t.Error("a handler runs without a step")
 	}
 }
+
+// A flow of another plugin sees that plugin's state and not the page.
+//
+// Verifies: ACT-061.
+func TestAFlowOfAnotherPlugin_ACT_061(t *testing.T) {
+	t.Parallel()
+	g := graphs{
+		app: `{"plugins": ["other"]}`,
+		buttons: map[string]string{
+			"go": steps(step("a", "callFlow", `{"flow": "other/count", "input": {"by": 3}}`, `"next": "b"`), say("b", `string(steps.a.output ?? 0) + " " + string(plugin.visits)`)),
+		},
+	}
+	m := g.project(t)
+	pageID, pluginID := docID("page other"), docID("plugin other")
+	m["plugins/other/plugin.json"] = file(`{"id": "` + pluginID + `", "kind": "plugin", "key": "other", "name": "Other", "schemaVersion": "1.0.0", "team": "test",
+		"icon": {"monogram": {"text": "O", "background": "#0B6E4F"}}, "entryPage": "` + pageID + `", "pages": ["` + pageID + `"], "channels": {"ussd": {"enabled": true}},
+		"state": [{"id": "` + docID("visits other") + `", "name": "visits", "type": "int", "default": 100}]}`)
+	m["plugins/other/pages/other.page.json"] = file(`{"id": "` + pageID + `", "key": "other", "kind": "page", "pageKind": "screen", "route": "other", "schemaVersion": "1.0.0",
+		"title": "Other", "root": {"id": "` + docID("root other") + `", "type": "Text", "props": {"data": "Other"}}}`)
+	m["plugins/other/actions/count.graph.json"] = file(`{"id": "` + docID("flow count") + `", "key": "count", "kind": "actionGraph", "schemaVersion": "1.0.0", "exported": true,
+		"inputs": [{"name": "by", "type": "int"}], "output": "int", "steps": [
+			{"id": "q", "action": "biometricAuth", "input": {"reason": "?"}, "next": "a"},
+			{"id": "a", "action": "setState", "input": {"path": "plugin.visits", "value": {"$expr": "plugin.visits + params.by"}}, "next": "b"},
+			{"id": "b", "action": "stop", "input": {"result": {"$expr": "plugin.visits"}}}]}`)
+	st := newStageOf(t, m)
+	st.press("go")
+	st.move()
+	st.r.answer(t.Context(), answer{choice: 1})
+	st.wantLog("103 0")
+	st.wantProblems()
+}

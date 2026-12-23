@@ -145,3 +145,34 @@ func TestTheRuntimesLinesAreTheDevices_ACT_020(t *testing.T) {
 		}
 	}
 }
+
+// A form that was submitted by a run that waits gets its status when the run
+// ends, wherever that is.
+//
+// Verifies: STA-020, CHN-009.
+func TestASubmittedFormWaitsForItsRun_STA_020(t *testing.T) {
+	t.Parallel()
+	st := newStage(t, graphs{buttons: map[string]string{
+		"go": steps(step("a", "submitForm", `{"form": "send"}`, `"next": "b"`, `"onError": "c"`), step("b", "biometricAuth", `{"reason": "?"}`),
+			say("c", `steps.a.error.message`)),
+	}})
+	status := func() pxl.Value { return st.s.top().state.formState("send")[formStatus] }
+	st.press("go")
+	st.wantLog("form send is invalid: to")
+	if status() != formFailed {
+		t.Errorf("the form is %v", status())
+	}
+	if err := st.s.top().state.view().write("page.send.values.to", "Abebe", false); err != nil {
+		t.Fatal(err)
+	}
+	st.press("go")
+	st.move()
+	if status() != formSubmitting {
+		t.Errorf("the form is %v", status())
+	}
+	st.r.answer(t.Context(), answer{choice: 1})
+	if status() != formSucceeded {
+		t.Errorf("the form is %v", status())
+	}
+	st.wantProblems()
+}

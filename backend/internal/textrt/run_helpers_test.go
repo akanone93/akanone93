@@ -30,7 +30,7 @@ type runHost struct {
 }
 
 func (h *runHost) Now() time.Time                  { return h.now }
-func (h *runHost) NewID() string                   { return "session-1" }
+func (*runHost) NewID() string                     { return "session-1" }
 func (h *runHost) Emit(_ context.Context, e Event) { h.events = append(h.events, e) }
 
 // stage is a session of the graph project with fake actions: kvGet stands
@@ -225,8 +225,14 @@ func newStageOf(t testing.TB, project fs.FS, edits ...func(*Options, *runnerOpti
 	if err != nil {
 		t.Fatal(err)
 	}
+	return onStage(t, rel, ro, "home")
+}
+
+// onStage starts a session of a release on a page.
+func onStage(t testing.TB, rel *Release, o runnerOptions, route string) *stage {
+	t.Helper()
 	st := &stage{
-		t: t, o: ro, host: &runHost{now: testHost{}.Now()}, data: map[string]pxl.Value{},
+		t: t, o: o, host: &runHost{now: testHost{}.Now()}, data: map[string]pxl.Value{},
 		script: map[string]func(context.Context, *actionCall) (actionResult, error){},
 	}
 	s, err := newSession(rel, st.host, sessionOptions{subject: "subject-1"})
@@ -234,7 +240,7 @@ func newStageOf(t testing.TB, project fs.FS, edits ...func(*Options, *runnerOpti
 		t.Fatal(err)
 	}
 	st.use(s)
-	if err := st.r.open(t.Context(), st.page("home"), nil, nil); err != nil {
+	if err := st.r.open(t.Context(), st.page(route), nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	return st
@@ -378,4 +384,10 @@ func failing(kind fbs.ErrorKind, code plxerr.Code) func(context.Context, *action
 	return func(context.Context, *actionCall) (actionResult, error) {
 		return actionResult{}, &runFailure{kind: kind, code: code, message: "upstream"}
 	}
+}
+
+// formState is the state of a form of a scope.
+func (s *scopeState) formState(name string) pxl.Map {
+	out, _ := s.values[name].(pxl.Map)
+	return out
 }

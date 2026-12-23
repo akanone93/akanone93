@@ -116,7 +116,7 @@ func TestOpeningAPageLoadsItsData_DAT_001(t *testing.T) {
 	st.press("go")
 	st.wantLog("init 3 rows 3")
 	st.move()
-	st.press2("home")
+	st.goHome()
 	plugin := "plugin/" + st.page("home").plugin.id
 	if want := []string{"app", plugin, "page/0", "page/1"}; !slices.Equal(st.loads, want) {
 		t.Errorf("loaded %v, want %v", st.loads, want)
@@ -126,21 +126,21 @@ func TestOpeningAPageLoadsItsData_DAT_001(t *testing.T) {
 	st.wantRoutes("home one")
 }
 
-// press2 goes back to a page without its lifecycle.
-func (st *stage) press2(route string) {
-	for st.s.top().model.route != route {
+// goHome goes back to the first page.
+func (st *stage) goHome() {
+	for st.s.top().model.route != "home" {
 		st.r.back(st.t.Context())
 	}
 }
 
 func guardFlow(list ...string) string { return `{"output": "GuardResult", ` + steps(list...)[1:] }
 
-func guarded(more string, keys ...string) string {
+func guarded(keys ...string) string {
 	refs := make([]string, len(keys))
 	for i, key := range keys {
 		refs[i] = graphRef(key)
 	}
-	return `{"routeOptions": {"guards": [` + strings.Join(refs, ", ") + `]}` + more + `}`
+	return `{"routeOptions": {"guards": [` + strings.Join(refs, ", ") + `]}}`
 }
 
 // Verifies: NAV-009, CHN-008.
@@ -167,9 +167,9 @@ func TestGuardsDecideWhereItGoes_NAV_009(t *testing.T) {
 		},
 		pages: map[string]string{
 			"open": `{}`, "typed": `{"params": [{"id": "01f0c450-6c00-7000-8000-000000000940", "name": "n", "type": "int", "required": true, "mock": 1}]}`,
-			"passes": guarded("", "allow", "reads", "waits"), "refused": guarded("", "allow", "refuse"), "sent": guarded("", "to-open", "refuse"),
-			"sent-typed": guarded("", "to-typed"), "ping": guarded("", "to-pong"), "pong": guarded("", "to-ping"), "undecided": guarded("", "silent"),
-			"failing": guarded("", "fails"), "writing": guarded("", "writes"), "asking": guarded("", "asks"), "going": guarded("", "goes"),
+			"passes": guarded("allow", "reads", "waits"), "refused": guarded("allow", "refuse"), "sent": guarded("to-open", "refuse"),
+			"sent-typed": guarded("to-typed"), "ping": guarded("to-pong"), "pong": guarded("to-ping"), "undecided": guarded("silent"),
+			"failing": guarded("fails"), "writing": guarded("writes"), "asking": guarded("asks"), "going": guarded("goes"),
 			"left-out": `{"channels": {"ussd": {"exclude": true}}}`,
 		},
 	})
@@ -271,7 +271,7 @@ func TestTheRuntimesOwnPageTakesItsPlace_CHN_008(t *testing.T) {
 	st.r.back(t.Context())
 	st.wantLog("went nothing ")
 	st.press("one")
-	st.press2("home")
+	st.goHome()
 	if err := st.s.app.view().reset("app.log"); err != nil {
 		t.Fatal(err)
 	}
@@ -417,6 +417,76 @@ func TestTabsLocaleAndLogout_CHN_021(t *testing.T) {
 	st.wantRoutes("")
 	if !was {
 		t.Error("the host was told when nobody was signed in any more")
+	}
+	st.wantProblems()
+}
+
+// A step that goes somewhere succeeds whatever becomes of the page, and what
+// the page may not get is reported without its value.
+//
+// Verifies: NAV-005, CHN-008.
+func TestAStepGoesOnWhereverItLed_NAV_005(t *testing.T) {
+	t.Parallel()
+	const params = `"params": {"itemId": "7", "secret": {"$expr": "app.token"}}`
+	st := newStage(t, graphs{
+		pages: map[string]string{"one": told("one", "")},
+		buttons: map[string]string{
+			"detail": steps(step("a", "navigate", `{"route": "detail", `+params+`}`, `"next": "b"`), say("b", `"went "`)),
+			"dialog": steps(step("a", "openDialog", `{"route": "detail", `+params+`}`, `"next": "b"`), say("b", `"back "`)),
+			"one":    steps(step("a", "navigate", `{"route": "one"}`)),
+		},
+	})
+	if err := st.s.app.view().write("app.token", "s3cret", true); err != nil {
+		t.Fatal(err)
+	}
+	st.press("detail")
+	st.wantRoutes("home detail")
+	top := st.s.top()
+	if top.params["secret"] != "s3cret" || !top.sensitive["secret"] || top.sensitive["itemId"] {
+		t.Errorf("the page's sensitive parameters are %v", top.sensitive)
+	}
+	st.goHome()
+	// Another release wants a parameter the step does not give.
+	p := st.page("detail")
+	p.params = append(slices.Clone(p.params), &paramModel{name: "more", typ: p.params[0].typ, required: true})
+	st.press("detail")
+	st.goHome()
+	st.wantRoutes("home (detail)")
+	st.r.back(t.Context())
+	st.press("dialog")
+	st.wantRoutes("home (detail)")
+	st.r.back(t.Context())
+	st.wantLog("went went back ")
+	problems := st.s.takeProblems()
+	if len(problems) != 2 {
+		t.Fatalf("%d problems", len(problems))
+	}
+	for _, err := range problems {
+		wantCode(t, err, plxerr.RouteParametersInvalid)
+		if strings.Contains(err.Error(), "s3cret") {
+			t.Error("the report holds the value")
+		}
+	}
+	// The runtime's own page is no page of the app: it is left first.
+	st.press("one")
+	st.s.handoff(p)
+	st.r.popUntil(nil, "home")
+	st.wantRoutes("home")
+}
+
+// Verifies: CHN-004.
+func TestHomeLeavesEverything_CHN_004(t *testing.T) {
+	t.Parallel()
+	st := newStage(t, graphs{pages: map[string]string{"sheet": `{"buttons": {"ask": ` + steps(step("a", "biometricAuth", `{"reason": "?"}`)) + `}}`}, buttons: map[string]string{
+		"go": steps(step("a", "openDialog", `{"route": "sheet"}`, `"next": "b"`), say("b", `"never"`)),
+	}})
+	st.press("go")
+	st.press("ask")
+	st.r.home(t.Context())
+	st.wantRoutes("")
+	st.wantLog("")
+	if st.r.asked() != nil || len(st.r.stack) != 0 {
+		t.Errorf("%d runs are left", len(st.r.stack))
 	}
 	st.wantProblems()
 }
