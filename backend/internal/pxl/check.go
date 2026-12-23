@@ -624,6 +624,9 @@ func (c *checker) access(n *node) *ir {
 	case KindObject:
 		t, op = base.named.Fields[n.op], OpGetField
 		if t == nil {
+			if why := base.named.Absent[n.op]; why != "" {
+				return c.errorf(plxerr.PXLUnknownField, n.span, "%q has no type: %s", n.op, why)
+			}
 			return c.errorf(plxerr.PXLUnknownField, n.span, "%s has no field %q", base.named.Name, n.op)
 		}
 	case KindMap:

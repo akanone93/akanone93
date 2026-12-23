@@ -691,7 +691,11 @@ func (t *typer) graph(g *graph, s *scope) {
 		if o := t.stepOutput(g, st, steps); o != "" {
 			out = append(out, [2]string{"output", o})
 		}
-		steps[name] = objectType(out)
+		spec := objectType(out)
+		if why := kvUntyped(g, st); why != "" && spec.Fields["output"] == "" {
+			spec.Absent = map[string]string{"output": why}
+		}
+		steps[name] = spec
 		fields = append(fields, [2]string{st.ID, name})
 	}
 	steps["PluxSteps"] = objectType(fields)
