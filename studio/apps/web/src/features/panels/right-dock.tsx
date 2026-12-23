@@ -356,7 +356,11 @@ function NumberEditor(p: EditorProps & { integer: boolean }) {
           value={typeof p.value === "number" ? p.value : ""}
           placeholder={p.mixed ? p.m.mixed : undefined}
           readOnly={p.readOnly}
-          onChange={(e) => p.onChange(numberOrUndefined(e.target.value))}
+          onChange={(e) => {
+            const n = numberOrUndefined(e.target.value);
+            // A duration has no negative value (the compiler refuses one).
+            p.onChange(n !== undefined && p.type.startsWith("duration") ? Math.max(0, n) : n);
+          }}
           onBlur={p.onEnd}
         />
         {p.unit !== "" && <span className="prop-unit">{p.unit}</span>}

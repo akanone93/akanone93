@@ -342,7 +342,7 @@ async function touch(
   switch (kind) {
     case "number":
     case "int":
-      for (const n of numbers(kind === "int", limits)) {
+      for (const n of numbers(kind === "int", bare === "duration" ? { min: 0 } : limits)) {
         type(labelledHere(name, "input"), String(n));
         expect(read(ed.value())).toBe(n);
       }
@@ -469,7 +469,7 @@ export async function operate(
   switch (kind) {
     case "number":
     case "int":
-      return number(part, name, kind === "int", limits);
+      return number(part, name, kind === "int", bare === "duration" ? { min: 0 } : limits);
     case "bool":
       return toggle(part, name, (v) => v);
     case "color":

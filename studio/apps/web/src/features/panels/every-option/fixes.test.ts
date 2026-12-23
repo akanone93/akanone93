@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { styleMessages } from "../style.messages.ts";
-import { all, i18n, mount } from "./harness.tsx";
+import { all, i18n, labelled, mount, type } from "./harness.tsx";
 
 const style = styleMessages(i18n);
 const offersToken = () => all(`[aria-label="${style.bindToken("v")}"]`).length > 0;
@@ -23,5 +23,11 @@ describe("[STU-062] what an editor offers, the compiler accepts", () => {
       await mount(type, "v", undefined, false, limits);
       expect([type, limits, offersToken()]).toEqual([type, limits, offered]);
     }
+  });
+
+  test("a negative duration is written as none (E-A-p2-03)", async () => {
+    const ed = await mount("duration", "v");
+    type(labelled("v", "input"), "-3");
+    expect(ed.value()).toBe(0);
   });
 });

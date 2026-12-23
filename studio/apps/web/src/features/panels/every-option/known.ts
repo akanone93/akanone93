@@ -7,7 +7,6 @@ const says = (part: string) => (r: Refusal) => r.errors.every((e) => e.includes(
 
 /** What the sweep has found and is not yet fixed; each fix takes its entry out. */
 export const KNOWN: readonly Known[] = [
-  { finding: "E-A-p2-03 a negative duration", matches: says("is not a duration") },
   { finding: "E-A-p2-04 a value type without its required fields", matches: says(" needs field ") },
   { finding: "E-A-p2-04 money without its currency", matches: says('want {"amount", "currency"}') },
   { finding: "E-A-p2-05 a cleared gradient stop", matches: says("null is not a color") },
