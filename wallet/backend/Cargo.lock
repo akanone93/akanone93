@@ -1324,6 +1324,7 @@ dependencies = [
  "kit-errors",
  "kit-ids",
  "kit-money",
+ "ledger",
  "wallets",
 ]
 

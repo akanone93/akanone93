@@ -17,6 +17,8 @@ mod event;
 mod macros;
 mod operation;
 mod refusal;
+#[doc(hidden)]
+pub mod registry;
 #[cfg(any(feature = "suite", feature = "fake"))]
 mod samples;
 #[cfg(feature = "fake")]
@@ -25,12 +27,6 @@ mod script;
 pub mod suite;
 mod text;
 mod wire;
-
-/// The parts of `kit-errors` that the macros name.
-#[doc(hidden)]
-pub mod registry {
-    pub use kit_errors::{Code, ModuleError, Value};
-}
 
 pub use call::{Call, Caller, Principal};
 pub use door::{Door, through};

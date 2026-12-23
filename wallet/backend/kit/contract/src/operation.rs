@@ -3,8 +3,7 @@
 
 //! The declaration of an operation, and what is refused because of it.
 
-use kit_errors::codes::general::General;
-use kit_errors::{Failure, Value};
+use kit_errors::{Failure, GeneralError};
 
 use crate::{Call, Caller};
 
@@ -91,7 +90,7 @@ impl Operation {
     /// The refusal of a name that no table holds, `WLT-0004`.
     #[must_use]
     pub fn unknown() -> Failure {
-        Failure::new(General::NOT_FOUND)
+        GeneralError::NotFound.into()
     }
 
     /// Refuses a call that this operation never takes.
@@ -106,11 +105,11 @@ impl Operation {
                 && (access.only.is_empty() || access.only.contains(&principal.name()))
         });
         if !named {
-            return Err(Failure::new(General::NOT_ALLOWED));
+            return Err(GeneralError::NotAllowed.into());
         }
         if self.changes() && call.key().is_none() {
-            return Err(Failure::new(General::INVALID_REQUEST)
-                .with_value("field", Value::Term("idempotency_key")));
+            let field = "idempotency_key";
+            return Err(GeneralError::InvalidRequest { field }.into());
         }
         Ok(())
     }

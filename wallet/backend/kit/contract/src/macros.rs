@@ -191,15 +191,20 @@ macro_rules! interface {
     };
 }
 
-/// Declares the errors of a module: one variant for each code of its document. A variant can
-/// carry values; they reach the caller beside the code.
+/// Declares the errors of a module: one variant for each code of its document, with class and
+/// advice on repeating as kit-errors defines them, and the next step where one helps. A variant
+/// can carry values; they reach the caller beside the code. A code that the register gives
+/// values is written as a call, such as `limit_per_payment(largest)`.
 ///
 /// The second name is the generated enumeration of codes in `kit-errors`, so that a code of
-/// another module or an unregistered one does not compile.
+/// another module or an unregistered one does not compile. Behind `passes` stand the errors of
+/// the modules below, which this module hands on with their values.
 #[macro_export]
 macro_rules! module_errors {
-    ($(#[$meta:meta])* pub enum $name:ident($codes:ty) {
-        $($(#[$about:meta])* $variant:ident $({ $($field:ident: $kind:ty),+ })? = $code:ident;)+
+    ($(#[$meta:meta])* pub enum $name:ident($codes:ty) $(passes $($below:ty),+)? {
+        $($(#[$about:meta])* $variant:ident $({ $($field:ident: $kind:ty),+ $(,)? })? =
+            $code:ident $(($($value:ident),+))?, $class:ident,
+            $retry:ident $(($after:expr))? $(, $step:literal)?;)+
     }) => {
         $(#[$meta])*
         #[derive(Clone, PartialEq, Eq)]
@@ -209,7 +214,7 @@ macro_rules! module_errors {
 
         impl ::core::fmt::Display for $name {
             fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-                let code: $crate::registry::Code = $crate::registry::ModuleError::code(self).into();
+                let code = $crate::registry::code(self);
                 write!(f, "{code} {}", code.reason())
             }
         }
@@ -225,38 +230,65 @@ macro_rules! module_errors {
         impl $crate::registry::ModuleError for $name {
             type Code = $codes;
 
-            fn code(&self) -> $codes {
-                match self { $(Self::$variant { .. } => <$codes>::$code,)+ }
-            }
-
-            fn values(&self) -> Vec<(&'static str, $crate::registry::Value)> {
+            fn statement(&self) -> $crate::registry::Statement<$codes> {
                 match self {
-                    $(Self::$variant { $($($field),+)? } => {
-                        let shown: Vec<(&'static str, Option<$crate::registry::Value>)> =
-                            vec![$($((stringify!($field), $crate::Wire::shown($field))),+)?];
-                        shown.into_iter().filter_map(|(n, v)| v.map(|v| (n, v))).collect()
-                    })+
+                    $(
+                        #[allow(unused_variables, reason = "not every value is one of the register")]
+                        Self::$variant { $($($field),+)? } => $crate::registry::Statement {
+                            code: <$codes>::$code $(($(::core::clone::Clone::clone($value)),+))?,
+                            class: $crate::registry::Class::$class,
+                            retry: $crate::registry::Retry::$retry $(($after))?,
+                            next_step: $crate::registry::step(&[$($step)?]),
+                        },
+                    )+
                 }
             }
         }
 
         impl $crate::ContractError for $name {
             fn codes() -> Vec<$crate::registry::Code> {
-                vec![$(<$codes>::$code.into()),+]
+                let names = [$(stringify!($code)),+];
+                let own = |code: &&$crate::registry::Code| {
+                    names.iter().any(|name| $crate::registry::is_named(**code, name))
+                };
+                <$codes>::ALL.iter().filter(own).copied().collect()
+            }
+
+            fn documented() -> &'static [$crate::registry::Code] {
+                <$codes>::ALL
             }
 
             fn build(
                 code: $crate::registry::Code,
                 values: $crate::Object,
             ) -> ::core::result::Result<Option<Self>, $crate::Misfit> {
+                if !<$codes>::ALL.contains(&code) {
+                    return Ok(None);
+                }
                 let values = $crate::Value::Object(values);
                 #[allow(unused_mut, reason = "an error can be without values")]
                 let mut fields = $crate::Fields::open(stringify!($name), values)?;
-                $(if code == <$codes>::$code.into() {
+                $(if $crate::registry::is_named(code, stringify!($code)) {
                     let error = Self::$variant { $($($field: fields.take(stringify!($field))?),+)? };
                     fields.close()?;
                     return Ok(Some(error));
                 })+
+                Ok(None)
+            }
+
+            #[allow(unused_variables, reason = "a module can be without one below")]
+            fn below(
+                code: $crate::registry::Code,
+                values: $crate::Object,
+            ) -> ::core::result::Result<Option<$crate::Refused>, $crate::Misfit> {
+                $($(
+                    if let Some(error) = <$below as $crate::ContractError>::build(code, values.clone())? {
+                        return Ok(Some($crate::Refused::of(error)));
+                    }
+                    if let Some(refused) = <$below as $crate::ContractError>::below(code, values.clone())? {
+                        return Ok(Some(refused));
+                    }
+                )+)?
                 Ok(None)
             }
 

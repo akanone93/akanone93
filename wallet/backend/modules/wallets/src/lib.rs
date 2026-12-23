@@ -21,35 +21,35 @@ pub const CASES: &str = include_str!("../cases.json");
 
 kit_contract::module_errors! {
     /// Why the wallets refuse. Nothing is stored when they do.
-    pub enum WalletError(Wallets) {
+    pub enum WalletError(Wallets) passes ledger::LedgerError {
         /// The party has as many wallets as it may have.
-        WalletLimitReached = WALLET_LIMIT_REACHED;
+        WalletLimitReached = WALLET_LIMIT_REACHED, FailedPrecondition, No;
         /// The side is blocked. The class is what the customer may know.
-        WalletRestricted { reason_class: Code } = WALLET_RESTRICTED;
+        WalletRestricted { reason_class: Code } = WALLET_RESTRICTED, FailedPrecondition, No;
         /// Money is to leave a dormant wallet.
-        WalletDormant = WALLET_DORMANT;
+        WalletDormant = WALLET_DORMANT, FailedPrecondition, NewIntention, "wallet.Reactivate";
         /// The wallet is not open yet.
-        WalletPending { missing: Vec<Code> } = WALLET_PENDING;
+        WalletPending { missing: Vec<Code> } = WALLET_PENDING, FailedPrecondition, NewIntention;
         /// Less than the smallest balance would be left.
-        MinimumBalance { available: Money } = MINIMUM_BALANCE;
+        MinimumBalance { available: Money } = MINIMUM_BALANCE, FailedPrecondition, NewIntention;
         /// Evidence, owner, kind or currency do not allow the opening.
-        OpeningRefused { reason: Code } = OPENING_REFUSED;
+        OpeningRefused { reason: Code } = OPENING_REFUSED, FailedPrecondition, No;
         /// Another source has set the restriction, or a signature is missing.
-        RestrictionOfOtherSource = RESTRICTION_OF_OTHER_SOURCE;
+        RestrictionOfOtherSource = RESTRICTION_OF_OTHER_SOURCE, PermissionDenied, No;
         /// The owner of a wallet never changes.
-        OwnerFixed = OWNER_FIXED;
+        OwnerFixed = OWNER_FIXED, FailedPrecondition, No;
         /// A holder has not confirmed.
-        HolderApprovalMissing = HOLDER_APPROVAL_MISSING;
+        HolderApprovalMissing = HOLDER_APPROVAL_MISSING, FailedPrecondition, NewIntention;
         /// The provider gave no fitting statement about the hold.
-        HoldNotProven = HOLD_NOT_PROVEN;
+        HoldNotProven = HOLD_NOT_PROVEN, FailedPrecondition, NewIntention;
         /// Somebody else claims without proof.
-        ClaimNotProven { documents: Vec<Code> } = CLAIM_NOT_PROVEN;
+        ClaimNotProven { documents: Vec<Code> } = CLAIM_NOT_PROVEN, FailedPrecondition, NewIntention;
         /// Something must be settled before the wallet can be closed.
-        WalletInUse { obstacles: Vec<WalletObstacle> } = WALLET_IN_USE;
+        WalletInUse { obstacles: Vec<WalletObstacle> } = WALLET_IN_USE, FailedPrecondition, NewIntention;
         /// Shares or documents of an estate are not complete.
-        SharesInvalid = SHARES_INVALID;
+        SharesInvalid = SHARES_INVALID, FailedPrecondition, NewIntention;
         /// The statement comes from the wrong source, or one before it is missing.
-        StatementRefused = STATEMENT_REFUSED;
+        StatementRefused = STATEMENT_REFUSED, FailedPrecondition, No;
     }
 }
 
@@ -73,7 +73,7 @@ pub mod suite {
 
     /// Runs all checks and returns what was found; an empty list is a pass.
     pub async fn run(bench: &impl Bench) -> Vec<String> {
-        let elsewhere: Vec<_> = ELSEWHERE.iter().map(|code| (*code).into()).collect();
+        let elsewhere: Vec<_> = ELSEWHERE.iter().map(|code| code.code()).collect();
         run_all::<_, WalletError>(bench, OPERATIONS, CASES, &elsewhere).await
     }
 }

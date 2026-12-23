@@ -7,10 +7,10 @@ use core::fmt;
 use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
 
-use kit_errors::Failure;
-use kit_errors::codes::general::General;
+use kit_errors::{Failure, GeneralError};
 use serde_json::Value;
 
+use crate::refusal::{general, is_fault};
 use crate::samples::{Case, RefusalCase, read};
 use crate::{Call, ContractError, Operation, Refusal, Wire, registered};
 
@@ -105,8 +105,8 @@ impl Script {
         name: &str,
         request: &Q,
     ) -> Result<A, Refusal<E>> {
-        let operation = Operation::find(self.table, name).map_err(Refusal::Passed)?;
-        operation.admit(call).map_err(Refusal::Passed)?;
+        let operation = Operation::find(self.table, name)?;
+        operation.admit(call)?;
         let content = request.write();
         let mut memory = self.memory.lock().unwrap_or_else(PoisonError::into_inner);
         let scope = call.key().map(|key| {
@@ -118,12 +118,12 @@ impl Script {
         let kept = scope.as_ref().and_then(|scope| memory.first.get(scope));
         if let Some((first, reply)) = kept {
             if *first != content {
-                return Err(Refusal::passed(General::KEY_REUSED));
+                return Err(GeneralError::KeyReused.into());
             }
             return deliver(reply.clone());
         }
         let reply = self.next::<Q>(&mut memory, operation.name, &content);
-        let reply = reply.map_err(Refusal::Passed)?;
+        let reply = reply?;
         if let Some(scope) = scope
             && operation.changes()
             && lasts(&reply)
@@ -171,17 +171,23 @@ fn lasts(reply: &Reply) -> bool {
 }
 
 fn deliver<A: Wire, E: ContractError>(reply: Reply) -> Result<A, Refusal<E>> {
-    let unreadable = |misfit| {
-        let fault = format!("a reply does not fit its type: {misfit:?}");
-        Refusal::Passed(Failure::internal(ScriptFault(fault)))
-    };
+    let unusable = |fault: String| Failure::internal(ScriptFault(fault));
+    let unreadable = |misfit| unusable(format!("a reply does not fit its type: {misfit:?}"));
     match reply {
-        Reply::Answer(answer) => A::read(answer).map_err(unreadable),
+        Reply::Answer(answer) => Ok(A::read(answer).map_err(unreadable)?),
         Reply::Refusal(RefusalCase { code, values }) => {
-            let code = registered(&code).ok_or_else(|| Refusal::passed(General::INTERNAL))?;
-            Err(match E::build(code, values).map_err(unreadable)? {
-                Some(error) => Refusal::Module(error),
-                None => Refusal::passed(code),
+            let known = registered(&code).filter(|code| !is_fault(*code));
+            let known = known.ok_or_else(|| unusable(format!("{code} is no refusal")))?;
+            if let Some(error) = general(known) {
+                return Err(error.into());
+            }
+            if let Some(error) = E::build(known, values.clone()).map_err(unreadable)? {
+                return Err(error.into());
+            }
+            let below = E::below(known, values).map_err(unreadable)?;
+            Err(match below {
+                Some(refused) => refused.into(),
+                None => unusable(format!("{code} is of no module below")).into(),
             })
         }
     }

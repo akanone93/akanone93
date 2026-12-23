@@ -3,8 +3,7 @@
 
 //! Reading and writing of messages in the JSON form of Protocol Buffers.
 
-use kit_errors::codes::general::General;
-use kit_errors::{Failure, Value as Shown};
+use kit_errors::{Failure, GeneralError};
 use kit_money::{Currency, Money, Ppm, Rate};
 use serde_json::{Map, Value};
 
@@ -38,7 +37,10 @@ pub struct Misfit {
 impl From<Misfit> for Failure {
     /// `WLT-0002` with the name of the field.
     fn from(misfit: Misfit) -> Self {
-        Self::new(General::INVALID_REQUEST).with_value("field", Shown::Term(misfit.field))
+        GeneralError::InvalidRequest {
+            field: misfit.field,
+        }
+        .into()
     }
 }
 
@@ -62,11 +64,6 @@ pub trait Wire: Sized {
     /// Whether the field is left out when the message is written.
     fn is_absent(&self) -> bool {
         false
-    }
-
-    /// The form in which an error can show this value; nothing for a type without one.
-    fn shown(&self) -> Option<Shown> {
-        None
     }
 }
 
@@ -216,10 +213,6 @@ impl<T: Wire> Wire for Option<T> {
     fn is_absent(&self) -> bool {
         self.is_none()
     }
-
-    fn shown(&self) -> Option<Shown> {
-        self.as_ref().and_then(T::shown)
-    }
 }
 
 impl<T: Wire> Wire for Vec<T> {
@@ -282,10 +275,6 @@ macro_rules! small_numbers {
             fn is_absent(&self) -> bool {
                 *self == 0
             }
-
-            fn shown(&self) -> Option<Shown> {
-                Some(Shown::Count(i64::from(*self)))
-            }
         }
     )+};
 }
@@ -312,10 +301,6 @@ macro_rules! large_numbers {
 
             fn is_absent(&self) -> bool {
                 *self == 0
-            }
-
-            fn shown(&self) -> Option<Shown> {
-                i64::try_from(*self).ok().map(Shown::Count)
             }
         }
     )+};
@@ -371,14 +356,6 @@ impl Wire for Money {
             .put("minor_units", &self.minor_units())
             .close()
     }
-
-    fn shown(&self) -> Option<Shown> {
-        let letters = <[u8; 3]>::try_from(self.currency().code().as_bytes()).ok()?;
-        Some(Shown::Money {
-            minor: self.minor_units(),
-            currency: kit_errors::Currency::new(letters)?,
-        })
-    }
 }
 
 impl Wire for Ppm {
@@ -428,10 +405,6 @@ impl Wire for kit_ids::Instant {
 
     fn write(&self) -> Value {
         Value::String(self.to_string())
-    }
-
-    fn shown(&self) -> Option<Shown> {
-        Some(Shown::Time(self.unix_millis().div_euclid(1000)))
     }
 }
 

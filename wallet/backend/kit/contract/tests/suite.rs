@@ -12,9 +12,8 @@ use kit_contract::suite::{Bench, run};
 use kit_contract::{
     Access, Approval, Assurance, Call, Caller, Door, Operation, Principal, Refused, UuidText, Value,
 };
-use kit_errors::codes::general::General;
 use kit_errors::codes::ledger::Ledger;
-use kit_errors::{Code, Failure};
+use kit_errors::{Code, GeneralError};
 use kit_ids::{Instant, PartyId, WalletId};
 use serde_json::json;
 
@@ -62,9 +61,9 @@ kit_contract::module_errors! {
     /// The errors.
     pub enum NoteError(Ledger) {
         /// Not found.
-        NotFound = ACCOUNT_NOT_FOUND;
+        NotFound = ACCOUNT_NOT_FOUND, NotFound, No;
         /// Closed.
-        Closed { wallet_id: WalletId } = ACCOUNT_CLOSED;
+        Closed { wallet_id: WalletId } = ACCOUNT_CLOSED, FailedPrecondition, NewIntention, "note.Open";
     }
 }
 
@@ -151,7 +150,7 @@ impl Door for Broken {
             (Fault::CountsRepeats, Ok(_)) => Ok(json!({ "number": turn })),
             (Fault::AnswersOtherwise, Ok(_)) => Ok(json!({ "number": 7 })),
             (Fault::RefusesOtherwise, Err(refused)) if refused.failure.code().number() > 1000 => {
-                Err(Failure::new(General::INTERNAL).into())
+                Err(GeneralError::NotFound.into())
             }
             (_, outcome) => outcome,
         }
@@ -198,7 +197,7 @@ async fn a_sound_implementation_passes_and_every_broken_one_is_found() {
         (Fault::AnswersOtherwise, "differs from the sample at number"),
         (
             Fault::RefusesOtherwise,
-            "refused with WLT-0001 instead of WLT-1004",
+            "refused with WLT-0004 instead of WLT-1004",
         ),
     ] {
         let found = findings(fault, CASES, &[]).await;
@@ -213,14 +212,14 @@ async fn a_sound_implementation_passes_and_every_broken_one_is_found() {
 #[tokio::test]
 async fn samples_must_cover_every_operation_and_code() {
     let one = r#"[{ "name": "a", "operation": "Read", "answer": { "number": 1 } }]"#;
-    let found = findings(Fault::None, one, &[Ledger::ACCOUNT_CLOSED.into()]).await;
+    let found = findings(Fault::None, one, &[Ledger::ACCOUNT_CLOSED.code()]).await;
     let has = |text: &str| found.iter().any(|f| f.contains(text));
     assert!(has("note.Write: no sample with an answer"), "{found:?}");
     assert!(
         has("WLT-1001: no sample") && !has("WLT-1004: no sample"),
         "{found:?}"
     );
-    let found = findings(Fault::None, CASES, &[Ledger::ACCOUNT_CLOSED.into()]).await;
+    let found = findings(Fault::None, CASES, &[Ledger::ACCOUNT_CLOSED.code()]).await;
     assert_eq!(found, ["WLT-1004: has a sample and stands elsewhere"]);
     for unusable in ["", "[{}]", r#"[{ "name": "a", "operation": "Read" }]"#] {
         assert_eq!(findings(Fault::None, unusable, &[]).await.len(), 1);
