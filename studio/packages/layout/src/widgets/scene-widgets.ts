@@ -451,7 +451,7 @@ function convert(node: WidgetNode, bridge: Bridge, deep: boolean): SceneNode {
   const inner = deep || compositeTypes.includes(type) || (paint !== undefined && componentTypes.includes(type));
   // One size the device computes (`64.0 + 36.0 * device.textScale`) stays an expression until the engine answers it
   // (ADR-0112); the scene refused the whole scroll view for it, and the page was blank meanwhile (build log row 520).
-  const raw = literalProps(node.props ?? {}, paint) as Record<string, unknown>;
+  const raw = pendingColumns(type, node.props ?? {}, literalProps(node.props ?? {}, paint) as Record<string, unknown>);
   if (paint !== undefined && faithfulTypes.has(type)) {
     const literal = withScrollPadding(type, raw, bridge.ctx.viewPadding);
     if (type === "SafeArea") {
@@ -468,6 +468,17 @@ function convert(node: WidgetNode, bridge: Bridge, deep: boolean): SceneNode {
   const children = sceneChildren(node, bridge, inner);
   const scene = withDeletable(node, { id: node.id, type, props, ...(children.length === 0 ? {} : { children }) });
   return boundedHeight.has(type) ? inViewportHeight(scene, bridge) : scene;
+}
+
+/**
+ * A grid takes a column count or a column width and cannot be laid out with neither. While the one it states is still
+ * an expression, it is drawn in two columns, as the palette's new grid is; a grid that states neither is still refused.
+ */
+function pendingColumns(type: string, stated: Record<string, unknown>, literal: Record<string, unknown>) {
+  const columns = ["crossAxisCount", "maxCrossAxisExtent"];
+  const grid = type === "GridView" || type === "SliverGrid";
+  const pending = grid && columns.every((k) => literal[k] == null) && columns.some((k) => isRecord(stated[k]));
+  return pending ? { ...literal, crossAxisCount: 2 } : literal;
 }
 
 /** A list tile's and a chip's insets and sizes may be dimension tokens: on a painted screen, their literals. */

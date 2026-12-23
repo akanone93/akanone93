@@ -323,6 +323,44 @@ describe("layoutScreen [STU-005] [STU-006]", () => {
       }
     });
 
+    test.each(["GridView", "SliverGrid"])(
+      "a %s whose columns are an expression is drawn in two until answered",
+      (type) => {
+        const root = (props: Record<string, unknown>, responsive?: unknown): WidgetNode => {
+          const grid = { id: "grid", type, props, responsive, children: [text("one", "A"), text("two", "B")] };
+          return (type === "GridView"
+            ? grid
+            : { id: "scroll", type: "CustomScrollView", slots: { slivers: [grid] } }) as unknown as WidgetNode;
+        };
+        const second = (node: WidgetNode) => {
+          const page = layoutOf(node);
+          expect(page.unbuilt).toBeUndefined();
+          const box = page.boxes.find((b) => b.id === "two");
+          return { x: box?.x, y: box?.y };
+        };
+        const two = second(root({ crossAxisCount: 2 }));
+        const extent = expr("96.0 * device.textScale");
+        expect(second(root({ maxCrossAxisExtent: extent }))).toEqual(two);
+        expect(second(root({ crossAxisCount: expr("app.columns") }))).toEqual(two);
+        // The same from a `responsive` layer, at a width it applies to.
+        const wide = layoutScreen(root({}, { medium: { maxCrossAxisExtent: extent } }), {
+          engine,
+          theme: { ...theme, width: 700 },
+          paint,
+        });
+        expect(wide.unbuilt).toBeUndefined();
+        // Answered, the answer's own columns are drawn.
+        expect(second(root({ maxCrossAxisExtent: 96 }))).not.toEqual(two);
+        // A column count that is known stands while the width is not.
+        expect(second(root({ crossAxisCount: 3, maxCrossAxisExtent: extent }))).toEqual(
+          second(root({ crossAxisCount: 3 })),
+        );
+        // A grid that states neither is still refused and named.
+        expect(layoutOf(root({ crossAxisCount: null })).unbuilt).toBeDefined();
+        expect(layoutOf(root({})).unbuilt).toBeDefined();
+      },
+    );
+
     test("a button's label without its words yet takes no room for them", () => {
       const button: WidgetNode = {
         id: "go",
