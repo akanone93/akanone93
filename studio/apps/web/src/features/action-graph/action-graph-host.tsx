@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useParams } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import { whileOpen } from "../../lib/steady.ts";
 import { useEditor } from "../editor/editor-provider.tsx";
+import { InstancePreviewContext } from "../panels/instance-card.tsx";
 import { documentJson } from "../plugin-canvas/plugin-model.ts";
 import type { Validation } from "../problems/use-validation.ts";
 import { ActionGraphOverlay, type GraphDocument } from "./action-graph-overlay.tsx";
@@ -21,6 +22,8 @@ export interface ActionGraphHostProps {
   readonly validation: Validation;
   /** The named flow to edit instead of the selected widget's events. */
   readonly flowPath?: string | undefined;
+  /** The component whose widgets' events to edit instead. */
+  readonly componentPath?: string | undefined;
 }
 
 const NO_DOCUMENTS: readonly GraphDocument[] = [];
@@ -30,6 +33,7 @@ export const ActionGraphHost = whileOpen(function ActionGraphHost(props: ActionG
   const { app } = useParams({ strict: false }) as { app?: string };
   const first = useEditor((st) => st.selection.ids[0]);
   const custom = useNativeActions(app ?? "");
+  const instances = useContext(InstancePreviewContext);
   const documents = props.documents ?? NO_DOCUMENTS;
   const extras = useMemo(
     () =>
@@ -50,6 +54,8 @@ export const ActionGraphHost = whileOpen(function ActionGraphHost(props: ActionG
       pagePath={pagePath}
       nodeId={first}
       flowPath={props.flowPath}
+      componentPath={props.componentPath}
+      instanceEvents={instances?.eventsOf}
       extras={extras}
       validatePage={checked?.validatePage}
       language={checked?.language}

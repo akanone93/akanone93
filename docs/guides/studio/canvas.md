@@ -500,6 +500,13 @@ by letting signed-in users in and showing the page's fallback to everyone else. 
 editor; **Rename** takes every `callFlow` that names it along, and one that is in use cannot be deleted: Studio lists
 where it is used instead.
 
+Below them, **Components** lists the components the plugin's own documents hold, each with the **events** it sends to
+the places that use it. A component opens its events: **Add event**, its name (`onSelected`) and, if it carries a value,
+the type of its **Payload**; a new name takes the component's `emitEvent` steps and the plugin's handlers of the event
+along. The button beside a component opens the action graph editor on the component's widgets, where an `emitEvent` step
+offers these events. A placed component then offers them wherever a widget offers its own: in the action graph and in
+the **Actions** tab.
+
 ### Types
 
 Under **Editors** › **Data**, **Types** lists the types the plugin declares. **New type** makes an object, whose fields

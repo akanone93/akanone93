@@ -168,7 +168,8 @@ export interface InstanceMark {
   readonly known: boolean;
 }
 
-const kidsOf = (n: Obj): unknown[] => [
+/** The widgets directly under a node: in its slots, its children and a Variant's arms. */
+export const kidsOf = (n: Obj): unknown[] => [
   ...(isObj(n["slots"]) ? Object.values(n["slots"]).flatMap((v) => (Array.isArray(v) ? v : [v])) : []),
   ...(Array.isArray(n["children"]) ? n["children"] : []),
   // A Variant's arms sit outside slots and children (build log row 335).

@@ -30,6 +30,7 @@ function Graph(): ReactElement {
   const value: GraphContextValue = {
     steps: doc.root.events.onPressed.steps,
     catalogue: buildCatalogue(),
+    names: {},
     canEdit: true,
     m,
     apply: (recipe) =>

@@ -26,6 +26,26 @@ export function actionGraphMessages(i18n: I18n) {
       message: "Event",
       comment: "Label of the list from which the widget event to edit is chosen.",
     }),
+    widget: i18n._({
+      id: "actionGraph.widget",
+      message: "Widget",
+      comment: "Label of the list from which the widget of a component is chosen whose events are edited.",
+    }),
+    chooseEvent: i18n._({
+      id: "actionGraph.chooseEvent",
+      message: "Choose an event",
+      comment: "Placeholder of the list of declared events in a step that sends one.",
+    }),
+    noDeclaredEvents: i18n._({
+      id: "actionGraph.noDeclaredEvents",
+      message: "No event is declared here",
+      comment: "Shown in the list of events of a step that sends one, when there is none to choose.",
+    }),
+    noWidgets: i18n._({
+      id: "actionGraph.noWidgets",
+      message: "No widget of this component has events.",
+      comment: "Shown in the action graph editor of a component without a widget that has events.",
+    }),
     noSelection: i18n._({
       id: "actionGraph.noSelection",
       message: "Select a widget on the canvas to edit the action graph of its events.",

@@ -616,6 +616,12 @@ msgstr "{event} ينتقل إلى {route}"
 msgid "links.created"
 msgstr "{event} ينتقل الآن إلى {target}"
 
+#. Beside a component in the list: how many events it declares.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.count"
+msgstr "{events, plural, =0 {لا أحداث} one {حدث واحد} two {حدثان} few {# أحداث} many {# حدثًا} other {# حدث}}"
+
 #. A list's items: the expression they are bound to and what the canvas draws, e.g. data.orders.value · [12].
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/list-panel.messages.ts
@@ -1792,6 +1798,12 @@ msgstr "صورة PNG مربعة، من 1024 إلى 4096 بكسل لكل ضلع،
 msgid "publish.rollout.percentFalls"
 msgstr "لا يجوز أن تخفض المرحلة نسبة المرحلة السابقة."
 
+#. Text under the title of the events dialog. emitEvent is the name of an action; do not translate it.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.intro"
+msgstr "تُرسل خطوة emitEvent داخل المكوّن أحد هذه الأحداث، ويحدّد كل موضع يستخدم المكوّن ما يحدث بعد ذلك."
+
 #. Help under the input's field that names the file.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-operations.messages.ts
@@ -2060,6 +2072,12 @@ msgstr "الإجراءات (مفصولة بفواصل)"
 #. js-lingui-explicit-id
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.card.actions"
+msgstr "إجراءات {name}"
+
+#. Title of the action graph editor when it edits the widgets of a component; {name} is its name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.actionsTitle"
 msgstr "إجراءات {name}"
 
 #. State of a device that is not revoked.
@@ -2373,6 +2391,12 @@ msgstr "إضافة مصدر بيانات"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.destinations.add"
 msgstr "إضافة وجهة"
+
+#. Button that declares another event of the component.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.add"
+msgstr "إضافة حدث"
 
 #. Button.
 #. js-lingui-explicit-id
@@ -4884,6 +4908,12 @@ msgstr "اختر ملف الرموز"
 msgid "designers.source.baseUrlChoose"
 msgstr "اختر متغيرًا"
 
+#. Placeholder of the list of declared events in a step that sends one.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.chooseEvent"
+msgstr "اختر حدثًا"
+
 #. Error when no language is chosen.
 #. js-lingui-explicit-id
 #: apps/web/src/features/new-app/new-app.messages.ts
@@ -5188,6 +5218,12 @@ msgstr "إغلاق"
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.close"
+msgstr "إغلاق"
+
+#. Accessible name of the button that closes the events dialog.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.close"
 msgstr "إغلاق"
 
 #. Accessible name of a flow dialog's close button.
@@ -5566,6 +5602,12 @@ msgstr "المكونات"
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/library.messages.ts
 msgid "library.kind.component"
+msgstr "المكوّنات"
+
+#. Heading of the list of a plugin's own components in the Editors pane.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.heading"
 msgstr "المكوّنات"
 
 #. Caption under the heading of the library page.
@@ -7590,11 +7632,23 @@ msgstr "تحرير النص"
 msgid "layout.editOverrides"
 msgstr "تعديل تجاوزات {bp, select, medium {المتوسط} other {الموسّع}}"
 
+#. Accessible name of the button that opens the action graph editor on a component's widgets; {name} is the component's name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.actions"
+msgstr "تعديل إجراءات {name}"
+
 #. Button in the app canvas's Overview: opens the JSON editor on app.json, with the app's other documents (theme, keys) to pick.
 #. js-lingui-explicit-id
 #: apps/web/src/features/app-canvas/app-canvas.messages.ts
 msgid "appCanvas.editAppJson"
 msgstr "تحرير مستندات التطبيق (JSON)…"
+
+#. Accessible name of a component in the list: opens the dialog with its events; {name} is its name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.edit"
+msgstr "تعديل أحداث {name}"
 
 #. Button that opens the mock dialog.
 #. js-lingui-explicit-id
@@ -8261,6 +8315,12 @@ msgstr "الحدث"
 msgid "publish.rollout.customEvent"
 msgstr "اسم الحدث"
 
+#. Label of the field with an event's name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.name"
+msgstr "اسم الحدث"
+
 #. Label of the event type filter.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell/notify.messages.ts
@@ -8290,6 +8350,12 @@ msgstr "الأحداث"
 #: apps/web/src/features/analytics/analytics.messages.ts
 msgid "analytics.eventsColumn"
 msgstr "الأحداث"
+
+#. Title of the dialog with the events a component declares; {name} is the component's name.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.title"
+msgstr "أحداث {name}"
 
 #. Accessible name of a trend line.
 #. js-lingui-explicit-id
@@ -13415,6 +13481,18 @@ msgstr "لا توجد أخطاء في هذا النطاق."
 msgid "functions.noErrors"
 msgstr "لا توجد أخطاء."
 
+#. Shown in the list of events of a step that sends one, when there is none to choose.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.noDeclaredEvents"
+msgstr "لا يوجد حدث معرَّف هنا"
+
+#. Shown in the events dialog of a component that declares none.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.noEvents"
+msgstr "لا أحداث بعد."
+
 #. Shown when no experiment matches.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -13864,6 +13942,12 @@ msgstr "لا يُعرِّف مستند التطبيق متغيرًا باسم {n
 #: apps/web/src/features/panels/panels.messages.ts
 msgid "panels.noMatches"
 msgstr "لا يوجد عنصر مطابق."
+
+#. Shown in the action graph editor of a component without a widget that has events.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.noWidgets"
+msgstr "لا يملك أي عنصر واجهة في هذا المكوّن أحداثًا."
 
 #. Choice: no pagination.
 #. js-lingui-explicit-id
@@ -15563,6 +15647,12 @@ msgstr "متوقف مؤقتاً"
 msgid "gateway.op.payee"
 msgstr "المستفيد"
 
+#. Label of the type of the value an event carries.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.payload"
+msgstr "البيانات المرفقة"
+
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -17133,6 +17223,12 @@ msgstr "إزالة مصدر البيانات"
 #: apps/web/src/features/state-designer/state.messages.ts
 msgid "state.remove"
 msgstr "إزالة العنصر"
+
+#. Accessible name of the button that removes an event of the component.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.remove"
+msgstr "إزالة الحدث {name}"
 
 #. Button that removes a field from a collection.
 #. js-lingui-explicit-id
@@ -20265,6 +20361,12 @@ msgstr "ابدأ بحرف لاتيني صغير واستخدم الحروف وا
 msgid "designers.source.baseUrlNameBad"
 msgstr "ابدأ بحرف لاتيني صغير واستخدم الحروف والأرقام فقط."
 
+#. Error under an event's name. The word on is literal; do not translate it or the example.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.nameForm"
+msgstr "ابدأ بـ on ثم حرف كبير، مثل onSelected؛ أحرف وأرقام فقط، و64 محرفًا كحدّ أقصى."
+
 #. Column heading.
 #. js-lingui-explicit-id
 #: apps/web/src/features/experiments/experiments.messages.ts
@@ -21542,6 +21644,12 @@ msgstr "ألوان التطبيق وأحجامه وقيمه الأخرى مع ق
 #: apps/web/src/features/plugin-canvas/plugin-canvas.messages.ts
 msgid "pluginCanvas.costTitle"
 msgstr "يُبلغ المترجم عن الصفحة التي تتجاوز {warning} عقدة؛ والحد الأقصى للصفحة هو {limit}."
+
+#. Error under an event's name that another event of the component has.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.nameTaken"
+msgstr "يملك المكوّن حدثًا باسم {name} بالفعل."
 
 #. Field error.
 #. js-lingui-explicit-id
@@ -23283,6 +23391,12 @@ msgstr "لا تحتوي هذه الإضافة على مجموعات بعد."
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.noCollections"
 msgstr "لا تحتوي هذه الإضافة على مجموعات."
+
+#. Shown in the Editors pane when the plugin's documents hold no component.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/component-events.messages.ts
+msgid "componentEvents.none"
+msgstr "لا تملك هذه الإضافة مكوّنات خاصة بها."
 
 #. Shown when the plugin declares no data source.
 #. js-lingui-explicit-id
@@ -25095,6 +25209,12 @@ msgstr "لماذا هذا غير متاح؟"
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
 msgid "shell.col.reason"
 msgstr "سبب الحاجة إلى إصدار للمتجر"
+
+#. Label of the list from which the widget of a component is chosen whose events are edited.
+#. js-lingui-explicit-id
+#: apps/web/src/features/action-graph/action-graph.messages.ts
+msgid "actionGraph.widget"
+msgstr "عنصر الواجهة"
 
 #. Group of the Insert tab: the basic widgets (Layer 1).
 #. js-lingui-explicit-id

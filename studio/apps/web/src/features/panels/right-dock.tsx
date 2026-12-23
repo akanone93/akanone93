@@ -1792,6 +1792,7 @@ function ActionsPanel(p: DockProps & { ids: readonly string[] }) {
   }, [p.documents, p.appDocuments, p.screens]);
   const doc = id === undefined ? undefined : p.screenOf.get(id);
   const contents = useContents();
+  const instances = useContext(InstancePreviewContext);
   const file = doc === undefined ? undefined : p.pathOf.get(doc);
   if (id === undefined || node === undefined || doc === undefined) {
     return <p className="text-body text-muted-foreground">{m.nothing}</p>;
@@ -1805,6 +1806,7 @@ function ActionsPanel(p: DockProps & { ids: readonly string[] }) {
       canEdit={canEdit}
       apply={(recipe) => p.edit(doc, recipe)}
       forms={formsOf(file === undefined ? undefined : contents[file]).map((f) => f.name)}
+      instanceEvents={instances?.eventsOf(node) ?? []}
     />
   );
 }

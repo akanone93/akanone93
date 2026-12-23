@@ -76,6 +76,8 @@ export interface StepField {
   readonly type: string;
   readonly required: boolean;
   readonly description: string;
+  /** What a string input names, such as an event its component declares (`componentEvent`). */
+  readonly ref?: string;
 }
 
 export type CatalogueGroup = "builtin" | "custom" | "function" | "flow";
@@ -123,6 +125,7 @@ const fieldOf = (i: InputDescriptor, prefix: readonly string[] = []): StepField 
   type: i.type,
   required: i.required,
   description: i.description ?? "",
+  ...(i.ref === undefined ? {} : { ref: i.ref }),
 });
 
 /** The entry of a built-in action; the inputs the action's wrapper fixes (`function`, `flow`, `action`) are not editable fields. */
@@ -223,6 +226,36 @@ export function entryOf(step: Step, catalogue: readonly CatalogueEntry[]): Catal
   const group = step.action === "callNative" ? "custom" : step.action === "invokeFunction" ? "function" : "flow";
   const own = typeof name === "string" ? catalogue.find((e) => e.key === `${group}:${name}`) : undefined;
   return own ?? catalogue.find((e) => e.group === "builtin" && e.action === step.action);
+}
+
+/** The type parameter an event step's payload has: the type its event declares. */
+const PAYLOAD_TYPE = "E";
+
+/** The names a document declares for an input's `ref`, each with the type of what it carries, if anything. */
+export type DeclaredNames = Readonly<
+  Record<string, readonly { readonly name: string; readonly payload?: string }[] | undefined>
+>;
+
+/**
+ * The inputs of a step as its form shows them: a payload has the type the chosen event declares, and is left out
+ * where that event carries none.
+ */
+export function fieldsOf(entry: CatalogueEntry | undefined, step: Step, names: DeclaredNames): readonly StepField[] {
+  const fields = entry?.fields ?? [];
+  const naming = fields.find((f) => f.ref !== undefined && names[f.ref] !== undefined);
+  const event = names[naming?.ref ?? ""]?.find((e) => naming !== undefined && e.name === inputAt(step, naming.path));
+  if (event === undefined) {
+    return fields;
+  }
+  return fields.flatMap((f) =>
+    f.type !== PAYLOAD_TYPE
+      ? [f]
+      : event.payload !== undefined
+        ? [{ ...f, type: event.payload }]
+        : inputAt(step, f.path) === undefined
+          ? []
+          : [f],
+  );
 }
 
 /** An output of a step and where it leads. */

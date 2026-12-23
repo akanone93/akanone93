@@ -11,6 +11,7 @@ import {
   connectRecipe,
   entryOf,
   exprOf,
+  fieldsOf,
   flowChoice,
   inputAt,
   literalText,
@@ -117,6 +118,37 @@ function FlowRow({ step }: { step: Step }) {
   );
 }
 
+/** An input that names something declared elsewhere, such as an event of the component (`emitEvent`), from what is. */
+function NameRow({ step, field, names }: { step: Step; field: StepField; names: readonly string[] }) {
+  const g = useGraph();
+  const now = literalText(inputAt(step, field.path));
+  // A name nothing declares any more stays shown as it is.
+  const options = now === "" || names.includes(now) ? names : [...names, now];
+  return (
+    <Field label={`${field.name} (${g.m.required})`}>
+      <Select
+        label={field.name}
+        value={now}
+        placeholder={options.length === 0 ? g.m.noDeclaredEvents : g.m.chooseEvent}
+        options={options.map((n) => ({ value: n, label: n }))}
+        disabled={!g.canEdit || options.length === 0}
+        onValueChange={(v) => g.apply(setInputRecipe(g.location, step.id, field.path, v))}
+      />
+    </Field>
+  );
+}
+
+/** The control of one input: a list where what it names is declared, else a value or an expression. */
+function FieldRow({ step, field }: { step: Step; field: StepField }) {
+  const g = useGraph();
+  const names = g.names[field.ref ?? ""];
+  return names === undefined || exprOf(inputAt(step, field.path)) !== undefined ? (
+    <InputRow step={step} field={field} />
+  ) : (
+    <NameRow step={step} field={field} names={names.map((n) => n.name)} />
+  );
+}
+
 function PortRow({ step, port, m }: { step: Step; port: Port; m: ActionGraphMessages }) {
   const g = useGraph();
   const target = targetOf(step, port);
@@ -180,8 +212,8 @@ export function StepNode({ id }: NodeProps) {
       </p>
       <div className="nodrag nopan flex flex-col gap-2">
         <FlowRow step={step} />
-        {(entry?.fields ?? []).map((f) => (
-          <InputRow key={f.path.join(".")} step={step} field={f} />
+        {fieldsOf(entry, step, g.names).map((f) => (
+          <FieldRow key={f.path.join(".")} step={step} field={f} />
         ))}
         {portsOf(entry, step).map((p) => (
           <PortRow key={p.name} step={step} port={p} m={g.m} />
