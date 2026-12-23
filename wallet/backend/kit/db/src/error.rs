@@ -79,6 +79,9 @@ pub enum DbError {
     /// The first request with this idempotency key has not finished.
     #[error("the first request with this idempotency key is still running")]
     StillRunning,
+    /// Somebody else has taken the work over; the transaction of the former holder is taken back.
+    #[error("somebody else has taken the work over")]
+    Replaced,
     /// The transaction went on after a statement that failed or was abandoned.
     #[error("the transaction went on after a failed statement")]
     Spoiled,
@@ -130,6 +133,7 @@ impl DbError {
             | Self::NotAllowed
             | Self::NoRight
             | Self::LockOrder
+            | Self::Replaced
             | Self::Spoiled
             | Self::Form { .. }
             | Self::Unprotected

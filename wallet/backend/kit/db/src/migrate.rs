@@ -32,6 +32,11 @@ pub const KIT_MIGRATIONS: &[Migration] = &[
         "0003_events",
         include_str!("../../../migrations/0003_events.sql"),
     ),
+    Migration::new(
+        4,
+        "0004_jobs",
+        include_str!("../../../migrations/0004_jobs.sql"),
+    ),
 ];
 
 /// One file of changes to the schema.

@@ -201,6 +201,20 @@ impl Tx<'_> {
         self.cause
     }
 
+    /// Goes on only for the present holder of the work. For a former one the transaction cannot
+    /// be completed any more, also when its work passes the error over.
+    ///
+    /// # Errors
+    /// `Replaced`.
+    pub fn only_if(&mut self, holds: bool) -> Result<(), DbError> {
+        if holds {
+            Ok(())
+        } else {
+            self.session.spoil();
+            Err(DbError::Replaced)
+        }
+    }
+
     /// Runs a changing query without an answer and returns how many rows it touched.
     ///
     /// # Errors

@@ -637,6 +637,11 @@ dependencies = [
 [[package]]
 name = "kit-jobs"
 version = "0.0.0"
+dependencies = [
+ "kit-db",
+ "kit-ids",
+ "tokio",
+]
 
 [[package]]
 name = "kit-money"
