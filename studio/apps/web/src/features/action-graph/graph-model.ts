@@ -234,10 +234,14 @@ export interface Port {
   readonly type: string;
 }
 
+/** The actions that run their branches and then continue; every other branching action takes one path. */
+const JOINS: ReadonlySet<string> = new Set(["forEach", "parallel"]);
+
 /**
  * The ports of a step (§5): a step with branches has one per branch, a step with an output continues on
  * `onSuccess`, any other on `next`; every step has `onError`. Branches that the step's list input names
- * (`branchesFrom`) come from the document.
+ * (`branchesFrom`) come from the document. `forEach` and `parallel` join their branches and then continue
+ * on `next` (ACT-005).
  */
 export function portsOf(entry: CatalogueEntry | undefined, step: Step): readonly Port[] {
   const named = branchNames(entry, step);
@@ -246,6 +250,9 @@ export function portsOf(entry: CatalogueEntry | undefined, step: Step): readonly
     named.length > 0
       ? named.map((name) => ({ name, kind: "branch", type: "" }))
       : [{ name: out === "" ? "next" : "onSuccess", kind: out === "" ? "next" : "onSuccess", type: out }];
+  if (JOINS.has(step.action)) {
+    first.push({ name: "next", kind: "next", type: "" });
+  }
   return [...first, { name: "onError", kind: "onError", type: "" }];
 }
 
