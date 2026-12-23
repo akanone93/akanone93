@@ -18,6 +18,14 @@ pub use source::TestRef;
 #[derive(Debug, PartialEq, Eq)]
 pub struct Unreadable(pub String);
 
+/// The file `breach.json` of the results of a commit; none if there is none.
+fn measurements(tree: &Tree, commit: &str) -> Result<Option<Vec<serde_json::Value>>, Unreadable> {
+    let path = format!("wallet/test/results/{commit}/breach.json");
+    tree.text(&path)
+        .map(|text| serde_json::from_str(&text).map_err(|_| Unreadable(path.clone())))
+        .transpose()
+}
+
 /// The proof of one run.
 #[derive(Debug, Default)]
 pub struct Evidence {
@@ -27,6 +35,8 @@ pub struct Evidence {
     pub cases: Vec<Case>,
     /// Requirement IDs with an accepted review record.
     pub reviews: BTreeSet<String>,
+    /// Measurements of the intruders of this commit, if there are any.
+    pub breach: Option<Vec<serde_json::Value>>,
 }
 
 impl Evidence {
@@ -45,6 +55,7 @@ impl Evidence {
             tests: source::tests(tree),
             cases: Vec::new(),
             reviews: review::accepted(tree)?,
+            breach: commit.map(|c| measurements(tree, c)).transpose()?.flatten(),
         };
         for (path, xml) in results {
             let report = junit::parse(xml).ok_or_else(|| Unreadable(path.clone()))?;

@@ -97,7 +97,10 @@ pub fn report(
     let mut states = states(tree, plan, branches);
     states.sort_by_key(|(step, state)| {
         let rank = waiters.get(step.id.as_str()).copied().unwrap_or(0);
-        (*state != State::Free, std::cmp::Reverse(if *state == State::Free { rank } else { 0 }))
+        (
+            *state != State::Free,
+            std::cmp::Reverse(if *state == State::Free { rank } else { 0 }),
+        )
     });
     let mut totals = [0_usize; 4];
     for (step, state) in &states {

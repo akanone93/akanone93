@@ -47,7 +47,10 @@ fn words(text: &str) -> impl Iterator<Item = &str> {
 
 fn named<'a>(plan: &'a Plan, step: &Step, text: &str, needs: &mut BTreeSet<&'a str>) {
     for word in words(text) {
-        let all = plan.steps.iter().filter(|s| s.package == word || s.id == word);
+        let all = plan
+            .steps
+            .iter()
+            .filter(|s| s.package == word || s.id == word);
         needs.extend(all.filter(|s| s.id != step.id).map(|s| s.id.as_str()));
     }
     let gate = text

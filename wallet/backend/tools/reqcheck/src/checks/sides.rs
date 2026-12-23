@@ -64,7 +64,8 @@ fn complete(note: &Note, found: &mut Vec<Finding>) {
     }
     let open = |l: &str| {
         let l = outside_marks(l);
-        l.split_once('<').is_some_and(|(_, rest)| rest.contains('>'))
+        l.split_once('<')
+            .is_some_and(|(_, rest)| rest.contains('>'))
     };
     if note.text.lines().any(open) {
         add(found, note, step, "replace every text in angle brackets");
@@ -79,7 +80,12 @@ fn complete(note: &Note, found: &mut Vec<Finding>) {
         add(found, note, step, "name the author sessions");
     }
     if !note.reviewer.is_empty() && note.authors.contains(&note.reviewer) {
-        add(found, note, step, "name a reviewer who has not written the step");
+        add(
+            found,
+            note,
+            step,
+            "name a reviewer who has not written the step",
+        );
     }
 }
 
@@ -94,7 +100,12 @@ fn side_of_package(note: &Note, plan: &Plan, found: &mut Vec<Finding>) {
         match side {
             None => add(found, note, step, "name a step of the build plan"),
             Some(side) if side != note.side => {
-                add(found, note, step, &format!("the package stands on side {side}"));
+                add(
+                    found,
+                    note,
+                    step,
+                    &format!("the package stands on side {side}"),
+                );
             }
             Some(_) => {}
         }
@@ -113,9 +124,9 @@ fn both_sides(notes: &[Note], found: &mut Vec<Finding>) {
         for session in all.filter(|s| !s.is_empty() && names_one_session(s)) {
             let sides = seen.entry(session).or_default();
             let clash = sides.iter().find(|s| {
-                APART.iter().any(|(a, b)| {
-                    (*a == note.side && b == *s) || (*b == note.side && a == *s)
-                })
+                APART
+                    .iter()
+                    .any(|(a, b)| (*a == note.side && b == *s) || (*b == note.side && a == *s))
             });
             if let Some(other) = clash {
                 let reason = format!("this session stands on side {other} and side {}", note.side);
@@ -144,7 +155,11 @@ fn closed_packages(docs: &Documents, plan: &Plan, notes: &[Note], found: &mut Ve
         .flat_map(|n| n.steps.iter().map(String::as_str))
         .collect();
     for package in &plan.packages {
-        let mut steps = plan.steps.iter().filter(|s| s.package == package.id).peekable();
+        let mut steps = plan
+            .steps
+            .iter()
+            .filter(|s| s.package == package.id)
+            .peekable();
         if steps.peek().is_none() || !steps.clone().all(|s| merged.contains(s.id.as_str())) {
             continue;
         }
@@ -153,7 +168,9 @@ fn closed_packages(docs: &Documents, plan: &Plan, notes: &[Note], found: &mut Ve
             .collect();
         let late = |id: &str| {
             let lines = notes.iter().flat_map(|n| n.text.lines());
-            lines.into_iter().any(|l| l.contains(id) && l.contains("W8-"))
+            lines
+                .into_iter()
+                .any(|l| l.contains(id) && l.contains("W8-"))
         };
         for row in docs.rows.iter().filter(|r| rows.contains(&r.id)) {
             if row.status != "DONE" && row.status != "WITHDRAWN" && !late(&row.id) {

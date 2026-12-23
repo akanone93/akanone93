@@ -62,7 +62,11 @@ impl Note {
                 .map(session)
                 .filter(|a| !a.is_empty())
                 .collect(),
-            reviewer: if none { String::new() } else { session(&reviewer) },
+            reviewer: if none {
+                String::new()
+            } else {
+                session(&reviewer)
+            },
         })
     }
 }
@@ -83,7 +87,10 @@ fn steps(name: &str, text: &str) -> Vec<String> {
     if let Some((package, step)) = number.rsplit_once('-') {
         steps.push(format!("{package}.{}", step.to_lowercase()));
     }
-    let title = text.lines().find(|l| l.starts_with("# ")).unwrap_or_default();
+    let title = text
+        .lines()
+        .find(|l| l.starts_with("# "))
+        .unwrap_or_default();
     let named = title
         .split([' ', ',', ':'])
         .filter(|w| w.starts_with('W') && w.contains('.'));

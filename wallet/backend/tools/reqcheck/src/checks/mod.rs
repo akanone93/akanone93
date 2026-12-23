@@ -3,13 +3,22 @@
 
 //! The checks of the testing document, one file for each group.
 
+mod breach;
+mod calls;
 mod code;
 mod gate;
 mod layout;
 mod links;
+mod movement;
 mod names;
+mod numbers;
+mod pages;
+mod plan;
+mod rights;
 mod rows;
 mod sides;
+mod standards;
+mod table_of;
 mod words;
 
 use crate::docs::Documents;
@@ -61,6 +70,15 @@ pub fn run(tree: &Tree, docs: &Documents, evidence: &Evidence, strict: bool) -> 
     gate::check(docs, evidence, strict, &mut found);
     let plan = crate::plan::read(tree);
     sides::check(tree, docs, &plan, &mut found);
+    plan::check(tree, docs, &plan, &mut found);
+    numbers::check(tree, docs, &plan, &mut found);
+    standards::check(tree, docs, strict, &mut found);
+    breach::check(tree, evidence, strict, &mut found);
+    movement::check(tree, docs, strict, &mut found);
+    let rights = rights::Rights::read(tree);
+    rights::check(tree, docs, &rights, &mut found);
+    pages::check(tree, &rights, &mut found);
+    calls::check(tree, &mut found);
     found.sort();
     found.dedup();
     found
