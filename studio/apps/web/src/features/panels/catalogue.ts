@@ -98,9 +98,10 @@ const starters: Readonly<
   ExpansionTile: label("title", "title"),
   AppBar: label("title", "title"),
   FloatingActionButton: (t, ids) => ({
-    icon: { id: ids(), type: "Icon", props: { icon: { name: "add" } } },
+    icon: addIcon(ids),
     label: text(t.add, ids),
   }),
+  IconButton: (_t, ids) => ({ icon: addIcon(ids) }),
   Dismissible: (t, ids) => ({ child: { id: ids(), type: "ListTile", slots: { title: text(t.item, ids) } } }),
   MaterialBanner: (t, ids) => ({
     content: text(t.text, ids),
@@ -206,6 +207,9 @@ function requiredSlots(d: WidgetDescriptor, t: StarterTexts, ids: IdSource): Rec
   }
   return out;
 }
+
+/** The icon a new icon button and a new floating action button start with. */
+const addIcon = (ids: IdSource): NewNode => ({ id: ids(), type: "Icon", props: { icon: { name: "add" } } });
 
 /** A prop's first value: its default, a first value for a required primitive or type, or nothing. */
 function firstProp(p: WidgetDescriptor["props"][number], starter: StarterTexts | undefined): unknown {
