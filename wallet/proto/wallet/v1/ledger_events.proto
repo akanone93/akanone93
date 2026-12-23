@@ -1,0 +1,99 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// The `data` of the events of the ledger. The envelope is the same for every
+// event and stands in contracts/events.md.
+package wallet.v1;
+
+import "wallet/v1/ledger.proto";
+import "wallet/v1/types.proto";
+
+// ledger.journalPosted: a journal is stored.
+message LedgerJournalPosted {
+  // The journal. Type: jnl_.
+  string journal_id = 1;
+  // Movement that explains it. Type: mov_.
+  string movement_id = 2;
+  // Kind of the journal. Type: code.
+  string kind = 3;
+  // Accounts with side and amount.
+  repeated LedgerPostingLine lines = 4;
+}
+
+// ledger.holdExpired: a hold reached its expiry.
+message LedgerHoldExpired {
+  // The hold. Type: hld_.
+  string hold_id = 1;
+  // Movement of the hold. Type: mov_.
+  string movement_id = 2;
+  // Amount that became available.
+  Money released = 3;
+}
+
+// ledger.accountStatusChanged: a status changed.
+message LedgerAccountStatusChanged {
+  // The account. Type: lac_.
+  string account_id = 1;
+  // Status before.
+  LedgerAccountStatus old_status = 2;
+  // Status now.
+  LedgerAccountStatus new_status = 3;
+  // Reason. Type: code.
+  string reason_code = 4;
+}
+
+// ledger.dayOpened: a business day is open.
+message LedgerDayOpened {
+  // The day. Type: business date.
+  string business_date = 1;
+  // Totals per account code and currency; empty for a new day.
+  repeated LedgerTotal totals = 2;
+}
+
+// ledger.dayClosed: a business day is proven and final.
+message LedgerDayClosed {
+  // The day. Type: business date.
+  string business_date = 1;
+  // Totals per account code and currency.
+  repeated LedgerTotal totals = 2;
+}
+
+// ledger.proofSucceeded: a proof has found no difference.
+message LedgerProofSucceeded {
+  // Number of the proof.
+  uint64 number = 1;
+  // How much it covers.
+  LedgerProofKind kind = 2;
+  // First business day of the range. Type: business date.
+  string from_date = 3;
+  // Last business day of the range. Type: business date.
+  string to_date = 4;
+  // Number of differences, always zero.
+  uint32 differences = 5;
+}
+
+// ledger.proofFailed: a proof has found differences.
+message LedgerProofFailed {
+  // Number of the proof.
+  uint64 number = 1;
+  // How much it covers.
+  LedgerProofKind kind = 2;
+  // First business day of the range. Type: business date.
+  string from_date = 3;
+  // Last business day of the range. Type: business date.
+  string to_date = 4;
+  // Number of differences.
+  uint32 differences = 5;
+}
+
+// ledger.blockSealed: a block was signed.
+message LedgerBlockSealed {
+  // Number of the block.
+  uint64 block_no = 1;
+  // Last journal of the block. Type: jnl_.
+  string last_journal_id = 2;
+  // Root hash of the block. Type: hash.
+  string hash = 3;
+}

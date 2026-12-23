@@ -1,0 +1,94 @@
+{
+  "module": "ledger",
+  "settings": [
+    {
+      "bounds": "10–1,000",
+      "change": "Live",
+      "default": "100",
+      "keys": [
+        "ledger.maxLines"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "1–60 min",
+      "change": "Live",
+      "default": "5 min",
+      "keys": [
+        "ledger.proofInterval"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "200 ms–10 s",
+      "change": "Live",
+      "default": "1 s",
+      "keys": [
+        "ledger.rollupInterval"
+      ],
+      "setBy": [
+        "Installation"
+      ]
+    },
+    {
+      "bounds": "1 h–90 d",
+      "change": "Four-eyes",
+      "default": "30 d",
+      "keys": [
+        "ledger.holdMaxLifetime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "any time",
+      "change": "Dated",
+      "default": "00:00",
+      "keys": [
+        "ledger.dayClosingTime"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "0–400 d",
+      "change": "Four-eyes",
+      "default": "30 d",
+      "keys": [
+        "ledger.valueDateWindow"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "country minimum – 30 y",
+      "change": "Four-eyes",
+      "default": "10 y",
+      "keys": [
+        "ledger.retention"
+      ],
+      "setBy": [
+        "Country",
+        "Institution"
+      ]
+    },
+    {
+      "bounds": "codes may be added, never removed once used",
+      "change": "Dated",
+      "default": "§15",
+      "keys": [
+        "ledger.chart"
+      ],
+      "setBy": [
+        "Institution"
+      ]
+    }
+  ]
+}

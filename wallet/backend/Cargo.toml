@@ -4,7 +4,9 @@
 [workspace]
 resolver = "3"
 members = [
+    "fakes/*",
     "kit/*",
+    "modules/*",
     "tools/*",
 ]
 

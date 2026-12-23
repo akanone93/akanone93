@@ -1,0 +1,1271 @@
+// SPDX-FileCopyrightText: 2026 Plux contributors
+// SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+
+syntax = "proto3";
+
+// Wallets of every kind: owners, holders, restrictions, balances, kept money and
+// the proof that the money of customers is covered. Every text field ends its
+// comment with "Type:" and a word of interfaces-howto.md.
+package wallet.v1;
+
+import "wallet/v1/options.proto";
+import "wallet/v1/types.proto";
+
+// Opens, restricts and closes wallets, and shows their balances. No answer tells
+// where a balance is kept.
+service WalletService {
+  // Opens a wallet with its evidence, or returns the one that exists already.
+  rpc Open(WalletServiceOpenRequest) returns (WalletServiceOpenResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["open_wallet"]
+    };
+  }
+  // Accepts or declines a place as holder of a wallet.
+  rpc AnswerInvitation(WalletServiceAnswerInvitationRequest) returns (WalletServiceAnswerInvitationResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["answer_invitation"]
+    };
+  }
+  // Changes the holders of a wallet, or who approves a debit.
+  rpc SetHolders(WalletServiceSetHoldersRequest) returns (WalletServiceSetHoldersResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["set_holders"]
+    };
+  }
+  // One wallet with its holders and restrictions.
+  rpc Get(WalletServiceGetRequest) returns (WalletServiceGetResponse) {
+    option (declaration) = {
+      permission: "wallet.wallet.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Wallets by party, owner, kind, currency and state, in pages.
+  rpc List(WalletServiceListRequest) returns (WalletServiceListResponse) {
+    option (declaration) = {
+      permission: "wallet.wallet.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // The balance of a wallet with its active holds.
+  rpc GetBalance(WalletServiceGetBalanceRequest) returns (WalletServiceGetBalanceResponse) {
+    option (declaration) = {
+      permission: "wallet.wallet.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // The entries of a wallet, newest first, in pages.
+  rpc ListEntries(WalletServiceListEntriesRequest) returns (WalletServiceListEntriesResponse) {
+    option (declaration) = {
+      permission: "wallet.wallet.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Blocks a side or an amount of a wallet.
+  rpc SetRestriction(WalletServiceSetRestrictionRequest) returns (WalletServiceSetRestrictionResponse) {
+    option (declaration) = {
+      permission: "wallet.wallet.restrict"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["set_restriction"]
+    };
+  }
+  // Lifts a restriction of the own source.
+  rpc LiftRestriction(WalletServiceLiftRestrictionRequest) returns (WalletServiceLiftRestrictionResponse) {
+    option (declaration) = {
+      permission: "wallet.wallet.release"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["lift_restriction"]
+    };
+  }
+  // Makes a dormant wallet usable again.
+  rpc Reactivate(WalletServiceReactivateRequest) returns (WalletServiceReactivateResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["reactivate"]
+    };
+  }
+  // Claims kept money for its owner.
+  rpc Claim(WalletServiceClaimRequest) returns (WalletServiceClaimResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["claim"]
+    };
+  }
+  // Decides on a claim by somebody other than the owner.
+  rpc DecideClaim(WalletServiceDecideClaimRequest) returns (WalletServiceDecideClaimResponse) {
+    option (declaration) = {
+      permission: "wallet.wallet.estate"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["decide_claim"]
+    };
+  }
+  // Releases the shares of an estate for payment.
+  rpc ReleaseEstate(WalletServiceReleaseEstateRequest) returns (WalletServiceReleaseEstateResponse) {
+    option (declaration) = {
+      permission: "wallet.wallet.estate"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["release_estate"]
+    };
+  }
+  // Releases a list of items for payment to the authority.
+  rpc ReleaseHandOver(WalletServiceReleaseHandOverRequest) returns (WalletServiceReleaseHandOverResponse) {
+    option (declaration) = {
+      permission: "wallet.wallet.estate"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["release_hand_over"]
+    };
+  }
+  // Kept money by party, wallet and state, in pages.
+  rpc ListUnclaimed(WalletServiceListUnclaimedRequest) returns (WalletServiceListUnclaimedResponse) {
+    option (declaration) = {
+      permission: "wallet.wallet.estate"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // One item of kept money.
+  rpc GetUnclaimed(WalletServiceGetUnclaimedRequest) returns (WalletServiceGetUnclaimedResponse) {
+    option (declaration) = {
+      permission: "wallet.wallet.estate"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // One estate with its shares.
+  rpc GetEstate(WalletServiceGetEstateRequest) returns (WalletServiceGetEstateResponse) {
+    option (declaration) = {
+      permission: "wallet.wallet.estate"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Closes an empty wallet that nothing uses.
+  rpc Close(WalletServiceCloseRequest) returns (WalletServiceCloseResponse) {
+    option (declaration) = {
+      permission: "wallet.wallet.close"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL2
+      approval: APPROVAL_REQUIREMENT_REQUIRED
+      steps: ["close_wallet"]
+    };
+  }
+  // What keeps the wallets of a party from being closed.
+  rpc ListObligations(WalletServiceListObligationsRequest) returns (WalletServiceListObligationsResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Closes all wallets of a party.
+  rpc CloseAll(WalletServiceCloseAllRequest) returns (WalletServiceCloseAllResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["close_wallets"]
+    };
+  }
+  // Hands over balance and items of one version of a bank statement.
+  rpc PutStatement(WalletServicePutStatementRequest) returns (WalletServicePutStatementResponse) {
+    option (declaration) = {
+      permission: ""
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["put_statement"]
+    };
+  }
+  // A proof that the money of customers is covered.
+  rpc GetSafeguarding(WalletServiceGetSafeguardingRequest) returns (WalletServiceGetSafeguardingResponse) {
+    option (declaration) = {
+      permission: "wallet.wallet.view"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+    };
+  }
+  // Makes a proof with the present balances.
+  rpc RunSafeguarding(WalletServiceRunSafeguardingRequest) returns (WalletServiceRunSafeguardingResponse) {
+    option (declaration) = {
+      permission: "wallet.wallet.safeguard"
+      right: ""
+      feature: ""
+      assurance: ASSURANCE_LEVEL_AL0
+      approval: APPROVAL_REQUIREMENT_NONE
+      steps: ["run_safeguarding"]
+    };
+  }
+}
+
+// The kinds of wallets.
+enum WalletKind {
+  // Not given; refused.
+  WALLET_KIND_UNSPECIFIED = 0;
+  // A person.
+  WALLET_KIND_CUSTOMER = 1;
+  // A savings goal of a person.
+  WALLET_KIND_POT = 2;
+  // A savings group.
+  WALLET_KIND_GROUP = 3;
+  // Float of an agent.
+  WALLET_KIND_AGENT_FLOAT = 4;
+  // A merchant.
+  WALLET_KIND_MERCHANT = 5;
+  // A company.
+  WALLET_KIND_COMPANY = 6;
+  // Loyalty points.
+  WALLET_KIND_POINTS = 7;
+  // A probe of the operator; never in lists, figures or counts of customers.
+  WALLET_KIND_TECHNICAL = 8;
+}
+
+// The purposes within the kinds.
+enum WalletPurpose {
+  // Not given; refused.
+  WALLET_PURPOSE_UNSPECIFIED = 0;
+  // The main wallet of its kind.
+  WALLET_PURPOSE_MAIN = 1;
+  // A further wallet.
+  WALLET_PURPOSE_EXTRA = 2;
+  // A wallet with several holders.
+  WALLET_PURPOSE_JOINT = 3;
+  // A wallet of a minor.
+  WALLET_PURPOSE_CHILD = 4;
+  // A savings goal.
+  WALLET_PURPOSE_GOAL = 5;
+  // The money of a group.
+  WALLET_PURPOSE_GROUP = 6;
+  // Money that an agent works with.
+  WALLET_PURPOSE_FLOAT = 7;
+  // Deposit of an agent.
+  WALLET_PURPOSE_DEPOSIT = 8;
+  // A probe of the operator.
+  WALLET_PURPOSE_PROBE = 9;
+}
+
+// The state of a wallet.
+enum WalletState {
+  // Not given; refused.
+  WALLET_STATE_UNSPECIFIED = 0;
+  // Something is still missing.
+  WALLET_STATE_PENDING = 1;
+  // In use.
+  WALLET_STATE_ACTIVE = 2;
+  // At least one side is blocked.
+  WALLET_STATE_RESTRICTED = 3;
+  // Not used for a long time.
+  WALLET_STATE_DORMANT = 4;
+  // Closed for good.
+  WALLET_STATE_CLOSED = 5;
+}
+
+// The sides of a wallet that are blocked.
+enum WalletSides {
+  // Not given; refused.
+  WALLET_SIDES_UNSPECIFIED = 0;
+  // None.
+  WALLET_SIDES_NONE = 1;
+  // No money leaves.
+  WALLET_SIDES_OUTGOING = 2;
+  // No money comes in.
+  WALLET_SIDES_INCOMING = 3;
+  // Neither.
+  WALLET_SIDES_BOTH = 4;
+}
+
+// Who approves a debit of a joint wallet.
+enum WalletSigning {
+  // Not given; refused.
+  WALLET_SIGNING_UNSPECIFIED = 0;
+  // The owner.
+  WALLET_SIGNING_SINGLE = 1;
+  // Any holder.
+  WALLET_SIGNING_ANY_ONE = 2;
+  // All holders.
+  WALLET_SIGNING_ALL = 3;
+}
+
+// The right of a holder.
+enum WalletHolderRight {
+  // Not given; refused.
+  WALLET_HOLDER_RIGHT_UNSPECIFIED = 0;
+  // Owner.
+  WALLET_HOLDER_RIGHT_OWNER = 1;
+  // Holder beside the owner.
+  WALLET_HOLDER_RIGHT_JOINT_HOLDER = 2;
+  // Guardian of a minor.
+  WALLET_HOLDER_RIGHT_GUARDIAN = 3;
+}
+
+// The state of a holder.
+enum WalletHolderState {
+  // Not given; refused.
+  WALLET_HOLDER_STATE_UNSPECIFIED = 0;
+  // Has not answered yet.
+  WALLET_HOLDER_STATE_ASKED = 1;
+  // Has accepted.
+  WALLET_HOLDER_STATE_ACTIVE = 2;
+  // Has declined.
+  WALLET_HOLDER_STATE_DECLINED = 3;
+  // The right has ended.
+  WALLET_HOLDER_STATE_ENDED = 4;
+}
+
+// The answer to an invitation.
+enum WalletInvitationAnswer {
+  // Not given; refused.
+  WALLET_INVITATION_ANSWER_UNSPECIFIED = 0;
+  // Accepted.
+  WALLET_INVITATION_ANSWER_ACCEPT = 1;
+  // Declined.
+  WALLET_INVITATION_ANSWER_DECLINE = 2;
+}
+
+// Who can set a restriction, and alone can lift it.
+enum WalletRestrictionSource {
+  // Not given; refused.
+  WALLET_RESTRICTION_SOURCE_UNSPECIFIED = 0;
+  // A person of the staff.
+  WALLET_RESTRICTION_SOURCE_STAFF = 1;
+  // A case of the risk staff.
+  WALLET_RESTRICTION_SOURCE_RISK = 2;
+  // A court or authority.
+  WALLET_RESTRICTION_SOURCE_ORDER = 3;
+  // The state of the party.
+  WALLET_RESTRICTION_SOURCE_PARTY = 4;
+  // A missing guardian.
+  WALLET_RESTRICTION_SOURCE_GUARDIAN = 5;
+  // A dormant wallet.
+  WALLET_RESTRICTION_SOURCE_DORMANCY = 6;
+  // The closing of the relationship.
+  WALLET_RESTRICTION_SOURCE_CLOSING = 7;
+  // The module that opened the wallet.
+  WALLET_RESTRICTION_SOURCE_SERVICE = 8;
+  // The system that keeps the balance.
+  WALLET_RESTRICTION_SOURCE_PROVIDER = 9;
+}
+
+// What a restriction blocks.
+enum WalletRestrictionSide {
+  // Not given; refused.
+  WALLET_RESTRICTION_SIDE_UNSPECIFIED = 0;
+  // No money leaves.
+  WALLET_RESTRICTION_SIDE_OUTGOING = 1;
+  // No money comes in.
+  WALLET_RESTRICTION_SIDE_INCOMING = 2;
+  // Neither.
+  WALLET_RESTRICTION_SIDE_BOTH = 3;
+  // A certain amount.
+  WALLET_RESTRICTION_SIDE_AMOUNT = 4;
+}
+
+// The state of a restriction.
+enum WalletRestrictionState {
+  // Not given; refused.
+  WALLET_RESTRICTION_STATE_UNSPECIFIED = 0;
+  // It counts.
+  WALLET_RESTRICTION_STATE_ACTIVE = 1;
+  // Its source has lifted it.
+  WALLET_RESTRICTION_STATE_LIFTED = 2;
+  // Its end has passed.
+  WALLET_RESTRICTION_STATE_ENDED = 3;
+}
+
+// Why an amount is held.
+enum WalletHoldReason {
+  // Not given; refused.
+  WALLET_HOLD_REASON_UNSPECIFIED = 0;
+  // A payment.
+  WALLET_HOLD_REASON_PAYMENT = 1;
+  // A card.
+  WALLET_HOLD_REASON_CARD = 2;
+  // A review.
+  WALLET_HOLD_REASON_REVIEW = 3;
+  // A court or authority.
+  WALLET_HOLD_REASON_ORDER = 4;
+  // The closing of the wallet.
+  WALLET_HOLD_REASON_CLOSING = 5;
+}
+
+// The direction of an entry.
+enum WalletEntrySide {
+  // Not given; refused.
+  WALLET_ENTRY_SIDE_UNSPECIFIED = 0;
+  // Money has left.
+  WALLET_ENTRY_SIDE_OUTGOING = 1;
+  // Money has come in.
+  WALLET_ENTRY_SIDE_INCOMING = 2;
+}
+
+// Why money is kept.
+enum WalletUnclaimedCause {
+  // Not given; refused.
+  WALLET_UNCLAIMED_CAUSE_UNSPECIFIED = 0;
+  // Its wallet was not used.
+  WALLET_UNCLAIMED_CAUSE_DORMANCY = 1;
+  // It came back to a closed wallet.
+  WALLET_UNCLAIMED_CAUSE_RETURN_TO_CLOSED_WALLET = 2;
+}
+
+// The state of kept money.
+enum WalletUnclaimedState {
+  // Not given; refused.
+  WALLET_UNCLAIMED_STATE_UNSPECIFIED = 0;
+  // It is kept.
+  WALLET_UNCLAIMED_STATE_KEPT = 1;
+  // A claim is accepted.
+  WALLET_UNCLAIMED_STATE_CLAIMED = 2;
+  // The claim is paid.
+  WALLET_UNCLAIMED_STATE_PAID = 3;
+  // The authority has it.
+  WALLET_UNCLAIMED_STATE_HANDED_OVER = 4;
+}
+
+// The decision on a claim.
+enum WalletClaimDecision {
+  // Not given; refused.
+  WALLET_CLAIM_DECISION_UNSPECIFIED = 0;
+  // Accepted.
+  WALLET_CLAIM_DECISION_ACCEPT = 1;
+  // Rejected.
+  WALLET_CLAIM_DECISION_REJECT = 2;
+}
+
+// The state of an estate.
+enum WalletEstateState {
+  // Not given; refused.
+  WALLET_ESTATE_STATE_UNSPECIFIED = 0;
+  // Documents and shares are entered.
+  WALLET_ESTATE_STATE_PREPARED = 1;
+  // The second person has declined.
+  WALLET_ESTATE_STATE_REJECTED = 2;
+  // The second person has approved.
+  WALLET_ESTATE_STATE_RELEASED = 3;
+  // Every share is paid.
+  WALLET_ESTATE_STATE_PAID = 4;
+}
+
+// The state of a share.
+enum WalletShareState {
+  // Not given; refused.
+  WALLET_SHARE_STATE_UNSPECIFIED = 0;
+  // Not paid yet.
+  WALLET_SHARE_STATE_WAITING = 1;
+  // Paid.
+  WALLET_SHARE_STATE_PAID = 2;
+  // The payment has failed.
+  WALLET_SHARE_STATE_FAILED = 3;
+}
+
+// The occasion of a proof.
+enum WalletProofKind {
+  // Not given; refused.
+  WALLET_PROOF_KIND_UNSPECIFIED = 0;
+  // The end of a business day.
+  WALLET_PROOF_KIND_DAILY = 1;
+  // The start of a business day.
+  WALLET_PROOF_KIND_START_OF_DAY = 2;
+  // A request.
+  WALLET_PROOF_KIND_ON_DEMAND = 3;
+}
+
+// The result of a proof.
+enum WalletProofResult {
+  // Not given; refused.
+  WALLET_PROOF_RESULT_UNSPECIFIED = 0;
+  // The money of customers is covered.
+  WALLET_PROOF_RESULT_COVERED = 1;
+  // Money is missing, and every difference is explained.
+  WALLET_PROOF_RESULT_SHORT = 2;
+  // A difference is not explained.
+  WALLET_PROOF_RESULT_DIFFERS = 3;
+  // A statement is missing.
+  WALLET_PROOF_RESULT_INCOMPLETE = 4;
+}
+
+// The side on which an item explains a difference.
+enum WalletProofSide {
+  // Not given; refused.
+  WALLET_PROOF_SIDE_UNSPECIFIED = 0;
+  // Only the statement shows it.
+  WALLET_PROOF_SIDE_STATEMENT = 1;
+  // Only the ledger shows it.
+  WALLET_PROOF_SIDE_LEDGER = 2;
+}
+
+// A wallet. Nothing in it tells where the balance is kept.
+message Wallet {
+  // The wallet. Type: wal_.
+  string id = 1;
+  // Kind.
+  WalletKind kind = 2;
+  // Purpose within the kind.
+  WalletPurpose purpose = 3;
+  // Owner for life; absent for the kind technical. Type: entity.
+  optional string owner_ref = 4;
+  // Party behind the owner. Type: pty_.
+  optional string party_id = 5;
+  // Currency for life. Type: currency.
+  string currency = 6;
+  // Visible number for receiving money. Type: code.
+  string number = 7;
+  // State.
+  WalletState state = 8;
+  // Sides that any restriction blocks.
+  WalletSides blocked_sides = 9;
+  // Who approves a debit.
+  WalletSigning signing = 10;
+  // Whether it receives money that names only owner and currency.
+  bool is_default = 11;
+  // Day on which it became dormant. Type: business date.
+  optional string dormant_on = 12;
+  // Day on which its money became unclaimed. Type: business date.
+  optional string unclaimed_on = 13;
+  // When it was opened. Type: instant.
+  string opened_at = 14;
+  // When it became active. Type: instant.
+  optional string activated_at = 15;
+  // When it was closed. Type: instant.
+  optional string closed_at = 16;
+  // Version, to be sent with a change. Type: token.
+  string etag = 17;
+}
+
+// A holder that is asked for.
+message WalletHolderProposal {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // The right.
+  WalletHolderRight right = 2;
+  // Relation that proves the right. Type: rel_.
+  optional string relation_id = 3;
+}
+
+// A holder of a wallet.
+message WalletHolder {
+  // The person. Type: pty_.
+  string party_id = 1;
+  // The right.
+  WalletHolderRight right = 2;
+  // Relation that proves the right. Type: rel_.
+  optional string relation_id = 3;
+  // State.
+  WalletHolderState state = 4;
+  // When the person accepted. Type: instant.
+  optional string accepted_at = 5;
+  // When the right ended. Type: instant.
+  optional string ended_at = 6;
+}
+
+// A restriction. A customer gets only its class, side, amount and times.
+message WalletRestriction {
+  // The restriction. Type: uuid.
+  string id = 1;
+  // The wallet. Type: wal_.
+  string wallet_id = 2;
+  // For whom it was set; absent for a customer.
+  optional WalletRestrictionSource source = 3;
+  // What is blocked.
+  WalletRestrictionSide side = 4;
+  // Ordered amount; only with the side amount.
+  optional Money amount = 5;
+  // Part of it that is held so far.
+  optional Money collected = 6;
+  // Reason; absent for a customer. Type: code.
+  optional string reason_code = 7;
+  // What the customer may know. Type: code.
+  string reason_class = 8;
+  // Case or number of the order; absent for a customer. Type: code.
+  optional string order_ref = 9;
+  // Start. Type: instant.
+  string starts_at = 10;
+  // End, if there is one. Type: instant.
+  optional string ends_at = 11;
+  // Day of the review; absent for a customer. Type: business date.
+  optional string review_on = 12;
+  // State.
+  WalletRestrictionState state = 13;
+}
+
+// An active hold of a wallet.
+message WalletHold {
+  // The hold. Type: hld_.
+  string hold_id = 1;
+  // What is still held.
+  Money amount = 2;
+  // Why.
+  WalletHoldReason reason = 3;
+  // End; absent for an order. Type: instant.
+  optional string expires_at = 4;
+  // Day of the review, for an order. Type: business date.
+  optional string review_on = 5;
+}
+
+// The balance of a wallet, all from one consistent state.
+message WalletBalance {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+  // What is booked.
+  Money booked = 2;
+  // Sum of the active holds.
+  Money held = 3;
+  // What can be used.
+  Money available = 4;
+  // Sides that any restriction blocks.
+  WalletSides blocked_sides = 5;
+  // Time of the state. Type: instant.
+  string as_of = 6;
+  // Whether these are the last known values. Nothing may be decided on them.
+  bool stale = 7;
+  // The active holds.
+  repeated WalletHold holds = 8;
+}
+
+// An entry of a wallet.
+message WalletEntry {
+  // The entry. Type: code.
+  string entry_id = 1;
+  // Movement, if this system made it. Type: mov_.
+  optional string movement_id = 2;
+  // Type of the movement. Type: code.
+  string type = 3;
+  // Direction.
+  WalletEntrySide side = 4;
+  // Amount above zero.
+  Money amount = 5;
+  // Booked balance after the entry.
+  Money booked_after = 6;
+  // Day of the booking. Type: business date.
+  string business_date = 7;
+  // Date from which the amount counts. Type: business date.
+  string value_date = 8;
+  // Where the entry was made. Type: code.
+  string origin = 9;
+}
+
+// Money that is kept for its owner.
+message WalletUnclaimedItem {
+  // The item. Type: uuid.
+  string id = 1;
+  // Wallet it came from. Type: wal_.
+  string wallet_id = 2;
+  // Owner. Type: pty_.
+  string party_id = 3;
+  // Amount.
+  Money amount = 4;
+  // Why it is kept.
+  WalletUnclaimedCause cause = 5;
+  // Movement that brought it here. Type: mov_.
+  optional string movement_in = 6;
+  // Movement that paid it. Type: mov_.
+  optional string movement_out = 7;
+  // Wallet or outside account of an accepted claim. Type: entity.
+  optional string receiver_ref = 8;
+  // When it was claimed. Type: instant.
+  optional string claimed_at = 9;
+  // Day on which the authority got it. Type: business date.
+  optional string handed_over_on = 10;
+  // Reference of the authority. Type: code.
+  optional string authority_ref = 11;
+  // State.
+  WalletUnclaimedState state = 12;
+}
+
+// A share of an estate that is asked for.
+message WalletShareProposal {
+  // Wallet or outside account of the receiver. Type: entity.
+  string receiver_ref = 1;
+  // Share of the whole.
+  Ppm share = 2;
+}
+
+// A share of an estate.
+message WalletShare {
+  // Wallet or outside account of the receiver. Type: entity.
+  string receiver_ref = 1;
+  // Share of the whole.
+  Ppm share = 2;
+  // Amount for each currency.
+  repeated Money amounts = 3;
+  // Movements that pay it. Type: mov_.
+  repeated string movement_ids = 4;
+  // State.
+  WalletShareState state = 5;
+}
+
+// The estate of a person.
+message WalletEstate {
+  // The estate. Type: uuid.
+  string id = 1;
+  // The person who has died. Type: pty_.
+  string party_id = 2;
+  // All shares.
+  repeated WalletShare shares = 3;
+  // References of the documents. Type: code.
+  repeated string documents = 4;
+  // Person who entered it. Type: stf_.
+  string prepared_by = 5;
+  // Second person. Type: stf_.
+  optional string approved_by = 6;
+  // Change that both have signed. Type: chg_.
+  optional string change_id = 7;
+  // State.
+  WalletEstateState state = 8;
+}
+
+// What must be settled before a wallet can be closed.
+message WalletObstacle {
+  // What it is. Type: code.
+  string kind = 1;
+  // The thing itself. Type: entity.
+  optional string reference = 2;
+  // What helps. Type: code.
+  string next_step = 3;
+}
+
+// An item of a bank statement that the ledger does not show yet, or the reverse.
+message WalletStatementItem {
+  // Who shows it.
+  WalletProofSide side = 1;
+  // Amount.
+  Money amount = 2;
+  // Day of the item. Type: business date.
+  string item_date = 3;
+  // What it is. Type: code.
+  string code = 4;
+  // Movement or exception that explains it. Type: entity.
+  optional string reference = 5;
+}
+
+// One version of the statement of a safeguarded bank account.
+message WalletStatement {
+  // Account of the bank account in the ledger. Type: lac_.
+  string account_id = 1;
+  // Number of the statement. Type: code.
+  string number = 2;
+  // Version, from 1.
+  uint32 version = 3;
+  // Day of the statement. Type: business date.
+  string business_date = 4;
+  // Opening balance; the closing balance of the one before.
+  Money opening = 5;
+  // Closing balance.
+  Money closing = 6;
+  // Items that explain a difference.
+  repeated WalletStatementItem items = 7;
+}
+
+// One bank account within a proof.
+message WalletSafeguardAccount {
+  // Account in the ledger. Type: lac_.
+  string account_id = 1;
+  // Number of the statement. Type: code.
+  string statement_number = 2;
+  // Version of the statement.
+  uint32 statement_version = 3;
+  // Balance of the statement.
+  Money statement_balance = 4;
+  // Balance of the account in the ledger.
+  Money ledger_balance = 5;
+  // Difference that no item explains.
+  Money unexplained = 6;
+}
+
+// A proof that the money of customers is covered.
+message WalletSafeguardProof {
+  // The day. Type: business date.
+  string business_date = 1;
+  // The currency. Type: currency.
+  string currency = 2;
+  // Version, from 1.
+  uint32 version = 3;
+  // Occasion.
+  WalletProofKind kind = 4;
+  // The bank accounts.
+  repeated WalletSafeguardAccount accounts = 5;
+  // Items that explain the differences.
+  repeated WalletStatementItem items = 6;
+  // Money that others still have to pay in.
+  Money on_its_way_in = 7;
+  // Money that no longer belongs to a wallet.
+  Money on_its_way_out = 8;
+  // Statements, and what is on its way in, less what is on its way out.
+  Money cover = 9;
+  // Interest that belongs to others.
+  Money interest_owed = 10;
+  // Money of customers, with the interest that belongs to others.
+  Money required = 11;
+  // Cover less what is required; may be below zero.
+  Money own_money = 12;
+  // Result.
+  WalletProofResult result = 13;
+  // Accounts without a statement. Type: lac_.
+  repeated string missing = 14;
+  // When it was made. Type: instant.
+  string made_at = 15;
+}
+
+// Request of Open.
+message WalletServiceOpenRequest {
+  // Kind of the wallet.
+  WalletKind kind = 1;
+  // Purpose within the kind.
+  WalletPurpose purpose = 2;
+  // Currency for life. Type: currency.
+  string currency = 3;
+  // Owner; absent for the kind technical. Type: entity.
+  optional string owner_ref = 4;
+  // Party behind the owner. Type: pty_.
+  optional string party_id = 5;
+  // Kind of the owner. Type: code.
+  string owner_kind = 6;
+  // Level of the owner. Type: code.
+  string level = 7;
+  // Who approves a debit; only with holders.
+  optional WalletSigning signing = 8;
+  // Further holders, who must accept.
+  repeated WalletHolderProposal holders = 9;
+  // Approvals, consents and changes that prove the opening. Type: entity.
+  repeated string evidence = 10;
+}
+
+// Answer of Open.
+message WalletServiceOpenResponse {
+  // The new or existing wallet.
+  Wallet wallet = 1;
+}
+
+// Request of AnswerInvitation.
+message WalletServiceAnswerInvitationRequest {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+  // The answer.
+  WalletInvitationAnswer answer = 2;
+}
+
+// Answer of AnswerInvitation.
+message WalletServiceAnswerInvitationResponse {
+  // The wallet after the answer.
+  Wallet wallet = 1;
+}
+
+// Request of SetHolders.
+message WalletServiceSetHoldersRequest {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+  // Version that the caller has seen. Type: token.
+  string etag = 2;
+  // All further holders after the change.
+  repeated WalletHolderProposal holders = 3;
+  // Who approves a debit.
+  WalletSigning signing = 4;
+}
+
+// Answer of SetHolders.
+message WalletServiceSetHoldersResponse {
+  // The wallet after the change.
+  Wallet wallet = 1;
+  // Its holders.
+  repeated WalletHolder holders = 2;
+}
+
+// Request of Get.
+message WalletServiceGetRequest {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+}
+
+// Answer of Get.
+message WalletServiceGetResponse {
+  // The wallet.
+  Wallet wallet = 1;
+  // Its holders.
+  repeated WalletHolder holders = 2;
+  // Its active restrictions.
+  repeated WalletRestriction restrictions = 3;
+}
+
+// Request of List.
+message WalletServiceListRequest {
+  // Only this party; for a customer always his own. Type: pty_.
+  optional string party_id = 1;
+  // Only this owner. Type: entity.
+  optional string owner_ref = 2;
+  // Only this kind.
+  optional WalletKind kind = 3;
+  // Only this currency. Type: currency.
+  optional string currency = 4;
+  // Only this state.
+  optional WalletState state = 5;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 6;
+  // Token of the answer before. Type: token.
+  optional string page_token = 7;
+}
+
+// Answer of List.
+message WalletServiceListResponse {
+  // The wallets of this page.
+  repeated Wallet wallets = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetBalance.
+message WalletServiceGetBalanceRequest {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+}
+
+// Answer of GetBalance.
+message WalletServiceGetBalanceResponse {
+  // The balance.
+  WalletBalance balance = 1;
+}
+
+// Request of ListEntries.
+message WalletServiceListEntriesRequest {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+  // Not before this day. Type: business date.
+  optional string from_date = 2;
+  // Not after this day. Type: business date.
+  optional string to_date = 3;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 4;
+  // Token of the answer before. Type: token.
+  optional string page_token = 5;
+}
+
+// Answer of ListEntries.
+message WalletServiceListEntriesResponse {
+  // The entries of this page.
+  repeated WalletEntry entries = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of SetRestriction.
+message WalletServiceSetRestrictionRequest {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+  // For whom it is set.
+  WalletRestrictionSource source = 2;
+  // What is blocked.
+  WalletRestrictionSide side = 3;
+  // Ordered amount; only with the side amount.
+  optional Money amount = 4;
+  // Reason. Type: code.
+  string reason_code = 5;
+  // What the customer may know. Type: code.
+  string reason_class = 6;
+  // Case or number of the order; needed for risk and order. Type: code.
+  optional string order_ref = 7;
+  // Start; at once if absent. Type: instant.
+  optional string starts_at = 8;
+  // End; until it is lifted if absent. Type: instant.
+  optional string ends_at = 9;
+  // Day of the review; needed for staff, risk and order. Type: business date.
+  optional string review_on = 10;
+}
+
+// Answer of SetRestriction.
+message WalletServiceSetRestrictionResponse {
+  // The new restriction.
+  WalletRestriction restriction = 1;
+  // The wallet after it.
+  Wallet wallet = 2;
+}
+
+// Request of LiftRestriction.
+message WalletServiceLiftRestrictionRequest {
+  // The restriction. Type: uuid.
+  string restriction_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of LiftRestriction.
+message WalletServiceLiftRestrictionResponse {
+  // The lifted restriction.
+  WalletRestriction restriction = 1;
+  // The wallet after it.
+  Wallet wallet = 2;
+}
+
+// Request of Reactivate.
+message WalletServiceReactivateRequest {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+}
+
+// Answer of Reactivate.
+message WalletServiceReactivateResponse {
+  // The wallet after it.
+  Wallet wallet = 1;
+}
+
+// Request of Claim.
+message WalletServiceClaimRequest {
+  // The item. Type: uuid.
+  string item_id = 1;
+  // Wallet of the owner that receives the money. Type: wal_.
+  string receiver_id = 2;
+}
+
+// Answer of Claim.
+message WalletServiceClaimResponse {
+  // The item after the claim.
+  WalletUnclaimedItem item = 1;
+}
+
+// Request of DecideClaim.
+message WalletServiceDecideClaimRequest {
+  // The item. Type: uuid.
+  string item_id = 1;
+  // The decision.
+  WalletClaimDecision decision = 2;
+  // Party that claims. Type: pty_.
+  string claimant_id = 3;
+  // Wallet or outside account that receives the money. Type: entity.
+  string receiver_ref = 4;
+  // References of the documents. Type: code.
+  repeated string documents = 5;
+}
+
+// Answer of DecideClaim.
+message WalletServiceDecideClaimResponse {
+  // The item after the decision.
+  WalletUnclaimedItem item = 1;
+}
+
+// Request of ReleaseEstate.
+message WalletServiceReleaseEstateRequest {
+  // The person who has died. Type: pty_.
+  string party_id = 1;
+  // Receivers, whose shares add up to the whole.
+  repeated WalletShareProposal shares = 2;
+  // References of the documents. Type: code.
+  repeated string documents = 3;
+}
+
+// Answer of ReleaseEstate.
+message WalletServiceReleaseEstateResponse {
+  // The released estate.
+  WalletEstate estate = 1;
+}
+
+// Request of ReleaseHandOver.
+message WalletServiceReleaseHandOverRequest {
+  // The items. Type: uuid.
+  repeated string item_ids = 1;
+  // Reference of the authority. Type: code.
+  string authority_ref = 2;
+}
+
+// Answer of ReleaseHandOver.
+message WalletServiceReleaseHandOverResponse {
+  // The released list. Type: uuid.
+  string list_id = 1;
+  // Its total for each currency.
+  repeated Money amounts = 2;
+}
+
+// Request of ListUnclaimed.
+message WalletServiceListUnclaimedRequest {
+  // Only this party. Type: pty_.
+  optional string party_id = 1;
+  // Only this wallet. Type: wal_.
+  optional string wallet_id = 2;
+  // Only this state.
+  optional WalletUnclaimedState state = 3;
+  // 1 to 100 entries; 20 if absent.
+  optional uint32 page_size = 4;
+  // Token of the answer before. Type: token.
+  optional string page_token = 5;
+}
+
+// Answer of ListUnclaimed.
+message WalletServiceListUnclaimedResponse {
+  // The items of this page.
+  repeated WalletUnclaimedItem items = 1;
+  // Token of the next page; absent at the end. Type: token.
+  optional string next_page_token = 2;
+  // Time to which the list is complete. Type: instant.
+  string as_of = 3;
+}
+
+// Request of GetUnclaimed.
+message WalletServiceGetUnclaimedRequest {
+  // The item. Type: uuid.
+  string item_id = 1;
+}
+
+// Answer of GetUnclaimed.
+message WalletServiceGetUnclaimedResponse {
+  // The item.
+  WalletUnclaimedItem item = 1;
+}
+
+// Request of GetEstate.
+message WalletServiceGetEstateRequest {
+  // The estate. Type: uuid.
+  string estate_id = 1;
+}
+
+// Answer of GetEstate.
+message WalletServiceGetEstateResponse {
+  // The estate.
+  WalletEstate estate = 1;
+}
+
+// Request of Close.
+message WalletServiceCloseRequest {
+  // The wallet. Type: wal_.
+  string wallet_id = 1;
+  // Version that the caller has seen. Type: token.
+  string etag = 2;
+  // Reason. Type: code.
+  string reason_code = 3;
+}
+
+// Answer of Close.
+message WalletServiceCloseResponse {
+  // The closed wallet.
+  Wallet wallet = 1;
+}
+
+// Request of ListObligations.
+message WalletServiceListObligationsRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+}
+
+// Answer of ListObligations.
+message WalletServiceListObligationsResponse {
+  // Every obstacle; empty if there is none.
+  repeated WalletObstacle obligations = 1;
+}
+
+// Request of CloseAll.
+message WalletServiceCloseAllRequest {
+  // The party. Type: pty_.
+  string party_id = 1;
+  // Reason. Type: code.
+  string reason_code = 2;
+}
+
+// Answer of CloseAll.
+message WalletServiceCloseAllResponse {
+  // The closed wallets. Type: wal_.
+  repeated string wallet_ids = 1;
+}
+
+// Request of PutStatement.
+message WalletServicePutStatementRequest {
+  // The statement.
+  WalletStatement statement = 1;
+}
+
+// Answer of PutStatement.
+message WalletServicePutStatementResponse {
+  // The account of the statement. Type: lac_.
+  string account_id = 1;
+  // The version that is kept.
+  uint32 version = 2;
+}
+
+// Request of GetSafeguarding.
+message WalletServiceGetSafeguardingRequest {
+  // Currency of the proof. Type: currency.
+  string currency = 1;
+  // The day; the latest proof if absent. Type: business date.
+  optional string business_date = 2;
+  // The version; the latest if absent.
+  optional uint32 version = 3;
+}
+
+// Answer of GetSafeguarding.
+message WalletServiceGetSafeguardingResponse {
+  // The proof.
+  WalletSafeguardProof proof = 1;
+}
+
+// Request of RunSafeguarding.
+message WalletServiceRunSafeguardingRequest {
+  // Currency of the proof. Type: currency.
+  string currency = 1;
+}
+
+// Answer of RunSafeguarding.
+message WalletServiceRunSafeguardingResponse {
+  // The proof.
+  WalletSafeguardProof proof = 1;
+}
