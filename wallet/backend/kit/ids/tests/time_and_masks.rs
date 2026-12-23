@@ -252,6 +252,34 @@ fn masks_have_the_documented_form_and_hide_short_values() {
 
 // Verifies: ARC-056.
 #[test]
+fn characters_that_are_not_seen_take_no_place_in_a_mask() {
+    for unseen in [
+        '\u{ad}',
+        '\u{34f}',
+        '\u{61c}',
+        '\u{115f}',
+        '\u{1160}',
+        '\u{180e}',
+        '\u{200b}',
+        '\u{202e}',
+        '\u{2069}',
+        '\u{206f}',
+        '\u{3164}',
+        '\u{fe0f}',
+        '\u{feff}',
+        '\u{ffa0}',
+        '\u{e0001}',
+        '\u{e007f}',
+    ] {
+        let name = format!("{unseen}A{unseen}lemu");
+        assert_eq!(mask_name(&name).unwrap().to_string(), "Al•", "{unseen:?}");
+        let only = unseen.to_string().repeat(3);
+        assert_eq!(mask_name(&only), Err(IdError::Malformed), "{unseen:?}");
+    }
+}
+
+// Verifies: ARC-056.
+#[test]
 fn masks_refuse_what_they_do_not_know() {
     for text in ["251911223334", "+0911223334", "+251 911223334", "+1234567"] {
         assert!(mask_phone(text).is_err(), "{text}");
