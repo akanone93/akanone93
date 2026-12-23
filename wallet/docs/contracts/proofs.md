@@ -78,7 +78,7 @@ The destination of a payment is the row `to_account`. Its value is made from the
 | `phone:+251911223344` | `phone` | `+251911223344` |
 | `number:471930582684`, a wallet of this institution | `account` | `471930582684` |
 | `held:<ID>`, a loan, goal, deposit or group of this institution | `account` | Last six characters of the ID in capitals: `4T2X9P` |
-| `origin:K7QM4T2X9PC`, a refund to the origin of this payment | `account` | `K7QM4T2X9PC`. A merchant is never shown the number of the payer |
+| `origin:K7QM4T2X9PW`, a refund to the origin of this payment | `account` | `K7QM4T2X9PW`. A merchant is never shown the number of the payer |
 | `bank:CBETETAA:1000123456789` | `account` | `CBETETAA 1000123456789` |
 | `wallet:<provider>:+2348012345678` | `account` | `<provider> +2348012345678` |
 | `biller:bil_…:<customer number>` | `account` | `<short code of the biller> <customer number>` |

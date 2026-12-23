@@ -259,7 +259,7 @@ A new state in a module file needs its word in the same change; `checks/words.mj
 
 - Money: code, a space, grouped digits, all decimals of the currency. Shortened figures (`1.87 bn`) only in charts and tiles; the exact value opens with a press.
 - Times: time zone of the institution, 24 hours; `UTC` in the hint. Dates in the calendar of the person's language, with the Gregorian date in the hint where they differ.
-- References as `K7QM-4T2X-9PC`, IDs short as `mov_…t2m4`; both always run left to right.
+- References as `K7QM-4T2X-9PW`, IDs short as `mov_…t2m4`; both always run left to right.
 - Masked values keep their length and show a lock.
 
 ## 9. Signing on a page

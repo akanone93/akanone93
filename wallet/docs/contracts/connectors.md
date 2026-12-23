@@ -61,7 +61,7 @@ Every request begins with `context` of the type `RequestContext`. The tables of 
 | `deadline` | instant | The answer must reach the wallet system by then |
 | `instruction`, `permit` | statement? | Required for an operation with the mark **value**, exactly as `engine` and guard have signed them |
 | `purpose` | code? | Required for every other operation: one of the purposes registered for it |
-| `movement_reference` | text(13)? | `K7QM-4T2X-9PC`; goes into the text that people read in the external system |
+| `movement_reference` | text(13)? | `K7QM-4T2X-9PW`; goes into the text that people read in the external system |
 | `subject` | entity ID? | Where there is no movement, for example `crd_…` |
 | `business_date`, `language`, `traceparent` | date, BCP 47?, text(55) | Business date of the institution; language for texts shown to a person; W3C trace context |
 
