@@ -76,6 +76,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/userdata"
 	"github.com/nightCode42/plux3/backend/internal/userdata/keyring"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -477,6 +478,15 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
+	identities, err := registry.New(registry.Options{
+		DB: db, Audit: log, IDs: gen, Crypter: backend, Approvals: approvals, Drafts: docs, Now: cfg.Now,
+		Limits: func(ctx context.Context, tx pgx.Tx, org, app string) (limits.Set, error) {
+			return tenancyService.Effective(ctx, tx, org, app, "")
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	reports, err := compliance.New(compliance.Options{DB: db, Audit: log, IDs: gen, Limits: effective, Now: cfg.Now})
 	if err != nil {
 		t.Fatal(err)
@@ -513,7 +523,7 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		Archives: archives, Shells: shells,
 		Edition:     cfg.Edition,
 		DevSessions: devSessions, Library: libraryService,
-		Emergencies: emergencies, Freezes: freezes, Reports: reports, ShortCodes: shortCodes, Connections: links, Runtimes: runtimeService,
+		Emergencies: emergencies, Freezes: freezes, Reports: reports, ShortCodes: shortCodes, Connections: links, Identities: identities, Runtimes: runtimeService,
 		Approvals: approvals, Notify: notifier, AuditExport: auditExport, DataSubjects: dataSubjects, Rollouts: rollouts, Experiments: experiments, Reconstruction: reconstruction, Functions: functions, FunctionHosting: fnrt.host, FunctionInvoker: fnrt.invoker,
 		Upstreams: upstreams, Configs: configs, LiveConfig: resolver,
 		Auth: authService, Authenticator: authService, Tenancy: tenancyService, Documents: docs, Releases: releases, Devices: devices, Events: events, Replays: replays, Analytics: analyticsService,
@@ -568,6 +578,9 @@ func newWorldWith(t *testing.T, cfg worldConfig) *world {
 		func() (string, http.Handler) { return pluxv1connect.NewUssdServiceHandler(h.Ussd(), opts) },
 		func() (string, http.Handler) {
 			return pluxv1connect.NewUssdAdapterServiceHandler(h.UssdAdapters(), opts)
+		},
+		func() (string, http.Handler) {
+			return pluxv1connect.NewUssdIdentityServiceHandler(h.UssdIdentity(), opts)
 		},
 		func() (string, http.Handler) {
 			return pluxv1connect.NewServerRuntimeServiceHandler(h.ServerRuntime(), opts)

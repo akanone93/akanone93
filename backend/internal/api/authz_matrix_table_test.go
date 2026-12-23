@@ -552,6 +552,38 @@ var matrix = map[string]entry{
 		ShortCodeId: unknownID, AdapterId: unknownID,
 	})),
 
+	// UssdIdentityService (USSD-020, USSD-026): reading needs ussd.view, a
+	// change of a delegate or its keys ussd.manage, and an exception
+	// ussd.exceptions.request. The domain refuses each change after the
+	// permission is checked, so that nothing is written or called.
+	"UssdIdentityService/GetUssdDelegate": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.GetUssdDelegateRequest{AppId: f.app, Environment: "development", Purpose: "auth"}
+	})),
+	"UssdIdentityService/PutUssdDelegate": atPerm(auth.USSDManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.PutUssdDelegateRequest{AppId: f.app, Environment: "development", Purpose: "auth"}
+	})),
+	"UssdIdentityService/DeleteUssdDelegate": atPerm(auth.USSDManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.DeleteUssdDelegateRequest{AppId: f.app, Environment: "development", Purpose: "auth"}
+	})),
+	"UssdIdentityService/TestUssdDelegate": atPerm(auth.USSDManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.TestUssdDelegateRequest{AppId: f.app, Environment: "development", Msisdn: "+251911000001"}
+	})),
+	"UssdIdentityService/AddInstitutionKey": atPerm(auth.USSDManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.AddInstitutionKeyRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdIdentityService/RetireInstitutionKey": atPerm(auth.USSDManage, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.RetireInstitutionKeyRequest{AppId: f.app, Environment: "development", InstitutionKeyId: unknownID}
+	})),
+	"UssdIdentityService/RequestUssdException": atPerm(auth.USSDExceptionsRequest, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.RequestUssdExceptionRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdIdentityService/ListUssdExceptions": atPerm(auth.USSDView, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.ListUssdExceptionsRequest{AppId: f.app, Environment: "development"}
+	})),
+	"UssdIdentityService/RevokeUssdException": atPerm(auth.USSDExceptionsRequest, fixed(func(f *matrixFixture) proto.Message {
+		return &pluxv1.RevokeUssdExceptionRequest{AppId: f.app, Environment: "development", ExceptionId: unknownID, Reason: "x"}
+	})),
+
 	// ComplianceService (GOV-026): every call needs compliance.report.
 	"ComplianceService/CreateComplianceReport": atPerm(auth.ComplianceReport, anyone(&pluxv1.CreateComplianceReportRequest{})),
 	"ComplianceService/GetComplianceReport": atPerm(auth.ComplianceReport, fixed(func(*matrixFixture) proto.Message {

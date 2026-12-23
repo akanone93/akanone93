@@ -54,6 +54,7 @@ import (
 	"github.com/nightCode42/plux3/backend/internal/tenancy"
 	"github.com/nightCode42/plux3/backend/internal/testrun"
 	"github.com/nightCode42/plux3/backend/internal/ussd/connections"
+	"github.com/nightCode42/plux3/backend/internal/ussd/identity/registry"
 	"github.com/nightCode42/plux3/backend/internal/ussd/routing"
 )
 
@@ -88,6 +89,9 @@ type Handlers struct {
 	// Connections serves UssdAdapterService (USSD-002, USSD-010); nil leaves
 	// it unmounted.
 	Connections *connections.Service
+	// Identities serves UssdIdentityService (USSD-020, USSD-026); nil leaves it
+	// unmounted.
+	Identities *registry.Service
 	// Runtimes serves ServerRuntimeService (USSD-031, USSD-032); nil leaves it
 	// unmounted.
 	Runtimes *runtimes.Service
