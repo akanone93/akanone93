@@ -502,6 +502,12 @@ msgstr "{d, select, none {Keine Linie} underline {Unterstrichen} lineThrough {Du
 msgid "layout.distributionOf"
 msgstr "{d, select, packed {Gepackt} spaceBetween {Abstand dazwischen} spaceAround {Abstand ringsum} spaceEvenly {Gleichmäßig} other {Gepackt}}"
 
+#. How long a data class is kept, under the heading 'Kept for'.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.keptFor"
+msgstr "{days, plural, =0 {Unbegrenzt} one {# Tag} other {# Tage}}"
+
 #. An option of the Delivery choice: 'With the release' downloads the file with every sync; 'On demand' downloads it from Plux storage the first time a widget shows it.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -1581,6 +1587,24 @@ msgstr "{type} ausgewählt"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.limits.usage-text"
 msgstr "{used} von {limit}"
+
+#. State of the installation's enterprise licence.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.licenseStateOf"
+msgstr "{value, select, absent {Keine Lizenz} valid {Gültig} grace {Abgelaufen, für eine Übergangsfrist noch anerkannt} expired {Abgelaufen} invalid {Ungültig} other {{value}}}"
+
+#. The kinds of data a retention period is set for; rollups are the totals computed from raw events.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.dataClass"
+msgstr "{value, select, raw_events {Rohereignisse} rollups {Zusammenfassungen} audit_production {Audit-Protokoll der Produktion} other {{value}}}"
+
+#. State of a change of a retention period.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.retentionState"
+msgstr "{value, select, scheduled {Geplant} applied {Angewendet} cancelled {Abgebrochen} other {{value}}}"
 
 #. An image's size in pixels.
 #. js-lingui-explicit-id
@@ -6471,14 +6495,8 @@ msgstr "Tag"
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
-msgid "admin.colDays"
-msgstr "Tage"
-
-#. Text in the organisation administration area.
-#. js-lingui-explicit-id
-#: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.setDays"
-msgstr "Tage der Aufbewahrung"
+msgstr "Tage der Aufbewahrung (0: unbegrenzt)"
 
 #. Button in the right panel that opens the DB schema designer.
 #. js-lingui-explicit-id
@@ -10979,6 +10997,12 @@ msgstr "Anfrage behalten"
 #: apps/web/src/features/editor/editor.messages.ts
 msgid "editor.conflict.would-drop"
 msgstr "Diese Änderungen lassen sich beim Behalten deiner Version nicht anwenden"
+
+#. Column heading over how long a data class is kept; the cells read '395 days' or 'No limit'.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.colDays"
+msgstr "Aufbewahrt für"
 
 #. Column heading.
 #. js-lingui-explicit-id

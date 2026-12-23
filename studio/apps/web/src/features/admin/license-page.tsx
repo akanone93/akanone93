@@ -23,10 +23,10 @@ export function LicensePage(): ReactElement {
     s === undefined
       ? []
       : [
-          [m.licenseState, s.state],
+          [m.licenseState, m.licenseStateOf(s.state)],
           [m.licenseId, s.licenseId],
           [m.licenseOrg, s.organization],
-          [m.colExpires, fmt(s.expiresAt, m.never)],
+          [m.colExpires, fmt(s.expiresAt, "")],
           [m.licenseFeatures, s.features.join(", ")],
         ];
   return (
@@ -41,12 +41,15 @@ export function LicensePage(): ReactElement {
       saveError={saveError}
     >
       <dl className="flex flex-col gap-1 text-body">
-        {rows.map(([k, v]) => (
-          <div key={k} className="flex gap-4">
-            <dt className="w-48 text-muted-foreground">{k}</dt>
-            <dd className="font-mono">{v}</dd>
-          </div>
-        ))}
+        {/* Without a verified licence the server knows its state alone: a line without a value is left out. */}
+        {rows
+          .filter(([, v]) => v !== "")
+          .map(([k, v]) => (
+            <div key={k} className="flex gap-4">
+              <dt className="w-48 text-muted-foreground">{k}</dt>
+              <dd className={k === m.licenseId ? "font-mono" : undefined}>{v}</dd>
+            </div>
+          ))}
       </dl>
       {s?.message !== undefined && s.message !== "" && <p className="text-body text-muted-foreground">{s.message}</p>}
       <p className="text-body text-muted-foreground">{m.licenseNote}</p>

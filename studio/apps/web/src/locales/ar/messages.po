@@ -502,6 +502,12 @@ msgstr "{d, select, none {بلا خط} underline {خط سفلي} lineThrough {ي
 msgid "layout.distributionOf"
 msgstr "{d, select, packed {متراص} spaceBetween {مسافة بينية} spaceAround {مسافة حولية} spaceEvenly {مسافات متساوية} other {متراص}}"
 
+#. How long a data class is kept, under the heading 'Kept for'.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.keptFor"
+msgstr "{days, plural, =0 {بلا حد} zero {# يوم} one {يوم واحد} two {يومان} few {# أيام} many {# يومًا} other {# يوم}}"
+
 #. An option of the Delivery choice: 'With the release' downloads the file with every sync; 'On demand' downloads it from Plux storage the first time a widget shows it.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -1581,6 +1587,24 @@ msgstr "تم تحديد {type}"
 #: apps/web/src/features/apps/apps.messages.ts
 msgid "apps.limits.usage-text"
 msgstr "{used} من {limit}"
+
+#. State of the installation's enterprise licence.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.licenseStateOf"
+msgstr "{value, select, absent {لا يوجد ترخيص} valid {صالح} grace {منتهٍ، وما زال مقبولًا خلال فترة سماح} expired {منتهٍ} invalid {غير صالح} other {{value}}}"
+
+#. The kinds of data a retention period is set for; rollups are the totals computed from raw events.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.dataClass"
+msgstr "{value, select, raw_events {الأحداث الخام} rollups {المجاميع المحسوبة} audit_production {سجل تدقيق الإنتاج} other {{value}}}"
+
+#. State of a change of a retention period.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.retentionState"
+msgstr "{value, select, scheduled {مجدول} applied {مطبّق} cancelled {ملغى} other {{value}}}"
 
 #. An image's size in pixels.
 #. js-lingui-explicit-id
@@ -6471,14 +6495,8 @@ msgstr "اليوم"
 #. Text in the organisation administration area.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
-msgid "admin.colDays"
-msgstr "الأيام"
-
-#. Text in the organisation administration area.
-#. js-lingui-explicit-id
-#: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.setDays"
-msgstr "أيام الاحتفاظ"
+msgstr "أيام الاحتفاظ (0: بلا حد)"
 
 #. Button in the right panel that opens the DB schema designer.
 #. js-lingui-explicit-id
@@ -10979,6 +10997,12 @@ msgstr "الإبقاء على الطلب"
 #: apps/web/src/features/editor/editor.messages.ts
 msgid "editor.conflict.would-drop"
 msgstr "لا يمكن تطبيق هذه التغييرات عند الإبقاء على نسختك"
+
+#. Column heading over how long a data class is kept; the cells read '395 days' or 'No limit'.
+#. js-lingui-explicit-id
+#: apps/web/src/features/admin/admin.messages.ts
+msgid "admin.colDays"
+msgstr "مدة الحفظ"
 
 #. Column heading.
 #. js-lingui-explicit-id

@@ -752,11 +752,41 @@ describe("[STU-116] organisation administration", () => {
     const state: Upstream = { admin: { calls: [], retention: [{ dataClass: "telemetry", days: 30 }] } };
     open("/retention", state);
     await screen.findAllByText("telemetry");
-    fireEvent.change(screen.getByLabelText("Days to keep"), { target: { value: "60" } });
+    fireEvent.change(screen.getByLabelText("Days to keep (0: no limit)"), { target: { value: "60" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(calls(state)).toEqual(['setRetention:{"dataClass":"telemetry","days":60,"immediate":false}']),
     );
+  });
+
+  test("O29 names the data classes, and says when one is kept without limit", async () => {
+    const settings = [
+      { dataClass: "raw_events", days: 395 },
+      { dataClass: "rollups", days: 0 },
+      { dataClass: "audit_production", days: 3653 },
+    ];
+    open("/retention", { admin: { retention: settings } });
+    const table = await screen.findByRole("table", { name: "Retention" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(
+      rows.map((r) =>
+        within(r)
+          .getAllByRole("cell")
+          .map((c) => c.textContent),
+      ),
+    ).toEqual([
+      ["Raw events", "395 days", "Yes"],
+      ["Rollups", "No limit", "Yes"],
+      ["Production audit log", "3,653 days", "Yes"],
+    ]);
+    expect(screen.getByRole("combobox", { name: "Data class" }).textContent).toContain("Raw events");
+  });
+
+  test("O30 says that there is no licence, without an expiry or other empty lines", async () => {
+    open("/license", { admin: { license: { state: "absent" } } });
+    await screen.findByText("No licence");
+    expect(screen.queryByText("absent") === null).toBe(true);
+    expect(screen.getAllByRole("term").map((t) => t.textContent)).toEqual(["State"]);
   });
 
   test("O30 shows the licence and disables the upload for anyone but an installation administrator", async () => {

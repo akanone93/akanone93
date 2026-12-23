@@ -974,7 +974,33 @@ export function adminMessages(i18n: I18n) {
       message: "Data class",
       comment: "Text in the organisation administration area.",
     }),
-    colDays: i18n._({ id: "admin.colDays", message: "Days", comment: "Text in the organisation administration area." }),
+    colDays: i18n._({
+      id: "admin.colDays",
+      message: "Kept for",
+      comment: "Column heading over how long a data class is kept; the cells read '395 days' or 'No limit'.",
+    }),
+    keptFor: (days: number) =>
+      i18n._({
+        id: "admin.keptFor",
+        message: "{days, plural, =0 {No limit} one {# day} other {# days}}",
+        comment: "How long a data class is kept, under the heading 'Kept for'.",
+        values: { days },
+      }),
+    dataClass: (value: string) =>
+      i18n._({
+        id: "admin.dataClass",
+        message:
+          "{value, select, raw_events {Raw events} rollups {Rollups} audit_production {Production audit log} other {{value}}}",
+        comment: "The kinds of data a retention period is set for; rollups are the totals computed from raw events.",
+        values: { value },
+      }),
+    retentionState: (value: string) =>
+      i18n._({
+        id: "admin.retentionState",
+        message: "{value, select, scheduled {Scheduled} applied {Applied} cancelled {Cancelled} other {{value}}}",
+        comment: "State of a change of a retention period.",
+        values: { value },
+      }),
     colDefault: i18n._({
       id: "admin.colDefault",
       message: "Default",
@@ -982,7 +1008,7 @@ export function adminMessages(i18n: I18n) {
     }),
     setDays: i18n._({
       id: "admin.setDays",
-      message: "Days to keep",
+      message: "Days to keep (0: no limit)",
       comment: "Text in the organisation administration area.",
     }),
     applyNow: i18n._({
@@ -1010,6 +1036,14 @@ export function adminMessages(i18n: I18n) {
       message: "State",
       comment: "Text in the organisation administration area.",
     }),
+    licenseStateOf: (value: string) =>
+      i18n._({
+        id: "admin.licenseStateOf",
+        message:
+          "{value, select, absent {No licence} valid {Valid} grace {Expired, still accepted for a grace period} expired {Expired} invalid {Not valid} other {{value}}}",
+        comment: "State of the installation's enterprise licence.",
+        values: { value },
+      }),
     licenseId: i18n._({
       id: "admin.licenseId",
       message: "Licence ID",
