@@ -1,0 +1,46 @@
+{
+  "events": [
+    "null",
+    "null"
+  ],
+  "problems": [],
+  "screens": [
+    {
+      "body": [
+        "# 1/2 Address",
+        "Where to?"
+      ],
+      "choices": [
+        "Next",
+        "Back"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "back": true,
+      "body": [
+        "# 2/2 Payment: Card",
+        "How to pay?"
+      ],
+      "choices": [
+        "Next",
+        "Back"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "# 1/2 Address",
+        "Where to?"
+      ],
+      "choices": [
+        "Next",
+        "Back"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    }
+  ]
+}
