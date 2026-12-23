@@ -14,7 +14,7 @@ Decisions, closed waves and the state of the specification. This file is changed
 | Item | Value |
 |---|---|
 | Stage | Specification written; wave 0 has begun |
-| Next | Package `W0-01` of the [build plan](docs/build-plan.md) |
+| Next | Interfaces and fakes of all modules, `W0-13` of the [build plan](docs/build-plan.md) |
 
 ## Packages in work
 
@@ -69,6 +69,14 @@ Small gaps and contradictions of the documents that the leading session has clos
 ## Notes
 
 Latest ten, newest first; older notes move unchanged to `WORKLOG-archive.md`.
+
+### 2026-12-23 — Wave 0: first steps built and reviewed
+
+- Merged here, not yet in `plux3_cld`: `W0-01.1` to `.3`, `W0-02.1` to `.5`, `W0-03.1` to `.4`, `W0-04.1` to `.3`, `W0-05.1`, `.2`, `W0-12.1`, `W0-13.1`; the corrections after the reviews of `W0-01.1` and `W0-03.3`.
+- Reviews with blocking findings: `W0-05.2` (order `fix-4`, after `W0-05.3`) and `W0-13.1` (order `fix-5`, running). No row is `DONE`.
+- `make wallet-check` fails in the merged state until `fix/w0-13-1` is merged: `kit-contract` still uses the older form of `kit-errors`.
+- Not pushed: the check before a push asks for an entry for `wallet/portal` in `.github/dependabot.yml`; it waits for the word of the maintainer.
+- Next: hand-written parts of all interfaces (`W0-13.2` to `.26`), then their fakes from the corrected generator; findings of `reqcheck check` in the documents (note of `W0-02.3`).
 
 ### 2026-12-23 — Half-finished work, letter box for the sessions
 
