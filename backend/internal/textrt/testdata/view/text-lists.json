@@ -1,0 +1,185 @@
+{
+  "events": [
+    "null",
+    "null",
+    "null",
+    "null"
+  ],
+  "problems": [],
+  "screens": [
+    {
+      "body": [
+        "- Coffee: ETB 60.00",
+        "- Subtotal: ETB 60.00",
+        "- Tax: ETB 9.00",
+        "- Total: ETB 69.00",
+        "- Ordered (done): 09:00",
+        "- Sent (in progress)",
+        "- Arrived (to do)",
+        "- Monday: Buy 50, Sell 51",
+        "- Tuesday: Buy 52, Sell 53",
+        "# Spending",
+        "- 2026: 2 values, first 10, last 30, lowest 10, highest 30",
+        "# Shares",
+        "- Food: 3, 75 percent",
+        "- Rent: 1, 25 percent",
+        "# More about it",
+        "Inside",
+        "Nothing yet",
+        "Come back",
+        "Offer: Half price",
+        "25:01:05",
+        "Courier: 7 min, On the way"
+      ],
+      "choices": [
+        "Checkout",
+        "Start",
+        "See it",
+        "Teff: 90",
+        "Add: Teff"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "checkout",
+        "- Coffee: ETB 60.00",
+        "- Subtotal: ETB 60.00",
+        "- Tax: ETB 9.00",
+        "- Total: ETB 69.00",
+        "- Ordered (done): 09:00",
+        "- Sent (in progress)",
+        "- Arrived (to do)",
+        "- Monday: Buy 50, Sell 51",
+        "- Tuesday: Buy 52, Sell 53",
+        "# Spending",
+        "- 2026: 2 values, first 10, last 30, lowest 10, highest 30",
+        "# Shares",
+        "- Food: 3, 75 percent",
+        "- Rent: 1, 25 percent",
+        "# More about it",
+        "Inside",
+        "Nothing yet",
+        "Come back",
+        "Offer: Half price",
+        "25:01:05",
+        "Courier: 7 min, On the way"
+      ],
+      "choices": [
+        "Checkout",
+        "Start",
+        "See it",
+        "Teff: 90",
+        "Add: Teff"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "start",
+        "- Coffee: ETB 60.00",
+        "- Subtotal: ETB 60.00",
+        "- Tax: ETB 9.00",
+        "- Total: ETB 69.00",
+        "- Ordered (done): 09:00",
+        "- Sent (in progress)",
+        "- Arrived (to do)",
+        "- Monday: Buy 50, Sell 51",
+        "- Tuesday: Buy 52, Sell 53",
+        "# Spending",
+        "- 2026: 2 values, first 10, last 30, lowest 10, highest 30",
+        "# Shares",
+        "- Food: 3, 75 percent",
+        "- Rent: 1, 25 percent",
+        "# More about it",
+        "Inside",
+        "Nothing yet",
+        "Come back",
+        "Offer: Half price",
+        "25:01:05",
+        "Courier: 7 min, On the way"
+      ],
+      "choices": [
+        "Checkout",
+        "Start",
+        "See it",
+        "Teff: 90",
+        "Add: Teff"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "offer",
+        "- Coffee: ETB 60.00",
+        "- Subtotal: ETB 60.00",
+        "- Tax: ETB 9.00",
+        "- Total: ETB 69.00",
+        "- Ordered (done): 09:00",
+        "- Sent (in progress)",
+        "- Arrived (to do)",
+        "- Monday: Buy 50, Sell 51",
+        "- Tuesday: Buy 52, Sell 53",
+        "# Spending",
+        "- 2026: 2 values, first 10, last 30, lowest 10, highest 30",
+        "# Shares",
+        "- Food: 3, 75 percent",
+        "- Rent: 1, 25 percent",
+        "# More about it",
+        "Inside",
+        "Nothing yet",
+        "Come back",
+        "Offer: Half price",
+        "25:01:05",
+        "Courier: 7 min, On the way"
+      ],
+      "choices": [
+        "Checkout",
+        "Start",
+        "See it",
+        "Teff: 90",
+        "Add: Teff"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    },
+    {
+      "body": [
+        "added",
+        "- Coffee: ETB 60.00",
+        "- Subtotal: ETB 60.00",
+        "- Tax: ETB 9.00",
+        "- Total: ETB 69.00",
+        "- Ordered (done): 09:00",
+        "- Sent (in progress)",
+        "- Arrived (to do)",
+        "- Monday: Buy 50, Sell 51",
+        "- Tuesday: Buy 52, Sell 53",
+        "# Spending",
+        "- 2026: 2 values, first 10, last 30, lowest 10, highest 30",
+        "# Shares",
+        "- Food: 3, 75 percent",
+        "- Rent: 1, 25 percent",
+        "# More about it",
+        "Inside",
+        "Nothing yet",
+        "Come back",
+        "Offer: Half price",
+        "25:01:05",
+        "Courier: 7 min, On the way"
+      ],
+      "choices": [
+        "Checkout",
+        "Start",
+        "See it",
+        "Teff: 90",
+        "Add: Teff"
+      ],
+      "prompt": "choice|||",
+      "title": "Test page"
+    }
+  ]
+}

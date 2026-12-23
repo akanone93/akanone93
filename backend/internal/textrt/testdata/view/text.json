@@ -1,0 +1,28 @@
+{
+  "events": null,
+  "problems": [],
+  "screens": [
+    {
+      "body": [
+        "Plain",
+        "Rich and nested",
+        "Selectable",
+        "Chip",
+        "ETB 1,234.50",
+        "+ETB 5.00",
+        "**** **** **** 1234",
+        "**** **33 44",
+        "ETB 80.00, was ETB 100.00",
+        "- Savings **** 4321: ETB 250.00",
+        "- VISA **** 1111: 12/28, Test Person",
+        "- Shop: -ETB 20.00, Waiting, Mar 14, 2026",
+        "Test Person",
+        "Member",
+        "4.5 of 5",
+        "- Active: Yes",
+        "- Branch: Bole"
+      ],
+      "title": "Test page"
+    }
+  ]
+}
