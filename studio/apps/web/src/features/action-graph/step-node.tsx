@@ -48,7 +48,8 @@ function InputRow({ step, field }: { step: Step; field: StepField }) {
       set({ $expr: literalText(value) });
     }
   };
-  const source = expr === undefined ? undefined : g.pxlSource(step, field);
+  // The same editor for an expression not typed yet: another one would take the focus at the first character.
+  const source = pxl ? g.pxlSource(step, field) : undefined;
   const write = (text: string) => {
     setWanted(true);
     set(text === "" ? undefined : { $expr: text });
