@@ -1490,10 +1490,15 @@ type Maintenance struct{}
 // Kind names the job.
 func (Maintenance) Kind() string { return "maintenance.sweep" }
 
+// sweepAttempts is how often one failed sweep is tried. The next hour's
+// sweep does the same work, so more attempts only pile up behind a cause
+// that lasts.
+const sweepAttempts = 3
+
 // InsertOpts puts the sweep on the maintenance queue, at most one
 // waiting at a time.
 func (Maintenance) InsertOpts() river.InsertOpts {
-	return river.InsertOpts{Queue: jobs.QueueMaintenance, UniqueOpts: river.UniqueOpts{ByPeriod: 10 * time.Minute}}
+	return river.InsertOpts{Queue: jobs.QueueMaintenance, MaxAttempts: sweepAttempts, UniqueOpts: river.UniqueOpts{ByPeriod: 10 * time.Minute}}
 }
 
 // maintenanceWorker runs the sweep.

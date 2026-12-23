@@ -29,6 +29,7 @@ import {
 import {
   Alignment,
   AlignmentDirectional,
+  type AlignmentGeometry,
   clampDouble,
   EdgeInsets,
   EdgeInsetsDirectional,
@@ -101,7 +102,7 @@ export function cupertinoButton(options: {
   padding?: EdgeInsetsGeometry | null;
   minWidth?: number | null;
   minHeight?: number | null;
-  alignment?: Alignment;
+  alignment?: AlignmentGeometry;
   textDirection: TextDirection;
   child: RenderBox;
 }): RenderBox {

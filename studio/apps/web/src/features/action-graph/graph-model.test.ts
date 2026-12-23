@@ -143,6 +143,15 @@ describe("[STU-065] action graph model", () => {
     expect(stepsAt(doc, inline).map((s) => s.id)).toEqual(["pop1", "condition1"]);
   });
 
+  test("removing the last step removes the event's handler: a handler with no steps is refused (ACT-001)", () => {
+    const doc = page();
+    addStepRecipe(inline, entry("pop"), "pop1", catalogue)(doc);
+    removeStepRecipe(inline, "pop1")(doc);
+    expect(JSON.stringify(doc)).not.toContain('"steps"');
+    addStepRecipe(inline, entry("pop"), "pop1", catalogue)(doc);
+    expect(stepsAt(doc, inline).map((x) => x.id)).toEqual(["pop1"]);
+  });
+
   test("inputs are set at a path, cleared with undefined, and PXL values are recognised", () => {
     const doc = page();
     addStepRecipe(inline, entry("custom:scanReceipt"), "callNative1", catalogue)(doc);

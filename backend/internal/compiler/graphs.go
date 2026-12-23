@@ -208,7 +208,20 @@ func (u *unit) checkInputs(g *graph, a *registry.Action, input map[string]json.R
 			out = append(out, &prop{name: in.Name, id: in.ID, ptr: ic.ptr, value: v})
 		}
 	}
+	u.paramsLeftOut(g, a.Name, input, c, ptr)
 	return out
+}
+
+// paramsLeftOut checks a step that opens a route without params, which
+// must miss none of the route's required parameters (NAV-001, SCH-025).
+func (u *unit) paramsLeftOut(g *graph, action string, input map[string]json.RawMessage, c vctx, ptr string) {
+	switch action {
+	case "navigate", "openDialog", "openBottomSheet":
+		if _, set := input["params"]; !set {
+			c.ptr = ptr + plxerr.Pointer("input", "params")
+			u.routeParams(g, json.RawMessage("{}"), nil, c)
+		}
+	}
 }
 
 // checkInput checks one input.

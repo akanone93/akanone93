@@ -35,4 +35,17 @@ describe("inserting into a widget with slots [STU-061]", () => {
     const model = modelOf([{ id: "p", type: "Padding" } as Node]);
     expect(placeIn(model, "p")?.slot).toBe("child");
   });
+
+  test("a required slot is filled before an optional one: an IconButton takes its icon, not its selected icon", () => {
+    const model = modelOf([{ id: "b", type: "IconButton" } as Node]);
+    expect(placeIn(model, "b", "Icon")?.slot).toBe("icon");
+  });
+
+  test("a required list slot takes the widget before an optional single one: a Match fills its branches", () => {
+    const model = modelOf([{ id: "m", type: "Match" } as Node]);
+    expect(placeIn(model, "m", "Text")).toEqual({ parent: "m", index: 0, slot: "branches", list: true });
+    const two = { branches: [{ id: "a", type: "Text" }] } as unknown as Node["slots"];
+    const filled = modelOf([{ id: "m", type: "Match", slots: two } as Node]);
+    expect(placeIn(filled, "m", "Text")).toEqual({ parent: "m", index: 1, slot: "branches", list: true });
+  });
 });

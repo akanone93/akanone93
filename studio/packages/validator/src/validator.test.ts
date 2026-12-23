@@ -145,6 +145,22 @@ describe("ValidatorHost", () => {
     expect(calls).toEqual(["tool:import", "tool:collections"]);
   });
 
+  test("a plugin check answers problems, and a newer one of the same manifest supersedes it [DAT-001]", async () => {
+    const asked: (readonly string[])[] = [];
+    const { host } = await pair({
+      ...engine([]),
+      tool: (_, args) => {
+        asked.push(args);
+        return '[{"code":"PLX-1170","severity":"error","file":"p.json","path":"/a","message":"m"}]';
+      },
+    });
+    const old = host.checkPlugin("p.json", "{}", "");
+    const now = host.checkPlugin("p.json", '{"a":1}', "{}");
+    await expect(old).rejects.toBeInstanceOf(ValidatorCancelled);
+    expect(await now).toEqual([{ code: "PLX-1170", severity: "error", file: "p.json", path: "/a", message: "m" }]);
+    expect(asked).toEqual([["p.json", '{"a":1}', "{}"]]);
+  });
+
   test("language-service requests never supersede each other", async () => {
     const calls: string[] = [];
     const { host } = await pair(engine(calls));

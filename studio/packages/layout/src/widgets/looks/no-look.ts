@@ -176,6 +176,37 @@ const onWidget: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     onLabelColor: "seen only with the iOS On/Off Labels accessibility setting",
     offLabelColor: "seen only with the iOS On/Off Labels accessibility setting",
   },
+  PopupMenuButton: {
+    items: "seen only in the menu, which opens on a tap",
+    initialValue: "seen only in the menu, which opens on a tap",
+    elevation: "seen only in the menu, which opens on a tap",
+    color: "seen only in the menu, which opens on a tap",
+    shadowColor: "seen only in the menu, which opens on a tap",
+    surfaceTintColor: "seen only in the menu, which opens on a tap",
+    tooltip: "seen only on a long press or hover",
+  },
+  MenuAnchor: {
+    items: "seen only in the menu, which opens on a tap",
+    consumeOutsideTap: "what a tap outside the open menu does",
+  },
+  CupertinoContextMenu: { actions: "seen only after a long press" },
+  InkWell: {
+    radius: "the shape of the ink, seen only while touched",
+    borderRadius: "the shape of the ink, seen only while touched",
+    customBorder: "the shape of the ink, seen only while touched",
+  },
+  RefreshIndicator: {
+    displacement: "the indicator appears only while the list is pulled",
+    edgeOffset: "the indicator appears only while the list is pulled",
+    color: "the indicator appears only while the list is pulled",
+    backgroundColor: "the indicator appears only while the list is pulled",
+    strokeWidth: "the indicator appears only while the list is pulled",
+    elevation: "the indicator appears only while the list is pulled",
+  },
+  SegmentedButton: {
+    multiSelectionEnabled: "what tapping a segment does",
+    emptySelectionAllowed: "what tapping the selected segment does",
+  },
 };
 
 /** Whether `prop` of `widget` has no look of its own. */

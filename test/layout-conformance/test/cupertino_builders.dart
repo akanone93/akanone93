@@ -230,16 +230,19 @@ Widget buildCupertino(
       );
     case 'CupertinoButton':
       final CupertinoButtonSize size = CupertinoButtonSize.values.byName(
-        (props['size'] as String?) ?? 'large',
+        (props['sizeStyle'] ?? props['size']) as String? ?? 'large',
       );
       final double min = switch (size) {
         CupertinoButtonSize.small => 28,
         CupertinoButtonSize.medium => 32,
         CupertinoButtonSize.large => 44,
       };
+      final Map<String, Object?> least =
+          (props['minimumSize'] as Map<String, Object?>?) ??
+          const <String, Object?>{};
       final Size minimumSize = Size(
-        _num(props['minWidth']) ?? min,
-        _num(props['minHeight']) ?? min,
+        _num(least['width'] ?? props['minWidth']) ?? min,
+        _num(least['height'] ?? props['minHeight']) ?? min,
       );
       final EdgeInsetsGeometry? pad = props.containsKey('padding')
           ? padding(props['padding'])

@@ -4,8 +4,9 @@
 import { describe, expect, test } from "bun:test";
 import { colorSchemeFromSeed } from "../material-color/scheme.ts";
 import { buttonGlyph, checkboxMark, controlForeground, controlPainters, withAlpha } from "./controls.ts";
-import { cupertinoPainters } from "./cupertino.ts";
+import { cupertinoForeground, cupertinoPainters } from "./cupertino.ts";
 import { argbToRgba, type PaintTheme } from "./paint.ts";
+import { segmentedPaint } from "./segmented.ts";
 
 const scheme = colorSchemeFromSeed(0xff6750a4, false);
 const theme: PaintTheme = { scheme };
@@ -117,5 +118,70 @@ describe("[STU-005] a control's own colours and sizes, in Flutter's precedence",
     expect(fab).toMatchObject({ fill: red, oval: true });
     const fg = controlForeground({ type: "FloatingActionButton", props: { foregroundColor: RED } }, theme);
     expect(fg?.icon).toBe(red);
+  });
+});
+
+describe("[STU-005] segmented, menu and Cupertino button properties", () => {
+  const box = { x: 0, y: 0, w: 200, h: 48 };
+  const segments = [
+    { value: "a", label: "A" },
+    { value: "b", label: "B" },
+  ];
+
+  test("SegmentedButton: the style's colours by state and its side; expandedInsets take room from the track", () => {
+    const drawn = segmentedPaint(
+      {
+        segments,
+        selected: ["a"],
+        expandedInsets: { all: 10 },
+        style: { backgroundColor: { selected: RED, value: "#00FF00FF" }, side: { color: RED, width: 2 } },
+      },
+      box,
+      theme,
+    );
+    expect(drawn?.boxes[0]).toMatchObject({ x: 10, w: 90, fill: red });
+    expect(drawn?.boxes[1]?.fill).toBe(0x00ff00ff);
+    expect(drawn?.boxes.at(-1)).toMatchObject({ x: 10, w: 180, border: { side: { color: red, width: 2 } } });
+  });
+
+  test("a menu button without a child shows more_vert", () => {
+    expect(buttonGlyph({ type: "PopupMenuButton", props: {} }, theme)?.name).toBe("more_vert");
+    expect(buttonGlyph({ type: "MenuAnchor", props: {} }, theme)?.name).toBe("more_vert");
+    expect(buttonGlyph({ type: "MenuAnchor", slots: { child: ["x"] } }, theme)).toBeUndefined();
+  });
+
+  test("CupertinoButton: borderRadius, disabledColor and foregroundColor", () => {
+    const node = {
+      id: "b",
+      type: "CupertinoButton",
+      events: { onPressed: {} },
+      props: {
+        color: RED,
+        disabledColor: "#00FF00FF",
+        borderRadius: { all: 3 },
+        foregroundColor: "#0000FFFF",
+        enabled: false,
+      },
+    };
+    const boxes = cupertinoPainters.get("CupertinoButton")?.(node, box, theme, () => undefined).boxes;
+    expect(boxes?.[0]).toMatchObject({ radii: [3, 3, 3, 3], fill: 0x00ff00ff });
+    expect(cupertinoForeground(node, theme)?.text).toBe(0x0000ffff);
+  });
+
+  test("a momentary CupertinoSlidingSegmentedControl draws no thumb", () => {
+    const of = (isMomentary: boolean) =>
+      cupertinoPainters.get("CupertinoSlidingSegmentedControl")?.(
+        {
+          id: "s",
+          type: "CupertinoSlidingSegmentedControl",
+          props: { groupValue: "a", values: ["a"], isMomentary },
+          slots: { segments: [{ id: "one" }] },
+        } as never,
+        box,
+        theme,
+        () => box,
+      ).boxes.length;
+    expect(of(true)).toBe(1);
+    expect(of(false)).toBeGreaterThan(1);
   });
 });

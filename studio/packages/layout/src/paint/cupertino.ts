@@ -13,6 +13,7 @@ import { listSection, listTile } from "./cupertino-list.ts";
 import type { PaintText, PartsPaint, PlacedGlyph } from "./fields.ts";
 import {
   type BoxPaint,
+  borderRadius,
   deflate,
   type PaintTheme,
   type Rect,
@@ -155,7 +156,13 @@ function cupertinoButton(node: CupertinoNode, r: Rect, theme: PaintTheme): BoxPa
     return [];
   }
   const off = enabledOff(node) || !handles(node, ["onPressed", "onLongPress"]);
-  return [{ ...round(r, 8), fill: off ? TERTIARY_FILL(theme) : color }];
+  // Flutter's `quaternarySystemFill` is the default `disabledColor`; the canvas's grey stands for it.
+  const disabled = resolveColor(node.props?.["disabledColor"], theme) ?? TERTIARY_FILL(theme);
+  const radii =
+    node.props?.["borderRadius"] === undefined
+      ? round(r, 8).radii
+      : (borderRadius(node.props["borderRadius"]) ?? round(r, 8).radii);
+  return [{ ...r, radii, fill: off ? disabled : color }];
 }
 
 /** A Cupertino text field: on the background colour, a hairline border, corners of 5. */
@@ -217,7 +224,8 @@ function slidingSegments(
   const segment = selected < 0 ? undefined : list[selected];
   const at = typeof segment?.["id"] === "string" ? rectOf(segment["id"]) : undefined;
   const track = { ...round(r, 9), fill: resolveColor(node.props?.["backgroundColor"], theme) ?? TERTIARY_FILL(theme) };
-  if (at === undefined) {
+  // A momentary control keeps no thumb on a segment.
+  if (at === undefined || node.props?.["isMomentary"] === true) {
     return [track];
   }
   const thumb = { x: at.x, y: r.y + 2, w: at.w, h: r.h - 4 };
@@ -343,10 +351,13 @@ export function cupertinoPainterOf(node: CupertinoNode, theme: PaintTheme): Pain
 export function cupertinoForeground(node: CupertinoNode, theme: PaintTheme): Foreground | undefined {
   switch (node.type) {
     case "CupertinoButton": {
+      const own = resolveColor(node.props?.["foregroundColor"], theme);
       const color =
-        enabledOff(node) || !handles(node, ["onPressed", "onLongPress"])
-          ? dynamic(theme, INACTIVE_GRAY, 0x757575ff)
-          : roleColor(theme, resolveColor(node.props?.["color"], theme) === undefined ? "primary" : "onPrimary");
+        own !== undefined
+          ? own
+          : enabledOff(node) || !handles(node, ["onPressed", "onLongPress"])
+            ? dynamic(theme, INACTIVE_GRAY, 0x757575ff)
+            : roleColor(theme, resolveColor(node.props?.["color"], theme) === undefined ? "primary" : "onPrimary");
       return { text: color, icon: color, iconSize: 24 };
     }
     case "CupertinoNavigationBar":

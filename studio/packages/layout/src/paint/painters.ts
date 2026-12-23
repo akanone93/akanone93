@@ -782,7 +782,6 @@ function controlled(boxes: readonly BoxPaint[], node: PaintNode, r: Rect): Paint
   return { boxes, clip: { x, y, w, h, ...(radii === undefined ? {} : { radii }) } };
 }
 
-/** What a widget paints in its box `r`: its parts, a surface, a Layer 2 component's, a control's, or its painter's. */
 /** `ProductCard`'s picture: covering the 4:3 top of its card (`AspectRatio` in the runtime's card). */
 function productPicture(node: PaintNode, card: BoxPaint | undefined): readonly BoxPaint[] {
   const source = node.type === "ProductCard" ? node.props?.["image"] : undefined;
@@ -814,6 +813,7 @@ function chipPaint(node: PaintNode, r: Rect, theme: PaintTheme, rects: ReadonlyM
   return { boxes: [...chipBoxes(node, r, theme, height), ...marks.boxes], glyphs };
 }
 
+/** What a widget paints in its box `r`: its parts, a surface, a Layer 2 component's, a control's, or its painter's. */
 function ownPaintOf(node: PaintNode, r: Rect, theme: PaintTheme, rects: ReadonlyMap<string, Rect>): Painted {
   const type = node.type ?? "";
   const surface = barSurface(node, r, theme);

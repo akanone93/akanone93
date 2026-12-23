@@ -418,6 +418,11 @@ Widget _segmentedButton(Map<String, Object?> node, Key key) {
         value! as String,
     },
     onSelectionChanged: (Set<String> _) {},
+    expandedInsets: props['expandedInsets'] == null
+        ? null
+        : EdgeInsets.all(
+            _num((props['expandedInsets']! as Map<String, Object?>)['all'])!,
+          ),
   );
 }
 

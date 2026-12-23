@@ -35,7 +35,7 @@ export function App({
             <TooltipProviders>
               <RouterProvider router={router} />
               {/* Asks for the security key whenever any call needs a step-up, then sends it again (SEC-103). */}
-              <StepUpHost session={session} />
+              <StepUpHost session={session} onAddKey={() => void router.navigate({ to: "/me/security-keys" })} />
             </TooltipProviders>
           </QueryClientProvider>
         </TransportProvider>

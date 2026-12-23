@@ -552,6 +552,19 @@ describe("[STU-116] organisation administration", () => {
     expect(await screen.findByText("A second factor is required")).toBeTruthy();
   });
 
+  test("a page that needs a second factor leads a person who has none to add a security key [SEC-103]", async () => {
+    open("/restrictions", {
+      identity: { factors: [], calls: [] },
+      admin: {
+        calls: [],
+        refused: { listRestrictions: [Code.PermissionDenied, "PLX-8011: a second factor is required"] },
+      },
+    });
+    expect(await screen.findByText("Add a security key to open this page")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Add a security key" }).getAttribute("href")).toBe("/me/security-keys");
+    expect(screen.queryByText("A second factor is required")).toBeNull();
+  });
+
   test("O27 sends the action and resource filters to the server and filters the actor in the browser", async () => {
     const state: Upstream = {
       admin: {

@@ -136,6 +136,21 @@ double _number(Object? value) {
 double? _optionalNumber(Map<String, Object?> props, String name) =>
     props.containsKey(name) ? _number(props[name]) : null;
 
+BoxConstraints? _boxConstraints(Object? value) {
+  if (value == null) {
+    return null;
+  }
+  final Map<String, Object?> sides = value as Map<String, Object?>;
+  double side(String name, double unset) =>
+      sides.containsKey(name) ? _number(sides[name]) : unset;
+  return BoxConstraints(
+    minWidth: side('minWidth', 0),
+    maxWidth: side('maxWidth', double.infinity),
+    minHeight: side('minHeight', 0),
+    maxHeight: side('maxHeight', double.infinity),
+  );
+}
+
 EdgeInsetsGeometry _padding(Object? value) {
   if (value is List<Object?>) {
     return EdgeInsets.fromLTRB(
@@ -609,12 +624,12 @@ Widget _materialScope(Widget child, TextDirection direction) => Localizations(
 );
 
 MaterialTapTargetSize _tapTarget(Map<String, Object?> props) =>
-    props['tapTargetSize'] == 'shrinkWrap'
+    (props['materialTapTargetSize'] ?? props['tapTargetSize']) == 'shrinkWrap'
     ? MaterialTapTargetSize.shrinkWrap
     : MaterialTapTargetSize.padded;
 
 VisualDensity _density(Map<String, Object?> props) =>
-    switch (props['density']) {
+    switch (props['visualDensity'] ?? props['density']) {
       'comfortable' => VisualDensity.comfortable,
       'compact' => VisualDensity.compact,
       _ => VisualDensity.standard,
@@ -940,6 +955,13 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
           key: key,
           onPressed: onPressed,
           style: style,
+          iconSize: _optionalNumber(props, 'iconSize'),
+          padding: props['padding'] == null
+              ? null
+              : EdgeInsets.all(
+                  _number((props['padding']! as Map<String, Object?>)['all']),
+                ),
+          constraints: _boxConstraints(props['constraints']),
           icon: one('child')!,
         ),
       };
@@ -962,11 +984,24 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
           key: key,
           onPressed: onPressed,
           materialTapTargetSize: target,
+          isExtended: props['isExtended'] != false,
+          extendedIconLabelSpacing: _optionalNumber(
+            props,
+            'extendedIconLabelSpacing',
+          ),
+          extendedPadding: props['extendedPadding'] == null
+              ? null
+              : EdgeInsets.all(
+                  _number(
+                    (props['extendedPadding']! as Map<String, Object?>)['all'],
+                  ),
+                ),
           icon: one('child'),
           label: one('label')!,
         ),
         _ => FloatingActionButton(
           key: key,
+          mini: props['mini'] == true,
           onPressed: onPressed,
           materialTapTargetSize: target,
           child: one('child'),
@@ -1054,6 +1089,11 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         value: props['value'] == true,
         onChanged: (bool _) {},
         materialTapTargetSize: _tapTarget(props),
+        padding: props['padding'] == null
+            ? null
+            : EdgeInsets.all(
+                _number((props['padding']! as Map<String, Object?>)['all']),
+              ),
       );
     case 'Radio':
       return RadioGroup<int>(
@@ -1090,6 +1130,12 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
       return CircularProgressIndicator(
         key: key,
         value: _optionalNumber(props, 'value'),
+        constraints: _boxConstraints(props['constraints']),
+        padding: props['padding'] == null
+            ? null
+            : EdgeInsets.all(
+                _number((props['padding']! as Map<String, Object?>)['all']),
+              ),
       );
     case 'LinearProgressIndicator':
       return LinearProgressIndicator(

@@ -433,7 +433,8 @@ func signedBundle(v dbgen.PluginVersion) SignedBundle {
 
 // RefreshManifests signs a fresh manifest for every channel of an
 // organisation whose newest one expires within ManifestRefresh, or that
-// has none. The worker's maintenance sweep runs it.
+// has none, and returns how many it signed. The worker's maintenance sweep
+// runs it.
 func (s *Service) RefreshManifests(ctx context.Context, org string) (int, error) {
 	if s.o.Signer == nil {
 		return 0, nil
@@ -448,10 +449,15 @@ func (s *Service) RefreshManifests(ctx context.Context, org string) (int, error)
 		return 0, fmt.Errorf("release: %w", err)
 	}
 	var errs []error
+	signed := 0
 	for _, c := range channels {
-		errs = append(errs, s.SignManifest(ctx, ManifestJob{OrganizationID: org, ChannelID: storage.ID(c.ID)}))
+		if err := s.SignManifest(ctx, ManifestJob{OrganizationID: org, ChannelID: storage.ID(c.ID)}); err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		signed++
 	}
-	return len(channels), errors.Join(errs...)
+	return signed, errors.Join(errs...)
 }
 
 // PurgeManifests deletes expired manifests, keeping each channel's

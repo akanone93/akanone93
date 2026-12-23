@@ -56,7 +56,7 @@ import {
 } from "./cupertino-common.ts";
 import { buildCupertinoDatePicker, cupertinoDatePickerTypes } from "./cupertino-date-picker.ts";
 import { buildCupertinoDialog, cupertinoDialogMultiChildTypes, cupertinoDialogTypes } from "./cupertino-dialog.ts";
-import type { SceneNode } from "./scene.ts";
+import { alignment, type SceneNode } from "./scene.ts";
 
 export type { CupertinoContext } from "./cupertino-common.ts";
 
@@ -218,7 +218,10 @@ function buildGroup1(node: SceneNode, ctx: CupertinoContext): RenderBox | null {
   let box: RenderBox;
   switch (node.type) {
     case "CupertinoButton": {
-      const size = str(node, "size", "large") as CupertinoButtonSize;
+      const size = str(node, "sizeStyle", str(node, "size", "large")) as CupertinoButtonSize;
+      const least = node.props["minimumSize"] as { width?: unknown; height?: unknown } | undefined;
+      const side = (own: unknown, plain: unknown) =>
+        typeof own === "number" ? own : typeof plain === "number" ? plain : null;
       const child = ctx.build(
         withDefaultText(
           only(node),
@@ -229,8 +232,9 @@ function buildGroup1(node: SceneNode, ctx: CupertinoContext): RenderBox | null {
       box = cupertinoButton({
         size,
         padding: node.props["padding"] === undefined ? null : ctx.padding(node.props["padding"]),
-        minWidth: typeof node.props["minWidth"] === "number" ? node.props["minWidth"] : null,
-        minHeight: typeof node.props["minHeight"] === "number" ? node.props["minHeight"] : null,
+        minWidth: side(least?.width, node.props["minWidth"]),
+        minHeight: side(least?.height, node.props["minHeight"]),
+        ...(node.props["alignment"] === undefined ? {} : { alignment: alignment(node.props["alignment"]) }),
         textDirection: ctx.textDirection,
         child,
       });

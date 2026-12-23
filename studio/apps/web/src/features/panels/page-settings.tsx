@@ -678,7 +678,14 @@ export function PageSettingsTab(props: {
           set={timelinesOf(pageJson).length}
           count={timelinesOf(pageJson).length}
         >
-          <TimelinesSection pageId={page.id} page={pageJson} canEdit={canEdit} change={change} newId={uuidv7} />
+          <TimelinesSection
+            pageId={page.id}
+            page={pageJson}
+            selected={props.ids.length === 1 ? first : undefined}
+            canEdit={canEdit}
+            change={change}
+            newId={uuidv7}
+          />
         </Section>
       </div>
     </FoldList>
