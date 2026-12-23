@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 Plux contributors
+# SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
+#
+# What product code may not call (docs/rust-standards.md §1). The crates below
+# backend/kit hold the only wrappers; an exception is an #[expect] with a reason
+# on the smallest item. `allow-invalid` keeps crates that are not yet used quiet.
+
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+
+disallowed-methods = [
+    { path = "std::time::SystemTime::now", reason = "take the time from the kit clock of the context" },
+    { path = "std::time::SystemTime::elapsed", reason = "take the time from the kit clock of the context" },
+    { path = "std::time::Instant::now", reason = "take the time from the kit clock of the context" },
+    { path = "std::time::Instant::elapsed", reason = "take the time from the kit clock of the context" },
+    { path = "tokio::time::Instant::now", reason = "take the time from the kit clock of the context", allow-invalid = true },
+    { path = "jiff::Timestamp::now", reason = "take the time from the kit clock of the context", allow-invalid = true },
+    { path = "jiff::Zoned::now", reason = "take the time from the kit clock of the context", allow-invalid = true },
+    { path = "uuid::Uuid::new_v4", reason = "take IDs from kit ids", allow-invalid = true },
+    { path = "uuid::Uuid::now_v7", reason = "take IDs from kit ids", allow-invalid = true },
+    { path = "rand::random", reason = "take random values from the kit source of the context", allow-invalid = true },
+    { path = "rand::rng", reason = "take random values from the kit source of the context", allow-invalid = true },
+    { path = "getrandom::fill", reason = "take random values from the kit source of the context", allow-invalid = true },
+    { path = "aws_lc_rs::rand::fill", reason = "take random values from the kit source of the context", allow-invalid = true },
+    { path = "aws_lc_rs::rand::SystemRandom::new", reason = "take random values from the kit source of the context", allow-invalid = true },
+    { path = "std::env::var", reason = "take settings from the kit configuration of the part" },
+    { path = "std::env::var_os", reason = "take settings from the kit configuration of the part" },
+    { path = "std::env::vars", reason = "take settings from the kit configuration of the part" },
+    { path = "std::env::vars_os", reason = "take settings from the kit configuration of the part" },
+    { path = "tokio::spawn", reason = "start tasks through kit jobs, which keeps and ends them", allow-invalid = true },
+    { path = "std::sync::mpsc::channel", reason = "unbounded: use a bounded channel of kit" },
+    { path = "tokio::sync::mpsc::unbounded_channel", reason = "unbounded: use a bounded channel of kit", allow-invalid = true },
+]
+
+disallowed-types = [
+    { path = "std::process::Command", reason = "programs are started only by the kit sandbox" },
+    { path = "tokio::process::Command", reason = "programs are started only by the kit sandbox", allow-invalid = true },
+    { path = "std::hash::RandomState", reason = "take random values from the kit source of the context" },
+    { path = "std::collections::HashMap", reason = "the default hasher gives no fixed order: use BTreeMap or a kit map" },
+    { path = "std::collections::HashSet", reason = "the default hasher gives no fixed order: use BTreeSet or a kit set" },
+    { path = "f32", reason = "no floating point: use kit money for amounts and rates" },
+    { path = "f64", reason = "no floating point: use kit money for amounts and rates" },
+]
