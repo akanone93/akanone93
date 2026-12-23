@@ -380,6 +380,24 @@ const (
 	USSDSettingsSet Action = "ussd.settings_set"
 )
 
+// The actions of server runtimes and of the keys they are given (USSD-031 to
+// USSD-033, ADR-0125). The first four are in the installation's own chain, the
+// others in the chain of the organisation whose key it is.
+const (
+	// RuntimeEnrolled, RuntimeScopesSet, RuntimeRotated and RuntimeRevoked: an
+	// installation administrator enrolled a server runtime, changed what it
+	// may serve, gave it new keys, or revoked it for good.
+	RuntimeEnrolled  Action = "ussd.runtime_enrolled"
+	RuntimeScopesSet Action = "ussd.runtime_scopes_set"
+	RuntimeRotated   Action = "ussd.runtime_rotated"
+	RuntimeRevoked   Action = "ussd.runtime_revoked"
+	// ChannelKeysDelivered: a runtime was given a text-channel key of an app.
+	// One entry a day for each runtime and key at most.
+	ChannelKeysDelivered Action = "ussd.channel_keys_delivered"
+	// ChannelKeyRotated: an app's text channels got a new current key.
+	ChannelKeyRotated Action = "ussd.channel_key_rotated"
+)
+
 // The actions of dev sessions (DEV-002, DEV-003, ADR-0087).
 const (
 	// DevSessionCreated: a dev session was opened for a non-production
@@ -566,6 +584,7 @@ var actions = sorted(
 	ShortCodeRegistered, ShortCodeReleased, ShortCodeProofStarted, ShortCodeConfirmed, ShortCodeProven,
 	ShortCodeApproved, ShortCodeRefused,
 	ShortCodeRoutesSet, USSDSettingsSet,
+	RuntimeEnrolled, RuntimeScopesSet, RuntimeRotated, RuntimeRevoked, ChannelKeysDelivered, ChannelKeyRotated,
 	DevSessionCreated, DevSessionPaired, DevSessionEnded, DevSessionCommandSent, DevSessionPatched,
 	DevSessionJoined, DevPhoneSignedIn, DevPhoneRevoked,
 	LibraryItemCreated, LibraryVersionAdded, LibraryVisibilitySet, LibraryVersionAdopted,
