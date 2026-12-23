@@ -12,6 +12,7 @@
 import type { ColorRole } from "../material-color/scheme.ts";
 import { barPainters, barSurface } from "./bars.ts";
 import { CHIP_TYPES, chipBoxes, chipDelete, chipMarks, tinted } from "./chips.ts";
+import { COMMERCE_TYPES, commercePaint } from "./commerce.ts";
 import { buttonGlyph, controlForeground, controlPainters, disabledControl } from "./controls.ts";
 import { cupertinoForeground, cupertinoPainterOf, cupertinoPainters } from "./cupertino.ts";
 import {
@@ -821,6 +822,7 @@ function ownPaintOf(node: PaintNode, r: Rect, theme: PaintTheme, rects: Readonly
   const control = controlPainters.get(type);
   return (
     partsPaintOf(node, r, theme, rects) ??
+    commercePaint(node, r, theme) ??
     tilePaint(node, r, theme, rects.get(`${node.id}#control`)) ??
     chipPaint(node, r, theme, rects) ??
     (surface === undefined ? undefined : { boxes: surface }) ??
@@ -844,6 +846,7 @@ function paintsItself(type: string): boolean {
     barPainters.has(type) ||
     BAR_SURFACES.has(type) ||
     cupertinoPainters.has(type) ||
+    COMMERCE_TYPES.has(type) ||
     MEDIA_TYPES.has(type)
   );
 }

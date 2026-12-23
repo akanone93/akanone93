@@ -155,6 +155,13 @@ const onWidget: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     tooltip: "seen only on a long press or hover",
     deleteButtonTooltipMessage: "seen only on a long press or hover",
   },
+  QuantityStepper: {
+    step: "how far a tap moves the quantity",
+    decreaseLabel: "read by assistive technology, or seen on a long press",
+    increaseLabel: "read by assistive technology, or seen on a long press",
+  },
+  RatingBar: { ofLabel: "read by assistive technology only" },
+  RatingInput: { starLabel: "read by assistive technology only" },
   RadioListTile: { toggleable: "what a tap on the selected radio does" },
   // Flutter's default (2023) progress indicators take these and draw nothing for them.
   CircularProgressIndicator: { trackGap: "Flutter draws the gap only on its 2024 indicator" },
