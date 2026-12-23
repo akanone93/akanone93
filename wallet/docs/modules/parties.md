@@ -470,7 +470,7 @@ stateDiagram-v2
 | `party.ListRelations` | `system`, `customer`, `business`, `agent`, `staff` | Relations | `session`, `permission` |
 | `party.CheckRight` | `system` | Whether a party may act for another | `none` |
 | `party.SetOwnership`, `party.PutNominee` | `system`, `customer`, `staff` | Owners and nominees | `approve`, `permission` |
-| `party.SetLevel` | `system` | Level; only `onboarding` | `none` |
+| `party.SetLevel` | `system` (`onboarding`) | Level | `none` |
 | `party.SetStatus` | `system`, `staff` | State | `permission+reason`, `four-eyes+reason` for everything except a restriction |
 | `party.Merge`, `party.DecideDuplicate` | `staff` | Duplicates | `four-eyes+reason` |
 | `party.MatchContacts` | `customer` | Which contacts are customers | `session` |
@@ -492,7 +492,7 @@ stateDiagram-v2
 | `party.relationAdded`, `party.relationEnded` | A relation became active or ended | Relation ID, kind, the two IDs, reason code |
 | `party.statusChanged` | State of a party or relation changed | ID, old and new state, reason code |
 | `party.levelChanged` | Level changed | Party ID, old and new level |
-| `party.guardianshipEnding` | Notice before majority | Relation ID, ward ID, date |
+| `party.guardianshipEnding` | Notice before majority | Relation ID, ward ID. The receiver asks for the day, because it gives away the date of birth |
 | `party.documentExpiring`, `party.documentExpired` | Before expiry; after the grace period | Party ID, document type code |
 | `party.merged` | Two parties became one | Alias ID, surviving ID |
 | `party.erased` | Data key destroyed | Party ID |

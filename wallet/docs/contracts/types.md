@@ -117,6 +117,15 @@ A reader accepts objects that it does not know, refuses a wrong length, a second
 - Answer: entries, `next_page_token` (empty at the end), and `as_of`, the time to which the data is complete.
 - Totals are returned only by operations made for totals. A list never counts all matches.
 
+### 5.1 Files
+
+A file is handed over in parts by the operation that takes it, called once for each part with the same idempotency key.
+
+- Each part has a `position`, beginning with 0, and at most 1 MiB. The first also names kind, media type, whole size and SHA-256 of the file.
+- A part that was received before is confirmed again and not stored twice. Parts may arrive in any order.
+- The operation takes effect with the last missing part. If size or SHA-256 differ, or if a part is missing after 24 h, then the file is refused and its parts are deleted.
+- Until it is scanned, a file lies in quarantine (`ARC-089`, `SCR-060`), and no other operation gives it out.
+
 ## 6. Repeats and concurrent changes
 
 - An operation that changes state requires the header `Idempotency-Key`: a UUID made by the caller for one intention of a person.

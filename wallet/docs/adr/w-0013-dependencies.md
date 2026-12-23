@@ -26,6 +26,7 @@ The platform allows only listed dependencies ([dependencies](../../../docs/engin
 | `object_store` | 0.14 | MIT or Apache-2.0 | Object storage |
 | `serde`, `serde_json`, `jsonschema`, `quick-xml`, `csv` | 1.0, 1.0, 0.67, 0.43, 1.4 | MIT or Apache-2.0 | Formats |
 | `uuid`, `jiff`, `icu` | 1.29, 1.1, 2.4 | MIT or Apache-2.0, MIT, Unicode-3.0 | IDs, time zones, calendars and texts of people |
+| `icu_normalizer` | Set by the safety check | Unicode-3.0 | One stored form (NFC) of names with several marks on a letter, in `proofs` |
 | `thiserror`, `arc-swap` | 2.0, 1.9 | MIT or Apache-2.0 | Error types; exchange of configuration while running |
 | `rustix`, `landlock`, `seccompiler`, `caps` | 1.1, 0.4, 0.5, 0.5 | MIT or Apache-2.0 | Giving up abilities at start (`ARC-081`) |
 | `tracing`, `tracing-opentelemetry`, `opentelemetry`, `opentelemetry-otlp`, `prometheus-client` | 0.1, 0.34, 0.33, 0.33, 0.26 | MIT, Apache-2.0 | Diagnosis |
@@ -62,7 +63,7 @@ The app adds no package at all: storage, keys and sealing are functions of the p
 
 | Program | May use |
 |---|---|
-| `proofs` | `aws-lc-rs`, `ciborium`, `zeroize`, `subtle` |
+| `proofs` | `aws-lc-rs`, `ciborium`, `zeroize`, `subtle`, `icu_normalizer` |
 | `wallet-guard`, `wallet-pin`, `wallet-tap` | `proofs`; from §1 the rows for run time, HTTP, interfaces, TLS, key devices, secrets, identity, database, giving up abilities; no other library |
 | `wallet-watch` | As the guard, and `object_store`, `serde_json`, `quick-xml` |
 
