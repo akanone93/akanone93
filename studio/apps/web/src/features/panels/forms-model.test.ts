@@ -9,6 +9,7 @@ import {
   addValidatorRecipe,
   bindFieldRecipe,
   boundField,
+  FIELD_TYPES,
   formState,
   formsOf,
   ibanValid,
@@ -115,5 +116,33 @@ describe("PC-26 forms at design time [STA-020]", () => {
     });
     expect(JSON.stringify(tf["events"])).toContain("page.signup.touched.name");
     expect(boundField(tf)).toEqual({ form: "signup", field: "name" });
+  });
+
+  test("every input binds with its own property and event [STU-065]", () => {
+    const bind = (type: string): Record<string, unknown> => {
+      const root: Record<string, unknown> = { id: "in", type };
+      bindFieldRecipe("in", "signup", "x")(root);
+      expect(boundField(root)).toEqual({ form: "signup", field: "x" });
+      return root;
+    };
+    const write = (value: string) => ({
+      steps: [{ id: "write", action: "setState", input: { path: "page.signup.values.x", value: { $expr: value } } }],
+    });
+    const read = { $expr: "page.signup.values.x" };
+    expect(FIELD_TYPES).toContain("money?");
+    for (const type of ["PhoneInput", "IbanInput", "AmountInput", "SecureTextField", "SwitchListTile"]) {
+      expect(bind(type)).toEqual({ id: "in", type, props: { value: read }, events: { onChanged: write("event") } });
+    }
+    for (const type of ["Radio", "RadioListTile"]) {
+      const node = bind(type);
+      expect(node["props"]).toEqual({ groupValue: read });
+      expect(node["events"]).toEqual({ onChanged: write('event ?? ""') });
+    }
+    for (const type of ["Checkbox", "CheckboxListTile"]) {
+      expect(bind(type)["events"]).toEqual({ onChanged: write("event ?? false") });
+    }
+    for (const type of ["CountryPicker", "CurrencyPicker"]) {
+      expect(bind(type)).toEqual({ id: "in", type, props: { value: read }, events: { onSelected: write("event") } });
+    }
   });
 });
