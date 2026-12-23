@@ -36,7 +36,8 @@ CONSTANTS
   Fenced,          \* MOV-060: a task without its claim cannot store
   OneTransaction,  \* MOV-015, MOV-021: journal, hold and state together
   SilenceIsOpen,   \* MOV-023: no clear answer is not a failure
-  NeverSentAgain,  \* MOV-023: an unknown request is only enquired
+  NeverSentAgain,  \* MOV-023: an unknown request is only enquired, and never
+                   \* sent by another route
   WindowInProof,   \* "not known" is no proof before not_after has passed
   WaitFromWindow   \* the waiting time counts from not_after, not from the
                    \* stored attempt; see "Open points" in the README
@@ -71,13 +72,13 @@ VARIABLES
   \* Database of the engine, for each movement
   keyOf, kind, st, passed, hold, journals, claim, lastSent, queue, exception,
   \* Guard, gate and network, for each movement
-  guard, atGate, flight, net, contradicted, signedNo, age,
+  guard, atGate, flight, net, paid, contradicted, signedNo, age,
   \* Memory of each instance, and the budget of faults
   task, crashes, pauses
 
 row     == <<keyOf, kind, st, passed, hold, journals, claim, lastSent, queue,
              exception>>
-outside == <<guard, atGate, flight, net, contradicted, signedNo, age>>
+outside == <<guard, atGate, flight, net, paid, contradicted, signedNo, age>>
 budget  == <<crashes, pauses>>
 vars    == <<row, outside, task, budget>>
 
@@ -98,6 +99,7 @@ TypeOK ==
   /\ atGate       \in [Movements -> BOOLEAN]
   /\ flight       \in [Movements -> Ages \cup {None}]
   /\ net          \in [Movements -> {"none", "accepted", "executed", "refused"}]
+  /\ paid         \in [Movements -> 0..2]
   /\ contradicted \in [Movements -> BOOLEAN]
   /\ signedNo     \in [Movements -> BOOLEAN]
   /\ age          \in [Movements -> Ages]
@@ -123,6 +125,7 @@ Init ==
   /\ atGate       = [m \in Movements |-> FALSE]
   /\ flight       = [m \in Movements |-> None]
   /\ net          = [m \in Movements |-> "none"]
+  /\ paid         = [m \in Movements |-> 0]
   /\ contradicted = [m \in Movements |-> FALSE]
   /\ signedNo     = [m \in Movements |-> FALSE]
   /\ age          = [m \in Movements |-> 0]
@@ -245,7 +248,7 @@ AskGuard(e, m) ==
        /\ guard[m] \in {"none", a}
        /\ guard' = [guard EXCEPT ![m] = a]
        /\ Goto(e, a)
-  /\ UNCHANGED <<row, atGate, flight, net, contradicted, signedNo, age, budget>>
+  /\ UNCHANGED <<row, atGate, flight, net, paid, contradicted, signedNo, age, budget>>
 
 \* MOV-112, and MOV-113 when not_after passes while the exit is closed.
 NotSent(e, m) ==
@@ -270,21 +273,22 @@ Send(e, m) ==
   /\ task[e].pc = "send"
   /\ atGate' = [atGate EXCEPT ![m] = TRUE]
   /\ Goto(e, "start")
-  /\ UNCHANGED <<row, guard, flight, net, contradicted, signedNo, age, budget>>
+  /\ UNCHANGED <<row, guard, flight, net, paid, contradicted, signedNo, age, budget>>
 
 \* Only with the mistake NeverSentAgain = FALSE.
 SendAgain(e, m) ==
   /\ ~NeverSentAgain
   /\ task[e].pc = "start" /\ st[m] \in {"dispatched", "pending"}
   /\ atGate' = [atGate EXCEPT ![m] = TRUE]
-  /\ UNCHANGED <<row, guard, flight, net, contradicted, signedNo, age, task,
+  /\ UNCHANGED <<row, guard, flight, net, paid, contradicted, signedNo, age, task,
                  budget>>
 
-\* When "not known" is proof (contracts/connectors.md §6 rule 5).
+\* When "not known" is proof (contracts/connectors.md §6 rule 5). The time after
+\* ELSE is counted generously, so that no refusal comes from its rounding.
 WaitOver(m) ==
   IF WaitFromWindow
   THEN age[m] >= SendWindow + NotFoundAfter
-  ELSE /\ age[m] >= lastSent[m] + NotFoundAfter
+  ELSE /\ age[m] > lastSent[m] + NotFoundAfter
        /\ WindowInProof => age[m] >= SendWindow
 
 Answer(m) == CASE net[m] = "none" -> IF WaitOver(m) THEN "absent" ELSE "unknown"
@@ -297,7 +301,7 @@ Enquire(e, m, answers) ==
   /\ \E a \in answers :
        /\ task' = [task EXCEPT ![e].pc = "answer", ![e].ans = a]
        /\ signedNo' = [signedNo EXCEPT ![m] = @ \/ a \in {"refused", "absent"}]
-  /\ UNCHANGED <<row, guard, atGate, flight, net, contradicted, age, budget>>
+  /\ UNCHANGED <<row, guard, atGate, flight, net, paid, contradicted, age, budget>>
 
 \* MOV-021 and MOV-022: what a clear answer does to an open movement.
 Settle(m, answer) ==
@@ -355,7 +359,7 @@ Callback(m) ==
   /\ claim' = [claim EXCEPT ![m] = None]
   /\ queue' = [queue EXCEPT ![m] = FALSE]
   /\ UNCHANGED <<keyOf, kind, passed, lastSent, exception, guard, atGate, flight,
-                 net, contradicted, age, task, budget>>
+                 net, paid, contradicted, age, task, budget>>
 
 Conflict(m) == \/ st[m] = "failed" /\ net[m] = "executed"
                \/ st[m] = "completed" /\ net[m] = "refused"
@@ -382,19 +386,27 @@ Gate(m) ==
   /\ atGate' = [atGate EXCEPT ![m] = FALSE]
   /\ flight' = IF age[m] < SendWindow /\ flight[m] = None
                THEN [flight EXCEPT ![m] = age[m] + NetDelay] ELSE flight
-  /\ UNCHANGED <<row, guard, net, contradicted, signedNo, age, task, budget>>
+  /\ UNCHANGED <<row, guard, net, paid, contradicted, signedNo, age, task,
+                 budget>>
 
-\* The request is lost, or acts once for its key.
+\* How often the money has moved outside.
+Pay(m, n) == paid' = [paid EXCEPT ![m] = IF n = "executed" /\ @ < 2 THEN @ + 1 ELSE @]
+
+\* The request is lost, or acts once for its key. Another route does not know
+\* what the first one has done.
 Arrive(m) ==
   /\ flight[m] # None
   /\ flight' = [flight EXCEPT ![m] = None]
-  /\ \E n \in {"none", "accepted", "executed", "refused"} :
-       net' = [net EXCEPT ![m] = IF @ = "none" THEN n ELSE @]
+  /\ \/ UNCHANGED <<net, paid>>
+     \/ /\ net[m] = "none" \/ ~NeverSentAgain
+        /\ \E n \in {"accepted", "executed", "refused"} :
+             net' = [net EXCEPT ![m] = n] /\ Pay(m, n)
   /\ UNCHANGED <<row, guard, atGate, contradicted, signedNo, age, task, budget>>
 
 Conclude(m) ==
   /\ net[m] = "accepted"
-  /\ \E n \in {"executed", "refused"} : net' = [net EXCEPT ![m] = n]
+  /\ \E n \in {"executed", "refused"} :
+       net' = [net EXCEPT ![m] = n] /\ Pay(m, n)
   /\ UNCHANGED <<row, guard, atGate, flight, contradicted, signedNo, age, task,
                  budget>>
 
@@ -405,7 +417,7 @@ Contradict(m) ==
      \/ net[m] = "executed" /\ net' = [net EXCEPT ![m] = "refused"]
      \/ net[m] = "none" /\ signedNo[m] /\ net' = [net EXCEPT ![m] = "executed"]
   /\ contradicted' = [contradicted EXCEPT ![m] = TRUE]
-  /\ UNCHANGED <<row, guard, atGate, flight, signedNo, age, task, budget>>
+  /\ UNCHANGED <<row, guard, atGate, flight, paid, signedNo, age, task, budget>>
 
 \* Time cannot pass the moment at which a request must have had its effect.
 Tick(m) ==
@@ -413,7 +425,7 @@ Tick(m) ==
   /\ age[m] < MaxAge
   /\ flight[m] # None => age[m] < flight[m]
   /\ age' = [age EXCEPT ![m] = @ + 1]
-  /\ UNCHANGED <<row, guard, atGate, flight, net, contradicted, signedNo, task,
+  /\ UNCHANGED <<row, guard, atGate, flight, net, paid, contradicted, signedNo, task,
                  budget>>
 
 -----------------------------------------------------------------------------
@@ -473,6 +485,9 @@ ProofBeforeRelease ==
 Covered ==
   \A m \in Movements :
     (net[m] = "executed" /\ ~contradicted[m]) => hold[m] \in {"active", "captured"}
+
+\* MOV-023: the money moves outside once at most.
+PaidOnce == \A m \in Movements : paid[m] <= 1
 
 \* MOV-020, MOV-111: nothing goes out that is not stored and permitted.
 StoredBeforeSent ==
