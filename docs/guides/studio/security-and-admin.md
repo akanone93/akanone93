@@ -59,7 +59,8 @@ page and action needs the matching permission; Studio says so when you lack it.
 **Environment** at the top right. The address keeps the choice.
 
 - **Devices** (under *Security*) lists registered devices with platform, app build, assurance and
-  last attestation. Open one for its key storage, key thumbprint and attestation provider, and
+  last attestation. Open one for its installed release, key storage, key thumbprint, attestation provider and, once
+  revoked, the time, and
   choose **Revoke device**: it loses access at once and the reason is kept in the audit log
   ([Device revocation](../../runbooks/device-revocation.md)).
 - **Security profile** shows the profile (*Standard*, *Strict* or *Maximum*) and every setting in

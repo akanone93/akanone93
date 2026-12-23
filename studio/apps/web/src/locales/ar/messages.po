@@ -832,6 +832,12 @@ msgstr "{kind, select, roundedRectangle {مستطيل مستدير الزواي�
 msgid "motion.reduceKind"
 msgstr "{kind, select, skip {تخطٍّ} shorten {تقصير} ignore {التشغيل كما هو} other {افتراضي}}"
 
+#. Where a device keeps its private key. StrongBox and Secure Enclave are product names.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.keyStorageOf"
+msgstr "{kind, select, software {برمجي، يستطيع التطبيق قراءته} tee {بيئة تنفيذ موثوقة (TEE)} strongbox {عنصر الأمان StrongBox} secureEnclave {Secure Enclave} other {غير معروف}}"
+
 #. The kind of an audit export destination; the protocol names stay as they are.
 #. js-lingui-explicit-id
 #: apps/web/src/features/admin/admin.messages.ts
@@ -4177,12 +4183,6 @@ msgstr "اسم العلامة"
 #: apps/web/src/features/design/design.messages.ts
 msgid "design.brandsHeading"
 msgstr "طبقات العلامة"
-
-#. Title of the dialog asking why emergency access is used.
-#. js-lingui-explicit-id
-#: apps/web/src/components/dialogs/dialogs.messages.ts
-msgid "dialog.justification.title"
-msgstr "مبرر الوصول الطارئ"
 
 #. js-lingui-explicit-id
 #: apps/web/src/features/notifications/notification-kinds.ts
@@ -10558,6 +10558,12 @@ msgstr "سلسلة تدقيق التثبيت"
 msgid "installation.healthTitle"
 msgstr "صحة التثبيت"
 
+#. Label of the number of the release a device runs.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.installedRelease"
+msgstr "الإصدار المثبّت"
+
 #. Heading: the selected widget is an instance of this component.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/instance-card.messages.ts
@@ -14122,6 +14128,12 @@ msgstr "العقد في الصفحة"
 #: apps/web/src/features/experiments/experiments.messages.ts
 msgid "experiments.noUserAttributes"
 msgstr "لا شيء"
+
+#. Shown for a device that has no release installed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.noRelease"
+msgstr "لا يوجد"
 
 #. Shown for a setting that has no value.
 #. js-lingui-explicit-id
@@ -18231,6 +18243,12 @@ msgstr "ملغى"
 #: apps/web/src/features/admin/admin.messages.ts
 msgid "admin.stateRevoked"
 msgstr "ملغى"
+
+#. Label of the time a device was revoked.
+#. js-lingui-explicit-id
+#: apps/web/src/features/security/security.messages.ts
+msgid "security.revokedAt"
+msgstr "أُلغي في"
 
 #. Edge inset on the right.
 #. js-lingui-explicit-id

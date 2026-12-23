@@ -45,6 +45,7 @@ import {
   IdentityService,
   InboxItemSchema,
   InstallationService,
+  KeyStorage,
   KillSwitchScope,
   LanguageServerService,
   LicenseService,
@@ -98,7 +99,15 @@ export const orgNew = "0192f000-0000-7000-8000-0000000000c0";
 
 /** The Devices and security area (STU-115): what the device, security and manifest RPCs return, and what they receive. */
 export interface SecurityData {
-  devices?: { id: string; platform: string; hostBuild: string; assuranceLevel: string; revoked?: boolean }[];
+  devices?: {
+    id: string;
+    platform: string;
+    hostBuild: string;
+    assuranceLevel: string;
+    revoked?: boolean;
+    keyStorage?: KeyStorage;
+    installedSequence?: bigint;
+  }[];
   profile?: string;
   version?: number;
   settings?: Record<string, unknown>;
@@ -1625,6 +1634,8 @@ function securityServices(
       platform: d.platform,
       hostBuild: d.hostBuild,
       assuranceLevel: d.assuranceLevel,
+      keyStorage: d.keyStorage ?? KeyStorage.UNSPECIFIED,
+      installedSequence: d.installedSequence ?? 0n,
       ...(d.revoked === true && { revokedAt: { seconds: 1n, nanos: 0 } }),
     });
   service(DeviceService, {

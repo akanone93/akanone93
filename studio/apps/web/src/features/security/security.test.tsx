@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { afterEach, describe, expect, mock, test } from "bun:test";
+import { KeyStorage } from "@plux/api";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { orgA, renderApp, type Upstream } from "../../test-harness.tsx";
 
@@ -99,9 +100,30 @@ describe("[STU-115] devices", () => {
     const revoked: { deviceId: string; reason: string }[] = [];
     open("/devices/dev-1", { security: { devices, revoked } });
     fireEvent.click(await screen.findByRole("button", { name: "Revoke device" }));
+    expect(await screen.findByRole("dialog", { name: "Revoke device" })).toBeTruthy();
     fireEvent.change(await screen.findByRole("textbox"), { target: { value: "Lost phone, reported by the owner" } });
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(revoked).toEqual([{ deviceId: "dev-1", reason: "Lost phone, reported by the owner" }]));
+  });
+
+  test("A32 shows where the key is kept, the installed release and when the device was revoked [SEC-002]", async () => {
+    const device = { platform: "android", hostBuild: "1.2.0", assuranceLevel: "AL2" };
+    const value = (label: string) => screen.getByText(label, { selector: "dt" }).nextSibling?.textContent;
+    const shown: NonNullable<Upstream["security"]>["devices"] = [
+      { ...device, id: "dev-1", keyStorage: KeyStorage.STRONGBOX, installedSequence: 7n },
+      { ...device, id: "dev-2", keyStorage: KeyStorage.SECURE_ENCLAVE, revoked: true },
+    ];
+    open("/devices/dev-1", { security: { devices: shown } });
+    await screen.findByText("Key storage");
+    expect(value("Key storage")).toBe("StrongBox secure element");
+    expect(value("Installed release")).toBe("7");
+    expect(screen.queryByText("Revoked on") === null).toBe(true);
+    cleanup();
+    open("/devices/dev-2", { security: { devices: shown } });
+    await screen.findByText("Key storage");
+    expect(value("Key storage")).toBe("Secure Enclave");
+    expect(value("Installed release")).toBe("None");
+    expect(value("Revoked on")).toBe(new Date(1000).toLocaleString());
   });
 
   test("A32 disables revoking without app.manage", async () => {
