@@ -357,7 +357,8 @@ out. The canvas works out comparisons (`page.count > 0`, `params.tab == "paid"`)
 out, and only what it cannot draws the first branch and keeps the widget. Select a widget to edit its **Visible when** under **Conditions**, see what it is now
 (**Now true**, **Now false**, or **Only the device can work this out**), and pick what the canvas draws — **From
 data**, a branch, **Shown** or **Hidden** — to design a branch the data does not show. A page's forms are edited under **Page › Forms**: **Add a form**, name it
-(bindings read it as `page.<form>`), and give it fields — a name, a type, an initial value and checks (**Required**,
+(bindings read it as `page.<form>`), and give it fields — a name, a type (built in, or one the
+plugin or the app declares), an initial value and checks (**Required**,
 **Length**, **Range**, **Pattern**, **Email**, **Phone**, **IBAN**, **Date range**, **Decimals**, **Custom rule**,
 **Server check**), each with its options and message. Select a text field, a checkbox, a switch or a slider and pick
 a field under **Form field** to bind it in one step: its value reads the field, a change writes it, leaving it marks it
