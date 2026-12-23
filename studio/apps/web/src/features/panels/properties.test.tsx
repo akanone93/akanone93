@@ -219,6 +219,33 @@ describe("[STU-121] panels: editors", () => {
     }
   });
 
+  test("a range and an amount can be bound as a whole, a layout value such as a size cannot ([STU-062])", () => {
+    const shown = (type: string, value: unknown) =>
+      render(
+        <BoundValueEditor
+          type={type}
+          name="values"
+          value={value}
+          mixed={false}
+          unit=""
+          readOnly={false}
+          sources={{ tokens: [], keys: [], check: undefined }}
+          m={m}
+          onChange={() => undefined}
+          onEnd={() => undefined}
+        />,
+      );
+    for (const type of ["RangeValues", "money?"]) {
+      shown(type, { $expr: "plugin.chosen" });
+      expect((screen.getByLabelText("values: PXL expression") as HTMLInputElement).value).toBe("plugin.chosen");
+      cleanup();
+      shown(type, undefined);
+      expect(document.querySelector('button.prop-mode[data-mode="literal"]')).not.toBeNull();
+      cleanup();
+    }
+    expect(shown("Size", undefined).container.firstElementChild?.className).not.toContain("prop-text");
+  });
+
   test("a PXL expression opens the inline editor with the language service and reports its edits", async () => {
     const backend: PxlBackend = { pxl: async () => ({ type: "int", diagnostics: [] }) };
     const changes = editor({

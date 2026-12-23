@@ -661,15 +661,22 @@ function CurvePropEditor(p: EditorProps) {
   );
 }
 
+/** The object types an app keeps in its state and hands to a widget whole, such as the ends of a range slider. */
+const WHOLE_VALUES: ReadonlySet<string> = new Set(["LatLng", "RangeLabels", "RangeValues", "money"]);
+
+/** Whether a property of `type` can be given by one PXL expression beside its own editor. */
+const takesExpression = (type: string): boolean =>
+  ["number", "int", "bool", "enum", "list"].includes(editorKind(type, enumNames)) ||
+  WHOLE_VALUES.has(type.replace(/\?$/, ""));
+
 /**
  * A property's editor with the choice every text already has: a fixed value or a PXL expression (STU-062). Text and
  * colour editors handle expressions themselves.
  */
 export function BoundValueEditor(p: EditorProps) {
-  const kind = editorKind(p.type, enumNames);
   const b = bindingOf(p.value);
   const [forced, setForced] = useState<TextMode | null>(null);
-  if (!["number", "int", "bool", "enum", "list"].includes(kind) || (b !== null && b.kind !== "expr")) {
+  if (!takesExpression(p.type) || (b !== null && b.kind !== "expr")) {
     return <ValueEditor {...p} />;
   }
   const mode: TextMode = b === null ? "literal" : "expr";
