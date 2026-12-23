@@ -1,9 +1,9 @@
 # Plux — System Requirements Specification
 
 **Document ID:** `SRS-PLUX-001`
-**Version:** 1.35.0
+**Version:** 1.37.0
 **Status:** Draft — living document, revised as implementation proceeds
-**Date:** 2026-12-20
+**Date:** 2026-12-23
 **Applies to:** Plux Schema, Plux Compiler, Plux Server, Plux Functions, `plux_flutter` runtime, Plux Dev app, Plux Studio, Plux CLI, Plux AI
 
 > **Plux — Plugin Experience.** Build native Flutter screens visually, compile them into signed binary plugins, and ship them to every device in seconds — with high-assurance security, zero parse cost, and full control over who changes what.
@@ -226,7 +226,7 @@ Marketing schedules a campaign plugin to go live at 18:00 and expire at midnight
 
 - All components in §2.1, delivered in the phases of §5.
 - Android and iOS host applications built with Flutter, including Flutter modules embedded in native apps (add-to-app).
-- Self-hosted and air-gapped deployment (§27), and multi-tenant operation by one operator for many organisations (§26).
+- Self-hosted and air-gapped deployment (§27), and several isolated organisations on one installation (`SRV-022`, §26). Self-service multi-tenant operation is parked (§5.5).
 - No-code app generation: complete Flutter projects produced by Plux (§22.4).
 - The reference host apps *Plux Bank* and *Plux Express* and a public demonstration environment.
 
@@ -237,7 +237,7 @@ Marketing schedules a campaign plugin to go live at 18:00 and expire at midnight
 | Downloading or executing native code, Dart code or JavaScript on the device. | Store policies and security. Plux ships declarative data, PXL bytecode and, optionally, WebAssembly run by a sandboxed interpreter with no direct platform access (`SEC-054`). |
 | Changing an app's primary purpose after review. | Store policy. Plux documents responsible use and provides policy lints. |
 | Hosting end-user data (a backend-as-a-service). | Plux calls customers' own APIs and Functions. It is not a general database for app users. |
-| Real-time multi-user editing before Phase 14. | Exclusive per-plugin editing locks are used until then (`SRV-040`). |
+| Real-time multi-user editing. | Exclusive per-plugin editing locks are used (`SRV-040`). Co-editing is Phase 14, which is parked (§5.5). |
 | Lazy, per-plugin download on first navigation. | By design, **all plugins are synced at app start** so that any screen can reach any screen offline (`SYN-001`). |
 
 ---
@@ -307,6 +307,8 @@ Each requirement carries a phase tag `P0`–`P16` (§5) indicating when it becom
 | `DONE` | Implemented and verified by an automated test |
 | `WITHDRAWN` | No longer applicable; retained for traceability |
 
+**Parked phases.** A phase marked **to be reviewed** (§5.5) is parked. It is not part of the delivery plan and is not counted among the phases. Its requirements keep their identifier, phase tag, text and `Status`, and bind nothing until the maintainer reinstates the phase. Where another requirement, table or appendix names a parked phase or one of its requirements, that part binds nothing until then either.
+
 > **Maintenance note.** The `Status` column is the single source of truth for implementation progress and is updated in the same pull request that changes the code. No other document restates implementation status.
 
 ### 4.4 Priority
@@ -321,7 +323,7 @@ All requirement tables use the columns `ID | Phase | Priority | Requirement | St
 
 ## 5. Delivery Phases and Milestones
 
-Plux is delivered in seventeen phases. Each phase produces an **independently demonstrable, fully tested increment**; no phase leaves the system partially working. Core engine first, Studio last: the runtime, bundle format and security model are the foundations everything else depends on, and they are the hardest to change later.
+Plux is delivered in the phases of §5.1; parked phases are listed apart (§5.5). Each phase produces an **independently demonstrable, fully tested increment**; no phase leaves the system partially working. Core engine first, Studio last: the runtime, bundle format and security model are the foundations everything else depends on, and they are the hardest to change later.
 
 ```mermaid
 flowchart LR
@@ -335,11 +337,11 @@ flowchart LR
       P10[P10 Dev app + debugging] --> P11[P11 Studio] --> P12[P12 AI generation]
     end
     subgraph M4["M4 — Growth"]
-      P13[P13 Payments] --> P14[P14 Collaboration] --> P15[P15 Multi-tenant operation] --> P16[P16 Super-app + partner mini-apps]
+      P16[P16 Super-app + partner mini-apps]
     end
     P5 --> P6
     P9 --> P10
-    P12 --> P13
+    P12 --> P16
 ```
 
 ### 5.1 Phase definitions
@@ -359,9 +361,6 @@ flowchart LR
 | **P10** | **Dev app and live debugging** | The ten-minute quick start (`HST-034`, `DX-001`); Plux Dev app; QR pairing; live draft push with incremental compile; streaming of logs, action traces (process flow), state, network, function calls, sync and performance; on-device inspect mode; mocks and network simulation; `plux_devtools` for developers' own host apps (debug builds only). | Edit-to-device latency target met; a Studio-less developer can debug a flow using the CLI viewer; devtools proven absent from release builds. |
 | **P11** | **Plux Studio** | Studio shell, design system and themes; **Plux Canvas** (WebGL design surface with a Flutter-compatible layout engine and conformance suite); apps grid; plugin graph with bundled arrows; plugin canvas with ghost screens; no-code project generation and shell-update detection; screen editor with panels, full-screen overlays and bottom drawer; multi-device frames; components and templates; release, approval, experiment, function, localisation, design system, data, analytics, device and admin screens. | A complete app is built in Studio alone, previewed on a paired device, approved and released; Studio performance targets met. |
 | **P12** | **AI generation** | Provider-agnostic AI adapter with structured JSON output; prompt → page/plugin/flow; screenshot → page; edit selection; actions, translations, mock data and function scaffolds; review-before-apply; evaluation suite; MCP server. | ≥ 95% of the evaluation prompts produce schema-valid, publishable output with a supported free provider. **Plux 1.0 is tagged at the end of P12.** |
-| **P13** | **Payments** | Payment action and server-side provider interface; adapters for Telebirr, Chapa, M-Pesa and Stripe; SCA transaction signing; webhooks; reconciliation. | Sandbox payments complete end to end for every adapter with SCA; PCI DSS scope stays at SAQ A. |
-| **P14** | **Collaboration** | Real-time co-editing (CRDT), presence, comments, mentions, notifications. | Two editors edit one plugin concurrently without data loss; validation remains authoritative on the server. |
-| **P15** | **Multi-tenant operation** | Strict tenant isolation, per-tenant keys, quotas, usage metering interfaces, self-service organisation creation, public template gallery, status endpoint. | A new organisation is created and ships a plugin on a shared installation without operator involvement; isolation tests pass. |
 | **P16** | **Super-app and partner mini-apps** | Mini-app mode: one host binary runs several Plux apps and web-based mini-apps, each isolated with its own bundles, state, storage, theme and host-approved capabilities, deeply integrated with the host's plugin system. Partner organisations are invited as accounts with a detailed permission model, build and maintain their own (native-widget or web-based) mini-apps, submit them for the host's review, and publish into the super-app only after the host approves. | A partner organisation builds, submits and, after the host's review, publishes a mini-app into a host super-app, isolated from the host's and other mini-apps' state, storage and events. |
 
 ### 5.2 Milestones
@@ -371,7 +370,7 @@ flowchart LR
 | **M1 — Engine** | P0–P5 | JSON → signed binary → device rendering with navigation, actions, state, data and animations. The core technical claim. |
 | **M2 — High-assurance** | P6–P9 | Security, compute, localisation and governance sufficient for a pilot in a regulated industry. |
 | **M3 — Plux 1.0** | P10–P12 | The complete developer product: live device debugging, Studio and AI. |
-| **M4 — Growth** | P13–P16 | Payments, collaboration, multi-tenant operation and the super-app with partner mini-apps. |
+| **M4 — Growth** | P16 | The super-app with partner mini-apps. |
 
 ### 5.3 Definition of Done for a phase
 
@@ -398,6 +397,18 @@ The rules below take effect with the first release, 0.0.1. Until then the bundle
 > **SRV-000** `P2` **MUST** — The public API contract under `proto/plux/v1/` **MUST** be checked with `buf breaking` against the last release from 0.0.1 on; breaking changes require a new API version package (`v2`) and a deprecation period of at least two minor releases.
 
 Rationale: an app installed from the store today must keep working, unmodified, against every future Plux server and every future bundle — or refuse cleanly and keep running its last good release. This is what makes over-the-air UI safe for regulated industries.
+
+### 5.5 Parked phases — to be reviewed
+
+The maintainer parked these phases on 2026-12-23 (ADR-0132): the product has outgrown them as they were planned. The rules for parked phases are in §4.3. They keep their numbers, which are not reused. Reinstating one starts with a review of its scope and requirements, and needs a new ADR.
+
+| Phase | Theme | Deliverables as planned | Exit criteria as planned |
+|---|---|---|---|
+| **P13** | **Payments** | Payment action and server-side provider interface; adapters for Telebirr, Chapa, M-Pesa and Stripe; SCA transaction signing; webhooks; reconciliation. | Sandbox payments complete end to end for every adapter with SCA; PCI DSS scope stays at SAQ A. |
+| **P14** | **Collaboration** | Real-time co-editing (CRDT), presence, comments, mentions, notifications. | Two editors edit one plugin concurrently without data loss; validation remains authoritative on the server. |
+| **P15** | **Multi-tenant operation** | Quotas, usage metering interfaces, self-service organisation creation, public template gallery, status endpoint. | A new organisation is created and ships a plugin on a shared installation without operator involvement. |
+
+Tenant isolation and per-tenant keys (`SAAS-001`) moved from P15 to P16, which needs them for partner organisations.
 
 ---
 
@@ -1901,7 +1912,9 @@ AI is a first-class authoring method in Plux 1.0. It is **provider-agnostic**, d
 
 ## 24. Payments
 
-Payments are the lowest-priority capability and build on the security foundations of §15.
+> **Parked — to be reviewed** (§5.5, ADR-0132). Nothing in this section is binding or scheduled.
+
+Payments build on the security foundations of §15.
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
@@ -1918,7 +1931,9 @@ Payments are the lowest-priority capability and build on the security foundation
 
 ## 25. Collaboration
 
-Until Phase 14, one person edits a plugin at a time (`SRV-040`). Phase 14 adds real-time co-editing.
+> **Parked — to be reviewed** (§5.5, ADR-0132). Nothing in this section is binding or scheduled.
+
+One person edits a plugin at a time (`SRV-040`). Phase 14 would add real-time co-editing.
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
@@ -1933,11 +1948,13 @@ Until Phase 14, one person edits a plugin at a time (`SRV-040`). Phase 14 adds r
 
 ## 26. Multi-tenant Operation
 
+> **Parked — to be reviewed** (§5.5, ADR-0132), except `SAAS-001`, which is part of P16.
+
 One Plux installation can serve many independent organisations — for example an internal platform team serving many business units, or an operator offering Plux as a service. This section covers the engineering required for that; commercial matters (pricing, billing, contracts) are outside the scope of this specification.
 
 | ID | Phase | Priority | Requirement | Status |
 |---|---|---|---|---|
-| `SAAS-001` | P15 | MUST | A multi-tenant installation **MUST** isolate organisations with row-level security, per-tenant encryption keys for secrets and confidential bundles, and per-tenant rate limits; isolation **MUST** be verified by automated cross-tenant access tests. | SPEC |
+| `SAAS-001` | P16 | MUST | A multi-tenant installation **MUST** isolate organisations with row-level security, per-tenant encryption keys for secrets and confidential bundles, and per-tenant rate limits; isolation **MUST** be verified by automated cross-tenant access tests. *Note: moved to P16, whose partner organisations need it (ADR-0132).* | SPEC |
 | `SAAS-002` | P15 | MUST | When enabled by the operator, users **MUST** be able to sign up, verify email, create an organisation and invite members without operator involvement. | SPEC |
 | `SAAS-003` | P15 | MUST | Operators **MUST** be able to assign limit profiles (§30.4) to organisations, covering apps, plugins, monthly active devices, function invocations, AI usage, storage and retention. | SPEC |
 | `SAAS-004` | P15 | — | Withdrawn: billing is a commercial concern outside this specification. | WITHDRAWN |
@@ -2154,6 +2171,7 @@ Significant decisions are recorded as ADRs in `docs/adr/` using MADR. These ADRs
 | 0070 | Golden tests: harness, canonical renderer, server baselines and the publish gate | P8 |
 | 0071 | Catalogue completion: the widget catch-up, widget packages and `catalogue-check` | P8 |
 | 0072 | P9 scope: Phase P16 for mini-apps; `SEC-191` to P12; `DX-005` and `DEP-060` withdrawn | P9 |
+| 0132 | Phases P13, P14 and P15 are parked, to be reviewed; `SAAS-001` to P16 | P11 |
 
 ---
 
@@ -3127,11 +3145,16 @@ Six requirements are `WITHDRAWN` (`RT-050`, `RT-051`, `SAAS-004`, `SAAS-009`, `D
 | P10 | Dev app and debugging | 18 | 3 | 0 | 21 |
 | P11 | Studio | 93 | 4 | 0 | 97 |
 | P12 | AI generation | 14 | 4 | 0 | 18 |
+| P16 | Super-app and partner mini-apps | 2 | 0 | 0 | 2 |
+| | **Total** | **614** | **26** | **1** | **641** |
+
+The parked phases (§5.5) are not in that total. Their 21 requirements are included in K.1:
+
+| Parked phase | Theme | MUST | SHOULD | MAY | Total |
+|---|---|---|---|---|---|
 | P13 | Payments | 8 | 0 | 0 | 8 |
 | P14 | Collaboration | 4 | 2 | 0 | 6 |
-| P15 | Multi-tenant operation | 6 | 1 | 1 | 8 |
-| P16 | Super-app and partner mini-apps | 1 | 0 | 0 | 1 |
-| | **Total** | **631** | **29** | **2** | **662** |
+| P15 | Multi-tenant operation | 5 | 1 | 1 | 7 |
 
 > **Note.** These tables are indicative; the authoritative counts are those produced by the traceability report (`QA-070`), which supersedes any hand-maintained figure here.
 
@@ -3144,10 +3167,11 @@ The distribution is deliberate. Phases P1–P3 carry the largest share of the en
 | Field | Value |
 |---|---|
 | Document ID | `SRS-PLUX-001` |
-| Version | 1.35.0 |
+| Version | 1.37.0 |
 | Status | Draft (living document) |
-| Date | 2026-12-20 |
-| Supersedes | 1.34.0 |
+| Date | 2026-12-23 |
+| Supersedes | 1.35.0 |
+| 1.37.0 | 2026-12-23 | Phases P13 (Payments), P14 (Collaboration) and P15 (Multi-tenant operation) are parked, to be reviewed (maintainer, 2026-12-23; ADR-0132): §5.5 (new) lists them, §4.3 says what parking means, and §5, §5.2, §24–§26 and Appendix K no longer count them. P16 follows P12, and `SAAS-001` moves from P15 to P16. No requirement is withdrawn. Version 1.36.0 is Phase P17 (USSD), prepared on its own branch. |
 | 1.35.0 | 2026-12-20 | `STU-117` (new): Studio lists, adds, edits and removes each environment's variables in a form, a name and a value per environment, validated as the server validates them; the JSON editor stays available (maintainer, 2026-12-18, build log row 501: an environment's variables could be edited only as JSON). |
 | 1.34.0 | 2026-12-16 | `AST-005` (new): video and audio are assets, and an asset may be delivered on demand — fetched from Plux storage when a widget first shows it, verified against its signed hash, kept — instead of with every sync; media widgets take `asset:<key>` (maintainer, 2026-12-16, build log rows 428 and 446; ADR-0122). |
 | 1.33.0 | 2026-12-16 | `NAV-013` (new): a page whose guards decided its entry in place runs them again when the sign-in state changes — a new auth delegate or user context, or `Plux.notifyAuthChanged()` — and shows what they decide then (maintainer, 2026-12-16, build log row 495: a shell tab that a guard had sent to sign-in kept the sign-in page after the user signed in). |
