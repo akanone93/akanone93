@@ -17,20 +17,7 @@
     "animateColor"
   ],
   "BottomAppBar": ["color", "elevation", "clipBehavior", "notchMargin", "surfaceTintColor", "shadowColor"],
-  "BottomNavigationBar": [
-    "items",
-    "currentIndex",
-    "elevation",
-    "type",
-    "backgroundColor",
-    "selectedItemColor",
-    "unselectedItemColor",
-    "iconSize",
-    "selectedFontSize",
-    "unselectedFontSize",
-    "showSelectedLabels",
-    "showUnselectedLabels"
-  ],
+  "BottomNavigationBar": [],
   "CupertinoNavigationBar": [
     "automaticallyImplyLeading",
     "automaticallyImplyMiddle",

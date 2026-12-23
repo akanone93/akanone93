@@ -67,3 +67,28 @@ describe("[STU-005] Material 3 bars as Flutter's defaults paint them", () => {
     expect(barSurface({ id: "x", type: "Text" }, r, theme)).toBeUndefined();
   });
 });
+
+describe("[STU-005] a BottomNavigationBar's items (E-A-n1-08)", () => {
+  const items = ["home", "star"].map((name) => ({ label: name, icon: { set: "material", name } }));
+  const painted = (props: Record<string, unknown>) =>
+    barPainters.get("BottomNavigationBar")?.(
+      { id: "bar", props: { items, ...props } },
+      { x: 0, y: 0, w: 360, h: 58 },
+      { scheme: colorSchemeFromSeed(0xff6750a4, false) },
+      () => undefined,
+    );
+
+  test("each item's icon over its label, the current one in the selected colour", () => {
+    const bar = painted({ currentIndex: 1, selectedItemColor: "#FF0000FF" });
+    expect(bar?.glyphs.map((g) => [g.name, g.x, g.y])).toEqual([
+      ["home", 78, 7],
+      ["star", 258, 7],
+    ]);
+    expect(bar?.texts.map((t) => [t.text, t.style.size])).toEqual([
+      ["home", 12],
+      ["star", 14],
+    ]);
+    expect(bar?.glyphs[1]?.color).toBe(0xff0000ff);
+    expect(bar?.boxes[0]?.shadows?.length).toBeGreaterThan(0);
+  });
+});

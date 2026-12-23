@@ -1300,6 +1300,8 @@ Widget _buildMaterial(Map<String, Object?> node, String phase, double t) {
         type: props['type'] == 'shifting'
             ? BottomNavigationBarType.shifting
             : BottomNavigationBarType.fixed,
+        iconSize: _optional(props['iconSize']) ?? 24,
+        selectedFontSize: _optional(props['selectedFontSize']) ?? 14,
         items: <BottomNavigationBarItem>[
           for (int i = 0; i < (props['items']! as num).toInt(); i++)
             BottomNavigationBarItem(

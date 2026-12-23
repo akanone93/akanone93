@@ -92,6 +92,14 @@ function badgeText(given: unknown, ctx: MaterialContext): TextStyle {
   return { ...under, ...ownFields(given, ctx) };
 }
 
+/** A tile is its icon and label box with the selected font size of padding around them, at least 56. */
+function bottomNavigationHeight(props: Record<string, unknown>): number {
+  const given = (name: string, fallback: number) =>
+    typeof props[name] === "number" ? (props[name] as number) : fallback;
+  const font = given("selectedFontSize", 14);
+  return Math.max(56, font + given("iconSize", 24) + Math.round((font * 10) / 7));
+}
+
 /** What a `Container` without a child holds: as much as it may take, unless its constraints are tight. */
 function emptyContainer(constraints: BoxConstraints): RenderBox | null {
   return constraints.isTight
@@ -137,8 +145,8 @@ export const leafBuilders: Readonly<Record<string, LeafBuilder>> = {
   // M3 `SearchBar`: 56 high, 360 to 800 wide, as wide as its parent allows.
   SearchBar: searchBar,
   SearchAnchor: searchBar,
-  // A `BottomNavigationBar` is 58 high: the bar's 56 and its 2-px border.
-  BottomNavigationBar: () => expanding("horizontal", 58),
+  // A `BottomNavigationBar` is as high as its tiles; `paint/bottom-nav.ts` draws them.
+  BottomNavigationBar: (node) => expanding("horizontal", bottomNavigationHeight(node.props)),
   // A slider is as wide as it may be and 48 high (its tap target).
   Slider: () => expanding("horizontal", kMinInteractiveDimension),
   RangeSlider: () => expanding("horizontal", kMinInteractiveDimension),
