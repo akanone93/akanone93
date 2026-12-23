@@ -173,8 +173,22 @@ function card(props: Obj, r: Rect, theme: PaintTheme): Painted {
   };
 }
 
-function scaffold(props: Obj, r: Rect, theme: PaintTheme): Painted {
-  return { boxes: [{ ...r, fill: resolveColor(props["backgroundColor"], theme) ?? roleColor(theme, "surface") }] };
+/** A scaffold's background, and its persistent footer's decoration: by default a divider at the footer's top. */
+function scaffold(props: Obj, r: Rect, theme: PaintTheme, part: (name: string) => Rect | undefined): Painted {
+  const at = part("footer");
+  const divider = { color: roleColor(theme, "outlineVariant"), width: 1 };
+  const footer: BoxPaint | undefined =
+    at === undefined
+      ? undefined
+      : props["persistentFooterDecoration"] === undefined
+        ? { ...at, border: { kind: "sides", top: divider } }
+        : decorationPaint(props["persistentFooterDecoration"], at, theme);
+  return {
+    boxes: [
+      { ...r, fill: resolveColor(props["backgroundColor"], theme) ?? roleColor(theme, "surface") },
+      ...(footer === undefined ? [] : [footer]),
+    ],
+  };
 }
 
 /** Material 3's divider: a line of `thickness` (1) in `outlineVariant`, centred in its height, with its indents. */

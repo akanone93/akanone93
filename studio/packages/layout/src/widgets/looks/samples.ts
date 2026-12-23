@@ -362,7 +362,8 @@ export function screenOf(d: Descriptor, base: Base, props: Props): WidgetNode {
     children: listSlot === undefined ? childrenOf(d) : [],
   };
   if (d.name === "Scaffold") {
-    return node;
+    const footer = { persistentFooterButtons: [text("f0"), text("f1")] } as unknown as Record<string, WidgetNode>;
+    return { ...node, slots: { ...node.slots, ...footer } };
   }
   const parent: WidgetNode = d.name.startsWith("Sliver")
     ? { id: "p", type: "CustomScrollView", children: [node] }
