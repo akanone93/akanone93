@@ -160,9 +160,10 @@ fn only_the_first_part_of_a_file_says_what_the_file_is() {
         let part = FilePart::read(part).unwrap().checked();
         assert_eq!(part.is_ok(), fits, "{part:?}");
     }
-    let mebibyte = "A".repeat(1_398_100) + "AA==";
-    assert!(PartContent::parse(&mebibyte).is_err() == (mebibyte.len() - 2 > 1_398_102));
-    assert!(PartContent::parse(&"A".repeat(1_398_108)).is_err());
+    let largest = "A".repeat(1_398_102) + "==";
+    assert!(PartContent::parse(&largest).is_ok(), "1 MiB");
+    let larger = "A".repeat(1_398_103) + "=";
+    assert!(PartContent::parse(&larger).is_err(), "one byte more");
 }
 
 // Verifies: ARC-091.
