@@ -7,7 +7,7 @@ export interface TypeTagProps {
   readonly children: ReactNode;
 }
 
-/** Node type in the layer tree and search results: mono, tertiary, fixed column (U10). */
+/** A word about a row, such as its kind or a problem's code: mono, tertiary, in a column that a longer word widens (U10). */
 export function TypeTag({ children }: TypeTagProps): ReactElement {
-  return <span className="inline-block w-6 shrink-0 truncate font-mono text-tag text-tertiary">{children}</span>;
+  return <span className="inline-block min-w-6 shrink-0 font-mono text-tag text-tertiary">{children}</span>;
 }
