@@ -247,8 +247,9 @@ $$;
 -- p_codes holds the key, the rule and the kind of the journal.
 CREATE FUNCTION ledger.post(
     p_id uuid, p_codes text[], p_movement uuid, p_reverses uuid, p_expected date, p_value date,
-    p_window integer, p_accounts uuid[], p_sides text[], p_amounts bigint[], p_currencies text[],
-    p_holds uuid[], p_uses bigint[], p_use_currencies text[], p_rests boolean[],
+    p_window integer, p_most_lines integer, p_accounts uuid[], p_sides text[], p_amounts bigint[],
+    p_currencies text[], p_holds uuid[], p_uses bigint[], p_use_currencies text[],
+    p_rests boolean[],
     OUT r_outcome text, OUT r_account uuid, OUT r_available bigint, OUT r_journal uuid,
     OUT r_business_date date, OUT r_value_date date, OUT r_posted_at timestamptz,
     OUT r_seqs bigint[], OUT r_balances bigint[]
@@ -262,6 +263,11 @@ BEGIN
     FROM ledger.find_repeat(p_codes, p_movement, p_reverses, p_expected, p_value, p_accounts,
         p_sides, p_amounts, p_currencies, p_holds, p_uses, p_rests) AS f;
     IF r_outcome <> 'NEW' THEN
+        RETURN;
+    END IF;
+    -- After the search for the key, so that a repeat finds its journal under lower limits too.
+    IF cardinality(p_accounts) > p_most_lines THEN
+        r_outcome := 'TOO_MANY_LINES';
         RETURN;
     END IF;
     SELECT c.r_outcome, c.r_account INTO r_outcome, r_account FROM ledger.check_lines(
@@ -385,6 +391,6 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION ledger.lock_accounts(uuid[]), ledger.refuse_all(),
-    ledger.post(uuid, text[], uuid, uuid, date, date, integer, uuid[], text[], bigint[], text[],
-        uuid[], bigint[], text[], boolean[])
+    ledger.post(uuid, text[], uuid, uuid, date, date, integer, integer, uuid[], text[], bigint[],
+        text[], uuid[], bigint[], text[], boolean[])
     TO ledger_write;

@@ -71,7 +71,7 @@ SELECT kit.keep('ledger.journal_key', 'history');
 
 CREATE TABLE ledger.journal (
     id uuid NOT NULL,
-    source_key text NOT NULL,
+    source_key text NOT NULL CHECK (length(source_key) <= 100),
     movement_id uuid NOT NULL,
     rule text NOT NULL CHECK (rule ~ '^[A-Za-z0-9_.:/+-]{1,100}$'),
     kind text NOT NULL CHECK (kind ~ '^[a-z][a-z0-9_]{0,99}$'),
@@ -97,7 +97,7 @@ CREATE TABLE ledger.line (
     account_id uuid NOT NULL,
     side text NOT NULL CHECK (side IN ('debit', 'credit')),
     amount bigint NOT NULL CONSTRAINT line_amount_above_zero CHECK (amount > 0),
-    currency text NOT NULL,
+    currency text NOT NULL CHECK (length(currency) = 3),
     -- Empty for a line that waited for the roll-up; then rolled_line has both values.
     account_seq bigint CHECK (account_seq >= 1),
     balance_after bigint,
@@ -133,8 +133,8 @@ CREATE TABLE ledger.pending_line (
     account_id uuid NOT NULL,
     journal_id uuid NOT NULL,
     line_no integer NOT NULL,
-    side text NOT NULL,
-    amount bigint NOT NULL,
+    side text NOT NULL CHECK (side IN ('debit', 'credit')),
+    amount bigint NOT NULL CHECK (amount > 0),
     business_date date NOT NULL,
     posted_at timestamptz NOT NULL,
     cause_id uuid NOT NULL,

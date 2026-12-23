@@ -50,10 +50,12 @@ SELECT kit.keep('ledger.account', 'state');
 CREATE TABLE ledger.account_change (
     account_id uuid NOT NULL,
     change_no bigint GENERATED ALWAYS AS IDENTITY,
-    old_status text NOT NULL,
-    new_status text NOT NULL,
+    old_status text NOT NULL
+        CHECK (old_status IN ('open', 'debit_blocked', 'credit_blocked', 'blocked')),
+    new_status text NOT NULL
+        CHECK (new_status IN ('open', 'debit_blocked', 'credit_blocked', 'blocked', 'closed')),
     reason_code text NOT NULL CHECK (reason_code ~ '^[A-Za-z0-9_.:/+-]{1,100}$'),
-    changed_by text NOT NULL,
+    changed_by text NOT NULL CHECK (changed_by ~ '^[a-z][a-z_-]{0,39}$'),
     changed_at timestamptz NOT NULL DEFAULT date_trunc('milliseconds', clock_timestamp()),
     cause_id uuid NOT NULL,
     PRIMARY KEY (account_id, change_no)

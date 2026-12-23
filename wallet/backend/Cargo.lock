@@ -659,10 +659,15 @@ name = "ledger"
 version = "0.0.0"
 dependencies = [
  "kit-contract",
+ "kit-db",
  "kit-errors",
  "kit-ids",
  "kit-money",
+ "kit-testdb",
  "ledger",
+ "proptest",
+ "thiserror",
+ "tokio",
 ]
 
 [[package]]

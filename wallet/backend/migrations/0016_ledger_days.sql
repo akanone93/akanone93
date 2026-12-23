@@ -19,8 +19,8 @@ ALTER TABLE ledger.day_balance ENABLE ALWAYS TRIGGER fixed_row;
 
 CREATE TABLE ledger.day_total (
     business_date date NOT NULL REFERENCES ledger.day (business_date),
-    code text NOT NULL,
-    currency text NOT NULL,
+    code text NOT NULL CHECK (code ~ '^[A-Za-z0-9_.:/+-]{1,100}$'),
+    currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
     debit bigint NOT NULL CHECK (debit >= 0),
     credit bigint NOT NULL CHECK (credit >= 0),
     cause_id uuid NOT NULL,

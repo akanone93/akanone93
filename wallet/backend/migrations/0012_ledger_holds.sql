@@ -8,7 +8,7 @@ CREATE TABLE ledger.hold (
     id uuid PRIMARY KEY,
     account_id uuid NOT NULL REFERENCES ledger.balance (account_id),
     amount bigint NOT NULL CHECK (amount > 0),
-    currency text NOT NULL,
+    currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
     captured bigint NOT NULL DEFAULT 0 CHECK (captured >= 0),
     released bigint NOT NULL DEFAULT 0 CHECK (released >= 0),
     state text NOT NULL DEFAULT 'active'
@@ -41,7 +41,8 @@ CREATE TABLE ledger.hold_change (
     kind text NOT NULL
         CHECK (kind IN ('placed', 'captured', 'released', 'extended', 'expired', 'overdue')),
     -- The key of the intention. A capture has that of its journal.
-    change_key text CONSTRAINT hold_change_once UNIQUE,
+    change_key text CONSTRAINT hold_change_once UNIQUE
+        CHECK (change_key ~ '^[A-Za-z0-9_.:/+-]{1,100}$'),
     journal_id uuid,
     -- What the change asked for: an amount, or nothing for the whole rest.
     asked bigint,
@@ -49,7 +50,7 @@ CREATE TABLE ledger.hold_change (
     asked_rest boolean NOT NULL DEFAULT false,
     captured bigint NOT NULL,
     released bigint NOT NULL,
-    state text NOT NULL,
+    state text NOT NULL CHECK (state IN ('active', 'captured', 'released', 'expired')),
     expires_at timestamptz NOT NULL,
     -- The balance after the change.
     booked bigint NOT NULL,
@@ -143,11 +144,11 @@ CREATE FUNCTION ledger.note_hold(
     p_hold ledger.hold, p_kind text, p_key text, p_journal uuid, p_asked bigint, p_rest boolean
 ) RETURNS void
 LANGUAGE sql SET search_path = pg_catalog, pg_temp AS $$
-    INSERT INTO ledger.hold_change (hold_id, kind, change_key, journal_id, asked,
-        asked_rest, captured, released, state, expires_at, booked, held, available, last_seq, changed_at)
+    INSERT INTO ledger.hold_change (hold_id, kind, change_key, journal_id, asked, asked_rest,
+        captured, released, state, expires_at, booked, held, available, last_seq, changed_at)
     SELECT (p_hold).id, p_kind, p_key, p_journal, p_asked, p_rest, (p_hold).captured,
-        (p_hold).released, (p_hold).state, (p_hold).expires_at, n.booked, n.held, n.available, n.last_seq,
-        date_trunc('milliseconds', clock_timestamp())
+        (p_hold).released, (p_hold).state, (p_hold).expires_at, n.booked, n.held, n.available,
+        n.last_seq, date_trunc('milliseconds', clock_timestamp())
     FROM ledger.balance_now((p_hold).account_id) AS n;
 $$;
 

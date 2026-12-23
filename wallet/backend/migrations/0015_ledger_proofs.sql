@@ -158,7 +158,7 @@ CREATE TABLE ledger.proof_difference (
     account_id uuid,
     journal_id uuid,
     block_no bigint,
-    currency text,
+    currency text CHECK (currency ~ '^[A-Z]{3}$'),
     expected bigint,
     found bigint,
     cause_id uuid NOT NULL,
