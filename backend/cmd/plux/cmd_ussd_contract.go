@@ -246,20 +246,26 @@ func (e env) serveConnection(p profile.Profile, conn connectionFile, in contract
 	ran := make(chan error, 1)
 	go func() { ran <- a.Run(ctx, h) }()
 	var server *http.Server
+	served := make(chan struct{})
 	closer := func() {
 		if server != nil {
+			// The listener is free once Serve has returned.
 			_ = server.Close()
+			<-served
 		}
 		cancel()
 		<-ran
 	}
-	if served, ok := a.(adapter.Served); ok {
+	if called, ok := a.(adapter.Served); ok {
 		l, err := (&net.ListenConfig{}).Listen(ctx, "tcp", in.listen)
 		if err != nil {
 			return nil, nil, closer, fmt.Errorf("listen: %w", err)
 		}
-		server = &http.Server{Handler: served.HTTPHandler(h), ReadHeaderTimeout: 10 * time.Second}
-		go func() { _ = server.Serve(l) }()
+		server = &http.Server{Handler: called.HTTPHandler(h), ReadHeaderTimeout: 10 * time.Second}
+		go func() {
+			defer close(served)
+			_ = server.Serve(l)
+		}()
 		_, _ = fmt.Fprintf(e.stderr, "Listening on %s for the provider's requests\n", l.Addr())
 	}
 	if err := waitFor(in.wait, func() bool { return a.Ready() == nil }); err != nil {
