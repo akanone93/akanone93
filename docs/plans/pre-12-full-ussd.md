@@ -164,6 +164,11 @@ Each follows from the documents or closes a gap they left. The maintainer may ch
 | Keys | One 32-byte channel key per app, sealed by the `api` role (`SEC-106`) and delivered to an enrolled runtime wrapped to its agreement key. HKDF gives one key per use: session state, number hash, user data. |
 | GSM-7 | One package, `internal/ussd/gsm7`, for the renderer that counts and the adapters that encode. |
 | Test numbers | Their allowlist and stream (`USSD-038`) come with the dev tools (U15). |
+| Rights of the role | Each migration that gives `plux_ussd` a table adds a function `plux_ussd_grants_<area>`; `plux_ussd_grants()` runs them all. Of the audit log the role reads only the place and hash of the last entry, which appending needs. The dial that proves a short code is audited by the role. |
+| Enrolment of a runtime | The role prints a signed enrolment request with its public keys and its certificate's fingerprint. An installation administrator gives it to Studio or the CLI, so the keys are approved by a person and never trusted on first use. A certificate that is renewed is recognised by its workload identity (a URI or DNS name in it). |
+| First root of an environment | A device has it from its build. The role pins it with `ussd.trustedRoots`; without a pin it trusts the first root the `api` role serves over mutual TLS and warns, and `ussd.requireTrustedRoots` refuses that. |
+| Rollouts and experiments | The runtime asks for the release of each caller by a keyed pseudonym of the number, so a caller stays in the same bucket. Rules on a device's build, OS or class match nobody on a text channel. |
+| SMS | Messages wait in an outbox with a sealed body, which is cleared at delivery. The `ussd` role sends them, because it holds the operators' connections. |
 
 ---
 
