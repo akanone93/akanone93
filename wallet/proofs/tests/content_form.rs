@@ -7,8 +7,9 @@
 
 mod support;
 
-use proofs::{Channel, Content, Refusal, Word as _, content};
-use support::confirm::{APPROVAL, QUOTE, UNTIL, binding, payment};
+use proofs::{Content, Refusal, Word as _};
+use support::confirm::{APPROVAL, UNTIL};
+use support::wrong::wrong_contents;
 
 fn read(text: &str) -> Option<Refusal> {
     Content::read(text.as_bytes()).err()
@@ -31,60 +32,9 @@ fn what_is_not_declared_is_refused() {
 // Example: PRF-019/a.
 #[test]
 fn the_reader_refuses_every_other_form() {
-    let right = content(&payment(), &binding(QUOTE), Channel::App)
-        .and_then(|content| content.write())
-        .unwrap();
-    let inside = right.trim_start_matches('{').trim_end_matches('}');
-    let (first, rest) = inside.split_once(',').unwrap();
-    assert_eq!(read(&format!("{{{rest},{first}}}")), Some(Refusal::Form));
-    let amount = r#"{"key":"amount","type":"amount","value":"500.00 ETB"},"#;
-    let check = r#"{"key":"name_check","type":"code","value":"confirmed"},"#;
-    let form = [
-        (":", ": "),
-        (
-            r#""key":"amount","type":"amount""#,
-            r#""type":"amount","key":"amount""#,
-        ),
-        (r#""value":"Abebe Bikila""#, r#""value":"""#),
-        (r#""rows":["#, r#""rows":[[],"#),
-        (r#""rows":["#, r#""rows":[],"rows":["#),
-    ];
-    let content = [
-        ("500.00 ETB", "1,250.00 ETB"),
-        ("500.00 ETB", "500.0 ETB"),
-        ("payment_send", "payment_gift"),
-        (r#""type":"phone""#, r#""type":"account""#),
-        (r#""type":"name""#, r#""type":"text""#),
-        (r#""type":"amount""#, r#""type":"sum""#),
-        (r#""key":"to_name""#, r#""key":"title""#),
-        ("\"confirmed\"", "\"right\""),
-        (amount, ""),
-        (
-            r#""key":"name_check""#,
-            r#""key":"name_check","label":"Name""#,
-        ),
-        (r#""v":"1""#, r#""v":"2""#),
-        (r#","v":"1""#, r#","v":"1","z":"1""#),
-        (r#""act":"#, r#""a":"title","act":"#),
-        ("qte_", "lac_"),
-        (r#","until""#, r#","rows_":"x","until""#),
-        ("Abebe Bikila", r"Abebe\nBikila"),
-        ("Abebe Bikila", "Abebe \u{202e}Bikila"),
-        ("Abebe Bikila", "Abe\u{301}be"),
-    ];
-    for (changes, refusal) in [(&form[..], Refusal::Form), (&content[..], Refusal::Content)] {
-        for (one, other) in changes {
-            let changed = right.replacen(one, other, 1);
-            assert_ne!(changed, right, "{one}");
-            assert_eq!(read(&changed), Some(refusal), "{one} to {other}");
-        }
+    let wrong = wrong_contents();
+    assert!(wrong.len() >= 30);
+    for (name, refusal, text) in wrong {
+        assert_eq!(read(&text), Some(refusal), "{name}");
     }
-    let doubled = right.replacen(check, &check.repeat(2), 1);
-    assert_eq!(read(&doubled), Some(Refusal::Content));
-    let total = r#",{"key":"total","type":"amount","value":"505.00 ETB"}"#;
-    assert_eq!(read(&right.replacen(total, "", 1)), Some(Refusal::Content));
-    let long = right.replacen("Abebe", &"A".repeat(8192), 1);
-    assert_eq!(read(&long), Some(Refusal::Size));
-    let nested = r#"{"rows":[{"rows":[]}]}"#;
-    assert_eq!(read(nested), Some(Refusal::Form));
 }

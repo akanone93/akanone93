@@ -12,6 +12,12 @@
 //! * [`Statement<Unchecked>`] is text from outside. Nothing in it can be read.
 //! * [`Statement<Checked<T>>`] is the same statement after every check. Only the check makes it.
 //!
+//! What a person confirms is no statement but a content of codes and values:
+//!
+//! * [`content`] makes it from the facts of an act. Nothing else does.
+//! * [`Evidence`] is the word of the person as it was received; its check gives [`Approved`].
+//! * [`Permitted`] is a request to an external system that fits its instruction and its permit.
+//!
 //! What was not checked cannot be read:
 //!
 //! ```compile_fail,E0599

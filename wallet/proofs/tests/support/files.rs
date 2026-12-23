@@ -80,6 +80,11 @@ pub fn joined(row: &mut Object, name: &str) -> Option<String> {
     }
 }
 
+pub fn hex(bytes: &[u8]) -> String {
+    let digits: Vec<String> = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+    digits.concat()
+}
+
 pub fn outcome(refusal: Option<Refusal>) -> String {
     refusal.map_or_else(|| "ok".to_owned(), |refusal| refusal.write())
 }

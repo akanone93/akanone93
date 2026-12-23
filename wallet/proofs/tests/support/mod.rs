@@ -17,6 +17,8 @@ pub mod evidence;
 pub mod files;
 pub mod permitted;
 pub mod person;
+pub mod values;
+pub mod wrong;
 
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, Ed25519KeyPair};
