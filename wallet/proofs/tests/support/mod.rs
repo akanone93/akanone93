@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
 //! Keys, samples and makers of wrong statements for the tests. The keys are the published ones of
-//! RFC 6979 A.2.5 and RFC 8032 §7.1, so nobody can take them for real ones.
+//! RFC 6979 A.2.5, RFC 7515 A.3 and RFC 8032 §7.1, so nobody can take them for real ones.
 
 #![allow(
     dead_code,
@@ -12,16 +12,22 @@
     clippy::panic
 )]
 
-use std::path::PathBuf;
+pub mod confirm;
+pub mod evidence;
+pub mod files;
+pub mod permitted;
+pub mod person;
+pub mod values;
+pub mod wrong;
 
 use aws_lc_rs::rand::SystemRandom;
 use aws_lc_rs::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, Ed25519KeyPair};
 use proofs::{
     Algorithm, Amount, CardAsk, CardSeen, CellId, Common, Connector, Cover, Covered, Env, Exit,
     Expected, Gate, Hash, HoldSeen, InboundSeen, Instant, Instruction, Key, Keys, Kind, Match,
-    Object, OutcomeSeen, PayeeSeen, Permit, PersonSeen, PersonWay, ProofClass, Refusal, Root,
-    Scope, Seen, SeenResult, ServiceLevel, Statement, Stop, StopAction, Unchecked, Usage, Value,
-    Witness, Word,
+    OutcomeSeen, PayeeSeen, Permit, PersonSeen, PersonWay, ProofClass, Refusal, Root, Scope, Seen,
+    SeenResult, ServiceLevel, Statement, Stop, StopAction, Tolerance, Unchecked, Usage, Witness,
+    Word,
 };
 
 pub const CELL: &str = "cel_01jv0000000000000000000000";
@@ -50,6 +56,14 @@ pub const P256: TestKey = TestKey {
     private: "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721",
     public: "0460fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb6\
              7903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299",
+};
+
+pub const OTHER_P256: TestKey = TestKey {
+    kid: "test-only-other-p256",
+    alg: Algorithm::Es256,
+    private: "8e9b109e719098bf980487df1f5d77e9cb29606ebed2263b5f57c213df84f4b2",
+    public: "047fcdce2770f6c45d4183cbee6fdb4b7b580733357be9ef13bacf6e3c7bd15445\
+             c7f144cd1bbd9b7e872cdfedb9eeb9f4b3695d6ea90b24ad8a4623288588e5ad",
 };
 
 pub const ED25519: TestKey = TestKey {
@@ -176,6 +190,28 @@ pub fn common(jti: &str) -> Common {
     }
 }
 
+/// The common members that a statement with this body needs: length of life and audience.
+pub fn common_of<T: Kind>(jti: &str, body: &T) -> Common {
+    let mut common = common(jti);
+    if let Some(life) = body.life() {
+        let ends = common.iat.as_millis().checked_add(life).unwrap();
+        common.exp = Instant::from_millis(ends).unwrap();
+    }
+    if T::TYP == "wallet-software" {
+        common.aud = vec![w(CELL)];
+    }
+    common
+}
+
+/// The name by which the receiver of this type is meant.
+pub fn audience_of<T: Kind>() -> &'static str {
+    if T::TYP == "wallet-software" {
+        CELL
+    } else {
+        AUDIENCE
+    }
+}
+
 pub fn expected(cell: &CellId) -> Expected<'_> {
     Expected {
         issuer: ISSUER,
@@ -183,6 +219,7 @@ pub fn expected(cell: &CellId) -> Expected<'_> {
         cell,
         env: Env::Live,
         now: w(MADE),
+        tolerance: Tolerance::default(),
     }
 }
 
@@ -319,6 +356,7 @@ pub fn every_type(visitor: &mut impl Visitor) {
         },
     );
     every_stop(visitor);
+    person::every_person(visitor);
 }
 
 fn every_stop(visitor: &mut impl Visitor) {
@@ -428,32 +466,6 @@ fn every_seen(visitor: &mut impl Visitor) {
     for (name, seen) in kinds {
         visitor.visit(&format!("connector, {name}"), "seen-1", connector(seen));
     }
-}
-
-/// A file of the vectors.
-pub fn vectors(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("vectors")
-        .join(name)
-}
-
-/// A line of a file of the vectors.
-pub fn row(members: &[(&str, &str)]) -> Object {
-    let mut row = Object::new();
-    for (name, value) in members {
-        row.put(name, Value::Text((*value).to_owned())).unwrap();
-    }
-    row
-}
-
-pub fn key_row(key: &TestKey) -> Object {
-    row(&[
-        ("alg", &key.alg.write()),
-        ("kid", key.kid),
-        ("test_only_private_hex", key.private),
-        ("public_hex", key.public),
-        ("use", "tests only: a published key that protects nothing"),
-    ])
 }
 
 /// The text of a right permit.

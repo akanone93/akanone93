@@ -12,6 +12,12 @@
 //! * [`Statement<Unchecked>`] is text from outside. Nothing in it can be read.
 //! * [`Statement<Checked<T>>`] is the same statement after every check. Only the check makes it.
 //!
+//! What a person confirms is no statement but a content of codes and values:
+//!
+//! * [`content`] makes it from the facts of an act. Nothing else does.
+//! * [`Evidence`] is the word of the person as it was received; its check gives [`Approved`].
+//! * [`Permitted`] is a request to an external system that fits its instruction and its permit.
+//!
 //! What was not checked cannot be read:
 //!
 //! ```compile_fail,E0599
@@ -70,12 +76,81 @@
 //! }
 //! ```
 //!
+//! A content cannot be written by hand, and neither can an approval:
+//!
+//! ```compile_fail,E0451
+//! fn forge(act: proofs::ActCode, binding: proofs::Binding) -> proofs::Content {
+//!     proofs::Content { act, rows: Vec::new(), binding, hash: None }
+//! }
+//! ```
+//!
+//! ```compile_fail,E0451
+//! use proofs::{Approved, Content, Hash, PartyId, Payment, Shown};
+//! fn forge(
+//!     facts: Payment, content: Content, shown: Shown, person: PartyId, signed_hash: Hash,
+//! ) -> Approved<Payment> {
+//!     Approved { facts, content, shown, person, signed_hash }
+//! }
+//! ```
+//!
+//! A confirmation that still waits for the register of used ones does not pass for an approval,
+//! and cannot be copied to be used twice:
+//!
+//! ```compile_fail,E0308
+//! use proofs::{Approved, Payment, Unspent};
+//! fn pay(_: &Approved<Payment>) {}
+//! fn hurry(waiting: &Unspent<Payment>) {
+//!     pay(waiting);
+//! }
+//! ```
+//!
+//! ```compile_fail,E0599
+//! fn twice(waiting: proofs::Unspent<proofs::Payment>) {
+//!     let copy = waiting.clone();
+//! }
+//! ```
+//!
+//! A request without its permit does not pass for a permitted one, and a permitted one cannot be
+//! written by hand or used twice:
+//!
+//! ```compile_fail,E0451
+//! use proofs::{Checked, Instruction, Permit, Permitted, Statement};
+//! fn forge<C>(
+//!     request: C, instruction: Statement<Checked<Instruction>>, permit: Statement<Checked<Permit>>,
+//! ) -> Permitted<C> {
+//!     Permitted { request, instruction, permit }
+//! }
+//! ```
+//!
+//! ```compile_fail,E0599
+//! fn twice<C: Clone + proofs::Outgoing>(permitted: proofs::Permitted<C>) {
+//!     let copy = permitted.clone();
+//! }
+//! ```
+//!
+//! An approval of one act does not pass for another:
+//!
+//! ```compile_fail,E0308
+//! use proofs::{Approved, Mandate, Payment};
+//! fn pay(_: &Approved<Payment>) {}
+//! fn swap(mandate: &Approved<Mandate>) {
+//!     pay(mandate);
+//! }
+//! ```
+//!
 //! The same uses are accepted once the check has been passed:
 //!
 //! ```
 //! use proofs::{Checked, Permit, Statement};
 //! fn amount(checked: &Statement<Checked<Permit>>) -> u64 {
 //!     checked.body().amount.minor_units()
+//! }
+//! ```
+//!
+//! ```
+//! use proofs::{Approved, Payment};
+//! fn amount(approved: &Approved<Payment>) -> u64 {
+//!     approved.facts().amount.minor_units()
 //! }
 //! ```
 
@@ -89,15 +164,33 @@ mod members;
 mod words;
 mod base64url;
 mod canonical;
+mod content;
 mod draft;
+mod evidence;
 mod instant;
 mod key;
 mod kinds;
+mod permitted;
 mod refusal;
+mod staff;
 mod statement;
+mod value;
 
 pub use canonical::{Object, Value};
+pub use content::acts::{Act, ActCode};
+pub use content::declared::{Document, Subject};
+pub use content::facts::{
+    Accept, CardOnline, Change, Entry, LoanAccept, Mandate, PayerCode, PaymentFile, PhoneAdd,
+};
+pub use content::movement::{MovementType, Step};
+pub use content::payment::{Exchange, PayeeName, Payment};
+pub use content::reference::Reference;
+pub use content::row::{Code, Row, RowKey, RowType, RowValue};
+pub use content::{Binding, Content, content};
 pub use draft::Draft;
+pub use evidence::keys::{Enrolled, PersonKey};
+pub use evidence::shown::{Language, Release, Releases, Shown};
+pub use evidence::{Approved, Evidence, Known, Method, SignedBytes, Unspent};
 pub use instant::Instant;
 pub use key::{Algorithm, Key, Keys};
 pub use kinds::connector::{
@@ -105,11 +198,24 @@ pub use kinds::connector::{
     PersonWay, Seen, SeenResult,
 };
 pub use kinds::exit::{Exit, Gate, Instruction, Permit, ProofClass};
+pub use kinds::person::{
+    ActingFor, Channel, CompanyReference, PinChannel, PinProof, PinPurpose, PinWay, Role, Session,
+    SignInWay, Software, StaffSession, UssdInput, UssdInputKind,
+};
 pub use kinds::watch::{Cover, Covered, Root, Scope, ServiceLevel, Stop, StopAction, Witness};
 pub use kinds::{Common, Env, Kind};
+pub use permitted::{Asked, Outgoing, Permitted};
 pub use refusal::Refusal;
-pub use statement::{Checked, Expected, Statement, Unchecked, Unused, Usage};
+pub use staff::{Effect, StaffContent, StaffKind};
+pub use statement::{Checked, Expected, Statement, Tolerance, Unchecked, Unused, Usage};
+pub use value::calendar::{Date, Rhythm, Schedule};
+pub use value::codes::{CodePurpose, Country, NameCheck};
+pub use value::money::{Money, Percent, Rate};
+pub use value::place::{Account, Destination, Held, Label, Payee, PaymentReference, Phone};
+pub use value::text::{Line, Name};
 pub use words::{
-    Amount, CellId, Currency, Hash, InstitutionId, InstructionId, LedgerAccountId, Owner, PartyId,
-    PermitId, StopId, Text, Word,
+    AgentId, Amount, ApplicationId, ApprovalId, BillerId, CellId, ContainerId, Currency, GroupId,
+    Hash, InstitutionId, InstructionId, LedgerAccountId, LoanId, MandateId, MerchantId, Owner,
+    PartnerId, PartyId, PermitId, QuoteId, SavingsId, SessionId, StaffId, StopId, Text, TillId,
+    Word,
 };

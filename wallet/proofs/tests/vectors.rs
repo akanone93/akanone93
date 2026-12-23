@@ -10,7 +10,10 @@
 //! * `canonical.json`: `text` or, for bytes that are no text, `hex`.
 //! * `statements.json`: `parts` joined by points are the statement; `key_…` is the only key the
 //!   receiver knows, with the public bytes of the key `key_public_of` in `keys.json`;
-//!   `register` is the answer of the register of used statements.
+//!   `register` is the answer of the register of used statements, and `tolerance_ms` says how far
+//!   in the future the receiver accepts a statement.
+//!
+//! The files about confirmations are described in `confirm_vectors.rs`.
 //!
 //! `cargo test --test write_vectors -- --ignored` writes the files anew.
 
@@ -20,33 +23,11 @@ mod support;
 
 use proofs::{
     Algorithm, Connector, Cover, Draft, Expected, Gate, Instruction, Key, Keys, Kind, Object,
-    Permit, Refusal, Root, Statement, Stop, Usage, Value, Witness, Word as _,
+    Permit, PinProof, Root, Session, Software, StaffSession, Statement, Stop, Tolerance, Usage,
+    UssdInput, Value, Witness,
 };
-use support::{ED25519, P256, STRANGER, key_row, unhex, vectors, w};
-
-fn read(name: &str) -> Vec<Object> {
-    let text = std::fs::read_to_string(vectors(name)).unwrap();
-    let lines: Vec<&str> = text
-        .lines()
-        .filter(|line| !matches!(*line, "[" | "]"))
-        .collect();
-    assert!(!lines.is_empty(), "{name} is empty");
-    let object = |line: &&str| {
-        Object::read(line.trim_end_matches(',').as_bytes(), 64 * 1024).expect("a canonical line")
-    };
-    lines.iter().map(object).collect()
-}
-
-fn text(row: &mut Object, name: &str) -> String {
-    match row.take(name) {
-        Some(Value::Text(text)) => text,
-        _ => panic!("{name} is missing"),
-    }
-}
-
-fn outcome(refusal: Option<Refusal>) -> String {
-    refusal.map_or_else(|| "ok".to_owned(), |refusal| refusal.write())
-}
+use support::files::{joined, key_row, outcome, read, text};
+use support::{ED25519, OTHER_P256, P256, STRANGER, unhex, w};
 
 // Verifies: PRF-002, PRF-003.
 #[test]
@@ -81,6 +62,7 @@ struct Case {
     cell: String,
     env: String,
     now: String,
+    tolerance: String,
     register: Usage,
     key_kid: String,
     key_alg: String,
@@ -107,6 +89,7 @@ impl Case {
             cell: &cell,
             env: w(&self.env),
             now: w(&self.now),
+            tolerance: Tolerance::from_millis(self.tolerance.parse().unwrap()).unwrap(),
         };
         let keys = Keys::new(vec![key]).unwrap();
         let received = Statement::received(self.statement.clone());
@@ -130,9 +113,7 @@ impl Case {
 #[test]
 fn statement_vectors_pass() {
     for mut row in read("statements.json") {
-        let Some(Value::List(parts)) = row.take("parts") else {
-            panic!("parts are missing")
-        };
+        let statement = joined(&mut row, "parts").expect("the parts");
         let register = match text(&mut row, "register").as_str() {
             "first" => Usage::First,
             "repeated" => Usage::Repeated,
@@ -144,12 +125,13 @@ fn statement_vectors_pass() {
         let case = Case {
             name: take("name"),
             expect: take("expect"),
-            statement: parts.join("."),
+            statement,
             issuer: take("issuer"),
             audience: take("audience"),
             cell: take("cell"),
             env: take("env"),
             now: take("now"),
+            tolerance: take("tolerance_ms"),
             register,
             key_kid: take("key_kid"),
             key_alg: take("key_alg"),
@@ -167,6 +149,11 @@ fn statement_vectors_pass() {
             Stop::TYP => case.check::<Stop>(),
             Root::TYP => case.check::<Root>(),
             Witness::TYP => case.check::<Witness>(),
+            Session::TYP => case.check::<Session>(),
+            StaffSession::TYP => case.check::<StaffSession>(),
+            PinProof::TYP => case.check::<PinProof>(),
+            UssdInput::TYP => case.check::<UssdInput>(),
+            Software::TYP => case.check::<Software>(),
             other => panic!("{other}"),
         }
     }
@@ -176,7 +163,7 @@ fn statement_vectors_pass() {
 #[test]
 fn key_vectors_are_the_keys_of_the_tests() {
     let rows: Vec<String> = read("keys.json").iter().map(Object::write).collect();
-    let keys: Vec<String> = [&P256, &ED25519, &STRANGER]
+    let keys: Vec<String> = [&P256, &OTHER_P256, &ED25519, &STRANGER]
         .map(key_row)
         .map(|key| key.write())
         .into();

@@ -5,7 +5,9 @@
 //! value a text or a list of texts, nothing empty, no member twice, characters escaped only where
 //! JSON demands it and then as in RFC 8785.
 //!
-//! The reader knows only this small grammar, which has no nesting to follow and so no recursion.
+//! A content has one member more, `rows`, a list of such objects. In a statement this is refused.
+//!
+//! The reader knows only this small grammar, whose nesting has a fixed depth, and so no recursion.
 //! It then writes what it has read and compares: any other order or escape differs and is refused.
 
 use alloc::borrow::ToOwned as _;
@@ -71,24 +73,28 @@ impl Object {
     #[must_use]
     pub fn write(&self) -> String {
         let mut out = String::from("{");
-        for (place, (name, value)) in self.0.iter().enumerate() {
-            separate(&mut out, place);
-            write_text(&mut out, name);
-            out.push(':');
+        self.write_members(&mut out, |_| true);
+        out.push('}');
+        out
+    }
+
+    /// Writes the members whose names are asked for. Before each one, a comma stands if anything
+    /// is there already.
+    fn write_members(&self, out: &mut String, wanted: impl Fn(&str) -> bool) {
+        for (name, value) in self.0.iter().filter(|(name, _)| wanted(name)) {
+            write_name(out, name);
             match value {
-                Value::Text(text) => write_text(&mut out, text),
+                Value::Text(text) => write_text(out, text),
                 Value::List(texts) => {
                     out.push('[');
                     for (place, text) in texts.iter().enumerate() {
-                        separate(&mut out, place);
-                        write_text(&mut out, text);
+                        separate(out, place);
+                        write_text(out, text);
                     }
                     out.push(']');
                 }
             }
         }
-        out.push('}');
-        out
     }
 
     /// Reads canonical bytes of at most `limit` bytes. Every accepted input is exactly what
@@ -101,9 +107,52 @@ impl Object {
             return Err(Refusal::Size);
         }
         let rest = core::str::from_utf8(bytes).map_err(|_| Refusal::Form)?;
-        let object = Reader { rest }.object().ok_or(Refusal::Form)?;
+        let object = Reader { rest }.whole(Reader::object).ok_or(Refusal::Form)?;
         if object.write().as_bytes() == bytes {
             Ok(object)
+        } else {
+            Err(Refusal::Form)
+        }
+    }
+}
+
+const ROWS: &str = "rows";
+
+/// The form of a content: an object that has the member `rows` beside its others, a list of
+/// objects, which may be empty.
+pub(crate) struct Sheet {
+    /// The members beside `rows`.
+    pub(crate) rest: Object,
+    /// The rows.
+    pub(crate) rows: Vec<Object>,
+}
+
+impl Sheet {
+    /// The canonical text.
+    pub(crate) fn write(&self) -> String {
+        let mut out = String::from("{");
+        self.rest.write_members(&mut out, |name| name < ROWS);
+        write_name(&mut out, ROWS);
+        out.push('[');
+        for (place, row) in self.rows.iter().enumerate() {
+            separate(&mut out, place);
+            out.push_str(&row.write());
+        }
+        out.push(']');
+        self.rest.write_members(&mut out, |name| name > ROWS);
+        out.push('}');
+        out
+    }
+
+    /// As [`Object::read`], for this form.
+    pub(crate) fn read(bytes: &[u8], limit: usize) -> Result<Self, Refusal> {
+        if bytes.len() > limit {
+            return Err(Refusal::Size);
+        }
+        let rest = core::str::from_utf8(bytes).map_err(|_| Refusal::Form)?;
+        let sheet = Reader { rest }.whole(Reader::sheet).ok_or(Refusal::Form)?;
+        if sheet.write().as_bytes() == bytes {
+            Ok(sheet)
         } else {
             Err(Refusal::Form)
         }
@@ -114,6 +163,12 @@ fn separate(out: &mut String, place: usize) {
     if place > 0 {
         out.push(',');
     }
+}
+
+fn write_name(out: &mut String, name: &str) {
+    separate(out, usize::from(!out.ends_with('{')));
+    write_text(out, name);
+    out.push(':');
 }
 
 fn write_text(out: &mut String, text: &str) {
@@ -149,7 +204,50 @@ struct Reader<'a> {
 }
 
 impl Reader<'_> {
-    fn object(mut self) -> Option<Object> {
+    /// Reads one thing and refuses text after it.
+    fn whole<T>(mut self, read: impl FnOnce(&mut Self) -> Option<T>) -> Option<T> {
+        let thing = read(&mut self)?;
+        self.rest.is_empty().then_some(thing)
+    }
+
+    fn sheet(&mut self) -> Option<Sheet> {
+        let (mut rest, mut rows) = (Object::new(), None);
+        self.need('{')?;
+        loop {
+            let name = self.text()?;
+            self.need(':')?;
+            if name == ROWS {
+                if rows.replace(self.rows()?).is_some() {
+                    return None;
+                }
+            } else {
+                rest.put(&name, self.value()?).ok()?;
+            }
+            if !self.found(',') {
+                break;
+            }
+        }
+        self.need('}')?;
+        rows.map(|rows| Sheet { rest, rows })
+    }
+
+    fn rows(&mut self) -> Option<Vec<Object>> {
+        let mut rows = Vec::new();
+        self.need('[')?;
+        if self.found(']') {
+            return Some(rows);
+        }
+        loop {
+            rows.push(self.object()?);
+            if !self.found(',') {
+                break;
+            }
+        }
+        self.need(']')?;
+        Some(rows)
+    }
+
+    fn object(&mut self) -> Option<Object> {
         let mut object = Object::new();
         self.need('{')?;
         if !self.found('}') {
@@ -164,7 +262,7 @@ impl Reader<'_> {
             }
             self.need('}')?;
         }
-        self.rest.is_empty().then_some(object)
+        Some(object)
     }
 
     fn value(&mut self) -> Option<Value> {
