@@ -7164,6 +7164,12 @@ msgstr "Discard changes"
 msgid "designers.discardTitle"
 msgstr "Discard the unapplied changes?"
 
+#. Title of the question asked when the Rust editor is closed after its source or its dependencies were changed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/rust-editor/rust-editor.messages.ts
+msgid "rustEditor.discardTitle"
+msgstr "Discard your changes to the source?"
+
 #. Button that drops a failed upload.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -21698,6 +21704,12 @@ msgstr "The draft has more segments, conditions or metrics than the limits allow
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.valid"
 msgstr "The draft is valid."
+
+#. Explains what closing the Rust editor loses.
+#. js-lingui-explicit-id
+#: apps/web/src/features/rust-editor/rust-editor.messages.ts
+msgid "rustEditor.discardBody"
+msgstr "The editor does not save the source or its dependencies. Copy what you want to keep first."
 
 #. Shown when the server refuses the credentials.
 #. js-lingui-explicit-id

@@ -180,6 +180,46 @@ describe("[STU-064] JSON editor V1", () => {
     expect(ran).toEqual(["foldAll", "unfoldAll", "foldToParts", "format", "find"]);
   });
 
+  test("closing with unapplied text asks first; applied text closes at once (E-A-f4-04)", async () => {
+    let edit: EditSession | undefined;
+    renderApp(path, {
+      permissions: ["plugin.edit"],
+      documents,
+      surface: surface().factory,
+      editor: (e) => (edit = e),
+      validator: validator(() => []),
+    });
+    await openEditors();
+    const open = async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "JSON editor" }, { timeout: 5000 }));
+      return area();
+    };
+    const gone = () => waitFor(() => expect(screen.queryByLabelText("JSON of the document") === null).toBe(true));
+    const close = () => fireEvent.click(screen.getByRole("button", { name: "Close the JSON editor" }));
+
+    const text = await open();
+    const changed = text.value.replace('"route": "home"', '"route": "start"');
+    fireEvent.change(text, { target: { value: changed } });
+    close();
+    await screen.findByText("Discard the unapplied changes?", undefined, { timeout: 5000 });
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    await waitFor(() => expect(screen.queryByText("Discard the unapplied changes?") === null).toBe(true));
+    expect((await area()).value).toBe(changed);
+
+    // Applied, whatever its layout: the document holds all of it, so nothing is left to ask about.
+    fireEvent.change(await area(), { target: { value: JSON.stringify(JSON.parse(changed)) } });
+    await waitFor(() => expect(disabled(apply())).toBe(false));
+    fireEvent.click(apply());
+    close();
+    await gone();
+    expect(edit?.store.getState().docs["pages/home.page.json"]?.content).toMatchObject({ route: "start" });
+
+    fireEvent.change(await open(), { target: { value: "{ half a thought" } });
+    close();
+    fireEvent.click(await screen.findByRole("button", { name: "Discard changes" }));
+    await gone();
+  });
+
   test("read-only while someone else holds the lock: the text is read-only and Apply is off", async () => {
     renderApp(path, { documents, surface: surface().factory, lockHeldElsewhere: true });
     await openEditors();

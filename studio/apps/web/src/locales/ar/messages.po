@@ -7164,6 +7164,12 @@ msgstr "تجاهل التغييرات"
 msgid "designers.discardTitle"
 msgstr "هل تريد تجاهل التغييرات غير المطبَّقة؟"
 
+#. Title of the question asked when the Rust editor is closed after its source or its dependencies were changed.
+#. js-lingui-explicit-id
+#: apps/web/src/features/rust-editor/rust-editor.messages.ts
+msgid "rustEditor.discardTitle"
+msgstr "هل تريد تجاهل تغييراتك على المصدر؟"
+
 #. Button that drops a failed upload.
 #. js-lingui-explicit-id
 #: apps/web/src/features/panels/assets.messages.ts
@@ -21698,6 +21704,12 @@ msgstr "تتجاوز المسودة عدد الشرائح أو الشروط أو
 #: apps/web/src/features/data/data.messages.ts
 msgid "data.valid"
 msgstr "المسودة صالحة."
+
+#. Explains what closing the Rust editor loses.
+#. js-lingui-explicit-id
+#: apps/web/src/features/rust-editor/rust-editor.messages.ts
+msgid "rustEditor.discardBody"
+msgstr "لا يحفظ المحرر المصدر ولا اعتمادياته. انسخ أولاً ما تريد الاحتفاظ به."
 
 #. Shown when the server refuses the credentials.
 #. js-lingui-explicit-id

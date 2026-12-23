@@ -33,7 +33,8 @@ versions stay.
 **Dependencies**, **Run the tests** and the **Build output**. **Start the language server** gives
 completion, hints and diagnostics; it runs in the function build sandbox, with a time limit, so
 **Start the language server** again after it stops. You can read the source without being able to
-change it. Deploy with `plux fn deploy`.
+change it. The editor does not save the source or its dependencies: closing it after a change asks
+first, so copy what you want to keep. Deploy with `plux fn deploy`.
 
 If functions fail in production: [Function outage](../../runbooks/function-outage.md),
 [Function egress refusals](../../runbooks/function-egress-refusals.md) and
