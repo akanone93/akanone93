@@ -26,3 +26,46 @@ export function emptyValue(type: string): unknown {
   }
   return valueTypes.some((v) => v.name === bare) ? {} : "";
 }
+
+/** The fields of a value type; `money` is a primitive written as an object (SCH-010). */
+export function fieldsOf(
+  type: string,
+): readonly { readonly name: string; readonly type: string; readonly required?: boolean }[] {
+  const bare = type.replace(/\?$/, "");
+  return bare === "money" ? MONEY : (valueTypes.find((v) => v.name === bare)?.fields ?? []);
+}
+
+const MONEY = [
+  { name: "amount", type: "string", required: true },
+  { name: "currency", type: "string", required: true },
+];
+
+/** What a required field starts as: an amount of nothing in euros, else the empty value of its type. */
+const firstOf: Readonly<Record<string, unknown>> = { amount: "0", currency: "EUR" };
+
+/**
+ * `value` with every field its type requires, so that the first field a person sets does not leave a value the compiler
+ * refuses. Money without an amount is no value.
+ */
+export function complete(type: string, value: Readonly<Record<string, unknown>>): Record<string, unknown> | undefined {
+  if (type.startsWith("money") && value["amount"] === undefined) {
+    return undefined;
+  }
+  const out: Record<string, unknown> = { ...value };
+  for (const f of fieldsOf(type)) {
+    if (f.required === true && out[f.name] === undefined) {
+      const empty = firstOf[f.name] ?? emptyValue(f.type);
+      out[f.name] = typeof empty === "object" && !Array.isArray(empty) ? complete(f.type, {}) : empty;
+    }
+  }
+  return out;
+}
+
+/** A new entry of a list of `type`. */
+export function newEntry(type: string): unknown {
+  const empty = emptyValue(type);
+  if (typeof empty !== "object" || Array.isArray(empty)) {
+    return empty;
+  }
+  return complete(type, type.startsWith("money") ? { amount: firstOf["amount"] } : {});
+}

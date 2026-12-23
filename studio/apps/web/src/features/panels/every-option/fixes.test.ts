@@ -43,4 +43,18 @@ describe("[STU-062] what an editor offers, the compiler accepts", () => {
       expect(entry).not.toBe("");
     }
   });
+
+  test("a value type is written with every field it needs (E-A-p2-04)", async () => {
+    for (const [type_, field, text, written] of [
+      ["money", "v.amount", "12.50", { amount: "12.50", currency: "EUR" }],
+      ["LatLng", "v.lat", "1.5", { lat: 1.5, lng: 0 }],
+    ] as const) {
+      const ed = await mount(type_, "v");
+      type(labelled(field, "input"), text);
+      expect([type_, ed.value()]).toEqual([type_, written]);
+    }
+    const list = await mount("list<MapPolyline>", "v");
+    click(all("button.prop-add")[0] as HTMLElement);
+    expect(list.value()).toEqual([{ points: [] }]);
+  });
 });

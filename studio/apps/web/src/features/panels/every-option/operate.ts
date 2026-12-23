@@ -14,6 +14,7 @@ import { propLabel, segmentable } from "../prop-row.tsx";
 import { editorKind } from "../properties-model.ts";
 import { EDITED_STATES, stateInnerOf } from "../state-editors.tsx";
 import { styleMessages } from "../style.messages.ts";
+import { fieldsOf } from "../value-defaults.ts";
 import {
   all,
   blur,
@@ -229,14 +230,6 @@ async function list(ed: Mounted, t: string, name: string, read: (v: unknown) => 
   click(add());
   await settle();
 }
-
-const fieldsOf = (bare: string) =>
-  bare === "money"
-    ? [
-        { name: "amount", type: "string" },
-        { name: "currency", type: "string" },
-      ]
-    : (valueTypes.find((v) => v.name === bare)?.fields ?? []);
 
 /** Opens the folded row of a composite field and answers it; the whole scope for a field with no row. */
 async function unfold(field: string, scope: Element): Promise<Element> {

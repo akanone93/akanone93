@@ -95,7 +95,7 @@ import { ColorField, DecorationEditor, TextStyleEditor } from "./style-editors.t
 import { CodeTab, JsonTab, LocalisationTab, PerformanceTab } from "./tab-panels.tsx";
 import { tabMessages } from "./tabs.messages.ts";
 import { ThemeCard } from "./theme-card.tsx";
-import { emptyValue } from "./value-defaults.ts";
+import { complete, fieldsOf, newEntry } from "./value-defaults.ts";
 import "./inspector.css";
 
 /** Milliseconds a PXL field waits after the last keystroke before the validator worker checks it (F9). */
@@ -486,7 +486,7 @@ function ListEditor(p: EditorProps) {
         className="prop-add"
         disabled={p.readOnly}
         onClick={() => {
-          set([...items, emptyValue(item)]);
+          set([...items, newEntry(item)]);
           p.onEnd();
         }}
       >
@@ -557,15 +557,9 @@ function StyleColor(p: EditorProps) {
   );
 }
 
-/** A `money` value is a primitive written as an object (SCH-010): a decimal amount and an ISO 4217 currency. */
-const moneyFields = [
-  { name: "amount", type: "string" },
-  { name: "currency", type: "string" },
-] as const;
-
 function ObjectEditor(p: EditorProps) {
   const bare = p.type.replace(/\?$/, "");
-  const fields = bare === "money" ? moneyFields : (valueTypes.find((v) => v.name === bare)?.fields ?? []);
+  const fields = fieldsOf(bare);
   const o = isObj(p.value) ? p.value : {};
   const change = (field: string, nv: unknown) => {
     const next = { ...o };
@@ -574,7 +568,7 @@ function ObjectEditor(p: EditorProps) {
     } else {
       next[field] = nv;
     }
-    p.onChange(Object.keys(next).length === 0 ? undefined : next);
+    p.onChange(Object.keys(next).length === 0 ? undefined : complete(bare, next));
   };
   // Plain fields first, on the grid; then each composite field folded with a summary, the first open (MR-3).
   const ordered = [...fields.filter((f) => !wideType(f.type)), ...fields.filter((f) => wideType(f.type))];
