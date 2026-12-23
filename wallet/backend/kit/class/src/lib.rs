@@ -28,16 +28,40 @@
 //! let line = format!("call from {phone:?}");
 //! ```
 //!
-//! ```compile_fail
+//! ```compile_fail,E0277
+//! // Verifies: ARC-091, SCR-161.
+//! let number = kit_class::Sensitive::new("471930582684");
+//! let line = format!("document {number}");
+//! ```
+//!
+//! ```compile_fail,E0277
 //! // Verifies: ARC-091, SCR-161.
 //! let number = kit_class::Sensitive::new("471930582684");
 //! let line = format!("document {number:?}");
 //! ```
 //!
-//! ```compile_fail
+//! ```compile_fail,E0277
+//! // Verifies: ARC-091, SCR-161.
+//! let token = kit_class::Secret::new(String::from("made for a test"));
+//! let line = format!("token {token}");
+//! ```
+//!
+//! ```compile_fail,E0277
 //! // Verifies: ARC-091, SCR-161.
 //! let token = kit_class::Secret::new(String::from("made for a test"));
 //! let line = format!("token {token:?}");
+//! ```
+//!
+//! ```compile_fail,E0277
+//! // Verifies: ARC-091, SCR-161.
+//! let note = kit_class::FreeText::masking_card_numbers("for the shoes");
+//! let line = format!("note {note}");
+//! ```
+//!
+//! ```compile_fail,E0277
+//! // Verifies: ARC-091, SCR-161.
+//! let note = kit_class::FreeText::masking_card_numbers("for the shoes");
+//! let line = format!("note {note:?}");
 //! ```
 //!
 //! An event, a record or an error that holds such a value does not compile either:
@@ -70,7 +94,19 @@
 //! write_event(kit_class::Personal::new("+251900000000"));
 //! ```
 //!
-//! ```compile_fail
+//! ```compile_fail,E0277
+//! // Verifies: ARC-091, SCR-161.
+//! fn write_event(content: impl serde::Serialize) {}
+//! write_event(kit_class::Sensitive::new("471930582684"));
+//! ```
+//!
+//! ```compile_fail,E0277
+//! // Verifies: ARC-091, SCR-161.
+//! fn write_event(content: impl serde::Serialize) {}
+//! write_event(kit_class::FreeText::masking_card_numbers("for the shoes"));
+//! ```
+//!
+//! ```compile_fail,E0277
 //! // Verifies: ARC-091, SCR-161.
 //! fn write_event(content: impl serde::Serialize) {}
 //! write_event(kit_class::Secret::new(String::from("made for a test")));
@@ -116,7 +152,7 @@ mod purpose;
 mod secret;
 mod sensitive;
 
-pub use free_text::CardNumberFound;
+pub use free_text::{CardNumberFound, FreeText};
 pub use personal::Personal;
 pub use purpose::Purpose;
 pub use secret::Secret;

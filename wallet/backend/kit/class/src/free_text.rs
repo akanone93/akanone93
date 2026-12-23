@@ -11,7 +11,7 @@
 use std::error::Error;
 use std::fmt;
 
-use crate::Personal;
+use crate::Purpose;
 
 const SHORTEST: usize = 13;
 const LONGEST: usize = 19;
@@ -29,7 +29,36 @@ impl fmt::Display for CardNumberFound {
 
 impl Error for CardNumberFound {}
 
-impl Personal<String> {
+/// A text that a person has written, in which no card number was found or left. It is made only by
+/// the two functions that search it. Like every value of the class personal it refuses to become
+/// text for a log, event, record or error, and leaves the wrapper only through
+/// [`Self::reveal_for`].
+///
+/// A function that stores or passes on such a text asks for this type, so that a text which was
+/// not searched does not compile:
+///
+/// ```
+/// // Verifies: SCR-003.
+/// fn store_note(note: &kit_class::FreeText) {}
+/// store_note(&kit_class::FreeText::masking_card_numbers("for the shoes"));
+/// ```
+///
+/// ```compile_fail,E0308
+/// // Verifies: SCR-003.
+/// fn store_note(note: &kit_class::FreeText) {}
+/// store_note(&kit_class::Personal::new(String::from("for the shoes")));
+/// ```
+///
+/// ```compile_fail,E0451
+/// // Verifies: SCR-003.
+/// let note = kit_class::FreeText { text: String::from("for the shoes") };
+/// ```
+#[derive(Clone, PartialEq, Eq)]
+pub struct FreeText {
+    text: String,
+}
+
+impl FreeText {
     /// Protects a free text and refuses it if it holds a card number.
     ///
     /// # Errors
@@ -38,7 +67,7 @@ impl Personal<String> {
     pub fn refusing_card_numbers(text: String) -> Result<Self, CardNumberFound> {
         let characters: Vec<char> = text.chars().collect();
         if card_digits(&characters).is_empty() {
-            Ok(Self::new(text))
+            Ok(Self { text })
         } else {
             Err(CardNumberFound)
         }
@@ -56,7 +85,15 @@ impl Personal<String> {
                 *character = '*';
             }
         }
-        Self::new(characters.into_iter().collect())
+        Self {
+            text: characters.into_iter().collect(),
+        }
+    }
+
+    /// Gives the bare text for the named purpose. The caller answers for it from here on.
+    #[must_use]
+    pub fn reveal_for<P: Purpose>(&self, _purpose: &P) -> &str {
+        &self.text
     }
 }
 
@@ -195,13 +232,13 @@ mod tests {
     }
 
     fn is_refused(text: &str) -> bool {
-        Personal::refusing_card_numbers(text.to_owned()).is_err()
+        FreeText::refusing_card_numbers(text.to_owned()).is_err()
     }
 
     fn masked(text: &str) -> String {
-        Personal::masking_card_numbers(text)
+        FreeText::masking_card_numbers(text)
             .reveal_for(&Reading)
-            .clone()
+            .to_owned()
     }
 
     /// Adds the digit that makes the check valid.
@@ -227,7 +264,7 @@ mod tests {
     fn a_card_number_with_spaces_is_refused_or_masked() {
         let note = "for the shoes 4111 1111 1111 1111 thanks";
         assert_eq!(
-            Personal::refusing_card_numbers(note.to_owned()).err(),
+            FreeText::refusing_card_numbers(note.to_owned()).err(),
             Some(CardNumberFound)
         );
         assert_eq!(masked(note), "for the shoes **** **** **** 1111 thanks");
