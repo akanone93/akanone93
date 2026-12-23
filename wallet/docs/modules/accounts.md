@@ -241,7 +241,7 @@ The module calls only the modules it depends on. A page that shows amounts of ot
 | `account.List`, `Get` | `customer`, `merchant`, `business`, `staff` | The view and one account | `session`, `permission` |
 | `account.ListEntries`, `GetEntry`, `Search` | `customer`, `merchant`, `business`, `staff` | History | `session`, `permission` |
 | `account.GetReceipt` | `customer`, `merchant`, `business`, `staff` | Receipt of a payment | `session`, `permission` |
-| `account.VerifyDocument` | anyone | Check a receipt or letter | `none` |
+| `account.VerifyDocument` | `public` | Check a receipt or letter | `none` |
 | `account.RequestStatement`, `GetStatement` | `customer`, `business`, `staff` | Statements | `session`, `permission+reason` |
 | `account.PrepareDocument` | `customer`, `business` | Quote for a paid letter | `session` |
 | `account.LinkBankAccount` | `customer` | Link a bank account | `approve` |

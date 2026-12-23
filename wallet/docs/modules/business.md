@@ -555,7 +555,7 @@ All rules whose conditions match are combined: the required total is the largest
 | `business.ConfirmSupplier` | `business` | Second person | `approve+` |
 | `business.ListInvoices`, `GetInvoice`, `ListUnmatched` | `business` | Invoices and credit notes with open amounts; payments that no invoice claims | `session` |
 | `business.CreateInvoice`, `ChangeInvoice`, `SendInvoice`, `CancelInvoice`, `CreateCreditNote`, `MatchPayment` | `business` | Invoices | `session` |
-| `business.OpenInvoice` | anyone | Read an invoice through its link | `none` |
+| `business.OpenInvoice` | `public` | Read an invoice through its link | `none` |
 | `business.CreateCollection`, `ChangeCollection`, `CloseCollection`, `ListCollections`, `GetCollection` | `business` | Collections | `session` |
 | `business.RequestExport`, `GetExport` | `business` | Statements and exports | `session` |
 | `business.SetDelivery`, `CreateTechnicalUser` | `business` | Delivery and interface | `approve+` |

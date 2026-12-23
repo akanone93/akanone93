@@ -426,7 +426,7 @@ stateDiagram-v2
 | `savings.GetInterestStatement` | `customer`, `staff` | Calculation line by line | `session`, `permission` |
 | `savings.ListDepositTerms`, `GetDeposit`, `ListDeposits` | `customer`, `staff` | Read | `session`, `permission` |
 | `savings.OpenDeposit`, `CloseDeposit`, `SetMaturityChoice` | `customer` | Term deposits | `approve` |
-| `savings.VerifyCertificate` | anyone | Check a code | `none` |
+| `savings.VerifyCertificate` | `public` | Check a code | `none` |
 | `savings.CreateGroup`, `ProposeRules` | `customer` | Start a group | `session` |
 | `savings.InviteMember`, `CancelGroup`, `LeaveGroup` | `customer` | Membership | `session`, `approve` to leave an active group |
 | `savings.AcceptInvitation` | `customer` | Accept the rules | `approve` |

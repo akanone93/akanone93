@@ -336,7 +336,7 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | `MOV-090` | The engine **MUST** return for each movement its state, reason, history, charges, links and expected time, for the parties involved and for staff with the right. The receiver **MUST NOT** see the sender's charges or balance. | S, C | High | SPEC |
 | `MOV-091` | A movement that stays `pending` for more than `movement.pendingNoticeAge` **MUST** cause a message to the customer with the expected time and what to do. | E | Medium | SPEC |
 | `MOV-092` | Movements **MUST** be found by ID, reference, quote ID, structured reference, network reference, party, endpoint, type, state, amount range and time range. | I | Medium | SPEC |
-| `MOV-093` | Every event of a movement **MUST** carry the movement ID, the quote ID, the type, the state, the channel and the structured reference, so that the module that asked for the quote finds its own record without a look-up. | C, I | High | SPEC |
+| `MOV-093` | Every event of a movement **MUST** carry the movement ID, the quote ID where the movement has one (an incoming payment and a reversal have none), the type, the state, the channel and the structured reference, so that the module that asked for the quote finds its own record without a look-up. | C, I | High | SPEC |
 | `MOV-094` | As a `ClosureParticipant`, the module **MUST** list as obligations every movement of the party that is not final and every debt on a shortfall account. | I | High | SPEC |
 | `MOV-095` | For staff, `movement.Get` **MUST** return the proofs of the movement in their order: confirmation, instruction, permit or refusal, statement of the gate, statement of the bank or network, and the answer of `watch.GetVerdicts`, each with time, key thumbprint and result. A missing or unreachable one **MUST** be named as missing and never left out. | I, E, F | High | SPEC |
 | `MOV-096` | `movement.GetState` **MUST** answer a module only about movements whose quote it asked for, from the primary database, with state, outcome and reason. For a key or quote without a movement it **MUST** answer that there is none and that none can follow, once the quote has ended. | S, I, F | High | SPEC |
@@ -346,18 +346,19 @@ A movement type is described by a file `wallet/movements/<type>.json`, checked a
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
 | `movement.Quote` | `customer`, `agent`, `merchant`, `business`, `system` | Price and check a planned movement. `system` stands for a module acting under a schedule, mandate or permission (`MOV-053`); no partner calls this module directly | `session` |
-| `movement.Submit` | `customer`, `agent`, `merchant`, `business`, `system` | Carry out a quote with the evidence of its confirmation | as the quote says |
+| `movement.Submit` | `customer`, `agent`, `merchant`, `business`, `system` | Carry out a quote with the evidence of its confirmation | `session`; `approve` or `approve+` where the quote says so (`MOV-050`) |
 | `movement.ApproveWithPin` | `customer`, `agent`, `merchant`, `business`, `system` | Submit with a sealed PIN instead of finished evidence, from USSD with content and `shown` of [proofs](../contracts/proofs.md) §2.5; `identity` has the PIN service open it | `approve` |
-| `movement.Get`, `movement.GetByReference` | parties involved, `staff` | State and details | `session`, `permission` |
+| `movement.Get`, `movement.GetByReference` | `customer`, `agent`, `merchant`, `business`, `staff` | State and details, for the parties of the movement (`MOV-090`) | `session`, `permission` |
 | `movement.GetState` | `system` (`transfers`, `payments`, `cards`, `lending`, `savings`, `accounts`, `agents`, `merchants`, `business`, `marketplace`, `support`, `migration`) | State, outcome and reason of a movement whose quote the module asked for, by movement, quote or key | `none` |
-| `movement.List` | parties involved, `staff` | Movements of a principal, for staff by one filter of `MOV-092` | `session`, `permission` |
-| `movement.Cancel` | initiator, `staff`, `system` (`trust`, with the emergency stop of the person) | Stop before sending | `session`, `permission+reason` |
-| `movement.DecideApproval` | second person, claimant, `system` (`business`) | Approve, decline or claim | `approve`, `session` to decline |
+| `movement.List` | `customer`, `agent`, `merchant`, `business`, `staff` | Movements of a principal, for staff by one filter of `MOV-092` | `session`, `permission` |
+| `movement.Cancel` | `customer`, `agent`, `merchant`, `business`, `staff`, `system` (`trust`) | Stop before sending: the initiator, staff, or `trust` with the emergency stop of the person | `session`, `permission+reason` |
+| `movement.DecideApproval` | `customer`, `agent`, `merchant`, `business`, `system` (`business`) | Approve, decline or claim: the second person or the claimant | `approve`, `session` to decline |
 | `movement.Resolve` | `staff` | Settle an unknown outcome with evidence | `four-eyes+reason` |
 | `movement.Reverse` | `staff` | Undo a completed movement | `four-eyes+reason` |
-| `movement.SubmitContainer`, `GetContainer` | `business`, `system` | Many movements at once | `approve+` |
+| `movement.SubmitContainer` | `business`, `system` | Many movements at once | `approve+` |
+| `movement.GetContainer` | `business`, `system` | Number and sum of the items by state (`MOV-081`) | `session` |
 | `movement.PutMandate` | `system` (`transfers`, `payments`, `savings`, `lending`, `marketplace`) | Take over a mandate with the evidence of its confirmation | `approve` |
-| `movement.EndMandate` | `system` (the same modules, `trust`) | End a mandate at once | `none` |
+| `movement.EndMandate` | `system` (`transfers`, `payments`, `savings`, `lending`, `marketplace`, `trust`) | End a mandate at once | `none` |
 | `movement.ReportResult` | `connector`, `system` (`cards`, `savings`, `lending`, `accounts`) | Result of an external system: `confirmed`, `refused`, `unknown`, `captured` (amount, final or not), `released` (amount) | `none` |
 | `movement.ReceivePayment` | `connector` | Incoming payment with its signed statement | `none` |
 | `movement.ApproveOnlineCard` | `system` (`cards`) | Send the approval of an online card payment with instruction and permit; no posting | `approve` |

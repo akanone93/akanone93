@@ -300,7 +300,7 @@ It can stop a cell, which costs service and no money. It can send a false cover;
 | `watch.GetState` | `staff` | Level, stops, delays, exits against caps | `permission` |
 | `watch.ListFindings`, `DecideFinding` | `staff` | Work on findings | `permission`+`reason` |
 | `watch.ListChanges`, `GetChange` | `staff` | Second look: open changes of the classes `S3` and `S4` with their complete content | `permission` |
-| `watch.SignChange`, `ObjectChange` | `staff` | Approving signature; objection | `permission` |
+| `watch.SignChange`, `ObjectChange` | `staff` | Approving signature; objection. For the four operations of the second look the module itself compares the rights of the person with the operation of the change (`SAF-066`) | `permission` |
 | `watch.WatchSignatures` | `system` (`staff`) | Signatures and objections given in the console, from a number on | `none` |
 | `watch.StartReport`, `GetReport` | `staff` | Damage report | `permission`+`reason` |
 | `watch.GetRoots`, `VerifyRange` | `staff`, `system` (second place) | Roots, proof of a range | `permission` |

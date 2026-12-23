@@ -161,11 +161,11 @@ Rounding follows [types](../contracts/types.md) §1: once per line, half to even
 | `pricing.Calculate` | `system` | Charges, tax, commission, rate for a planned movement | `none` |
 | `pricing.CheckLimits`, `ReserveLimits`, `ConfirmLimits`, `ReleaseLimits` | `system` | Limits along the life of a movement | `none` |
 | `pricing.GetRemainingLimits` | `customer`, `agent`, `merchant`, `business`, `staff` | What is still possible | `session`, `permission` |
-| `pricing.GetFeeList`, `GetRates` | anyone | Public fees and rates | `none` |
+| `pricing.GetFeeList`, `GetRates` | `public` | Public fees and rates | `none` |
 | `pricing.SetOwnLimit`, `CancelLimitRaise` | `customer` | Own limits | `approve` |
 | `pricing.TrialRules` | `staff` | Trial run of a draft; the result goes to `config.PutTrial` with the content hash and is shown to the approver. Drafts, approval and activation are operations of `config` | `permission` |
 | `pricing.GrantTemporaryLimit` | `staff` | Exception for one customer | `four-eyes+reason` |
-| `pricing.ListRates` | `staff` | Rates with source, age, margin and history; rates that wait for a confirmation | `permission` |
+| `pricing.ListRates` | `staff` | Rates with source, age, margin and history; rates that wait for a confirmation; the open position of each currency (`PRL-023`) | `permission` |
 | `pricing.ConfirmRate`, `EnterRate` | `staff` | Handle rates by hand | `four-eyes` |
 
 ## 7. Events

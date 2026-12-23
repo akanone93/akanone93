@@ -53,7 +53,7 @@ An entity ID is a three-letter prefix, an underscore and 26 characters: a UUIDv7
 | `itr_` | Instruction of the engine to an exit | `prm_` | Permit of the guard |
 | `cau_` | Cause of a change of data | `stp_` | Stop order of the watch |
 | `fnd_` | Finding of the watch | `frp_` | Report of a fraud |
-| `skl_` | List of the first staff keys | | |
+| `skl_` | List of the first staff keys | `ctr_` | Container of movements |
 
 A **movement reference** is what people read, say and type: ten characters of Crockford Base32 and one check character, shown as `K7QM-4T2X-9PW`. It is unique within an institution. Entering it wrongly by one character or swapping two of them is detected.
 

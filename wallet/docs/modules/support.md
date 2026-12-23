@@ -331,7 +331,7 @@ sequenceDiagram
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `support.SearchHelp`, `GetArticle`, `GetServiceState` | anyone | Articles and notices | `none` |
+| `support.SearchHelp`, `GetArticle`, `GetServiceState` | `public` | Articles and notices | `none` |
 | `support.RateArticle`, `WatchNotice` | `customer` | Feedback; be told when over | `session` |
 | `support.StartConversation`, `SendMessage`, `UploadFile`, `SolveConversation` | `customer`, `merchant`, `business`, `agent` | Conversation | `session` |
 | `support.ListConversations`, `GetConversation` | `customer`, `merchant`, `business`, `agent`, `staff` | Own conversations; for staff those of the own team and of an open customer view | `session`, `permission` |
@@ -342,7 +342,8 @@ sequenceDiagram
 | `support.GetComplaint` | `customer`, `merchant`, `business`, `agent`, `staff` | One complaint with its answers | `session`, `permission` |
 | `support.ListCases`, `GetMeasures` | `staff` | Complaints and disputes by state, level, team and deadline; measures of §5.7 | `permission` |
 | `support.GetDispute` | `customer`, `merchant`, `business`, `agent`, `staff` | One dispute with the answers of both sides | `session`, `permission` |
-| `support.OpenDispute`, `AppealDispute`, `WithdrawDispute` | `customer`, `merchant`, `business`, `agent`; the first also `system` (`trust`, with the pass of the person who reports) | Own disputes and answers of the other side | `session` |
+| `support.OpenDispute` | `customer`, `merchant`, `business`, `agent`, `system` (`trust`) | Open an own dispute; `trust` with the pass of the person who reports | `session` |
+| `support.AppealDispute`, `WithdrawDispute` | `customer`, `merchant`, `business`, `agent` | Own disputes and answers of the other side | `session` |
 | `support.AnswerDispute` | `customer`, `merchant`, `business`, `agent` | Statement of the other side | `session` |
 | `support.OpenComplaintFor` | `agent` | Complaint for a customer at the outlet | `session` |
 | `support.RegisterComplaint` | `staff` | Branch and letter entry | `permission` |

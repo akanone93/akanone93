@@ -182,7 +182,7 @@ USSD runs the same plugins as text menus. The platform renders each page as a nu
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `reach.GetLanguages` | anyone | Languages of the institution with script, direction, calendar and formats | `none` |
+| `reach.GetLanguages` | `public` | Languages of the institution with script, direction, calendar and formats | `none` |
 | `reach.GetPreferences`, `SetPreferences` | `customer`, `agent`, `merchant`, `business` | Mode, light mode, calendar, reading aloud, USSD on or off | `session` |
 | `reach.CheckUssdAccess` | `system` (`identity`) | Whether country, institution and customer allow USSD (`RCH-064`) | `none` |
 | `reach.CheckMerchantCategory` | `system` | Blocked categories of a customer's window | `none` |

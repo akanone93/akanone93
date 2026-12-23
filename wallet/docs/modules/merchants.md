@@ -382,7 +382,7 @@ A merchant has shops, a shop has tills, and persons act by relation. A code, lin
 | `merchant.RevokeKey` | `merchant`, `business` | End a key at once | `approve` |
 | `merchant.RepeatNotices` | `merchant`, `business` | Send failed notices of a web address again | `session` |
 | `merchant.ListKeys`, `ListWebhooks` | `merchant`, `business`, `staff` | Keys by name and fingerprint with last use; web addresses with the state of their deliveries. Never a secret | `session`, `permission` |
-| `merchant.OpenCheckout` | anyone | What the page of a link or an online payment shows | `none` |
+| `merchant.OpenCheckout` | `public` | What the page of a link or an online payment shows | `none` |
 | `merchant.CreateOnlinePayment`, `GetOnlinePayment`, `CancelOnlinePayment`, `RefundOnlinePayment` | `partner` | Online shop (§15) | `none` |
 | `merchant.SetStatus` | `staff` | Restrict or suspend at once; lift | `permission+reason`, `four-eyes+reason` to lift |
 | `merchant.Close` | `merchant`, `business`, `staff` | End the merchant | `approve`, `four-eyes+reason` |

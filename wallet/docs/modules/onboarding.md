@@ -298,7 +298,7 @@ The services that hold obligations of a customer (`wallets`, `movement`, `transf
 
 | Operation | Caller | Purpose | Approval |
 |---|---|---|---|
-| `onboarding.GetRequirements` | anyone | Steps, documents and reason for a level or kind | `none` |
+| `onboarding.GetRequirements` | `public` | Steps, documents and reason for a level or kind | `none` |
 | `onboarding.Start` | `customer` | Start or resume a new application | `none` |
 | `onboarding.SubmitStep` | `customer`, `agent`, `staff` | Data of one step | `none` for `customer`, `session` for `agent`, `permission` |
 | `onboarding.GetApplication`, `Resume` | `customer`, `agent`, `staff` | State and next step | `session`, `permission` |
