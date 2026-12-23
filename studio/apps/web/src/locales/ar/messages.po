@@ -21909,6 +21909,12 @@ msgstr "تعذّر حفظ التثبيت."
 msgid "security.pinsNote"
 msgstr "التثبيتات جزء من بيانات الجذر الوصفية الموقعة الناتجة عن مراسم المفاتيح دون اتصال. ولا تُعرض هنا؛ اتبع دليل التشغيل لقراءتها من الجذر."
 
+#. Shown instead of the button that lets a plugin reach a host, when the host cannot be one of its domains.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.hostRefused"
+msgstr "لا يمكن للإضافة الوصول إلى {host}: يتكون النطاق من جزأين على الأقل من الحروف والأرقام والشرطات، مثل api.example.com."
+
 #. Shown when there is no action graph to choose.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-operations.messages.ts

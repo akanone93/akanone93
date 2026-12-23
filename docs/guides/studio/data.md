@@ -59,7 +59,8 @@ canvas: **Editors** › **Data sources**.
 4. **Apply** writes the draft to the plugin.
 
 The **Base URL** is an app variable with an address in each environment. **New base URL** adds one,
-and **Let this plugin reach …** adds its domain to the ones the plugin may connect to.
+and **Let this plugin reach …** adds its domain to the ones the plugin may connect to. A host that cannot be a domain,
+such as `localhost`, is not offered, and the form says why.
 
 The designer asks the compiler about the draft while you work. A problem appears at its field, and a
 closed section counts the ones inside. You can apply a draft with such problems, but a release needs

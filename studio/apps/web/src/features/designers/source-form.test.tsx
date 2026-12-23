@@ -381,6 +381,19 @@ describe("[STU-063] the form keeps and explains what it holds", () => {
     );
   });
 
+  test("a host the plugin's domains cannot hold is not offered, and the form says why [SEC-080]", async () => {
+    await openDesigner(source({ path: "/x" }));
+    await screen.findByLabelText("Path");
+    press("New base URL");
+    type("Variable name", "localUrl");
+    type("Address in Production", "https://api.shop.example.net");
+    type("Address in Staging", "https://localhost:9517");
+    press("Add base URL");
+    expect(screen.getByRole("button", { name: "Let this plugin reach api.shop.example.net" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Let this plugin reach localhost" }) === null).toBe(true);
+    expect(screen.getByText(/^The plugin cannot reach localhost: a domain has at least two parts/)).toBeTruthy();
+  });
+
   test("a filter an import wrote is shown as it is, group in group, and edited in place [DB-006]", async () => {
     const designer = await openDesigner(
       source(

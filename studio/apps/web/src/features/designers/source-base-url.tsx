@@ -15,6 +15,13 @@ export function domainAllowed(host: string, domains: readonly string[]): boolean
   return domains.some((d) => (d.startsWith("*") ? host.endsWith(d.slice(1)) && host.length >= d.length : d === host));
 }
 
+/** `plugin.schema.json` › `capabilities.networkDomains`: the pattern and length of a domain a plugin declares. */
+const DOMAIN = /^(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+const DOMAIN_LENGTH = 253;
+
+/** Whether a plugin can declare a host as a domain: `localhost`, for one, it cannot. */
+export const declarable = (host: string): boolean => host.length <= DOMAIN_LENGTH && DOMAIN.test(host);
+
 const hostOf = (url: string): string | undefined => {
   try {
     const parsed = new URL(url);
@@ -99,6 +106,7 @@ export function BaseUrlField(): ReactElement {
   const missing = name === undefined ? problems.find((p) => p.path === `/${at.join("/")}/config`)?.message : undefined;
   const fixed = !canEdit || addBaseUrl === undefined;
   const unset = useProblem(PATH) === undefined ? missing : undefined;
+  const refused = refusedHosts(chosen, domains);
   return (
     <div className="flex flex-col gap-2">
       <ChoiceField
@@ -128,13 +136,20 @@ export function BaseUrlField(): ReactElement {
             {m.baseUrlNew}
           </Button>
         )}
-        {refusedHosts(chosen, domains).map((host) => (
+        {refused.filter(declarable).map((host) => (
           <Button key={host} size="sm" variant="secondary" disabled={!canEdit} onClick={() => allowDomain(host)}>
             <Icon name="shield" />
             {m.allowHost(host)}
           </Button>
         ))}
       </div>
+      {refused
+        .filter((host) => !declarable(host))
+        .map((host) => (
+          <p key={host} className="text-caption text-muted-foreground">
+            {m.hostRefused(host)}
+          </p>
+        ))}
       {addBaseUrl === undefined && <p className="text-caption text-muted-foreground">{m.baseUrlNoApp}</p>}
       {open !== undefined && (
         <Addresses key={open} of={open === "fill" ? chosen : undefined} onClose={() => setOpen(undefined)} />

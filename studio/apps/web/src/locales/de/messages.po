@@ -21909,6 +21909,12 @@ msgstr "Die Anheftung konnte nicht gespeichert werden."
 msgid "security.pinsNote"
 msgstr "Die Pins sind Teil der signierten Root-Metadaten aus der Offline-Schlüsselzeremonie. Sie werden hier nicht aufgelistet; folgen Sie dem Runbook, um sie aus dem Root zu lesen."
 
+#. Shown instead of the button that lets a plugin reach a host, when the host cannot be one of its domains.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.hostRefused"
+msgstr "Das Plugin kann {host} nicht erreichen: Eine Domain hat mindestens zwei Teile aus Buchstaben, Ziffern und Bindestrichen, zum Beispiel api.example.com."
+
 #. Shown when there is no action graph to choose.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-operations.messages.ts

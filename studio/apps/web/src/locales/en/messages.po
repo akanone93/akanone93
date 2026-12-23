@@ -21909,6 +21909,12 @@ msgstr "The pin could not be saved."
 msgid "security.pinsNote"
 msgstr "The pins are part of the signed root metadata from the offline key ceremony. They are not listed here; follow the runbook to read them from the root."
 
+#. Shown instead of the button that lets a plugin reach a host, when the host cannot be one of its domains.
+#. js-lingui-explicit-id
+#: apps/web/src/features/designers/source-request.messages.ts
+msgid "designers.source.hostRefused"
+msgstr "The plugin cannot reach {host}: a domain has at least two parts of letters, digits and hyphens, such as api.example.com."
+
 #. Shown when there is no action graph to choose.
 #. js-lingui-explicit-id
 #: apps/web/src/features/designers/source-operations.messages.ts
