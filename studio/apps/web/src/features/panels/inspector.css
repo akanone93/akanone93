@@ -319,7 +319,7 @@
 }
 
 /* A text of several lines starts one line high and grows with its lines, then scrolls. */
-.prop-grid .prop-lines {
+.prop-grid [data-slot="textarea"] {
   min-block-size: calc(var(--spacing) * 7);
   max-block-size: calc(var(--spacing) * 60);
   padding-block: calc(var(--spacing) * 1);

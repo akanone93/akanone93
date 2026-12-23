@@ -10,8 +10,7 @@ import { Switch } from "@plux/ui/components/switch";
 import { TooltipProvider } from "@plux/ui/components/tooltip";
 import type { Problem } from "@plux/validator";
 import {
-  type ComponentProps,
-  type ElementType,
+  type ChangeEvent,
   Fragment,
   lazy,
   memo,
@@ -301,19 +300,16 @@ function wordsOf(limits: PropDescriptor["constraints"]): readonly string[] | und
 
 /** A written text: one line, or a field that grows with its lines, where Enter breaks the line, for a text of several. */
 function LiteralText(p: EditorProps) {
-  const lines = hasLines(p.type, p.name);
-  const Control: ElementType<ComponentProps<"input"> & ComponentProps<"textarea">> = lines ? Textarea : Input;
-  return (
-    <Control
-      className={lines ? "prop-lines" : undefined}
-      value={typeof p.value === "string" ? p.value : ""}
-      placeholder={p.mixed ? p.m.mixed : undefined}
-      aria-label={p.name}
-      readOnly={p.readOnly}
-      onChange={(e) => p.onChange(e.target.value === "" ? undefined : e.target.value)}
-      onBlur={p.onEnd}
-    />
-  );
+  const field = {
+    value: typeof p.value === "string" ? p.value : "",
+    placeholder: p.mixed ? p.m.mixed : undefined,
+    "aria-label": p.name,
+    readOnly: p.readOnly,
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      p.onChange(e.target.value === "" ? undefined : e.target.value),
+    onBlur: p.onEnd,
+  };
+  return hasLines(p.type, p.name) ? <Textarea rows={1} {...field} /> : <Input {...field} />;
 }
 
 /**
