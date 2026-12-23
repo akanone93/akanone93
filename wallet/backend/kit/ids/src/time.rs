@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: LicenseRef-Wallet-Proprietary
 
-//! Instants, calendar dates and the business date of an institution.
+//! Calendar dates and the business date of an institution.
 
 use std::fmt;
 
 use jiff::{Timestamp, civil, tz::TimeZone};
 
-use crate::IdError;
+use crate::{IdError, Instant};
 
 /// Whether `text` has the shape of `pattern`, in which `0` stands for any digit.
 fn shaped(text: &str, pattern: &str) -> bool {
@@ -19,56 +19,6 @@ fn shaped(text: &str, pattern: &str) -> bool {
                 byte == want
             }
         })
-}
-
-/// A moment in UTC, to the millisecond.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Instant(Timestamp);
-
-impl Instant {
-    /// Drops everything finer than a millisecond.
-    pub(crate) fn from_timestamp(at: Timestamp) -> Self {
-        Self(Timestamp::from_millisecond(at.as_millisecond()).unwrap_or(at))
-    }
-
-    /// The instant so many milliseconds after the start of 1970.
-    ///
-    /// # Errors
-    /// `Malformed` outside the range of the calendar.
-    pub fn from_unix_millis(millis: i64) -> Result<Self, IdError> {
-        Timestamp::from_millisecond(millis)
-            .map(Self)
-            .map_err(|_| IdError::Malformed)
-    }
-
-    /// Milliseconds since the start of 1970.
-    #[must_use]
-    pub fn unix_millis(self) -> i64 {
-        self.0.as_millisecond()
-    }
-
-    /// Reads exactly the form `2026-12-22T09:15:04.120Z`.
-    ///
-    /// # Errors
-    /// `Malformed` for another form or a moment that does not exist.
-    pub fn parse(text: &str) -> Result<Self, IdError> {
-        if !shaped(text, "0000-00-00T00:00:00.000Z") {
-            return Err(IdError::Malformed);
-        }
-        let read = Self(text.parse().map_err(|_| IdError::Malformed)?);
-        // A leap second would be silently moved; only text that is written back is taken.
-        if read.to_string() == text {
-            Ok(read)
-        } else {
-            Err(IdError::Malformed)
-        }
-    }
-}
-
-impl fmt::Display for Instant {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:.3}", self.0)
-    }
 }
 
 fn parse_date(text: &str) -> Result<civil::Date, IdError> {
@@ -165,7 +115,8 @@ impl BusinessZone {
         at: Instant,
         closing: ClosingTime,
     ) -> Result<BusinessDate, IdError> {
-        let day = at.0.to_zoned_datetime(self.0.clone()).date();
+        let at = Timestamp::from(at);
+        let day = at.to_zoned_datetime(self.0.clone()).date();
         if closing.0 == civil::Time::midnight() {
             return Ok(BusinessDate(day));
         }
@@ -174,7 +125,7 @@ impl BusinessZone {
             .to_ambiguous_zoned_datetime(day.to_datetime(closing.0))
             .compatible()
             .map_err(|_| IdError::Malformed)?;
-        if at.0 < closes.timestamp() {
+        if at < closes.timestamp() {
             return Ok(BusinessDate(day));
         }
         day.tomorrow()

@@ -37,11 +37,12 @@ mod token;
 pub use camera::{CameraCode, CodeForm, InstitutionCode, MAX_CODE_BYTES, RequestedAmount, WebBase};
 pub use entity::*;
 pub use error::{CodeError, IdError};
+pub use kit_money::{Instant, NotAnInstant};
 pub use mask::{Masked, mask_account, mask_card, mask_name, mask_phone};
 pub use number::{ShortNumber, WalletNumber};
 pub use ports::{Clock, Random, SystemClock, SystemRandom};
 #[cfg(feature = "testing")]
 pub use ports::{FixedClock, SeededRandom};
 pub use reference::MovementReference;
-pub use time::{BusinessDate, BusinessZone, CalendarDate, ClosingTime, Instant};
+pub use time::{BusinessDate, BusinessZone, CalendarDate, ClosingTime};
 pub use token::{PayerCode, RandomToken};

@@ -5,6 +5,8 @@
 
 use std::fmt;
 
+use kit_money::NotAnInstant;
+
 /// Why a text is not an identifier, number, date or time. Carries no part of the text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IdError {
@@ -30,6 +32,12 @@ impl fmt::Display for IdError {
 }
 
 impl std::error::Error for IdError {}
+
+impl From<NotAnInstant> for IdError {
+    fn from(_: NotAnInstant) -> Self {
+        Self::Malformed
+    }
+}
 
 /// Why a text read by a camera is refused. Carries no part of the text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

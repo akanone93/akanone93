@@ -137,7 +137,8 @@ fn unknown_zones_dates_and_times_are_refused() {
         "2026-12-31T23:59:60.000Z",
         "2026-02-29T00:00:00.000Z",
     ] {
-        assert_eq!(Instant::parse(text), Err(IdError::Malformed), "{text}");
+        let read = Instant::parse(text).map_err(IdError::from);
+        assert_eq!(read, Err(IdError::Malformed), "{text}");
     }
     for text in ["2026-2-01", "2026-02-29", "20260201", "2026-02-01Z"] {
         assert!(CalendarDate::parse(text).is_err() && BusinessDate::parse(text).is_err());
