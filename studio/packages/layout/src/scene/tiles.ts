@@ -40,11 +40,11 @@ export function ownFields(value: unknown, ctx: MaterialContext): TextStyle {
 }
 
 /**
- * The style of a tile's title, subtitle or leading and trailing texts: the role's, or the tile's own `styleProp` in its
- * place — over the role when it starts from a typography token, else over the engine's defaults — then the size a dense
- * tile gives it.
+ * The style of a text a widget styles, such as a tile's title or an extended floating button's label: the role's, or the
+ * widget's own `styleProp` in its place — over the role when it starts from a typography token, else over the engine's
+ * defaults — then the size a dense tile gives it.
  */
-function tileText(
+export function tileText(
   node: SceneNode,
   ctx: MaterialContext,
   role: TextRole,

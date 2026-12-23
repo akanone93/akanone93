@@ -1145,6 +1145,29 @@ describe("Material composites in a screen ([STU-005], S4.3)", () => {
   });
 });
 
+describe("an extended floating button's own text style [STU-005]", () => {
+  test("its label is measured at the weight a document writes, in place of the default style", () => {
+    const width = (extendedTextStyle: Record<string, unknown>) => {
+      const root: WidgetNode = {
+        id: "fab",
+        type: "FloatingActionButton",
+        props: { extendedTextStyle },
+        slots: { label: text("label", "Book a table") },
+      };
+      const page: WidgetNode = { id: "row", type: "Row", children: [root] };
+      const { boxes } = layoutScreen(page, {
+        engine,
+        theme,
+        paint: { scheme: colorSchemeFromSeed(0xff6750a4, false) },
+      });
+      return boxes.find((b) => b.id === "fab")?.w ?? 0;
+    };
+    const normal = width({ fontSize: 14, fontWeight: "w400" });
+    expect(normal).toBeGreaterThan(56);
+    expect(width({ fontSize: 14, fontWeight: "w700" })).toBeGreaterThan(normal);
+  });
+});
+
 describe("MenuAnchor, NavigationRail and TermsViewer on a screen ([STU-005], S4.6)", () => {
   const boxesOf = (root: WidgetNode, options: { deviceHeight?: number } = {}): Map<string, { w: number; h: number }> =>
     new Map(layoutScreen(root, { engine, theme, ...options }).boxes.map((b) => [b.id, { w: b.w, h: b.h }]));

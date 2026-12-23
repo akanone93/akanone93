@@ -13,8 +13,9 @@ import { buildButton, buildFab, type FabKind } from "../flutter/material/buttons
 import { VisualDensity } from "../flutter/material/theme.ts";
 import type { RenderBox } from "../flutter/render-box.ts";
 import { resolveState, type WidgetStateName } from "../paint/widget-state.ts";
-import { density, type MaterialContext, style, tapTarget } from "./material-scene.ts";
+import { density, type MaterialContext, tapTarget } from "./material-scene.ts";
 import { alignment, padding, type SceneNode } from "./scene.ts";
+import { tileText } from "./tiles.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -122,7 +123,6 @@ export function buildFabNode(node: SceneNode, ctx: MaterialContext): RenderBox {
   const label = childAt(node, "label");
   const child = childAt(node, "child");
   const kind = fabKind(props, label !== undefined);
-  const text = isObj(props["extendedTextStyle"]) ? props["extendedTextStyle"] : {};
   const spacing = num(props["extendedIconLabelSpacing"]);
   const around = props["extendedPadding"];
   // An extended button that is not `isExtended` shows its icon alone, in the extended padding.
@@ -130,7 +130,7 @@ export function buildFabNode(node: SceneNode, ctx: MaterialContext): RenderBox {
   return buildFab({
     kind,
     child: child === undefined ? null : ctx.build(sized(child, kind === "large" ? 36 : undefined)),
-    label: shown === undefined ? null : ctx.build(shown, { ...style("labelLarge"), ...text }),
+    label: shown === undefined ? null : ctx.build(shown, tileText(node, ctx, "labelLarge", "extendedTextStyle")),
     tapTargetSize: tapTarget(props),
     textDirection: ctx.direction,
     ...(spacing === undefined ? {} : { spacing }),
