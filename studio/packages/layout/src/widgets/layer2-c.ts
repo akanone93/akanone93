@@ -199,7 +199,7 @@ const settingsList: WidgetBuilder = (node, ctx) => {
   const rows = (node.children ?? []).map((child) => ctx.build(child));
   const laid = structs(node, "sections").flatMap((section) => [
     padded(ctx, EdgeInsets.fromLTRB(16, 16, 16, 8), line(ctx, field(section, "title") ?? "", "titleSmall")),
-    ...rows.splice(0, typeof section.count === "number" ? Math.max(0, section.count) : 0),
+    ...rows.splice(0, typeof section["count"] === "number" ? Math.max(0, section["count"]) : 0),
   ]);
   return named(node, stack(ctx, [...laid, ...rows]));
 };
