@@ -90,6 +90,9 @@ fn complete(note: &Note, found: &mut Vec<Finding>) {
 }
 
 fn side_of_package(note: &Note, plan: &Plan, found: &mut Vec<Finding>) {
+    if plan.packages.is_empty() {
+        return;
+    }
     for step in &note.steps {
         let package = step.split_once('.').map_or(step.as_str(), |(p, _)| p);
         let side = plan

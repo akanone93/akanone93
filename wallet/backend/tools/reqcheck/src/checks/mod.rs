@@ -54,6 +54,15 @@ impl Finding {
     }
 }
 
+/// The numbers that the build plan states and that differ from the counted ones.
+#[must_use]
+pub fn plan_numbers(tree: &Tree, docs: &Documents, plan: &crate::plan::Plan) -> Vec<Finding> {
+    let mut found = Vec::new();
+    numbers::check(tree, docs, plan, &mut found);
+    found.sort();
+    found
+}
+
 /// Runs every check and returns the findings sorted by file and line.
 ///
 /// With `strict`, a row that is not `DONE` or `WITHDRAWN` and a scenario without a test

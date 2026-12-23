@@ -5,12 +5,14 @@
 
 mod graph;
 mod parse;
+mod run;
 mod state;
 
 use std::collections::BTreeMap;
 
 pub use graph::{circle, needs};
 pub use parse::{expand, read};
+pub use run::run;
 pub use state::{State, report};
 
 /// Lines of a package or step by their name in bold.
