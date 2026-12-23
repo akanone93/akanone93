@@ -1642,6 +1642,12 @@ msgstr "Ein Sicherheitsschlüssel oder Passkey ist Ihr zweiter Faktor: Sie melde
 msgid "experiments.badSegmentKey"
 msgstr "Ein Segmentschlüssel besteht aus Kleinbuchstaben, Ziffern und Bindestrichen und beginnt mit einem Buchstaben."
 
+#. Refusal of an SMS parameter
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.sensitiveRefused"
+msgstr "Ein sensibler Wert kann nicht per SMS gesendet werden."
+
 #. Explains which images work as the app icon.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -19053,12 +19059,6 @@ msgstr "Teams"
 msgid "admin.teamsTitle"
 msgstr "Teams"
 
-#. Field of sendSms
-#. js-lingui-explicit-id
-#: apps/web/src/features/channels/channels.messages.ts
-msgid "channels.template"
-msgstr "Vorlage"
-
 #. Legend of the list of sample apps to copy.
 #. js-lingui-explicit-id
 #: apps/web/src/features/new-app/new-app.messages.ts
@@ -19069,6 +19069,12 @@ msgstr "Vorlage"
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/canvas/canvas.messages.ts
 msgid "library.canvas.insert.pick"
+msgstr "Vorlage"
+
+#. Field of sendSms
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.template"
 msgstr "Vorlage"
 
 #. Group of search results.

@@ -11,11 +11,12 @@ import { type ChannelMessages, channelMessages } from "./channels.messages.ts";
 import { Commit, Toggle } from "./fields.tsx";
 import {
   actionClass,
+  BLOCKED_CODE,
   channelFixes,
   labelBudget,
-  type Recipe,
   setSetting,
   textAlternative,
+  toastAlternative,
   USSD,
   widgetClass,
 } from "./model.ts";
@@ -132,21 +133,22 @@ export function NodeChannelPanel(props: {
 /** The channel settings of one action step; `apply` runs a recipe on the graph's document. */
 export function StepChannelPanel(props: {
   readonly step: { readonly action: string };
-  /** The step's JSON Pointer in its document, and the document. */
-  readonly pointer: string;
-  readonly doc: unknown;
+  /** The steps of its graph and its place among them. */
+  readonly steps: readonly unknown[];
+  readonly index: number;
   readonly canEdit: boolean;
-  readonly apply: (recipe: Recipe) => void;
   readonly edit: (change: (step: Obj) => void) => void;
 }): ReactElement {
   const m = channelMessages(useLingui().i18n);
   const settings = settingsOf(props.step);
   const of = actionClass(props.step.action);
   const alternative = settings["alternative"] !== undefined;
-  const add = channelFixes({ code: "PLX-2400", path: `${props.pointer}/action` }, props.doc, {
-    id: "",
-    text: m.alternativeText,
-  }).find((f) => f.kind === "alternative");
+  // A toast can take the step's place under the same conditions as the Problems tab offers it.
+  const fits = channelFixes(
+    { code: BLOCKED_CODE, path: `/steps/${props.index}/action` },
+    { steps: props.steps },
+    { id: "", text: m.alternativeText },
+  ).some((f) => f.kind === "alternative");
   return (
     <details className="text-body">
       <summary className="cursor-pointer text-caption text-muted-foreground">{m.section}</summary>
@@ -163,15 +165,15 @@ export function StepChannelPanel(props: {
             })
           }
         />
-        {(alternative || add !== undefined) && (
+        {(alternative || fits) && (
           <Button
             size="sm"
             variant="secondary"
             disabled={!props.canEdit}
             onClick={() =>
-              alternative || add === undefined
-                ? props.edit((s) => setSetting(s, "alternative", undefined))
-                : props.apply(add.recipe)
+              props.edit((s) =>
+                setSetting(s, "alternative", alternative ? undefined : toastAlternative(m.alternativeText)),
+              )
             }
           >
             {alternative ? m.removeAlternative : m.alternativeFix}

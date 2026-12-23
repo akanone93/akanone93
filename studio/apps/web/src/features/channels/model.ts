@@ -203,3 +203,45 @@ export function channelFixes(
   }
   return out;
 }
+
+export interface SmsTemplateRef {
+  readonly key: string;
+  readonly params: readonly { readonly name: string; readonly type: string; readonly required: boolean }[];
+}
+
+/** The templates a plugin document declares. */
+export function smsTemplatesOf(plugin: unknown): readonly SmsTemplateRef[] {
+  const list = isObj(plugin) ? plugin["smsTemplates"] : undefined;
+  return (Array.isArray(list) ? list.filter(isObj) : []).map((t) => ({
+    key: String(t["key"] ?? ""),
+    params: (Array.isArray(t["params"]) ? t["params"].filter(isObj) : []).map((p) => ({
+      name: String(p["name"] ?? ""),
+      type: String(p["type"] ?? "string"),
+      required: p["required"] === true,
+    })),
+  }));
+}
+
+const named = (list: unknown): readonly Obj[] => (Array.isArray(list) ? list.filter(isObj) : []);
+const marked = (list: readonly Obj[]): readonly Obj[] => list.filter((e) => e["sensitive"] === true);
+
+/**
+ * The expression paths of values tagged sensitive (SCH-012) in the app, plugin and owner documents: state entries and
+ * form fields. An SMS must carry none of them (SEC-092).
+ */
+export function sensitivePaths(app: unknown, plugin: unknown, owner: unknown): readonly string[] {
+  const state = (scope: string, doc: unknown) =>
+    isObj(doc) ? marked(named(doc["state"])).map((e) => `${scope}.${String(e["name"])}`) : [];
+  const forms = isObj(owner)
+    ? named(owner["forms"]).flatMap((f) =>
+        marked(named(f["fields"])).map((x) => `page.${String(f["name"])}.values.${String(x["name"])}`),
+      )
+    : [];
+  return [...state("app", app), ...state("plugin", plugin), ...state("page", owner), ...forms];
+}
+
+/** Whether an input value's expression reads one of `paths`. */
+export function readsAny(value: unknown, paths: readonly string[]): boolean {
+  const expr = isObj(value) && typeof value["$expr"] === "string" ? value["$expr"] : "";
+  return paths.some((p) => new RegExp(`(^|[^\\w.])${p.replaceAll(".", "\\.")}(?![\\w])`).test(expr));
+}

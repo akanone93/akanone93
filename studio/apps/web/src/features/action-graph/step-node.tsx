@@ -1,16 +1,24 @@
 // SPDX-FileCopyrightText: 2026 Plux contributors
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { useLingui } from "@lingui/react";
 import { Button, Field, Icon, Input, Select } from "@plux/ui";
 import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
+import { StepChannelPanel } from "../channels/channel-panel.tsx";
+import { channelMessages } from "../channels/channels.messages.ts";
+import { readsAny, sensitivePaths, smsTemplatesOf } from "../channels/model.ts";
+import { useEditor } from "../editor/editor-provider.tsx";
 import type { ActionGraphMessages } from "./action-graph.messages.ts";
 import { useGraph } from "./graph-context.ts";
 import {
+  addAfterPortRecipe,
   canConnect,
+  changeStepRecipe,
   connectRecipe,
   entryOf,
   exprOf,
+  freshId,
   inputAt,
   literalText,
   literalValue,
@@ -28,13 +36,29 @@ const PxlEditor = lazy(() => import("../panels/pxl-editor.tsx"));
 
 const NONE = "-";
 
-function InputRow({ step, field }: { step: Step; field: StepField }) {
+function InputRow({
+  step,
+  field,
+  refuse,
+}: {
+  step: Step;
+  field: StepField;
+  /** Why a value may not be written here; undefined when it may. */
+  refuse?: (value: unknown) => string | undefined;
+}) {
   const g = useGraph();
   const value = inputAt(step, field.path);
   const expr = exprOf(value);
   const label = field.name;
   const group = `graph:${step.id}:${field.path.join(".")}`;
-  const set = (v: unknown) => g.apply(setInputRecipe(g.location, step.id, field.path, v), group);
+  const [refused, setRefused] = useState<string>();
+  const set = (v: unknown) => {
+    const why = refuse?.(v);
+    setRefused(why);
+    if (why === undefined) {
+      g.apply(setInputRecipe(g.location, step.id, field.path, v), group);
+    }
+  };
   const source = expr === undefined ? undefined : g.pxlSource(step, field);
   const plain = (
     <Input
@@ -79,7 +103,85 @@ function InputRow({ step, field }: { step: Step; field: StepField }) {
         <Icon name="pencil-simple" />
         {g.m.pxl}
       </Button>
+      {refused !== undefined && (
+        <p role="alert" className="text-caption text-danger">
+          {refused}
+        </p>
+      )}
     </div>
+  );
+}
+
+/** The quick add of an SMS after a success or failure branch (STU-148). */
+function AddSms({ step, port }: { readonly step: Step; readonly port: Port }) {
+  const g = useGraph();
+  const channel = channelMessages(useLingui().i18n);
+  const entry = g.catalogue.find((e) => e.group === "builtin" && e.action === "sendSms");
+  if (entry === undefined) {
+    return null;
+  }
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      onClick={() =>
+        g.apply(addAfterPortRecipe(g.location, entry, freshId(g.steps, entry.action), g.catalogue, step.id, port))
+      }
+    >
+      <Icon name="plus" />
+      {channel.addSms(port.name)}
+    </Button>
+  );
+}
+
+/** The form of `sendSms`: a template of the plugin, its parameters, and the recipient (CHN-027). */
+function SmsFields({ step, fields }: { readonly step: Step; readonly fields: readonly StepField[] }) {
+  const g = useGraph();
+  const channel = channelMessages(useLingui().i18n);
+  const plugin = /^plugins\/[^/]+\//.exec(g.location.path)?.[0];
+  const content = useEditor((s) => (plugin === undefined ? undefined : s.docs[`${plugin}plugin.json`]?.content));
+  const templates = smsTemplatesOf(content);
+  const chosen = inputAt(step, ["input", "template"]);
+  const template = templates.find((t) => t.key === chosen);
+  const to = fields.find((f) => f.name === "to");
+  const docs = useEditor((s) => s.docs);
+  const sensitive = sensitivePaths(docs["app.json"]?.content, content, docs[g.location.path]?.content);
+  const refuse = (v: unknown) => (readsAny(v, sensitive) ? channel.sensitiveRefused : undefined);
+  return (
+    <>
+      <Field label={`${channel.template} (${g.m.required})`}>
+        <Select
+          label={channel.template}
+          value={template?.key ?? NONE}
+          disabled={!g.canEdit}
+          options={[{ value: NONE, label: g.m.nowhere }, ...templates.map((t) => ({ value: t.key, label: t.key }))]}
+          onValueChange={(v) =>
+            g.apply(
+              changeStepRecipe(g.location, step.id, (s) => {
+                s["input"] = { ...(s["input"] as object), template: v === NONE ? "" : v, params: undefined };
+                delete (s["input"] as Record<string, unknown>)["params"];
+              }),
+            )
+          }
+        />
+      </Field>
+      {templates.length === 0 && <p className="text-caption text-muted-foreground">{channel.noTemplates}</p>}
+      {template?.params.map((p) => (
+        <InputRow
+          key={p.name}
+          refuse={refuse}
+          step={step}
+          field={{
+            path: ["input", "params", p.name],
+            name: p.name,
+            type: p.type,
+            required: p.required,
+            description: "",
+          }}
+        />
+      ))}
+      {to !== undefined && <InputRow step={step} field={to} />}
+    </>
   );
 }
 
@@ -99,6 +201,9 @@ function PortRow({ step, port, m }: { step: Step; port: Port; m: ActionGraphMess
         disabled={!g.canEdit}
         onValueChange={(v) => g.apply(connectRecipe(g.location, step.id, port, v === NONE ? undefined : v))}
       />
+      {g.canEdit && target === undefined && (port.kind === "onSuccess" || port.kind === "onError") && (
+        <AddSms step={step} port={port} />
+      )}
       {port.type !== "" && <span className="font-mono text-tag text-tertiary">{m.outputType(port.type)}</span>}
       <Handle
         type="source"
@@ -141,12 +246,21 @@ export function StepNode({ id }: NodeProps) {
         {entry?.label ?? step.action} · {entry?.category ?? ""}
       </p>
       <div className="nodrag nopan flex flex-col gap-2">
-        {(entry?.fields ?? []).map((f) => (
-          <InputRow key={f.path.join(".")} step={step} field={f} />
-        ))}
+        {step.action === "sendSms" ? (
+          <SmsFields step={step} fields={entry?.fields ?? []} />
+        ) : (
+          (entry?.fields ?? []).map((f) => <InputRow key={f.path.join(".")} step={step} field={f} />)
+        )}
         {portsOf(entry, step).map((p) => (
           <PortRow key={p.name} step={step} port={p} m={g.m} />
         ))}
+        <StepChannelPanel
+          step={step}
+          steps={g.steps}
+          index={g.steps.indexOf(step)}
+          canEdit={g.canEdit}
+          edit={(change) => g.apply(changeStepRecipe(g.location, step.id, change))}
+        />
         {g.canEdit && (
           <div className="flex gap-2">
             {!first && (

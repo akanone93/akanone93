@@ -1642,6 +1642,12 @@ msgstr "مفتاح الأمان أو مفتاح المرور هو عاملك ا�
 msgid "experiments.badSegmentKey"
 msgstr "يتكون مفتاح الشريحة من أحرف صغيرة وأرقام وشرطات، ويبدأ بحرف."
 
+#. Refusal of an SMS parameter
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.sensitiveRefused"
+msgstr "لا يمكن إرسال قيمة حساسة برسالة قصيرة."
+
 #. Explains which images work as the app icon.
 #. js-lingui-explicit-id
 #: apps/web/src/features/shell-settings/shell-settings.messages.ts
@@ -19053,12 +19059,6 @@ msgstr "الفرق"
 msgid "admin.teamsTitle"
 msgstr "الفرق"
 
-#. Field of sendSms
-#. js-lingui-explicit-id
-#: apps/web/src/features/channels/channels.messages.ts
-msgid "channels.template"
-msgstr "القالب"
-
 #. Legend of the list of sample apps to copy.
 #. js-lingui-explicit-id
 #: apps/web/src/features/new-app/new-app.messages.ts
@@ -19069,6 +19069,12 @@ msgstr "القالب"
 #. js-lingui-explicit-id
 #: apps/web/src/features/library/canvas/canvas.messages.ts
 msgid "library.canvas.insert.pick"
+msgstr "القالب"
+
+#. Field of sendSms
+#. js-lingui-explicit-id
+#: apps/web/src/features/channels/channels.messages.ts
+msgid "channels.template"
 msgstr "القالب"
 
 #. Group of search results.

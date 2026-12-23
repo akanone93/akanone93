@@ -6,6 +6,11 @@ import type { I18n } from "@lingui/core";
 /** Strings of the USSD channel's settings and of the blocked report. */
 export function channelMessages(i18n: I18n) {
   return {
+    sensitiveRefused: i18n._({
+      id: "channels.sensitiveRefused",
+      message: "A sensitive value cannot be sent by SMS.",
+      comment: "Refusal of an SMS parameter",
+    }),
     section: i18n._({ id: "channels.section", message: "USSD", comment: "Title of the channel section" }),
     classNative: i18n._({ id: "channels.classNative", message: "Runs as it is", comment: "USSD class" }),
     classMapped: i18n._({ id: "channels.classMapped", message: "Adapted", comment: "USSD class" }),
