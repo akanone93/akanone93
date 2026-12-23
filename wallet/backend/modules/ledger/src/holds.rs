@@ -15,8 +15,8 @@ use crate::refusal::outcome;
 use crate::source::Source;
 use crate::values::{Key, count, instant, known, money};
 use crate::{
-    CaptureHoldRequest, Event, ExtendHoldRequest, Fault, HoldOverdue, Ledger, LedgerBalance,
-    LedgerEvent, LedgerHoldExpired, LedgerHoldExtension, LedgerHoldRelease, LedgerHoldState,
+    CaptureHoldRequest, ExtendHoldRequest, Fault, Ledger, LedgerBalance, LedgerEvent,
+    LedgerHoldExpired, LedgerHoldExtension, LedgerHoldOverdue, LedgerHoldRelease, LedgerHoldState,
     PostRequest, ReleaseHoldRequest, StoredJournal,
 };
 
@@ -294,9 +294,8 @@ impl Ledger {
                     hold_id,
                     movement_id,
                     released: rest,
-                })
-                .into(),
-                "overdue" => Event::HoldOverdue(HoldOverdue {
+                }),
+                "overdue" => LedgerEvent::HoldOverdue(LedgerHoldOverdue {
                     hold_id,
                     movement_id,
                     held: rest,

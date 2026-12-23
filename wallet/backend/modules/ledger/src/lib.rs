@@ -39,7 +39,7 @@ pub use intent::{Intent, ModuleName, NotAModule};
 pub use interface::*;
 pub use lists::LinePage;
 pub use module::Ledger;
-pub use ports::{Configuration, Event, HoldOverdue, Outbox};
+pub use ports::{Configuration, Outbox};
 pub use settings::{OutOfBounds, Settings};
 pub use source::Source;
 pub use stored::{StoredJournal, StoredLine};

@@ -8,9 +8,9 @@ use std::sync::Arc;
 use kit_db::{RowId, Tx};
 use kit_ids::{Clock, Random};
 
-use crate::ports::{Configuration, Event, Outbox};
+use crate::ports::{Configuration, Outbox};
 use crate::queries::LockAccounts;
-use crate::{Fault, Settings};
+use crate::{Fault, LedgerEvent, Settings};
 
 /// The ledger. It keeps nothing in memory; everything stands in the database.
 #[derive(Clone)]
@@ -43,8 +43,8 @@ impl Ledger {
         self.configuration.current()
     }
 
-    pub(crate) async fn tell(&self, tx: &mut Tx<'_>, event: impl Into<Event>) -> Result<(), Fault> {
-        Ok(self.outbox.write(tx, event.into()).await?)
+    pub(crate) async fn tell(&self, tx: &mut Tx<'_>, event: LedgerEvent) -> Result<(), Fault> {
+        Ok(self.outbox.write(tx, event).await?)
     }
 
     /// Locks accounts in the fixed order. Every function that changes money does this first.

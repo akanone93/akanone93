@@ -14,7 +14,7 @@ use kit_ids::{
 use kit_money::{Currency, Money};
 use kit_testdb::TestDb;
 use ledger::{
-    Chart, Event, Fault, GetBalanceRequest, Ledger, LedgerAccountPolicy, LedgerBalance,
+    Chart, Fault, GetBalanceRequest, Ledger, LedgerAccountPolicy, LedgerBalance, LedgerEvent,
     LedgerPosting, LedgerPostingLine, LedgerSide, ModuleName, OpenAccountRequest, Outbox,
     PostRequest, Settings, StoredJournal,
 };
@@ -42,20 +42,10 @@ kit_db::queries! {
 struct Table;
 
 impl Outbox for Table {
-    fn write<'t>(&'t self, tx: &'t mut Tx<'_>, event: Event) -> Work<'t, (), DbError> {
+    fn write<'t>(&'t self, tx: &'t mut Tx<'_>, event: LedgerEvent) -> Work<'t, (), DbError> {
         Box::pin(async move {
-            let (kind, content) = match event {
-                Event::Declared(event) => (event.kind(), event.data().to_string()),
-                Event::HoldOverdue(event) => {
-                    let held = event.held.minor_units();
-                    let at = event.expires_at;
-                    (
-                        "ledger.holdOverdue.v1",
-                        format!("{} {held} {at}", event.hold_id),
-                    )
-                }
-            };
-            tx.run::<WriteEvent>((kind, &content)).await?;
+            let content = event.data().to_string();
+            tx.run::<WriteEvent>((event.kind(), &content)).await?;
             Ok(())
         })
     }
