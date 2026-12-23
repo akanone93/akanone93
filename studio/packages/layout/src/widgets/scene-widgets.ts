@@ -19,7 +19,7 @@ import { RenderFractionalTranslation, RenderIntrinsicWidth } from "../flutter/pr
 import type { RenderBox } from "../flutter/render-box.ts";
 import { TextScaler, type TextStyle } from "../flutter/text-style.ts";
 import { CHIP_TYPES } from "../paint/chips.ts";
-import { fieldModel, fieldSceneProps } from "../paint/fields.ts";
+import { fieldModel, fieldSceneProps, inputStyleOf } from "../paint/fields.ts";
 import { type PaintTheme, resolveColor } from "../paint/paint.ts";
 import { ownTextStyle, resolveTextStyle, typeRoleOf } from "../paint/text-style.ts";
 import { TILE_TYPES } from "../paint/tiles.ts";
@@ -459,7 +459,7 @@ function convert(node: WidgetNode, bridge: Bridge, deep: boolean): SceneNode {
     if (type === "SafeArea") {
       return safeAreaScene(node.id, literal, sceneChildren(node, bridge, inner), bridge.ctx.viewPadding);
     }
-    return withDeletable(node, faithfulScene(node, literal, sceneChildren(node, bridge, inner)));
+    return withDeletable(node, faithfulScene(node, literal, sceneChildren(node, bridge, inner), bridge.ctx));
   }
   const source = tokenised(type, raw, paint);
   const props = withScrollPadding(
@@ -663,7 +663,12 @@ function scrolled(
  * A faithful type as scene nodes: most are the scene's own; a `Container` is what Flutter's `build` makes of it
  * (margin, constraints, padding, alignment), and a scroll view, safe area or coloured box lays its child out padded.
  */
-function faithfulScene(node: WidgetNode, props: Record<string, unknown>, children: SceneNode[]): SceneNode {
+function faithfulScene(
+  node: WidgetNode,
+  props: Record<string, unknown>,
+  children: SceneNode[],
+  ctx: WidgetContext,
+): SceneNode {
   const own = children.length === 0 ? {} : { children };
   switch (node.type) {
     case "Container":
@@ -684,7 +689,7 @@ function faithfulScene(node: WidgetNode, props: Record<string, unknown>, childre
       return { id: node.id, type: node.type, props, ...withChild(children) };
     case "TextField":
     case "TextFormField":
-      return fieldScene(node.id, props);
+      return fieldScene(node.id, props, ctx);
     case "TabBar":
       return { id: node.id, type: "TabBar", props, ...tabsOf(node.id, props, children) };
     case "CupertinoTabBar":
@@ -748,15 +753,18 @@ function tabItemsOf(id: string, props: Record<string, unknown>, children: SceneN
   return all.length === 0 ? {} : { children: all };
 }
 
-/** A text field as the scene's reads it: its decoration flattened, its decoration's icons as icon parts. */
-function fieldScene(id: string, props: Record<string, unknown>): SceneNode {
+/** A text field as the scene's reads it: its decoration flattened, its own style, its decoration's icons as icon parts. */
+function fieldScene(id: string, props: Record<string, unknown>, ctx: WidgetContext): SceneNode {
   const model = fieldModel(props);
   const icons = (["prefixIcon", "suffixIcon", "icon"] as const).flatMap((slot): SceneNode[] =>
     isRecord(model.icons[slot])
       ? [{ id: `${id}#${slot}`, type: "Icon", slot, props: { icon: model.icons[slot] } }]
       : [],
   );
-  return { id, type: "TextField", props: fieldSceneProps(model), ...(icons.length === 0 ? {} : { children: icons }) };
+  const inputStyle =
+    model.style === undefined ? {} : { inputStyle: layoutTextStyle(inputStyleOf(model, ctx.paint), ctx.theme) };
+  const scene = { ...fieldSceneProps(model), ...inputStyle };
+  return { id, type: "TextField", props: scene, ...(icons.length === 0 ? {} : { children: icons }) };
 }
 
 /**

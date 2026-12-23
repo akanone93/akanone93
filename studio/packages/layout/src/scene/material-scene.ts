@@ -230,7 +230,28 @@ function arrowIcon(node: SceneNode, ctx: MaterialContext): RenderBox {
   return arrow;
 }
 
-/** `TextField` with an `InputDecoration`: the input line is one line of `bodyLarge`; label and hint add no box. */
+/** A text under a field, in `bodySmall`: its helper, its error or its counter; null without one. */
+function smallText(node: SceneNode, name: string, text: string | null, ctx: MaterialContext): RenderBox | null {
+  return text === null
+    ? null
+    : syntheticText(node, name, text, ctx, style("bodySmall"), { defaults: { overflow: "ellipsis" } });
+}
+
+/** The input of a `TextField`: one line, or with `maxLines` its text over as many lines (`#field`). */
+function editable(node: SceneNode, value: string, ctx: MaterialContext, base: TextStyle): RenderEditableLine {
+  const max = num(node.props, "maxLines", 1);
+  const text = max === 1 || value === "" ? "A" : value;
+  const line = syntheticText(node, "input", text, ctx, base);
+  const lines = { min: num(node.props, "minLines", max), max, hard: text.split("\n").length };
+  const box = new RenderEditableLine(line, max === 1 ? null : lines);
+  box.debugId = ctx.text?.parts === true ? `${node.id}#field` : null;
+  return box;
+}
+
+/**
+ * `TextField` with an `InputDecoration`: the input is in `bodyLarge` or the field's own style (`inputStyle`), the hint
+ * and the texts beside the input too; label and hint add no box.
+ */
 function buildTextField(node: SceneNode, ctx: MaterialContext, trailingArrow = false): RenderBox {
   const p = node.props;
   const text = (name: string): string | null => {
@@ -242,24 +263,24 @@ function buildTextField(node: SceneNode, ctx: MaterialContext, trailingArrow = f
   const suffix = only(node, "suffixIcon");
   const subtext = text("errorText") ?? text("helperText");
   const withText = (text("text") ?? "") !== "";
-  const line = syntheticText(node, "input", "A", ctx, style("bodyLarge"));
+  const own = (prop(p, "inputStyle") as TextStyle | undefined) ?? style("bodyLarge");
   const affix = (name: string): RenderBox | null => {
     const value = text(name);
-    return value === null ? null : syntheticText(node, name, value, ctx, style("bodyLarge"));
+    return value === null ? null : syntheticText(node, name, value, ctx, own);
   };
-  // The hint is one line (`hintMaxLines` follows `maxLines`) and ellipsized.
+  // `hintMaxLines` follows `maxLines`; the hint is ellipsized.
   const hintText = text("hintText");
   const hint =
     hintText === null
       ? null
-      : syntheticText(node, "hint", hintText, ctx, style("bodyLarge"), {
-          defaults: { maxLines: 1, overflow: "ellipsis" },
+      : syntheticText(node, "hint", hintText, ctx, own, {
+          defaults: { maxLines: num(p, "maxLines", 1), overflow: "ellipsis" },
         });
   const leading = only(node, "icon");
   // A `DropdownMenu`'s arrow: a 24-px icon button's icon, in the suffix.
   const arrow = trailingArrow ? arrowIcon(node, ctx) : null;
   return buildInputDecorator({
-    input: new RenderEditableLine(line),
+    input: editable(node, text("text") ?? "", ctx, own),
     // `InputDecoration.icon`: padded by 16 after it.
     icon:
       leading === null
@@ -276,19 +297,11 @@ function buildTextField(node: SceneNode, ctx: MaterialContext, trailingArrow = f
     suffix: affix("suffixText"),
     hint,
     isEmpty: !withText,
-    counter:
-      text("counterText") === null
-        ? null
-        : syntheticText(node, "counter", text("counterText") ?? "", ctx, style("bodySmall"), {
-            defaults: { overflow: "ellipsis" },
-          }),
+    counter: smallText(node, "counter", text("counterText"), ctx),
     prefixIcon: prefix === null ? null : decoratorIcon(ctx.build(prefix), dens),
     suffixIcon:
       arrow !== null ? decoratorIcon(arrow, dens) : suffix === null ? null : decoratorIcon(ctx.build(suffix), dens),
-    subtext:
-      subtext === null
-        ? null
-        : syntheticText(node, "subtext", subtext, ctx, style("bodySmall"), { defaults: { overflow: "ellipsis" } }),
+    subtext: smallText(node, "subtext", subtext, ctx),
     outline: prop(p, "border") === "outline",
     filled: prop(p, "filled") === true,
     isDense: prop(p, "isDense") === true,

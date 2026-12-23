@@ -175,8 +175,9 @@ const extraStates: Readonly<Record<string, readonly Extra[]>> = {
   TextField: [
     { value: "Typed", text: "Typed" },
     { value: "Typed", text: "Typed", obscureText: true },
+    { value: "Typed", maxLines: 60 },
   ],
-  TextFormField: [{ initialValue: "Typed" }, { initialValue: "Typed", obscureText: true }],
+  TextFormField: [{ initialValue: "Typed" }, { initialValue: "Typed", obscureText: true }, { maxLines: 60 }],
   CupertinoTextField: [{ text: "Typed" }],
   BottomAppBar: [{ shadowColor: "#000000FF" }],
   Drawer: [{ shadowColor: "#000000FF" }],
