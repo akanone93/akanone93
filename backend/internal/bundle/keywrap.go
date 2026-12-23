@@ -67,8 +67,25 @@ const agreedSecretSize = 32
 // four big-endian bytes. A key wrapped for a device does not open with it,
 // or the reverse.
 func RuntimeKeyInfo(runtimeID, appID, environment string, sequence int64) []byte {
-	info := []byte(runtimeKeyContext)
-	for _, part := range []string{runtimeID, appID, environment, strconv.FormatInt(sequence, 10)} {
+	return lengthPrefixed(runtimeKeyContext, runtimeID, appID, environment, strconv.FormatInt(sequence, 10))
+}
+
+// channelKeyContext is the label of the derivation for a text-channel key.
+const channelKeyContext = "plux/runtime-channel-key/v1"
+
+// ChannelKeyInfo is the HKDF info of an app's text-channel key wrapped for a
+// server runtime (ADR-0125): the label, then the runtime, the app and the
+// key's identifier, each after its length. It opens as no content key, and no
+// content key opens as one.
+func ChannelKeyInfo(runtimeID, appID, keyID string) []byte {
+	return lengthPrefixed(channelKeyContext, runtimeID, appID, keyID)
+}
+
+// lengthPrefixed appends each part to a label after its length as four
+// big-endian bytes.
+func lengthPrefixed(label string, parts ...string) []byte {
+	info := []byte(label)
+	for _, part := range parts {
 		info = binary.BigEndian.AppendUint32(info, uint32(len(part))) //nolint:gosec // G115: identifiers, bounded far below 4 GiB.
 		info = append(info, part...)
 	}

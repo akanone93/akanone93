@@ -149,3 +149,17 @@ func TestUnwrapWithSecret_USSD_032(t *testing.T) {
 		}
 	}
 }
+
+// Verifies: USSD-033.
+// The key of a text channel is bound to its runtime, app and identifier, and
+// never shares a derivation with a content key.
+func TestChannelKeyInfo_USSD_033(t *testing.T) {
+	t.Parallel()
+	want := "plux/runtime-channel-key/v1\x00\x00\x00\x04rt-1\x00\x00\x00\x05app-1\x00\x00\x00\x02k1"
+	if got := ChannelKeyInfo("rt-1", "app-1", "k1"); string(got) != want {
+		t.Errorf("the info = %q, want %q", got, want)
+	}
+	if bytes.Equal(ChannelKeyInfo("a", "bc", "k"), ChannelKeyInfo("ab", "c", "k")) {
+		t.Error("two different bindings give one info")
+	}
+}
