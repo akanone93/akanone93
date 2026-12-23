@@ -717,7 +717,7 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 | `VER-011` | `reqcheck` **MUST** carry out every check of §3.2, write the output of §3.3 and end with its exit codes. | U | Medium | WIP |
 | `VER-012` | A row **MUST** be accepted as `DONE` only if each of its codes has a passed test, or a review record for `R`. A skipped test, a test in quarantine and a test that did not run **MUST** count as missing. | U | High | WIP |
 | `VER-013` | A row with the risk High **MUST** be accepted as `DONE` only with a review record of a separate session for this change and without an open finding. | U | High | WIP |
-| `VER-014` | For every check of §3.2 a faulty sample **MUST** exist, and a test **MUST** show that `reqcheck` finds its fault and nothing else. | U | Medium | SPEC |
+| `VER-014` | For every check of §3.2 a faulty sample **MUST** exist, and a test **MUST** show that `reqcheck` finds its fault and nothing else. | U | Medium | WIP |
 
 ### 16.3 Test data
 
@@ -819,10 +819,10 @@ A test in `live` uses only technical wallets and technical persons, has a condit
 
 | ID | Requirement | Verify | Risk | Status |
 |---|---|---|---|---|
-| `VER-120` | A change that touches a requirement with High or Medium risk **MUST** be reviewed by a session that did not write it, on every point of §13.2 that applies, with the record of §13.3. | U, R | High | SPEC |
-| `VER-121` | The reviewing session **MUST** run the checks itself. For each High-risk row it **MUST** break the rule in the code once and see the named test fail. | R | High | SPEC |
-| `VER-122` | A finding **MUST** be closed only by the reviewing session after a change, or by a written decision of the maintainer. The author **MUST NOT** close it. | U, R | High | SPEC |
-| `VER-123` | The two sides of each row of §13.1 **MUST** be written and reviewed by different sessions, from the documents alone. The note of the step **MUST** name the side, and the merge **MUST** be refused when author or reviewer appears on both. | U, R | High | SPEC |
+| `VER-120` | A change that touches a requirement with High or Medium risk **MUST** be reviewed by a session that did not write it, on every point of §13.2 that applies, with the record of §13.3. | U, R | High | WIP |
+| `VER-121` | The reviewing session **MUST** run the checks itself. For each High-risk row it **MUST** break the rule in the code once and see the named test fail. | R | High | WIP |
+| `VER-122` | A finding **MUST** be closed only by the reviewing session after a change, or by a written decision of the maintainer. The author **MUST NOT** close it. | U, R | High | WIP |
+| `VER-123` | The two sides of each row of §13.1 **MUST** be written and reviewed by different sessions, from the documents alone. The note of the step **MUST** name the side, and the merge **MUST** be refused when author or reviewer appears on both. | U, R | High | WIP |
 | `VER-124` | Expected values in tests of the watch, the guard and `wallet-verify` **MUST** come from the documents or from hand calculation, never from output of the engine. | R | High | SPEC |
 
 ### 16.14 Unstable and slow tests

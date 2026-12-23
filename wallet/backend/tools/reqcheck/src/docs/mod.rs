@@ -54,7 +54,7 @@ impl Documents {
                 if path.ends_with("/testing.md") {
                     scenarios(path, &table, &mut docs);
                 }
-                if path.ends_with("/module-map.md") {
+                if path.ends_with("/module-map.md") || path.ends_with("/conventions.md") {
                     map::collect(path, &table, &mut docs);
                 }
             }

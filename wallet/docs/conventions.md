@@ -25,6 +25,12 @@ Requirements are table rows with exactly these columns:
 | `LED-012` | When a journal is posted, the ledger **MUST** … | U, P, I | High | SPEC |
 ```
 
+The rows of a prefix stand in the file that the [module map](module-map.md) names. These prefixes have rows in further files:
+
+| Prefix | File |
+|---|---|
+| `ARC` | [architecture.md](architecture.md), [contracts/types.md](contracts/types.md), [contracts/errors.md](contracts/errors.md), [contracts/events.md](contracts/events.md) |
+
 ### 3.1 Sentence patterns (EARS)
 
 | Pattern | Form | Use |

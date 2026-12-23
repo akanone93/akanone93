@@ -1,0 +1,1 @@
+Call `ledger.GetNothing`.
