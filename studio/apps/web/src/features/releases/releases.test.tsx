@@ -125,6 +125,20 @@ describe("[STU-101] release detail (A4) and rollout controls (D44)", () => {
     await waitFor(() => expect(calls).toEqual(["pause:ro-1", "advance:ro-1", "reschedule:ro-1:clear"]));
   });
 
+  test("a double click advances one stage, and the last stage has none after it", async () => {
+    const calls: string[] = [];
+    open("/2", { releases: { releases, rollouts: [rollout(ACTIVE)], calls } });
+    const advance = await screen.findByRole("button", { name: "Advance to next stage" });
+    fireEvent.click(advance);
+    fireEvent.click(advance);
+    await waitFor(() => expect(advance.getAttribute("aria-disabled")).not.toBe("true"));
+    expect(calls).toEqual(["advance:ro-1"]);
+    cleanup();
+    open("/2", { releases: { releases, rollouts: [{ ...rollout(ACTIVE), stageIndex: 2 }], calls } });
+    const last = await screen.findByRole("button", { name: "Advance to next stage" });
+    expect(last.getAttribute("aria-disabled")).toBe("true");
+  });
+
   test("resume is offered only while paused", async () => {
     open("/2", { releases: { releases, rollouts: [rollout(PAUSED)] } });
     const resume = await screen.findByRole("button", { name: "Resume" });

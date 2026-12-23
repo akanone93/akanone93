@@ -25,31 +25,41 @@ export function RolloutControls({
   const { guard, dialog, failed, error: guardError } = useGuarded();
   const [end, setEnd] = useState("");
   const [error, setError] = useState<unknown>();
-  const run = (call: () => Promise<unknown>) => {
+  // The controls whose call is not answered yet: a second click of a double click would move the rollout again.
+  const [running, setRunning] = useState<readonly string[]>([]);
+  const run = (control: string, call: () => Promise<unknown>) => {
     setError(undefined);
-    call().catch(setError);
+    setRunning((now) => [...now, control]);
+    call()
+      .catch(setError)
+      .finally(() => setRunning((now) => now.filter((c) => c !== control)));
   };
   const open = rollout.state === RolloutState.ACTIVE || rollout.state === RolloutState.PAUSED;
   const moving = rollout.state === RolloutState.ACTIVE;
+  const onLastStage = rollout.stageIndex + 1 >= rollout.stages.length;
   const end2 = end === "" ? undefined : new Date(end);
   return (
     <section className="flex flex-col gap-3" aria-label={m.controls}>
       <h3 className="text-heading">{m.controls}</h3>
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" disabled={!allowed || !moving} onClick={() => run(() => actions.pause(rollout.id))}>
+        <Button
+          variant="secondary"
+          disabled={!allowed || !moving || running.includes("pause")}
+          onClick={() => run("pause", () => actions.pause(rollout.id))}
+        >
           {m.pause}
         </Button>
         <Button
           variant="secondary"
-          disabled={!allowed || rollout.state !== RolloutState.PAUSED}
-          onClick={() => run(() => actions.resume(rollout.id))}
+          disabled={!allowed || rollout.state !== RolloutState.PAUSED || running.includes("resume")}
+          onClick={() => run("resume", () => actions.resume(rollout.id))}
         >
           {m.resume}
         </Button>
         <Button
           variant="secondary"
-          disabled={!allowed || !moving}
-          onClick={() => run(() => actions.advance(rollout.id))}
+          disabled={!allowed || !moving || onLastStage || running.includes("advance")}
+          onClick={() => run("advance", () => actions.advance(rollout.id))}
         >
           {m.advance}
         </Button>
@@ -60,15 +70,15 @@ export function RolloutControls({
         </Field>
         <Button
           variant="secondary"
-          disabled={!allowed || !open || end2 === undefined || Number.isNaN(end2.getTime())}
-          onClick={() => run(() => actions.reschedule(rollout.id, end2))}
+          disabled={!allowed || !open || end2 === undefined || Number.isNaN(end2.getTime()) || running.includes("end")}
+          onClick={() => run("end", () => actions.reschedule(rollout.id, end2))}
         >
           {m.reschedule}
         </Button>
         <Button
           variant="ghost"
-          disabled={!allowed || !open}
-          onClick={() => run(() => actions.reschedule(rollout.id, undefined))}
+          disabled={!allowed || !open || running.includes("end")}
+          onClick={() => run("end", () => actions.reschedule(rollout.id, undefined))}
         >
           {m.clearEnd}
         </Button>
