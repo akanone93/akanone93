@@ -4,12 +4,21 @@
 package config
 
 import (
+	"maps"
 	"net/url"
 	"regexp"
+	"slices"
 )
 
 // regionPattern is the form of an ISO 3166-1 alpha-2 code.
 var regionPattern = regexp.MustCompile(`^[A-Z]{2}$`)
+
+var (
+	// environmentPattern is the form of an environment's identifier.
+	environmentPattern = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
+	// fingerprintPattern is a SHA-256 as sha256sum prints it.
+	fingerprintPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
+)
 
 // USSD configures the ussd role, which serves USSD sessions to the gateways
 // of the operators (USSD-001). It is read only when the process runs the
@@ -34,6 +43,14 @@ type USSD struct {
 	// RuntimeID names the enrolled server runtime this deployment is
 	// (USSD-031).
 	RuntimeID string `json:"runtimeID"`
+	// TrustedRoots pins the update metadata of environments: the environment's
+	// identifier to the SHA-256, in hexadecimal, of its first root file, as
+	// `sha256sum 1.root.json` prints it. An environment that is not listed is
+	// trusted by the first root the api role gives, as long as the process
+	// runs (SEC-051).
+	TrustedRoots map[string]string `json:"trustedRoots"`
+	// RequireTrustedRoots refuses the environments TrustedRoots does not list.
+	RequireTrustedRoots bool `json:"requireTrustedRoots"`
 	// DatabaseURL connects as the role's own restricted database user
 	// (DEP-063); set it with PLUX_USSD_DATABASE_URL. A process that also runs
 	// the api role may leave it empty and share that role's connections.
@@ -73,6 +90,7 @@ func (c *Config) validateUSSD(p *problems) {
 	c.validateUSSDTLS(p)
 	c.validateUSSDRoutes(p)
 	c.validateUSSDDatabase(p)
+	c.validateUSSDRoots(p)
 	if u.DataResidencyRegion != "" && !regionPattern.MatchString(u.DataResidencyRegion) {
 		p.addf("ussd.dataResidencyRegion", "%q is not an ISO 3166-1 code of two capital letters, such as ET", u.DataResidencyRegion)
 	}
@@ -137,6 +155,22 @@ func (c *Config) validateUSSDDatabase(p *problems) {
 	}
 }
 
+// validateUSSDRoots checks the pinned roots. No message repeats a value: a
+// wrong one may be anything that was pasted there.
+func (c *Config) validateUSSDRoots(p *problems) {
+	for _, env := range slices.Sorted(maps.Keys(c.USSD.TrustedRoots)) {
+		if !environmentPattern.MatchString(env) {
+			p.addf("ussd.trustedRoots", "%q is not the identifier of an environment", env)
+		}
+		if !fingerprintPattern.MatchString(c.USSD.TrustedRoots[env]) {
+			p.addf("ussd.trustedRoots", "the value of %q is not a SHA-256 in 64 hexadecimal digits", env)
+		}
+	}
+	if c.USSD.RequireTrustedRoots && len(c.USSD.TrustedRoots) == 0 {
+		p.addf("ussd.requireTrustedRoots", "needs ussd.trustedRoots: without a root the role could serve no environment")
+	}
+}
+
 // databaseUser returns the user a connection string names, or "" for none.
 func databaseUser(s Secret) string {
 	u, err := url.Parse(s.Value())
@@ -160,6 +194,9 @@ func (c *Config) ussdWarnings() []string {
 	}
 	if c.USSD.DatabaseURL == "" {
 		w = append(w, "ussd.databaseURL is not set: the ussd role shares the api role's database user instead of the restricted one (DEP-063)")
+	}
+	if c.Server.Production && !c.USSD.RequireTrustedRoots && len(c.USSD.TrustedRoots) == 0 {
+		w = append(w, "ussd.trustedRoots is not set: the ussd role trusts the first update metadata the api role gives it for each environment; pin the roots, or set ussd.requireTrustedRoots (SEC-051)")
 	}
 	return w
 }

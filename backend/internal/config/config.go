@@ -511,6 +511,11 @@ type SigningKeys struct {
 	// others. The key is online and limited to control documents; the root
 	// delegates to it (ADR-0077).
 	Control string `json:"control"`
+	// RuntimeProof and RuntimeAgreement are the keys of the server runtime a
+	// process with the ussd role is: one signs the proofs of its calls to the
+	// api role, the other opens the content keys wrapped for it (USSD-032).
+	RuntimeProof     string `json:"runtimeProof"`
+	RuntimeAgreement string `json:"runtimeAgreement"`
 }
 
 // Vault is a HashiCorp Vault Transit engine (SEC-120).

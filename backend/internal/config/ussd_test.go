@@ -10,6 +10,12 @@ import (
 	"time"
 )
 
+// The environment of the tests and the SHA-256 of its first root.
+const (
+	rootEnvironment = "01f0c450-6c00-7000-8000-000000000001"
+	rootSum         = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+)
+
 // ussdSource is a valid configuration of a process that runs only the ussd
 // role in production. changes replaces lines by their key; an empty value
 // removes the line.
@@ -26,6 +32,7 @@ func ussdSource(changes map[string]string) string {
 		{"gatewayURL", "  gatewayURL: \"https://gateway:8443\""},
 		{"databaseURL", "  databaseURL: \"postgres://plux_ussd:s3cret@db/plux?sslmode=verify-full\""},
 		{"region", "  dataResidencyRegion: \"ET\""},
+		{"roots", "  trustedRoots: {\"" + rootEnvironment + "\": \"" + rootSum + "\"}"},
 		{"drainTimeout", ""},
 	}
 	var b strings.Builder
@@ -128,4 +135,51 @@ func TestUSSDDatabaseURLFromTheEnvironment_SRV_008(t *testing.T) {
 	if err != nil || c.USSD.DatabaseURL == "" {
 		t.Errorf("Parse: %v", err)
 	}
+}
+
+// Verifies: USSD-034, SEC-051.
+// The roots of environments are pinned by a full SHA-256; a production
+// installation that pins none is told so, and one that demands them needs
+// some.
+func TestUSSDTrustedRoots_USSD_034(t *testing.T) {
+	t.Parallel()
+	with := func(line string) string { return ussdSource(map[string]string{"roots": line}) }
+	c := parse(t, with("  requireTrustedRoots: true\n  trustedRoots: {\""+rootEnvironment+"\": \""+rootSum+"\"}"))
+	if !c.USSD.RequireTrustedRoots || c.USSD.TrustedRoots[rootEnvironment] != rootSum || len(c.Warnings()) != 0 {
+		t.Errorf("section %+v, warnings %v", c.USSD, c.Warnings())
+	}
+	c = parse(t, with(""))
+	if w := c.Warnings(); len(w) != 1 || !strings.Contains(w[0], "ussd.trustedRoots") {
+		t.Errorf("warnings without roots = %v", w)
+	}
+	c = parse(t, ussdSource(map[string]string{"roots": "", "production": ""}))
+	for _, w := range c.Warnings() {
+		if strings.Contains(w, "ussd.trustedRoots") {
+			t.Errorf("a development installation is warned: %s", w)
+		}
+	}
+	mentions(t, []struct{ name, src, want string }{
+		{"a key instead of an identifier", with("  trustedRoots: {production: \"" + rootSum + "\"}"), "not the identifier of an environment"},
+		{"a short hash", with("  trustedRoots: {\"" + rootEnvironment + "\": \"e3b0c442\"}"), "64 hexadecimal digits"},
+		{"required but not given", with("  requireTrustedRoots: true"), "ussd.requireTrustedRoots"},
+	})
+}
+
+// Verifies: USSD-032.
+func TestRuntimeKeyNames_USSD_032(t *testing.T) {
+	t.Parallel()
+	c := parse(t, ussdSource(nil))
+	if k := c.Signing.Keys; k.RuntimeProof != "plux-runtime-proof" || k.RuntimeAgreement != "plux-runtime-agreement" {
+		t.Errorf("defaults = %q, %q", k.RuntimeProof, k.RuntimeAgreement)
+	}
+	c = parse(t, ussdSource(nil)+"signing:\n  keys: {runtimeProof: proof-et, runtimeAgreement: agree-et}\n")
+	if k := c.Signing.Keys; k.RuntimeProof != "proof-et" || k.RuntimeAgreement != "agree-et" {
+		t.Errorf("names = %q, %q", k.RuntimeProof, k.RuntimeAgreement)
+	}
+	keys := func(line string) string { return withServer("") + "signing:\n  keys: {" + line + "}\n" }
+	mentions(t, []struct{ name, src, want string }{
+		{"one key for both", keys("runtimeProof: one, runtimeAgreement: one"), "must differ from signing.keys.runtimeProof"},
+		{"the audit key", keys("runtimeProof: audit"), "must differ from signing.keys.audit"},
+		{"not a name", keys("runtimeAgreement: \"Agree/1\""), "signing.keys.runtimeAgreement"},
+	})
 }
